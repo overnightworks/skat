@@ -75,8 +75,13 @@ def ended_table_path(ended_server: RunningServer) -> str:
     return f"{TABLE_PAGE_PREFIX}{created['id']}"
 
 
-def lobby_of(person: Page, name: str = LOBBY) -> Locator:
-    """The lobby button by its whole name, which counts the person's other tables that wait for him."""
+def lobby_of(person: Page) -> Locator:
+    """The lobby button, whatever its name says of tables that wait."""
+    return person.get_by_role("link", name=LOBBY)
+
+
+def lobby_named(person: Page, name: str) -> Locator:
+    """The lobby button while this is its whole name, which counts the person's other tables that wait for him."""
     return person.get_by_role("link", name=name, exact=True)
 
 
@@ -140,33 +145,40 @@ def test_the_lobby_button_of_a_dealt_table_takes_the_declarer_home(
     expect_the_lobby_to_take_the_person_to_the_start_page(table.declarer, e2e_server.base_url)
 
 
+@pytest.fixture
+def missing_table(e2e_server: RunningServer) -> tuple[RunningServer, str, str]:
+    """A Skat, the link of a table it never had, and the heading that says so."""
+    return e2e_server, f"{TABLE_PAGE_PREFIX}{UNKNOWN_ID}", NOT_FOUND_HEADING
+
+
+@pytest.fixture
+def ended_table(ended_server: RunningServer, ended_table_path: str) -> tuple[RunningServer, str, str]:
+    """A Skat, the link of its ended table, and the heading that says so."""
+    return ended_server, ended_table_path, CLOSED_HEADING
+
+
+# The 404 the browser logs for a missing table's request is a console error, so there only script errors are recorded.
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_lobby_button_of_a_missing_table_takes_the_person_home(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
-) -> None:
-    # The 404 the browser logs for the table request is the console error, so only script errors are recorded.
-    person = record_page_errors(open_person(username="anna", **form_factor), page_errors, console=False)
-
-    person.goto(f"{e2e_server.base_url}{TABLE_PAGE_PREFIX}{UNKNOWN_ID}")
-
-    expect(person.get_by_role("heading", name=NOT_FOUND_HEADING)).to_be_visible()
-    expect_the_lobby_to_take_the_person_to_the_start_page(person, e2e_server.base_url)
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_lobby_button_of_an_ended_table_takes_the_person_home(
+@pytest.mark.parametrize(
+    ("gone", "console"), [("missing_table", False), ("ended_table", True)], ids=["missing", "ended"]
+)
+def test_the_lobby_button_of_a_table_that_is_gone_takes_the_person_home(
+    request: pytest.FixtureRequest,
     open_person: Callable[..., Page],
-    ended_server: RunningServer,
-    ended_table_path: str,
     page_errors: list[str],
+    gone: str,
+    console: bool,
     form_factor: dict[str, Any],
 ) -> None:
-    person = record_page_errors(open_person(username="anna", server=ended_server, **form_factor), page_errors)
+    server, path, heading = request.getfixturevalue(gone)
+    person = record_page_errors(
+        open_person(username="anna", server=server, **form_factor), page_errors, console=console
+    )
 
-    person.goto(f"{ended_server.base_url}{ended_table_path}")
+    person.goto(f"{server.base_url}{path}")
 
-    expect(person.get_by_role("heading", name=CLOSED_HEADING)).to_be_visible()
-    expect_the_lobby_to_take_the_person_to_the_start_page(person, ended_server.base_url)
+    expect(person.get_by_role("heading", name=heading)).to_be_visible()
+    expect_the_lobby_to_take_the_person_to_the_start_page(person, server.base_url)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -180,16 +192,16 @@ def test_a_table_that_waits_for_the_person_puts_its_number_on_the_lobby_button_w
     person = record_page_errors(open_person(**form_factor), page_errors)
     open_new_table(person, e2e_server)
     mark_page(person)
-    expect(lobby_of(person)).to_be_visible()
+    expect(lobby_named(person, LOBBY)).to_be_visible()
 
     deal_a_table_that_waits_for(e2e_server, RawSession(e2e_server, member_of(person)))
 
-    expect(lobby_of(person, LOBBY_WAITING_ONE).get_by_text("1", exact=True)).to_be_visible()
+    expect(lobby_named(person, LOBBY_WAITING_ONE).get_by_text("1", exact=True)).to_be_visible()
     assert_never_reloaded(person)
 
     deal_a_table_that_waits_for(e2e_server, RawSession(e2e_server, member_of(person)))
 
-    expect(lobby_of(person, LOBBY_WAITING_TWO).get_by_text("2", exact=True)).to_be_visible()
+    expect(lobby_named(person, LOBBY_WAITING_TWO).get_by_text("2", exact=True)).to_be_visible()
 
 
 def test_the_table_the_person_is_at_is_never_counted_even_when_it_waits_for_him(
@@ -203,7 +215,7 @@ def test_the_table_the_person_is_at_is_never_counted_even_when_it_waits_for_him(
 
     watch(person, e2e_server, f"{TABLE_PAGE_PREFIX}{table_id}")
 
-    expect(lobby_of(person)).to_be_visible()
+    expect(lobby_named(person, LOBBY)).to_be_visible()
 
 
 def test_a_lost_stream_hides_the_number_and_the_stream_coming_back_brings_it_again(
@@ -232,8 +244,8 @@ def test_a_lost_stream_hides_the_number_and_the_stream_coming_back_brings_it_aga
     person.reload()
 
     expect(person.get_by_role("status").filter(has_text=RECONNECTING)).to_be_visible()
-    expect(lobby_of(person)).to_be_visible()
+    expect(lobby_named(person, LOBBY)).to_be_visible()
     person.unroute(events, count_one_then_end_and_refuse_the_rest)
 
-    expect(lobby_of(person, LOBBY_WAITING_ONE)).to_be_visible(timeout=RECONNECT_MILLISECONDS)
+    expect(lobby_named(person, LOBBY_WAITING_ONE)).to_be_visible(timeout=RECONNECT_MILLISECONDS)
     expect(person.get_by_role("status").filter(has_text=RECONNECTING)).to_have_count(0)
