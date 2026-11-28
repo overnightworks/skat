@@ -180,6 +180,24 @@ def test_picking_a_set_unfolds_its_rules_and_opens_a_table_with_its_options_in_o
     assert len(requests) == 1
 
 
+def test_picking_the_official_rules_over_a_set_folds_its_rules_away_and_opens_a_table_without_them(
+    person_with_sets: Callable[..., Page], e2e_server: RunningServer
+) -> None:
+    person = person_with_sets(DESKTOP)
+    open_new_table_sheet(person, e2e_server)
+    set_pill(person, HOUSE_SET).check()
+    expect(switch(person, KONTRA)).to_have_attribute("aria-checked", "true")
+
+    set_pill(person, OFFICIAL).check()
+
+    expect(set_pill(person, HOUSE_SET)).not_to_be_checked()
+    for rule in (KONTRA, RAMSCH, BOCK):
+        expect(switch(person, rule)).to_have_attribute("aria-checked", "false")
+    person.get_by_role("button", name=OPEN_TABLE).click()
+    options = opened_options(person, e2e_server)
+    assert (options["kontra"], options["ramsch"], options["bock"]) == (None, None, None)
+
+
 def test_a_rule_switched_on_over_the_official_rules_starts_with_the_house_values_and_each_answer_can_change(
     person_with_sets: Callable[..., Page], e2e_server: RunningServer
 ) -> None:

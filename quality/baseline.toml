@@ -114,9 +114,6 @@ create_declaring_router = [["src/skat/web/pushing.py", "create_pushing_router"]]
 [clones."src/skat/web/ready.py"]
 "create_ready_router.tap_weiter" = [["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
 
-[clones."tests/e2e/test_my_tables.py"]
-test_going_back_from_a_table_returns_to_a_current_list = [["tests/e2e/test_tables.py", "test_a_reload_shows_the_same_table_with_the_opener_still_in_chair_one"]]
-
 [clones."tests/e2e/test_render_languages.py"]
 played_out_table = [["tests/e2e/test_table_result_count.py", "deal_a_finished_hand"]]
 
