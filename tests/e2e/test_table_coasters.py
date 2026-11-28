@@ -63,6 +63,14 @@ def totals_of(table: PlayingTable) -> dict[int, int]:
     return {chair["seat"]: chair["total"] for chair in table.view(table.declarer_seat)["chairs"]}
 
 
+def start_the_next_hand(table: PlayingTable) -> None:
+    """Everyone says „Weiter“, and the result leaves every page."""
+    for seat in table.names:
+        table.ready_through_the_api(seat)
+    for person in table.everyone:
+        expect(person.locator(RESULT_CARD)).to_have_count(0)
+
+
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_no_coaster_before_the_first_result_then_every_chair_shows_its_persons_total(
     play_a_table: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
@@ -88,10 +96,8 @@ def test_the_coasters_stay_in_the_next_hand(
     table = play_a_table(form_factor)
     table.play_out(CARDS_IN_A_GAME)
     totals = totals_of(table)
-    for seat in table.names:
-        table.ready_through_the_api(seat)
-    for person in table.everyone:
-        expect(person.locator(RESULT_CARD)).to_have_count(0)
+
+    start_the_next_hand(table)
 
     expect_the_totals(table, totals)
     assert page_errors == []
