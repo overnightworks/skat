@@ -75,12 +75,12 @@ def member_acts_of(table: TableRecord, account_id: str) -> MemberActs | None:
     chair = seat_of(table, account_id)
     if chair is None:
         return None
-    acts = acts_of(table, view_of(table, account_id, frozenset()))
+    acts = acts_of(table, view_of(table, account_id, frozenset()), chair.seat)
     return MemberActs(chair.seat, acts[0].seq if acts else next_seq_of(table), acts, act_traces(table))
 
 
 def _acts(table: TableRecord) -> tuple[Act, ...]:
-    return acts_of(table, view_of(table, "", frozenset()))
+    return acts_of(table, view_of(table, "", frozenset()), None)
 
 
 def _trace_of(traces: EntryTraces, act: Act) -> str | None:
