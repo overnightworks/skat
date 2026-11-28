@@ -78,6 +78,6 @@ def test_every_viewers_card_draws_the_kontra_word_and_the_score_the_answer_count
     for person in table.everyone:
         card = person.locator(CARD)
         expect(card.get_by_role("listitem").filter(has_text=chip)).to_be_visible()
-        expect(card.get_by_text(signed(result["score"]), exact=True)).to_be_visible()
-        expect(card).to_contain_text(game_step)
+        expect(card.locator(".value")).to_have_text(signed(result["score"]))
+        expect(card.get_by_text(game_step, exact=True)).to_be_visible()
     assert page_errors == []
