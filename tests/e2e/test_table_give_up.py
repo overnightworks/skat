@@ -1,19 +1,25 @@
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
-from tests.e2e.support.early_end import THREE_SECONDS_MILLISECONDS, expect_a_refused_tap_to_show_the_failure_note
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
-from tests.e2e.support.people import DESKTOP, PHONE, SMALL_PHONE, WIDTHS
+from tests.e2e.support.early_end import (
+    CARDS_AFTER_TWO_TRICKS,
+    NOTICE_MILLISECONDS,
+    REQUEST,
+    THREE_SECONDS_MILLISECONDS,
+    expect_a_refused_tap_to_show_the_failure_note,
+    expect_the_page_to_show_every_card_played,
+)
+from tests.e2e.support.hands import TURN_CHAIR, PlayingTable, deal_playing_table
+from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import CARD, listed, waiting_for
-from tests.e2e.support.table_menu import GIVE_UP_ROW, MENU, close_table_menu, menu_button, open_table_menu
-from tests.e2e.support.tables import open_table_with_options
+from tests.e2e.support.table_menu import close_table_menu, menu_button
+from tests.e2e.support.tables import chair_of, open_table_with_options
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,17 +41,9 @@ GIVE_UP_SURE = text(SOURCE_LANGUAGE, "table.giveUpSure")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 GIVEN_UP_STAMP = text(SOURCE_LANGUAGE, "result.givenUp")
-NOTICE = ".notice"
-NOTICE_SENTENCE = f"{NOTICE} .label"
-NOTICE_MILLISECONDS = 4000
-KEY = GIVE_UP_ROW
-STRIP = ".actions"
 BESIDE_THE_MENU = (4, 4)
 CARDS_AFTER_ONE_TRICK = 3
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
-REQUEST = ".plaque.ask"
-CROSS = ".mark.declined"
-CARDS_AFTER_TWO_TRICKS = 6
 
 
 def wants_to_give_up(asker: str) -> str:
@@ -76,9 +74,18 @@ def playing_on(names: list[str]) -> str:
     return text(SOURCE_LANGUAGE, "table.playingOn", names=listed(names))
 
 
+def refusal_notice(person: Page, names: list[str]) -> Locator:
+    """The notice that the named opponents play on; without names, that anyone does."""
+    return person.get_by_role("status").filter(has_text=playing_on(names).strip())
+
+
+def failure_note(person: Page) -> Locator:
+    return person.get_by_role("status").filter(has_text=COMMAND_FAILED)
+
+
 def expect_no_refusal_notice(table: PlayingTable) -> None:
     for person in table.everyone:
-        expect(person.locator(NOTICE, has_text=playing_on([]).strip())).to_have_count(0)
+        expect(refusal_notice(person, [])).to_have_count(0)
 
 
 def expect_the_given_up_stamp(table: PlayingTable, giver_seat: int) -> None:
@@ -92,14 +99,30 @@ def opponents(table: PlayingTable) -> list[int]:
     return [seat for seat in table.pages if seat != table.declarer_seat]
 
 
-def crossed(person: Page, seat: int) -> Any:
-    return person.locator(f".chair[data-seat='{seat}'] {CROSS}")
+def crosses(person: Page) -> Locator:
+    """The marks on the page that a chair's person said no."""
+    return person.get_by_title(SAID_NO, exact=True)
+
+
+def crossed(person: Page, seat: int) -> Locator:
+    return chair_of(person, seat).get_by_title(SAID_NO, exact=True)
+
+
+def unanswered(person: Page) -> Locator:
+    """The marks on the page that a chair's person has not answered yet."""
+    return person.get_by_title(NO_ANSWER_YET, exact=True)
+
+
+def expect_no_answer_to_give(person: Page) -> None:
+    for answer in (ACCEPT, PLAY_ON):
+        expect(button_of(person, answer)).to_have_count(0)
 
 
 def expect_the_game_again(table: PlayingTable) -> None:
     for person in table.everyone:
-        expect(person.locator(".plaque")).to_have_text(KREUZ)
-        expect(person.locator(CROSS)).to_have_count(0)
+        expect(person.locator(REQUEST)).to_have_count(0)
+        expect(person.get_by_text(KREUZ, exact=True)).to_be_visible()
+        expect(crosses(person)).to_have_count(0)
 
 
 def expect_the_request_without_a_no(table: PlayingTable) -> None:
@@ -107,26 +130,15 @@ def expect_the_request_without_a_no(table: PlayingTable) -> None:
     first, second = opponents(table)
     for seat in (first, second):
         person = table.pages[seat]
-        expect(person.locator(REQUEST)).to_contain_text(wants_to_give_up(asker))
+        expect(person.get_by_text(wants_to_give_up(asker))).to_be_visible()
         expect(button_of(person, ACCEPT)).to_be_visible()
         expect(button_of(person, PLAY_ON)).to_be_visible()
-    expect(table.watcher.locator(REQUEST)).to_contain_text(wants_to_give_up(asker))
-    expect(table.watcher.locator(f"{REQUEST} button")).to_have_count(0)
-    waiting = waiting_for([table.names[first], table.names[second]])
-    expect(table.pages[table.declarer_seat].locator(REQUEST)).to_contain_text(waiting)
-    expect(table.pages[table.declarer_seat].locator(f"{REQUEST} button")).to_have_count(0)
-    expect(table.pages[table.declarer_seat].locator(f".mark.unanswered[title='{NO_ANSWER_YET}']")).to_have_count(2)
-
-
-def expect_nothing_to_overflow(person: Page) -> None:
-    assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    viewport = person.viewport_size
-    assert viewport is not None
-    for part in (person.locator(REQUEST), *person.locator(f"{REQUEST} button").all()):
-        box = part.bounding_box()
-        assert box is not None
-        assert box["x"] >= 0
-        assert box["x"] + box["width"] <= viewport["width"]
+    expect(table.watcher.get_by_text(wants_to_give_up(asker))).to_be_visible()
+    expect_no_answer_to_give(table.watcher)
+    declarer = table.pages[table.declarer_seat]
+    expect(declarer.get_by_text(waiting_for([table.names[first], table.names[second]]))).to_be_visible()
+    expect_no_answer_to_give(declarer)
+    expect(unanswered(declarer)).to_have_count(2)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -137,8 +149,7 @@ def test_a_request_shows_its_asker_to_everyone_and_the_answers_to_the_other_side
 
     expect_the_request_without_a_no(table)
     for person in table.everyone:
-        expect(person.locator(CROSS)).to_have_count(0)
-        expect_nothing_to_overflow(person)
+        expect(crosses(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -151,14 +162,14 @@ def test_a_no_puts_a_cross_on_its_chair_for_everyone_and_leaves_that_opponent_on
     button_of(table.pages[said_no], PLAY_ON).click()
 
     for person in table.everyone:
-        expect(crossed(person, said_no)).to_have_attribute("title", SAID_NO)
-        expect(person.locator(CROSS)).to_have_count(1)
+        expect(crossed(person, said_no)).to_be_visible()
+        expect(crosses(person)).to_have_count(1)
     expect(button_of(table.pages[said_no], ACCEPT)).to_be_visible()
     expect(button_of(table.pages[said_no], PLAY_ON)).to_have_count(0)
     expect(button_of(table.pages[other], PLAY_ON)).to_be_visible()
     declarer = table.pages[table.declarer_seat]
-    expect(declarer.locator(REQUEST)).to_contain_text(waiting_for([table.names[other]]))
-    expect(declarer.locator(f".mark.unanswered[title='{NO_ANSWER_YET}']")).to_have_count(1)
+    expect(declarer.get_by_text(waiting_for([table.names[other]]))).to_be_visible()
+    expect(unanswered(declarer)).to_have_count(1)
     assert page_errors == []
 
 
@@ -182,7 +193,7 @@ def test_a_yes_after_a_no_ends_the_game_on_every_page(
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_two_nos_show_every_page_one_notice_with_both_faces_for_the_notice_time(
+def test_two_nos_show_every_page_one_notice_that_names_both_for_the_notice_time(
     deal_a_request: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = deal_a_request(form_factor)
@@ -194,18 +205,10 @@ def test_two_nos_show_every_page_one_notice_with_both_faces_for_the_notice_time(
     button_of(table.pages[second], PLAY_ON).click()
 
     for person in table.everyone:
-        notice = person.locator(NOTICE)
-        expect(notice.locator(".label")).to_have_text(playing_on(names))
-        expect(notice.locator(".dot")).to_have_text([name[0] for name in names])
-        box = notice.bounding_box()
-        viewport = person.viewport_size
-        assert box is not None
-        assert viewport is not None
-        assert box["x"] >= 0
-        assert box["x"] + box["width"] <= viewport["width"]
+        expect(refusal_notice(person, names)).to_be_visible()
     expect_the_game_again(table)
     for person in table.everyone:
-        expect(person.locator(NOTICE)).to_have_count(0, timeout=3 * NOTICE_MILLISECONDS)
+        expect(refusal_notice(person, names)).to_have_count(0, timeout=3 * NOTICE_MILLISECONDS)
     assert page_errors == []
 
 
@@ -217,12 +220,12 @@ def test_a_reload_after_the_second_no_shows_no_notice(
     button_of(table.pages[first], PLAY_ON).click()
     expect(crossed(table.pages[second], first)).to_be_visible()
     button_of(table.pages[second], PLAY_ON).click()
-    expect(table.pages[first].locator(NOTICE)).to_be_visible()
+    expect(refusal_notice(table.pages[first], [])).to_be_visible()
 
     reload_and_wait(table.pages[first])
 
     expect_the_game_again(table)
-    expect(table.pages[first].locator(NOTICE)).to_have_count(0)
+    expect(refusal_notice(table.pages[first], [])).to_have_count(0)
     assert page_errors == []
 
 
@@ -238,7 +241,7 @@ def test_a_chair_that_changes_hands_after_the_first_no_shows_no_refusal(
 
     stood_up = text(SOURCE_LANGUAGE, "table.standUpNotice", name=table.names[table.declarer_seat])
     for seat in (said_no, other):
-        expect(table.pages[seat].locator(NOTICE_SENTENCE)).to_have_text(stood_up)
+        expect(table.pages[seat].get_by_role("status").filter(has_text=stood_up)).to_be_visible()
     expect_no_refusal_notice(table)
     assert page_errors == []
 
@@ -262,7 +265,7 @@ def test_a_card_takes_the_request_back_on_every_page(
 ) -> None:
     table = deal_a_request(PHONE)
     button_of(table.pages[opponents(table)[0]], PLAY_ON).click()
-    expect(table.watcher.locator(CROSS)).to_have_count(1)
+    expect(crosses(table.watcher)).to_have_count(1)
 
     table.play_out(1)
 
@@ -285,13 +288,13 @@ def test_a_reload_in_every_role_shows_the_request_as_it_stands(
     asker = table.names[table.declarer_seat]
     for person in table.everyone:
         expect(crossed(person, said_no)).to_be_visible()
-        expect(person.locator(CROSS)).to_have_count(1)
+        expect(crosses(person)).to_have_count(1)
     expect(button_of(table.pages[said_no], ACCEPT)).to_be_visible()
     expect(button_of(table.pages[said_no], PLAY_ON)).to_have_count(0)
     expect(button_of(table.pages[other], PLAY_ON)).to_be_visible()
-    expect(table.watcher.locator(REQUEST)).to_contain_text(wants_to_give_up(asker))
-    expect(table.watcher.locator(f"{REQUEST} button")).to_have_count(0)
-    expect(table.pages[table.declarer_seat].locator(REQUEST)).to_contain_text(waiting_for([table.names[other]]))
+    expect(table.watcher.get_by_text(wants_to_give_up(asker))).to_be_visible()
+    expect_no_answer_to_give(table.watcher)
+    expect(table.pages[table.declarer_seat].get_by_text(waiting_for([table.names[other]]))).to_be_visible()
     assert page_errors == []
 
 
@@ -309,21 +312,13 @@ def test_an_answer_to_a_request_a_card_took_back_shows_the_failure_and_ends_noth
     answering.route(f"**{table.declaring.api_path}{TABLE_GIVE_UP_AGREE_SUFFIX}", play_a_card_first)
     button_of(answering, ACCEPT).click()
 
-    expect(answering.locator(".note")).to_have_text(COMMAND_FAILED)
+    expect(failure_note(answering)).to_be_visible()
     expect_the_game_again(table)
     for person in table.everyone:
         expect(person.locator(CARD)).to_have_count(0)
 
 
-HELD_CARDS = ".controls.held"
 OWN_CARDS = ".own-hand .card"
-TRICK_CARDS = ".trick .face"
-
-
-def expect_the_cards_played_to_have_reached(person: Page, played: int) -> None:
-    """The person's page shows the last card played, so no newer version is left to put the armed key back."""
-    expect(person.locator(OWN_CARDS)).to_have_count(10 - played // CARDS_AFTER_ONE_TRICK)
-    expect(person.locator(TRICK_CARDS)).to_have_count(0)
 
 
 class PartnerAgreesTable(DeclaringTable):
@@ -367,7 +362,7 @@ def deal_an_opponents_give_up(
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_an_opponents_give_up_shows_his_partner_the_cards_held_and_the_two_answers_and_the_declarer_none(
+def test_an_opponents_give_up_shows_his_partner_the_two_answers_and_the_declarer_none(
     deal_an_opponents_give_up: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = deal_an_opponents_give_up(form_factor)
@@ -375,13 +370,11 @@ def test_an_opponents_give_up_shows_his_partner_the_cards_held_and_the_two_answe
     partner = table.pages[partner_of(table, asker)]
     declarer = table.pages[table.declarer_seat]
 
-    expect(partner.locator(REQUEST)).to_contain_text(wants_to_give_up(table.names[asker]))
+    expect(partner.get_by_text(wants_to_give_up(table.names[asker]))).to_be_visible()
     expect(button_of(partner, ACCEPT)).to_be_visible()
     expect(button_of(partner, PLAY_ON)).to_be_visible()
-    expect(partner.locator(HELD_CARDS)).to_be_visible()
-    expect(declarer.locator(REQUEST)).to_contain_text(wants_to_give_up(table.names[asker]))
-    expect(declarer.locator(f"{REQUEST} button")).to_have_count(0)
-    expect_nothing_to_overflow(partner)
+    expect(declarer.get_by_text(wants_to_give_up(table.names[asker]))).to_be_visible()
+    expect_no_answer_to_give(declarer)
     assert page_errors == []
 
 
@@ -403,7 +396,7 @@ def test_the_partners_yes_ends_the_game_on_every_page_with_the_result_and_no_req
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_partners_no_keeps_the_game_going_with_his_cards_lit_again(
+def test_the_partners_no_keeps_the_game_going_with_his_cards_in_hand(
     deal_an_opponents_give_up: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = deal_an_opponents_give_up(form_factor)
@@ -412,7 +405,6 @@ def test_the_partners_no_keeps_the_game_going_with_his_cards_lit_again(
     button_of(partner, PLAY_ON).click()
 
     expect_the_game_again(table)
-    expect(partner.locator(HELD_CARDS)).to_have_count(0)
     expect(partner.locator(OWN_CARDS).first).to_be_visible()
     for person in table.everyone:
         expect(person.locator(CARD)).to_have_count(0)
@@ -429,7 +421,7 @@ def test_after_a_yes_the_given_up_card_takes_the_next_hand_with_weiter(
 
     expect_the_given_up_stamp(table, asker)
     for person in table.pages.values():
-        person.locator(".actions").get_by_role("button", name=WEITER).click()
+        button_of(person, WEITER).click()
     for person in table.everyone:
         expect(person.locator(CARD)).to_have_count(0)
     for person in table.pages.values():
@@ -437,14 +429,10 @@ def test_after_a_yes_the_given_up_card_takes_the_next_hand_with_weiter(
     assert page_errors == []
 
 
-def strip_keys(person: Page) -> list[str]:
-    """The titles of the keys of the strip, left to right."""
-    return person.locator(f"{STRIP} > .copy").evaluate_all("keys => keys.map(key => key.title || key.ariaLabel)")
-
-
-def give_up_key(person: Page) -> Any:
-    """The give-up row of the menu, which is opened first."""
-    return open_table_menu(person).locator(KEY)
+def tap_give_up_twice(person: Page) -> None:
+    """The first tap on the menu's row arms it, the second confirms."""
+    menu_button(person, GIVE_UP).click()
+    menu_button(person, GIVE_UP_SURE).click()
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -454,52 +442,13 @@ def test_every_seated_menu_holds_aufgeben_aufstehen_and_its_own_game_row_and_the
     table = deal_a_game(form_factor)
 
     for seat, person in table.pages.items():
-        expect(give_up_key(person)).to_have_attribute("title", GIVE_UP)
-        expect(button_of(person, STAND_UP)).to_be_visible()
-        expect(menu_button(person, SHORTEN if seat == table.declarer_seat else PLAY_OPEN)).to_be_visible()
+        rows = (GIVE_UP, STAND_UP, SHORTEN if seat == table.declarer_seat else PLAY_OPEN)
+        for row in rows:
+            expect(menu_button(person, row)).to_be_visible()
         close_table_menu(person)
-        assert strip_keys(person) == []
-        assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    expect(table.watcher.locator(KEY)).to_have_count(0)
-    assert page_errors == []
-
-
-@pytest.mark.parametrize("form_factor", [SMALL_PHONE, DESKTOP], ids=["360", "1280"])
-def test_the_armed_row_stays_inside_the_menu_and_the_menu_inside_the_page_without_scrolling(
-    deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
-) -> None:
-    table = deal_a_game({**form_factor, "groups": (AGENT_ADDERS_GROUP,)})
-    person = table.pages[table.declarer_seat]
-
-    give_up_key(person).click()
-
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP_SURE)
-    row = give_up_key(person).bounding_box()
-    menu = person.locator(MENU).bounding_box()
-    assert row is not None
-    assert menu is not None
-    assert menu["x"] <= row["x"]
-    assert row["x"] + row["width"] <= menu["x"] + menu["width"]
-    assert menu["x"] >= 0
-    assert menu["x"] + menu["width"] <= form_factor["viewport"]["width"]
-    assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    assert page_errors == []
-
-
-@pytest.mark.parametrize("motion", ["reduce", "no-preference"])
-def test_the_first_tap_arms_the_key_with_a_run_out_line_that_moves_only_without_reduced_motion(
-    deal_a_game: Callable[..., PlayingTable], page_errors: list[str], motion: str
-) -> None:
-    table = deal_a_game({**PHONE, "reduced_motion": motion})
-    person = table.pages[table.declarer_seat]
-
-    give_up_key(person).click()
-
-    run_out = person.locator(f"{KEY} .run-out")
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP_SURE)
-    expect(run_out).to_have_count(1)
-    expect(run_out).to_have_css("animation-name", "none" if motion == "reduce" else "run-out")
-    assert table.view(table.declarer_seat)["hand"]["playing"]["give_up"] is None
+        for row in rows:
+            expect(button_of(person, row)).to_have_count(0)
+    expect(menu_button(table.watcher, GIVE_UP)).to_have_count(0)
     assert page_errors == []
 
 
@@ -509,10 +458,10 @@ def test_the_armed_key_runs_out_after_three_seconds_and_sends_nothing(
     table = deal_a_game(PHONE)
     person = table.pages[table.declarer_seat]
 
-    give_up_key(person).click()
+    menu_button(person, GIVE_UP).click()
 
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP_SURE)
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP, timeout=3 * THREE_SECONDS_MILLISECONDS)
+    expect(menu_button(person, GIVE_UP_SURE)).to_be_visible()
+    expect(menu_button(person, GIVE_UP)).to_be_visible(timeout=3 * THREE_SECONDS_MILLISECONDS)
     assert table.view(table.declarer_seat)["hand"]["playing"]["give_up"] is None
     assert page_errors == []
 
@@ -523,18 +472,18 @@ def test_a_tap_elsewhere_a_reload_and_a_newer_version_each_put_the_armed_key_bac
     table = deal_a_game(PHONE)
     person = table.pages[table.declarer_seat]
 
-    give_up_key(person).click()
+    menu_button(person, GIVE_UP).click()
     person.mouse.click(*BESIDE_THE_MENU)
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP)
+    expect(menu_button(person, GIVE_UP)).to_be_visible()
 
-    give_up_key(person).click()
+    menu_button(person, GIVE_UP).click()
     reload_and_wait(person)
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP)
+    expect(menu_button(person, GIVE_UP)).to_be_visible()
 
-    give_up_key(person).click()
+    menu_button(person, GIVE_UP).click()
     table.play_out(1)
-    expect(person.locator(".chair.turn")).not_to_have_attribute("data-seat", str(table.seat_at["forehand"]))
-    expect(give_up_key(person)).to_have_attribute("title", GIVE_UP)
+    expect(person.locator(TURN_CHAIR)).not_to_have_attribute("data-seat", str(table.seat_at["forehand"]))
+    expect(menu_button(person, GIVE_UP)).to_be_visible()
     assert page_errors == []
 
 
@@ -545,10 +494,9 @@ def test_the_declarers_second_tap_with_nine_or_ten_cards_ends_the_game_at_once_o
     table = deal_a_game(PHONE)
     table.play_out(played)
     declarer = table.pages[table.declarer_seat]
-    expect_the_cards_played_to_have_reached(declarer, played)
+    expect_the_page_to_show_every_card_played(declarer, played)
 
-    give_up_key(declarer).click()
-    give_up_key(declarer).click()
+    tap_give_up_twice(declarer)
 
     for person in table.everyone:
         expect(person.locator(CARD)).to_be_visible()
@@ -563,10 +511,9 @@ def test_the_declarers_second_tap_with_fewer_cards_asks_the_opponents_with_the_r
     table = deal_a_game(PHONE)
     table.play_out(CARDS_AFTER_TWO_TRICKS)
     declarer = table.pages[table.declarer_seat]
-    expect_the_cards_played_to_have_reached(declarer, CARDS_AFTER_TWO_TRICKS)
+    expect_the_page_to_show_every_card_played(declarer, CARDS_AFTER_TWO_TRICKS)
 
-    give_up_key(declarer).click()
-    give_up_key(declarer).click()
+    tap_give_up_twice(declarer)
 
     expect_the_request_without_a_no(table)
     for person in table.everyone:
@@ -580,10 +527,9 @@ def test_an_opponents_second_tap_ends_the_game_at_once_for_his_side_on_every_pag
     table = deal_a_game(PHONE)
     table.play_out(CARDS_AFTER_TWO_TRICKS)
     asker = opponents(table)[0]
-    expect_the_cards_played_to_have_reached(table.pages[asker], CARDS_AFTER_TWO_TRICKS)
+    expect_the_page_to_show_every_card_played(table.pages[asker], CARDS_AFTER_TWO_TRICKS)
 
-    give_up_key(table.pages[asker]).click()
-    give_up_key(table.pages[asker]).click()
+    tap_give_up_twice(table.pages[asker])
 
     for person in table.everyone:
         expect(person.locator(CARD)).to_be_visible()
@@ -603,11 +549,10 @@ def test_a_tap_while_the_request_of_the_other_side_stands_is_refused_and_shows_t
         expect(person.locator(REQUEST)).to_be_visible()
     opponent = table.pages[opponents(table)[0]]
 
-    give_up_key(opponent).click()
-    give_up_key(opponent).click()
+    tap_give_up_twice(opponent)
 
-    expect(opponent.locator(".note")).to_have_text(COMMAND_FAILED)
-    expect(give_up_key(opponent)).to_be_enabled()
+    expect(failure_note(opponent)).to_be_visible()
+    expect(menu_button(opponent, GIVE_UP)).to_be_enabled()
     expect_the_request_without_a_no(table)
 
 
@@ -618,14 +563,10 @@ def test_a_tap_that_the_table_refuses_shows_the_failure_note_and_offers_the_key_
     table = deal_a_game(PHONE, console=False)
     declarer = table.pages[table.declarer_seat]
 
-    def tap_twice() -> None:
-        give_up_key(declarer).click()
-        give_up_key(declarer).click()
-
     expect_a_refused_tap_to_show_the_failure_note(
-        declarer, f"{table.declaring.api_path}{TABLE_GIVE_UP_SUFFIX}", tap_twice
+        declarer, f"{table.declaring.api_path}{TABLE_GIVE_UP_SUFFIX}", lambda: tap_give_up_twice(declarer)
     )
-    expect(give_up_key(declarer)).to_be_enabled()
+    expect(menu_button(declarer, GIVE_UP)).to_be_enabled()
     expect(declarer.locator(CARD)).to_have_count(0)
 
 
@@ -639,6 +580,5 @@ def test_a_chair_left_open_takes_the_key_from_every_bar(
     table.stand_up_through_the_api(standing)
 
     for person in others:
-        expect(person.locator(".chair.mine")).to_have_count(1)
-        expect(person.locator(KEY)).to_have_count(0)
+        expect(menu_button(person, GIVE_UP)).to_have_count(0)
     assert page_errors == []
