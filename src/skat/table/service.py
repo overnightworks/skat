@@ -1,7 +1,9 @@
 import copy
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
+
+from agents.member import AcceptInvitationRefusal
 
 from skat.table import auction_plans
 from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, auction_payload, decide_step
@@ -22,11 +24,8 @@ from skat.table.member_place import (
     Acceptance,
     AcceptResult,
     InvitationId,
-    InvitationOffer,
     InviteRefusal,
-    MemberRefusal,
     TableOffers,
-    TableStanding,
     agents_seated_at,
     decide_accept,
     decide_invite,
@@ -94,6 +93,7 @@ from skat.table.rules import (
     CREATE_TABLE_COMMAND,
     DECLINE_GIVE_UP_COMMAND,
     GIVE_UP_COMMAND,
+    NEXT_DEAL_PAUSE_SECONDS,
     PLAY_CARD_COMMAND,
     PLAY_OPEN_COMMAND,
     SHORTEN_COMMAND,
@@ -106,13 +106,13 @@ from skat.table.rules import (
     decide_create,
     decide_stand,
     drawn_hand,
+    hand_ended,
     hand_was_dealt,
     is_deal_or_step_of_play,
     present_at,
     replayed_decision,
     replayed_table,
     result_pending,
-    seated_if_hand_ended,
     sit_deals,
     sit_payload,
     stand_payload,
@@ -143,6 +143,8 @@ if TYPE_CHECKING:
     import random
     from collections.abc import Callable, Sequence
     from contextlib import AbstractContextManager
+
+    from agents.member import Invitation, Standing
 
     from skat.table.member_place import CallFacts
     from skat.table.transactions import TableTransaction, TableTransactions
@@ -235,7 +237,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                 EntryTraces(self._trace()),
             )
             transaction.add_table(table, actor.display_name)
-            transaction.set_empty_since(table.id, self._now())
+            transaction.stamp_empty_since(table.id)
             transaction.add_receipt(create_receipt(actor, command, table))
         self._tell_seats(agents_seated_at(table))
         return view_of(table, actor.account_id, frozenset())
@@ -284,7 +286,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             command.command_id,
             SEND_AWAY_COMMAND,
             send_away_payload(command),
-            lambda table: decide_send_away_by(table, command, actor, connected_accounts, is_member, self._now()),
+            lambda table: decide_send_away_by(table, command, actor, connected_accounts, is_member),
             lambda transaction, table: save_book_after_send_away(transaction, table.id, command.agent_account),
         )
 
@@ -592,12 +594,14 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell_seats(stopped.members)
         return stopped.result
 
-    def invite_agent(self, table_id: TableId, facts: CallFacts, lasting: timedelta) -> InvitationOffer | InviteRefusal:
-        """Write the call as an invitation standing `lasting` from now, if the decision under the locks offers it."""
+    def invite_agent(self, table_id: TableId, facts: CallFacts) -> Invitation | InviteRefusal:
+        """Write the call as an invitation standing as long as core says from now, if the decision under the locks
+        offers it.
+        """
         with self._transactions.begin() as transaction:
             table = transaction.locked_table(table_id)
             entry = transaction.locked_book_entry(table_id, facts.agent_account)
-            written = decide_invite(table, entry, facts, InvitationId.random(), self._now(), lasting)
+            written = decide_invite(table, entry, facts, InvitationId.random(), self._now())
             if isinstance(written, InviteRefusal):
                 return written
             book_row, offer = written
@@ -624,7 +628,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         open invitation and is stale.
         """
         table_id = TableId.parse(acceptance.table_id)
-        stale = AcceptResult(MemberRefusal.STALE_INVITATION)
+        stale = AcceptResult(AcceptInvitationRefusal.STALE_INVITATION)
         if table_id is None:
             return stale
         with self._transactions.begin() as transaction:
@@ -652,8 +656,9 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell_view(table_id, view_recipients(table, decision.table))
         return AcceptResult(decision.refusal, result_pending(decision.table))
 
-    def standings_of(self, agent_account: str) -> tuple[TableStanding, ...]:
-        return standings_of(self._transactions, agent_account, self._now())
+    def standings_of(self, agent_account: str, *, serves_view: bool) -> tuple[Standing, ...]:
+        """The agent's standing at each table; `serves_view` is whether its lease runs."""
+        return standings_of(self._transactions, agent_account, serves_view=serves_view, now=self._now())
 
     def _tell(self, accounts: frozenset[str]) -> None:
         if accounts:
@@ -710,7 +715,6 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             if table is None:
                 return None
             replay = transaction.replay(actor.account_id, command_id)
-            seated_when_hand_ended: frozenset[str] = frozenset()
             told: frozenset[str] = frozenset()
             viewers: frozenset[str] = frozenset()
             if replay is None:
@@ -727,13 +731,8 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             else:
                 decision = replayed_decision(replay, command, payload)
             present = present_at(decision.table, connected_accounts, self._live_leases())
-            if replay is None:
-                seated_when_hand_ended = seated_if_hand_ended(table, decision.table)
             result = CommandResult(
-                view_of(decision.table, actor.account_id, present, self._now()),
-                decision.refusal,
-                decision.holder,
-                seated_when_hand_ended,
+                view_of(decision.table, actor.account_id, present, self._now()), decision.refusal, decision.holder
             )
         self._tell_seats(told)
         self._tell_view(identifier, viewers)
@@ -745,4 +744,6 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         played = is_deal_or_step_of_play(command, before, after)
         save_traced(transaction, before, after, self._trace(), played_at=self._now() if played else None)
         if hand_was_dealt(after) and not hand_was_dealt(before):
-            transaction.set_empty_since(after.id, None)
+            transaction.clear_empty_since(after.id)
+        if hand_ended(before, after):
+            transaction.store_next_deal(after.id, NEXT_DEAL_PAUSE_SECONDS, replace=True)
