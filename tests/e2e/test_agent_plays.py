@@ -1,6 +1,5 @@
 import itertools
 import json
-import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -28,7 +27,14 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import AddressedSession, leave_the_last_trick_on_the_felt
 from tests.e2e.support.kontra import KONTRA_OPTIONS
 from tests.e2e.support.people import DESKTOP, McpAgent
-from tests.e2e.support.tables import open_new_table, open_table_with_options, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    open_new_table,
+    open_table_with_options,
+    plate_of,
+    sit_in,
+    table_id_of,
+    watch,
+)
 from tests.support.signed_in import account_of, seed_member
 
 if TYPE_CHECKING:
@@ -43,7 +49,7 @@ pytestmark = pytest.mark.e2e
 
 AGENT_SEAT = 3
 AGENT_NAME = "Mozart"
-FELT_CARD = ".trick .laid"
+TRICK = word_text(SOURCE_LANGUAGE, "play.trick")
 command_numbers = itertools.count(1)
 
 
@@ -136,7 +142,7 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     ben = record_page_errors(open_person(username="ben", **DESKTOP), page_errors)
     watch(ben, e2e_server, path)
     sit_in(ben, 2)
-    expect(ben.locator(".chair[data-seat='2'] .plate")).to_contain_text(word_text(SOURCE_LANGUAGE, "table.sideYou"))
+    expect(plate_of(ben, 2)).to_contain_text(word_text(SOURCE_LANGUAGE, "table.sideYou"))
     api_path = f"{TABLES_PATH}/{table_id_of(path)}"
     sessions = {
         1: AddressedSession(e2e_server, member_of(anna)),
@@ -149,7 +155,7 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     assert not sat_failed
     assert "chairs" in json.loads(sat_text)
     for page in (anna, ben):
-        expect(page.locator(f".chair[data-seat='{AGENT_SEAT}'] .plate")).to_contain_text(AGENT_NAME)
+        expect(plate_of(page, AGENT_SEAT)).to_contain_text(AGENT_NAME)
     chairs = json.loads(sessions[1].get(api_path))["chairs"]
     seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
     play_until_the_agents_turn(sessions, api_path, seat_at, agent)
@@ -165,12 +171,13 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     assert not failed
     assert not played_failed, played_text
     for person in (anna, ben):
-        card_on_the_felt = person.locator(f"{FELT_CARD}[data-seat='{AGENT_SEAT}'] .card-face")
+        laid_by_the_agent = person.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
+        card_on_the_felt = laid_by_the_agent.filter(has_text=AGENT_NAME).locator(".card-face")
         expect(card_on_the_felt).to_have_attribute("data-suit", legal[0]["suit"])
         expect(card_on_the_felt).to_have_attribute("data-rank", legal[0]["rank"])
 
 
-def test_a_word_an_agent_says_stamps_the_felt_with_the_agents_mark(
+def test_a_word_an_agent_says_stamps_the_felt_under_the_agents_name(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
@@ -186,7 +193,7 @@ def test_a_word_an_agent_says_stamps_the_felt_with_the_agents_mark(
     ben = record_page_errors(open_person(username="ben-hears-re", **DESKTOP), page_errors)
     watch(ben, e2e_server, path)
     sit_in(ben, 2)
-    expect(ben.locator(".chair[data-seat='2'] .plate")).to_contain_text(word_text(SOURCE_LANGUAGE, "table.sideYou"))
+    expect(plate_of(ben, 2)).to_contain_text(word_text(SOURCE_LANGUAGE, "table.sideYou"))
     api_path = f"{TABLES_PATH}/{table_id_of(path)}"
     sessions = {
         1: opener,
@@ -205,8 +212,5 @@ def test_a_word_an_agent_says_stamps_the_felt_with_the_agents_mark(
 
     said = word_text(SOURCE_LANGUAGE, "kontra.saidBy", name=AGENT_NAME, word=word_text(SOURCE_LANGUAGE, "kontra.re"))
     for person in (anna, ben):
-        stamp = person.get_by_role("img", name=said)
-        expect(stamp).to_be_visible()
-        expect(stamp).to_have_class(re.compile(r"\bagent\b"))
-        expect(stamp.locator(".by")).to_have_text("")
+        expect(person.get_by_role("img", name=said)).to_be_visible()
     assert page_errors == []
