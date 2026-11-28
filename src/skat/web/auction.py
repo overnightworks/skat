@@ -12,9 +12,8 @@ from skat.web.mcp import (
     AUCTION_BID_MARK,
     AUCTION_HOLD_MARK,
     AUCTION_PASS_MARK,
+    AUCTION_PLAN_MARK,
     AUCTION_PLAY_MARK,
-    Exclusion,
-    excluded,
 )
 from skat.web.tables import (
     COMMAND_RESPONSES,
@@ -193,17 +192,19 @@ def _add_plan(router: APIRouter, tables: TableService, presence: Presence) -> No
         TABLES_PATH + "/{table_id}" + TABLE_AUCTION_PLAN_SUFFIX,
         response_model=TableAnswer,
         responses=COMMAND_RESPONSES,
-        openapi_extra=excluded(Exclusion.AUCTION_PLAN),
+        openapi_extra=AUCTION_PLAN_MARK,
     )
     async def plan(
         table_id: TableIdInPath, body: AuctionPlanRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
         """Set, change or clear the caller's private plan for the auction of a Skat table: „halten bis“ as a limit,
-        fixed or ask, or „Weg“ ahead as a pass.
+        fixed or ask, or „Weg“ ahead as a pass; null clears it.
 
-        The table steps for the caller as the plan says, in the same answer; only the caller's own view carries it.
-        Refused: no hand, not seated, a chair waiting for a sitter, the auction over, already passed, a limit that is
-        no bid value or is below the standing bid.
+        The table steps for the caller as the plan says, in the same commit: a plan set on the caller's turn steps at
+        once, and a plan set off turn takes the caller's turns later without a version. A fixed limit passes above it,
+        an ask limit waits for the caller there. Only the caller's own view carries it. Refused: no hand, not seated, a
+        chair waiting for a sitter, the auction over, already passed, a limit that is no bid value or is below the
+        standing bid.
         """
         command = body.command_of(table_id)
         set_plan = partial(tables.set_auction_plan, actor_of(request), command)
