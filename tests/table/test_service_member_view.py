@@ -9,11 +9,12 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from agents.member import Invitation
 
 from skat.engine.deal import Position
 from skat.table.acts import ActKind, next_seq_of
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.member_place import Acceptance, InvitationOffer
+from skat.table.member_place import Acceptance
 from skat.table.member_view import traces_of_acts
 from skat.table.playing import AgreeToGiveUpCommand, GiveUpCommand
 from skat.table.ready import ReadyCommand
@@ -139,7 +140,7 @@ class TestTheViewOfAMember:
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 60)
+        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
 
         assert scene.view_of(MOZART.account_id) is None
 
@@ -177,7 +178,7 @@ class TestTheActsOfAMember:
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 60)
+        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
 
         assert scene.acts_of(MOZART.account_id) is None
 
@@ -331,7 +332,7 @@ class TestTheAgentInAChair:
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 60)
+        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
 
         assert scene.service.agent_in_chair(scene.table_id, 2) is None
 
@@ -514,7 +515,7 @@ class TestTheSignalOfACommit:
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
         facts = call_facts(BACH.account_id, ANNA.account_id)
-        offer = scene.service.invite_agent(TableId(scene.table_id), facts, timedelta(hours=1))
+        offer = scene.service.invite_agent(TableId(scene.table_id), facts)
         scene.signals.clear()
 
         scene.service.accept_invitation(
@@ -577,11 +578,9 @@ class TestTheToolsSignal:
         scene.service = scene.service.with_tools_signal(told.append)
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
 
-        offer = scene.service.invite_agent(
-            TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id), timedelta(hours=1)
-        )
+        offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
 
-        assert isinstance(offer, InvitationOffer)
+        assert isinstance(offer, Invitation)
         assert told == []
 
 
@@ -594,9 +593,7 @@ def _a_sit_that_deals(scene):
 def _an_accepted_invitation(scene):
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
     scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-    offer = scene.service.invite_agent(
-        TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id), timedelta(hours=1)
-    )
+    offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
     acceptance = Acceptance(scene.table_id, offer.id, offer.epoch)
     return lambda: scene.service.accept_invitation(BACH, ANNA.account_id, acceptance, frozenset({ANNA.account_id}))
 
