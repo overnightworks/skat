@@ -1,5 +1,4 @@
 import json
-import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -111,7 +110,7 @@ def test_a_declared_game_given_up_in_its_first_trick_shows_its_count_its_cards_a
     leader = table.names[table.seat_at["forehand"]]
     expect(trick.get_by_role("img")).to_have_count(1)
     expect(trick.get_by_role("img", name=leader, exact=True)).to_have_count(1)
-    expect(trick).to_have_text(re.compile(r"^\D*1\D*$"))
+    expect(trick.locator(".pts")).to_have_count(0)
     expect(sheet.get_by_role("listitem")).to_have_count(2)
     expect(sheet.get_by_role("listitem").last).to_contain_text(text(SOURCE_LANGUAGE, "result.givenUp"))
     assert page_errors == []

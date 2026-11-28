@@ -117,9 +117,6 @@ create_declaring_router = [["src/skat/web/pushing.py", "create_pushing_router"]]
 [clones."tests/e2e/test_my_tables.py"]
 test_going_back_from_a_table_returns_to_a_current_list = [["tests/e2e/test_tables.py", "test_a_reload_shows_the_same_table_with_the_opener_still_in_chair_one"]]
 
-[clones."tests/e2e/test_render_languages.py"]
-played_out_table = [["tests/e2e/test_table_result_count.py", "deal_a_finished_hand"]]
-
 [clones."tests/e2e/test_rule_set_choice.py"]
 "test_a_rule_switched_off_after_a_lost_answer_opens_a_table_without_it_under_another_command.lose_the_first_answer" = [["tests/e2e/test_tables.py", "lose_the_first_answer_of_opening_a_table.lose_the_first_answer"]]
 
