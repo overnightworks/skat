@@ -170,6 +170,22 @@ describe("chairScenes", () => {
         });
     });
 
+    it("tells a chair freed in a running hand by the position, the dealer and the cards left there", () => {
+        const waiting = withChair(inHand({ waiting_seat: REARHAND }), REARHAND, {
+            occupant_name: null,
+            occupant_kind: null,
+        });
+
+        const freed = chairScenes(waiting).find((chair) => chair.seat === REARHAND);
+
+        expect(freed).toMatchObject({
+            sitter: { kind: "free" },
+            who: "Frei",
+            hand: { position: "rearhand", dealer: true, cardsLeft: 10 },
+            name: "Freier Platz, Hinterhand, Geber, 10 Karten",
+        });
+    });
+
     it("stands the viewer's own chair near and the two others left and right in playing order", () => {
         const seats = withChair(inHand(), MIDDLEHAND, { is_mine: true });
 

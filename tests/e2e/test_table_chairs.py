@@ -137,12 +137,13 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
 
     expect(said).to_have_text(text(SOURCE_LANGUAGE, "table.standUpNotice", name=table.names[leaver_seat]))
     expect(said).to_have_count(1)
-    expect(chair(viewer, FREE_CHAIR)).to_be_visible()
+    freed = chair(viewer, FREE_CHAIR, REARHAND, DEALER, cards(10))
+    expect(freed).to_be_visible()
 
     sit_in(table.watcher, leaver_seat)
     table.watcher.get_by_role("dialog", name=SIT_QUESTION).get_by_role("button", name=SIT_DOWN).click()
 
-    expect(chair(viewer, FREE_CHAIR)).to_have_count(0)
+    expect(freed).to_have_count(0)
     sitter = table.view(table.seat_at["forehand"])["chairs"][leaver_seat - 1]["occupant_name"]
     expect(said).to_have_text(text(SOURCE_LANGUAGE, "table.playsOn", name=sitter))
     expect(said).to_have_count(1)
