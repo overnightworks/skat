@@ -18,7 +18,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-LAID_CARDS = ".trick .laid"
 RAMSCH = text(SOURCE_LANGUAGE, "table.ramsch")
 PLAYS = text(SOURCE_LANGUAGE, "table.plays")
 CARD_COUNT = text(SOURCE_LANGUAGE, "table.cardCount")
@@ -151,7 +150,7 @@ def test_the_play_keeps_the_count_and_draws_the_trick_without_a_declarer(
     table.lead_a_card("forehand")
 
     for person in table.everyone:
-        expect(person.locator(LAID_CARDS)).to_have_count(1)
+        expect(person.locator(old_surface.FELT_FACE)).to_have_count(1)
         expect(person.get_by_text(PLAYS, exact=True)).to_have_count(0)
         expect(old_surface.ramsch_plaque(person)).to_contain_text(pushes(2))
     table.expect_the_turn_at("middlehand")
@@ -160,7 +159,7 @@ def test_the_play_keeps_the_count_and_draws_the_trick_without_a_declarer(
 
     for person in table.everyone:
         expect(old_surface.ramsch_plaque(person)).to_contain_text(factor(4))
-        expect(person.locator(LAID_CARDS)).to_have_count(1)
+        expect(person.locator(old_surface.FELT_FACE)).to_have_count(1)
     table.expect_the_turn_at("middlehand")
 
 
@@ -226,7 +225,7 @@ def test_no_row_to_play_open_or_to_shorten_in_a_ramsch(
     table.play_the_first_card_after_two_pushes()
 
     for person in table.everyone:
-        expect(person.locator(LAID_CARDS)).to_have_count(1)
+        expect(person.locator(old_surface.FELT_FACE)).to_have_count(1)
         expect(menu_button(person, PLAY_OPEN)).to_have_count(0)
         expect(menu_button(person, SHORTEN)).to_have_count(0)
         close_table_menu(person)
