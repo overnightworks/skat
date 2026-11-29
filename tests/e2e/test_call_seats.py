@@ -159,6 +159,10 @@ def centre_samples(box: dict[str, float]) -> list[tuple[float, float]]:
     return [(box["x"] + box["w"] * across, box["y"] + box["h"] * down) for across, down in SAMPLES]
 
 
+def lies_in(box: dict[str, float], x: float, y: float) -> bool:
+    return box["x"] <= x <= box["x"] + box["w"] and box["y"] <= y <= box["y"] + box["h"]
+
+
 def shows_the_stand_in(call: Call, box: dict[str, float]) -> bool:
     # The chair's marks and shadows lie on the video, so one sample may be shaded.
     shown = [pixel_at(call.visitor, x, y) == STAND_IN for x, y in centre_samples(box)]
@@ -356,7 +360,8 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
         call.others[0].get_by_role("button", name=STAND_UP_ARMED).click()
 
         until(call, lambda: shows_the_table(call, boxes[1]))
-        expect(call.table.locator(".chair[data-see-through]")).to_have_count(2)
+        assert shows_the_stand_in(call, boxes[0])
+        assert shows_the_stand_in(call, boxes[2])
         assert call.table.locator("body").evaluate("() => closedHoles") == [2]
         call.visitor.unroute("**/person-keys")
         for route in held:
@@ -451,7 +456,12 @@ def test_a_placed_key_lets_the_stand_in_show_through_while_the_rest_of_the_table
 
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
         viewport = form_factor["viewport"]
-        for x, y in ((2, 2), (viewport["width"] / 2, viewport["height"] / 2)):
+        screen: dict[str, float] = {"x": 0, "y": 0, "w": viewport["width"], "h": viewport["height"]}
+        beside_the_chairs = [
+            (x, y) for x, y in ((2, 2), *centre_samples(screen)) if not any(lies_in(box, x, y) for box in boxes)
+        ]
+        assert beside_the_chairs
+        for x, y in beside_the_chairs:
             assert pixel_at(call.visitor, x, y) not in (STAND_IN, (0, 200, 0))
 
 
