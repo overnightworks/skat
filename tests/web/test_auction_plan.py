@@ -1,5 +1,6 @@
 """The route that sets, changes and clears a player's private plan for the auction answers the owner's view, wakes the
-table when it leaves the version alone and carries the plan to nobody else.
+table when it leaves the version alone and carries the plan to nobody else; a seated agent sets it through the
+front's tool, which the table steps in the commit that would have woken the agent.
 """
 
 import json
@@ -8,12 +9,16 @@ from contextlib import contextmanager
 import pytest
 
 from skat.engine.deal import Position, positions_from
-from skat.web.auction import TABLE_AUCTION_PLAN_SUFFIX
+from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PLAN_SUFFIX
+from skat.web.mcp import AUCTION_PLAN_TOOL
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.payload_cards import DEALER_SEAT, seated_three
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.playing import StoredTable
-from tests.web.support.skat import FETCH, unnamed_lines
+from tests.web.support.agent import person_steps
+from tests.web.support.playing import FOREHAND, StoredTable
+from tests.web.support.skat import FETCH, issuer_skat, unnamed_lines
+
+skat = pytest.fixture(name="skat")(issuer_skat)
 
 LIMIT = {"kind": "limit", "value": 30, "mode": "fixed"}
 
@@ -155,3 +160,51 @@ class TestRefused:
         )
 
         assert answer.status_code == 422
+
+
+class TestAnAgentsPlan:
+    def test_a_seated_agent_is_offered_the_plan_tool(self, agent, forehand_auction):
+        assert AUCTION_PLAN_TOOL in agent.listed_tools()
+
+    def test_a_plan_set_off_turn_raises_no_version_and_is_the_agents_own_in_its_view(self, agent, forehand_auction):
+        version = forehand_auction.record.version
+
+        answer = agent.set_auction_plan(forehand_auction, LIMIT)
+
+        assert (answer.is_error, answer.json()["version"], forehand_auction.record.version) == (False, version, version)
+        assert agent.view(forehand_auction.table_id)["state"]["hand"]["auction"]["plan"] == LIMIT
+
+    def test_null_clears_the_plan(self, agent, forehand_auction):
+        agent.set_auction_plan(forehand_auction, LIMIT)
+
+        cleared = agent.set_auction_plan(forehand_auction, None, command_id="agent-plan-0002")
+
+        assert cleared.is_error is False
+        assert agent.view(forehand_auction.table_id)["state"]["hand"]["auction"]["plan"] is None
+
+    @pytest.mark.parametrize(
+        ("mode", "own", "waits"),
+        [
+            pytest.param("fixed", ["bids 18", "passes"], False, id="a-fixed-limit-passes-above-it"),
+            pytest.param("ask", ["bids 18"], True, id="an-ask-limit-leaves-the-view-waiting-above-it"),
+        ],
+    )
+    def test_a_limit_set_on_the_agents_turn_steps_at_once_and_above_it_does_as_its_mode_says(
+        self, agent, middlehand_auction, mode, own, waits
+    ):
+        version = middlehand_auction.record.version
+        table = middlehand_auction
+
+        answer = agent.set_auction_plan(table, {"kind": "limit", "value": 18, "mode": mode})
+        stepped = (answer.json()["version"], agent.own_lines(table))
+        person_steps(table, FOREHAND, TABLE_AUCTION_HOLD_SUFFIX)
+
+        assert stepped == (version + 1, ["bids 18"])
+        assert (agent.own_lines(table), agent.view(table.table_id)["awaits_you"]) == (own, waits)
+
+    def test_a_plan_is_refused_in_the_play_and_changes_nothing(self, agent, forehand_table):
+        before = forehand_table.record
+
+        answer = agent.set_auction_plan(forehand_table, LIMIT)
+
+        assert (answer.is_error, answer.json()["reason"], forehand_table.record) == (True, "wrong-phase", before)

@@ -16,6 +16,7 @@ from skat.web.mcp import (
     AUCTION_BID_TOOL,
     AUCTION_HOLD_TOOL,
     AUCTION_PASS_TOOL,
+    AUCTION_PLAN_TOOL,
     AUCTION_PLAY_TOOL,
     CHANGE_NEXT_SERIES_SETTINGS_TOOL,
     CONTINUE_AFTER_RESULT_TOOL,
@@ -110,13 +111,14 @@ class TestTheListStaysTheSameThroughAGame:
         assert (answer.is_error, answer.text) == (True, NOT_OFFERED)
 
 
-AUCTION_TOOLS = {AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL, AUCTION_PLAY_TOOL}
+AUCTION_TOOLS = {AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL, AUCTION_PLAY_TOOL, AUCTION_PLAN_TOOL}
 
 # What each move names besides the table and its retry key. The series moves and the abort votes name no version.
 _TWO_CARDS = [card_body(card("S7")), card_body(card("S8"))]
 _THE_SERIES = {"series": 1}
 MOVE_ARGUMENTS = {
     AUCTION_BID_TOOL: {"value": 18},
+    AUCTION_PLAN_TOOL: {"plan": {"kind": "pass"}},
     PLAY_CARD_TOOL: card_body(card("S7")),
     PUT_BACK_CARDS_TOOL: {"cards": _TWO_CARDS},
     RAMSCH_PUT_BACK_CARDS_TOOL: {"cards": _TWO_CARDS},
@@ -127,6 +129,7 @@ MOVE_ARGUMENTS = {
     CHANGE_NEXT_SERIES_SETTINGS_TOOL: {**_THE_SERIES, "series_length": 36},
 }
 UNVERSIONED_MOVES = {
+    AUCTION_PLAN_TOOL,
     CONTINUE_AFTER_RESULT_TOOL,
     START_NEW_SERIES_TOOL,
     CHANGE_NEXT_SERIES_SETTINGS_TOOL,
