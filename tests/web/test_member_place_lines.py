@@ -68,6 +68,13 @@ class TestTheWindowTellsEachMemberWhatItWasShown:
             ["takes the skat", "puts two cards back", "declares herz"]
         ] * 2
 
+    def test_a_hand_passed_in_names_the_seats_but_no_cards_in_its_deal_line(self, skat, agent):
+        table = AgentTable(skat, agent, FOREHAND)
+        three_pass(table)
+        seat, _ = DEALT[FOREHAND]
+
+        assert lines_of(agent, table)[0] == f"deals a new hand: {SEATING}; you are {seat}"
+
     def test_a_declarer_that_is_an_agent_reads_both_in_its_own_window(self, agent, middlehand_auction):
         middlehand_auction.declared_after_putting_back(DECK[30:32])
 

@@ -103,12 +103,6 @@ class TestEachActIsALineOfItsKind:
             "pushes the skat on unseen",
         ]
 
-    def test_a_hand_passed_in_names_no_cards_in_its_deal_line_since_the_record_keeps_none(self):
-        steps = (Pass(MIDDLEHAND), Pass(REARHAND), Pass(FOREHAND))
-        passed_in = replace(table_in(HandProgress(auction=steps)), hand=None)
-
-        assert told(window_of_table(passed_in))[0][2] == f"deals a new hand: {SEATING}; you are seat 1"
-
 
 class TestTheEndOfAHand:
     def test_a_game_played_out_ends_in_a_line_with_the_declarer_the_game_and_the_score(self):
