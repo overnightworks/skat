@@ -7,7 +7,7 @@ import pytest
 
 from skat.engine.cards import DECK
 from skat.engine.deal import Position
-from tests.support.played_game import DEALT, SEATING, SKAT_CARDS
+from tests.support.played_game import DEALT, SEATING, SKAT_TEXT
 from tests.web.support.agent import Agent, another_agent
 from tests.web.support.playing import HERZ_GAME, three_pass
 from tests.web.support.ramsch_stage import step
@@ -79,8 +79,8 @@ class TestTheWindowTellsEachMemberWhatItWasShown:
         middlehand_auction.declared_after_putting_back(DECK[30:32])
 
         assert lines_of(agent, middlehand_auction)[-3:] == [
-            f"takes the skat: {SKAT_CARDS}",
-            f"puts two cards back: {SKAT_CARDS}",
+            f"takes the skat: {SKAT_TEXT}",
+            f"puts two cards back: {SKAT_TEXT}",
             "declares herz",
         ]
 
@@ -92,7 +92,7 @@ class TestTheWindowTellsEachMemberWhatItWasShown:
         step(table, FOREHAND, "put-back", DECK[0:2])
 
         assert lines_of(agent, table)[-2:] == [
-            f"takes the skat: {SKAT_CARDS}",
+            f"takes the skat: {SKAT_TEXT}",
             "puts two cards back: kreuz seven, kreuz eight",
         ]
 
