@@ -6,9 +6,9 @@ from playwright.sync_api import Locator, Page, Route, expect
 
 from skat.table.records import SERIES_LENGTH_DEFAULT, OccupantKind
 from skat.web.lobby import LOBBY_EVENTS_PATH, LobbyChairAnswer, LobbyTableAnswer, MineAnswer
+from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
-from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
@@ -24,8 +24,8 @@ from tests.e2e.support.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.e2e.support.declaring import DeclaringTable
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
 
@@ -60,27 +60,9 @@ def free_chairs_of(card: Locator) -> Locator:
     return card.get_by_text(SEAT_FREE, exact=True)
 
 
-@pytest.fixture
-def deal_a_table_of_its_own(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., DeclaringTable]:
-    """A dealt table whose three people sit at no other table, so each one's list holds the one card of its opener."""
-
-    def deal(form_factor: dict[str, Any], opener: str) -> DeclaringTable:
-        return DeclaringTable(
-            open_person,
-            e2e_server,
-            member_of,
-            page_errors,
-            form_factor,
-            opener_name=opener,
-            joiners=(f"{opener}-zwei", f"{opener}-drei"),
-        )
-
-    return deal
+def card_at(person: Page, path: str) -> Locator:
+    """The card that opens the table at `path`: the people of a dealt table sit at the tables of other tests too."""
+    return person.locator(f"a.lobby-card[href='{path}']")
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -143,34 +125,34 @@ def test_a_member_who_sits_at_no_table_has_no_meine_tische_and_another_members_t
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_chip_and_the_ring_follow_whose_turn_it_is(
-    deal_a_table_of_its_own: Callable[..., DeclaringTable],
+    deal_a_declaring_table: Callable[..., DeclaringTable],
     e2e_server: RunningServer,
     form_factor: dict[str, Any],
 ) -> None:
-    opener = f"Selma{form_factor['viewport']['width']}"
-    table = deal_a_table_of_its_own(form_factor, opener)
+    table = deal_a_declaring_table(form_factor)
     declarer_name = table.name_of_the_declarer()
+    table_path = f"{TABLE_PAGE_PREFIX}{table.table_id}"
     waiting = table.others[0]
 
     open_start_page(table.declarer, e2e_server)
     open_start_page(waiting, e2e_server)
 
-    own_card = card_of(table.declarer, opener)
+    own_card = card_at(table.declarer, table_path)
     expect(own_card.get_by_text(YOUR_TURN, exact=True)).to_be_visible()
     expect(own_card.locator(".lobby-seat.turn")).to_have_count(1)
-    other_card = card_of(waiting, opener)
+    other_card = card_at(waiting, table_path)
     expect(other_card.get_by_text(YOUR_TURN, exact=True)).to_have_count(0)
     expect(other_card.locator(".lobby-seat.turn .lobby-plate b")).to_have_text(declarer_name)
 
 
 def test_a_dealt_table_everybody_left_shows_the_away_marks_and_its_end(
-    deal_a_table_of_its_own: Callable[..., DeclaringTable], e2e_server: RunningServer
+    deal_a_declaring_table: Callable[..., DeclaringTable], e2e_server: RunningServer
 ) -> None:
-    table = deal_a_table_of_its_own(DESKTOP, "Thekla")
+    table = deal_a_declaring_table(DESKTOP)
     for person in (table.declarer, *table.others, table.watcher):
         open_start_page(person, e2e_server)
 
-    card = card_of(table.declarer, "Thekla")
+    card = card_at(table.declarer, f"{TABLE_PAGE_PREFIX}{table.table_id}")
 
     expect(card.get_by_title(SEAT_AWAY, exact=True)).to_have_count(SEAT_COUNT)
     expect(card.get_by_text(ENDS_IN_DAYS)).to_have_count(1)
