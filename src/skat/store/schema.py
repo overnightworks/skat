@@ -406,7 +406,7 @@ chairs = Table(
     Column("occupant_kind", Text),
     # Who an agent at this chair works for, as its token named them when it sat; it goes with the chair.
     Column("owner_account", Text),
-    # The table version of the commit that seated the occupant, 0 while the chair is free: the occupant's stay, which
+    # The table version its seating produced, 0 while the chair is free: the occupant's stay, which
     # the member's window names. A release that seats without naming it leaves the previous value behind.
     Column("seated_at", Integer, nullable=False, server_default="0"),
     Column("ready", Boolean, nullable=False, server_default=false()),

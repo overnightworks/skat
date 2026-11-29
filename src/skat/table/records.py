@@ -297,7 +297,7 @@ class Chair:
     `turn_state` is what the occupant last stated about its turns, its own field and no part of the occupant; a chair
     changes hands only through `with_occupant`, which leaves the new chair with none.
 
-    `seated_at` is the version of the commit that seated the occupant, and 0 for a free chair: versions only grow, so
+    `seated_at` is the table version its seating produced, and 0 for a free chair: versions only grow, so
     it names the occupant's stay and no two stays of one account at a table share it.
     """
 

@@ -1,4 +1,4 @@
-"""A chair stores the table version at which its occupant sat down, which names the occupant's stay: the member's
+"""A chair stores the table version its seating produced, which names the occupant's stay: the member's
 window tells it as its generation, and it never repeats for an account at a table because versions only grow.
 
 A chair occupied now takes its table's current version, which is no less than the version that seated it, so it
