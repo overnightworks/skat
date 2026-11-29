@@ -124,7 +124,7 @@ def test_a_person_stands_up_after_the_auction_and_the_declarer_reads_the_value_o
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_an_agent_sent_away_during_the_auction_leaves_the_plaque_over_the_wait_and_the_others_read_it_once(
+def test_an_agent_sent_away_during_the_auction_leaves_the_phase_over_the_wait_and_the_others_read_it_once(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],

@@ -15,7 +15,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.people import DESKTOP, PHONE
+from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
 from tests.e2e.support.raw_http import self_signed_tolerant_context
 from tests.e2e.support.server import skat_in_directory
 from tests.e2e.support.tables import (
@@ -37,8 +37,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 
-SMALL_PHONE = {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "has_touch": True}
-WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
 FIRST_EVENT = """(url) => new Promise((resolve) => {
     const source = new EventSource(url);
     source.onmessage = (event) => { source.close(); resolve(event.data); };

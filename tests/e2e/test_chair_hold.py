@@ -5,7 +5,7 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.people import DESKTOP, PHONE
+from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.tables import (
     SIT_DOWN,
@@ -25,8 +25,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-SMALL_PHONE = {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "has_touch": True}
-WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 CHAIR_HOLD_SECONDS = 5

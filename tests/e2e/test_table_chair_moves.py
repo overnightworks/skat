@@ -75,7 +75,7 @@ def lobby_with_onlooker(
 
 
 @pytest.mark.parametrize(("form_factor", "sound_set"), SOUND_SET_AT_WIDTH)
-def test_a_person_sits_and_stands_between_hands_and_the_chair_sounds_in_the_chosen_set_and_softer_as_it_empties(
+def test_a_person_sits_and_stands_between_hands_and_the_chair_sounds_softer_as_it_empties(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     page_errors: list[str],
