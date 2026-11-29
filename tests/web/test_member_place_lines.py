@@ -7,7 +7,8 @@ import pytest
 
 from skat.engine.cards import DECK
 from skat.engine.deal import Position
-from tests.web.support.agent import Agent
+from tests.support.played_game import DEALT, SEATING, SKAT_CARDS
+from tests.web.support.agent import Agent, another_agent
 from tests.web.support.playing import HERZ_GAME, three_pass
 from tests.web.support.ramsch_stage import step
 from tests.web.support.skat import AgentTable, issuer_skat
@@ -18,28 +19,6 @@ FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Positio
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 
-def another_agent(skat, issuer):
-    return Agent(skat, issuer, "other-agent-subject", agent_name="Bach")
-
-
-SEATING = "seat 2 is the dealer; seat 3 is forehand, seat 1 is middlehand, seat 2 is rearhand"
-DEALT = {
-    FOREHAND: (
-        "seat 3",
-        "kreuz seven, kreuz eight, kreuz nine, kreuz ten, kreuz jack, kreuz queen, kreuz king, kreuz ace, "
-        "pik seven, pik eight",
-    ),
-    MIDDLEHAND: (
-        "seat 1",
-        "pik nine, pik ten, pik jack, pik queen, pik king, pik ace, herz seven, herz eight, herz nine, herz ten",
-    ),
-    REARHAND: (
-        "seat 2",
-        "herz jack, herz queen, herz king, herz ace, karo seven, karo eight, karo nine, karo ten, karo jack, "
-        "karo queen",
-    ),
-}
-SKAT_CARDS = "karo king, karo ace"
 POINTS_RAMSCH = {
     "occasion": "passed-in",
     "scoring": "points",

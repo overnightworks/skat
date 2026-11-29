@@ -18,7 +18,10 @@ from skat.table.member_view import member_acts_of
 from skat.table.records import HandProgress, RamschOccasion, RamschSetting, Series, TableOptions
 from skat.web.member_place import window_of
 from tests.support.played_game import (
+    DEALT,
     HERZ_HAND,
+    SEATING,
+    SKAT_CARDS,
     a_ramsch_entry,
     after_a_game,
     an_entry,
@@ -29,11 +32,6 @@ from tests.support.played_game import (
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 # Seat 2 deals in `table_in`: seat 3 is forehand, seat 1 middlehand and seat 2 rearhand.
 MIDDLEHAND_ACCOUNT = "account-middlehand"
-SEATING = "seat 2 is the dealer; seat 3 is forehand, seat 1 is middlehand, seat 2 is rearhand"
-MIDDLEHAND_DEALT = (
-    "pik nine, pik ten, pik jack, pik queen, pik king, pik ace, herz seven, herz eight, herz nine, herz ten"
-)
-SKAT_DEALT = "karo king, karo ace"
 FIRST_HAND_OF_ITS_SERIES = Series(36, 1)
 A_RAMSCH_WITH_PUSHING = TableOptions(
     ramsch=RamschSetting(
@@ -71,13 +69,13 @@ class TestEachActIsALineOfItsKind:
         window = window_of_table(table_in(progress))
 
         assert told(window) == [
-            ("Table", "deal", f"deals a new hand: {SEATING}; you are seat 1 and hold {MIDDLEHAND_DEALT}", False),
+            ("Table", "deal", f"deals a new hand: {SEATING}; you are seat 1 and hold {DEALT[MIDDLEHAND][1]}", False),
             ("Seat 1", "bid", "bids 18", True),
             ("Seat 3", "hold", "holds 18", False),
             ("Seat 1", "bid", "bids 20", True),
             ("Seat 3", "pass", "passes", False),
             ("Seat 2", "pass", "passes", False),
-            ("Seat 1", "take-skat", f"takes the skat: {SKAT_DEALT}", True),
+            ("Seat 1", "take-skat", f"takes the skat: {SKAT_CARDS}", True),
             ("Seat 1", "put-back", "puts two cards back: karo king, karo ace", True),
             ("Seat 1", "declare", "declares herz", True),
             ("Seat 3", "play", "plays kreuz seven", False),

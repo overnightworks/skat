@@ -31,6 +31,25 @@ from skat.table.records import (
 
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
 ANNA_BEN_CLEO = ("account-anna", "account-ben", "account-cleo")
+# How the window tells the deal that `table_in` seats: seat 2 deals, and each position reads its own ten cards.
+SEATING = "seat 2 is the dealer; seat 3 is forehand, seat 1 is middlehand, seat 2 is rearhand"
+DEALT = {
+    Position.FOREHAND: (
+        "seat 3",
+        "kreuz seven, kreuz eight, kreuz nine, kreuz ten, kreuz jack, kreuz queen, kreuz king, kreuz ace, "
+        "pik seven, pik eight",
+    ),
+    Position.MIDDLEHAND: (
+        "seat 1",
+        "pik nine, pik ten, pik jack, pik queen, pik king, pik ace, herz seven, herz eight, herz nine, herz ten",
+    ),
+    Position.REARHAND: (
+        "seat 2",
+        "herz jack, herz queen, herz king, herz ace, karo seven, karo eight, karo nine, karo ten, karo jack, "
+        "karo queen",
+    ),
+}
+SKAT_CARDS = "karo king, karo ace"
 
 
 def declared_herz_hand() -> HandProgress:
