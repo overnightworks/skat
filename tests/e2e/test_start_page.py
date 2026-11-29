@@ -57,13 +57,13 @@ def lull_line(person: Page) -> Locator:
 def test_until_the_lobby_answers_the_page_shows_the_account_button_and_neither_wordmark_nor_new_table_button(
     open_person: Callable[..., Page], e2e_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
-    waiting = open_person(**form_factor)
+    waiting = open_person(username="felix.hummert", **form_factor)
     # The lobby's stream stays unanswered, so this page is the one a person sees before the lobby has answered.
     waiting.route(f"**{LOBBY_EVENTS_PATH}", lambda _route: None)
 
     waiting.goto(f"{e2e_server.base_url}/")
 
-    expect(account_button(waiting)).to_be_visible()
+    expect(account_button(waiting).get_by_text("F", exact=True)).to_be_visible()
     expect(wordmark(waiting)).to_have_count(0)
     expect(waiting.get_by_role("button", name=NEW_TABLE_BUTTON)).to_have_count(0)
     expect(lull_line(waiting)).to_have_count(0)
@@ -163,6 +163,8 @@ def test_the_account_button_shows_the_initial_of_the_accounts_name(
 def open_the_start_pages_account_menu(person: Page, e2e_server: RunningServer) -> Page:
     """The start page with its account menu open, whose rows are found on the page itself."""
     person.goto(f"{e2e_server.base_url}/")
+    expect(account_button(person)).to_be_visible()
+    expect(person.get_by_role("navigation", name=LEGAL)).to_have_count(0)
     account_button(person).click()
     return person
 
