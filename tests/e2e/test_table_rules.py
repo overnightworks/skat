@@ -118,23 +118,23 @@ def points_of(person: Page) -> Locator:
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
+@pytest.mark.parametrize(
+    ("options", "chips"),
+    [
+        (KONTRA_AND_BOCK, ("rules.chipPoints", "rules.chipKontra", "rules.chipBock")),
+        (
+            {"show_running_points": True, **EVERY_RULE},
+            ("rules.chipPoints", "rules.chipKontra", "rules.chipRamsch", "rules.chipBock"),
+        ),
+    ],
+    ids=["kontra-and-bock", "every-rule"],
+)
 def test_a_watcher_sees_the_chips_of_a_table_opened_with_options(
-    looks_at: Callable[..., Page], form_factor: dict[str, Any]
+    looks_at: Callable[..., Page], form_factor: dict[str, Any], options: dict[str, object], chips: tuple[str, ...]
 ) -> None:
-    person = looks_at(form_factor, KONTRA_AND_BOCK)
+    person = looks_at(form_factor, options)
 
-    expect_the_chips(person, word("rules.chipPoints"), word("rules.chipKontra"), word("rules.chipBock"))
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_table_with_every_rule_shows_a_chip_for_each(
-    looks_at: Callable[..., Page], form_factor: dict[str, Any]
-) -> None:
-    person = looks_at(form_factor, {"show_running_points": True, **EVERY_RULE})
-
-    expect_the_chips(
-        person, word("rules.chipPoints"), word("rules.chipKontra"), word("rules.chipRamsch"), word("rules.chipBock")
-    )
+    expect_the_chips(person, *(word(chip) for chip in chips))
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)

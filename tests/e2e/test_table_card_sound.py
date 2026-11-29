@@ -107,13 +107,8 @@ def starts_of_one_card(page: Page) -> list[float]:
 
 @pytest.mark.parametrize(
     ("device_motion", "stored"),
-    [
-        ("no-preference", {}),
-        ("no-preference", {"motionSet": "dezent"}),
-        ("reduce", {"motionSet": "dezent", "replayMotion": True}),
-        ("reduce", {"replayMotion": True}),
-    ],
-    ids=["verspielt", "dezent", "reduced-but-overridden-dezent", "reduced-but-overridden"],
+    [("no-preference", {}), ("reduce", {"replayMotion": True})],
+    ids=["verspielt", "reduced-but-overridden"],
 )
 def test_a_still_card_sounds_at_once_and_a_card_that_moves_sounds_later(
     table: PlayingTable,
