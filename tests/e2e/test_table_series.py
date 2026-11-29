@@ -27,7 +27,7 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.result_card import MINUS, WAITING_FOR_PLAYERS, waiting_for
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import NEW_SERIES, chair_of
+from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -168,6 +168,27 @@ def expect_the_standings(person: Page, standings: list[dict[str, Any]], own_name
         expect(row.locator("b")).to_have_text(name)
         expect(row.locator("small")).to_have_count(0)
         expect(row.locator(".sum")).to_have_text(shown(standing["total"]))
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_table_shows_no_game_count_before_the_first_deal_and_the_first_game_once_dealt(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = RamschTable(open_person, e2e_server, member_of, page_errors, form_factor, dealt=False)
+    for person in table.everyone:
+        old_surface.expect_the_table_shown(person)
+        expect(old_surface.series_count(person)).to_have_count(0)
+
+    sit_in(table.pages[2], 2)
+    sit_in(table.pages[3], 3)
+
+    for person in table.everyone:
+        expect(old_surface.series_count(person)).to_have_text(game_count(1))
+    assert page_errors == []
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
