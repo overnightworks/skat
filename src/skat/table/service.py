@@ -141,7 +141,7 @@ from skat.table.views import CommandResult, TableView, view_of
 
 if TYPE_CHECKING:
     import random
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from contextlib import AbstractContextManager
 
     from agents.member import Invitation, Standing
@@ -656,9 +656,15 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell_view(table_id, view_recipients(table, decision.table))
         return AcceptResult(decision.refusal, result_pending(decision.table))
 
-    def standings_of(self, agent_account: str, *, serves_view: bool) -> tuple[Standing, ...]:
-        """The agent's standing at each table; `serves_view` is whether its lease runs."""
-        return standings_of(self._transactions, agent_account, serves_view=serves_view, now=self._now())
+    def standings_of(
+        self, agent_account: str, *, serves_view: bool, streaming: Mapping[str, frozenset[str]] | None
+    ) -> tuple[Standing, ...]:
+        """The agent's standing at each table; `serves_view` is whether its lease runs and `streaming` who streams at
+        each table on any pod, None when that is unknown.
+        """
+        return standings_of(
+            self._transactions, agent_account, serves_view=serves_view, streaming=streaming, now=self._now()
+        )
 
     def _tell(self, accounts: frozenset[str]) -> None:
         if accounts:

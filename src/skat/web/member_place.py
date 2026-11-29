@@ -73,7 +73,7 @@ from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
 from skat.web.tables import actor_for, answer_of
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable
+    from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable, Mapping
 
     from agents.mcp_server import MemberResources
     from agents.tools import JsonObject
@@ -82,10 +82,13 @@ if TYPE_CHECKING:
     from skat.table.records import TableId
     from skat.table.service import TableService
     from skat.web.presence import Presence, Scheduler
+    from skat.web.presence_roster import Present
     from skat.web.waits import AskClock
 
 NOBODY_NAME: Final = "Table"
 SIGNAL_FAILED_EVENT: Final = "member_signal.failed"
+ROSTER_UNREADABLE_EVENT: Final = "standing_roster.unreadable"
+ROSTER_UNSETTLED_EVENT: Final = "standing_roster.unsettled"
 
 logger = structlog.get_logger()
 
@@ -117,6 +120,28 @@ SET_TURN_STATE_DECLARATION: Final = ToolDeclaration(
 
 def _refused(refusal: AcceptInvitationRefusal) -> ToolOutcome:
     return ToolOutcome(AcceptInvitationRefused(refused=refusal).model_dump_json(), is_error=True)
+
+
+def streaming_in(present: Present) -> Mapping[str, frozenset[str]] | None:
+    """Who streams at each table, as the table layer reads it: None while the roster is unsettled, since after a
+    restart of the shared store it lists nobody until the streams renew, and reading that as nobody present would
+    pause every dealt table.
+    """
+    if present.settled:
+        return present.by_table
+    logger.warning(ROSTER_UNSETTLED_EVENT)
+    return None
+
+
+async def readable_streaming(presence: Presence) -> Mapping[str, frozenset[str]] | None:
+    """`streaming_in` the roster, or None, logged, when the roster cannot be read: a busy agent is visible and
+    harmless, while failing the read would block every place the agent holds.
+    """
+    try:
+        return streaming_in(await presence.roster())
+    except Exception as failure:
+        logger.warning(ROSTER_UNREADABLE_EVENT, error_type=type(failure).__name__)
+        return None
 
 
 def _listed(standings: Iterable[Standing]) -> tuple[str, ...]:
@@ -306,7 +331,12 @@ class MemberStandings:
 
     async def _standings(self, principal: Principal) -> tuple[Standing, ...]:
         return await run_in_threadpool(
-            partial(self._tables.standings_of, principal.sub, serves_view=self._lease_runs(principal))
+            partial(
+                self._tables.standings_of,
+                principal.sub,
+                serves_view=self._lease_runs(principal),
+                streaming=await readable_streaming(self._presence),
+            )
         )
 
 
@@ -323,10 +353,10 @@ def accept_invitation_tool(tables: TableService, presence: Presence) -> PersonTo
         user = resource_person(HTTPConnection(request.scope))
         acceptance = Acceptance(table_id, accepted.invitation, accepted.epoch)
         owner_account = None if user.agent is None else user.agent.owner
+        agent = actor_for(user)
+        present = await presence.roster()
         result = await run_in_threadpool(
-            partial(
-                tables.accept_invitation, actor_for(user), owner_account, acceptance, await presence.connected(table_id)
-            )
+            partial(tables.accept_invitation, agent, owner_account, acceptance, present.at(table_id))
         )
         if result.refusal is not None:
             return _refused(result.refusal)
@@ -334,8 +364,11 @@ def accept_invitation_tool(tables: TableService, presence: Presence) -> PersonTo
         presence.chair_taken(table_id)
         if result.result_pending:
             await presence.deal_now(table_id)
-        seated = Standing(place=accepted.place, state=StandingState.ACTIVE)
-        return ToolOutcome(seated.model_dump_json(), is_error=False)
+        standings = await run_in_threadpool(
+            partial(tables.standings_of, agent.account_id, serves_view=False, streaming=streaming_in(present))
+        )
+        state = next((each.state for each in standings if each.place == accepted.place), StandingState.ACTIVE)
+        return ToolOutcome(Standing(place=accepted.place, state=state).model_dump_json(), is_error=False)
 
     return PersonTool(ACCEPT_INVITATION_DECLARATION, handler)
 

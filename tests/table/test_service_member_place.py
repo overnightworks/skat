@@ -65,7 +65,7 @@ class Scene(ServiceScene):
         shown = tuple(
             standing
             for account in sorted(accounts)
-            for standing in self.service.standings_of(account, serves_view=False)
+            for standing in self.service.standings_of(account, serves_view=False, streaming=None)
         )
         self.signals.append((accounts, shown))
 
@@ -81,7 +81,7 @@ class Scene(ServiceScene):
 
     # reads this file's own MOZART
     def standing(self, agent=MOZART):
-        return self.service.standings_of(agent.account_id, serves_view=False)
+        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
 
     def book(self, agent=MOZART):
         with self.store.begin() as transaction:

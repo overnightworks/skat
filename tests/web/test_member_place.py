@@ -4,6 +4,7 @@ seated, it reads the acts of the hand in its window.
 
 import json
 from dataclasses import replace
+from functools import partial
 
 import pytest
 from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
@@ -11,17 +12,14 @@ from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, INVITATION_SECONDS, LEASE_SECONDS, STANDING_URI
 from agents.turn import ToolRefusal
 from logline import REQUEST_EVENT, Outcome
-from starlette.concurrency import run_in_threadpool
 
-from skat.table.records import TableId
 from skat.web.mcp import READ_TABLE_TOOL
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
-from tests.support.calls import call_facts
 from tests.support.log_lines import lines_of, logged
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import MCP_GROUP
-from tests.web.support.agent import UPDATED, Agent
+from tests.web.support.agent import UPDATED, Agent, write_invitation
 from tests.web.support.calling import a_person
 from tests.web.support.playing import HERZ_GAME
 from tests.web.support.presence import HOLD_SECONDS
@@ -64,18 +62,8 @@ def table_id(skat, owner):
 
 
 @pytest.fixture
-def invite(skat, time):
-    """Writes an invitation through the service the app wired, on its event loop's worker."""
-
-    def write_invitation(agent, table_id, owner, *, inviter=None):
-        facts = call_facts(agent.subject, owner[1].id, (inviter or owner)[1].id)
-
-        async def write():
-            return await run_in_threadpool(skat.tables.invite_agent, TableId(table_id), facts)
-
-        return skat.client.portal.call(write)
-
-    return write_invitation
+def invite(skat):
+    return partial(write_invitation, skat)
 
 
 def standing_of(agent):
@@ -429,10 +417,12 @@ class TestTheStandingFollowsTheChair:
         assert ended["method"] == UPDATED
         assert after == []
 
-    def test_an_agent_whose_lease_lapses_during_a_hand_stays_a_member(self, skat, time, middlehand_auction, agent):
+    def test_an_agent_whose_lease_lapses_during_a_hand_stays_a_member_while_nobody_streams_at_the_table(
+        self, skat, time, middlehand_auction, agent
+    ):
         skat.client.portal.call(time.advance, LEASE_SECONDS + HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS)
 
-        assert [standing["state"] for standing in standing_of(agent)] == ["active"]
+        assert [standing["state"] for standing in standing_of(agent)] == ["paused"]
         assert skat.store.tables[middlehand_auction.table_id].hand is not None
 
 

@@ -329,14 +329,17 @@ class Presence:
 
     async def connected(self, table_id: str) -> frozenset[str]:
         """Who streams at the table on any pod; it raises when the roster cannot be read."""
-        return (await self._read_present()).at(table_id)
+        return (await self.roster()).at(table_id)
 
     async def connected_at(self, table_ids: Iterable[str]) -> dict[str, frozenset[str]]:
         """Who streams at each of the tables on any pod, from one read of the roster."""
-        present = await self._read_present()
+        present = await self.roster()
         return {table_id: present.at(table_id) for table_id in table_ids}
 
-    async def _read_present(self) -> Present:
+    async def roster(self) -> Present:
+        """Who streams at every table on any pod, and whether the roster is settled, from one read; it raises when the
+        roster cannot be read.
+        """
         return Present.of(await self._stream_leases.live())
 
     async def serve_lapses(self) -> NoReturn:
@@ -768,7 +771,7 @@ class Presence:
         with self._state:
             if self._stopped:
                 return None
-            reading = asyncio.run_coroutine_threadsafe(self._read_present(), loop)
+            reading = asyncio.run_coroutine_threadsafe(self.roster(), loop)
             self._reads.add(reading)
         try:
             return reading.result(ROSTER_READ_TIMEOUT_SECONDS)

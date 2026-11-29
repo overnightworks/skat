@@ -516,6 +516,23 @@ def present_at(table: TableRecord, streams: frozenset[str] | None, leases: froze
     return streams | (leases & seated_accounts(table))
 
 
+def waits_for_a_person(table: TableRecord, streaming: frozenset[str]) -> bool:
+    """A dealt table cannot move on without a person: no person seated at it streams there (`streaming` is who
+    streams at the table on any pod) and a chair is open or held by a person. A table whose every chair is held by an
+    agent moves on its own. An agent's lease never counts, and neither does a viewer without a chair: nobody can play
+    a person's turn from outside a chair.
+    """
+    if not hand_was_dealt(table):
+        return False
+    people = frozenset(
+        chair.occupant.account_id
+        for chair in table.chairs
+        if chair.occupant is not None and not chair.occupant.is_agent
+    )
+    has_open_chair = any(chair.occupant is None for chair in table.chairs)
+    return not people & streaming and (bool(people) or has_open_chair)
+
+
 def unplayed_end(last_played_at: datetime, days: int) -> datetime:
     """The instant, in UTC, a dealt table ends: `days` days after its last deal or step of play. The paused list names
     it and the end happens at it.
