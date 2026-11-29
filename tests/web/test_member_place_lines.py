@@ -59,7 +59,7 @@ class TestTheWindowTellsEachMemberWhatItWasShown:
             for seat, dealt in (DEALT[FOREHAND], DEALT[REARHAND])
         ]
 
-    def test_the_declarer_reads_the_skat_it_took_and_put_back_and_no_other_member_does(self, skat, issuer):
+    def test_a_take_and_a_put_back_name_no_card_in_the_window_of_a_member_that_is_not_the_taker(self, skat, issuer):
         forehand, rearhand = Agent(skat, issuer, "first-agent"), another_agent(skat, issuer)
         table = TwoAgentsTable(skat, forehand, rearhand)
         table.declared_after_putting_back(DECK[10:12])

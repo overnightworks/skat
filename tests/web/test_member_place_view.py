@@ -10,7 +10,6 @@ from agents.member import LEASE_SECONDS, STANDING_URI
 from starlette.concurrency import run_in_threadpool
 from structlog.testing import capture_logs
 
-from skat.engine.cards import DECK
 from skat.engine.deal import Position
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.table.asking import revision_of
@@ -205,13 +204,6 @@ class TestTheWindowTellsWhatHappenedSinceTheDeal:
             ("play", "plays pik seven", True),
         ]
         assert [line["seq"] for line in entries] == list(range(entries[0]["seq"], entries[0]["seq"] + len(entries)))
-
-    def test_a_take_and_a_put_back_name_no_card_to_a_seat_that_is_not_the_declarer(self, agent, forehand_auction):
-        forehand_auction.declared_after_putting_back(DECK[30:32])
-
-        texts = [line["text"] for line in agent.window(forehand_auction.table_id)["entries"]]
-
-        assert texts[-3:] == ["takes the skat", "puts two cards back", "declares herz"]
 
 
 class TestOnlyTheSeatedAgentReadsItsView:
