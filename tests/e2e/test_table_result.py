@@ -5,6 +5,7 @@ from playwright.sync_api import Locator, Page, Route, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.engine.tricks import CARDS_IN_A_GAME
+from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
@@ -26,7 +27,7 @@ from tests.e2e.support.result_card import (
     waiting_for,
 )
 from tests.e2e.support.style import STYLE_KEY
-from tests.e2e.support.table_menu import close_table_menu, menu_button
+from tests.e2e.support.table_menu import close_table_menu, menu_button, open_agents_panel
 from tests.e2e.support.tables import SIT_DOWN, chair_of, plate_of
 
 if TYPE_CHECKING:
@@ -350,4 +351,26 @@ def test_the_next_hand_waits_for_an_away_member_who_tapped_until_they_are_back(
     back.goto(declarer.url)
     for person in (declarer, other, table.watcher, back):
         expect(person.locator(CARD)).to_have_count(0)
+    assert page_errors == []
+
+
+@pytest.mark.usefixtures("realm_reusing_refresh_tokens")
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_an_agents_list_left_open_stays_open_when_the_result_shows(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = deal_playing_table(
+        open_person, e2e_server, member_of, page_errors, {**form_factor, "groups": (AGENT_ADDERS_GROUP,)}
+    )
+    person = table.pages[table.declarer_seat]
+    agents = open_agents_panel(person)
+
+    table.play_out(CARDS_IN_A_GAME)
+
+    expect(person.locator(CARD)).to_have_count(1)
+    expect(agents).to_be_visible()
     assert page_errors == []
