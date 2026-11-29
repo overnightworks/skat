@@ -9,6 +9,7 @@ from agents.member import STANDING_URI
 
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.agent import Agent, write_invitation
+from tests.web.support.playing import FOREHAND
 from tests.web.support.skat import running_skat, streams_of
 
 OTHER_AGENT_SUBJECTS = ("agent-two-subject", "agent-three-subject")
@@ -177,3 +178,38 @@ class TestAPersonSittingOrStandingTellsTheSeatedAgents:
             standing_told(events)
 
         assert not accepted.is_error, accepted.text
+
+
+class TestASeatedPersonsStreamTellsTheSeatedAgents:
+    @pytest.fixture(autouse=True)
+    def lapses_are_queued(self, leases):
+        leases.queues_lapses = True
+
+    def test_the_standing_is_paused_once_every_seated_persons_stream_ends_and_active_when_one_arrives(
+        self, skat, sdk, agent, owner, dealt_table
+    ):
+        with sdk.connected() as session, session.listening() as events:
+            with streaming(skat, dealt_table, owner):
+                standing_told(events)
+                arrived = states_of(agent)
+            standing_told(events)
+            ended = states_of(agent)
+            with streaming(skat, dealt_table, owner):
+                standing_told(events)
+                returned = states_of(agent)
+
+        assert (arrived, ended, returned) == (["active"], ["paused"], ["active"])
+
+    def test_the_agent_whose_turn_is_due_finds_its_view_awaiting_it_when_a_seated_person_returns(
+        self, skat, sdk, agent, middlehand_auction
+    ):
+        table = middlehand_auction
+        with (
+            sdk.connected() as session,
+            session.listening() as events,
+            streams_of(skat, table.table_id, [(table.at[FOREHAND], None)]),
+        ):
+            standing_told(events)
+            returned = (states_of(agent), agent.view(table.table_id)["awaits_you"])
+
+        assert returned == (["active"], True)

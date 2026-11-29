@@ -42,6 +42,7 @@ from tests.support.idle_presence import (
     idle_next_deal,
     idle_presence,
     idle_wakes,
+    tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.page_build import fixture_page_build
@@ -222,6 +223,7 @@ class RecordingPresence(Presence):
             idle_wakes(),
             InMemoryLeases(),
             idle_end_answers(),
+            tell_no_standing,
         )
         self.woken = []
 

@@ -28,6 +28,7 @@ from skat.table.member_place import (
     TableOffers,
     agents_seated_at,
     agents_told_of_new_seating,
+    agents_told_of_stream,
     decide_accept,
     decide_invite,
     keep_turn_state,
@@ -666,6 +667,15 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         return standings_of(
             self._transactions, agent_account, serves_view=serves_view, streaming=streaming, now=self._now()
         )
+
+    def tell_standing_after_stream(self, table_id: TableId, account_id: str) -> None:
+        """Tell the agents seated at the dealt table that their standing may have changed, after a stream of the account
+        arrived or ended, whether or not it did; a read that fails raises.
+        """
+        with self._transactions.begin() as transaction:
+            table = transaction.table(table_id)
+        if isinstance(table, TableRecord):
+            self._tell(agents_told_of_stream(table, account_id))
 
     def _tell(self, accounts: frozenset[str]) -> None:
         if accounts:

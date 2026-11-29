@@ -21,7 +21,7 @@ from agents.member import (
 
 from skat.table.auction_plans import sit_with_plans
 from skat.table.records import Chair, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
-from skat.table.rules import free_seat_for, hand_was_dealt, seat_of, seated_accounts, waits_for_a_person
+from skat.table.rules import free_seat_for, hand_was_dealt, seat_of, seated_accounts, seated_people, waits_for_a_person
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -378,6 +378,14 @@ def agents_told_of_new_seating(before: TableRecord, after: TableRecord) -> froze
     """
     changed = seated_accounts(before) != seated_accounts(after)
     return agents_seated_at(after) if changed and hand_was_dealt(after) else frozenset()
+
+
+def agents_told_of_stream(table: TableRecord, account_id: str) -> frozenset[str]:
+    """The agents seated at a dealt table when a stream of the account arrived or ended: only a person seated there
+    moves whether the table waits for a person.
+    """
+    seated_person = account_id in seated_people(table)
+    return agents_seated_at(table) if seated_person and hand_was_dealt(table) else frozenset()
 
 
 def at_the_table(table: TableRecord, connected_accounts: frozenset[str]) -> frozenset[str]:

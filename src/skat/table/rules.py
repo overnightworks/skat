@@ -516,6 +516,15 @@ def present_at(table: TableRecord, streams: frozenset[str] | None, leases: froze
     return streams | (leases & seated_accounts(table))
 
 
+def seated_people(table: TableRecord) -> frozenset[str]:
+    """The accounts of the people, not the agents, that sit at the table's chairs."""
+    return frozenset(
+        chair.occupant.account_id
+        for chair in table.chairs
+        if chair.occupant is not None and not chair.occupant.is_agent
+    )
+
+
 def waits_for_a_person(table: TableRecord, streaming: frozenset[str]) -> bool:
     """A dealt table cannot move on without a person: no person seated at it streams there (`streaming` is who
     streams at the table on any pod) and a chair is open or held by a person. A table whose every chair is held by an
@@ -524,11 +533,7 @@ def waits_for_a_person(table: TableRecord, streaming: frozenset[str]) -> bool:
     """
     if not hand_was_dealt(table):
         return False
-    people = frozenset(
-        chair.occupant.account_id
-        for chair in table.chairs
-        if chair.occupant is not None and not chair.occupant.is_agent
-    )
+    people = seated_people(table)
     has_open_chair = any(chair.occupant is None for chair in table.chairs)
     return not people & streaming and (bool(people) or has_open_chair)
 

@@ -133,7 +133,7 @@ class TestTheViewIsAServedResource:
         assert agent.listed_resources() == sorted(
             [STANDING_URI, window_uri_of(middlehand_auction.table_id), view_uri_of(middlehand_auction.table_id)]
         )
-        assert [(each["state"], each["serves_view"]) for each in standing] == [("active", True)]
+        assert [each["serves_view"] for each in standing] == [True]
 
     def test_the_window_beside_the_view_holds_the_deal_and_its_generation_is_the_table(self, agent, middlehand_auction):
         window = agent.window(middlehand_auction.table_id)

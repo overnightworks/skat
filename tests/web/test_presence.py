@@ -24,6 +24,7 @@ from tests.support.idle_presence import (
     nothing_due,
     pause_no_table,
     store_no_leave,
+    tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.payload_cards import seated_three
@@ -167,6 +168,7 @@ def presence_whose_only_due_row_is(swept, worker, time):
         idle_wakes(),
         InMemoryLeases(),
         idle_end_answers(),
+        tell_no_standing,
     )
 
 
