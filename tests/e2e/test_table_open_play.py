@@ -12,7 +12,6 @@ from tests.e2e.support.early_end import (
     NOTICE,
     NOTICE_MILLISECONDS,
     OPEN_CARDS,
-    OPEN_TAG,
     REQUEST,
     THREE_SECONDS_MILLISECONDS,
     expect_a_refused_tap_to_show_the_failure_note,
@@ -46,6 +45,7 @@ PLAY_OPEN = text(SOURCE_LANGUAGE, "table.playOpen")
 PLAY_OPEN_SURE = text(SOURCE_LANGUAGE, "table.playOpenSure")
 YOU_PLAY_OPEN = text(SOURCE_LANGUAGE, "table.youPlayOpen")
 OPEN_MARK = text(SOURCE_LANGUAGE, "table.playsOpenMark")
+OPEN_FOR_ALL = text(SOURCE_LANGUAGE, "table.openForAll")
 NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 
@@ -153,7 +153,7 @@ def test_the_declarers_play_on_opens_that_opponents_cards_for_everyone_with_the_
     for seat, person in table.pages.items():
         expect(person.locator(REQUEST)).to_have_count(0)
         if seat == player:
-            expect(person.locator(OPEN_TAG)).to_be_visible()
+            expect(person.get_by_title(OPEN_FOR_ALL, exact=True)).to_be_visible()
             expect(person.locator(OPEN_CARDS)).to_have_count(0)
         else:
             expect(person.locator(OPEN_CARDS)).to_have_count(1)
