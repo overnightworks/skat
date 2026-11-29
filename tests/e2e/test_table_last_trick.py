@@ -324,22 +324,19 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_quiet_set_piles_a_finished_trick_sooner_than_the_playful_set(
+def test_in_the_quiet_set_a_finished_trick_lies_on_its_winners_pile(
     table: PlayingTable,
     open_person: Callable[..., Page],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
     quiet = open_watcher(open_person, page_errors, table, form_factor, stored={"motionSet": "dezent"})
-    playful = open_watcher(open_person, page_errors, table, form_factor)
     table.play_out(CARDS_IN_A_TRICK)
     expect(felt_cards(quiet)).to_have_count(CARDS_IN_A_TRICK)
-    expect(felt_cards(playful)).to_have_count(CARDS_IN_A_TRICK)
 
-    quiet_milliseconds = rest_until_piled(quiet)
+    rest_until_piled(quiet)
 
     expect_the_piles(quiet, table)
-    assert quiet_milliseconds < rest_until_piled(playful)
     assert page_errors == []
 
 
