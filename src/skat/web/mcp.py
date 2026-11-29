@@ -52,6 +52,7 @@ AUCTION_BID_TOOL: Final = "auction_bid"
 AUCTION_HOLD_TOOL: Final = "auction_hold"
 AUCTION_PASS_TOOL: Final = "auction_pass"  # noqa: S105 - the word for dropping out of the auction and no password
 AUCTION_PLAY_TOOL: Final = "auction_play"
+AUCTION_PLAN_TOOL: Final = "auction_plan"
 GIVE_UP_GAME_TOOL: Final = "give_up_game"
 SHORTEN_GAME_TOOL: Final = "shorten_game"
 PLAY_OPEN_TOOL: Final = "play_open"
@@ -96,7 +97,6 @@ class Exclusion(StrEnum):
     PERSON_ACT = "calling an agent is a person's act, no agent's tool"
     TABLE_LOOK = "a table's look is for the people who sit at it; an agent plays without seeing it"
     GAME_SHEET = "the page's sheet of one finished game; an agent reads the list of the games"
-    AUCTION_PLAN = "a person's own limit and pass ahead for the auction; an agent takes each of its turns itself"
 
 
 def excluded(reason: Exclusion) -> dict[str, object]:
@@ -112,6 +112,7 @@ AUCTION_BID_MARK: Final = agent_tool(name=AUCTION_BID_TOOL, effect=ToolEffect.SI
 AUCTION_HOLD_MARK: Final = agent_tool(name=AUCTION_HOLD_TOOL, effect=ToolEffect.SIDE_EFFECTING)
 AUCTION_PASS_MARK: Final = agent_tool(name=AUCTION_PASS_TOOL, effect=ToolEffect.SIDE_EFFECTING)
 AUCTION_PLAY_MARK: Final = agent_tool(name=AUCTION_PLAY_TOOL, effect=ToolEffect.SIDE_EFFECTING)
+AUCTION_PLAN_MARK: Final = agent_tool(name=AUCTION_PLAN_TOOL, effect=ToolEffect.SIDE_EFFECTING)
 GIVE_UP_GAME_MARK: Final = agent_tool(name=GIVE_UP_GAME_TOOL, effect=ToolEffect.SIDE_EFFECTING)
 SHORTEN_GAME_MARK: Final = agent_tool(name=SHORTEN_GAME_TOOL, effect=ToolEffect.SIDE_EFFECTING)
 PLAY_OPEN_MARK: Final = agent_tool(name=PLAY_OPEN_TOOL, effect=ToolEffect.SIDE_EFFECTING)
@@ -158,6 +159,7 @@ TABLE_COMMAND_TOOLS: Final = frozenset(
         AUCTION_HOLD_TOOL,
         AUCTION_PASS_TOOL,
         AUCTION_PLAY_TOOL,
+        AUCTION_PLAN_TOOL,
         GIVE_UP_GAME_TOOL,
         SHORTEN_GAME_TOOL,
         PLAY_OPEN_TOOL,
