@@ -1,5 +1,5 @@
-"""Skat in each further language: no key, function or object shows as text, `<html lang>` names the language and no
-text runs over its box, at the phone and the desktop width."""
+"""Skat in each further language: no key, function or object shows as text and `<html lang>` names the language, at
+the phone and the desktop width."""
 
 import re
 from typing import TYPE_CHECKING, Any, get_args
