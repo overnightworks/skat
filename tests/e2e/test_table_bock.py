@@ -266,6 +266,6 @@ def test_a_bock_ramsch_holds_the_factor_after_its_other_chips(
     leader = max(scores) if result["durchmarsch_seat"] is not None else min(scores)
     for person in table.everyone:
         card = person.locator(CARD)
-        expect(card.get_by_role("listitem").last).to_have_text(bock)
+        expect(card.get_by_role("list").filter(has_text=bock).get_by_role("listitem").last).to_have_text(bock)
         expect(card.locator(".value")).to_have_text(signed(leader))
     assert page_errors == []
