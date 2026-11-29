@@ -7,22 +7,25 @@ continues across series; a table that keeps no series has no hand number and no 
 
 The running hand's acts take the slots 1, 2, ... in the order they happened. The acts that end a hand take the last
 slots, because the end clears the hand's steps: an act that ended a hand is numbered above every act of the hand
-whatever the hand had before it. The acts are only what the table's view shows every seat: a card is named only when it
-is played, and a put-back names none. A give-up asked and the answers to it, and the votes to abort a hand, are no
-acts: the table keeps them as a standing request, not as steps, and the view shows them.
+whatever the hand had before it. The acts are told for one seat, and each tells that seat what the act revealed to it:
+the deal names the seat's own dealt cards, the skat taken and the cards put back are named to the seat that took them
+and to no other, a card is named only when it is played, and a trick's last card names the seat that took the trick. A
+give-up asked and the answers to it, and the votes to abort a hand, are no acts: the table keeps them as a standing
+request, not as steps, and the view shows them.
 """
 
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import accumulate
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.bidding import LOWEST_BID, Bid, Hold, Pass, Play
-from skat.engine.deal import seats_from
+from skat.engine.deal import positions_from, seats_from
 from skat.engine.declaration import Declaration, Declare, PutBack, TakeSkat
 from skat.engine.schieberamsch import DeclareGrandHand, Push, Put, Take
 from skat.engine.tricks import CardPlayed
 from skat.table.game_list import GameEnding, ResultView
-from skat.table.hand_state import declaring_of
+from skat.table.hand_state import declaring_of, game_of
 from skat.table.records import SERIES_LENGTH_MAX
 from skat.table.rules import hand_runs
 
@@ -64,9 +67,27 @@ class ActKind(StrEnum):
     ABORTED = "aborted"
 
 
-type Detail = int | Card | Declaration | Word | ResultView | RamschResultView | None
-"""What an act adds to its kind: the dealer's seat of a deal, the value of a bid or a hold, the declaration, the card
-played, the word said, the result of a game; nothing for the rest.
+@dataclass(frozen=True)
+class Dealt:
+    """What a deal adds to its kind: the dealer's seat and the cards dealt to the seat the acts are told for, none once
+    the hand's deal is gone from the record and for a seat that holds no chair.
+    """
+
+    dealer: int
+    cards: tuple[Card, ...]
+
+
+@dataclass(frozen=True)
+class Played:
+    """What a card adds to its kind: the card, and the seat that took the trick it completes, else None."""
+
+    card: Card
+    trick_taker: int | None
+
+
+type Detail = int | Dealt | Played | tuple[Card, ...] | Declaration | Word | ResultView | RamschResultView | None
+"""What an act adds to its kind: the deal, the value of a bid or a hold, the two cards a take or a put-back names to the
+seat that did it, the declaration, the card played, the word said, the result of a game; nothing for the rest.
 """
 
 
@@ -118,13 +139,24 @@ def _declaration_of(table: TableRecord) -> Declaration:
     return declaring.declaration
 
 
-def _pushing_events(table: TableRecord, seats: dict[Position, int]) -> Iterator[_Event]:
-    for step in table.progress.pushing:
+def _named_to(viewer: int | None, seat: int, cards: tuple[Card, ...]) -> tuple[Card, ...] | None:
+    """The cards a take or a put-back reveals, named to the seat that did it and to no other."""
+    return cards if seat == viewer else None
+
+
+def _pushing_events(table: TableRecord, seats: dict[Position, int], viewer: int | None) -> Iterator[_Event]:
+    steps = table.progress.pushing
+    if not steps:
+        return
+    assert table.hand is not None  # noqa: S101 - a stored pushing step follows a dealt hand
+    skat = table.hand.skat
+    for step in steps:
         seat = seats[step.position]
         if isinstance(step, Take):
-            yield seat, ActKind.TAKE_SKAT, None
+            yield seat, ActKind.TAKE_SKAT, _named_to(viewer, seat, skat)
         elif isinstance(step, Put):
-            yield seat, ActKind.PUT_BACK, None
+            skat = step.cards
+            yield seat, ActKind.PUT_BACK, _named_to(viewer, seat, step.cards)
         elif isinstance(step, Push):
             yield seat, ActKind.PUSH, None
         else:
@@ -132,18 +164,19 @@ def _pushing_events(table: TableRecord, seats: dict[Position, int]) -> Iterator[
             yield seat, ActKind.DECLARE, _declaration_of(table)
 
 
-def _declaring_events(table: TableRecord, seats: dict[Position, int]) -> Iterator[_Event]:
+def _declaring_events(table: TableRecord, seats: dict[Position, int], viewer: int | None) -> Iterator[_Event]:
     steps: tuple[DeclaringStep, ...] = table.progress.declaring
     if not steps:
         return
     declaring = declaring_of(table)
     assert declaring is not None  # noqa: S101 - a stored declaring step follows a seat that declares
+    assert table.hand is not None  # noqa: S101 - and a dealt hand
     seat = seats[declaring.declarer]
     for step in steps:
         if isinstance(step, TakeSkat):
-            yield seat, ActKind.TAKE_SKAT, None
+            yield seat, ActKind.TAKE_SKAT, _named_to(viewer, seat, table.hand.skat)
         elif isinstance(step, PutBack):
-            yield seat, ActKind.PUT_BACK, None
+            yield seat, ActKind.PUT_BACK, _named_to(viewer, seat, step.cards)
         else:
             assert isinstance(step, Declare)  # noqa: S101 - the engine's three declaring steps
             yield seat, ActKind.DECLARE, _declaration_of(table)
@@ -159,23 +192,44 @@ def said_in_order(plays: tuple[CardPlayed, ...], words: tuple[WordSaid, ...]) ->
     yield from unsaid
 
 
-def _play_events(
-    plays: tuple[CardPlayed, ...], words: tuple[WordSaid, ...], seats: dict[Position, int]
-) -> Iterator[_Event]:
-    for each in said_in_order(plays, words):
+def _trick_takers(table: TableRecord, seats: dict[Position, int]) -> dict[int, int]:
+    """The seat that took each completed trick, by the number of cards played once that trick was complete; none while
+    no game is played.
+    """
+    game = game_of(table)
+    if game is None:
+        return {}
+    completed = accumulate(len(trick.cards) for trick in game.tricks)
+    return {played: seats[trick.taker] for played, trick in zip(completed, game.tricks, strict=True)}
+
+
+def _play_events(table: TableRecord, seats: dict[Position, int]) -> Iterator[_Event]:
+    progress = table.progress
+    takers = _trick_takers(table, seats)
+    played = 0
+    for each in said_in_order(progress.plays, progress.words):
         if isinstance(each, CardPlayed):
-            yield seats[each.position], ActKind.PLAY, each.card
+            played += 1
+            yield seats[each.position], ActKind.PLAY, Played(each.card, takers.get(played))
         else:
             yield seats[each.position], ActKind.WORD, each.word
 
 
-def _running_events(table: TableRecord, seats: dict[Position, int], dealer: int) -> Iterator[_Event]:
-    progress = table.progress
-    yield None, ActKind.DEAL, dealer
-    yield from _auction_events(progress.auction, seats)
-    yield from _pushing_events(table, seats)
-    yield from _declaring_events(table, seats)
-    yield from _play_events(progress.plays, progress.words, seats)
+def _dealt_to(table: TableRecord, dealer: int, viewer: int | None) -> Dealt:
+    """The deal as the viewer's seat sees it: the cards of its position, none when the record keeps no deal."""
+    if table.hand is None or viewer is None:
+        return Dealt(dealer, ())
+    return Dealt(dealer, table.hand.hands[positions_from(dealer)[viewer]])
+
+
+def _running_events(
+    table: TableRecord, dealer: int, seats: dict[Position, int], viewer: int | None
+) -> Iterator[_Event]:
+    yield None, ActKind.DEAL, _dealt_to(table, dealer, viewer)
+    yield from _auction_events(table.progress.auction, seats)
+    yield from _pushing_events(table, seats, viewer)
+    yield from _declaring_events(table, seats, viewer)
+    yield from _play_events(table, seats)
 
 
 _ENDING_KINDS: Final = {
@@ -210,18 +264,19 @@ def _ending_events(view: TableView) -> Iterator[_Event]:
         yield from _result_events(view.result)
 
 
-def acts_of(table: TableRecord, view: TableView) -> tuple[Act, ...]:
-    """The acts of the table's latest hand, numbered, told by the view of one seat: the running hand's from its deal;
-    after its end the acts that end it, with a passed-in hand's steps. The next hand's deal clears them.
+def acts_of(table: TableRecord, view: TableView, viewer: int | None) -> tuple[Act, ...]:
+    """The acts of the table's latest hand, numbered, told by the view of the seat `viewer`, None for no seat: the
+    running hand's from its deal; after its end the acts that end it, with a passed-in hand's steps. The next hand's
+    deal clears them.
     """
     if table.series is None or table.dealer is None:
         return ()
     base = _hand_number(table.series) * HAND_SPAN
     seats = seats_from(table.dealer)
     if hand_runs(table):
-        slotted = enumerate(_running_events(table, seats, table.dealer), start=1)
+        slotted = enumerate(_running_events(table, table.dealer, seats, viewer), start=1)
         return tuple(Act(base + slot, *event) for slot, event in slotted)
-    steps = _running_events(table, seats, table.dealer) if view.passed_in is not None else iter(())
+    steps = _running_events(table, table.dealer, seats, viewer) if view.passed_in is not None else iter(())
     passed_in = tuple(Act(base + slot, *event) for slot, event in enumerate(steps, start=1))
     ending = tuple(_ending_events(view))
     last_slots = range(LAST_SLOT - len(ending) + 1, LAST_SLOT + 1)
