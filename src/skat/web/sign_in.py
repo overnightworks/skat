@@ -19,7 +19,7 @@ from webauth.policies import CsrfPolicy
 from webauth.ports import SessionRecordStore
 from webauth.proxies import TrustedProxies
 from webauth.sign_in_routes import LogoutPageText, RefusalPage, SignInRefusal
-from webauth.web_auth import IssuerCalls, WebAuth, WebAuthSettings, WebAuthStores
+from webauth.web_auth import IssuerCalls, OidcSignIn, WebAuth, WebAuthSettings, WebAuthStores
 from webauth.web_auth import SignInPages as WebAuthSignInPages
 
 from skat.web.constants import (
@@ -234,20 +234,22 @@ def build_web_auth(
     return WebAuth.build(
         WebAuthSettings(
             config=configs.web_auth,
-            client=configs.oidc_client,
-            sign_in_paths=SIGN_IN_PATHS,
-            keeps_id_token=True,
             max_sessions=None,
             security_headers=security_headers,
             csrf_origin=CsrfPolicy(),
             rate_limit=rate_limit,
         ),
+        oidc=OidcSignIn(
+            client=configs.oidc_client,
+            sign_in_paths=SIGN_IN_PATHS,
+            keeps_id_token=True,
+            groups=admission_for(configs.oidc_client.issuer, configs.login_group),
+            pages=_web_auth_pages(page_build, stores.sessions, configs.web_auth),
+            issuer_calls=IssuerCalls(post_token_request=timed.post_token_request, fetch_key_set=timed.fetch_key_set),
+        ),
         stores=WebAuthStores(sign_in=stores.transaction, sessions=sessions_entry(stores)),
-        groups=admission_for(configs.oidc_client.issuer, configs.login_group),
-        pages=_web_auth_pages(page_build, stores.sessions, configs.web_auth),
         front=configs.trusted_proxies,
         gate=gate,
-        issuer_calls=IssuerCalls(post_token_request=timed.post_token_request, fetch_key_set=timed.fetch_key_set),
     )
 
 
