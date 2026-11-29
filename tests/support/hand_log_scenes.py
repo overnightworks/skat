@@ -254,7 +254,7 @@ def scenes() -> tuple[HandScene, ...]:
 
 def traced(table: TableRecord) -> TableRecord:
     """The table with the version's trace and every other act's, the first act's among them."""
-    acts = acts_of(table, view_of(table, "", frozenset()))
+    acts = acts_of(table, view_of(table, "", frozenset()), None)
     by_number = {act.seq: STEP_TRACE for index, act in enumerate(acts) if index % 2 == 0}
     return replace(table, traces=traces_of_acts(table, VERSION_TRACE, by_number))
 
