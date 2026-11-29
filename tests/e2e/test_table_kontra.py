@@ -1,4 +1,5 @@
 import json
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -32,19 +33,7 @@ def deal_a_kontra_table(
     page_errors: list[str],
 ) -> Callable[..., PlayingTable]:
     """A declared Kreuz game at a table with Kontra, before the first card."""
-
-    def deal(form_factor: dict[str, Any], *, console: bool = True) -> PlayingTable:
-        return deal_playing_table(
-            open_person,
-            e2e_server,
-            member_of,
-            page_errors,
-            form_factor,
-            console=console,
-            declaring=ContestedTable,
-        )
-
-    return deal
+    return partial(deal_playing_table, open_person, e2e_server, member_of, page_errors, declaring=ContestedTable)
 
 
 def says_kontra(table: PlayingTable) -> Page:
