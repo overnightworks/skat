@@ -15,7 +15,7 @@ from structlog.testing import capture_logs
 from webauth.ports import AgentFacts
 
 from skat.engine.deal import Position
-from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, revision_of
+from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, revision_of
 from skat.table.records import EndedTable, Ending, Series, TableId
 from skat.web.mcp import AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, token_carries_agent_facts
 from skat.web.member_place import MemberStandings
@@ -222,11 +222,7 @@ class TestASeatTheTableWaitsForIsAskedAgain:
 
         advance(skat, time, 10 * ASK_AGAIN_AFTER)
 
-        assert (first["awaits_you"], agent.view(table_id)["revision"], pulses) == (
-            False,
-            revision_of(first["state"]["version"], 0),
-            [],
-        )
+        assert (first["awaits_you"], agent.view(table_id)["revision"], pulses) == (False, RESTING_REVISION, [])
 
     def test_an_act_of_the_seat_before_the_deadline_starts_the_new_version_afresh_and_the_old_pulse_tells_nobody(
         self, skat, time, agent, middlehand_auction, pulses
@@ -240,7 +236,7 @@ class TestASeatTheTableWaitsForIsAskedAgain:
 
         advance(skat, time, 1)
 
-        assert (moved["revision"], pulses) == (revision_of(table.record.version, 0), [])
+        assert (moved["revision"], pulses) == (RESTING_REVISION, [])
 
     def test_an_act_of_the_seat_before_the_deadline_with_no_read_after_it_leaves_the_old_pulse_telling_nobody(
         self, skat, time, agent, middlehand_auction, pulses
@@ -313,7 +309,7 @@ class TestTwoAgentsAtOneTable:
     def test_an_agent_that_reads_after_a_deadline_has_passed_reads_that_ask_and_is_pulsed_for_the_rest(
         self, skat, time, awaited, other, table_id, pulses
     ):
-        version = other.view(table_id)["state"]["version"]
+        version = skat.store.tables[table_id].version
         advance(skat, time, ASK_AGAIN_AFTER + 10)
         pulses.clear()
 
@@ -408,8 +404,8 @@ class TestARestartAndALapsedLease:
         self, skat, issuer, hold, time, agent, middlehand_auction, changes
     ):
         table = middlehand_auction
-        first = agent.view(table.table_id)
-        seat = next(chair["seat"] for chair in first["state"]["chairs"] if chair["is_mine"])
+        seat = next(chair["seat"] for chair in agent.read(table.table_id).json()["chairs"] if chair["is_mine"])
+        agent.view(table.table_id)
         advance(skat, time, ASK_AGAIN_AFTER)
         version = agent.view(table.table_id)["state"]["version"]
         tap = partial(nudge_of, table.table_id, table.at[Position.REARHAND], seat, version)
@@ -431,10 +427,7 @@ class TestARestartAndALapsedLease:
             view = returned.view(table.table_id)
             refused = tap(restarted)
 
-        assert (view["revision"], next(c for c in view["state"]["chairs"] if c["is_mine"])["nudge"]) == (
-            revision_of(version, 0),
-            None,
-        )
+        assert (view["revision"], view["state"].get("nudger")) == (revision_of(version, 0), None)
         assert (refused.status_code, refused.json()["reason"]) == (409, "too-early")
 
     def test_an_agent_that_returns_after_its_lease_lapsed_reads_the_asks_due_so_far_and_no_more_than_the_cap(

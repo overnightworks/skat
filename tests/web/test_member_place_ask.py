@@ -1,0 +1,198 @@
+"""A seated agent's view is the ask: it rests, with an empty state, at every version that waits for nothing from the
+agent, and holds only the version, the case, the tools that answer it and the choice at a version that does; the agent
+plays a whole hand from its asks and the lines of its window.
+"""
+
+import pytest
+
+from skat.engine.deal import Position
+from skat.table.hand_state import auction_of, playing_of
+from skat.web.mcp import (
+    AGREE_TO_END_SERIES_TOOL,
+    AGREE_TO_GIVE_UP_TOOL,
+    AUCTION_BID_TOOL,
+    AUCTION_HOLD_TOOL,
+    AUCTION_PASS_TOOL,
+    AUCTION_PLAY_TOOL,
+    CONTINUE_AFTER_RESULT_TOOL,
+    DECLARE_GAME_TOOL,
+    DECLINE_GIVE_UP_TOOL,
+    PLAY_CARD_TOOL,
+    PUT_BACK_CARDS_TOOL,
+    READ_TABLE_TOOL,
+    REFUSE_TO_END_SERIES_TOOL,
+    SAY_KONTRA_TOOL,
+    SAY_NO_WORD_TOOL,
+    START_NEW_SERIES_TOOL,
+    STOP_PLAYING_TOOL,
+    TAKE_SKAT_TOOL,
+)
+from tests.support.stored_game import legal_card_of
+from tests.web.support import asks
+from tests.web.support.agent import person_steps
+from tests.web.support.skat import AgentTable, issuer_skat
+
+FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
+
+skat = pytest.fixture(name="skat")(issuer_skat)
+
+NOT_WAITING = {"revision": 0, "awaits_you": False, "state": {}}
+# Each scene a table asks something in: its id, the case it asks in and the tools that answer it.
+SCENES = [
+    ("a-bid", asks.a_bid_is_due, "turn", [AUCTION_BID_TOOL, AUCTION_PASS_TOOL]),
+    ("the-answer-to-a-bid", asks.a_bid_is_answered, "turn", [AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL]),
+    ("the-forehands-game", asks.a_game_is_played_by_the_forehand, "turn", [AUCTION_PLAY_TOOL, AUCTION_PASS_TOOL]),
+    ("the-skat-or-a-hand-game", asks.the_skat_is_chosen, "turn", [TAKE_SKAT_TOOL, DECLARE_GAME_TOOL]),
+    ("the-two-cards-to-put-back", asks.the_cards_are_put_back, "turn", [PUT_BACK_CARDS_TOOL]),
+    ("the-game", asks.the_game_is_declared, "turn", [DECLARE_GAME_TOOL]),
+    ("a-card", asks.a_card_is_due, "turn", [PLAY_CARD_TOOL]),
+    ("a-give-up-request", asks.a_give_up_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
+    ("a-kontra-word", asks.a_kontra_word_is_open, "kontra", [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL]),
+    ("a-result", asks.a_result_stands, "result", [CONTINUE_AFTER_RESULT_TOOL]),
+    ("the-series-end", asks.the_series_is_over, "series_end", [START_NEW_SERIES_TOOL, STOP_PLAYING_TOOL]),
+    (
+        "an-end-proposal",
+        asks.an_early_end_is_proposed,
+        "end_proposal",
+        [AGREE_TO_END_SERIES_TOOL, REFUSE_TO_END_SERIES_TOOL],
+    ),
+]
+ASKS = [pytest.param(scene, case, tools, id=name) for name, scene, case, tools in SCENES]
+TOOLS_ASKED = [pytest.param(scene, tool, id=f"{name}-{tool}") for name, scene, _, tools in SCENES for tool in tools]
+
+
+@pytest.fixture
+def rearhand_auction(skat, agent):
+    """A dealt table where the agent holds the rearhand chair, which the first acts of the auction pass by."""
+    table = AgentTable(skat, agent, REARHAND)
+    skat.client.cookies.clear()
+    return table
+
+
+class TestTheViewRestsWhileTheTableWaitsForNothingFromTheAgent:
+    def test_it_reads_revision_0_with_an_empty_state_and_no_trace_and_stays_so_after_another_seats_act(
+        self, agent, rearhand_auction
+    ):
+        table = rearhand_auction
+        version = table.record.version
+
+        before = agent.view(table.table_id)
+        table.middlehand_bids()
+        person_steps(table, FOREHAND, "/auction/hold")
+        after = agent.view(table.table_id)
+
+        assert table.record.version == version + 2
+        assert before == after == NOT_WAITING
+
+    def test_read_table_still_answers_the_whole_table_for_the_same_seat(self, agent, rearhand_auction):
+        answer = agent.read(rearhand_auction.table_id).json()
+
+        assert len(answer["hand"]["own_cards"]) == 10
+        assert [chair["is_mine"] for chair in answer["chairs"]].count(True) == 1
+        assert answer["options"] is not None
+
+
+class TestTheStateIsTheAsk:
+    @pytest.mark.parametrize(("scene", "case", "tools"), ASKS)
+    def test_it_holds_the_version_the_case_and_the_tools_and_no_chairs_hand_or_options(
+        self, skat, agent, scene, case, tools
+    ):
+        table = scene(skat, agent)
+
+        view = agent.view(table.table_id)
+
+        assert view["awaits_you"] is True
+        assert (view["state"]["version"], view["state"]["case"], view["state"]["tools"]) == (
+            table.record.version,
+            case,
+            tools,
+        )
+        assert {"chairs", "hand", "options"}.isdisjoint(view["state"])
+
+    @pytest.mark.parametrize(("scene", "tool"), TOOLS_ASKED)
+    def test_every_tool_the_ask_names_is_accepted_with_the_asks_version_and_choice(self, skat, agent, scene, tool):
+        table = scene(skat, agent)
+
+        answered = asks.answers(agent, table.table_id, agent.view(table.table_id), tool)
+
+        assert answered.is_error is False, answered.text
+
+
+class TestTheOpenCardsOfOtherSeats:
+    """An open game's cards are told by no line, so the ask of an opponent holds them."""
+
+    def test_an_opponents_ask_holds_the_declarers_open_cards(self, agent, forehand_auction):
+        table = forehand_auction
+        table.declared_grand_ouvert()
+
+        ask = agent.view(table.table_id)["state"]
+
+        assert [(each["seat"], len(each["cards"])) for each in ask["open_cards"]] == [(1, 10)]
+
+    def test_the_declarers_own_ask_holds_no_open_cards(self, agent, middlehand_auction):
+        table = middlehand_auction
+        table.declared_grand_ouvert()
+        table.accepted(next(each for each in table.record.hand.hands[FOREHAND]))
+
+        ask = agent.view(table.table_id)["state"]
+
+        assert (ask["case"], "open_cards" in ask) == ("turn", False)
+
+
+def cards_told_by(lines):
+    """The cards the agent holds by what its lines tell: the deal, the skat taken and put back, the cards played."""
+    held = set()
+    for line in lines:
+        text = line["text"]
+        if line["kind"] == "deal":
+            held = set(text.split(" and hold ")[1].split(", "))
+        elif line["own"] and text.startswith("takes the skat: "):
+            held |= set(text.removeprefix("takes the skat: ").split(", "))
+        elif line["own"] and text.startswith("puts two cards back: "):
+            held -= set(text.removeprefix("puts two cards back: ").split(", "))
+        elif line["own"] and text.startswith("plays "):
+            held.discard(text.removeprefix("plays ").split(" and seat ")[0])
+    return held
+
+
+def cards_named(cards):
+    return {f"{each['suit']} {each['rank']}" for each in cards}
+
+
+class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
+    def test_it_bids_takes_the_skat_puts_back_declares_and_plays_every_card_with_no_read_table(
+        self, agent, middlehand_auction, monkeypatch
+    ):
+        table = middlehand_auction
+        called = []
+        call = agent.call
+        monkeypatch.setattr(agent, "call", lambda tool, **arguments: (called.append(tool), call(tool, **arguments))[1])
+        asked_in, cards_played = [], 0
+
+        while CONTINUE_AFTER_RESULT_TOOL not in called:
+            view = agent.view(table.table_id)
+            if not view["awaits_you"]:
+                other_seat_acts(table)
+                continue
+            ask = view["state"]
+            held = cards_told_by(agent.window(table.table_id)["entries"])
+            if PUT_BACK_CARDS_TOOL in ask["tools"]:
+                assert held == cards_named(ask["put_back_cards"])
+            if PLAY_CARD_TOOL in ask["tools"]:
+                assert cards_named(ask["legal_cards"]) <= held
+                cards_played += 1
+            asked_in.append(ask["case"])
+            assert asks.answers(agent, table.table_id, view).is_error is False
+
+        assert (called[0], cards_played, READ_TABLE_TOOL in called) == (AUCTION_BID_TOOL, 10, False)
+        assert asked_in[-1] == "result"
+
+
+def other_seat_acts(table):
+    """The person on turn passes in the auction or plays the first card its game accepts."""
+    if playing_of(table.record) is None:
+        position = auction_of(table.record).actor
+        table.passes(position)
+        return
+    position, played = legal_card_of(table.record)
+    assert table.send(table.at[position], played).status_code == 200

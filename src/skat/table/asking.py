@@ -3,12 +3,13 @@ a seat's view that carries them.
 
 The revision is the table's version times a fixed base plus the count of asks. The table's version never moves for an
 ask, so a command's version guard and a person's stream are as before. The base is larger than the cap on asks, so the
-revisions of two versions never meet.
+revisions of two versions never meet. A seat the table waits for nothing from reads the one resting revision, which no
+version reaches: the first version is 1.
 """
 
 from typing import Final
 
-__all__ = ["ASKS_AGAIN", "ASK_AGAIN_AFTER", "ASK_SLOTS", "asks_due", "revision_of"]
+__all__ = ["ASKS_AGAIN", "ASK_AGAIN_AFTER", "ASK_SLOTS", "RESTING_REVISION", "asks_due", "revision_of"]
 
 ASK_AGAIN_AFTER: Final = 60.0
 """Seconds the table waits for a seat at one version before the seat is asked once more."""
@@ -18,6 +19,9 @@ ASKS_AGAIN: Final = 2
 
 ASK_SLOTS: Final = 16
 """The revisions one version owns: the asks and room for more."""
+
+RESTING_REVISION: Final = 0
+"""The revision of a seat's view at every version that waits for nothing from the seat."""
 
 
 def asks_due(waiting_since: float, now: float) -> int:

@@ -11,6 +11,7 @@ from skat.web.mcp import (
 )
 from skat.web.pushing import TABLE_PUSHING_PUSH_SUFFIX
 from tests.support.payload_cards import with_known_deal
+from tests.web.support import asks
 from tests.web.support.playing import FOREHAND, MIDDLEHAND, PLAIN_DEAL, PLAIN_HAND, REARHAND, Table, card_body, cards
 from tests.web.support.skat import issuer_skat
 
@@ -148,3 +149,58 @@ class TestAnAgentAtATableWithPushing:
         assert (refused.is_error, json.loads(refused.text)["reason"]) == (True, "not-your-turn")
         assert (again.is_error, again.text) == (True, refused.text)
         assert table.record.progress.pushing == ()
+
+
+def at_the_agents_turn_in_the_stage(skat, agent, options):
+    """Everyone passed and the forehand pushed the skat on, so the stage asks the agent in the middlehand chair."""
+    table = AgentPushingTable(skat, agent, options)
+    assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
+    table.passes(REARHAND)
+    table.passes(FOREHAND)
+    table.act(TABLE_PUSHING_PUSH_SUFFIX, table.at[FOREHAND])
+    return table
+
+
+STAGE_ASKS = [
+    pytest.param(PUSHING, [RAMSCH_TAKE_SKAT_TOOL, RAMSCH_PUSH_SKAT_TOOL], id="without-the-grand-hand"),
+    pytest.param(
+        GRAND_HAND_ALLOWED,
+        [RAMSCH_TAKE_SKAT_TOOL, RAMSCH_PUSH_SKAT_TOOL, RAMSCH_DECLARE_GRAND_HAND_TOOL],
+        id="with-the-grand-hand",
+    ),
+]
+
+
+STAGE_TOOLS = [
+    pytest.param(options, tool, id=f"{each.id}-{tool}")
+    for each in STAGE_ASKS
+    for options, tools in [each.values]
+    for tool in tools
+]
+
+
+class TestTheAskOfAnAgentAtTheStage:
+    @pytest.mark.parametrize(("options", "tools"), STAGE_ASKS)
+    def test_it_names_the_grand_hand_only_where_the_table_allows_it(self, skat, agent, options, tools):
+        table = at_the_agents_turn_in_the_stage(skat, agent, options)
+
+        assert agent.view(table.table_id)["state"]["tools"] == tools
+
+    @pytest.mark.parametrize(("options", "tool"), STAGE_TOOLS)
+    def test_every_tool_it_names_is_accepted(self, skat, agent, options, tool):
+        table = at_the_agents_turn_in_the_stage(skat, agent, options)
+
+        answered = asks.answers(agent, table.table_id, agent.view(table.table_id), tool)
+
+        assert answered.is_error is False, answered.text
+
+    def test_the_put_back_ask_lists_the_cards_the_rule_lets_go_back_and_accepts_two_of_them(self, skat, agent):
+        table = at_the_agents_turn_in_the_stage(skat, agent, PUSHING)
+        assert not agent.take_step(RAMSCH_TAKE_SKAT_TOOL, table, command_id="agent-take").is_error
+
+        view = agent.view(table.table_id)
+        put_back = asks.answers(agent, table.table_id, view)
+
+        assert (view["state"]["tools"], len(view["state"]["put_back_cards"])) == ([RAMSCH_PUT_BACK_CARDS_TOOL], 11)
+        assert {"suit": "pik", "rank": "jack"} not in view["state"]["put_back_cards"]
+        assert put_back.is_error is False

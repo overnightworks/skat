@@ -684,7 +684,8 @@ def create_tables_router(
 
         The answer holds the table's version, its chairs, and the caller's own cards and the cards it may play when
         it is its turn. The ids and the version that the caller's moves need come from this answer. A table the
-        caller sits at is also a resource of its standing, whose state is this same answer. A result of a declared
+        caller sits at is also a resource of its standing, whose state is only the ask while the table waits for the
+        caller, never this answer. A result of a declared
         game says how it ended (played-out, given-up or thrown-down) and, for a give-up or a throw-down, the seat that
         did it. `hand.pushes` counts the pushes of a Ramsch's skat and `hand.push_factor` is what they multiply the
         Ramsch's score by, 1 without a push and where the table's pushes do not double; both stay through the Ramsch's
