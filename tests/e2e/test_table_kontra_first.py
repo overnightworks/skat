@@ -5,7 +5,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of
-from tests.e2e.support.hands import deal_playing_table
+from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table
 from tests.e2e.support.kontra import FirstCardTable, LeadingFirstCardTable, decline_of
 from tests.e2e.support.people import WIDTHS
 
@@ -21,7 +21,6 @@ pytestmark = pytest.mark.e2e
 KONTRA = text(SOURCE_LANGUAGE, "kontra.kontra")
 RE = text(SOURCE_LANGUAGE, "kontra.re")
 YOU = text(SOURCE_LANGUAGE, "kontra.you")
-TURN_CHAIR = ".chair.turn"
 
 
 def owing_page(table: PlayingTable, position: str) -> Page:
