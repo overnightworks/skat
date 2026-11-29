@@ -3,6 +3,6 @@ agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
 role = "builder"
 base = "9ecbec5044e6b004a0a7aa0653cd34bf4519d54f"
 branch = "claude/issue-936-an-agent-reads-its-hand-its-skat-cards-a"
-scope = ["docs/ARCHITECTURE.md", "src/skat/table/acts.py", "src/skat/table/member_view.py", "src/skat/web/auction.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "tests/support/hand_log_scenes.py", "tests/table/test_acts.py", "tests/table/test_service_member_view.py", "tests/web/support/agent.py", "tests/web/test_auction_plan.py", "tests/web/test_mcp.py", "tests/web/test_mcp_moment.py", "tests/web/test_member_place_lines.py", "tests/web/test_member_place_view.py", "tests/web/test_member_place_window.py"]
+scope = ["docs/ARCHITECTURE.md", "src/skat/table/acts.py", "src/skat/table/member_view.py", "src/skat/web/auction.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "tests/support/hand_log_scenes.py", "tests/support/played_game.py", "tests/table/test_acts.py", "tests/table/test_service_member_view.py", "tests/web/support/agent.py", "tests/web/test_auction_plan.py", "tests/web/test_mcp.py", "tests/web/test_mcp_moment.py", "tests/web/test_member_place_lines.py", "tests/web/test_member_place_view.py", "tests/web/test_member_place_window.py"]
 opened_commit = "ddcd341121d2791c26ece7aabba750189c86455b"
 whole_reason = "The window lines and the plan tool are the agent's half of one release: the hand and the plan must reach the agent before the view stops carrying them."
