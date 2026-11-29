@@ -236,7 +236,7 @@ def test_a_game_of_the_list_opens_with_every_seat_and_every_trick_and_the_way_ba
     expect(tricks).to_have_count(TRICKS_IN_A_GAME)
     # Every card of a trick names the seat that played it, and every trick the seat that took it.
     expect(tricks.get_by_role("img")).to_have_count(TRICKS_IN_A_GAME * (PLAYS_IN_A_TRICK + 1))
-    # Above its rows of tricks every seat stands on the sheet twice, beside its eyes and beside the cards it held.
+    # Outside its list of tricks every seat stands on the sheet twice, beside its eyes and beside the cards it held.
     rows = sheet.get_by_role("list")
     for name in table.names.values():
         named_in_the_rows = rows.get_by_role("img", name=name, exact=True).count()
