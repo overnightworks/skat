@@ -41,6 +41,7 @@ NULL_OUVERT_HAND = text(SOURCE_LANGUAGE, "game.ouvertHandName", game=NULL_GAME)
 OUVERT_RUNG = text(SOURCE_LANGUAGE, "declare.levelOuvert")
 SCHNEIDER = text(SOURCE_LANGUAGE, "declare.levelSchneider")
 SCHWARZ = text(SOURCE_LANGUAGE, "declare.levelSchwarz")
+LEVELS = (SCHNEIDER, SCHWARZ, OUVERT_RUNG)
 HAND = text(SOURCE_LANGUAGE, "declare.hand")
 TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeSkat")
 PUT_BACK = text(SOURCE_LANGUAGE, "declare.putBack")
@@ -70,6 +71,18 @@ def open_tag(person: Page) -> Locator:
 def expect_the_game_named(person: Page, name: str) -> None:
     """The page names the declared game by exactly this name, with no announcement beside it."""
     expect(person.get_by_text(name, exact=True)).to_be_visible()
+
+
+def tap_keys(declarer: Page, *names: str) -> None:
+    """The declarer taps the keys of these names, one after the other."""
+    for name in names:
+        button_of(declarer, name).click()
+
+
+def expect_no_levels(declarer: Page) -> None:
+    """The hand panel offers no level to announce, as for a Null game."""
+    for level in LEVELS:
+        expect(button_of(declarer, level)).to_have_count(0)
 
 
 def faces_of(cards: Locator) -> set[tuple[str, str]]:
@@ -246,8 +259,7 @@ def test_null_ouvert_after_the_take_is_offered_without_levels_and_declared_with_
     button_of(declarer, PUT_BACK).click()
 
     expect(button_of(declarer, NULL_OUVERT)).to_be_visible()
-    for level in (SCHNEIDER, SCHWARZ, OUVERT_RUNG):
-        expect(button_of(declarer, level)).to_have_count(0)
+    expect_no_levels(declarer)
     reload_and_wait(declarer)
     expect(button_of(declarer, NULL_OUVERT)).to_have_attribute(PRESSED, "false")
     expect(button_of(declarer, ANNOUNCE)).to_be_disabled()
@@ -296,11 +308,8 @@ def test_null_ouvert_in_the_hand_panel_hides_the_levels_and_is_named_null_ouvert
     declarer.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
     button_of(declarer, HAND).click()
     expect(button_of(declarer, OUVERT_RUNG)).to_be_visible()
-    button_of(declarer, SCHWARZ).click()
-    button_of(declarer, OUVERT_RUNG).click()
-    button_of(declarer, NULL_OUVERT).click()
-    for level in (SCHNEIDER, SCHWARZ, OUVERT_RUNG):
-        expect(button_of(declarer, level)).to_have_count(0)
+    tap_keys(declarer, SCHWARZ, OUVERT_RUNG, NULL_OUVERT)
+    expect_no_levels(declarer)
     assert posts == []
 
     button_of(declarer, ANNOUNCE).click()
@@ -343,10 +352,7 @@ def test_the_ouvert_rung_releases_a_level_and_declares_an_ouvert_game_named_with
     declarer.on(
         "request", lambda request: posts.append((request.url, request.post_data)) if request.method == "POST" else None
     )
-    button_of(declarer, HAND).click()
-    button_of(declarer, text(SOURCE_LANGUAGE, word_key)).click()
-    button_of(declarer, SCHNEIDER).click()
-    button_of(declarer, OUVERT_RUNG).click()
+    tap_keys(declarer, HAND, text(SOURCE_LANGUAGE, word_key), SCHNEIDER, OUVERT_RUNG)
     expect(button_of(declarer, OUVERT_RUNG)).to_have_attribute(PRESSED, "true")
     expect(button_of(declarer, SCHNEIDER)).to_have_attribute(PRESSED, "false")
     assert posts == []
@@ -375,30 +381,21 @@ def test_the_ouvert_rung_clears_on_a_second_tap_and_the_levels_return_after_null
 ) -> None:
     table = deal_a_declaring_table(form_factor)
     declarer = table.declarer
-    button_of(declarer, HAND).click()
-    button_of(declarer, GRAND).click()
-    button_of(declarer, OUVERT_RUNG).click()
-    button_of(declarer, OUVERT_RUNG).click()
+    tap_keys(declarer, HAND, GRAND, OUVERT_RUNG, OUVERT_RUNG)
     expect(button_of(declarer, OUVERT_RUNG)).to_have_attribute(PRESSED, "false")
-    button_of(declarer, OUVERT_RUNG).click()
-    button_of(declarer, NULL_GAME).click()
-    for level in (SCHNEIDER, SCHWARZ, OUVERT_RUNG):
-        expect(button_of(declarer, level)).to_have_count(0)
+    tap_keys(declarer, OUVERT_RUNG, NULL_GAME)
+    expect_no_levels(declarer)
     button_of(declarer, GRAND).click()
-    for level in (SCHNEIDER, SCHWARZ, OUVERT_RUNG):
+    for level in LEVELS:
         expect(button_of(declarer, level)).to_have_attribute(PRESSED, "false")
 
     button_of(declarer, OUVERT_RUNG).click()
     reload_and_wait(declarer)
     expect(button_of(declarer, TAKE_SKAT)).to_be_enabled()
-    button_of(declarer, HAND).click()
-    button_of(declarer, NULL_OUVERT).click()
+    tap_keys(declarer, HAND, NULL_OUVERT)
     reload_and_wait(declarer)
     expect(button_of(declarer, TAKE_SKAT)).to_be_enabled()
-    button_of(declarer, HAND).click()
-    button_of(declarer, GRAND).click()
-    button_of(declarer, OUVERT_RUNG).click()
-    button_of(declarer, ANNOUNCE).click()
+    tap_keys(declarer, HAND, GRAND, OUVERT_RUNG, ANNOUNCE)
     expect(open_tag(declarer)).to_contain_text(OPEN_TAG)
     declaration = table.declaring_as_the_declarer_sees_it()["declaration"]
     assert declaration == {"game": "grand", "hand": True, "ouvert": True, "announcement": "schwarz"}
@@ -426,10 +423,7 @@ def test_a_game_without_ouvert_is_stored_with_ouvert_false_and_plaque_as_before(
 ) -> None:
     table = deal_a_declaring_table(form_factor)
     declarer = table.declarer
-    button_of(declarer, HAND).click()
-    button_of(declarer, text(SOURCE_LANGUAGE, "game.herz")).click()
-    button_of(declarer, SCHNEIDER).click()
-    button_of(declarer, ANNOUNCE).click()
+    tap_keys(declarer, HAND, text(SOURCE_LANGUAGE, "game.herz"), SCHNEIDER, ANNOUNCE)
     expect(
         declarer.get_by_text(text(SOURCE_LANGUAGE, "game.handName", game=text(SOURCE_LANGUAGE, "game.herz")))
     ).to_be_visible()
