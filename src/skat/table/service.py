@@ -27,6 +27,7 @@ from skat.table.member_place import (
     InviteRefusal,
     TableOffers,
     agents_seated_at,
+    agents_told_of_new_seating,
     decide_accept,
     decide_invite,
     keep_turn_state,
@@ -651,8 +652,8 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             if decision.table is not table:
                 self._save_decided(transaction, SIT_DOWN_COMMAND, table, decision.table)
         self._tell_tools(agents_seated_at(decision.table) - agents_seated_at(table))
-        if decision.entry != entry:
-            self._tell(frozenset({agent.account_id}))
+        standing_changed = agents_told_of_new_seating(table, decision.table)
+        self._tell(standing_changed | {agent.account_id} if decision.entry != entry else standing_changed)
         self._tell_view(table_id, view_recipients(table, decision.table))
         return AcceptResult(decision.refusal, result_pending(decision.table))
 
@@ -722,6 +723,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                 return None
             replay = transaction.replay(actor.account_id, command_id)
             told: frozenset[str] = frozenset()
+            reseated: frozenset[str] = frozenset()
             viewers: frozenset[str] = frozenset()
             if replay is None:
                 decision = decide(table)
@@ -730,6 +732,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                     if after_accepted is not None:
                         after_accepted(transaction, decision.table)
                     told = agents_seated_at(table) ^ agents_seated_at(decision.table)
+                    reseated = agents_told_of_new_seating(table, decision.table) - told
                     viewers = view_recipients(table, decision.table)
                 if decision.refusal is not Refusal.NOT_ALLOWED:
                     # A refused authority is no outcome: the id stays free once the person has the right.
@@ -741,6 +744,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                 view_of(decision.table, actor.account_id, present, self._now()), decision.refusal, decision.holder
             )
         self._tell_seats(told)
+        self._tell(reseated)
         self._tell_view(identifier, viewers)
         return result
 

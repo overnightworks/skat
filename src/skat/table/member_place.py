@@ -21,7 +21,7 @@ from agents.member import (
 
 from skat.table.auction_plans import sit_with_plans
 from skat.table.records import Chair, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
-from skat.table.rules import free_seat_for, seat_of, waits_for_a_person
+from skat.table.rules import free_seat_for, hand_was_dealt, seat_of, seated_accounts, waits_for_a_person
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -51,6 +51,7 @@ __all__ = [
     "TableOffers",
     "agent_in_chair",
     "agents_seated_at",
+    "agents_told_of_new_seating",
     "book_after_send_away",
     "call_offer_of",
     "control_shown",
@@ -369,6 +370,14 @@ def agent_in_chair(table: TableRecord, seat: int) -> str | None:
 def agents_seated_at(table: TableRecord) -> frozenset[str]:
     """The accounts of the agents that hold a chair at the table."""
     return frozenset(agent.account for agent in seated_agents(table))
+
+
+def agents_told_of_new_seating(before: TableRecord, after: TableRecord) -> frozenset[str]:
+    """The agents seated at a dealt table after a commit that changed who sits there: whether the table waits for a
+    person follows its chairs, so each of them may read another state.
+    """
+    changed = seated_accounts(before) != seated_accounts(after)
+    return agents_seated_at(after) if changed and hand_was_dealt(after) else frozenset()
 
 
 def at_the_table(table: TableRecord, connected_accounts: frozenset[str]) -> frozenset[str]:

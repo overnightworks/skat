@@ -5,6 +5,7 @@ agent busy follows who streams at them, as the agent's standing and the reply of
 import json
 
 import pytest
+from agents.member import STANDING_URI
 
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.agent import Agent, write_invitation
@@ -143,3 +144,36 @@ class TestTheAcceptReply:
 
         assert not accepted.is_error, accepted.text
         assert (accepted.json()["state"], read_after) == ("active", ["active"])
+
+
+def standing_told(events):
+    """Waits for the change of the stream that names the standing, skipping the views a commit raises."""
+    while events.next_uri() != STANDING_URI:
+        pass
+
+
+class TestAPersonSittingOrStandingTellsTheSeatedAgents:
+    def test_the_standing_changes_when_the_last_seated_person_who_streams_stands_up_and_sits_down_again(
+        self, skat, sdk, agent, owner, dealt_table
+    ):
+        with streaming(skat, dealt_table, owner), sdk.connected() as session, session.listening() as events:
+            before = states_of(agent)
+            skat.stand(owner[0], dealt_table)
+            standing_told(events)
+            stood = states_of(agent)
+            skat.sit(owner[0], dealt_table, 1)
+            standing_told(events)
+            sat = states_of(agent)
+
+        assert (before, stood, sat) == (["active"], ["paused"], ["active"])
+
+    def test_an_agent_sitting_down_tells_the_agents_already_seated(self, skat, issuer, sdk, agent, owner, dealt_table):
+        skat.stand(owner[0], dealt_table)
+        late = Agent(skat, issuer, OTHER_AGENT_SUBJECTS[0], agent_owner=owner[1].id)
+        offer = write_invitation(skat, late, dealt_table, owner)
+
+        with streaming(skat, dealt_table, owner), sdk.connected() as session, session.listening() as events:
+            accepted = late.accept(dealt_table, offer)
+            standing_told(events)
+
+        assert not accepted.is_error, accepted.text
