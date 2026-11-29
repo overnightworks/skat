@@ -406,6 +406,9 @@ chairs = Table(
     Column("occupant_kind", Text),
     # Who an agent at this chair works for, as its token named them when it sat; it goes with the chair.
     Column("owner_account", Text),
+    # The table version of the commit that seated the occupant, 0 while the chair is free: the occupant's stay, which
+    # the member's window names. A release that seats without naming it leaves the previous value behind.
+    Column("seated_at", Integer, nullable=False, server_default="0"),
     Column("ready", Boolean, nullable=False, server_default=false()),
     # The revision of the next series' settings a „Neue Serie“ was given on, written with the mark; a release that does
     # not know the revisions marks without it, so a mark whose revision is not the settings' current one stands for no
