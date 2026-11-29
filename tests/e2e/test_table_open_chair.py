@@ -17,7 +17,7 @@ from tests.e2e.support.declaring import DeclaringTable, button_of
 from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.listening_agent import ListeningAgent
-from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
+from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import open_agents_panel
 from tests.e2e.support.tables import SIT_DOWN, open_new_table, plate_of, sit_in, watch
 
@@ -68,7 +68,7 @@ def expect_the_wait(person: Page, title: str) -> None:
     expect(person.locator(TURN_CHAIR)).to_have_count(0)
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
 def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others_read_who_plays_on(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,

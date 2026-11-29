@@ -9,7 +9,7 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table
-from tests.e2e.support.people import WIDTHS
+from tests.e2e.support.people import FORM_FACTORS
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import SIT_DOWN, chair_of, plate_of, sit_in
 
@@ -39,7 +39,7 @@ def stands_up_through_the_key(person: Page) -> None:
     person.get_by_role("button", name=STAND_UP_ARMED).click()
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
 def test_the_menu_row_keeps_its_word_and_the_first_tap_only_arms_it(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
@@ -60,7 +60,7 @@ def test_the_menu_row_keeps_its_word_and_the_first_tap_only_arms_it(
     assert table.view(seat)["hand"]["waiting_seat"] is None
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
 def test_the_second_tap_stands_up_and_the_others_read_it_once_while_the_person_watches_with_a_plus_on_the_old_chair(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
@@ -88,7 +88,7 @@ def test_the_second_tap_stands_up_and_the_others_read_it_once_while_the_person_w
     expect(menu_button(person, STAND_UP)).to_have_count(0)
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
 def test_the_person_who_stood_up_finds_a_lock_on_another_open_chair_and_sits_in_her_own_without_the_question(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
