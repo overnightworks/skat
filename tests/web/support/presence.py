@@ -75,13 +75,18 @@ async def on_a_worker(guard, work, within=None):
 class StandingSignals:
     """The standing signal as the presence calls it: who it was told for, as (table, account) in order, and the
     failures to come.
+
+    `on_tell` runs when the signal is called, before it answers.
     """
 
     def __init__(self):
         self.told = []
         self.failures = []
+        self.on_tell = None
 
     async def tell(self, table_id, account_id):
+        if self.on_tell is not None:
+            await self.on_tell()
         if self.failures:
             raise self.failures.pop(0)
         self.told.append((table_id, account_id))

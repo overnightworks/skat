@@ -309,9 +309,16 @@ class TestAnArrival:
         assert (holds.cleared, counted_at_the_clear) == ([(TABLE, "anna")], [{"anna"}])
 
     def test_an_arrival_tells_the_standing_of_its_account_after_its_lease_started(self, holding, standing_signals):
+        counted_at_the_signal = []
+
+        async def note_who_counts():
+            counted_at_the_signal.append(await holding.connected(TABLE))
+
+        standing_signals.on_tell = note_who_counts
+
         connect(holding, TABLE, "anna", lambda: None)
 
-        assert standing_signals.told == [(TABLE, "anna")]
+        assert (standing_signals.told, counted_at_the_signal) == ([(TABLE, "anna")], [{"anna"}])
 
     def test_an_arrival_whose_standing_signal_fails_fails_and_leaves_no_stream(self, holding, standing_signals):
         standing_signals.failures = [UNREACHABLE]
