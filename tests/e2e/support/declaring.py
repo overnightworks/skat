@@ -14,6 +14,7 @@ from skat.web.declaring import (
     TABLE_DECLARING_TAKE_SUFFIX,
 )
 from skat.web.tables import TABLES_PATH
+from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
+TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeSkat")
 command_numbers = itertools.count(1)
 # The seat that opens a dealt table and the two seats that join it unless a test names them: every helper shares them.
 DEFAULT_OPENER = "anna"
