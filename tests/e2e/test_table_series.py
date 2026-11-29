@@ -232,12 +232,15 @@ def test_a_game_of_the_list_opens_with_every_seat_and_every_trick_and_the_way_ba
     person = table.pages[1]
     sheet = open_the_first_game(person)
 
-    for name in table.names.values():
-        expect(sheet.get_by_role("img", name=name, exact=True)).not_to_have_count(0)
     tricks = sheet.get_by_role("listitem", name=TRICK)
     expect(tricks).to_have_count(TRICKS_IN_A_GAME)
     # Every card of a trick names the seat that played it, and every trick the seat that took it.
     expect(tricks.get_by_role("img")).to_have_count(TRICKS_IN_A_GAME * (PLAYS_IN_A_TRICK + 1))
+    # Above its rows of tricks every seat stands on the sheet twice, beside its eyes and beside the cards it held.
+    rows = sheet.get_by_role("list")
+    for name in table.names.values():
+        named_in_the_rows = rows.get_by_role("img", name=name, exact=True).count()
+        expect(sheet.get_by_role("img", name=name, exact=True)).to_have_count(named_in_the_rows + 2)
 
     person.get_by_role("button", name=SHEET_BACK).click()
     expect(sheet).to_have_count(0)
