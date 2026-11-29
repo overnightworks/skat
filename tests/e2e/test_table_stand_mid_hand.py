@@ -26,6 +26,7 @@ STAND_UP_ARMED = text(SOURCE_LANGUAGE, "table.standUpArmed")
 SIT_QUESTION = text(SOURCE_LANGUAGE, "table.sitQuestion")
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 LOCKED = text(SOURCE_LANGUAGE, "table.chairLocked")
+YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 OWN_HAND = ".own-hand"
 
 
@@ -109,6 +110,6 @@ def test_the_person_who_stood_up_finds_a_lock_on_another_open_chair_and_sits_in_
 
     sit_in(person, seat)
 
-    assert table.seat_of(person) == seat
+    expect(plate_of(person, seat)).to_have_text(YOU)
     expect(person.get_by_role("dialog", name=SIT_QUESTION)).to_have_count(0)
     expect(chair_of(person, other_seat).get_by_role("img", name=LOCKED)).to_have_count(0)

@@ -36,6 +36,7 @@ SIT_QUESTION = text(SOURCE_LANGUAGE, "table.sitQuestion")
 CANCEL = text(SOURCE_LANGUAGE, "table.sitQuestionCancel")
 TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeSkat")
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
+YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 LEGAL_CARD = ".own-hand .card.ok"
 INVITATION_WITHIN_SECONDS = 15
 command_numbers = itertools.count(1)
@@ -100,7 +101,7 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
     sit_in(watcher, leaver_seat)
     question.get_by_role("button", name=SIT_DOWN).click()
 
-    assert table.seat_of(watcher) == leaver_seat
+    expect(plate_of(watcher, leaver_seat)).to_have_text(YOU)
     sitter_name = table.view(others_seat)["chairs"][leaver_seat - 1]["occupant_name"]
     for person in others:
         expect(person.get_by_text(plays_on_notice(sitter_name))).to_be_visible()
