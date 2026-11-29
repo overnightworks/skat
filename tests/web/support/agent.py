@@ -20,12 +20,17 @@ from tests.web.support.playing import card_body
 from tests.web.support.skat import mcp_message
 
 SUBJECT = "agent-subject"
+OTHER_AGENT_SUBJECT = "other-agent-subject"
 ACKNOWLEDGED = "notifications/subscriptions/acknowledged"
 UPDATED = "notifications/resources/updated"
 
 
 def agent_account_id(skat):
     return skat.stores.accounts.get(SUBJECT).id
+
+
+def another_agent(skat, issuer, subject=OTHER_AGENT_SUBJECT):
+    return Agent(skat, issuer, subject, agent_name="Bach")
 
 
 def view_uri_of(table_id):

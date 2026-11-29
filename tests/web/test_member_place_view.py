@@ -41,7 +41,7 @@ from tests.support.calls import call_facts
 from tests.support.payload_cards import with_known_deal
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
-from tests.web.support.agent import Agent, person_passes, person_posts, view_uri_of, window_uri_of
+from tests.web.support.agent import Agent, another_agent, person_passes, person_posts, view_uri_of, window_uri_of
 from tests.web.support.calling import a_person, inviting
 from tests.web.support.playing import HERZ_GAME, card_body
 from tests.web.support.presence import HOLD_SECONDS
@@ -50,7 +50,6 @@ from tests.web.support.skat import UNKNOWN_ID, AgentTable, Skat, account_of, run
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 UNKNOWN = "Unknown resource"
 OWNER = "the-agents-owner"
-OTHER_AGENT_SUBJECT = "other-agent-subject"
 ISSUER = "https://issuer.test.invalid"
 
 
@@ -92,10 +91,6 @@ def view_signal_through(tap):
 @pytest.fixture
 def skat(hold, issuer, time, view_signal_through):
     yield from running_skat(hold, issuer, time, view_signal_through=view_signal_through)
-
-
-def another_agent(skat, issuer, subject=OTHER_AGENT_SUBJECT):
-    return Agent(skat, issuer, subject, agent_name="Bach")
 
 
 def unknown(answer):
