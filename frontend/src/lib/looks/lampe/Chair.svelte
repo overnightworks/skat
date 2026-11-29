@@ -7,6 +7,7 @@
     const { chair }: { chair: ChairScene } = $props();
 
     const sitter = $derived(chair.sitter);
+    const away = $derived(sitter.kind !== "free" && sitter.away);
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
     const backs = $derived(
@@ -21,7 +22,7 @@
     data-place={chair.place}
     data-seat={chair.seat}
     data-turn={chair.onTurn}
-    data-away={sitter.kind !== "free" && sitter.away}
+    data-away={away}
 >
     <span class="portrait" aria-hidden="true">
         {#if sitter.kind === "free"}
@@ -49,12 +50,12 @@
                 </span>
             {/if}
         </span>
-        {#if sitter.kind !== "free" && (sitter.away || chair.hand?.dealer === true || chair.onTurn)}
+        {#if away || chair.hand?.dealer === true || chair.onTurn}
             <span class="tags" aria-hidden="true">
                 {#if chair.hand?.dealer === true}
                     <span class="tag dealer">{words["table.dealer"]}</span>
                 {/if}
-                {#if sitter.away}
+                {#if away}
                     <span class="tag away">{words["table.seatAway"]}</span>
                 {/if}
                 {#if chair.onTurn}

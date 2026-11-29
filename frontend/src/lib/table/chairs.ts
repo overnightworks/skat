@@ -40,11 +40,10 @@ function whoOf(sitter: Sitter, mine: boolean): string {
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
 function nameOf(sitter: Sitter, who: string, hand: ChairHand | null, onTurn: boolean): string {
-    if (sitter.kind === "free") return words["table.chairFree"];
     const facts = [
-        who,
+        sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
-        sitter.away ? words["table.seatAway"] : null,
+        sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
         hand === null ? null : positionWord(hand.position),
         hand?.dealer === true ? words["table.dealer"] : null,
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
