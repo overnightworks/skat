@@ -16,7 +16,7 @@ from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, WORDS, text
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.early_end import COMMAND_FAILED, NOTICE
+from tests.e2e.support.early_end import NOTICE
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.server import skat_on_new_database
@@ -37,6 +37,7 @@ NUDGED = text(SOURCE_LANGUAGE, "table.nudged")
 ANY_GRUMBLE = re.compile(
     "|".join(re.escape(text(SOURCE_LANGUAGE, key)) for key in WORDS[SOURCE_LANGUAGE] if key.startswith("voice.grumble"))
 )
+ANY_TEXT = re.compile(r"\S")
 # The cowbell and the grumble are gone within this many seconds.
 COWBELL_STAYS_SECONDS = 10
 
@@ -224,5 +225,5 @@ def test_a_tap_the_server_refuses_as_too_early_changes_nothing_on_the_page(
     assert refused.value.json()["reason"] == NudgeRefusal.TOO_EARLY
     expect(waiting.bell_button(nudger)).to_have_count(1)
     expect(cowbells(nudger)).to_have_count(0)
-    expect(nudger.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_have_count(0)
+    expect(nudger.get_by_role("status").filter(has_text=ANY_TEXT)).to_have_count(0)
     expect(waiting.awaited.locator(NOTICE)).to_have_count(0)
