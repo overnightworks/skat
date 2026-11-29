@@ -32,7 +32,8 @@ from skat.table.records import (
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
 ANNA_BEN_CLEO = ("account-anna", "account-ben", "account-cleo")
 # How the window tells the deal that `table_in` seats and, alike, the known deal of `with_known_deal` in
-# `tests/support/payload_cards.py`: seat 2 deals, and each position reads its own ten cards and the skat.
+# `tests/support/payload_cards.py`: seat 2 deals, each position reads its own ten cards
+# and SKAT_TEXT is the skat the taker reads.
 SEATING = "seat 2 is the dealer; seat 3 is forehand, seat 1 is middlehand, seat 2 is rearhand"
 DEALT = {
     Position.FOREHAND: (
