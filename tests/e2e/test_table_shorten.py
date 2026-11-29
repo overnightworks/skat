@@ -12,7 +12,6 @@ from tests.e2e.support.early_end import (
     NOTICE_MILLISECONDS,
     OPEN_CARDS,
     REQUEST,
-    expect_a_refused_tap_to_show_the_failure_note,
     expect_the_page_to_show_every_card_played,
     expect_the_stamp,
     opponents,
@@ -317,17 +316,3 @@ def test_a_shortening_with_a_demanded_level_names_the_level_on_every_page(
     for person in table.everyone:
         expect(person.get_by_text(DEMANDS_SCHNEIDER, exact=True)).to_be_visible()
     assert page_errors == []
-
-
-def test_a_tap_that_the_table_refuses_shows_the_failure_note_and_offers_the_key_again(
-    deal_a_game: Callable[..., PlayingTable],
-) -> None:
-    # The browser logs the refused shortening as a console error; that refusal is the point of this test.
-    table = deal_a_game(PHONE, console=False)
-    declarer = table.pages[table.declarer_seat]
-
-    expect_a_refused_tap_to_show_the_failure_note(
-        declarer, f"{table.declaring.api_path}{TABLE_SHORTEN_SUFFIX}", lambda: tap_the_shorten_row(declarer)
-    )
-    expect(menu_button(declarer, SHORTEN)).to_be_enabled()
-    expect(declarer.locator(REQUEST)).to_have_count(0)

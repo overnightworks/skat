@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
 
-from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_SUFFIX
+from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_SUFFIX, TABLE_SHORTEN_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
 from tests.e2e.support.early_end import (
@@ -556,18 +556,31 @@ def test_a_tap_while_the_request_of_the_other_side_stands_is_refused_and_shows_t
     expect_the_request_without_a_no(table)
 
 
+@pytest.mark.parametrize(
+    ("suffix", "row", "tap", "shown_once_taken"),
+    [
+        pytest.param(TABLE_GIVE_UP_SUFFIX, GIVE_UP, tap_give_up_twice, CARD, id="give up"),
+        pytest.param(
+            TABLE_SHORTEN_SUFFIX, SHORTEN, lambda person: menu_button(person, SHORTEN).click(), REQUEST, id="shorten"
+        ),
+    ],
+)
 def test_a_tap_that_the_table_refuses_shows_the_failure_note_and_offers_the_key_again(
     deal_a_game: Callable[..., PlayingTable],
+    suffix: str,
+    row: str,
+    tap: Callable[[Page], None],
+    shown_once_taken: str,
 ) -> None:
-    # The browser logs the refused give-up as a console error; that refusal is the point of this test.
+    # The browser logs the refused command as a console error; that refusal is the point of this test.
     table = deal_a_game(PHONE, console=False)
     declarer = table.pages[table.declarer_seat]
 
     expect_a_refused_tap_to_show_the_failure_note(
-        declarer, f"{table.declaring.api_path}{TABLE_GIVE_UP_SUFFIX}", lambda: tap_give_up_twice(declarer)
+        declarer, f"{table.declaring.api_path}{suffix}", lambda: tap(declarer)
     )
-    expect(menu_button(declarer, GIVE_UP)).to_be_enabled()
-    expect(declarer.locator(CARD)).to_have_count(0)
+    expect(menu_button(declarer, row)).to_be_enabled()
+    expect(declarer.locator(shown_once_taken)).to_have_count(0)
 
 
 def test_a_chair_left_open_takes_the_key_from_every_bar(
