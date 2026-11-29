@@ -119,7 +119,7 @@ def test_a_device_that_asks_for_reduced_motion_hears_the_chair_that_is_taken(
     assert page_errors == []
 
 
-def test_a_chair_of_the_running_hand_opens_and_is_taken_again_and_both_sound_in_the_chosen_set(
+def test_a_chair_of_the_running_hand_opens_with_the_chosen_sound_set_and_sounds_again_when_taken(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
