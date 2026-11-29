@@ -28,6 +28,9 @@ TRAY_KEY = text(SOURCE_LANGUAGE, "table.reactions")
 TRAY = text(SOURCE_LANGUAGE, "table.reactionTray")
 CHEERS = text(SOURCE_LANGUAGE, "table.reactionCheers")
 FIRE = text(SOURCE_LANGUAGE, "table.reactionFire")
+KNOCK = text(SOURCE_LANGUAGE, "table.reactionKnock")
+# Every emote but a knock flies onto the felt; the page draws a knock on a way of its own, so each is a case.
+EMOTES = [pytest.param(FIRE, id="flying"), pytest.param(KNOCK, id="knock")]
 SOUND_PANEL = text(SOURCE_LANGUAGE, "sound.panelName")
 TONE = text(SOURCE_LANGUAGE, "sound.tone")
 # A coaster is a key named by its word and the total it shows.
@@ -74,8 +77,9 @@ def expect_played_by_every_page(heard_before: dict[Page, int]) -> None:
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
+@pytest.mark.parametrize("emote", EMOTES)
 def test_an_emote_from_the_tray_is_told_with_its_throwers_name_on_every_page_and_sounds_within_a_second(
-    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any]
+    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any], emote: str
 ) -> None:
     table = deal_a_game(form_factor)
     thrower_seat = table.seat_at["forehand"]
@@ -83,9 +87,9 @@ def test_an_emote_from_the_tray_is_told_with_its_throwers_name_on_every_page_and
     heard_before = ready_to_hear(table)
 
     opened_from_its_key = throwing_tray(thrower)
-    thrower.get_by_role("button", name=FIRE).click()
+    thrower.get_by_role("button", name=emote).click()
 
-    told = f"{table.names[thrower_seat]} {FIRE}"
+    told = f"{table.names[thrower_seat]} {emote}"
     for person in table.everyone:
         expect(person.get_by_text(told, exact=True)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
     expect_played_by_every_page(heard_before)
