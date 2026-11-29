@@ -214,7 +214,7 @@ def test_the_menu_closes_on_escape_and_on_a_press_outside(
 
     account_button(person).click()
     expect(log_out).to_be_visible()
-    person.mouse.click(10, 400)
+    wordmark(person).click()
     expect(log_out).to_be_hidden()
 
 
