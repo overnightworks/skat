@@ -1,2 +1,9 @@
 dependency_paths = [".github/workflows/", "pyproject.toml", "uv.lock", "Dockerfile", "frontend/package.json", "frontend/pnpm-lock.yaml"]
 lane_shared = ["tests/"]
+
+[[audit]]
+name = "tests-and-ownership"
+label = "audit-tests-ownership"
+landings = 50
+days = 7
+run = "Run the atelier audit skill with the tests and ownership lenses."
