@@ -1,5 +1,4 @@
 import gc
-from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -18,7 +17,7 @@ from tests.e2e.support.deal_pause import HeldDealPause
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.looks import Look
+from tests.e2e.support.looks import Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
 from tests.e2e.support.server import RunningServer, skat_on_new_database
 from tests.support.shards import select_shard
@@ -37,102 +36,116 @@ EXPECTATION_MARGIN_SECONDS = 5
 EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS + EXPECTATION_MARGIN_SECONDS) * 1000
 
 
-class Family(StrEnum):
-    """What a module's drive needs of a table surface: the region whose controls it needs last."""
-
-    CHAIRS = "chairs"
-    SEATS = "seats"
-    AUCTION = "auction"
-    DECLARING = "declaring"
-    PLAY = "play"
-    TRICK = "trick"
-    WORDS = "words"
-    RESULT = "result"
-    SERIES = "series"
-    REACTIONS = "reactions"
-    CALL = "call"
-    FRAME = "frame"
-    OFF_TABLE = "off-table"
-
-
-# Every module of this directory by its file name. A new module names its family here, or its collection fails.
+# Every module of this directory by its file name, with the regions its drive needs beyond the table shown and the turn
+# at a seat, which every look serves. A new module names its regions here, or its collection fails.
 FAMILY_OF_MODULE = {
-    "test_agent_plays": Family.TRICK,
-    "test_call_frame": Family.CALL,
-    "test_call_greeting": Family.CALL,
-    "test_call_mode_table": Family.CALL,
-    "test_call_seats": Family.CALL,
-    "test_call_sign_in": Family.CALL,
-    "test_calling_agents": Family.FRAME,
-    "test_chair_hold": Family.SEATS,
-    "test_chair_hold_between_games": Family.SEATS,
-    "test_failure_record": Family.SEATS,
-    "test_lobby": Family.SEATS,
-    "test_lobby_during_outage": Family.FRAME,
-    "test_my_tables": Family.SEATS,
-    "test_render_languages": Family.RESULT,
-    "test_rule_set_choice": Family.OFF_TABLE,
-    "test_server_port": Family.OFF_TABLE,
-    "test_shared_link": Family.FRAME,
-    "test_sign_in": Family.OFF_TABLE,
-    "test_sign_in_pages": Family.OFF_TABLE,
-    "test_start_page": Family.FRAME,
-    "test_table_abort": Family.WORDS,
-    "test_table_bid_scale": Family.AUCTION,
-    "test_table_bidding": Family.AUCTION,
-    "test_table_bock": Family.SERIES,
-    "test_table_card_lands": Family.TRICK,
-    "test_table_card_sound": Family.TRICK,
-    "test_table_cards": Family.PLAY,
-    "test_table_chair_moves": Family.SEATS,
-    "test_table_chairs": Family.CHAIRS,
-    "test_table_closed": Family.FRAME,
-    "test_table_coasters": Family.REACTIONS,
-    "test_table_deal_marks": Family.AUCTION,
-    "test_table_declaring": Family.DECLARING,
-    "test_table_durchmarsch": Family.RESULT,
-    "test_table_end": Family.FRAME,
-    "test_table_game_sheet": Family.SERIES,
-    "test_table_give_up": Family.WORDS,
-    "test_table_hand": Family.PLAY,
-    "test_table_home": Family.FRAME,
-    "test_table_kontra": Family.WORDS,
-    "test_table_kontra_first": Family.WORDS,
-    "test_table_kontra_keys": Family.WORDS,
-    "test_table_kontra_result": Family.RESULT,
-    "test_table_last_trick": Family.TRICK,
-    "test_table_new_look_switch": Family.FRAME,
-    "test_table_nudge": Family.SEATS,
-    "test_table_open_chair": Family.SEATS,
-    "test_table_open_play": Family.WORDS,
-    "test_table_ouvert": Family.PLAY,
-    "test_table_playing": Family.PLAY,
-    "test_table_ramsch_push": Family.DECLARING,
-    "test_table_ramsch_result": Family.RESULT,
-    "test_table_ramsch_stage": Family.DECLARING,
-    "test_table_reactions": Family.REACTIONS,
-    "test_table_reckoning": Family.RESULT,
-    "test_table_resign_in": Family.FRAME,
-    "test_table_restart": Family.FRAME,
-    "test_table_result": Family.RESULT,
-    "test_table_result_count": Family.RESULT,
-    "test_table_rules": Family.FRAME,
-    "test_table_seats": Family.SEATS,
-    "test_table_series": Family.SERIES,
-    "test_table_series_settings": Family.SERIES,
-    "test_table_shorten": Family.WORDS,
-    "test_table_sound_settings": Family.FRAME,
-    "test_table_stand_mid_hand": Family.SEATS,
-    "test_table_stream_alive": Family.FRAME,
-    "test_table_style": Family.FRAME,
-    "test_table_turn_cue": Family.PLAY,
-    "test_table_voice": Family.AUCTION,
-    "test_table_watch": Family.FRAME,
-    "test_tables": Family.SEATS,
+    "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
+    "test_call_frame": frozenset(
+        {Family.SEATS, Family.TRICK, Family.KONTRA, Family.CALL, Family.FRAME, Family.PAGE_STATES}
+    ),
+    "test_call_greeting": frozenset({Family.SEATS, Family.CALL}),
+    "test_call_mode_table": frozenset(
+        {
+            Family.SEATS,
+            Family.AUCTION,
+            Family.DECLARING,
+            Family.HAND,
+            Family.TRICK,
+            Family.RESULT,
+            Family.REACTIONS,
+            Family.CALL,
+            Family.FRAME,
+            Family.PAGE_STATES,
+        }
+    ),
+    "test_call_seats": frozenset({Family.SEATS, Family.AUCTION, Family.CALL, Family.FRAME, Family.PAGE_STATES}),
+    "test_call_sign_in": frozenset({Family.CALL, Family.FRAME, Family.PAGE_STATES}),
+    "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
+    "test_chair_hold": frozenset({Family.SEATS}),
+    "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
+    "test_failure_record": frozenset({Family.SEATS}),
+    "test_lobby": frozenset({Family.SEATS, Family.FRAME}),
+    "test_lobby_during_outage": frozenset({Family.FRAME, Family.PAGE_STATES}),
+    "test_my_tables": frozenset({Family.SEATS, Family.FRAME}),
+    "test_render_languages": frozenset(
+        {
+            Family.AUCTION,
+            Family.DECLARING,
+            Family.HAND,
+            Family.TRICK,
+            Family.KONTRA,
+            Family.RESULT,
+            Family.FRAME,
+            Family.PAGE_STATES,
+        }
+    ),
+    "test_rule_set_choice": frozenset({Family.OFF_TABLE}),
+    "test_server_port": frozenset({Family.OFF_TABLE}),
+    "test_shared_link": frozenset({Family.PAGE_STATES}),
+    "test_sign_in": frozenset({Family.OFF_TABLE}),
+    "test_sign_in_pages": frozenset({Family.OFF_TABLE}),
+    "test_start_page": frozenset({Family.FRAME}),
+    "test_table_abort": frozenset({Family.HAND, Family.KONTRA, Family.FRAME}),
+    "test_table_bid_scale": frozenset({Family.AUCTION}),
+    "test_table_bidding": frozenset({Family.AUCTION, Family.FRAME}),
+    "test_table_bock": frozenset({Family.HAND, Family.KONTRA, Family.RESULT, Family.SERIES}),
+    "test_table_card_lands": frozenset({Family.HAND, Family.TRICK}),
+    "test_table_card_sound": frozenset({Family.HAND, Family.TRICK}),
+    "test_table_cards": frozenset({Family.SEATS, Family.DEAL, Family.HAND}),
+    "test_table_chair_moves": frozenset({Family.SEATS, Family.FRAME}),
+    "test_table_chairs": frozenset({Family.CHAIRS}),
+    "test_table_closed": frozenset({Family.HAND, Family.SERIES, Family.FRAME, Family.PAGE_STATES}),
+    "test_table_coasters": frozenset({Family.SEATS, Family.RESULT, Family.REACTIONS}),
+    "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
+    "test_table_declaring": frozenset({Family.DECLARING, Family.HAND, Family.RESULT}),
+    "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
+    "test_table_end": frozenset({Family.PAGE_STATES}),
+    "test_table_game_sheet": frozenset({Family.RESULT, Family.SERIES}),
+    "test_table_give_up": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME}),
+    "test_table_hand": frozenset({Family.HAND}),
+    "test_table_home": frozenset({Family.HAND, Family.FRAME, Family.PAGE_STATES}),
+    "test_table_kontra": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
+    "test_table_kontra_first": frozenset({Family.HAND, Family.KONTRA}),
+    "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
+    "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
+    "test_table_last_trick": frozenset({Family.HAND, Family.TRICK, Family.RESULT}),
+    "test_table_new_look_switch": frozenset({Family.FRAME}),
+    "test_table_nudge": frozenset({Family.REACTIONS}),
+    "test_table_open_chair": frozenset({Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME}),
+    "test_table_open_play": frozenset(
+        {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
+    ),
+    "test_table_ouvert": frozenset({Family.DECLARING, Family.HAND, Family.TRICK, Family.RESULT}),
+    "test_table_playing": frozenset({Family.HAND, Family.TRICK}),
+    "test_table_ramsch_push": frozenset({Family.DECLARING, Family.HAND, Family.RESULT, Family.FRAME}),
+    "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
+    "test_table_ramsch_stage": frozenset({Family.AUCTION, Family.DECLARING, Family.TRICK, Family.FRAME}),
+    "test_table_reactions": frozenset({Family.REACTIONS, Family.FRAME}),
+    "test_table_reckoning": frozenset({Family.RESULT}),
+    "test_table_resign_in": frozenset({Family.FRAME, Family.PAGE_STATES}),
+    "test_table_restart": frozenset({Family.HAND, Family.TRICK, Family.PAGE_STATES}),
+    "test_table_result": frozenset(
+        {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME}
+    ),
+    "test_table_result_count": frozenset({Family.RESULT, Family.REACTIONS}),
+    "test_table_rules": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
+    "test_table_seats": frozenset({Family.SEATS, Family.FRAME}),
+    "test_table_series": frozenset({Family.SEATS, Family.RESULT, Family.SERIES, Family.FRAME}),
+    "test_table_series_settings": frozenset({Family.RESULT, Family.SERIES}),
+    "test_table_shorten": frozenset(
+        {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
+    ),
+    "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME}),
+    "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
+    "test_table_stream_alive": frozenset({Family.PAGE_STATES}),
+    "test_table_style": frozenset({Family.HAND, Family.FRAME}),
+    "test_table_turn_cue": frozenset({Family.HAND}),
+    "test_table_voice": frozenset({Family.KONTRA, Family.FRAME}),
+    "test_table_watch": frozenset({Family.FRAME, Family.PAGE_STATES}),
+    "test_tables": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
 }
 
-# The families each look draws far enough for their modules to run on it. Today's surface gives a chair no name, and
-# no look takes part in a module off the table.
+# The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
     Look.LAMPE: frozenset({Family.CHAIRS}),
@@ -165,12 +178,12 @@ NEW_LOOK_SWITCH_SCRIPT = """(() => {
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
-    """A test whose pages show a table runs once per look that enables its module's family."""
+    """A test whose pages show a table runs once per look that draws every region its module needs."""
     module = metafunc.module.__name__.rpartition(".")[2]
     if module not in FAMILY_OF_MODULE:
-        message = f"tests/e2e/{module}.py has no family: name it in FAMILY_OF_MODULE"
+        message = f"tests/e2e/{module}.py has no regions: name them in FAMILY_OF_MODULE"
         raise pytest.UsageError(message)
-    looks = [look for look in Look if FAMILY_OF_MODULE[module] in FAMILIES_ON[look]]
+    looks = [look for look in Look if FAMILY_OF_MODULE[module] <= FAMILIES_ON[look]]
     if looks and "look" in metafunc.fixturenames:
         metafunc.parametrize("look", looks, ids=[look.value for look in looks])
 
@@ -394,6 +407,7 @@ def open_person(
         )
         contexts.append(context)
         context.add_init_script(path=RECORDING_AUDIO_SCRIPT)
+        show_on(context, look)
         if look is not Look.TODAY:
             context.add_init_script(NEW_LOOK_SWITCH_SCRIPT)
         browser_coverage.watch(context)

@@ -1,7 +1,7 @@
 """A look that draws the whole table tells each chair by role and name, and says a seat sentence once."""
 
-from functools import partial
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
@@ -12,9 +12,8 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import answer_of, dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.looks import Look
 from tests.e2e.support.people import DESKTOP, McpAgent
-from tests.e2e.support.tables import open_new_table, sit_in, table_id_of
+from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -34,8 +33,6 @@ ON_TURN = text(SOURCE_LANGUAGE, "table.chairOnTurn")
 FOREHAND = text(SOURCE_LANGUAGE, "game.forehand")
 MIDDLEHAND = text(SOURCE_LANGUAGE, "game.middlehand")
 REARHAND = text(SOURCE_LANGUAGE, "game.rearhand")
-SIT_DOWN = text(SOURCE_LANGUAGE, "table.sitDown")
-SIT_QUESTION = text(SOURCE_LANGUAGE, "table.sitQuestion")
 AGENT_SEAT = 3
 
 
@@ -59,7 +56,7 @@ def open_at(open_person: Callable[..., Page], page_errors: list[str], address: s
 def test_each_chair_tells_whether_the_viewer_a_person_an_agent_or_nobody_sits_there_and_who_is_away(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
-    anna = record_page_errors(open_person(username="anna", look=Look.TODAY, **DESKTOP), page_errors)
+    anna = record_page_errors(open_person(username="anna", **DESKTOP), page_errors)
     path = open_new_table(anna, e2e_server)
     agent = McpAgent(e2e_server, "agent-subject-mozart-on-a-chair")
     agent.request("tools/list")
@@ -89,16 +86,14 @@ def test_each_chair_tells_whether_the_viewer_a_person_an_agent_or_nobody_sits_th
 def test_in_the_auction_each_chair_tells_its_position_the_dealer_the_cards_left_and_whose_turn_it_is(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
-    table = dealt_table(partial(open_person, look=Look.TODAY), e2e_server, page_errors, DESKTOP)
+    table = dealt_table(open_person, e2e_server, page_errors, DESKTOP)
     names = {
         seated["hand"]["position"]: seated["occupant_name"] for seated in answer_of(table.watcher, table)["chairs"]
     }
 
-    viewer = open_at(open_person, page_errors, table.watcher.url, "erik")
-
-    expect(chair(viewer, names["forehand"], FOREHAND, cards(10))).to_be_visible()
-    expect(chair(viewer, names["middlehand"], MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()
-    expect(chair(viewer, names["rearhand"], REARHAND, DEALER, cards(10))).to_be_visible()
+    expect(chair(table.watcher, names["forehand"], FOREHAND, cards(10))).to_be_visible()
+    expect(chair(table.watcher, names["middlehand"], MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()
+    expect(chair(table.watcher, names["rearhand"], REARHAND, DEALER, cards(10))).to_be_visible()
 
 
 def test_in_the_play_the_turn_and_the_cards_left_follow_each_card(
@@ -107,17 +102,16 @@ def test_in_the_play_the_turn_and_the_cards_left_follow_each_card(
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
 ) -> None:
-    table = deal_playing_table(partial(open_person, look=Look.TODAY), e2e_server, member_of, page_errors, DESKTOP)
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
     forehand, middlehand = (table.names[table.seat_at[position]] for position in ("forehand", "middlehand"))
-    viewer = open_at(open_person, page_errors, table.watcher.url, "erik")
 
-    expect(chair(viewer, forehand, FOREHAND, cards(10), ON_TURN)).to_be_visible()
-    expect(chair(viewer, middlehand, MIDDLEHAND, cards(10))).to_be_visible()
+    expect(chair(table.watcher, forehand, FOREHAND, cards(10), ON_TURN)).to_be_visible()
+    expect(chair(table.watcher, middlehand, MIDDLEHAND, cards(10))).to_be_visible()
 
     table.play_out(1)
 
-    expect(chair(viewer, forehand, FOREHAND, cards(9))).to_be_visible()
-    expect(chair(viewer, middlehand, MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()
+    expect(chair(table.watcher, forehand, FOREHAND, cards(9))).to_be_visible()
+    expect(chair(table.watcher, middlehand, MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()
 
 
 def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
@@ -126,7 +120,7 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
 ) -> None:
-    table = deal_playing_table(partial(open_person, look=Look.TODAY), e2e_server, member_of, page_errors, DESKTOP)
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
     leaver_seat = table.seat_at["rearhand"]
     viewer = open_at(open_person, page_errors, table.watcher.url, "erik")
     said = viewer.get_by_role("status")
@@ -140,8 +134,7 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     freed = chair(viewer, FREE_CHAIR, REARHAND, DEALER, cards(10))
     expect(freed).to_be_visible()
 
-    sit_in(table.watcher, leaver_seat)
-    table.watcher.get_by_role("dialog", name=SIT_QUESTION).get_by_role("button", name=SIT_DOWN).click()
+    sit_through_the_api(table.watcher, e2e_server, urlsplit(table.watcher.url).path, leaver_seat)
 
     expect(freed).to_have_count(0)
     sitter = table.view(table.seat_at["forehand"])["chairs"][leaver_seat - 1]["occupant_name"]
