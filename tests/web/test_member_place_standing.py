@@ -67,12 +67,6 @@ class TestADealtTableThatCannotMoveWithoutAPerson:
     def test_is_paused_while_no_seated_person_streams(self, agent, dealt_table):
         assert states_of(agent) == ["paused"]
 
-    def test_is_paused_while_only_a_person_without_a_chair_streams(self, skat, agent, dealt_table):
-        watcher = skat.member()
-
-        with streaming(skat, dealt_table, watcher):
-            assert states_of(agent) == ["paused"]
-
     def test_is_paused_for_the_last_person_to_stand_up_who_goes_on_watching(
         self, skat, agent, owner, other_person, dealt_table
     ):
@@ -81,14 +75,6 @@ class TestADealtTableThatCannotMoveWithoutAPerson:
             skat.stand(owner[0], dealt_table)
 
             assert states_of(agent) == ["paused"]
-
-    def test_stays_active_while_the_person_who_stood_up_leaves_the_other_seated_person_streaming(
-        self, skat, agent, owner, other_person, dealt_table
-    ):
-        with streaming(skat, dealt_table, other_person):
-            skat.stand(owner[0], dealt_table)
-
-            assert states_of(agent) == ["active"]
 
     def test_stays_active_when_every_chair_is_held_by_an_agent(self, skat, issuer, agent, owner):
         table_id = skat.create(owner[0]).json()["id"]

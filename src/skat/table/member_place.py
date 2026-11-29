@@ -52,6 +52,7 @@ __all__ = [
     "agent_in_chair",
     "agents_seated_at",
     "agents_told_of_new_seating",
+    "agents_told_of_stream",
     "book_after_send_away",
     "call_offer_of",
     "control_shown",
