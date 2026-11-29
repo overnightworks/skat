@@ -1,0 +1,8 @@
+claim_id = "ad043fa969f84ad7879e8145ba2bb2de"
+agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
+role = "builder"
+base = "06adabd09b6d0dd709a6d05482f1ad0e4666468a"
+branch = "claude/issue-872-a-table-nobody-plays-at-does-not-keep-it"
+scope = ["docs/ARCHITECTURE.md", "src/skat/host/app.py", "src/skat/table/member_place.py", "src/skat/table/rules.py", "src/skat/table/service.py", "src/skat/web/member_place.py", "src/skat/web/presence.py", "tests"]
+opened_commit = "b810f68706f2eab590e995e514f70b17825697a4"
+whole_reason = "The deciding fact, the standing's state, the signal on presence changes and their proof through the MCP front move together; a standing without its signal leaves the runner on its cached state."
