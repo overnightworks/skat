@@ -1,5 +1,5 @@
 claim_id = "3c67289db2924c89b00e9358d71d56dd"
-agent = "Claude 81ab5239-9809-4135-aa99-8c882991717c"
+agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
 role = "builder"
 base = "9ecbec5044e6b004a0a7aa0653cd34bf4519d54f"
 branch = "claude/issue-926-the-seat-and-reaction-tests-prove-behavi"
