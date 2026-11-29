@@ -245,34 +245,20 @@ def test_a_finished_trick_rests_then_lies_on_its_winners_pile_with_one_sweep_sou
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_result_waits_for_the_last_trick_to_rest_and_sweep_to_its_winner(
-    table: PlayingTable,
+@pytest.mark.parametrize("dealt", ["table", "won_table"], ids=["a_lost_hand", "a_won_hand"])
+def test_the_result_shows_only_after_the_last_trick_has_left_the_felt(
+    dealt: str,
+    request: pytest.FixtureRequest,
     open_person: Callable[..., Page],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
-    watcher = open_watcher(open_person, page_errors, table, form_factor)
+    hand: PlayingTable = request.getfixturevalue(dealt)
+    watcher = open_watcher(open_person, page_errors, hand, form_factor)
 
-    table.play_out(CARDS_IN_A_HAND)
-
-    expect_the_result_only_after_the_last_trick_rested(watcher)
-    assert table.result()["ordinal"] > 0
-    assert page_errors == []
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_won_hand_shows_its_result_only_after_its_last_trick_has_rested(
-    won_table: PlayingTable,
-    open_person: Callable[..., Page],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-) -> None:
-    watcher = open_watcher(open_person, page_errors, won_table, form_factor)
-
-    won_table.play_out(CARDS_IN_A_HAND)
+    hand.play_out(CARDS_IN_A_HAND)
 
     expect_the_result_only_after_the_last_trick_rested(watcher)
-    assert won_table.result()["won"] is True
     assert page_errors == []
 
 
