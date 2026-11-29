@@ -194,7 +194,7 @@ def test_two_nos_show_every_page_one_notice_that_names_both_for_the_notice_time(
     deal_a_request: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = deal_a_request(form_factor)
-    first, second = sorted(opponents(table))
+    first, second = opponents(table)
     names = [table.names[first], table.names[second]]
 
     button_of(table.pages[first], PLAY_ON).click()

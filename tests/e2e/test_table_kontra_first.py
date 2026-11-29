@@ -104,13 +104,17 @@ def test_an_open_declarer_who_leads_waits_on_the_middlehand_until_the_word_is_de
     table = LeadingFirstCardTable(open_person, e2e_server, member_of, page_errors, form_factor)
     declare_grand_ouvert_hand(table)
     others = [*table.others, table.watcher]
-    middlehand = next(chair["seat"] for chair in table.chairs() if chair["hand"]["position"] == "middlehand")
+    chair_at = {chair["hand"]["position"]: chair for chair in table.chairs()}
+    middlehand = chair_at["middlehand"]["seat"]
 
     for person in others:
         expect(person.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(middlehand))
+    for person in (table.people[chair_at["rearhand"]["seat"]], table.watcher):
+        expect(wait_line(person, chair_at["middlehand"]["occupant_name"])).to_be_visible()
 
     button_of(table.people[middlehand], decline_of(KONTRA)).click()
 
     for person in others:
         expect(wait_line(person)).to_have_count(0)
+        expect(person.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(table.declarer_seat))
     assert page_errors == []

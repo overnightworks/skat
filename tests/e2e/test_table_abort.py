@@ -10,7 +10,7 @@ from playwright.sync_api import Page, expect
 from skat.web.abort import TABLE_ABORT_AGREE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of
-from tests.e2e.support.early_end import REQUEST
+from tests.e2e.support.early_end import REQUEST, THREE_SECONDS_MILLISECONDS
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -33,8 +33,7 @@ ABORTED = text(SOURCE_LANGUAGE, "table.aborted")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
-ARMED_RUN_OUT_SECONDS = 3
-RUN_OUT_TIMEOUT_MILLISECONDS = 3 * ARMED_RUN_OUT_SECONDS * 1000
+RUN_OUT_TIMEOUT_MILLISECONDS = 3 * THREE_SECONDS_MILLISECONDS
 
 
 def wants_to_abort(name: str) -> str:

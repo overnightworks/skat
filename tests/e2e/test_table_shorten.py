@@ -297,10 +297,16 @@ def test_no_key_while_the_declarer_still_declares_or_a_chair_is_open_or_a_reques
     expect(menu_button(declaring.declarer, SHORTEN)).to_have_count(0)
 
     table = deal_a_game(PHONE)
+    declarer = table.pages[table.declarer_seat]
+    table.declaring.step(table.declarer_seat, TABLE_SHORTEN_SUFFIX)
+    expect(declarer.locator(REQUEST)).to_be_visible()
+    expect(menu_button(declarer, SHORTEN)).to_have_count(0)
+
+    table.play_out(1)
+    expect(menu_button(declarer, SHORTEN)).to_be_visible()
     standing = opponents(table)[0]
     table.stand_up_through_the_api(standing)
 
-    declarer = table.pages[table.declarer_seat]
     expect(menu_button(declarer, SHORTEN)).to_have_count(0)
     expect(menu_button(declarer, GIVE_UP)).to_have_count(0)
 
