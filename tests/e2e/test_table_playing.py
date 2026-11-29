@@ -155,6 +155,28 @@ def expect_on_the_felt(table: PlayingTable, laid: list[tuple[int, WireCard]]) ->
             assert faces_of(felt_cards(person).filter(has=person.get_by_text(name, exact=True))) == {card}
 
 
+def play_elsewhere_before_the_page_sends(table: PlayingTable, person: Page, card: WireCard) -> None:
+    """Another device plays `card` just before the card `person` plays on the page reaches the table."""
+
+    def play_through_the_api_first(route: Route) -> None:
+        table.play_through_the_api(card)
+        route.continue_()
+
+    person.route(f"**{table.declaring.api_path}{TABLE_CARD_SUFFIX}", play_through_the_api_first)
+
+
+def expect_the_refusal_with_the_card_still_held(
+    table: PlayingTable, seat: int, refused: WireCard, played_elsewhere: WireCard
+) -> None:
+    """The page tells that its card failed, every viewer sees the card another device played, and the refused card
+    is still in the hand."""
+    person = table.pages[seat]
+    expect(failure_note(person)).to_be_visible()
+    expect_on_the_felt(table, [(seat, played_elsewhere)])
+    expect(person.locator(HAND_CARD)).to_have_count(CARDS_IN_A_HAND - 1)
+    assert faces_of(person.locator(HAND_CARD)) >= {refused}
+
+
 def expect_the_plaque(table: PlayingTable) -> None:
     """Every viewer reads the game's name, and no trick points at a table that does not count them along."""
     for person in table.everyone:
@@ -280,19 +302,12 @@ def test_a_stale_page_shows_the_refusal_and_the_stream_corrects_it(
     forehand_seat = table.seat_at["forehand"]
     forehand = table.pages[forehand_seat]
     shown, played_elsewhere = sorted(table.legal_cards(forehand_seat))[:2]
+    play_elsewhere_before_the_page_sends(table, forehand, played_elsewhere)
 
-    def play_through_the_api_first(route: Route) -> None:
-        table.play_through_the_api(played_elsewhere)
-        route.continue_()
-
-    forehand.route(f"**{table.declaring.api_path}{TABLE_CARD_SUFFIX}", play_through_the_api_first)
     tap(card_in_hand(forehand, shown))
     tap(card_in_hand(forehand, shown))
 
-    expect(failure_note(forehand)).to_be_visible()
-    expect_on_the_felt(table, [(forehand_seat, played_elsewhere)])
-    expect(forehand.locator(HAND_CARD)).to_have_count(CARDS_IN_A_HAND - 1)
-    assert faces_of(forehand.locator(HAND_CARD)) >= {shown}
+    expect_the_refusal_with_the_card_still_held(table, forehand_seat, shown, played_elsewhere)
     assert page_errors == []
 
 
@@ -484,22 +499,15 @@ def test_a_card_dropped_past_the_threshold_whose_play_is_refused_shows_the_note_
     forehand_seat = table.seat_at["forehand"]
     forehand = table.pages[forehand_seat]
     shown, played_elsewhere = sorted(table.legal_cards(forehand_seat))[:2]
-    pending: list[Route] = []
-    forehand.route(f"**{table.declaring.api_path}{TABLE_CARD_SUFFIX}", lambda route: pending.append(route))
+    play_elsewhere_before_the_page_sends(table, forehand, played_elsewhere)
     held = card_in_hand(forehand, shown)
     pointer = Pointer(forehand, touch=touch)
     pointer.press(*strip_of(held))
     pointer.move_by(0, -height_of(held) * LONG_RISE)
-    with forehand.expect_request(lambda request: request.url.endswith(TABLE_CARD_SUFFIX)):
-        pointer.release()
-    assert len(pending) == 1
 
-    table.play_through_the_api(played_elsewhere)
-    pending[0].continue_()
+    pointer.release()
 
-    expect(failure_note(forehand)).to_be_visible()
-    expect_on_the_felt(table, [(forehand_seat, played_elsewhere)])
-    assert faces_of(forehand.locator(HAND_CARD)) >= {shown}
+    expect_the_refusal_with_the_card_still_held(table, forehand_seat, shown, played_elsewhere)
     assert page_errors == []
 
 
