@@ -1,0 +1,7 @@
+claim_id = "60a8c73d401a4c5892c60eb6971bea39"
+agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
+role = "builder"
+base = "5055b844725cd02dfb6548d87063115224a76582"
+branch = "claude/issue-956-board-declares-the-recurring-audit"
+scope = [".aco/board.toml"]
+opened_commit = "b3800ea44e6626e92cba321e4a57f9e22d2bdad6"
