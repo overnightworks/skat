@@ -13,6 +13,7 @@ from tests.e2e.support.early_end import (
     THREE_SECONDS_MILLISECONDS,
     expect_a_refused_tap_to_show_the_failure_note,
     expect_the_page_to_show_every_card_played,
+    opponents,
 )
 from tests.e2e.support.hands import TURN_CHAIR, PlayingTable, deal_playing_table
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -93,10 +94,6 @@ def expect_the_given_up_stamp(table: PlayingTable, giver_seat: int) -> None:
         stamp = person.locator(f"{CARD} .stamp")
         expect(stamp).to_contain_text(GIVEN_UP_STAMP)
         expect(stamp.locator(".by")).to_have_text(table.names[giver_seat][0])
-
-
-def opponents(table: PlayingTable) -> list[int]:
-    return [seat for seat in table.pages if seat != table.declarer_seat]
 
 
 def crosses(person: Page) -> Locator:
