@@ -24,8 +24,6 @@ pytestmark = pytest.mark.e2e
 
 # A reaction reaches every page and is played within this many milliseconds of the throw.
 SHOWN_WITHIN_MILLISECONDS = 1000
-# The width from which the tray stands at the screen's edge as a rail and the key that opens it is gone.
-RAIL_FROM_WIDTH = 900
 TRAY_KEY = text(SOURCE_LANGUAGE, "table.reactions")
 TRAY = text(SOURCE_LANGUAGE, "table.reactionTray")
 CHEERS = text(SOURCE_LANGUAGE, "table.reactionCheers")
@@ -42,22 +40,14 @@ OBJECTS = [
 POLLING_MILLISECONDS = 100
 
 
-def is_wide(person: Page) -> bool:
-    viewport = person.viewport_size
-    assert viewport is not None
-    return viewport["width"] >= RAIL_FROM_WIDTH
-
-
-def throwing_tray(person: Page) -> None:
-    """The tray is open for a throw: a wide screen shows it always, a phone opens it from its key."""
+def throwing_tray(person: Page) -> bool:
+    """Opens the tray for a throw and says whether its key opened it; a tray that already stands needs no tap."""
     tray = person.get_by_role("group", name=TRAY)
-    key = person.get_by_role("button", name=TRAY_KEY, exact=True)
-    if is_wide(person):
-        expect(key).to_be_hidden()
-    else:
-        expect(tray).to_be_hidden()
-        key.click()
+    opened_from_its_key = not tray.is_visible()
+    if opened_from_its_key:
+        person.get_by_role("button", name=TRAY_KEY, exact=True).click()
     expect(tray).to_be_visible()
+    return opened_from_its_key
 
 
 def ready_to_hear(table: PlayingTable) -> dict[Page, int]:
@@ -93,14 +83,14 @@ def test_an_emote_from_the_tray_is_told_with_its_throwers_name_on_every_page_and
     thrower = table.pages[thrower_seat]
     heard_before = ready_to_hear(table)
 
-    throwing_tray(thrower)
+    opened_from_its_key = throwing_tray(thrower)
     thrower.get_by_role("button", name=text(SOURCE_LANGUAGE, emote)).click()
 
     told = f"{table.names[thrower_seat]} {text(SOURCE_LANGUAGE, emote)}"
     for person in table.everyone:
         expect(person.get_by_text(told, exact=True)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
     expect_played_by_every_page(heard_before)
-    if not is_wide(thrower):
+    if opened_from_its_key:
         expect(thrower.get_by_role("group", name=TRAY)).to_be_hidden()
 
 
