@@ -3,6 +3,6 @@ agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
 role = "builder"
 base = "9ecbec5044e6b004a0a7aa0653cd34bf4519d54f"
 branch = "claude/issue-923-the-play-tests-prove-behaviour-not-looks"
-scope = ["tests/e2e/test_agent_plays.py", "tests/e2e/test_table_card_lands.py", "tests/e2e/test_table_last_trick.py", "tests/e2e/test_table_open_play.py", "tests/e2e/test_table_ouvert.py", "tests/e2e/test_table_playing.py", "tests/e2e/test_table_turn_cue.py"]
+scope = ["quality/baseline.toml", "tests/e2e/test_agent_plays.py", "tests/e2e/test_table_card_lands.py", "tests/e2e/test_table_last_trick.py", "tests/e2e/test_table_open_play.py", "tests/e2e/test_table_ouvert.py", "tests/e2e/test_table_playing.py", "tests/e2e/test_table_turn_cue.py"]
 opened_commit = "14f59ce3017fee061c84f1f2e9882eacc30e036b"
 whole_reason = "One family is one lane, so parallel lanes never share a module, and the coverage rule is judged once over the family's modules together."
