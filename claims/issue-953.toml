@@ -1,0 +1,7 @@
+claim_id = "debd429d8de640f5b240c70b8ba42137"
+agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
+role = "builder"
+base = "5055b844725cd02dfb6548d87063115224a76582"
+branch = "claude/issue-953-take-webauth-0-47-0"
+scope = ["pyproject.toml", "src/skat/web/sign_in.py", "uv.lock"]
+opened_commit = "263e9b7205e18f30ee87d0d090a80df7e5d5fa66"
