@@ -124,7 +124,9 @@ def expect_the_chip_to_explain_the_score(table: PlayingTable) -> None:
     assert result["game_value"] * result["bock_factor"] * doubled_by_loss == abs(result["score"])
     for person in table.everyone:
         card = person.locator(CARD)
-        expect(card.get_by_role("list").last.get_by_role("listitem")).to_have_text([chip])
+        chips = card.get_by_role("list").filter(has_text=chip).get_by_role("listitem")
+        expect(chips).to_have_count(len(result["levels"]) + 2)
+        expect(chips.last).to_have_text(chip)
         equation = loosely(str(result["multiplier"]), TIMES, str(result["base_value"]), "=", str(result["game_value"]))
         expect(card.get_by_text(equation)).to_be_visible()
         expect(card.locator(".value")).to_have_text(re.compile(rf"^\s*[+{MINUS}]{abs(result['score'])}\s*$"))
