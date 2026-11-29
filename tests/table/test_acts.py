@@ -11,13 +11,14 @@ from skat.engine.kontra import Word, WordSaid
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschScoring
 from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, PushingRule, Put, Take
 from skat.engine.tricks import CardPlayed
-from skat.table.acts import HAND_SPAN, LAST_SLOT, ActKind, next_seq_of
+from skat.table.acts import HAND_SPAN, LAST_SLOT, ActKind, Played, next_seq_of
 from skat.table.game_list import GameEnding
 from skat.table.member_view import member_acts_of
 from skat.table.records import GiveUpAsked, HandProgress, RamschOccasion, RamschSetting, Series, TableOptions
 from tests.support.played_game import (
     HERZ_HAND,
     a_ramsch_entry,
+    a_whole_game,
     after_a_game,
     after_the_first_game,
     an_entry,
@@ -29,6 +30,8 @@ FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Positio
 # Seat 2 deals in `table_in`: seat 3 is forehand, seat 1 middlehand and seat 2 rearhand.
 FOREHAND_SEAT, MIDDLEHAND_SEAT, REARHAND_SEAT, DEALER_SEAT = 3, 1, 2, 2
 SEATED_ACCOUNT = "account-forehand"
+MIDDLEHAND_ACCOUNT = "account-middlehand"
+REARHAND_ACCOUNT = "account-rearhand"
 A_STAGE_WITH_GRAND_HAND = TableOptions(
     ramsch=RamschSetting(
         RamschOccasion.PASSED_IN,
@@ -51,7 +54,7 @@ class TestWhatHappenedInTheRunningHand:
     def test_a_dealt_hand_holds_one_line_the_table_says_with_the_dealers_seat(self):
         (deal,) = member_acts_of(a_hand(), SEATED_ACCOUNT).acts
 
-        assert (deal.kind, deal.seat, deal.detail) == (ActKind.DEAL, None, DEALER_SEAT)
+        assert (deal.kind, deal.seat, deal.detail.dealer) == (ActKind.DEAL, None, DEALER_SEAT)
 
     def test_each_auction_step_is_a_line_of_the_seat_that_took_it_in_the_order_taken(self):
         steps = (Bid(MIDDLEHAND, 18), Hold(FOREHAND), Bid(MIDDLEHAND, 20), Pass(FOREHAND))
@@ -72,9 +75,9 @@ class TestWhatHappenedInTheRunningHand:
             (ActKind.BID, 18)
         ]
 
-    def test_the_declarers_steps_follow_the_auction_and_a_put_back_names_no_card(self):
+    def test_the_declarers_steps_follow_the_auction_and_name_the_cards_to_the_declarer_alone(self):
         declared = replace(HERZ_HAND, hand=False)
-        table = a_hand(replace(declared_herz_hand(), declaring=(TakeSkat(), PutBack((DECK[30], DECK[31])), declared)))
+        table = a_hand(replace(declared_herz_hand(), declaring=(TakeSkat(), PutBack((DECK[10], DECK[11])), declared)))
 
         declaring = member_acts_of(table, SEATED_ACCOUNT).acts[4:]
         assert [(each.kind, each.seat) for each in declaring] == [
@@ -82,10 +85,38 @@ class TestWhatHappenedInTheRunningHand:
             (ActKind.PUT_BACK, MIDDLEHAND_SEAT),
             (ActKind.DECLARE, MIDDLEHAND_SEAT),
         ]
-        assert declaring[1].detail is None
+        assert [each.detail for each in declaring[:2]] == [None, None]
         assert declaring[2].detail == Declaration(
             GameKind.HERZ, hand=False, ouvert=False, announcement=Announcement.NONE
         )
+        assert [each.detail for each in member_acts_of(table, MIDDLEHAND_ACCOUNT).acts[4:6]] == [
+            DECK[30:32],
+            (DECK[10], DECK[11]),
+        ]
+
+    @pytest.mark.parametrize("cards_played", [pytest.param(4, id="first-card"), pytest.param(5, id="second-card")])
+    def test_a_card_of_the_next_trick_names_no_taker_before_the_trick_is_complete(self, cards_played):
+        table = a_hand(declared_herz_hand())
+        plays = a_whole_game(table)[:cards_played]
+        played = member_acts_of(replace(table, progress=replace(table.progress, plays=plays)), SEATED_ACCOUNT).acts
+
+        assert played[-1].detail == Played(plays[-1].card, None)
+
+    def test_a_ramsch_stage_names_the_skat_taken_and_put_back_to_the_seat_that_did_it_and_hands_it_on(self):
+        steps = (Pass(MIDDLEHAND), Pass(REARHAND), Pass(FOREHAND))
+        pushing = (Take(FOREHAND), Put(FOREHAND, (DECK[0], DECK[1])), Take(MIDDLEHAND))
+        table = a_hand(HandProgress(auction=steps, pushing=pushing), options=A_STAGE_WITH_GRAND_HAND)
+
+        details = {
+            account: [each.detail for each in member_acts_of(table, account).acts[4:]]
+            for account in (SEATED_ACCOUNT, MIDDLEHAND_ACCOUNT, REARHAND_ACCOUNT)
+        }
+
+        assert details == {
+            SEATED_ACCOUNT: [DECK[30:32], (DECK[0], DECK[1]), None],
+            MIDDLEHAND_ACCOUNT: [None, None, (DECK[0], DECK[1])],
+            REARHAND_ACCOUNT: [None, None, None],
+        }
 
     def test_the_stage_before_a_ramsch_is_a_line_for_each_step_and_a_grand_hand_is_a_declaration(self):
         steps = (Pass(MIDDLEHAND), Pass(REARHAND), Pass(FOREHAND))
@@ -101,11 +132,7 @@ class TestWhatHappenedInTheRunningHand:
         ]
 
     def test_words_stand_between_the_cards_they_were_said_after_and_before(self):
-        first, second, third = (
-            CardPlayed(FOREHAND, DECK[0]),
-            CardPlayed(MIDDLEHAND, DECK[10]),
-            CardPlayed(REARHAND, DECK[20]),
-        )
+        first, second, third = a_whole_game(a_hand(declared_herz_hand()))[:3]
         progress = replace(
             declared_herz_hand(),
             plays=(first, second, third),
@@ -119,10 +146,10 @@ class TestWhatHappenedInTheRunningHand:
         played = member_acts_of(a_hand(progress), SEATED_ACCOUNT).acts[5:]
         assert [(each.kind, each.detail) for each in played] == [
             (ActKind.WORD, Word.KONTRA),
-            (ActKind.PLAY, first.card),
-            (ActKind.PLAY, second.card),
+            (ActKind.PLAY, Played(first.card, None)),
+            (ActKind.PLAY, Played(second.card, None)),
             (ActKind.WORD, Word.RE),
-            (ActKind.PLAY, third.card),
+            (ActKind.PLAY, Played(third.card, REARHAND_SEAT)),
             (ActKind.WORD, Word.SUPRA),
         ]
 
