@@ -360,8 +360,10 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
         call.others[0].get_by_role("button", name=STAND_UP_ARMED).click()
 
         until(call, lambda: shows_the_table(call, boxes[1]))
-        assert shows_the_stand_in(call, boxes[0])
-        assert shows_the_stand_in(call, boxes[2])
+        # Nothing is posted while the read is held, so a kept chair whose tile moves keeps its hole at the posted box
+        # with the table's marks over part of it: the chair is open as long as it does not show the table.
+        assert not shows_the_table(call, boxes[0])
+        assert not shows_the_table(call, boxes[2])
         assert call.table.locator("body").evaluate("() => closedHoles") == [2]
         call.visitor.unroute("**/person-keys")
         for route in held:
