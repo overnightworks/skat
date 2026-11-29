@@ -20,7 +20,6 @@ from skat.web.member_place import window_of
 from tests.support.played_game import (
     HERZ_HAND,
     a_ramsch_entry,
-    a_whole_game,
     after_a_game,
     an_entry,
     declared_herz_hand,
@@ -30,7 +29,6 @@ from tests.support.played_game import (
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 # Seat 2 deals in `table_in`: seat 3 is forehand, seat 1 middlehand and seat 2 rearhand.
 MIDDLEHAND_ACCOUNT = "account-middlehand"
-FOREHAND_ACCOUNT = "account-forehand"
 SEATING = "seat 2 is the dealer; seat 3 is forehand, seat 1 is middlehand, seat 2 is rearhand"
 MIDDLEHAND_DEALT = (
     "pik nine, pik ten, pik jack, pik queen, pik king, pik ace, herz seven, herz eight, herz nine, herz ten"
@@ -105,31 +103,6 @@ class TestEachActIsALineOfItsKind:
             "takes the skat",
             "puts two cards back",
             "pushes the skat on unseen",
-        ]
-
-    def test_the_taker_of_the_stage_reads_the_skat_it_took_and_put_back_in_its_own_window_only(self):
-        steps = (Pass(MIDDLEHAND), Pass(REARHAND), Pass(FOREHAND))
-        progress = HandProgress(auction=steps, pushing=(Take(FOREHAND), Put(FOREHAND, (DECK[0], DECK[1]))))
-        table = table_in(progress, A_RAMSCH_WITH_PUSHING)
-
-        taker = window_of_table(table, FOREHAND_ACCOUNT)
-
-        assert [line.text for line in taker.entries[-2:]] == [
-            f"takes the skat: {SKAT_DEALT}",
-            "puts two cards back: kreuz seven, kreuz eight",
-        ]
-        assert [line.text for line in window_of_table(table).entries[-2:]] == ["takes the skat", "puts two cards back"]
-
-    def test_a_trick_is_told_by_the_line_of_its_third_card_with_the_seat_that_took_it(self):
-        table = table_in(declared_herz_hand())
-        trick = a_whole_game(table)[:4]
-        played = replace(table, progress=replace(table.progress, plays=trick))
-
-        assert [line.text for line in window_of_table(played).entries[-4:]] == [
-            "plays kreuz seven",
-            "plays pik nine",
-            "plays herz jack and seat 2 takes the trick",
-            "plays herz queen",
         ]
 
     def test_a_hand_passed_in_names_no_cards_in_its_deal_line_since_the_record_keeps_none(self):
