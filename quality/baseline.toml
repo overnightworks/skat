@@ -1,46 +1,46 @@
 # Measured by `quality check --fix`. Entries only ever go down.
 
+[ccn."frontend/src/lib/cues.ts"]
+"cuesBetween" = 16
+
+[ccn."frontend/src/lib/result.ts"]
+"resultView" = 16
+
+[ccn."frontend/src/routes/(start)/openingRules.ts"]
+"switchRule" = 16
+
+[ccn."frontend/src/routes/(start)/t/[id]/+page.svelte"]
+"presentTable" = 17
+
 [file_lines]
 "frontend/src/lib/start.css" = 9840
 
-[ccn."frontend/src/lib/cues.ts"]
-cuesBetween = 16
-
-[ccn."frontend/src/lib/result.ts"]
-resultView = 16
-
-[ccn."frontend/src/routes/(start)/openingRules.ts"]
-switchRule = 16
-
-[ccn."frontend/src/routes/(start)/t/[id]/+page.svelte"]
-presentTable = 17
-
 [function_lines."frontend/src/lib/callSignIn.ts"]
-createCallSignIn = 103
+"createCallSignIn" = 103
 
 [function_lines."frontend/src/lib/closingHand.ts"]
-tableShowing = 138
+"tableShowing" = 138
 
 [function_lines."frontend/src/lib/giveUp.fixtures.ts"]
-tableWith = 80
+"tableWith" = 80
 
 [function_lines."frontend/src/lib/pushView.fixtures.ts"]
-table = 60
+"table" = 60
 
 [function_lines."frontend/src/lib/stream.ts"]
-openStream = 70
+"openStream" = 70
 
 [function_lines."frontend/src/lib/tableRules.ts"]
-rulesOf = 63
+"rulesOf" = 63
 
 [function_lines."frontend/src/lib/tableSound.ts"]
-createTableSound = 102
+"createTableSound" = 102
 
 [function_lines."frontend/src/lib/webAudio.ts"]
-createWebAudioPort = 87
+"createWebAudioPort" = 87
 
 [function_lines."frontend/src/routes/(start)/agents.ts"]
-followAgents = 69
+"followAgents" = 69
 
 [clones."src/skat/store/declaring.py"]
 append_declaring_steps = [["src/skat/store/pushing.py", "append_pushing_steps"]]
@@ -113,9 +113,6 @@ create_declaring_router = [["src/skat/web/pushing.py", "create_pushing_router"]]
 
 [clones."src/skat/web/ready.py"]
 "create_ready_router.tap_weiter" = [["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-
-[clones."tests/e2e/test_my_tables.py"]
-test_going_back_from_a_table_returns_to_a_current_list = [["tests/e2e/test_tables.py", "test_a_reload_shows_the_same_table_with_the_opener_still_in_chair_one"]]
 
 [clones."tests/e2e/test_rule_set_choice.py"]
 "test_a_rule_switched_off_after_a_lost_answer_opens_a_table_without_it_under_another_command.lose_the_first_answer" = [["tests/e2e/test_tables.py", "lose_the_first_answer_of_opening_a_table.lose_the_first_answer"]]
