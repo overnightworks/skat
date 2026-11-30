@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
+from scripts.shard_selection import select_shard
 from skat.table.records import TableStyle
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
@@ -21,7 +22,6 @@ from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.looks import Look
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
 from tests.e2e.support.server import RunningServer, skat_on_new_database
-from tests.support.shards import select_shard
 from tests.support.signed_in import SeededMember, new_account, seed_member
 
 if TYPE_CHECKING:

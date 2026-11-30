@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from tests.support import shards
+from scripts import shard_selection
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -27,11 +27,11 @@ def ignore_deselected(items: list[SimpleNamespace]) -> None:
 
 
 def kept_node_ids(monkeypatch: pytest.MonkeyPatch, items: list[SimpleNamespace], index: int) -> set[str]:
-    monkeypatch.setenv(shards.SHARD_VARIABLE, str(index))
-    monkeypatch.setenv(shards.SHARDS_VARIABLE, str(SHARD_COUNT))
+    monkeypatch.setenv(shard_selection.SHARD_VARIABLE, str(index))
+    monkeypatch.setenv(shard_selection.SHARDS_VARIABLE, str(SHARD_COUNT))
     config = SimpleNamespace(hook=SimpleNamespace(pytest_deselected=ignore_deselected))
     kept = list(items)
-    shards.select_shard(config, kept, lambda path: path.is_relative_to(SUITE_DIRECTORY))  # type: ignore[arg-type]
+    shard_selection.select_shard(config, kept, lambda path: path.is_relative_to(SUITE_DIRECTORY))  # type: ignore[arg-type]
     return {item.nodeid for item in kept}
 
 
