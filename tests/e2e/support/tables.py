@@ -189,19 +189,16 @@ def expect_the_own_chair_at(person: Scope, seat: int) -> None:
 
 def watchers_of(person: Page) -> Locator:
     """The count of people who watch, which a page shows only from a table its own stream brought."""
-    return on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.watchers})(person)
+    return on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.watchers, Look.LAMPE: lampe.watchers})(person)
 
 
 def plate_of(person: Scope, seat: int) -> Locator:
     return on_its_look(person, Family.CHAIRS, {Look.TODAY: old_surface.plate, Look.LAMPE: lampe.plate})(person, seat)
 
 
-def _sit_in_today(person: Scope, seat: int) -> None:
-    old_surface.chair(person, seat).get_by_role("button", name=SIT_DOWN).click()
-
-
 def sit_in(person: Scope, seat: int) -> None:
-    on_its_look(person, Family.SEATS, {Look.TODAY: _sit_in_today})(person, seat)
+    """The person taps the key of the free chair at `seat`; while a hand runs a question follows."""
+    chair_of(person, seat).get_by_role("button", name=SIT_DOWN).click()
 
 
 def mark_page(person: Page) -> None:

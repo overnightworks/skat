@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING
 from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support import lampe, old_surface
+from tests.e2e.support.looks import Family, Look, look_of, on_its_look
 from tests.e2e.support.tables import until_the_agents_are_read
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
     from playwright.sync_api import FrameLocator, Locator
 
 MENU_KEY = old_surface.MENU_KEY
@@ -26,16 +28,25 @@ ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 ACCOUNT_PANEL = old_surface.ACCOUNT_PANEL
 
 
+def _until_the_menu_has_read(person: Page | FrameLocator) -> AbstractContextManager[None]:
+    """Today's menu reads the agents when it opens; the new look's menu has no row that needs them."""
+    if isinstance(person, Page) and look_of(person) is Look.TODAY:
+        return until_the_agents_are_read(person)
+    return nullcontext()
+
+
 def open_table_menu(person: Page | FrameLocator) -> Locator:
     """The table's menu with its key tapped open; an open one stays open.
 
     Opening the menu reads the agents anew; a page waits for that answer, which a table closed meanwhile would
     answer 404 and the browser would log.
     """
-    menu = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu})(person)
+    menu = on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
     if not menu.is_visible():
-        with until_the_agents_are_read(person) if isinstance(person, Page) else nullcontext():
-            on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.menu_key})(person).click()
+        with _until_the_menu_has_read(person):
+            on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.menu_key, Look.LAMPE: lampe.menu_key})(
+                person
+            ).click()
     expect(menu).to_be_visible()
     return menu
 

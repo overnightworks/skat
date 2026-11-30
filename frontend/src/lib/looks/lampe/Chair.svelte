@@ -3,7 +3,8 @@
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
-    // eye, so beside the name on the plate it is hidden from a screen reader. A free chair the viewer may take is one
+    // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for
+    // a chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one
     // key over the whole chair; one she may not take says so.
     const { chair, onsit }: { chair: ChairScene; onsit: () => void } = $props();
 
@@ -48,25 +49,27 @@
             <span class="avatar">{sitter.name.slice(0, 1)}</span>
         {/if}
     </span>
-    <span class="plate">
+    <span class="card">
         <span class="who">
-            <b class="name">{chair.who}</b>
-            {#if sitter.kind === "agent"}
-                <span class="tag ki" aria-hidden="true">{words["table.chairAgent"]}</span>
-            {/if}
+            <span class="plate">
+                <b class="name">{chair.who}</b>
+                {#if sitter.kind === "agent"}
+                    <span class="tag ki" aria-hidden="true">{words["table.chairAgent"]}</span>
+                {/if}
+                {#if away}
+                    <span class="tag away" aria-hidden="true">{words["table.seatAway"]}</span>
+                {/if}
+            </span>
             {#if position !== null}
                 <span class="tag pos" aria-hidden="true">
                     {position.slice(0, 1)}<span class="pos-rest">{position.slice(1)}</span>
                 </span>
             {/if}
         </span>
-        {#if away || chair.hand?.dealer === true || chair.onTurn}
+        {#if chair.hand?.dealer === true || chair.onTurn}
             <span class="tags" aria-hidden="true">
                 {#if chair.hand?.dealer === true}
                     <span class="tag dealer">{words["table.dealer"]}</span>
-                {/if}
-                {#if away}
-                    <span class="tag away">{words["table.seatAway"]}</span>
                 {/if}
                 {#if chair.onTurn}
                     <span class="tag turn">{words["table.chairOnTurn"]}</span>

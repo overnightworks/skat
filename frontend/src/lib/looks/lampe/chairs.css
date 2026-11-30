@@ -141,7 +141,7 @@
     opacity: 0.45;
 }
 
-[data-look="lampe"] .plate {
+[data-look="lampe"] .card {
     grid-area: plate;
     display: block;
     min-width: 0;
@@ -152,10 +152,15 @@
     box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.08);
 }
 
-[data-look="lampe"] .chair[data-place="near"] .plate {
+[data-look="lampe"] .chair[data-place="near"] .card {
     padding: 0;
     background: none;
     box-shadow: none;
+}
+
+/* The plate only groups its words: they lie in the row of the name. */
+[data-look="lampe"] .plate {
+    display: contents;
 }
 
 [data-look="lampe"] .who,

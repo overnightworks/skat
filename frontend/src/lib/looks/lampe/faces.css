@@ -1,0 +1,30 @@
+/* The look's own faces, served from Skat's origin: Figtree for reading, Fraunces for names and headings, Caveat for
+   what is written by hand. Each is a Latin subset under the SIL Open Font License (the licence files lie beside the
+   fonts). The browser fetches a face only when text on the table uses it. Leaving this sheet out of `entry.ts` draws
+   the look in the kit's faces. */
+@font-face {
+    font-family: "Figtree";
+    src: url("./fonts/Figtree.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Fraunces";
+    src: url("./fonts/Fraunces.woff2") format("woff2");
+    font-weight: 500 800;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Caveat";
+    src: url("./fonts/Caveat.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+}
+
+main[data-look="lampe"] {
+    --font-body: "Figtree", system-ui, sans-serif;
+    --font-display: "Fraunces", Georgia, serif;
+    --font-hand: "Caveat", cursive;
+}
