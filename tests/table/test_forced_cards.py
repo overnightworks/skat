@@ -64,6 +64,19 @@ def test_the_chain_ends_at_a_person_s_turn() -> None:
     assert len(decided.table.progress.plays) == len(table.progress.plays) + 1
 
 
+def with_a_request_waiting() -> TableRecord:
+    table = with_the_last_trick_left(1, ALL_SEATS)
+    declarer = game_of(table).declared.declarer
+    return replace(table, progress=replace(table.progress, give_up=GiveUpAsked(declarer, claim=None)))
+
+
+def with_a_chair_waiting_for_a_sitter() -> TableRecord:
+    table = with_the_last_trick_left(1, ALL_SEATS)
+    turn = turn_seat_of(table)
+    other = next(seat for seat in ALL_SEATS if seat != turn)
+    return replace(table, chairs=tuple(replace(c, occupant=None) if c.seat == other else c for c in table.chairs))
+
+
 @pytest.mark.parametrize(
     ("scene", "table"),
     [
@@ -71,29 +84,14 @@ def test_the_chain_ends_at_a_person_s_turn() -> None:
             "a person's chair", before_the_last_card(table_in(declared_herz_hand()))[0], id="a-persons-chair-waits"
         ),
         pytest.param("an agent with a choice", with_the_last_trick_left(30, ALL_SEATS), id="a-choice-waits"),
+        pytest.param("an open request", with_a_request_waiting(), id="a-request-waits"),
+        pytest.param("a chair open for a sitter", with_a_chair_waiting_for_a_sitter(), id="a-sitter-is-awaited"),
     ],
 )
 def test_nobody_is_forced_where_the_chair_is_a_person_s_or_the_agent_may_choose(scene: str, table: TableRecord) -> None:
     decided = run_forced_cards(Decision(table))
 
     assert decided.table == table, scene
-
-
-def test_nothing_is_played_while_a_request_waits_for_its_answer() -> None:
-    table = with_the_last_trick_left(1, ALL_SEATS)
-    declarer = game_of(table).declared.declarer
-    asked = replace(table, progress=replace(table.progress, give_up=GiveUpAsked(declarer, claim=None)))
-
-    assert run_forced_cards(Decision(asked)).table == asked
-
-
-def test_nothing_is_played_while_the_hand_waits_for_a_sitter() -> None:
-    table = with_the_last_trick_left(1, ALL_SEATS)
-    turn = turn_seat_of(table)
-    other = next(seat for seat in ALL_SEATS if seat != turn)
-    open_chair = replace(table, chairs=tuple(replace(c, occupant=None) if c.seat == other else c for c in table.chairs))
-
-    assert run_forced_cards(Decision(open_chair)).table == open_chair
 
 
 def test_a_refusal_is_left_as_it_is() -> None:

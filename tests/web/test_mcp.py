@@ -348,6 +348,8 @@ class TestForcedCard:
         assert (len(table.plays), table.plays[-1].position) == (6, FOREHAND)
         assert len(agent.own_lines(table)) > before
         assert agent.own_lines(table)[-1].startswith("plays ")
+        view = agent.view(table.table_id)
+        assert (view["revision"], view["awaits_you"]) == (0, False)
 
     def test_the_last_trick_of_three_agents_ends_the_hand_with_no_card_asked(self, skat, issuer):
         agents = [Agent(skat, issuer, f"forced-{name}", agent_name=name) for name in ("Bach", "Mozart", "Haydn")]
