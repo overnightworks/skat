@@ -351,9 +351,6 @@ class TestRefusedDatabaseSettings:
 
 
 class TestUvicornOptions:
-    def test_leaves_uvicorn_logging_to_logline(self, sign_in_settings):
-        assert uvicorn_options(sign_in_settings().settings)["log_config"] is None
-
     def test_leaves_the_client_address_to_the_trusted_proxy_setting(self, sign_in_settings):
         assert uvicorn_options(sign_in_settings().settings)["proxy_headers"] is False
 

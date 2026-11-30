@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from logline import current_traceparent
+from logline import StepTimer, current_traceparent
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from webauth.config import installed_web_auth_config
@@ -63,7 +63,7 @@ from skat.web.reacting import create_reacting_router
 from skat.web.ready import create_ready_router
 from skat.web.routes import create_router, unknown_address_handler
 from skat.web.rule_sets import create_rule_sets_router
-from skat.web.run_line import RunLine
+from skat.web.run_line import RUN_LOGGER, RunLine
 from skat.web.seating import create_seating_router
 from skat.web.series_end import create_series_end_router
 from skat.web.sign_in import (
@@ -503,10 +503,10 @@ def _sweep_tables(
     forget_expired_sessions: Callable[[], Awaitable[int]],
     period_seconds: float,
 ) -> None:
-    line = RunLine("table_sweep.ended")
+    line = RunLine()
 
     async def sweep() -> None:
-        step = line.run()
+        step = StepTimer("table_sweep.ended", RUN_LOGGER)
         ended = await _swept(
             lambda: _end_unplayed_tables(settings, tables, presence, at_start=False),
             lambda failure: log.error("unplayed_tables_read.failed", error_type=failure),

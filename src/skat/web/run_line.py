@@ -6,12 +6,13 @@ import logging
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from logline import StepTimer
-
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-_LOGGER = logging.getLogger(__name__)
+    from logline import StepTimer
+
+RUN_LOGGER = logging.getLogger(__name__)
+"""The logger of every run line; a run's `StepTimer` names its event at its own call and takes this logger."""
 
 
 class RunFailure(StrEnum):
@@ -23,19 +24,15 @@ class RunFailure(StrEnum):
 class RunLine:
     """Writes the lines of the runs of one background job, and counts the runs that failed one after the other."""
 
-    def __init__(self, event: str) -> None:
-        self._event = event
+    def __init__(self) -> None:
         self.failed_run_count = 0
-
-    def run(self) -> StepTimer:
-        """The timer of a run, which starts now; `written` ends it or leaves it unwritten."""
-        return StepTimer(self._event, _LOGGER)
 
     def written(
         self, step: StepTimer, counts: Mapping[str, int], *, failed: bool, failure: Exception | None = None
     ) -> None:
-        """A failed run writes its line only when it is the first of its streak, as a warning that names the type of
-        `failure` when there is one; the run after a streak writes its line with the streak's length, whatever it did.
+        """Ends the run's `step`, or leaves it unwritten. A failed run writes its line only when it is the first of its
+        streak, as a warning that names the type of `failure` when there is one; the run after a streak writes its line
+        with the streak's length, whatever it did.
         """
         step.add(**counts)
         if failed:

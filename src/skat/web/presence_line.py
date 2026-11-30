@@ -3,16 +3,16 @@ runs of one timer for one subject that fail one after the other are a streak, wr
 """
 
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
-from skat.web.run_line import RunLine
+from logline import StepTimer
+
+from skat.web.run_line import RUN_LOGGER, RunLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from logline import StepTimer
-
-EVENT = "presence_timer.ended"
+EVENT: Final = "presence_timer.ended"
 
 
 class PresenceTimer(StrEnum):
@@ -61,8 +61,8 @@ class TimerRuns:
         message may carry.
         """
         key = (timer, *subject)
-        line = self._lines.setdefault(key, RunLine(EVENT))
-        step = line.run()
+        line = self._lines.setdefault(key, RunLine())
+        step = StepTimer(EVENT, RUN_LOGGER)
         step.add(timer=timer)
         if table_id is not None:
             step.add(table_id=table_id)
