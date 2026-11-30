@@ -77,14 +77,7 @@ class StreamsEndingServer(uvicorn.Server):
 
 def streams_ending_server(app: FastAPI, **options: Unpack[UvicornOptions]) -> StreamsEndingServer:
     return StreamsEndingServer(
-        uvicorn.Config(
-            app,
-            host=options["host"],
-            port=options["port"],
-            proxy_headers=options["proxy_headers"],
-            log_config=None,
-            timeout_graceful_shutdown=options["timeout_graceful_shutdown"],
-        ),
+        uvicorn.Config(app, log_config=None, **options),
         app.state.stop_streams,
     )
 
