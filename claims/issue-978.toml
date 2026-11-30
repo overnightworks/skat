@@ -1,0 +1,7 @@
+claim_id = "271e3f0715fb4ff6a254478815af30fa"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "2ee96510413ae4332bb3f39f262d48dcdc4519e7"
+branch = "claude/issue-978-sound-panel-scroll-test-no-race"
+scope = ["tests/e2e/test_table_sound_settings.py"]
+opened_commit = "cb61e1ae5c4fd3408bb5367cb9b50be4689fc22f"
