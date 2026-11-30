@@ -6,7 +6,7 @@ import pytest
 from structlog.testing import capture_logs
 
 from skat.engine.deal import Position
-from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, revision_of
+from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, revision_of
 from skat.table.nudging import NUDGES_PER_VERSION
 from skat.web.mcp import AUCTION_HOLD_TOOL, NUDGE_SEAT_TOOL
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
@@ -30,8 +30,13 @@ def changes():
 skat = pytest.fixture(name="skat")(changing_skat)
 
 
-def own_chair(view):
-    return next(chair for chair in view["state"]["chairs"] if chair["is_mine"])
+def own_chair(table_answer):
+    """The chair the reader sits in, in an answer of read_table."""
+    return next(chair for chair in table_answer["chairs"] if chair["is_mine"])
+
+
+def own_seat(agent, table_id):
+    return own_chair(agent.read(table_id).json())["seat"]
 
 
 def nudge(skat, table_id, headers, seat, *, version, nudges=0):
@@ -54,11 +59,7 @@ class TestAnAgentOnTurnIsNudged:
         pulses.clear()
 
         answer = nudge(
-            skat,
-            table.table_id,
-            table.at[REARHAND],
-            own_chair(asked)["seat"],
-            version=asked["state"]["version"],
+            skat, table.table_id, table.at[REARHAND], own_seat(agent, table.table_id), version=asked["state"]["version"]
         )
         nudged = agent.view(table.table_id)
 
@@ -66,8 +67,9 @@ class TestAnAgentOnTurnIsNudged:
         assert pulses == [(account_of(skat, agent), view_uri_of(table.table_id))]
         assert nudged["revision"] == asked["revision"] + 1
         assert (nudged["awaits_you"], nudged["state"]["version"]) == (True, asked["state"]["version"])
-        nudge_shown = own_chair(nudged)["nudge"]
-        assert (nudge_shown["nudges"], nudge_shown["may_nudge"], nudge_shown["by_name"] is not None) == (1, False, True)
+        assert "nudger" not in asked["state"]
+        nudger = own_chair(agent.read(table.table_id).json())["nudge"]["by_name"]
+        assert (nudger is not None, nudged["state"]["nudger"]) == (True, nudger)
 
     def test_an_agent_that_only_read_the_table_and_never_its_view_is_told_at_once(
         self, skat, time, agent, middlehand_auction, pulses
@@ -77,9 +79,7 @@ class TestAnAgentOnTurnIsNudged:
         advance(skat, time, ASK_AGAIN_AFTER)
         pulses.clear()
 
-        answer = nudge(
-            skat, table.table_id, table.at[REARHAND], own_chair({"state": read})["seat"], version=read["version"]
-        )
+        answer = nudge(skat, table.table_id, table.at[REARHAND], own_chair(read)["seat"], version=read["version"])
 
         assert answer.status_code == 200, answer.text
         assert pulses == [(account_of(skat, agent), view_uri_of(table.table_id))]
@@ -88,7 +88,7 @@ class TestAnAgentOnTurnIsNudged:
         table = middlehand_auction
         first = agent.view(table.table_id)
         version = first["state"]["version"]
-        seat = own_chair(first)["seat"]
+        seat = own_seat(agent, table.table_id)
         revisions = [first["revision"]]
 
         for made in range(NUDGES_PER_VERSION):
@@ -106,7 +106,7 @@ class TestAnAgentOnTurnIsNudged:
         table = middlehand_auction
         first = agent.view(table.table_id)
         advance(skat, time, ASK_AGAIN_AFTER)
-        asked = (table.table_id, table.at[REARHAND], own_chair(first)["seat"])
+        asked = (table.table_id, table.at[REARHAND], own_seat(agent, table.table_id))
         nudge(skat, *asked, version=first["state"]["version"])
         pulses.clear()
 
@@ -123,13 +123,12 @@ class TestASignalThatFails:
         changes.failure = ConnectionResetError()
 
         with capture_logs() as logs:
-            answer = nudge(
-                skat, table.table_id, table.at[REARHAND], own_chair(first)["seat"], version=first["state"]["version"]
-            )
+            seat = own_seat(agent, table.table_id)
+            answer = nudge(skat, table.table_id, table.at[REARHAND], seat, version=first["state"]["version"])
 
         assert answer.status_code == 200, answer.text
         assert [log["error_type"] for log in logs if log["event"] == "member_signal.failed"] == ["ConnectionResetError"]
-        assert own_chair(agent.view(table.table_id))["nudge"]["nudges"] == 1
+        assert own_chair(agent.read(table.table_id).json())["nudge"]["nudges"] == 1
 
 
 class TestTwoAgentsAtOneTable:
@@ -158,22 +157,25 @@ class TestTwoAgentsAtOneTable:
         with_known_deal(skat, table_id)
         return table_id
 
-    def test_the_agent_the_table_does_not_wait_for_keeps_its_revision_and_sees_the_chair_nudged(
+    def test_the_agent_the_table_does_not_wait_for_keeps_its_resting_view_and_sees_the_chair_nudged_in_the_table(
         self, skat, time, awaited, other, person, table_id
     ):
-        views = {each: each.view(table_id) for each in (awaited, other)}
+        for each in (awaited, other):
+            each.view(table_id)
         advance(skat, time, ASK_AGAIN_AFTER)
-        before = other.view(table_id)
-        version = views[other]["state"]["version"]
+        before = (other.view(table_id), other.read(table_id).json()["chairs"][0]["nudge"])
+        version = skat.store.tables[table_id].version
 
         assert nudge(skat, table_id, person, 1, version=version).status_code == 200
-        after = other.view(table_id)
+        after = (other.view(table_id), other.read(table_id).json()["chairs"][0]["nudge"])
 
-        assert before["revision"] == after["revision"] == views[other]["revision"]
-        assert (before["state"]["chairs"][0]["nudge"], after["state"]["chairs"][0]["nudge"]) == (
+        assert [view for view, _ in (before, after)] == [
+            {"revision": RESTING_REVISION, "awaits_you": False, "state": {}}
+        ] * 2
+        assert [nudge_shown for _, nudge_shown in (before, after)] == [
             {"nudges": 0, "may_nudge": True, "by_name": None},
             {"nudges": 1, "may_nudge": True, "by_name": None},
-        )
+        ]
 
     def test_an_agent_nudges_through_the_tool_as_a_person_does(self, skat, time, awaited, other, table_id):
         awaited_view = awaited.view(table_id)
@@ -192,7 +194,7 @@ class TestTwoAgentsAtOneTable:
 
 class TestAScriptedClientIsNudged:
     def test_a_client_on_turn_is_woken_by_the_nudge_reads_a_raised_revision_and_plays(
-        self, skat, time, sdk, forehand_auction
+        self, skat, time, sdk, agent, forehand_auction
     ):
         table = forehand_auction
 
@@ -202,7 +204,7 @@ class TestAScriptedClientIsNudged:
             advance(skat, time, ASK_AGAIN_AFTER)
             asked = events.woken_view(table.table_id)
             version = asked["state"]["version"]
-            answer = nudge(skat, table.table_id, table.at[REARHAND], own_chair(asked)["seat"], version=version)
+            answer = nudge(skat, table.table_id, table.at[REARHAND], own_seat(agent, table.table_id), version=version)
             nudged = events.woken_view(table.table_id)
             hold = session.call(
                 AUCTION_HOLD_TOOL, table_id=table.table_id, command_id="agent-hold", version=nudged["state"]["version"]

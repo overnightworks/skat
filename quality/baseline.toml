@@ -236,9 +236,6 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "TestGiveUpGame.give_up" = [["tests/web/test_mcp_kontra.py", "TestSayNoWord.say_no_word"]]
 "TestThrowDownCards.throw_down" = [["tests/web/test_mcp_kontra.py", "TestSayNoWord.say_no_word"]]
 
-[clones."tests/web/test_mcp_ramsch.py"]
-"AgentRamschTable.__init__" = [["tests/web/test_mcp_ramsch_pushing.py", "AgentPushingTable.__init__"]]
-
 [clones."tests/web/test_playing_early_end.py"]
 "TestAfterTheEnd.test_an_expiry_reaching_the_table_right_after_the_end_committed_frees_nothing" = [["tests/web/test_playing_give_up_consent.py", "TestAfterTheYes.test_an_expiry_reaching_the_table_right_after_the_yes_committed_frees_nothing"]]
 "TestRetries.test_a_refused_retry_returns_the_same_refusal" = [["tests/web/test_playing_give_up_consent.py", "TestRetries.test_a_refused_retry_returns_the_same_refusal"]]

@@ -44,7 +44,7 @@ def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
         names the seats that said yes; once the yeses are more than half of the seated chairs (one of one, two of two)
         the hand ends at once with no game-list entry and no result, counts as a deal and as a Bock game, and `aborted`
         of read_table is set. A chair freed or taken meanwhile counts as it is then. Use it from the caller's chair when
-        read_table or your table's view shows `hand.abortable`. Refused: not seated, no hand, no open chair.
+        read_table shows `hand.abortable`. Refused: not seated, no hand, no open chair.
         """
         command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
         return await command_answer(
@@ -63,7 +63,7 @@ def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
         """Say no to the proposal to abort the running hand of a Skat table: the proposal goes and the hand keeps
         waiting for a sitter.
 
-        Use it from the caller's chair when read_table or your table's view shows `hand.abort`. Refused: not seated, no
+        Use it from the caller's chair when read_table shows `hand.abort`. Refused: not seated, no
         proposal.
         """
         command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)

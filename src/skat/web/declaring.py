@@ -82,10 +82,11 @@ def _add_take(router: APIRouter, take_step: StepTaker) -> None:
     ) -> Response | TableAnswer:
         """Take the two skat cards into the hand of the declarer of a Skat table, who then holds twelve cards.
 
-        Use it as the declarer, the winner of the auction, when `hand.declaring.stage` in the answer of read_table or
-        the state of your table's view is "choosing" and `hand.declaring.declarer_seat` is the seat of the caller's own
-        chair. Not taking the skat is how a Hand game is said, through declare_game. Then read_table holds all twelve
-        cards in `hand.own_cards`; next is put_back_cards. Refused: for example stale-version, already-declared,
+        Use it as the declarer, the winner of the auction, when your table's view asks for it, with its `version`, or
+        `hand.declaring.stage` in the answer of read_table is "choosing" and `hand.declaring.declarer_seat` is the seat
+        of the caller's own chair. Not taking the skat is how a Hand game is said, through declare_game. Then the
+        window's line names the two cards and the next ask names the twelve to put back, which read_table holds in
+        `hand.own_cards`; next is put_back_cards. Refused: for example stale-version, already-declared,
         not-declarer, out-of-order.
         """
         return await take_step(table_id, body, request, response, TakeSkat())
@@ -103,8 +104,9 @@ def _add_put_back(router: APIRouter, take_step: StepTaker) -> None:
     ) -> Response | TableAnswer:
         """Put two cards back as the skat, any two of the twelve, from the hand of the declarer of a Skat table.
 
-        Use it as the declarer when `hand.declaring.stage` in the answer of read_table or the state of your table's view
-        is "discarding" and `hand.declaring.declarer_seat` is the seat of the caller's own chair. The two cards count
+        Use it as the declarer when your table's view asks for it, with its `version` and the twelve cards as
+        `put_back_cards`, or `hand.declaring.stage` in the answer of read_table is "discarding" and
+        `hand.declaring.declarer_seat` is the seat of the caller's own chair. The two cards count
         for the declarer and vanish from every answer; next is declare_game with `hand` false. Refused: for example
         stale-version, already-declared, not-declarer, out-of-order, not-two-of-the-twelve.
         """
@@ -123,12 +125,12 @@ def _add_declare(router: APIRouter, take_step: StepTaker) -> None:
     ) -> Response | TableAnswer:
         """Declare the game the declarer of a Skat table plays, and with it start the play of the hand.
 
-        Use it as the declarer when `hand.declaring.stage` in the answer of read_table or the state of your table's view
-        is "picked", with `hand` false, `announcement` "none" and `ouvert` only for a Null game, or is "choosing", with
-        `hand` true, to play Hand without the skat: `announcement` "schneider" or "schwarz" then only for a suit or
-        Grand game, and `ouvert` for Null, or for a suit or Grand game, which counts as announced Schwarz. The bid is
-        `hand.auction.declared.value`; a game worth less is accepted and lost as overbid. Next the forehand leads with
-        play_card. Refused: for example stale-version, already-declared, not-declarer, out-of-order,
+        Use it as the declarer when your table's view asks for it, with its `version`, or `hand.declaring.stage` in the
+        answer of read_table is "picked", with `hand` false, `announcement` "none" and `ouvert` only for a Null game, or
+        is "choosing", with `hand` true, to play Hand without the skat: `announcement` "schneider" or "schwarz" then
+        only for a suit or Grand game, and `ouvert` for Null, or for a suit or Grand game, which counts as announced
+        Schwarz. The bid is `hand.auction.declared.value`; a game worth less is accepted and lost as overbid. Next the
+        forehand leads with play_card. Refused: for example stale-version, already-declared, not-declarer, out-of-order,
         level-not-allowed-after-pick-up, announcement-in-null.
         """
         step = Declare(

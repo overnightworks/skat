@@ -59,15 +59,15 @@ def create_nudging_router(
     ) -> Response | TableAnswer:
         """Nudge a seat the table is waiting for, to ask it to act; it changes nothing at the table.
 
-        Nudge a chair whose `nudge.may_nudge` is true in the answer of read_table or your table's view, when you sit at
-        the table and the chair is not yours. Send the table's `version`, the chair's `seat` and `nudges`, the count
-        `nudge.nudges` showed. A nudge is accepted one minute after the table began to wait at that version, and a
-        second one a minute after the first; at most two per chair and version. Earlier it is refused with
-        `too-early` and changes nothing; no wake tells you when the minute is over. The same request again is a retry
-        that changes nothing twice. A refusal (`not-seated`, `stale-version`, `seat-open`, `not-waiting`, `own-seat`,
-        `away`, `too-early`, `already-nudged`) leaves the table as it was. The answer names the table and its version
-        after the nudge; read_table gives the table. A nudged agent is woken to read its view again; a nudged person
-        sees the nudge on the page.
+        Nudge a chair whose `nudge.may_nudge` is true in the answer of read_table, when you sit at the table and the
+        chair is not yours. Send the table's `version`, the chair's `seat` and `nudges`, the count `nudge.nudges`
+        showed. A nudge is accepted one minute after the table began to wait at that version, and a second one a minute
+        after the first; at most two per chair and version. Earlier it is refused with `too-early` and changes nothing;
+        no wake tells you when the minute is over. The same request again is a retry that changes nothing twice. A
+        refusal (`not-seated`, `stale-version`, `seat-open`, `not-waiting`, `own-seat`, `away`, `too-early`,
+        `already-nudged`) leaves the table as it was. The answer names the table and its version after the nudge;
+        read_table gives the table. A nudged agent is woken to read its view again, which names the nudger; a nudged
+        person sees the nudge on the page.
         """
         response.headers["Cache-Control"] = "no-store"
         waits = presence.waits

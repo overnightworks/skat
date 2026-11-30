@@ -56,6 +56,13 @@ def seated_game(service, transactions, stored, options=TableOptions()):  # noqa:
     return Game(service, transactions, stored, seated_table_id(service, options))
 
 
+def legal_card_of(record):
+    """The position on turn in the record's running game and the first card it may play."""
+    state = playing_of(record)
+    first = state.current[0] if state.current else None
+    return state.turn, legal_cards(state.hands[state.turn], first, state.declared.declaration.kind)[0]
+
+
 class PlaysOfRecord:
     """The base of a test table that reads the cards played from its `record`."""
 
@@ -78,9 +85,7 @@ class StoredHand(PlaysOfRecord):
         return self.stored(self.transactions, self.table_id)
 
     def legal_card(self):
-        state = playing_of(self.record)
-        first = state.current[0] if state.current else None
-        return state.turn, legal_cards(state.hands[state.turn], first, state.declared.declaration.kind)[0]
+        return legal_card_of(self.record)
 
 
 class Game(StoredHand):
