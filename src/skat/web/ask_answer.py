@@ -93,7 +93,8 @@ class AskAnswer(BaseModel):
     from, `next_bid` the lowest bid, `standing_bid` the bid a hold keeps up, `word` the Kontra word the agent may say,
     `request` what another seat asks, `series`, `ordinal` and `settings` what „Weiter“ and „Neue Serie“ name; `plan` is
     the agent's own plan for the running auction, `nudger` the member that nudged it, `open_cards` the cards another
-    seat has opened.
+    seat has opened. `continues` is true while the agent's chair holds its standing word to continue after each result,
+    which the ask of the moment does not repeat.
     """
 
     version: int
@@ -111,6 +112,7 @@ class AskAnswer(BaseModel):
     plan: AuctionPlanAnswer | None = None
     nudger: str | None = None
     open_cards: list[OpenHandAnswer] | None = None
+    continues: bool = False
 
 
 class AfterActAnswer(BaseModel):
@@ -202,7 +204,11 @@ class _Asking:
             plan=self._plan(),
             nudger=self._nudger(),
             open_cards=self._open_cards(),
+            continues=self._continues(),
         )
+
+    def _continues(self) -> bool:
+        return next(chair.continues for chair in self.view.chairs if chair.seat == self.own_seat)
 
     def _plan(self) -> AuctionPlanAnswer | None:
         """The agent's own plan, while the auction it is for runs."""

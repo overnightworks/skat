@@ -299,6 +299,9 @@ class Chair:
 
     `seated_at` is the table version its seating produced, and 0 for a free chair: versions only grow, so
     it names the occupant's stay and no two stays of one account at a table share it.
+
+    `continues` is the standing word an agent says once: its chair is ready in the commit that makes each result. It
+    stays through hands and goes with the occupant, since a chair changes hands only through `with_occupant`.
     """
 
     seat: int
@@ -306,6 +309,7 @@ class Chair:
     ready: bool = False
     turn_state: TurnStatement | None = None
     seated_at: int = 0
+    continues: bool = False
 
 
 @dataclass(frozen=True)

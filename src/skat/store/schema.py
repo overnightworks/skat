@@ -425,6 +425,9 @@ chairs = Table(
     Column("turn_state_stopped", Text),
     Column("turn_state_thinking", Boolean),
     Column("turn_state_at", DateTime(timezone=True)),
+    # The account that said it continues after each result: the word is read only while it is still `account_id`, since
+    # a release that frees or reseats a chair without naming this column leaves it behind.
+    Column("continue_account", Text),
     CheckConstraint("account_id IS NOT NULL OR NOT ready", name="chairs_ready_only_when_occupied"),
     CheckConstraint("array_position(held_in_hand, NULL) IS NULL", name="chairs_held_in_hand_has_no_null"),
     CheckConstraint("(account_id IS NULL) = (occupant_kind IS NULL)", name="chairs_kind_only_when_occupied"),

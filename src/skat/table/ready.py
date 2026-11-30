@@ -4,7 +4,14 @@ from typing import TYPE_CHECKING, Final
 
 from skat.table.game_list import result_view_of
 from skat.table.records import CreateTable, Decision, NextSettings, Refusal, TableOptions
-from skat.table.rules import create_payload, next_settings_of, seat_of, series_number_of, series_over
+from skat.table.rules import (
+    create_payload,
+    next_settings_of,
+    result_pending,
+    seat_of,
+    series_number_of,
+    series_over,
+)
 from skat.table.series_end import answer_left
 
 if TYPE_CHECKING:
@@ -15,6 +22,7 @@ if TYPE_CHECKING:
 READY_COMMAND: Final = "ready"
 NEW_SERIES_COMMAND: Final = "new-series"
 NEXT_SETTINGS_COMMAND: Final = "next-series-settings"
+CONTINUES_COMMAND: Final = "continues"
 
 
 @dataclass(frozen=True)
@@ -27,6 +35,19 @@ class ReadyCommand:
     table_id: str
     ordinal: int
     series: int
+
+
+@dataclass(frozen=True)
+class ContinuesCommand:
+    """An agent's standing word that its chair continues after each result; the chair comes from the session."""
+
+    command_id: str
+    table_id: str
+
+
+def continues_payload(command: ContinuesCommand) -> str:
+    """The receipt's payload: the table alone, because the word has no number a client could name."""
+    return command.table_id
 
 
 def ready_payload(command: ReadyCommand) -> str:
@@ -97,6 +118,34 @@ def decide_ready(table: TableRecord, actor: Actor, command: ReadyCommand) -> Dec
     if series_over(table):
         return Decision(table, Refusal.SERIES_OVER)
     return _marked(table, chair)
+
+
+def decide_continues(table: TableRecord, actor: Actor) -> Decision:
+    """The actor's chair continues after each result from now on: no chair, then the word stands until the chair
+    changes hands. A result that is pending counts at once, as a sitter's does, unless the series is over.
+
+    A chair that already continues stays as it is, with no new version.
+    """
+    chair = seat_of(table, actor.account_id)
+    if chair is None:
+        return Decision(table, Refusal.NOT_SEATED)
+    if chair.continues:
+        return Decision(table)
+    ready = chair.ready or (result_pending(table) and not series_over(table))
+    chairs = tuple(
+        replace(each, continues=True, ready=ready) if each.seat == chair.seat else each for each in table.chairs
+    )
+    return Decision(replace(table, version=table.version + 1, chairs=chairs))
+
+
+def ready_continuing(table: TableRecord) -> TableRecord:
+    """The table a hand's end leaves, with every chair that continues marked ready in the same version; at a series'
+    end none is, since „Neue Serie“ is no word to give ahead.
+    """
+    if series_over(table):
+        return table
+    chairs = tuple(replace(chair, ready=True) if chair.continues else chair for chair in table.chairs)
+    return replace(table, chairs=chairs)
 
 
 def decide_new_series(table: TableRecord, actor: Actor, command: NewSeriesCommand, now: datetime) -> Decision:

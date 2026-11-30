@@ -29,6 +29,7 @@ from skat.table.records import (
     Occupant,
     OccupantKind,
     Refusal,
+    Series,
     TableId,
     TableOptions,
     TableRecord,
@@ -227,6 +228,24 @@ class TestTheLastCard:
         assert len(decision.table.game_list) == 1
         assert decision.table.version == table.version + 1
         assert (decision.table.dealer, decision.table.chairs) == (table.dealer, table.chairs)
+
+    def test_a_chair_that_continues_is_ready_in_the_commit_of_the_result_and_the_others_are_not(self):
+        table, last_actor, last_card = the_last_card_to_play()
+        continuing = replace(table.chairs[0], continues=True)
+        table = replace(table, chairs=(continuing, *table.chairs[1:]))
+
+        decision = decide_card(table, last_actor, last_card)
+
+        assert [chair.ready for chair in decision.table.chairs] == [True, False, False]
+
+    def test_a_chair_that_continues_is_not_ready_after_the_last_game_of_the_series(self):
+        table, last_actor, last_card = the_last_card_to_play()
+        chairs = tuple(replace(chair, continues=True) for chair in table.chairs)
+        table = replace(table, chairs=chairs, series=Series(length=3, deals=3))
+
+        decision = decide_card(table, last_actor, last_card)
+
+        assert [chair.ready for chair in decision.table.chairs] == [False, False, False]
 
     def test_the_entry_names_the_seated_accounts_and_the_declarer_s_seat(self):
         table, last_actor, last_card = the_last_card_to_play()

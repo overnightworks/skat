@@ -158,7 +158,14 @@ def _chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
         else Occupant(seat.account_id, seat.display_name, OccupantKind(seat.occupant_kind), seat.owner_account)
     )
     ready = mark_stands(seat.ready, seat.ready_settings, revision)
-    return Chair(seat.seat, occupant, ready=ready, turn_state=_turn_state_of(seat), seated_at=seat.seated_at)
+    return Chair(
+        seat.seat,
+        occupant,
+        ready=ready,
+        turn_state=_turn_state_of(seat),
+        seated_at=seat.seated_at,
+        continues=seat.continue_account is not None and seat.continue_account == seat.account_id,
+    )
 
 
 def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
@@ -203,6 +210,7 @@ def _read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[An
             chairs.c.turn_state_stopped,
             chairs.c.turn_state_thinking,
             chairs.c.turn_state_at,
+            chairs.c.continue_account,
         )
         .where(chairs.c.table_id == table_id)
         .order_by(chairs.c.seat)
@@ -406,6 +414,7 @@ def _write_chairs(connection: Connection, table: TableRecord) -> None:
                 ready_settings=revision if chair.ready else None,
                 held_in_hand=sorted(mark.account_id for mark in table.progress.seats_held if mark.seat == chair.seat),
                 former_holder_name=table.progress.former_holder_name(chair.seat),
+                continue_account=occupant.account_id if chair.continues and occupant is not None else None,
                 **_turn_state_values(chair),
             )
         )
