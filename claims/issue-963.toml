@@ -3,6 +3,6 @@ agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
 role = "builder"
 base = "e2dfed41de406c833fd9bff481ddd91bfaa95c68"
 branch = "claude/issue-963-end-to-end-tests-arrange-through-the-api"
-scope = ["tests/e2e/conftest.py", "tests/e2e/support", "tests/e2e/test_table_chairs.py"]
+scope = [".aco/ahead-of-caller.toml", "tests/e2e/conftest.py", "tests/e2e/support", "tests/e2e/test_table_chairs.py"]
 opened_commit = "f725069d8a3e44cce39326a7efb6a47932a32618"
 whole_reason = "The API arrangement, the per-page dispatch and the region map change the shared builders and the conftest together; any one alone leaves the families unable to run per region."
