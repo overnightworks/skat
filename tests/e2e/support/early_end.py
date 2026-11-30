@@ -6,6 +6,7 @@ from playwright.sync_api import Locator, Page, Route, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
+from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -32,21 +33,24 @@ def expect_the_page_to_show_every_card_played(person: Page, played: int) -> None
     key sends the table's latest version and is not refused as stale.
     """
     cards_left = 10 - played // 3
-    expect(old_surface.own_cards(person)).to_have_count(cards_left)
-    expect(old_surface.count_tags(person)).to_have_text([str(cards_left)] * 2)
+    expect(on_its_look(person, Family.HAND, {Look.TODAY: old_surface.own_cards})(person)).to_have_count(cards_left)
+    count_tags = on_its_look(person, Family.HAND, {Look.TODAY: old_surface.count_tags})
+    expect(count_tags(person)).to_have_text([str(cards_left)] * 2)
 
 
 def mark_on(person: Page, seat: int, selector: str) -> Locator:
-    return old_surface.in_chair(person, seat, selector)
+    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
 
 
 def expect_the_stamp(
     table: PlayingTable, word_key: Literal["result.shortened", "result.playedOpen"], by_seat: int
 ) -> None:
     for person in table.everyone:
-        expect(old_surface.result_stamp(person)).to_contain_text(text(SOURCE_LANGUAGE, word_key))
-        expect(old_surface.result_stamp_author(person)).to_have_text(table.names[by_seat][0])
-        expect(old_surface.requests(person)).to_have_count(0)
+        stamp = on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp})(person)
+        expect(stamp).to_contain_text(text(SOURCE_LANGUAGE, word_key))
+        author = on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp_author})(person)
+        expect(author).to_have_text(table.names[by_seat][0])
+        expect(on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.requests})(person)).to_have_count(0)
 
 
 def expect_nothing_to_overflow(person: Page, parts: str = old_surface.REQUEST_AND_NOTICE) -> None:
@@ -67,7 +71,7 @@ def expect_the_hand_and_the_strip_on_the_first_screen(person: Page) -> None:
     """The own hand and the strip of keys lie above the lower edge of the screen."""
     viewport = person.viewport_size
     assert viewport is not None
-    for part in old_surface.own_hand_and_actions(person).all():
+    for part in on_its_look(person, Family.HAND, {Look.TODAY: old_surface.own_hand_and_actions})(person).all():
         box = part.bounding_box()
         assert box is not None
         assert box["y"] + box["height"] <= viewport["height"]
@@ -81,4 +85,4 @@ def expect_a_refused_tap_to_show_the_failure_note(person: Page, command_path: st
 
     person.route(f"**{command_path}", refuse)
     tap()
-    expect(old_surface.note(person)).to_have_text(COMMAND_FAILED)
+    expect(on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.note})(person)).to_have_text(COMMAND_FAILED)

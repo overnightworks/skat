@@ -1,4 +1,22 @@
+"""The look each page shows the table on, the regions a look draws, and the dispatch that reads a page on its own look.
+
+A support helper that reads the table keeps one name and signature for every look: it hands the page and the readers
+of its region, one per look that draws it, to `on_its_look`, which picks the page's own. A page's look is the one
+`open_person` recorded for its browser context, never the look a test runs on, so a test may hold pages of both.
+"""
+
 from enum import StrEnum
+from typing import TYPE_CHECKING
+from weakref import WeakKeyDictionary
+
+from playwright.sync_api import Page
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from playwright.sync_api import BrowserContext, FrameLocator
+
+type Scope = Page | FrameLocator
 
 
 class Look(StrEnum):
@@ -6,3 +24,57 @@ class Look(StrEnum):
 
     TODAY = "today"
     LAMPE = "lampe"
+
+
+class Family(StrEnum):
+    """A region of the table surface: the part one slice draws on a look, with the readers that read it there.
+
+    `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
+    """
+
+    CHAIRS = "chairs"
+    SEATS = "seats"
+    AUCTION = "auction"
+    DEAL = "deal"
+    DECLARING = "declaring"
+    HAND = "hand"
+    TRICK = "trick"
+    CARD_AHEAD = "card ahead"
+    KONTRA = "Kontra and early ends"
+    RESULT = "result"
+    SERIES = "series"
+    REACTIONS = "reactions"
+    CALL = "call"
+    FRAME = "frame"
+    PAGE_STATES = "page states"
+    OFF_TABLE = "off-table"
+
+
+class RegionNotDrawnError(AssertionError):
+    """A helper read a page whose look does not draw the helper's region yet."""
+
+
+_look_of_context: WeakKeyDictionary[BrowserContext, Look] = WeakKeyDictionary()
+
+
+def show_on(context: BrowserContext, look: Look) -> None:
+    """Every page of `context` shows the table on `look`."""
+    _look_of_context[context] = look
+
+
+def look_of(scope: Scope) -> Look:
+    """The look `scope`'s page shows; a context nobody recorded runs no switch and shows today's surface."""
+    page = scope if isinstance(scope, Page) else scope.owner.page
+    return _look_of_context.get(page.context, Look.TODAY)
+
+
+def on_its_look[Reader](scope: Scope, region: Family, readers: Mapping[Look, Reader]) -> Reader:
+    """The reader of `scope`'s own look among `readers`, which read a part of `region`.
+
+    A look without a reader there does not draw the region yet, and the read fails naming it.
+    """
+    look = look_of(scope)
+    if look not in readers:
+        message = f"the look {look} does not draw the region {region.value!r} yet"
+        raise RegionNotDrawnError(message)
+    return readers[look]

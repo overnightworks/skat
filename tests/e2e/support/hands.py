@@ -13,8 +13,10 @@ from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
+from tests.e2e.support.tables import expect_every_page_to_show_the_turn_at, expect_the_table_shown, own_seat
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -39,7 +41,7 @@ def leave_the_last_trick_on_the_felt(pages: Iterable[Page]) -> None:
     for person in pages:
         person.evaluate("localStorage.setItem('skat.settings', JSON.stringify({ lastTrick: 'stay' }))")
         person.reload()
-        old_surface.expect_the_table_shown(person)
+        expect_the_table_shown(person)
 
 
 class AddressedSession(RawSession):
@@ -73,20 +75,20 @@ class PlayingTable:
             )
         self.watcher = declaring.watcher
         self.declarer_seat = declaring.declarer_seat
-        self.pages = {self.seat_of(person): person for person in (declaring.declarer, *declaring.others)}
+        # The declarer's page comes first, then the others' in seat order.
+        self.pages = dict(sorted(declaring.people.items(), key=lambda seated: seated[0] != self.declarer_seat))
         self.everyone = [*self.pages.values(), self.watcher]
         chairs = self.view(self.declarer_seat)["chairs"]
         self.names = {chair["seat"]: chair["occupant_name"] for chair in chairs}
         self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
-        for person in self.everyone:
-            old_surface.expect_the_turn_at(person, self.seat_at["forehand"])
+        expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
 
     def leave_the_last_trick_on_the_felt(self) -> None:
         leave_the_last_trick_on_the_felt(self.everyone)
 
     @staticmethod
     def seat_of(person: Page) -> int:
-        return old_surface.own_seat(person)
+        return own_seat(person)
 
     def view(self, seat: int) -> dict[str, Any]:
         return json.loads(self.declaring.sessions[seat].get(self.declaring.api_path))
@@ -217,4 +219,4 @@ def deal_playing_table(
 
 
 def tap(card: Locator) -> None:
-    old_surface.tap_card(card)
+    on_its_look(card.page, Family.HAND, {Look.TODAY: old_surface.tap_card})(card)

@@ -20,8 +20,16 @@ from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.style import give_the_table_its_style
-from tests.e2e.support.tables import open_new_table, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    RESET_RETRIES,
+    expect_every_page_to_show_the_turn_at,
+    open_new_table,
+    sit_through_the_api,
+    table_id_of,
+    watch,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -31,8 +39,6 @@ if TYPE_CHECKING:
 PASS = text(SOURCE_LANGUAGE, "bid.pass")
 UP_TO = text(SOURCE_LANGUAGE, "bid.upTo")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-# A request on a connection the server closed for idling meets a reset; Playwright retries only that error.
-RESET_RETRIES = 3
 SKAT_CARD = old_surface.SKAT_CARD
 BAR = old_surface.BID_BAR
 STEP_KEY = old_surface.BID_STEP_KEY
@@ -84,12 +90,12 @@ def dealt_table(
     ben, cleo, dora = person("ben"), person("cleo"), person("dora")
     for looker in (ben, cleo, dora):
         watch(looker, server, path)
-    sit_in(ben, 2)
-    expect(old_surface.plate(ben, 2)).to_contain_text(YOU)
-    sit_in(cleo, 3)
-    for looker in (anna, ben, cleo, dora):
-        expect(old_surface.skat_cards(looker)).to_have_count(2)
+    # The sit that fills the third chair deals.
+    sit_through_the_api(ben, server, path, 2)
+    sit_through_the_api(cleo, server, path, 3)
     table_id = table_id_of(path)
+    auction = anna.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}", max_retries=RESET_RETRIES).json()
+    expect_every_page_to_show_the_turn_at((anna, ben, cleo, dora), auction["hand"]["auction"]["turn_seat"])
     by_position = {position_of(player, server, table_id): player for player in (anna, ben, cleo)}
     give_the_table_its_style(anna, (anna, ben, cleo, dora), style)
     return BiddingTable(
@@ -161,11 +167,13 @@ def first_bid_above(value: int) -> int:
 
 
 def chip(person: Page, value: int) -> Locator:
-    return old_surface.bid_chip_row(person).get_by_role("button", name=f"{UP_TO} {value}", exact=True)
+    chip_row = on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_chip_row})
+    return chip_row(person).get_by_role("button", name=f"{UP_TO} {value}", exact=True)
 
 
 def on_the_scale(person: Page, value: int) -> Locator:
-    return old_surface.bid_scale(person).get_by_role("button", name=str(value), exact=True)
+    scale = on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_scale})
+    return scale(person).get_by_role("button", name=str(value), exact=True)
 
 
 def pass_key(person: Page) -> Locator:
@@ -173,7 +181,7 @@ def pass_key(person: Page) -> Locator:
 
 
 def assert_no_controls(person: Page) -> None:
-    expect(old_surface.bid_bar(person)).to_have_count(0)
+    expect(on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_bar})(person)).to_have_count(0)
     expect(pass_key(person)).to_have_count(0)
 
 

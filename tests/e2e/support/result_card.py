@@ -4,7 +4,8 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.tables import sit_in
+from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.tables import expect_the_own_chair_at, sit_in
 
 YOU = text(SOURCE_LANGUAGE, "result.sideYou")
 WON = text(SOURCE_LANGUAGE, "result.won")
@@ -36,10 +37,14 @@ def waiting_for(names: list[str]) -> str:
 def expect_a_new_sitter_reads_the_leaver_as_gone(sitter: Page, seat: int, leaver_name: str) -> None:
     """The person who took the leaver's chair after the hand reads the card as a watcher does, with no „Du“."""
     sit_in(sitter, seat)
-    old_surface.expect_the_own_chair_at(sitter, seat)
-    expect(old_surface.reckoning_name(sitter, seat)).to_contain_text(leaver_name)
-    expect(old_surface.gone_note(sitter, seat)).to_have_text(SERIES_GONE)
-    expect(old_surface.reckoning_names(sitter).filter(has_text=YOU)).to_have_count(0)
+    expect_the_own_chair_at(sitter, seat)
+    reckoning_name = on_its_look(sitter, Family.RESULT, {Look.TODAY: old_surface.reckoning_name})
+    expect(reckoning_name(sitter, seat)).to_contain_text(leaver_name)
+    expect(on_its_look(sitter, Family.RESULT, {Look.TODAY: old_surface.gone_note})(sitter, seat)).to_have_text(
+        SERIES_GONE
+    )
+    reckoning_names = on_its_look(sitter, Family.RESULT, {Look.TODAY: old_surface.reckoning_names})
+    expect(reckoning_names(sitter).filter(has_text=YOU)).to_have_count(0)
 
 
 def signed(number: int) -> str:
@@ -48,9 +53,9 @@ def signed(number: int) -> str:
 
 def expect_the_page_around_the_card(people: list[Page]) -> None:
     for person in people:
-        expect(old_surface.card_faces(person)).to_have_count(0)
+        expect(on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.card_faces})(person)).to_have_count(0)
         expect(person.locator("body")).not_to_contain_text(WAITING_FOR_PLAYERS)
-        measures = old_surface.page_around_the_result_card(person)
+        measures = on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.page_around_the_result_card})(person)
         assert not measures["scrolls"]
         bar = measures["bar"]
         card = measures["card"]
@@ -67,9 +72,9 @@ def expect_the_page_around_the_card(people: list[Page]) -> None:
 def expect_the_seat_tiles_inside_the_card(people: list[Page]) -> None:
     """Every seat tile of the declared result lies whole inside its card, with the card unscrolled."""
     for person in people:
-        card = old_surface.result_card(person).bounding_box()
+        card = on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_card})(person).bounding_box()
         assert card is not None
-        tiles = old_surface.reckoning_tiles(person)
+        tiles = on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.reckoning_tiles})(person)
         expect(tiles).to_have_count(3)
         for tile in tiles.all():
             box = tile.bounding_box()

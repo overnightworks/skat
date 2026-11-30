@@ -7,6 +7,7 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.tables import until_the_agents_are_read
 
 if TYPE_CHECKING:
@@ -31,10 +32,10 @@ def open_table_menu(person: Page | FrameLocator) -> Locator:
     Opening the menu reads the agents anew; a page waits for that answer, which a table closed meanwhile would
     answer 404 and the browser would log.
     """
-    menu = old_surface.table_menu(person)
+    menu = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu})(person)
     if not menu.is_visible():
         with until_the_agents_are_read(person) if isinstance(person, Page) else nullcontext():
-            old_surface.menu_key(person).click()
+            on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.menu_key})(person).click()
     expect(menu).to_be_visible()
     return menu
 
@@ -42,7 +43,7 @@ def open_table_menu(person: Page | FrameLocator) -> Locator:
 def close_table_menu(person: Page) -> None:
     """The table's menu closed by Escape, the way a person dismisses it."""
     person.keyboard.press("Escape")
-    expect(old_surface.table_menu(person)).to_be_hidden()
+    expect(on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu})(person)).to_be_hidden()
 
 
 def menu_button(person: Page | FrameLocator, name: str) -> Locator:
@@ -52,7 +53,7 @@ def menu_button(person: Page | FrameLocator, name: str) -> Locator:
 
 def open_agents_panel(person: Page | FrameLocator) -> Locator:
     """The panel of the agents, opened by the menu's „Agenten“ row; an open one stays open."""
-    panel = old_surface.agents_panel(person)
+    panel = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.agents_panel})(person)
     if not panel.is_visible():
         menu_button(person, AGENTS).click()
     expect(panel).to_be_visible()
@@ -62,7 +63,7 @@ def open_agents_panel(person: Page | FrameLocator) -> Locator:
 def open_account_panel(person: Page | FrameLocator) -> Locator:
     """The panel of the account with the legal links, opened by the menu's account row."""
     menu_button(person, ACCOUNT).click()
-    panel = old_surface.account_panel(person)
+    panel = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.account_panel})(person)
     expect(panel).to_be_visible()
     return panel
 
