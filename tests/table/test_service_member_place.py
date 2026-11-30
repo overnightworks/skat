@@ -110,6 +110,16 @@ def scene():
     return Scene()
 
 
+def absent_table(scene):
+    return TableId(UNKNOWN_TABLE)
+
+
+def ended_table(scene):
+    table_id = TableId(scene.table_id)
+    scene.store.tables[scene.table_id] = EndedTable(table_id, 9, Ending.empty(3600))
+    return table_id
+
+
 def active_standing(scene):
     return Standing(place=PlaceRef(kind=TABLE_PLACE_KIND, id=scene.table_id), state=StandingState.ACTIVE)
 
@@ -640,16 +650,16 @@ class TestTheStandingFollowsTheChair:
         assert freed is False
         assert (scene.snapshot(), scene.standing(), scene.signals) == (before, (active_standing(scene),), [])
 
-    @pytest.mark.parametrize("ended", [False, True], ids=["absent-table", "ended-table"])
-    def test_a_stream_at_a_table_that_is_not_dealt_tells_nobody(self, scene, ended):
+    @pytest.mark.parametrize(
+        "table_to_tell",
+        [absent_table, ended_table],
+        ids=["absent-table", "ended-table"],
+    )
+    def test_a_stream_at_an_absent_or_ended_table_tells_nobody(self, scene, table_to_tell):
         scene.sit(MOZART, 3)
         scene.signals.clear()
-        table_id = TableId(UNKNOWN_TABLE)
-        if ended:
-            table_id = TableId(scene.table_id)
-            scene.store.tables[scene.table_id] = EndedTable(table_id, 9, Ending.empty(3600))
 
-        scene.service.tell_standing_after_stream(table_id, VISITOR.account_id)
+        scene.service.tell_standing_after_stream(table_to_tell(scene), VISITOR.account_id)
 
         assert scene.signals == []
 
