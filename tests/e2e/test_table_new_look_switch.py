@@ -61,3 +61,19 @@ def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_swi
     expect(anna.get_by_role("main")).to_be_visible()
     menu_button(anna, STYLE_KEY).click()
     expect(anna.get_by_role("switch", name=NEW_LOOK)).not_to_be_checked()
+
+
+def test_the_new_looks_menu_closes_on_escape(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **DESKTOP), page_errors)
+    open_new_table(anna, e2e_server)
+    new_look = anna.get_by_role("switch", name=NEW_LOOK)
+
+    anna.get_by_role("main", name=TABLE).get_by_role("button", name=MENU).click()
+
+    expect(new_look).to_be_visible()
+
+    anna.keyboard.press("Escape")
+
+    expect(new_look).to_have_count(0)
