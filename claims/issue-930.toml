@@ -1,0 +1,8 @@
+claim_id = "88dd530b234a4049816ae3f0dc156ceb"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "da944984184db4e09f57280a50a556e8f7647d4c"
+branch = "claude/issue-930-lampe-sits-and-stands"
+scope = ["frontend/src/lib/looks/lampe", "frontend/src/lib/looks/look.ts", "frontend/src/lib/table", "frontend/src/lib/ui/ArmedKey.svelte", "frontend/src/routes/(start)/t/[id]/+page.svelte", "tests/e2e/conftest.py", "tests/e2e/support"]
+opened_commit = "ad71f1c73735efc111dc7f8458b4fc415895856e"
+whole_reason = "Sitting and standing are proven only with their rules, their controls, their drawing and the seat modules running on the new look together, and the new surface's test reader has no caller before a family is enabled."
