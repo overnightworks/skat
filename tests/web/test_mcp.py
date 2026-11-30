@@ -1,6 +1,7 @@
 import logline
 import pytest
 import structlog.testing
+from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL
 
@@ -655,6 +656,16 @@ class TestAuctionSteps:
         assert answer.json()["reason"] == reason
         assert stored(skat)[0] == before[0]
         assert (agent_account_id(skat), "agent-step-refused") in skat.store.receipts
+
+    def test_a_step_with_an_argument_the_tool_does_not_take_keeps_the_fronts_text_and_asks_nothing_more(
+        self, skat, agent, middlehand_auction
+    ):
+        before = stored(skat)
+
+        answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-stray", stray=1)
+
+        assert (answer.is_error, answer.text.startswith(ARGUMENTS_REFUSED_TEXT)) == (True, True)
+        assert stored(skat) == before
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
         table = forehand_auction

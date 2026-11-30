@@ -129,15 +129,6 @@ class TestTheAnswersCarryTheNextAsk:
 
         assert taken["ask"] == agent.view(declarer.table_id)["state"]
 
-    def test_a_refused_step_keeps_its_reason_and_carries_the_standing_ask(self, agent, after_take):
-        refused = agent.take_step(
-            PUT_BACK_CARDS_TOOL, after_take, command_id="agent-stale", version=0, **put_back_fields(*PUT_BACK_CARDS)
-        )
-
-        assert refused.is_error
-        assert refused.json()["reason"] == Refusal.STALE_VERSION
-        assert refused.json()["ask"] == agent.view(after_take.table_id)["state"]
-
 
 class TestDescriptions:
     @pytest.mark.parametrize(

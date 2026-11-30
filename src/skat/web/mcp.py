@@ -3,9 +3,10 @@
 A route becomes a tool only by carrying `agent_tool` as its `openapi_extra`; every other route carries an exclusion
 with its reason, and an undecided route stops the build. A tool calls its route in-process through the whole app, so
 every middleware and every check of the route applies to it as to a browser; the actor is the account the bearer
-gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and not with
-the table. The tools that are no route are `accept_invitation` and `set_turn_state`, whose arguments are the agents
-library's and not a route's body; the front also serves the agent's standing as a resource.
+gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
+that follows it, and not with the table. The tools that are no route are `accept_invitation` and `set_turn_state`,
+whose arguments are the agents library's and not a route's body; the front also serves the agent's standing as a
+resource.
 """
 
 import json

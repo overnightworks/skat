@@ -7,7 +7,8 @@ open cards of the other seats, which no line of the window tells. The agent's ha
 by the window's lines and `read_table`.
 
 An agent's act answer and refusal carry the same ask under `ask`, as the view holds it after the act, and an act that
-reveals something to the agent adds it: the skat a take shows, the seat that took the trick a card completed.
+reveals something to the agent adds it: the skat a take shows and, while the hand runs on, the seat that took the
+trick a card completed.
 """
 
 from dataclasses import dataclass
