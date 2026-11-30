@@ -257,6 +257,13 @@ def window_of(member: MemberActs) -> PlaceWindow:
     )
 
 
+@dataclass(frozen=True)
+class _Standing:
+    member: MemberView
+    nudges: Mapping[int, NudgeState]
+    ask: AskAnswer | None
+
+
 class MemberStandings:
     """What an agent reads: its standing at the tables and the view of each table it sits at, and nothing for a token
     without agent facts.
@@ -297,15 +304,16 @@ class MemberStandings:
             standing = await self._standing(principal, place.id)
             if standing is None:
                 return None
-            member, nudges, ask = standing
-            asks = self._asks_due(principal, uri, place.id, member)
-        if ask is None:
+            asks = self._asks_due(principal, uri, place.id, standing.member)
+        if standing.ask is None:
             return PlaceView(revision=RESTING_REVISION, awaits_you=False, state={}, traceparent=None)
         return PlaceView(
-            revision=revision_of(member.view.version, asks + own_nudges(member.view, nudges)),
+            revision=revision_of(
+                standing.member.view.version, asks + own_nudges(standing.member.view, standing.nudges)
+            ),
             awaits_you=True,
-            state=ask.model_dump(mode="json", exclude_defaults=True),
-            traceparent=member.traceparent,
+            state=standing.ask.model_dump(mode="json", exclude_defaults=True),
+            traceparent=standing.member.traceparent,
         )
 
     async def after_act(self, principal: Principal, tool: str, table_id: str) -> JsonObject:
@@ -330,18 +338,16 @@ class MemberStandings:
     async def _standing_ask(self, principal: Principal, table_id: str) -> AskAnswer | None:
         with self._asks.reading(table_id):
             standing = await self._standing(principal, table_id)
-        return None if standing is None else standing[2]
+        return None if standing is None else standing.ask
 
-    async def _standing(
-        self, principal: Principal, table_id: str
-    ) -> tuple[MemberView, Mapping[int, NudgeState], AskAnswer | None] | None:
+    async def _standing(self, principal: Principal, table_id: str) -> _Standing | None:
         """The member's view, its nudges and the ask the view holds for it now: the one reading both the view and an
         act's answer take, inside the caller's `reading` block."""
         member = await self._member_of(principal, table_id)
         if member is None:
             return None
         nudges = self._asks.nudges_of(member.view)
-        return member, nudges, ask_answer_of(member.view, nudges)
+        return _Standing(member, nudges, ask_answer_of(member.view, nudges))
 
     async def _member_of(self, principal: Principal, table_id: str) -> MemberView | None:
         return await run_in_threadpool(

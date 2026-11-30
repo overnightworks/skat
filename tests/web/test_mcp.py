@@ -664,7 +664,8 @@ class TestAuctionSteps:
 
         answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-stray", stray=1)
 
-        assert (answer.is_error, answer.text.startswith(ARGUMENTS_REFUSED_TEXT)) == (True, True)
+        assert answer.is_error
+        assert answer.text == ARGUMENTS_REFUSED_TEXT
         assert stored(skat) == before
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
