@@ -61,8 +61,6 @@ NOT_FOUND_HEADING = text(SOURCE_LANGUAGE, "closed.notFound")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
 GAME_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
-# The mark the kit sets beside an agent's name.
-AI_MARK = text(SOURCE_LANGUAGE, "table.chairAgent")
 SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 # A point of the room outside the centred panel, where a tap lands on the backdrop of the game sheet.
 BESIDE_THE_PANEL = (4, 4)
@@ -458,7 +456,9 @@ def test_the_old_link_of_a_closed_table_with_games_shows_the_standings_and_the_g
     for name in SEAT_NAMES:
         rank = standings_of(person).filter(has_text=name)
         expect(rank).to_have_count(1)
-        expect(rank.get_by_text(AI_MARK, exact=True)).to_have_count(1 if name == AGENT_NAME else 0)
+        # The mark's text belongs to the design library's AiMark, which no catalog key names, so the test finds the
+        # component instead of its words.
+        expect(rank.locator(".ai-mark")).to_have_count(1 if name == AGENT_NAME else 0)
     expect(games_of(person)).to_have_count(len(GAME_SEATS))
     expect(person.get_by_text(closer)).to_have_count(0)
     expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
