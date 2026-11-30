@@ -158,7 +158,7 @@ def _chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
         else Occupant(seat.account_id, seat.display_name, OccupantKind(seat.occupant_kind), seat.owner_account)
     )
     ready = mark_stands(seat.ready, seat.ready_settings, revision)
-    return Chair(seat.seat, occupant, ready=ready, turn_state=_turn_state_of(seat))
+    return Chair(seat.seat, occupant, ready=ready, turn_state=_turn_state_of(seat), seated_at=seat.seated_at)
 
 
 def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
@@ -194,6 +194,7 @@ def _read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[An
             chairs.c.display_name,
             chairs.c.occupant_kind,
             chairs.c.owner_account,
+            chairs.c.seated_at,
             chairs.c.ready,
             chairs.c.ready_settings,
             chairs.c.held_in_hand,
@@ -400,6 +401,7 @@ def _write_chairs(connection: Connection, table: TableRecord) -> None:
                 display_name=None if occupant is None else occupant.display_name,
                 occupant_kind=None if occupant is None else occupant.kind.value,
                 owner_account=None if occupant is None else occupant.owner_account,
+                seated_at=chair.seated_at,
                 ready=chair.ready,
                 ready_settings=revision if chair.ready else None,
                 held_in_hand=sorted(mark.account_id for mark in table.progress.seats_held if mark.seat == chair.seat),
@@ -519,6 +521,7 @@ class _PostgresTableTransaction:
                     "display_name": None if chair.occupant is None else chair.occupant.display_name,
                     "occupant_kind": None if chair.occupant is None else chair.occupant.kind.value,
                     "owner_account": None if chair.occupant is None else chair.occupant.owner_account,
+                    "seated_at": chair.seated_at,
                 }
                 for chair in table.chairs
             ],

@@ -52,6 +52,10 @@ async def note_nothing(table_id, connected_accounts):
     return False
 
 
+async def tell_no_standing(table_id, account_id):
+    pass
+
+
 async def lapse_no_proposal(table_id):
     return None
 
@@ -97,4 +101,5 @@ def idle_presence(wakes: WakeList | None = None, leases: InMemoryLeases | None =
         wakes or idle_wakes(),
         leases or InMemoryLeases(),
         idle_end_answers(),
+        tell_no_standing,
     )

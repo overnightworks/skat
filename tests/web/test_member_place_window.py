@@ -45,7 +45,7 @@ A_RAMSCH_WITH_PUSHING = TableOptions(
 
 def window_of_table(table, account=MIDDLEHAND_ACCOUNT):
     table = replace(table, series=FIRST_HAND_OF_ITS_SERIES)
-    return window_of(member_acts_of(table, account), table.id.value)
+    return window_of(member_acts_of(table, account))
 
 
 def told(window):

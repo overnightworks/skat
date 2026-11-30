@@ -70,6 +70,7 @@ LATER_COLUMNS = (
     "traceparent",
     "traceparent_version",
     "act_traceparents",
+    "seated_at",
 )
 RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards", "auction_actions")
 

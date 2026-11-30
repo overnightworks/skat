@@ -4,7 +4,9 @@ from dataclasses import dataclass
 
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, STANDING_URI, PlaceRef, place_view_uri, place_window_uri
+from starlette.concurrency import run_in_threadpool
 
+from skat.table.records import TableId
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.mcp import (
     AUCTION_PLAN_TOOL,
@@ -15,6 +17,7 @@ from skat.web.mcp import (
     STAND_UP_TOOL,
 )
 from skat.web.tables import TABLES_PATH
+from tests.support.calls import call_facts
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import card_body
 from tests.web.support.skat import mcp_message
@@ -41,6 +44,18 @@ def view_uri_of(table_id):
 def window_uri_of(table_id):
     """The resource a seated agent reads what happened at its table through."""
     return place_window_uri(PlaceRef(kind="table", id=table_id))
+
+
+def write_invitation(skat, agent, table_id, owner, *, inviter=None):
+    """The invitation the agent's owner sponsors, written through the service the app wired, on its event loop's
+    worker.
+    """
+    facts = call_facts(agent.subject, owner[1].id, (inviter or owner)[1].id)
+
+    async def write():
+        return await run_in_threadpool(skat.tables.invite_agent, TableId(table_id), facts)
+
+    return skat.client.portal.call(write)
 
 
 @dataclass(frozen=True)

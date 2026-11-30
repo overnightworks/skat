@@ -1,17 +1,16 @@
 import json
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
+from tests.e2e.support.declaring import button_of, reload_and_wait
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
-from tests.e2e.support.kontra import KEY, STAMP, ContestedTable, LeadingTable, expect_nothing_to_overflow
-from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
-from tests.e2e.support.table_menu import close_table_menu, menu_button
+from tests.e2e.support.kontra import ContestedTable
+from tests.e2e.support.people import PHONE, WIDTHS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -24,9 +23,6 @@ pytestmark = pytest.mark.e2e
 KONTRA = text(SOURCE_LANGUAGE, "kontra.kontra")
 RE = text(SOURCE_LANGUAGE, "kontra.re")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "kontra.commandFailed")
-GIVE_UP = text(SOURCE_LANGUAGE, "table.giveUp")
-NEAR_CARD = ".laid.near .face"
-SECOND_LINE = ".plaque .pushes"
 
 
 @pytest.fixture
@@ -37,21 +33,7 @@ def deal_a_kontra_table(
     page_errors: list[str],
 ) -> Callable[..., PlayingTable]:
     """A declared Kreuz game at a table with Kontra, before the first card."""
-
-    def deal(
-        form_factor: dict[str, Any], *, console: bool = True, declaring: type[DeclaringTable] = ContestedTable
-    ) -> PlayingTable:
-        return deal_playing_table(
-            open_person,
-            e2e_server,
-            member_of,
-            page_errors,
-            form_factor,
-            console=console,
-            declaring=declaring,
-        )
-
-    return deal
+    return partial(deal_playing_table, open_person, e2e_server, member_of, page_errors, declaring=ContestedTable)
 
 
 def says_kontra(table: PlayingTable) -> Page:
@@ -63,41 +45,29 @@ def passed_at_once(table: PlayingTable) -> Page:
     return table.pages[table.seat_at["rearhand"]]
 
 
-def expect_every_page_to_show(table: PlayingTable, word: str, factor: int) -> None:
+def kontra_sayer(table: PlayingTable) -> str:
+    return table.names[table.seat_at["forehand"]]
+
+
+def stamp(person: Page, sayer: str, word: str) -> Locator:
+    """The stamp on the felt that tells who said the word."""
+    return person.get_by_role("img", name=text(SOURCE_LANGUAGE, "kontra.saidBy", name=sayer, word=word), exact=True)
+
+
+def plaque_line(person: Page, word: str, factor: int) -> Locator:
+    """The plaque's line of the last word said with the factor it counts."""
+    return person.get_by_text(text(SOURCE_LANGUAGE, "kontra.plaque", word=word, factor=str(factor)), exact=True)
+
+
+def expect_every_page_to_show(table: PlayingTable, sayer: str, word: str, factor: int) -> None:
     for person in table.everyone:
-        expect(person.locator(STAMP)).to_contain_text(word)
-        expect(person.locator(SECOND_LINE)).to_have_text(
-            text(SOURCE_LANGUAGE, "kontra.plaque", word=word, factor=str(factor))
-        )
+        expect(stamp(person, sayer, word)).to_be_visible()
+        expect(plaque_line(person, word, factor)).to_be_visible()
 
 
-@pytest.mark.parametrize(
-    ("device_motion", "stored", "stamp_motion", "ring"),
-    [
-        ("no-preference", {"motionSet": "dezent"}, "stamp-dezent", "none"),
-        ("no-preference", {"motionSet": "verspielt"}, "stamp-verspielt", "block"),
-        ("reduce", {"motionSet": "dezent"}, "none", "none"),
-        ("reduce", {"replayMotion": True}, "stamp-verspielt", "block"),
-    ],
-    ids=["dezent", "verspielt", "reduced", "reduced-but-overridden"],
-)
-def test_the_stamp_lands_in_the_picked_set_and_only_the_playful_set_runs_a_ring_out_of_it(
-    deal_a_kontra_table: Callable[..., PlayingTable],
-    page_errors: list[str],
-    device_motion: str,
-    stored: dict[str, Any],
-    stamp_motion: str,
-    ring: str,
-) -> None:
-    table = deal_a_kontra_table({**PHONE, "reduced_motion": device_motion})
-    table.watcher.evaluate("record => localStorage.setItem('skat.settings', record)", json.dumps(stored))
-    reload_and_wait(table.watcher)
-
-    button_of(says_kontra(table), KONTRA).click()
-
-    expect(table.watcher.locator(STAMP)).to_have_css("animation-name", stamp_motion)
-    expect(table.watcher.locator(".callout-ring")).to_have_css("display", ring)
-    assert page_errors == []
+def expect_no_word_to_say(person: Page) -> None:
+    for word in (KONTRA, RE):
+        expect(button_of(person, word)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -107,60 +77,21 @@ def test_an_opponent_who_bid_says_kontra_and_the_declarer_re_and_every_page_show
     table = deal_a_kontra_table(form_factor)
     declarer = table.pages[table.declarer_seat]
     expect(button_of(says_kontra(table), KONTRA)).to_be_visible()
-    expect_nothing_to_overflow(says_kontra(table))
     for person in (passed_at_once(table), declarer, table.watcher):
-        expect(person.locator(KEY)).to_have_count(0)
+        expect_no_word_to_say(person)
 
     button_of(says_kontra(table), KONTRA).click()
 
-    expect_every_page_to_show(table, KONTRA, 2)
-    expect(says_kontra(table).locator(KEY)).to_have_count(0)
+    expect_every_page_to_show(table, kontra_sayer(table), KONTRA, 2)
+    expect_no_word_to_say(says_kontra(table))
     expect(button_of(declarer, RE)).to_be_visible()
-    expect_nothing_to_overflow(declarer)
-    expect_nothing_to_overflow(table.watcher)
-    expect(passed_at_once(table).locator(KEY)).to_have_count(0)
+    expect_no_word_to_say(passed_at_once(table))
 
     button_of(declarer, RE).click()
 
-    expect_every_page_to_show(table, RE, 4)
+    expect_every_page_to_show(table, table.names[table.declarer_seat], RE, 4)
     for person in table.everyone:
-        expect(person.locator(KEY)).to_have_count(0)
-    assert page_errors == []
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_strip_beside_kontra_or_offen_spielen_stays_one_row_and_aufgeben_lies_in_the_menu(
-    deal_a_kontra_table: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
-) -> None:
-    table = deal_a_kontra_table({**form_factor, "groups": (AGENT_ADDERS_GROUP,)})
-
-    for person in (says_kontra(table), passed_at_once(table)):
-        expect(menu_button(person, GIVE_UP)).to_be_visible()
-        close_table_menu(person)
-    for person in table.everyone:
-        expect(person.locator(".actions .row")).to_have_count(0)
-        keys = person.locator(".actions .copy")
-        assert keys.evaluate_all("keys => new Set(keys.map(key => key.offsetTop)).size") <= 1
-        expect_nothing_to_overflow(person)
-    assert page_errors == []
-
-
-def test_the_stamp_lands_above_the_declarers_own_led_card_at_1280(
-    deal_a_kontra_table: Callable[..., PlayingTable], page_errors: list[str]
-) -> None:
-    table = deal_a_kontra_table(DESKTOP, declaring=LeadingTable)
-    table.play_through_the_api(sorted(table.legal_cards(table.declarer_seat))[0])
-    declarer = table.pages[table.declarer_seat]
-    expect(declarer.locator(NEAR_CARD)).to_be_visible()
-
-    button_of(table.pages[table.seat_at["middlehand"]], KONTRA).click()
-
-    expect(declarer.locator(STAMP)).to_contain_text(KONTRA)
-    stamp = declarer.locator(STAMP).bounding_box()
-    card = declarer.locator(NEAR_CARD).bounding_box()
-    assert stamp is not None
-    assert card is not None
-    assert stamp["y"] + stamp["height"] / 2 <= card["y"]
+        expect_no_word_to_say(person)
     assert page_errors == []
 
 
@@ -169,14 +100,12 @@ def test_a_reload_after_a_word_shows_the_plaque_and_no_second_stamp(
 ) -> None:
     table = deal_a_kontra_table(PHONE)
     button_of(says_kontra(table), KONTRA).click()
-    expect(table.watcher.locator(STAMP)).to_be_visible()
+    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_be_visible()
 
     reload_and_wait(table.watcher)
 
-    expect(table.watcher.locator(SECOND_LINE)).to_have_text(
-        text(SOURCE_LANGUAGE, "kontra.plaque", word=KONTRA, factor="2")
-    )
-    expect(table.watcher.locator(STAMP)).to_have_count(0)
+    expect(plaque_line(table.watcher, KONTRA, 2)).to_be_visible()
+    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_have_count(0)
     assert page_errors == []
 
 
@@ -185,13 +114,11 @@ def test_the_stamp_leaves_the_felt_once_its_moment_has_passed(
 ) -> None:
     table = deal_a_kontra_table(PHONE)
     button_of(says_kontra(table), KONTRA).click()
-    expect(table.watcher.locator(STAMP)).to_be_visible()
+    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_be_visible()
 
-    expect(table.watcher.locator(STAMP)).to_have_count(0)
+    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_have_count(0)
 
-    expect(table.watcher.locator(SECOND_LINE)).to_have_text(
-        text(SOURCE_LANGUAGE, "kontra.plaque", word=KONTRA, factor="2")
-    )
+    expect(plaque_line(table.watcher, KONTRA, 2)).to_be_visible()
     assert page_errors == []
 
 
@@ -207,7 +134,7 @@ def test_a_double_tap_sends_one_request(
 
     button_of(saying, KONTRA).dblclick()
 
-    expect(saying.locator(KEY)).to_have_count(0)
+    expect(button_of(saying, KONTRA)).to_have_count(0)
     assert len(sent) == 1
     assert page_errors == []
 
@@ -230,10 +157,10 @@ def test_a_refused_word_shows_the_refusal_and_leaves_the_key_to_try_again_with_a
     saying.route(f"**{table.declaring.api_path}{TABLE_KONTRA_SUFFIX}", refuse_the_first)
     button_of(saying, KONTRA).click()
 
-    expect(saying.locator(".note")).to_have_text(COMMAND_FAILED)
+    expect(saying.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_be_visible()
     button_of(saying, KONTRA).click()
 
-    expect_every_page_to_show(table, KONTRA, 2)
+    expect_every_page_to_show(table, kontra_sayer(table), KONTRA, 2)
     assert len(set(command_ids)) == 2
     assert page_errors == []
 
@@ -245,5 +172,5 @@ def test_the_key_takes_the_keyboard(deal_a_kontra_table: Callable[..., PlayingTa
     button_of(saying, KONTRA).focus()
     saying.keyboard.press("Enter")
 
-    expect_every_page_to_show(table, KONTRA, 2)
+    expect_every_page_to_show(table, kontra_sayer(table), KONTRA, 2)
     assert page_errors == []

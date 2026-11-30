@@ -3,6 +3,7 @@ is woken by a person's move, reads its view, acts with the tool the view calls f
 """
 
 import json
+from contextlib import contextmanager
 
 import pytest
 from agents.member import LEASE_SECONDS, STANDING_URI
@@ -44,7 +45,7 @@ from tests.web.support.asks import after_a_game, with_kontra
 from tests.web.support.calling import a_person, inviting
 from tests.web.support.playing import HERZ_GAME, card_body
 from tests.web.support.presence import HOLD_SECONDS
-from tests.web.support.skat import UNKNOWN_ID, Skat, account_of, running_skat
+from tests.web.support.skat import UNKNOWN_ID, Skat, account_of, restarted, running_skat
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 UNKNOWN = "Unknown resource"
@@ -127,12 +128,12 @@ class TestTheViewIsAServedResource:
         assert agent.listed_resources() == sorted(
             [STANDING_URI, window_uri_of(middlehand_auction.table_id), view_uri_of(middlehand_auction.table_id)]
         )
-        assert [(each["state"], each["serves_view"]) for each in standing] == [("active", True)]
+        assert [each["serves_view"] for each in standing] == [True]
 
-    def test_the_window_beside_the_view_holds_the_deal_and_its_generation_is_the_table(self, agent, middlehand_auction):
+    def test_the_window_beside_the_view_holds_the_deal(self, agent, middlehand_auction):
         window = agent.window(middlehand_auction.table_id)
 
-        assert (window["generation"], window["starts_at"]) == (middlehand_auction.table_id, window["entries"][0]["seq"])
+        assert window["starts_at"] == window["entries"][0]["seq"]
         assert [(line["kind"], line["name"], line["own"], line["act"]) for line in window["entries"]] == [
             ("deal", "Table", False, True)
         ]
@@ -270,6 +271,50 @@ def a_standing_change(skat, agent, time):
     table_id = skat.create(person[0]).json()["id"]
     skat.client.portal.call(inviting, skat, table_id, call_facts(agent.subject, OWNER))
     skat.client.cookies.clear()
+
+
+@contextmanager
+def agent_after_restart(skat, hold, issuer):
+    """The agent's client against the same stores under a freshly started app."""
+    again = restarted(skat, hold, issuer_transports=issuer.transports)
+    with again.client:
+        yield Agent(again, issuer)
+
+
+class TestTheWindowGenerationNamesTheStay:
+    def test_a_member_who_sits_stands_and_sits_again_at_one_table_reads_a_new_generation_in_each_stay(self, agent):
+        table_id = agent.open_table().json()["id"]
+        opened = agent.window(table_id)["generation"]
+        agent.stand_up(table_id)
+
+        agent.sit_down(table_id, 1)
+        sat_down = agent.window(table_id)["generation"]
+        agent.stand_up(table_id, command_id="agent-stand-again")
+        agent.sit_down(table_id, 1, command_id="agent-sit-again")
+        sat_down_again = agent.window(table_id)["generation"]
+
+        assert len({opened, sat_down, sat_down_again}) == 3
+
+    def test_every_read_a_reconnect_and_a_restart_within_a_stay_give_its_generation(self, hold, issuer, skat, agent):
+        table_id = agent.open_table().json()["id"]
+        stay = agent.window(table_id)["generation"]
+        with agent.listening():
+            reconnected = agent.window(table_id)["generation"]
+        with agent_after_restart(skat, hold, issuer) as after:
+            after_restart = after.window(table_id)["generation"]
+
+        assert (agent.window(table_id)["generation"], reconnected, after_restart) == (stay, stay, stay)
+
+    def test_a_stay_after_a_restart_reads_a_generation_no_earlier_stay_read(self, hold, issuer, skat, agent):
+        table_id = agent.open_table().json()["id"]
+        first = agent.window(table_id)["generation"]
+        agent.stand_up(table_id)
+
+        with agent_after_restart(skat, hold, issuer) as after:
+            after.sit_down(table_id, 1)
+            second = after.window(table_id)["generation"]
+
+        assert second != first
 
 
 class TestTheViewEndsWithTheChair:

@@ -2,13 +2,11 @@ import asyncio
 import threading
 from typing import TYPE_CHECKING
 
-from tandem import Hold, Roster, StoreError
+from tandem import Due, Hold, Lapse, Roster, StoreError
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
     from datetime import timedelta
-
-    from tandem import Lapse
 
 
 class HeldLease:
@@ -30,6 +28,9 @@ class HeldLease:
         if self._leases.ending_fails:
             raise self._leases.ending_fails.pop(0)
         self._leases.holders.remove(self._holder)
+        if self._leases.queues_lapses:
+            self._leases.lapses.append(Lapse(self._holder, "generation", Due("key", "claim")))
+            self._leases.lapse_queued.set()
 
 
 class InMemoryLeases:
@@ -37,7 +38,8 @@ class InMemoryLeases:
     the entry of `kept` to its exit, and `live` lists them all. `settled` is what the roster answers.
 
     `serve_lapses` hands each of `lapses` to its handler, once more after a handler that raised, which it keeps in
-    `handler_failures`, and sets `lapses_handed` when none is left.
+    `handler_failures`, and sets `lapses_handed` when none is left; it then waits for `lapse_queued`. A lease that ends
+    queues its lapse while `queues_lapses` is set, as tandem does for every lease that ends.
 
     The failures to come are listed in `reading_fails`, `starting_fails`, `ending_fails` and `serving_fails`; the
     last holds only what tandem lets out of `serve_lapses`, an exception that is no `StoreError`, since it rides out
@@ -61,6 +63,8 @@ class InMemoryLeases:
         self.lapses: list[Lapse] = []
         self.handler_failures: list[Exception] = []
         self.lapses_handed = asyncio.Event()
+        self.queues_lapses = False
+        self.lapse_queued = asyncio.Event()
 
     def kept(self, holder: str, *, every: timedelta) -> HeldLease:
         return HeldLease(self, holder)
@@ -87,6 +91,13 @@ class InMemoryLeases:
                 message = "serve_lapses never lets a StoreError out"
                 raise AssertionError(message) from failure
             raise failure
+        while True:
+            await self._hand_every_lapse(handle)
+            self.lapses_handed.set()
+            await self.lapse_queued.wait()
+            self.lapse_queued.clear()
+
+    async def _hand_every_lapse(self, handle: Callable[[Lapse], Awaitable[None]]) -> None:
         while self.lapses:
             lapse = self.lapses.pop(0)
             try:
@@ -94,5 +105,3 @@ class InMemoryLeases:
             except Exception as failure:
                 self.lapses.append(lapse)
                 self.handler_failures.append(failure)
-        self.lapses_handed.set()
-        await asyncio.Event().wait()
