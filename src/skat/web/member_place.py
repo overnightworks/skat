@@ -81,8 +81,9 @@ if TYPE_CHECKING:
     from skat.table.member_view import MemberActs, MemberView, ViewSignal
     from skat.table.records import TableId
     from skat.table.service import TableService
-    from skat.web.presence import Presence, Scheduler
+    from skat.web.presence import Presence
     from skat.web.presence_roster import Present
+    from skat.web.presence_scheduler import Scheduler
     from skat.web.waits import AskClock
 
 NOBODY_NAME: Final = "Table"

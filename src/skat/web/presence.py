@@ -6,10 +6,9 @@ from contextlib import AsyncExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Final, NoReturn, Protocol
+from typing import TYPE_CHECKING, Final, NoReturn
 
 import structlog
-from logline import unit_trace
 
 from skat.web.end_answers import EndAnswers, EndAnswerWatch
 from skat.web.presence_line import PresenceTimer, TimerRuns
@@ -25,6 +24,8 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     from tandem import Lapse
+
+    from skat.web.presence_scheduler import Scheduler
 
 CHAIR_RELEASE_RETRY_SECONDS: Final = 15
 # An open stream renews its lease this often and the pods sweep lapsed leases this often; the leases last longer than
@@ -73,37 +74,6 @@ async def _finished_despite_cancellation(work: Coroutine[object, object, None]) 
     task.result()
     if cancellation is not None:
         raise cancellation
-
-
-class Scheduler(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
-    def schedule(self, delay: float, action: Callable[[], Awaitable[None]]) -> None:
-        """Run `action` once after `delay` seconds; call it on the event loop's thread."""
-        ...
-
-    def cancel_all(self) -> None: ...
-
-
-class LoopScheduler:
-    """The event loop's timers: one task per scheduled action, each run in a trace of its own."""
-
-    def __init__(self) -> None:
-        self._tasks: set[asyncio.Task[None]] = set()
-
-    def schedule(self, delay: float, action: Callable[[], Awaitable[None]]) -> None:
-        task = asyncio.get_running_loop().create_task(self._after(delay, action))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-
-    def cancel_all(self) -> None:
-        for task in self._tasks:
-            task.cancel()
-
-    @staticmethod
-    async def _after(delay: float, action: Callable[[], Awaitable[None]]) -> None:
-        await asyncio.sleep(delay)
-        # The task was made inside the request that scheduled it; a unit taken off a timer starts its own trace.
-        with unit_trace(None):
-            await action()
 
 
 @dataclass(frozen=True)

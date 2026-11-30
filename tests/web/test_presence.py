@@ -9,10 +9,10 @@ from skat.web.presence import (
     PAUSE_SWEEP_EVERY_SECONDS,
     ChairHold,
     EmptyTable,
-    LoopScheduler,
     NextDeal,
     Presence,
 )
+from skat.web.presence_scheduler import LoopScheduler
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.idle_presence import (
     clear_no_hold,

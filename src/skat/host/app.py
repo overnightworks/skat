@@ -53,12 +53,11 @@ from skat.web.presence import (
     AgentLease,
     ChairHold,
     EmptyTable,
-    LoopScheduler,
     NextDeal,
     Presence,
-    Scheduler,
     StandingSignal,
 )
+from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
 from skat.web.ready import create_ready_router
