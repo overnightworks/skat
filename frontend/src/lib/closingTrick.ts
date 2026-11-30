@@ -2,6 +2,8 @@ import { cuesBetween, type Cue } from "#lib/cues.ts";
 import {
     includesCard,
     type Card,
+    type Chair,
+    type ChairHand,
     type GameSheet,
     type Hand,
     type LastTrick,
@@ -37,10 +39,8 @@ const CARDS_IN_A_HAND = 10;
 // Every hand holds ten cards at the start, so a seat that has not laid on the felt yet shows how many tricks are done.
 function tricksDoneBefore(previous: Table): number {
     const felt = (previous.hand?.playing as Playing).current_trick;
-    const waiting = previous.chairs.find(
-        (chair) => chair.hand !== null && !felt.some(({ seat }) => seat === chair.seat),
-    );
-    return CARDS_IN_A_HAND - (waiting?.hand?.card_count ?? CARDS_IN_A_HAND);
+    const waiting = previous.chairs.find((chair) => !felt.some(({ seat }) => seat === chair.seat)) as Chair;
+    return CARDS_IN_A_HAND - (waiting.hand as ChairHand).card_count;
 }
 
 /** The tables from the trick the page watched to the sheet's last, one for each trick that rests and sweeps; none when the sheet has no last trick to draw. */
