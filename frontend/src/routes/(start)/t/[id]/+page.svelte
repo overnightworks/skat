@@ -109,6 +109,7 @@
         standFromTable,
         tapFreeChair,
     } from "#lib/table/chairTalk.svelte.ts";
+    import { askedChair } from "#lib/table/choice.ts";
     import { tableIntents } from "#lib/table/intents.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import Surface from "#lib/table/Surface.svelte";
@@ -415,7 +416,7 @@
                 {@const ownInitial = String(ownChair?.occupant_name).slice(0, 1)}
                 {@const bidLine = bidLineWhileDeclaring(outcome.table)}
                 {@const inPlay = gameInPlay(outcome.table)}
-                {@const ramschTable = outcome.table}
+                {@const openTable = outcome.table}
                 {@const ramsch = ramschPlaque(outcome.table)}
                 {@const trick = inPlay?.playing ?? ramschTrick(outcome.table)}
                 {@const waits = handWaits(outcome.table.hand)}
@@ -562,7 +563,7 @@
                                 : declaring
                                   ? decidingMarks(declaring, chair.seat, justWon, waits)
                                   : chairMarks(auction, chair.seat, ownChair?.seat, waits)}
-                        {@const ramschMark = ramschMarks(ramschTable, chair.seat)}
+                        {@const ramschMark = ramschMarks(openTable, chair.seat)}
                         {@const onTurn =
                             marks.turn || chair.seat === turnSeat || ramschMark.turn || wait?.owes(chair.seat)}
                         {@const openCards = openCardsOf(current, chair.seat)}
@@ -654,7 +655,7 @@
                             {:else}
                                 <FreeChairTile
                                     ontap={() => {
-                                        tapFreeChair(ramschTable, chair.seat);
+                                        tapFreeChair(openTable, chair.seat);
                                     }}
                                 />
                             {/if}
@@ -735,16 +736,12 @@
                 {:else if seriesEnd.refusal !== null}
                     <SeatNoticeLine notice={seriesEnd.refusal} below />
                 {/if}
-                {@const asked = waits
-                    ? outcome.table.chairs.find(
-                          (chair) => chair.seat === chairTalk.asking && chair.occupant_name === null,
-                      )
-                    : undefined}
+                {@const asked = askedChair(openTable, chairTalk.asking)}
                 {#if asked !== undefined}
                     <SitQuestion
                         formerHolder={asked.former_holder_name}
                         onsit={() => {
-                            answerQuestion(ramschTable, asked.seat);
+                            answerQuestion(openTable, asked.seat);
                         }}
                         oncancel={dropQuestion}
                     />

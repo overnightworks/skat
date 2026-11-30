@@ -3,7 +3,7 @@ import { words } from "#lib/words.ts";
 import { sitDown, standUp, type Outcome, type Table } from "../../routes/(start)/tables.ts";
 import { sitStep } from "./choice.ts";
 
-const TAKEN_NOTICE_MILLISECONDS = 4000;
+export const TAKEN_NOTICE_MILLISECONDS = 4000;
 
 /** What a person is told and asked about sitting and standing: the chair whose tap asks first, who got a taken chair, and what could not be sent. The page's own controls write their notes here too. */
 export const chairTalk = $state<{ asking: number | null; taken: string | null; note: string }>({

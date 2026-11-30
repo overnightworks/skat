@@ -16,3 +16,9 @@ export function freeChairAt(table: Table, seat: number): FreeChair | null {
 export function sitStep(table: Table, seat: number): "sit" | "ask" {
     return handWaits(table.hand) && freeChairAt(table, seat) !== "return" ? "ask" : "sit";
 }
+
+/** The open chair a question before a sit is about: the hand waits and the chair the tap asked about is still free. */
+export function askedChair(table: Table, asking: number | null): Table["chairs"][number] | undefined {
+    if (!handWaits(table.hand)) return undefined;
+    return table.chairs.find((candidate) => candidate.seat === asking && candidate.occupant_name === null);
+}

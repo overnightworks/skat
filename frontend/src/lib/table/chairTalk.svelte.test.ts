@@ -1,23 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { table } from "#lib/cues.fixtures.ts";
 import { words } from "#lib/words.ts";
-import type { Hand, Outcome, Table } from "../../routes/(start)/tables.ts";
-import { chairTalk, resetChairTalk, settleQuestion } from "./chairTalk.svelte.ts";
+import type { Hand, Table } from "../../routes/(start)/tables.ts";
+import { TABLE_SIT_SUFFIX, TABLE_STAND_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
+import { chairTalk, resetChairTalk, settleQuestion, TAKEN_NOTICE_MILLISECONDS } from "./chairTalk.svelte.ts";
 import { surfaceIntents } from "./intents.ts";
 
-const sent = vi.hoisted(() => ({
-    sit: vi.fn<(id: string, seat: number) => Promise<Outcome>>(),
-    stand: vi.fn<(id: string) => Promise<Outcome>>(),
-}));
-
-vi.mock("../../routes/(start)/tables.ts", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("../../routes/(start)/tables.ts")>()),
-    sitDown: (id: string, seat: number) => sent.sit(id, seat),
-    standUp: (id: string) => sent.stand(id),
-}));
-
 const OPEN = 2;
-const AT_TABLE: Outcome = { kind: "table", table: table(1, [10, 10, 10]) };
+
+function answerWith(response: Response): void {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+}
+
+// The path and the chair of each request the page sent.
+function requests(): { path: string; seat: number | undefined }[] {
+    return vi.mocked(fetch).mock.calls.map(([path, init]) => ({
+        path: path as string,
+        seat: (JSON.parse((init as { body: string }).body) as { seat?: number }).seat,
+    }));
+}
+
+const sitPath = (table: Table): string => `${TABLES_PATH}/${table.id}${TABLE_SIT_SUFFIX}`;
 
 // A table whose seat 2 is free, with a hand that waits for a sitter or none.
 function openChairTable(handWaits: boolean): Table {
@@ -31,14 +34,13 @@ function openChairTable(handWaits: boolean): Table {
 describe("sitting and standing through the intents", () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        sent.sit.mockResolvedValue(AT_TABLE);
-        sent.stand.mockResolvedValue(AT_TABLE);
+        answerWith(Response.json(table(1, [10, 10, 10])));
     });
 
     afterEach(() => {
         resetChairTalk();
         vi.useRealTimers();
-        vi.clearAllMocks();
+        vi.unstubAllGlobals();
     });
 
     it("sits at once on a tap when no hand waits for a sitter", () => {
@@ -46,7 +48,7 @@ describe("sitting and standing through the intents", () => {
 
         surfaceIntents(table).sit(OPEN);
 
-        expect(sent.sit).toHaveBeenCalledWith(table.id, OPEN);
+        expect(requests()).toEqual([{ path: sitPath(table), seat: OPEN }]);
         expect(chairTalk.asking).toBeNull();
     });
 
@@ -56,10 +58,10 @@ describe("sitting and standing through the intents", () => {
 
         intents.sit(OPEN);
         expect(chairTalk.asking).toBe(OPEN);
-        expect(sent.sit).not.toHaveBeenCalled();
+        expect(requests()).toEqual([]);
 
         intents.answer(OPEN);
-        expect(sent.sit).toHaveBeenCalledWith(table.id, OPEN);
+        expect(requests()).toEqual([{ path: sitPath(table), seat: OPEN }]);
         expect(chairTalk.asking).toBeNull();
     });
 
@@ -70,7 +72,7 @@ describe("sitting and standing through the intents", () => {
         intents.decline();
 
         expect(chairTalk.asking).toBeNull();
-        expect(sent.sit).not.toHaveBeenCalled();
+        expect(requests()).toEqual([]);
     });
 
     it("drops the question once the hand has no open chair", () => {
@@ -88,23 +90,23 @@ describe("sitting and standing through the intents", () => {
 
         surfaceIntents(table).stand();
 
-        expect(sent.stand).toHaveBeenCalledWith(table.id);
+        expect(requests().map((request) => request.path)).toEqual([`${TABLES_PATH}/${table.id}${TABLE_STAND_SUFFIX}`]);
     });
 
     it("tells who got a taken chair for a moment", async () => {
-        sent.sit.mockResolvedValue({ kind: "taken", holder: "Cleo" });
+        answerWith(Response.json({ reason: "seat-taken", holder_name: "Cleo" }, { status: 409 }));
 
         surfaceIntents(openChairTable(false)).sit(OPEN);
         await vi.advanceTimersByTimeAsync(0);
         expect(chairTalk.taken).toBe("Cleo");
         expect(chairTalk.note).toBe("");
 
-        await vi.advanceTimersByTimeAsync(4000);
+        await vi.advanceTimersByTimeAsync(TAKEN_NOTICE_MILLISECONDS);
         expect(chairTalk.taken).toBeNull();
     });
 
     it("says a command that could not be sent, and a next command clears the word", async () => {
-        sent.stand.mockResolvedValueOnce({ kind: "failed" });
+        answerWith(new Response(null, { status: 500 }));
         const intents = surfaceIntents(openChairTable(false));
 
         intents.stand();

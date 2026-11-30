@@ -1,9 +1,9 @@
 import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Position, Table } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
-import { handWaits, sitQuestionLine } from "#lib/openChair.ts";
+import { sitQuestionLine } from "#lib/openChair.ts";
 import { chairScenes } from "./chairs.ts";
-import type { FreeChair } from "./choice.ts";
+import { askedChair, type FreeChair } from "./choice.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
@@ -87,9 +87,7 @@ export interface SurfaceScene extends TableScene {
 }
 
 function questionOf(table: Table, asking: number | null): SitQuestion | null {
-    const chair = handWaits(table.hand)
-        ? table.chairs.find((candidate) => candidate.seat === asking && candidate.occupant_name === null)
-        : undefined;
+    const chair = askedChair(table, asking);
     return chair === undefined ? null : { seat: chair.seat, line: sitQuestionLine(chair.former_holder_name) };
 }
 
