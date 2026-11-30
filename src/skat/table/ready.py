@@ -141,16 +141,12 @@ def decide_continues(table: TableRecord, actor: Actor) -> Decision:
 def ready_continuing(table: TableRecord) -> TableRecord:
     """The table with every chair that continues marked ready, the one rule that makes the word a „Weiter“: at a hand's
     end and when the word is said at a pending result. At a series' end none is, since „Neue Serie“ is no word to give
-    ahead, and the proposer of a standing end proposal is not, since its chair holds the next deal until the proposal
-    is answered.
+    ahead. A standing end proposal does not undo it: the next deal waits for the proposal (`next_deal_due`), not for
+    a chair's mark.
     """
     if series_over(table):
         return table
-    proposal = None if table.series is None else table.series.end_proposal
-    held = None if proposal is None else proposal.proposer
-    chairs = tuple(
-        replace(chair, ready=True) if chair.continues and chair.seat != held else chair for chair in table.chairs
-    )
+    chairs = tuple(replace(chair, ready=True) if chair.continues else chair for chair in table.chairs)
     return replace(table, chairs=chairs)
 
 

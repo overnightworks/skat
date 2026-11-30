@@ -54,6 +54,23 @@ def test_a_proposal_that_still_stands_is_asked_again_for_what_it_has_left(presen
     assert lapses.asked == [TABLE, TABLE]
 
 
+def test_a_proposal_that_lapsed_asks_for_the_next_deal_it_held_back(presence, time, lapses, deals):
+    presence.end_answer_watch.watch(TABLE, MINUTE)
+
+    run(time.advance(MINUTE))
+
+    assert [call[0] for call in deals.calls] == [TABLE]
+
+
+def test_a_proposal_that_still_stands_asks_for_no_deal(presence, time, lapses, deals):
+    lapses.left = [5.0]
+    presence.end_answer_watch.watch(TABLE, MINUTE)
+
+    run(time.advance(MINUTE))
+
+    assert deals.calls == []
+
+
 def test_a_failed_step_is_asked_again_after_the_retry_pause(presence, time, lapses):
     lapses.failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
     presence.end_answer_watch.watch(TABLE, MINUTE)

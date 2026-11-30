@@ -74,8 +74,12 @@ def create_series_end_router(tables: TableService, presence: Presence) -> APIRou
         names the seat that proposed) or read_table shows `series.end_proposal`. Refused: not seated, no proposal.
         """
         command = SeriesEndCommand(command_id=body.command_id, table_id=table_id)
-        return await command_answer(
+        answer = await command_answer(
             partial(tables.refuse_to_end_series, actor_of(request), command), presence, table_id, response
         )
+        # The proposal held the next deal back; a replay asks again, so a deal lost after the first commit follows.
+        if isinstance(answer, TableAnswer):
+            await presence.deal_now(table_id)
+        return answer
 
     return router

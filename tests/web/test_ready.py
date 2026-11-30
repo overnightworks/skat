@@ -20,6 +20,7 @@ from tests.web.support.presence import (
     occupied_seats,
     view_of_version,
 )
+from tests.web.support.series import agree_to_end, refuse_to_end
 from tests.web.support.skat import FakeTime, Skat, advance, seated_table, streams_of
 
 FIRST_RESULT = 1
@@ -85,6 +86,19 @@ class TestWeiter:
                 view = view_of_version(messages, after.version)
                 assert (marks(view), view["result"]) == ([False] * 3, None)
                 assert view["hand"] is not None
+
+    def test_a_standing_end_proposal_holds_the_deal_the_third_tap_makes_until_a_no_ends_it(self, server, table):
+        table_id, people = table
+        end_the_first_game(server.store, table_id, 2, 3)
+        with streams_of(server, table_id, people):
+            agree_to_end(server, people[0][0], table_id, "agree-0001")
+            weiter(server, people[0][0], table_id)
+            held = server.store.tables[table_id]
+
+            refused = refuse_to_end(server, people[1][0], table_id, "refuse-0001")
+
+        assert (held.hand, held.series.end_proposal.proposer) == (None, 1)
+        assert (refused.status_code, server.store.tables[table_id].hand is not None) == (200, True)
 
     def test_a_tap_after_the_deal_deals_nothing_more(self, server, table):
         table_id, people = table

@@ -16,7 +16,7 @@ from skat.table.rules import (
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from skat.table.records import Actor, Chair, Series, TableRecord
+    from skat.table.records import Actor, Series, TableRecord
 
 AGREE_TO_END_SERIES_COMMAND: Final = "agree-to-end-series"
 REFUSE_TO_END_SERIES_COMMAND: Final = "refuse-to-end-series"
@@ -62,7 +62,7 @@ def decide_agree_to_end(table: TableRecord, actor: Actor, now: datetime) -> Deci
     if proposal is None:
         if series.end_refused_by:
             return Decision(table, Refusal.END_REFUSED)
-        return _proposed(table, series, chair, now)
+        return _with_proposal(table, series, EndProposal.by(chair.seat, now))
     if answer_left(proposal.asked_at, now) <= timedelta(0):
         return decide_end_answer_lapse(table, now)
     if chair.seat in proposal.agreed:
@@ -139,18 +139,6 @@ def decide_stop_playing(table: TableRecord, actor: Actor) -> Refusal | None:
 def _refused(table: TableRecord, series: Series, refused_by: frozenset[int]) -> Decision:
     ended = replace(series, end_proposal=None, end_refused_by=refused_by)
     return Decision(replace(table, version=table.version + 1, series=ended))
-
-
-def _proposed(table: TableRecord, series: Series, proposer: Chair, now: datetime) -> Decision:
-    """The first yes: the proposal stands, and a proposer whose „Weiter“ came from its word is not ready any more, so
-    its chair holds the next deal until the proposal is answered, as a proposer's tap-less chair does.
-    """
-    chairs = tuple(
-        replace(chair, ready=False) if chair.seat == proposer.seat and chair.continues else chair
-        for chair in table.chairs
-    )
-    proposed = replace(series, end_proposal=EndProposal.by(proposer.seat, now))
-    return Decision(replace(table, version=table.version + 1, chairs=chairs, series=proposed))
 
 
 def _with_proposal(table: TableRecord, series: Series, proposal: EndProposal) -> Decision:

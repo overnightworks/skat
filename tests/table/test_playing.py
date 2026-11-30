@@ -22,6 +22,7 @@ from skat.table.playing import (
     decide_decline_give_up,
     decide_give_up,
 )
+from skat.table.ready import ReadyCommand, decide_ready
 from skat.table.records import (
     Chair,
     GiveUpAsked,
@@ -256,10 +257,14 @@ class TestTheLastCard:
         after_the_result = decide_card(table, last_actor, last_card).table
         accounts = frozenset(chair.occupant.account_id for chair in after_the_result.chairs)
         assert next_deal_due(after_the_result, accounts)
+        proposer = actor_at(after_the_result, 1)
 
-        proposed = decide_agree_to_end(after_the_result, actor_at(after_the_result, 1), END_ASKED_AT).table
+        proposed = decide_agree_to_end(after_the_result, proposer, END_ASKED_AT).table
+        proposer_said_weiter = decide_ready(proposed, proposer, ReadyCommand("c", "t", 1, 1)).table
 
         assert not next_deal_due(proposed, accounts)
+        assert proposer_said_weiter.series.end_proposal is not None
+        assert not next_deal_due(proposer_said_weiter, accounts)
 
     def test_the_entry_names_the_seated_accounts_and_the_declarer_s_seat(self):
         table, last_actor, last_card = the_last_card_to_play()

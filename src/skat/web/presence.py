@@ -248,6 +248,7 @@ class Presence:
             self._timer_runs,
             self.wake_table,
             self.table_ended,
+            self.deal_now,
             lambda: self._stopped,
             CHAIR_RELEASE_RETRY_SECONDS,
         )

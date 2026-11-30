@@ -181,14 +181,14 @@ class TestDecideContinues:
         assert decision.refusal is Refusal.NOT_AN_AGENT
         assert decision.table == table
 
-    def test_the_word_said_at_a_pending_result_leaves_the_proposer_of_a_standing_end_proposal_not_ready(self):
+    def test_the_word_said_at_a_pending_result_readies_the_proposer_of_a_standing_end_proposal_too(self):
         table = replace(agents_pending(), series=Series(6, 2))
         table = decide_continues(table, ANNA).table
         table = decide_agree_to_end(table, ANNA, ASKED).table
 
         decision = decide_continues(table, BEN)
 
-        assert ready_seats(decision.table) == [2]
+        assert ready_seats(decision.table) == [1, 2]
 
     def test_a_viewer_without_a_chair_is_not_seated_and_changes_nothing(self):
         table = pending()
