@@ -210,7 +210,7 @@ def cards_named(cards):
 
 
 class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
-    def test_it_bids_takes_the_skat_puts_back_declares_and_plays_every_card_from_its_asks_and_lines(
+    def test_it_bids_takes_the_skat_puts_back_declares_and_plays_every_card_it_may_choose_from_its_asks_and_lines(
         self, agent, middlehand_auction
     ):
         table = middlehand_auction
@@ -232,7 +232,8 @@ class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
             named.append(ask["tools"][0])
             assert asks.answers(agent, table.table_id, view).is_error is False
 
-        assert (named[0], cards_played) == (AUCTION_BID_TOOL, 10)
+        # The two cards that were its only legal one the table played without an ask.
+        assert (named[0], cards_played) == (AUCTION_BID_TOOL, 8)
         assert asked_in[-1] == "result"
 
 
