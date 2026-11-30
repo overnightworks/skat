@@ -14,7 +14,7 @@ from tests.web.support.playing import FOREHAND, MIDDLEHAND, PLAIN_HAND, REARHAND
 from tests.web.support.ramsch_stage import (
     GRAND_HAND_ALLOWED,
     PUSHING,
-    AgentPushingTable,
+    AgentRamschTable,
     at_the_agents_turn_in_the_stage,
 )
 from tests.web.support.skat import issuer_skat
@@ -55,7 +55,7 @@ class TestAnAgentAtATableWithPushing:
         assert opened.json()["options"]["ramsch"]["pushing"] == {"rule": "jacks-stay", "grand_hand": "allowed"}
 
     def test_declares_a_grand_hand_instead_of_the_ramsch_when_it_is_its_turn_and_plays_it(self, skat, agent):
-        table = AgentPushingTable(skat, agent, GRAND_HAND_ALLOWED)
+        table = AgentRamschTable(skat, agent, GRAND_HAND_ALLOWED)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -75,7 +75,7 @@ class TestAnAgentAtATableWithPushing:
         assert (result["kind"], result["hand"], result["declarer_seat"]) == ("declared", True, 1)
 
     def test_a_table_that_does_not_allow_the_grand_hand_refuses_the_tool_as_wrong_phase(self, skat, agent):
-        table = AgentPushingTable(skat, agent)
+        table = AgentRamschTable(skat, agent)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -86,7 +86,7 @@ class TestAnAgentAtATableWithPushing:
         assert (refused.is_error, json.loads(refused.text)["reason"]) == (True, "wrong-phase")
 
     def test_takes_and_puts_back_the_skat_when_it_is_its_turn_and_plays_the_ramsch_on(self, skat, agent):
-        table = AgentPushingTable(skat, agent)
+        table = AgentRamschTable(skat, agent)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -115,7 +115,7 @@ class TestAnAgentAtATableWithPushing:
         assert (result["pushes"], result["push_factor"]) == (2, 4)
 
     def test_a_refusal_is_a_failed_result_with_its_reason_and_spends_the_command_id(self, skat, agent):
-        table = AgentPushingTable(skat, agent)
+        table = AgentRamschTable(skat, agent)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)

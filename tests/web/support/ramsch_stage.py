@@ -92,8 +92,10 @@ PUSHING = {"ramsch": {**POINTS, "pushing": {"rule": "jacks-stay"}}}
 GRAND_HAND_ALLOWED = {"ramsch": {**POINTS, "pushing": {"rule": "jacks-stay", "grand_hand": "allowed"}}}
 
 
-class AgentPushingTable(Table):
-    """The agent opens a table whose Ramsch has pushing and holds seat 1, the middlehand; two people sit at 2 and 3."""
+class AgentRamschTable(Table):
+    """The agent opens a Ramsch table (with pushing unless the options say otherwise) and holds seat 1, the middlehand;
+    two people sit at 2 and 3.
+    """
 
     def __init__(self, skat, agent, options=PUSHING):
         self.skat = skat
@@ -111,7 +113,7 @@ class AgentPushingTable(Table):
 
 def at_the_agents_turn_in_the_stage(skat, agent, options):
     """Everyone passed and the forehand pushed the skat on, so the stage asks the agent in the middlehand chair."""
-    table = AgentPushingTable(skat, agent, options)
+    table = AgentRamschTable(skat, agent, options)
     assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
     table.passes(REARHAND)
     table.passes(FOREHAND)
