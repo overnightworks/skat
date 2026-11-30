@@ -29,6 +29,7 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import AddressedSession, leave_the_last_trick_on_the_felt
 from tests.e2e.support.kontra import KONTRA_OPTIONS
 from tests.e2e.support.people import DESKTOP, McpAgent
+from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
 from tests.e2e.support.tables import (
     open_new_table,
     open_table_with_options,
@@ -40,7 +41,7 @@ from tests.e2e.support.tables import (
 from tests.support.signed_in import account_of, seed_member
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterator, Mapping
 
     from playwright.sync_api import Page
 
@@ -52,7 +53,17 @@ pytestmark = pytest.mark.e2e
 AGENT_SEAT = 3
 AGENT_NAME = "Mozart"
 TRICK = word_text(SOURCE_LANGUAGE, "play.trick")
+# In this deal the agent, declaring Hand and playing its first legal card, holds one legal card before its last trick.
+DEAL_WITH_A_FORCED_CARD_BEFORE_THE_LAST_TRICK = 1
 command_numbers = itertools.count(1)
+
+
+@pytest.fixture(scope="module")
+def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """This module's Skat, which deals every hand alike, so the agent's forced cards fall the same each run."""
+    random_source = AlwaysTheSameDeal(DEAL_WITH_A_FORCED_CARD_BEFORE_THE_LAST_TRICK)
+    with skat_on_new_database(tmp_path_factory, random_source=random_source) as server:
+        yield server
 
 
 def next_command_id() -> str:
@@ -271,6 +282,9 @@ def test_a_person_s_page_shows_the_cards_an_agents_chair_played_by_itself(
             expect(on_the_felt).to_have_count(len(seats_laid))
             expect(on_the_felt.filter(has_text=AGENT_NAME)).to_have_count(seats_laid.count(AGENT_SEAT))
 
-    # the agent plays all ten cards of its game, and the one in the last trick is the only card it holds
-    assert cards_the_agent_called < TRICKS_IN_A_GAME
+    # the agent's last card is forced as well, so it called one card fewer than it played before the last trick
+    assert cards_the_agent_called < TRICKS_IN_A_GAME - 1
+    for person in (anna, ben):
+        # the hand ends on the agent's forced cards with a trick behind, and the page still reaches its result
+        expect(person.locator(old_surface.RESULT_CARD)).to_have_count(1)
     assert page_errors == []
