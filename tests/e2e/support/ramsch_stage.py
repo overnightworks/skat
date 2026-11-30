@@ -13,11 +13,22 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import AddressedSession
-from tests.e2e.support.tables import sit_in, watch
+from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.tables import (
+    chair_of,
+    expect_every_page_to_show_the_turn_at,
+    expect_the_table_shown,
+    expect_the_turn_at,
+    sit_through_the_api,
+    turn_chair_of,
+    watch,
+)
 from tests.support.signed_in import account_of, seed_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from playwright.sync_api import Locator
 
     from tests.e2e.support.people import McpAgent
     from tests.e2e.support.server import RunningServer
@@ -29,6 +40,15 @@ BUBBLE = old_surface.PUSH_BUBBLE
 BIDDING = text(SOURCE_LANGUAGE, "table.bidding")
 AGENT_SEAT = 3
 TWO_LINES = 2
+
+
+def ramsch_plaque_of(person: Page) -> Locator:
+    """The plaque of the Ramsch's pushing and play."""
+    return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque})(person)
+
+
+def push_bubbles_of(person: Page) -> Locator:
+    return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.push_bubbles})(person)
 
 
 def ramsch_options(rule: str, grand_hand: str) -> dict[str, Any]:
@@ -86,20 +106,24 @@ class RamschStageTable:
         page_path = f"{TABLE_PAGE_PREFIX}{self.api_path.removeprefix(TABLES_PATH + '/')}"
         for person in people.values():
             watch(person, server, page_path)
+        # The sit that fills the third chair deals.
         for seat, username in enumerate(seated[1:], start=2):
-            sit_in(people[username], seat)
+            sit_through_the_api(people[username], server, page_path, seat)
         if agent:
             self._seat_agent(agent)
         self.pages = {seat: people[username] for seat, username in enumerate(seated, start=1)}
         self.watcher = people["dora"]
         self.everyone = [*self.pages.values(), self.watcher]
-        expect(old_surface.counter_word(self.watcher)).to_have_text(BIDDING)
-        chairs = self.view(1)["chairs"]
+        view = self.view(1)
+        expect_every_page_to_show_the_turn_at(self.everyone, view["hand"]["auction"]["turn_seat"])
+        chairs = view["chairs"]
         self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
         self.names = {chair["seat"]: chair["occupant_name"] for chair in chairs}
         for position in ("middlehand", "rearhand", "forehand"):
             self.step(self.seat_at[position], TABLE_AUCTION_PASS_SUFFIX)
-        expect(old_surface.ramsch_plaque(self.watcher)).to_be_visible()
+        # The last pass leaves the turn where it was, with the forehand, so the pushing's plaque tells it was drawn.
+        for person in self.everyone:
+            expect(ramsch_plaque_of(person)).to_be_visible()
 
     def _seat_agent(self, agent: McpAgent) -> None:
         failed, reason = agent.call(
@@ -166,26 +190,26 @@ class RamschStageTable:
     def reload_everyone(self) -> None:
         for person in self.everyone:
             person.reload()
-            old_surface.expect_the_table_shown(person)
+            expect_the_table_shown(person)
 
-    def chair(self, person: Page, position: str):
-        return old_surface.chair(person, self.seat_of(position))
+    def chair(self, person: Page, position: str) -> Locator:
+        return chair_of(person, self.seat_of(position))
 
     def expect_the_turn_at(self, position: str) -> None:
         for person in self.everyone:
-            expect(old_surface.turn_chair(person)).to_have_count(1)
-            old_surface.expect_the_turn_at(person, self.seat_of(position))
+            expect(turn_chair_of(person)).to_have_count(1)
+            expect_the_turn_at(person, self.seat_of(position))
 
     def expect_nothing_to_overflow(self, people: list[Page] | None = None) -> None:
         for person in self.everyone if people is None else people:
             assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-            plaque = old_surface.ramsch_plaque(person).bounding_box()
+            plaque = ramsch_plaque_of(person).bounding_box()
             viewport = person.viewport_size
             assert plaque is not None
             assert viewport is not None
             assert plaque["x"] >= 0
             assert plaque["x"] + plaque["width"] <= viewport["width"]
-            for bubble in old_surface.push_bubbles(person).all():
+            for bubble in push_bubbles_of(person).all():
                 box = bubble.bounding_box()
                 assert box is not None
                 assert box["x"] >= 0
@@ -193,14 +217,16 @@ class RamschStageTable:
 
     def expect_the_push_bubble_to_overlap_no_other_bubble_or_key(self) -> None:
         for person in self.everyone:
-            expect(old_surface.push_bubbles(person)).to_have_count(1)
-            assert old_surface.covered_by_the_push_bubble(person) == []
+            expect(push_bubbles_of(person)).to_have_count(1)
+            assert (
+                on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.covered_by_the_push_bubble})(person)
+                == []
+            )
 
     def expect_the_plaque_lines_to_read_alike(self, people: list[Page]) -> None:
         for person in people:
-            sizes = old_surface.ramsch_plaque_lines(person).evaluate_all(
-                "lines => lines.map(line => getComputedStyle(line).fontSize)"
-            )
+            lines = on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque_lines})(person)
+            sizes = lines.evaluate_all("lines => lines.map(line => getComputedStyle(line).fontSize)")
             assert len(sizes) >= TWO_LINES
             assert len(set(sizes)) == 1
 

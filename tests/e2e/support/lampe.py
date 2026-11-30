@@ -1,0 +1,76 @@
+"""The look „Unter der Lampe“ as the end-to-end helpers read it.
+
+Each function has the name and parameters of today's reader in `old_surface`, and `looks.on_its_look` picks one of
+the two for a page. The look tells every part by role and name; a chair's seat number and its plate, which no role
+or name tells apart, are read from the chair's markup.
+"""
+
+import re
+from typing import TYPE_CHECKING
+
+from playwright.sync_api import expect
+
+from skat.web.words import SOURCE_LANGUAGE, text
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Locator
+
+    from tests.e2e.support.looks import Scope
+
+TABLE = text(SOURCE_LANGUAGE, "table.landmark")
+_SEAT = "data-seat"
+# A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
+_ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
+_OWN = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.sideYou'))}(,|$)")
+_DEALT = re.compile(
+    "|".join(
+        re.escape(text(SOURCE_LANGUAGE, f"game.{position}")) for position in ("forehand", "middlehand", "rearhand")
+    )
+)
+
+
+def chairs(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("group")
+
+
+def expect_the_table_shown(scope: Scope) -> None:
+    """The page's main landmark holds the table's three chairs."""
+    expect(chairs(scope)).to_have_count(3)
+
+
+def chair(scope: Scope, seat: int) -> Locator:
+    return chairs(scope).and_(scope.locator(f"[{_SEAT}='{seat}']"))
+
+
+def plate(scope: Scope, seat: int) -> Locator:
+    """The chair's plate, whose text says who sits there."""
+    return chair(scope, seat).locator(".plate")
+
+
+def own_chair(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_OWN)
+
+
+def own_seat(scope: Scope) -> int:
+    return int(own_chair(scope).get_attribute(_SEAT) or "")
+
+
+def expect_the_own_chair_at(scope: Scope, seat: int) -> None:
+    expect(own_chair(scope)).to_have_attribute(_SEAT, str(seat))
+
+
+def turn_chair(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_ON_TURN)
+
+
+def expect_the_turn_at(scope: Scope, seat: int) -> None:
+    expect(turn_chair(scope)).to_have_attribute(_SEAT, str(seat))
+
+
+def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
+    expect(own_chair(scope)).to_have_accessible_name(_ON_TURN)
+
+
+def position_marks(scope: Scope) -> Locator:
+    """The chairs whose name tells their position in the hand dealt."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)

@@ -36,7 +36,9 @@ FIRST_ERROR_STATUS = 400
 MILLISECONDS = 1000
 CONSOLE_TEXT_LIMIT = 200
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
-# What the page shows of its own at the moment of the failure; each answer is a word, never page content.
+# What the page shows of its own at the moment of the failure; each answer is a word, never page content. The record
+# reads the document as it stands on any look: a reconnect line or a watcher count that the page's look does not draw
+# reads 'absent' and 'none', and only a line in the document with its `hidden` attribute reads 'hidden'.
 PAGE_STATE_SCRIPT = f"""() => {{
     const line = [...document.querySelectorAll('[role="status"]')]
         .find((element) => element.textContent.includes({json.dumps(RECONNECTING)}));

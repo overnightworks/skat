@@ -2,21 +2,20 @@ import itertools
 import json
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from playwright.sync_api import Page, expect
-
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschScoring
 from skat.table.records import SERIES_LENGTH_MIN, RamschOccasion
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import AddressedSession
-from tests.e2e.support.tables import sit_in, watch
+from tests.e2e.support.tables import expect_every_page_to_show_the_turn_at, sit_through_the_api, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from playwright.sync_api import Page
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -75,10 +74,12 @@ class RamschTable:
         self.everyone = list(people.values())
         if not dealt:
             return
+        # The sit that fills the third chair deals.
         for seat, username in ((2, "ben"), (3, "cleo")):
-            sit_in(people[username], seat)
-        expect(old_surface.position_marks(self.watcher)).to_have_count(3)
-        chairs = self.view(1)["chairs"]
+            sit_through_the_api(people[username], server, path, seat)
+        view = self.view(1)
+        expect_every_page_to_show_the_turn_at(self.everyone, view["hand"]["auction"]["turn_seat"])
+        chairs = view["chairs"]
         self.names = {chair["seat"]: chair["occupant_name"] for chair in chairs}
         self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
 
