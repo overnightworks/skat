@@ -94,6 +94,8 @@ class TestAnAgentAtATableWithPushing:
 
         taken = agent.take_step(RAMSCH_TAKE_SKAT_TOOL, table, command_id="agent-take")
         assert not taken.is_error, taken.text
+        assert taken.json()["skat"] == [card_body(each) for each in cards("DK DA")]
+        assert taken.json()["ask"]["tools"] == [RAMSCH_PUT_BACK_CARDS_TOOL]
         hand = agent.read(table.table_id).json()["hand"]
         assert (len(hand["own_cards"]), hand["pushing"]["stage"]) == (12, "discarding")
         put = agent.take_step(
