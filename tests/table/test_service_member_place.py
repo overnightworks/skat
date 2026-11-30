@@ -1,17 +1,14 @@
 """A table is a member place: an agent is a member exactly while it holds a chair or an invitation to it is open."""
 
-import itertools
-import random
 from contextlib import nullcontext
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
-from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, Invitation, PlaceRef, Standing, StandingState
+from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, Invitation
 
 from skat.table.member_place import (
     ENDED_CALL_KEPT,
-    TABLE_PLACE_KIND,
     Acceptance,
     CallOffer,
     CallOutcome,
@@ -20,10 +17,7 @@ from skat.table.member_place import (
     SeatedOffer,
 )
 from skat.table.records import (
-    Actor,
     CreateTable,
-    EndedTable,
-    Ending,
     HandProgress,
     OccupantKind,
     Series,
@@ -32,102 +26,28 @@ from skat.table.records import (
 from skat.table.rules import decide_free_chair
 from skat.table.service import TableService
 from tests.support.calls import call_facts
-from tests.support.fake_tables import FakeTableStore, ServiceScene
 from tests.support.faulty_tables import FaultyTableTransactions
+from tests.support.member_place_scene import (
+    BACH,
+    CLEO,
+    MOZART,
+    NOBODY,
+    OPENER,
+    OWNER,
+    START,
+    UNKNOWN_TABLE,
+    VISITOR,
+    Scene,
+    active_standing,
+    invited_standing,
+    seated_facts,
+)
 from tests.support.played_game import after_the_first_game
-
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
-CLEO = Actor(account_id="account-cleo", display_name="Cleo")
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
-BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
-OWNER = OPENER.account_id
-START = datetime(2026, 11, 1, 12, tzinfo=UTC)
-NOBODY = frozenset()
-UNKNOWN_TABLE = "0" * 32
-
-
-def seated_facts(account):
-    return replace(call_facts(account, OWNER), agent_listens=False, owner_account=None, owner_present=False)
-
-
-class Scene(ServiceScene):
-    """A seeded service on a clock the test moves: Anna opened a table, and Mozart's owner is Anna."""
-
-    def __init__(self) -> None:
-        self.store = FakeTableStore(clock=lambda: self.now)
-        self.now = START
-        numbers = itertools.count(1)
-        self.service = TableService(
-            self.store,
-            new_table_id=lambda: TableId(f"{next(numbers):032x}"),
-            random_source=random.Random(1),  # noqa: S311 - a seeded source makes the deal reproducible
-            now=lambda: self.now,
-        )
-        self.signals: list[tuple[frozenset[str], tuple[Standing, ...]]] = []
-        self.service = self.service.with_standing_signal(self._record_signal)
-        self.table_id = self.service.create(OPENER, CreateTable(command_id="command-open")).id
-        self.signals.clear()
-
-    def _record_signal(self, accounts: frozenset[str]) -> None:
-        """What the store shows an agent at the moment it is told: a signal comes after its commit."""
-        shown = tuple(
-            standing
-            for account in sorted(accounts)
-            for standing in self.service.standings_of(account, serves_view=False, streaming=None)
-        )
-        self.signals.append((accounts, shown))
-
-    def invite(self, agent=MOZART, *, owner=OWNER, inviter=OWNER, table_id=None, **facts):
-        return self.service.invite_agent(
-            TableId(table_id or self.table_id),
-            call_facts(agent.account_id, owner, inviter, **facts),
-        )
-
-    def accept(self, offer, agent=MOZART, *, owner=OWNER, connected=frozenset({OWNER}), **changes):
-        arguments = {"table_id": self.table_id, "invitation_id": offer.id, "epoch": offer.epoch, **changes}
-        return self.service.accept_invitation(agent, owner, Acceptance(**arguments), connected)
-
-    # reads this file's own MOZART
-    def standing(self, agent=MOZART):
-        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
-
-    def book(self, agent=MOZART):
-        with self.store.begin() as transaction:
-            return transaction.locked_book_entry(TableId(self.table_id), agent.account_id)
-
-    def offers_to_the_caller(self, **facts):
-        calls = [call_facts(MOZART.account_id, OWNER, **facts)]
-        (offer,) = self.service.offers_at(TableId(self.table_id), calls, seated_facts).listed
-        return offer
-
-    def occupants(self):
-        return [None if chair.occupant is None else chair.occupant.display_name for chair in self.table.chairs]
 
 
 @pytest.fixture
 def scene():
     return Scene()
-
-
-def absent_table(scene):
-    return TableId(UNKNOWN_TABLE)
-
-
-def ended_table(scene):
-    table_id = TableId(scene.table_id)
-    scene.store.tables[scene.table_id] = EndedTable(table_id, 9, Ending.empty(3600))
-    return table_id
-
-
-def active_standing(scene):
-    return Standing(place=PlaceRef(kind=TABLE_PLACE_KIND, id=scene.table_id), state=StandingState.ACTIVE)
-
-
-def invited_standing(scene, offer):
-    return Standing(
-        place=PlaceRef(kind=TABLE_PLACE_KIND, id=scene.table_id), state=StandingState.INVITED, invitation=offer
-    )
 
 
 class TestInviteAnAgent:
@@ -609,91 +529,6 @@ class TestBusy:
         scene.accept(offer, connected=NOBODY)
 
         assert isinstance(scene.invite(), Invitation)
-
-
-class TestTheStandingFollowsTheChair:
-    def test_an_agent_that_sat_by_the_link_or_opened_a_table_is_active(self, scene):
-        scene.sit(MOZART, 2)
-        opened = scene.service.create(MOZART, CreateTable(command_id="command-mozart")).id
-
-        assert {standing.place.id: standing.state for standing in scene.standing()} == {
-            scene.table_id: StandingState.ACTIVE,
-            opened: StandingState.ACTIVE,
-        }
-
-    def test_an_agent_that_stood_up_is_absent_and_sits_again(self, scene):
-        scene.sit(MOZART, 2)
-        scene.stand(MOZART)
-
-        assert scene.standing() == ()
-        assert scene.sit(MOZART, 2).refusal is None
-        assert scene.standing() == (active_standing(scene),)
-
-    def test_the_holds_freeing_of_the_chair_ends_the_membership(self, scene):
-        scene.sit(MOZART, 2)
-
-        scene.store.hold_due(scene.table_id, MOZART.account_id)
-        assert scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True)) is True
-
-        assert scene.standing() == ()
-
-    def test_the_holds_freeing_keeps_an_agents_chair_and_its_standing_at_a_dealt_table_between_games(self, scene):
-        scene.sit(VISITOR, 2)
-        scene.sit(MOZART, 3)
-        scene.store.tables[scene.table_id] = after_the_first_game(scene.table)
-        scene.signals.clear()
-        before = scene.snapshot()
-
-        scene.store.hold_due(scene.table_id, MOZART.account_id)
-        freed = scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))
-
-        assert freed is False
-        assert (scene.snapshot(), scene.standing(), scene.signals) == (before, (active_standing(scene),), [])
-
-    @pytest.mark.parametrize(
-        "table_to_tell",
-        [absent_table, ended_table],
-        ids=["absent-table", "ended-table"],
-    )
-    def test_a_stream_at_an_absent_or_ended_table_tells_nobody(self, scene, table_to_tell):
-        scene.sit(MOZART, 3)
-        scene.signals.clear()
-
-        scene.service.tell_standing_after_stream(table_to_tell(scene), VISITOR.account_id)
-
-        assert scene.signals == []
-
-    def test_the_holds_freeing_of_an_owner_at_a_dealt_table_ends_its_invitation_and_keeps_its_chair(self, scene):
-        scene.sit(VISITOR, 2)
-        scene.invite()
-        scene.sit(BACH, 3)
-        scene.store.tables[scene.table_id] = after_the_first_game(scene.table)
-        chairs = scene.table.chairs
-        scene.signals.clear()
-
-        scene.store.hold_due(scene.table_id, OWNER)
-        freed = scene.service.free_held_chair(TableId(scene.table_id), OWNER, nullcontext(True))
-
-        assert freed is False
-        assert (scene.table.chairs, scene.book().invitation.ended) == (chairs, CallOutcome.OWNER_ABSENT)
-        assert scene.standing() == ()
-        assert scene.signals == [(frozenset({MOZART.account_id}), ())]
-
-    def test_the_end_of_the_table_ends_the_membership_and_removes_its_book_rows(self, scene):
-        scene.invite(BACH)
-        scene.sit(MOZART, 2)
-        scene.stand(OPENER)
-
-        assert scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0) is True
-
-        assert (scene.standing(), scene.standing(BACH)) == ((), ())
-        assert scene.store.book == {}
-
-    def test_an_invitation_to_an_agent_that_holds_a_chair_shows_only_the_chair(self, scene):
-        scene.invite()
-        scene.sit(MOZART, 3)
-
-        assert scene.standing() == (active_standing(scene),)
 
 
 class TestAnExpiredInvitation:
