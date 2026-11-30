@@ -631,6 +631,25 @@ class TestTheStandingFollowsTheChair:
         assert freed is False
         assert (scene.snapshot(), scene.standing(), scene.signals) == (before, (active_standing(scene),), [])
 
+    def test_a_stream_of_a_seated_person_at_a_dealt_table_tells_the_agents_seated_there(self, scene):
+        scene.sit(VISITOR, 2)
+        scene.sit(MOZART, 3)
+        scene.store.tables[scene.table_id] = after_the_first_game(scene.table)
+        scene.signals.clear()
+
+        scene.service.tell_standing_after_stream(TableId(scene.table_id), VISITOR.account_id)
+
+        assert scene.signals == [(frozenset({MOZART.account_id}), (active_standing(scene),))]
+
+    @pytest.mark.parametrize("table_id", [UNKNOWN_TABLE, "not-a-table"])
+    def test_a_stream_at_a_table_that_does_not_exist_tells_nobody(self, scene, table_id):
+        scene.sit(MOZART, 3)
+        scene.signals.clear()
+
+        scene.service.tell_standing_after_stream(TableId(table_id), VISITOR.account_id)
+
+        assert scene.signals == []
+
     def test_the_holds_freeing_of_an_owner_at_a_dealt_table_ends_its_invitation_and_keeps_its_chair(self, scene):
         scene.sit(VISITOR, 2)
         scene.invite()
