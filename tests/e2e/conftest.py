@@ -110,6 +110,7 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.RESULT}),
+    "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.FRAME}),
     "test_table_nudge": frozenset({Family.REACTIONS}),
     "test_table_open_chair": frozenset({Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME}),

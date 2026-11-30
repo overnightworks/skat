@@ -6,13 +6,11 @@ from playwright.sync_api import Page, Route, expect
 from skat.web.tables import TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
+from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
     SIT_DOWN,
     assert_never_reloaded,
-    chair_of,
     mark_page,
     open_new_table,
     plate_of,
@@ -25,7 +23,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
 
@@ -35,8 +32,6 @@ COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-SIT_QUESTION = text(SOURCE_LANGUAGE, "table.sitQuestion")
-LOCKED = text(SOURCE_LANGUAGE, "table.chairLocked")
 # The page hides its notice after a few seconds.
 NOTICE_GONE_TIMEOUT_MILLISECONDS = 10_000
 
@@ -182,29 +177,3 @@ def test_a_command_that_cannot_be_sent_says_so_and_changes_nothing(
     expect(sitter.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_be_visible()
     expect(plate_of(sitter, 2)).to_have_text(SEAT_FREE)
     expect(plate_of(opener, 2)).to_have_text(SEAT_FREE)
-
-
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_the_person_who_stood_up_finds_another_open_chair_locked_and_sits_in_her_own_without_the_question(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
-    seat = table.seat_at["rearhand"]
-    other_seat = table.seat_at["middlehand"]
-    returning = table.pages[seat]
-    table.stand_up_through_the_api(other_seat)
-    table.stand_up_through_the_api(seat)
-
-    expect(chair_of(returning, other_seat).get_by_role("img", name=LOCKED)).to_be_visible()
-    expect(chair_of(returning, other_seat).get_by_role("button", name=SIT_DOWN)).to_have_count(0)
-    expect(chair_of(table.watcher, other_seat).get_by_role("button", name=SIT_DOWN)).to_be_visible()
-
-    sit_in(returning, seat)
-
-    expect(plate_of(returning, seat)).to_have_text(YOU)
-    expect(returning.get_by_role("dialog", name=SIT_QUESTION)).to_have_count(0)
-    expect(chair_of(returning, other_seat).get_by_role("img", name=LOCKED)).to_have_count(0)
