@@ -12,7 +12,9 @@ for nothing from the agent the view rests: the resting revision, an empty state 
 does. The revision of an ask is the table's version, the asks due for a seat the table waits for
 (`skat.table.asking`) and the nudges that seat has had (`skat.table.nudging`). Only the agent seated there reads it, and
 the signal that a table changed tells it after the commit; once the lease has lapsed the view is neither listed nor
-read, so an open stream gets no more of it until the agent calls again.
+read, so an open stream gets no more of it until the agent calls again. The answer to an act of the agent and the
+refusal of one carry the ask the table holds for it after the act (`after_act`, `after_refusal`), so the agent need not
+read the view to learn its next step.
 
 The window beside the view holds the acts of the table's latest hand (`skat.table.acts`), each told as the view
 tells it: a seat as its number, a card, a game and a word by the tokens of `skat.web.tables`. The commit that adds
@@ -68,7 +70,7 @@ from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, ask
 from skat.table.game_list import RamschResultView, ResultView
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.table.nudging import own_nudges
-from skat.web.ask_answer import ask_answer_of
+from skat.web.ask_answer import ACT_KIND_OF_TOOL, AfterActAnswer, AskAnswer, after_act_answer, ask_answer_of
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS
 from skat.web.mcp import token_carries_agent_facts
 from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
@@ -291,9 +293,7 @@ class MemberStandings:
             return None
         # Presence belongs to the event loop's thread; only the store read leaves it.
         with self._asks.reading(place.id):
-            member = await run_in_threadpool(
-                self._tables.member_view, principal.sub, place.id, await self._presence.connected(place.id)
-            )
+            member = await self._member_of(principal, place.id)
             if member is None:
                 return None
             nudges = self._asks.nudges_of(member.view)
@@ -306,6 +306,38 @@ class MemberStandings:
             awaits_you=True,
             state=ask.model_dump(mode="json", exclude_defaults=True),
             traceparent=member.traceparent,
+        )
+
+    async def after_act(self, principal: Principal, tool: str, table_id: str) -> JsonObject:
+        """What the answer to `tool`'s act adds to what was done, as the front serves it: the ask the table holds for
+        the agent now and what the act told it; nothing for a token without agent facts.
+        """
+        if token_carries_agent_facts.get() is None:
+            return {}
+        acts = None
+        if tool in ACT_KIND_OF_TOOL:
+            acts = await run_in_threadpool(self._tables.member_acts, principal.sub, table_id)
+        answer = after_act_answer(tool, acts, await self._standing_ask(principal, table_id))
+        return answer.model_dump(mode="json", exclude_defaults=True)
+
+    async def after_refusal(self, principal: Principal, table_id: str) -> JsonObject:
+        """What the answer to a refused act adds to its reason: the ask the table still holds for the agent."""
+        if token_carries_agent_facts.get() is None:
+            return {}
+        answer = AfterActAnswer(ask=await self._standing_ask(principal, table_id))
+        return answer.model_dump(mode="json", exclude_defaults=True)
+
+    async def _standing_ask(self, principal: Principal, table_id: str) -> AskAnswer | None:
+        with self._asks.reading(table_id):
+            member = await self._member_of(principal, table_id)
+            if member is None:
+                return None
+            nudges = self._asks.nudges_of(member.view)
+        return ask_answer_of(member.view, nudges)
+
+    async def _member_of(self, principal: Principal, table_id: str) -> MemberView | None:
+        return await run_in_threadpool(
+            self._tables.member_view, principal.sub, table_id, await self._presence.connected(table_id)
         )
 
     async def _window(self, principal: Principal, place: PlaceRef) -> PlaceWindow | None:
@@ -341,9 +373,7 @@ class MemberStandings:
         """
         if not self._asks.is_current(table_id, version):
             return
-        member = await run_in_threadpool(
-            self._tables.member_view, principal.sub, table_id, await self._presence.connected(table_id)
-        )
+        member = await self._member_of(principal, table_id)
         if member is None or not member.awaits_you or member.view.version != version:
             return
         if not self._asks.is_current(table_id, version):
@@ -498,6 +528,8 @@ class MemberFront:
     resources: MemberResources
     changes: ResourceChanges
     seated: Callable[[Principal], Awaitable[bool]]
+    after_act: Callable[[Principal, str, str], Awaitable[JsonObject]]
+    after_refusal: Callable[[Principal, str], Awaitable[JsonObject]]
 
 
 def member_front(
@@ -506,9 +538,12 @@ def member_front(
     async def seated(principal: Principal) -> bool:
         return await run_in_threadpool(tables.holds_a_chair, principal.sub)
 
+    standings = MemberStandings(tables, presence, asks, scheduler, changes)
     return MemberFront(
         (accept_invitation_tool(tables, presence), set_turn_state_tool(tables, presence)),
-        MemberStandings(tables, presence, asks, scheduler, changes),
+        standings,
         changes,
         seated,
+        standings.after_act,
+        standings.after_refusal,
     )
