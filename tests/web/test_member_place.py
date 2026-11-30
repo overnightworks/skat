@@ -192,6 +192,20 @@ class TestAnInvitationIsAcceptedAtOnce:
         assert not agent.sit_down(table_id, 2).is_error
         assert [standing["state"] for standing in standing_of(agent)] == ["active"]
 
+    def test_an_accept_starts_a_stay_whose_generation_the_stay_after_a_stand_up_does_not_repeat(
+        self, invite, skat, agent, owner, table_id
+    ):
+        offer = invite(agent, table_id, owner)
+        with at_the_table(skat, table_id, owner):
+            agent.accept(table_id, offer)
+        skat.client.cookies.clear()
+        accepted = agent.window(table_id)["generation"]
+
+        agent.stand_up(table_id)
+        agent.sit_down(table_id, 2)
+
+        assert agent.window(table_id)["generation"] != accepted
+
     def test_the_accept_that_fills_the_third_chair_deals_and_the_tables_streams_see_the_hand(
         self, invite, skat, agent, owner, table_id
     ):
