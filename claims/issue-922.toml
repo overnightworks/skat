@@ -1,8 +1,0 @@
-claim_id = "9f48ac009c6a427794533cf771c8d7c4"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "9ecbec5044e6b004a0a7aa0653cd34bf4519d54f"
-branch = "claude/issue-922-the-auction-and-declaring-tests-prove-be"
-scope = ["tests/e2e/test_table_bid_scale.py", "tests/e2e/test_table_bidding.py", "tests/e2e/test_table_cards.py", "tests/e2e/test_table_deal_marks.py", "tests/e2e/test_table_declaring.py", "tests/e2e/test_table_hand.py", "tests/e2e/test_table_ramsch_push.py", "tests/e2e/test_table_ramsch_stage.py"]
-opened_commit = "cf0053df77d4277ebb99be30600a706694faa778"
-whole_reason = "One family is one lane, so parallel lanes never share a module, and the coverage rule is judged once over the family's modules together."
