@@ -19,6 +19,11 @@ item = "#972"
 reason = "expect_nobody_on_turn, expect_the_turn_at_the_own_chair, expect_a_hand_dealt, lobby_entry and lobby_turn_chair are read by no test module until #972 moves the family modules onto the shared readers."
 
 [[code]]
+path = "tests/e2e/support/old_surface.py"
+item = "#972"
+reason = "expect_the_turn_at_the_own_chair is reached only through tables.py's reader, which no test module calls until #972."
+
+[[code]]
 path = "tests/e2e/support/audio.py"
 item = "#972"
 reason = "wait_for_more_voices_than and sea_starts are called by no test module until #972 moves the family modules onto the shared readers."

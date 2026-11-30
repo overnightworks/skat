@@ -45,11 +45,6 @@ def sea_starts(page: Page) -> int:
     return page.evaluate("window.seaStarts")
 
 
-def sea_levels(page: Page) -> list[float]:
-    """The levels the page faded its sea to, in their order."""
-    return page.evaluate("window.seaLevels")
-
-
 def playing_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
