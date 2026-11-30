@@ -120,14 +120,8 @@ test_going_back_from_a_table_returns_to_a_current_list = [["tests/e2e/test_table
 [clones."tests/e2e/test_rule_set_choice.py"]
 "test_a_rule_switched_off_after_a_lost_answer_opens_a_table_without_it_under_another_command.lose_the_first_answer" = [["tests/e2e/test_tables.py", "lose_the_first_answer_of_opening_a_table.lose_the_first_answer"]]
 
-[clones."tests/e2e/test_table_card_lands.py"]
-deal_a_playing_table = [["tests/e2e/test_table_coasters.py", "play_a_table"]]
-
 [clones."tests/e2e/test_table_closed.py"]
 wait_for_end = [["tests/e2e/test_table_home.py", "wait_for_end"]]
-
-[clones."tests/e2e/test_table_declaring.py"]
-test_choosing_null_hides_the_levels_and_declares_null_hand_without_an_announcement = [["tests/e2e/test_table_ouvert.py", "test_the_ouvert_rung_clears_on_a_second_tap_and_the_levels_return_after_null"]]
 
 [clones."tests/store/test_auction.py"]
 "Hand.send" = [["tests/store/test_declaring.py", "Hand.send"]]
