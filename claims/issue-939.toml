@@ -1,8 +1,0 @@
-claim_id = "42fb78d969ad488d936ff8391e540ed3"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "af1914644eb8fd87eb628a41ed4595584a76450f"
-branch = "claude/issue-939-an-agent-s-chair-plays-its-one-legal-car"
-scope = ["docs/ARCHITECTURE.md", "src/skat/table/auction_plans.py", "src/skat/table/forced_cards.py", "src/skat/table/member_place.py", "src/skat/table/playing.py", "src/skat/table/service.py", "tests/e2e/test_agent_plays.py", "tests/table/test_forced_cards.py", "tests/web/test_mcp.py"]
-opened_commit = "076cc9f4bd69a0e058d049bf558fc42989598ced"
-whole_reason = "The forced card's runner, its hooks after every turn-making commit and its proof at the page are one rule; without the hooks it never runs."
