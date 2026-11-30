@@ -3,9 +3,6 @@ import json
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
-from urllib.parse import urlsplit
-
-from playwright.sync_api import Locator, Page, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
@@ -16,17 +13,25 @@ from skat.web.declaring import (
     TABLE_DECLARING_PUT_BACK_SUFFIX,
     TABLE_DECLARING_TAKE_SUFFIX,
 )
-from skat.web.tables import TABLE_SIT_SUFFIX, TABLES_PATH
+from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.tables import open_new_table, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    expect_every_page_to_show_the_turn_at,
+    expect_the_table_shown,
+    open_new_table,
+    sit_through_the_api,
+    table_id_of,
+    watch,
+)
 from tests.support.payload_cards import wire_cards
 from tests.support.played_game import after_a_game
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from playwright.sync_api import Locator, Page
 
     from skat.table.game_list import ListEntry
     from skat.table.records import TableRecord
@@ -71,7 +76,7 @@ def button_of(person: Page, name: str) -> Locator:
 
 def reload_and_wait(person: Page) -> None:
     person.reload()
-    old_surface.expect_the_table_shown(person)
+    expect_the_table_shown(person)
 
 
 class DeclaringTable:
@@ -109,8 +114,7 @@ class DeclaringTable:
             person = self._person(open_person, username, page_errors, form_factor, console)
             watch(person, server, path)
             # The sit that fills the third chair deals, so the chairs read below hold the hands once it is answered.
-            with person.expect_response(lambda response: urlsplit(response.url).path.endswith(TABLE_SIT_SUFFIX)):
-                sit_in(person, seat)
+            sit_through_the_api(person, server, path, seat)
             people[seat] = person
         self.watcher = self._person(open_person, "dora", page_errors, form_factor, console)
         watch(self.watcher, server, path)
@@ -121,7 +125,6 @@ class DeclaringTable:
         if hold_the_others_clock:
             self._hold_the_clock_of(*self.others, self.watcher)
         self._win_the_auction(seat_at)
-        expect(self.declarer.get_by_role("button", name=TAKE_SKAT)).to_be_visible()
 
     def _seat_at(self) -> dict[str, int]:
         return {chair["hand"]["position"]: chair["seat"] for chair in self.chairs()}
@@ -163,15 +166,29 @@ class DeclaringTable:
             person.clock.pause_at(stopped_at)
 
     def _win_the_auction(self, seat_at: dict[str, int]) -> None:
-        for call in self.auction:
-            self.step(seat_at[call.position], call.suffix, **({} if call.value is None else {"value": call.value}))
+        """Every call of the auction, after each of which every page shows the turn where the server's answer puts it.
 
-    def step(self, seat: int, suffix: str, **fields: object) -> None:
+        Each call moves the turn to another seat, so a page that shows it has drawn that call; the last one gives the
+        turn to the declarer.
+        """
+        everyone = [*self.people.values(), self.watcher]
+        for call in self.auction:
+            answer = self.step(
+                seat_at[call.position], call.suffix, **({} if call.value is None else {"value": call.value})
+            )
+            auction = answer["hand"]["auction"]
+            next_seat = self.declarer_seat if auction["awaiting"] is None else auction["turn_seat"]
+            expect_every_page_to_show_the_turn_at(everyone, next_seat)
+
+    def step(self, seat: int, suffix: str, **fields: object) -> dict[str, Any]:
+        """The table as the server answers the seat's step."""
         session = self.sessions[seat]
         version = json.loads(session.get(self.api_path))["version"]
-        session.post(
-            f"{self.api_path}{suffix}",
-            {"command_id": f"declaring-step-{next(command_numbers):04d}", "version": version, **fields},
+        return json.loads(
+            session.post(
+                f"{self.api_path}{suffix}",
+                {"command_id": f"declaring-step-{next(command_numbers):04d}", "version": version, **fields},
+            )
         )
 
     def declare_through_the_api(self, *, action: str, **fields: object) -> None:

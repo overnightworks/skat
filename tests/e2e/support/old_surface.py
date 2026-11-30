@@ -8,14 +8,15 @@ that locates by it.
 """
 
 import json
+import re
 from typing import TYPE_CHECKING, TypedDict
 
 from playwright.sync_api import expect
 
 if TYPE_CHECKING:
-    from playwright.sync_api import FloatRect, FrameLocator, Locator, Page
+    from playwright.sync_api import FloatRect, Locator, Page
 
-type Scope = Page | FrameLocator
+    from tests.e2e.support.looks import Scope
 
 
 CHAIR = ".chair"
@@ -73,6 +74,10 @@ def turn_chair(scope: Scope) -> Locator:
 
 def expect_the_turn_at(scope: Scope, seat: int) -> None:
     expect(turn_chair(scope)).to_have_attribute(_SEAT, str(seat))
+
+
+def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
+    expect(own_chair(scope)).to_have_class(re.compile(r"(^|\s)turn(\s|$)"))
 
 
 def position_marks(scope: Scope) -> Locator:

@@ -6,6 +6,7 @@ from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, command_numbers, holds, passes
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import open_table_with_options
 
@@ -89,7 +90,8 @@ def expect_nothing_to_overflow(person: Page) -> None:
     assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     viewport = person.viewport_size
     assert viewport is not None
-    for box in person.evaluate(MEASURE_PARTS, old_surface.KONTRA_KEY_CALLOUT_AND_KEYS):
+    parts = on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.KONTRA_KEY_CALLOUT_AND_KEYS})
+    for box in person.evaluate(MEASURE_PARTS, parts):
         assert box is not None
         assert box["x"] >= 0, box
         assert box["x"] + box["width"] <= viewport["width"], box
