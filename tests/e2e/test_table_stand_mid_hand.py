@@ -27,34 +27,9 @@ SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 OWN_HAND = ".own-hand"
 
 
-def stand_key_of(person: Page):
-    return menu_button(person, STAND_UP)
-
-
 def stands_up_through_the_key(person: Page) -> None:
     menu_button(person, STAND_UP).click()
     person.get_by_role("button", name=STAND_UP_ARMED).click()
-
-
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_the_menu_row_keeps_its_word_and_the_first_tap_only_arms_it(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
-    seat = table.seat_at["rearhand"]
-    person = table.pages[seat]
-    key = stand_key_of(person)
-
-    expect(key).to_be_visible()
-
-    key.click()
-
-    expect(person.get_by_role("button", name=STAND_UP_ARMED)).to_be_visible()
-    assert table.view(seat)["hand"]["waiting_seat"] is None
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)

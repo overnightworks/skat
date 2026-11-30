@@ -138,6 +138,7 @@ FAMILY_OF_MODULE = {
         {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME}),
+    "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
     "test_table_stream_alive": frozenset({Family.PAGE_STATES}),
     "test_table_style": frozenset({Family.HAND, Family.FRAME}),
