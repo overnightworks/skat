@@ -1,0 +1,7 @@
+claim_id = "69624cad36184d0f9c29322b1cde5c31"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "0ce1b9199baa2074da55e3443db9cddfef35bb36"
+branch = "fix/closed-agent-mark"
+scope = ["tests/e2e/test_table_closed.py"]
+opened_commit = "5a627772115e4d0e80836087d140c56782bef666"
