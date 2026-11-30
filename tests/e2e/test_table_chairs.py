@@ -13,7 +13,7 @@ from tests.e2e.support.bidding import answer_of, dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.people import DESKTOP, McpAgent
-from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_id_of
+from tests.e2e.support.tables import chair_of, open_new_table, plate_of, sit_in, sit_through_the_api, table_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,6 +33,11 @@ ON_TURN = text(SOURCE_LANGUAGE, "table.chairOnTurn")
 FOREHAND = text(SOURCE_LANGUAGE, "game.forehand")
 MIDDLEHAND = text(SOURCE_LANGUAGE, "game.middlehand")
 REARHAND = text(SOURCE_LANGUAGE, "game.rearhand")
+SIT_QUESTION = text(SOURCE_LANGUAGE, "table.sitQuestion")
+CANCEL = text(SOURCE_LANGUAGE, "table.sitQuestionCancel")
+SIT_DOWN = text(SOURCE_LANGUAGE, "table.sitDown")
+SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
+LOCKED = text(SOURCE_LANGUAGE, "table.chairLocked")
 AGENT_SEAT = 3
 
 
@@ -140,3 +145,54 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     sitter = table.view(table.seat_at["forehand"])["chairs"][leaver_seat - 1]["occupant_name"]
     expect(said).to_have_text(text(SOURCE_LANGUAGE, "table.playsOn", name=sitter))
     expect(said).to_have_count(1)
+
+
+def test_a_tap_on_the_free_chair_of_a_running_hand_asks_first_and_the_no_leaves_it_free(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
+    seat = table.seat_at["rearhand"]
+    table.stand_up_through_the_api(seat)
+    watcher = table.watcher
+    question = watcher.get_by_role("dialog", name=SIT_QUESTION)
+
+    sit_in(watcher, seat)
+
+    expect(question).to_be_visible()
+
+    question.get_by_role("button", name=CANCEL).click()
+
+    expect(question).to_have_count(0)
+    expect(plate_of(watcher, seat)).to_have_text(SEAT_FREE)
+
+    sit_in(watcher, seat)
+    question.get_by_role("button", name=SIT_DOWN).click()
+
+    expect(plate_of(watcher, seat)).to_have_text(YOU)
+    expect(question).to_have_count(0)
+
+
+def test_the_person_who_stood_up_finds_another_open_chair_locked_and_sits_in_her_own_without_the_question(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
+    seat = table.seat_at["rearhand"]
+    other_seat = table.seat_at["middlehand"]
+    returning = table.pages[seat]
+    table.stand_up_through_the_api(other_seat)
+    table.stand_up_through_the_api(seat)
+
+    expect(chair_of(returning, other_seat).get_by_role("img", name=LOCKED)).to_be_visible()
+    expect(chair_of(returning, other_seat).get_by_role("button", name=SIT_DOWN)).to_have_count(0)
+    expect(chair_of(table.watcher, other_seat).get_by_role("button", name=SIT_DOWN)).to_be_visible()
+
+    sit_in(returning, seat)
+
+    expect(plate_of(returning, seat)).to_have_text(YOU)
+    expect(returning.get_by_role("dialog", name=SIT_QUESTION)).to_have_count(0)
