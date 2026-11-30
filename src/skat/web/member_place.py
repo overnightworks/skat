@@ -84,6 +84,7 @@ if TYPE_CHECKING:
 
     from skat.engine.cards import Card
     from skat.table.member_view import MemberActs, MemberView, ViewSignal
+    from skat.table.nudging import NudgeState
     from skat.table.records import TableId
     from skat.table.service import TableService
     from skat.web.presence import Presence
@@ -293,12 +294,11 @@ class MemberStandings:
             return None
         # Presence belongs to the event loop's thread; only the store read leaves it.
         with self._asks.reading(place.id):
-            member = await self._member_of(principal, place.id)
-            if member is None:
+            standing = await self._standing(principal, place.id)
+            if standing is None:
                 return None
-            nudges = self._asks.nudges_of(member.view)
+            member, nudges, ask = standing
             asks = self._asks_due(principal, uri, place.id, member)
-        ask = ask_answer_of(member.view, nudges)
         if ask is None:
             return PlaceView(revision=RESTING_REVISION, awaits_you=False, state={}, traceparent=None)
         return PlaceView(
@@ -329,11 +329,19 @@ class MemberStandings:
 
     async def _standing_ask(self, principal: Principal, table_id: str) -> AskAnswer | None:
         with self._asks.reading(table_id):
-            member = await self._member_of(principal, table_id)
-            if member is None:
-                return None
-            nudges = self._asks.nudges_of(member.view)
-        return ask_answer_of(member.view, nudges)
+            standing = await self._standing(principal, table_id)
+        return None if standing is None else standing[2]
+
+    async def _standing(
+        self, principal: Principal, table_id: str
+    ) -> tuple[MemberView, Mapping[int, NudgeState], AskAnswer | None] | None:
+        """The member's view, its nudges and the ask the view holds for it now: the one reading both the view and an
+        act's answer take, inside the caller's `reading` block."""
+        member = await self._member_of(principal, table_id)
+        if member is None:
+            return None
+        nudges = self._asks.nudges_of(member.view)
+        return member, nudges, ask_answer_of(member.view, nudges)
 
     async def _member_of(self, principal: Principal, table_id: str) -> MemberView | None:
         return await run_in_threadpool(
