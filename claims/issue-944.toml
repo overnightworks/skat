@@ -1,8 +1,0 @@
-claim_id = "b9dca55e48a54115a13bf128b182ab1b"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "0ce1b9199baa2074da55e3443db9cddfef35bb36"
-branch = "claude/issue-944-the-member-window-gets-a-new-generation"
-scope = ["docs/ARCHITECTURE.md", "src/skat/store/migrations/versions/0062_chair_seated_at.py", "src/skat/store/schema.py", "src/skat/store/tables.py", "src/skat/table/member_view.py", "src/skat/table/records.py", "src/skat/table/rules.py", "src/skat/web/member_place.py", "tests/web/test_member_place_window.py"]
-opened_commit = "354126e07992b45693c22628f9c5df30c9d7cabf"
-whole_reason = "A stay's generation needs its durable start: the chair's seated_at column and its migration, the store that writes it, and the table records, rules and member view that read it for the window; split apart, no slice proves a generation that survives a restart."
