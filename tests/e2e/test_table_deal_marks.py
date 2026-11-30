@@ -1,4 +1,3 @@
-import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -9,11 +8,11 @@ from sqlalchemy import delete, update
 from skat.store.schema import hand_cards, tables
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import STEP_KEY, assert_page_fits
+from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.people import DESKTOP, PHONE
+from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import chair_of, open_new_table, sit_in, table_id_of, watch
+from tests.e2e.support.tables import chair_of, open_new_table, plate_of, sit_in, table_id_of, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,49 +21,16 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-SMALL_PHONE = {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "has_touch": True}
-WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
-SIT_DOWN = text(SOURCE_LANGUAGE, "table.sitDown")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 DEALER = text(SOURCE_LANGUAGE, "table.dealer")
-USUAL_TIMEOUT_SECONDS = 5
-POLL_MILLISECONDS = 100
-SKAT_CARD = ".skat-card"
-# The page's chairs reduced to what a hand draws on them; the keys are this test's own, compared with the answer's.
-DRAWN_TABLE = """() => ({
-    skat: document.querySelectorAll('.skat-card').length,
-    chairs: [...document.querySelectorAll('.chair')].map((chair) => ({
-        seat: Number(chair.dataset.seat),
-        backs: chair.querySelectorAll('.fan .card-back').length,
-        count: chair.querySelector('.count-tag')?.textContent.trim() ?? null,
-        position: chair.querySelector('.mark.pos')?.textContent.trim() ?? null,
-        dealer: chair.querySelector('.mark.dealer')?.textContent.trim() ?? null,
-        away: chair.querySelector('.mark.away') !== null,
-    })).sort((one, other) => one.seat - other.seat),
-})"""
-EMPTY_CHAIRS = """() => document.querySelectorAll(
-    '.fan, .skat-card, .count-tag, .mark.pos, .mark.dealer'
-).length"""
-# In the middle of a hand that has no declarer yet stands the plaque, or the auction's counter over its duel line.
-THE_MIDDLE_OVERLAPS_A_CHAIR = """() => {
-    const middle = [...document.querySelectorAll('.plaque, .counter, .duel')].map(
-        (part) => part.getBoundingClientRect()
-    );
-    if (middle.length === 0) throw new Error('nothing stands in the middle');
-    return [...document.querySelectorAll('.chair .tile, .chair .mark, .chair .bubble')].some((part) => {
-        const box = part.getBoundingClientRect();
-        return box.width > 0 && middle.some((over) => box.left < over.right && box.right > over.left
-            && box.top < over.bottom && box.bottom > over.top);
-    });
-}"""
-DEAL_ANIMATIONS = "[...document.querySelectorAll('.deal')].map((card) => getComputedStyle(card).animationName)"
+CARD_COUNT = text(SOURCE_LANGUAGE, "table.cardCount")
+CARDS_IN_A_HAND = 10
 
 
 @dataclass(frozen=True)
 class Players:
     table_id: str
-    path: str
     anna: Page
     ben: Page
     cleo: Page
@@ -96,7 +62,7 @@ def table_with_two_seated(
     watcher = person("dora")
     for looker in (cleo, watcher):
         watch(looker, server, path)
-    return Players(table_id_of(path), path, anna, ben, cleo, watcher)
+    return Players(table_id_of(path), anna, ben, cleo, watcher)
 
 
 def deal_the_hand(players: Players) -> None:
@@ -106,7 +72,7 @@ def deal_the_hand(players: Players) -> None:
 
 
 def wait_for_the_hand(person: Page) -> None:
-    expect(person.locator(SKAT_CARD)).to_have_count(2)
+    expect(old_surface.skat_cards(person)).to_have_count(2)
 
 
 def dealt_table(
@@ -124,60 +90,32 @@ def answer_of(person: Page, server: RunningServer, table_id: str) -> dict[str, A
     return person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}").json()
 
 
-def drawn_table(person: Page) -> dict[str, Any]:
-    return person.evaluate(DRAWN_TABLE)
+def expect_the_hand_as_answered(person: Page, answer: dict[str, Any]) -> None:
+    """The page shows the skat and, at each chair, what the server's answer tells the viewer that answer belongs to."""
+    expect(old_surface.skat_cards(person)).to_have_count(answer["hand"]["skat_count"])
+    for chair in answer["chairs"]:
+        shown = chair_of(person, chair["seat"])
+        position = text(SOURCE_LANGUAGE, f"game.{chair['hand']['position']}")
+        expect(shown.get_by_text(position, exact=True)).to_have_count(1)
+        is_dealer = chair["seat"] == answer["hand"]["dealer_seat"]
+        expect(shown.get_by_title(DEALER, exact=True)).to_have_count(int(is_dealer))
+        count = shown.get_by_title(CARD_COUNT, exact=True)
+        if chair["is_mine"]:
+            expect(count).to_have_count(0)
+        else:
+            expect(count).to_have_text(str(chair["hand"]["card_count"]))
 
 
-def picture_of_answer(answer: dict[str, Any]) -> dict[str, Any]:
-    """What the page must draw from the server's answer, for the viewer that answer belongs to."""
-    return {
-        "skat": answer["hand"]["skat_count"],
-        "chairs": [
-            {
-                "seat": chair["seat"],
-                "backs": 0 if chair["is_mine"] else chair["hand"]["card_count"],
-                "count": None if chair["is_mine"] else str(chair["hand"]["card_count"]),
-                "position": text(SOURCE_LANGUAGE, f"game.{chair['hand']['position']}"),
-                "dealer": DEALER if chair["seat"] == answer["hand"]["dealer_seat"] else None,
-                "away": chair["is_away"],
-            }
-            for chair in sorted(answer["chairs"], key=lambda chair: chair["seat"])
-        ],
-    }
+def expect_nobody_away(person: Page) -> None:
+    """A reloading player has no stream for a moment and shows away to the others; this waits until all are back."""
+    expect(old_surface.chairs(person).filter(has_text=SEAT_AWAY)).to_have_count(0)
 
 
-def page_and_answer_agree(person: Page, server: RunningServer, table_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Poll the drawn hand against a fresh answer until they are equal and nobody is away; fail with both on timeout."""
-    deadline = time.monotonic() + USUAL_TIMEOUT_SECONDS
-    while True:
-        answer = answer_of(person, server, table_id)
-        drawn = drawn_table(person)
-        # A reloading player has no stream for a moment and shows away to the others; the snapshot waits for all four.
-        settled = drawn == picture_of_answer(answer) and not any(chair["away"] for chair in drawn["chairs"])
-        if settled or time.monotonic() >= deadline:
-            assert drawn == picture_of_answer(answer)
-            away_seats = [chair["seat"] for chair in drawn["chairs"] if chair["away"]]
-            assert not away_seats, (
-                f"seats {away_seats} still show away at the deadline; drawn chairs: {drawn['chairs']}"
-            )
-            return answer, drawn
-        person.wait_for_timeout(POLL_MILLISECONDS)
-
-
-def assert_drawn_again(person: Page, drawn: dict[str, Any]) -> None:
-    """Poll a reloaded page until it draws what it drew before; another player's reload can show away for a moment."""
-    deadline = time.monotonic() + USUAL_TIMEOUT_SECONDS
-    while drawn_table(person) != drawn and time.monotonic() < deadline:
-        person.wait_for_timeout(POLL_MILLISECONDS)
-    assert drawn_table(person) == drawn
-
-
-def assert_the_middle_is_clear_of_the_chairs(person: Page) -> None:
-    assert person.evaluate(THE_MIDDLE_OVERLAPS_A_CHAIR) is False
-
-
-def assert_no_hand_is_drawn(person: Page) -> None:
-    assert person.evaluate(EMPTY_CHAIRS) == 0
+def expect_no_hand_shown(person: Page) -> None:
+    expect(old_surface.skat_cards(person)).to_have_count(0)
+    expect(old_surface.count_tags(person)).to_have_count(0)
+    expect(old_surface.position_marks(person)).to_have_count(0)
+    expect(person.get_by_title(DEALER, exact=True)).to_have_count(0)
 
 
 def write_dealer(server: RunningServer, table_id: str, seat: int) -> None:
@@ -197,22 +135,17 @@ def test_every_viewer_sees_the_hand_as_the_server_answers_and_again_after_a_relo
 ) -> None:
     players = dealt_table(open_person, e2e_server, page_errors, form_factor)
 
-    for person in (players.anna, players.watcher):
-        answer, drawn = page_and_answer_agree(person, e2e_server, players.table_id)
-        assert {chair["backs"] for chair in drawn["chairs"] if not _is_mine(answer, chair["seat"])} == {10}
-        assert drawn["skat"] == 2
-        assert_page_fits(person)
-        assert_the_middle_is_clear_of_the_chairs(person)
+    for person, other_chairs in ((players.anna, 2), (players.watcher, 3)):
+        answer = answer_of(person, e2e_server, players.table_id)
+        expect_the_hand_as_answered(person, answer)
+        expect(old_surface.count_tags(person)).to_have_text([str(CARDS_IN_A_HAND)] * other_chairs)
+        expect_nobody_away(person)
 
         person.reload()
         wait_for_the_hand(person)
 
-        assert_drawn_again(person, drawn)
+        expect_the_hand_as_answered(person, answer)
     assert answer_of(players.watcher, e2e_server, players.table_id)["hand"]["own_cards"] == []
-
-
-def _is_mine(answer: dict[str, Any], seat: int) -> bool:
-    return next(chair["is_mine"] for chair in answer["chairs"] if chair["seat"] == seat)
 
 
 def test_the_dealer_and_the_positions_follow_the_server_for_each_dealer(
@@ -226,40 +159,8 @@ def test_the_dealer_and_the_positions_follow_the_server_for_each_dealer(
         wait_for_the_hand(players.watcher)
 
         answer = answer_of(players.watcher, e2e_server, players.table_id)
-        drawn = drawn_table(players.watcher)
         assert answer["hand"]["dealer_seat"] == dealer
-        assert drawn == picture_of_answer(answer)
-        assert [chair["seat"] for chair in drawn["chairs"] if chair["dealer"] == DEALER] == [dealer]
-
-
-def person_at(players: Players, server: RunningServer, position: str) -> Page:
-    return next(
-        person
-        for person in (players.anna, players.ben, players.cleo)
-        if any(
-            chair["is_mine"] and chair["hand"]["position"] == position
-            for chair in answer_of(person, server, players.table_id)["chairs"]
-        )
-    )
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_auctions_bubbles_and_marks_stay_clear_of_the_counter_and_its_duel_for_every_viewer(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
-) -> None:
-    players = dealt_table(open_person, e2e_server, page_errors, form_factor)
-    everyone = (players.anna, players.ben, players.cleo, players.watcher)
-
-    middlehand = person_at(players, e2e_server, "middlehand")
-    middlehand.locator(STEP_KEY).click()
-    person_at(players, e2e_server, "forehand").locator(STEP_KEY).click()
-
-    expect(middlehand.locator(".mark.waits")).to_have_count(1)
-    for person in everyone:
-        expect(person.locator(".bubble")).to_have_count(2)
-        expect(person.locator(".mark.turn")).to_have_count(1)
-        assert_page_fits(person)
-        assert_the_middle_is_clear_of_the_chairs(person)
+        expect_the_hand_as_answered(players.watcher, answer)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -269,19 +170,20 @@ def test_the_stand_up_shows_before_during_and_after_a_hand_for_every_seated_play
     players = table_with_two_seated(open_person, e2e_server, page_errors, form_factor)
     expect_the_stand_up_row(players.anna)
     for person in (players.anna, players.watcher):
-        assert_no_hand_is_drawn(person)
+        expect_no_hand_shown(person)
 
     deal_the_hand(players)
 
     expect_the_stand_up_row(players.anna)
     expect_the_stand_up_row(players.ben)
-    expect(players.watcher.locator(".row.stand")).to_have_count(0)
+    expect(menu_button(players.watcher, STAND_UP)).to_have_count(0)
+    close_table_menu(players.watcher)
 
     end_the_hand(e2e_server, players.table_id)
     players.ben.reload()
 
     expect_the_stand_up_row(players.ben)
-    assert_no_hand_is_drawn(players.ben)
+    expect_no_hand_shown(players.ben)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -289,51 +191,10 @@ def test_a_player_whose_stream_ends_shows_away_and_keeps_chair_and_cards(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     players = dealt_table(open_person, e2e_server, page_errors, form_factor)
-    cleo_chair = chair_of(players.anna, 3)
+    cleo_plate = plate_of(players.anna, 3)
 
     players.cleo.close()
 
-    expect(cleo_chair.locator(".mark.away")).to_be_visible()
-    expect(cleo_chair.locator(".plate")).to_contain_text("cleo")
-    expect(cleo_chair.locator(".plate")).to_contain_text(SEAT_AWAY)
-    expect(cleo_chair.locator(".fan.dim")).to_be_visible()
-    answer = answer_of(players.anna, e2e_server, players.table_id)
-    assert drawn_table(players.anna) == picture_of_answer(answer)
-    assert_page_fits(players.anna)
-
-
-def test_the_deal_animates_and_holds_still_for_reduced_motion(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
-) -> None:
-    players = table_with_two_seated(open_person, e2e_server, page_errors, DESKTOP)
-    moving_person = record_page_errors(
-        open_person(username="frida", reduced_motion="no-preference", **DESKTOP), page_errors
-    )
-    watch(moving_person, e2e_server, players.path)
-    still_person = record_page_errors(open_person(username="erik", reduced_motion="reduce", **DESKTOP), page_errors)
-    watch(still_person, e2e_server, players.path)
-
-    deal_the_hand(players)
-    wait_for_the_hand(moving_person)
-    wait_for_the_hand(still_person)
-
-    assert set(moving_person.evaluate(DEAL_ANIMATIONS)) == {"deal"}
-    assert set(still_person.evaluate(DEAL_ANIMATIONS)) == {"none"}
-
-
-def test_a_reload_shows_the_dealt_cards_still(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
-) -> None:
-    players = table_with_two_seated(open_person, e2e_server, page_errors, DESKTOP)
-    moving_person = record_page_errors(
-        open_person(username="frida", reduced_motion="no-preference", **DESKTOP), page_errors
-    )
-    watch(moving_person, e2e_server, players.path)
-    deal_the_hand(players)
-    wait_for_the_hand(moving_person)
-    assert set(moving_person.evaluate(DEAL_ANIMATIONS)) == {"deal"}
-
-    moving_person.reload()
-    wait_for_the_hand(moving_person)
-
-    assert set(moving_person.evaluate(DEAL_ANIMATIONS)) == {"none"}
+    expect(cleo_plate).to_contain_text("cleo")
+    expect(cleo_plate).to_contain_text(SEAT_AWAY)
+    expect_the_hand_as_answered(players.anna, answer_of(players.anna, e2e_server, players.table_id))

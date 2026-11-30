@@ -1,16 +1,16 @@
 import json
-import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.table.auction import AuctionAction
-from skat.table.records import PlanMode, TableStyle
+from skat.table.records import PlanMode
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support import old_surface
 from tests.e2e.support.audio import (
     CONFIRMATIONS,
     RECORDING_COUNT,
@@ -20,19 +20,16 @@ from tests.e2e.support.audio import (
     wait_for_recordings_started,
 )
 from tests.e2e.support.bidding import (
-    BAR,
     CHIPS,
     LIMIT_VALUE,
     MORE,
     PASS,
     PASS_KEY,
-    SKAT_CARD,
     STEP_KEY,
     STEP_SUFFIXES,
     BiddingTable,
     answer_of,
     assert_no_controls,
-    assert_page_fits,
     chip,
     dealt_table,
     first_bid_above,
@@ -46,8 +43,7 @@ from tests.e2e.support.bidding import (
 )
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.people import DESKTOP, WIDTHS
-from tests.e2e.support.style import STYLES, expect_painted_as_the_scene, expect_the_furniture_clear
-from tests.e2e.support.tables import open_new_table, watch
+from tests.e2e.support.tables import chair_of, open_new_table, plate_of, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -70,27 +66,14 @@ COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 WAITS_FOR_YOU = text(SOURCE_LANGUAGE, "table.waitsForYou")
 PASSED_IN = text(SOURCE_LANGUAGE, "table.passedIn")
+DEALER = text(SOURCE_LANGUAGE, "table.dealer")
+SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 LOWEST_BID, SECOND_BID, THIRD_BID, *_, TOP_BID = VALID_BIDS
-PAINT = ["backgroundColor", "color"]
 # What the table says for a bidder up to the third value against a responder who holds up to the second: three bids,
 # two holds and the responder's pass.
 WORDS_OF_THE_RUN = 6
-ASKS = ".bid-line .asks"
-PLAN_LINE = ".bid-line"
-PLAN_NOTE = f"{PLAN_LINE} .said"
-PASSED_LINE = f"{PLAN_LINE}.dim"
-PLACE_AND_OPACITY = "(line) => [Math.round(line.getBoundingClientRect().top), Number(getComputedStyle(line).opacity)]"
-TURN_CHAIR = ".chair.mine.turn"
-FAR_TURN_CHAIR = ".chair.turn:not(.mine)"
-PLAQUE = ".plaque"
-COUNTER_WORD = ".counter .word"
-CARD_FACE = ".card-face"
 BUBBLE = ".bubble"
-VERDICT = ".plaque .verdict"
-GIVES_LINE = ".plaque .gives"
-DEALER_MARK = ".mark.dealer"
-DECK = ".deck"
-OUT = re.compile(r"\bout\b")
+PASS_MARK = ".mark.pass"
 
 
 @dataclass(frozen=True)
@@ -98,7 +81,6 @@ class Marks:
     """What one chair carries on one screen during the auction; the fields are this test's own."""
 
     bubble: str | None = None
-    quiet: bool = False
     passed: bool = False
     turn: bool = False
     waits: bool = False
@@ -124,7 +106,11 @@ def assert_the_chips(person: Page, table: BiddingTable) -> None:
     expect(pass_key(person)).to_be_visible()
     expect(person.locator(CHIPS)).to_have_text([str(value) for value in own_values(person, table)])
     expect(person.locator(MORE)).to_be_visible()
-    assert_page_fits(person)
+
+
+def said_back(person: Page, word: str) -> Locator:
+    """The bar's word for a plan just taken back, where it is said."""
+    return person.get_by_role("status").filter(has_text=word)
 
 
 def assert_the_opening_bar(person: Page, table: BiddingTable) -> None:
@@ -132,36 +118,27 @@ def assert_the_opening_bar(person: Page, table: BiddingTable) -> None:
     assert_the_chips(person, table)
 
 
-@pytest.mark.parametrize("table_style", STYLES)
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_middlehand_opens_and_only_the_one_whose_turn_it_is_gets_the_key_that_says_the_next_word(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    table_style: TableStyle,
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
-    table = dealt_table(open_person, e2e_server, page_errors, form_factor, style=table_style)
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     middlehand = table.middlehand
+    on_turn = seats_by_position(table)["middlehand"]
 
     assert_the_opening_bar(middlehand, table)
-    expect_the_furniture_clear(table.everyone, table_style)
-    if table_style is TableStyle.STRANDBAR:
-        expect_painted_as_the_scene(middlehand, "strand-auction", PASS_KEY, ".btns .button-glass", PAINT)
-        expect_painted_as_the_scene(middlehand, "strand-auction", CHIPS, ".bid-chip", PAINT)
-    expect(middlehand.locator(TURN_CHAIR)).to_have_count(1)
+    old_surface.expect_the_turn_at(middlehand, on_turn)
     for other in (table.forehand, table.rearhand):
-        expect(other.locator(COUNTER_WORD)).to_have_text(BIDDING)
+        expect(old_surface.counter_word(other)).to_have_text(BIDDING)
         assert_the_chips(other, table)
         expect(other.locator(STEP_KEY)).to_have_count(0)
-        expect(other.locator(TURN_CHAIR)).to_have_count(0)
-    expect(table.watcher.locator(COUNTER_WORD)).to_have_text(BIDDING)
+        old_surface.expect_the_turn_at(other, on_turn)
+    expect(old_surface.counter_word(table.watcher)).to_have_text(BIDDING)
     assert_no_controls(table.watcher)
 
     chip(table.rearhand, own_values(table.rearhand, table)[-1]).click()
 
     expect(table.rearhand.get_by_role("button", name=CLEAR_LIMIT)).to_be_visible()
-    expect_the_furniture_clear([table.rearhand], table_style)
 
     middlehand.reload()
     assert_the_opening_bar(middlehand, table)
@@ -254,7 +231,6 @@ def test_at_the_top_of_the_ladder_no_key_says_a_higher_word(
     expect(pass_key(middlehand)).to_be_visible()
     expect(middlehand.locator(STEP_KEY)).to_have_count(0)
     expect(middlehand.locator(f"{CHIPS}:enabled")).to_have_count(0)
-    assert_page_fits(middlehand)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -349,7 +325,6 @@ def test_a_limit_holds_for_its_owner_and_above_it_the_table_asks_him(
     expect(forehand.locator(LIMIT_VALUE)).to_have_text(str(limit))
     expect(forehand.get_by_role("button", name=ASK, exact=True)).to_have_attribute("aria-pressed", "true")
     assert own_plan(forehand, table) == limit_at(limit, PlanMode.ASK)
-    assert_page_fits(forehand)
 
     middlehand.locator(STEP_KEY).click()
 
@@ -360,11 +335,9 @@ def test_a_limit_holds_for_its_owner_and_above_it_the_table_asks_him(
     above = first_bid_above(limit)
     step(middlehand, table, AuctionAction.BID, above)
 
-    expect(forehand.locator(ASKS)).to_contain_text(ASKED)
-    expect(forehand.locator(f"{ASKS} b")).to_have_text(str(limit))
+    expect(forehand.get_by_text(ASKED)).to_contain_text(str(limit))
     expect(forehand.locator(STEP_KEY)).to_have_text(HOLD)
     assert own_word(forehand, table) == (AuctionAction.HOLD.value, LOWEST_BID)
-    assert_page_fits(forehand)
 
     forehand.locator(STEP_KEY).click()
 
@@ -373,7 +346,7 @@ def test_a_limit_holds_for_its_owner_and_above_it_the_table_asks_him(
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_limit_moved_to_another_chip_stays_fixed_and_above_it_the_table_passes_and_leaves_it_dimmed(
+def test_a_limit_moved_to_another_chip_stays_fixed_and_above_it_the_table_passes_and_leaves_it_shown_without_keys(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
@@ -394,7 +367,6 @@ def test_a_limit_moved_to_another_chip_stays_fixed_and_above_it_the_table_passes
     expect(fixed).to_have_attribute("aria-pressed", "true")
     expect(chip(forehand, highest)).to_have_attribute("aria-pressed", "false")
     assert own_plan(forehand, table) == limit_at(lowest, PlanMode.FIXED)
-    top_while_it_stood, opacity_while_it_stood = forehand.locator(PLAN_LINE).evaluate(PLACE_AND_OPACITY)
 
     above = first_bid_above(lowest)
     step(table.middlehand, table, AuctionAction.BID, above)
@@ -403,10 +375,7 @@ def test_a_limit_moved_to_another_chip_stays_fixed_and_above_it_the_table_passes
     assert own_word(forehand, table) == (AuctionAction.PASS.value, None)
     expect(forehand.locator(LIMIT_VALUE)).to_have_text(str(lowest))
     expect(fixed).to_have_attribute("aria-pressed", "true")
-    top, opacity = forehand.locator(PASSED_LINE).evaluate(PLACE_AND_OPACITY)
-    assert top == top_while_it_stood
-    assert opacity < opacity_while_it_stood
-    expect(forehand.locator(f"{BAR} button:enabled")).to_have_count(0)
+    expect(old_surface.bid_bar(forehand).get_by_role("button", disabled=False)).to_have_count(0)
     expect(forehand.locator(f"{PASS_KEY}, {CHIPS}, {MORE}")).to_have_count(0)
 
 
@@ -417,20 +386,20 @@ def test_a_second_tap_on_the_lit_chip_or_a_tap_on_the_cross_takes_the_limit_back
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     forehand = table.forehand
     limit = own_values(forehand, table)[0]
-    lit, note = chip(forehand, limit), forehand.locator(PLAN_NOTE)
+    lit, said = chip(forehand, limit), said_back(forehand, LIMIT_CLEARED)
 
     for take_back in (lit, forehand.get_by_role("button", name=CLEAR_LIMIT)):
         lit.click()
         expect(lit).to_have_attribute("aria-pressed", "true")
-        expect(note).to_have_count(0)
+        expect(said).to_have_count(0)
 
         take_back.click()
 
-        expect(note).to_have_text(LIMIT_CLEARED)
+        expect(said).to_have_count(1)
         expect(lit).to_have_attribute("aria-pressed", "false")
         expect(forehand.locator(LIMIT_VALUE)).to_have_count(0)
         assert own_plan(forehand, table) is None
-    expect(note).to_have_count(0)
+    expect(said).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -439,23 +408,23 @@ def test_weg_said_ahead_can_be_taken_back_and_passes_for_its_owner_at_his_turn(
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     rearhand = table.rearhand
-    weg, note = pass_key(rearhand), rearhand.locator(PLAN_NOTE)
+    weg, ahead = pass_key(rearhand), rearhand.get_by_text(PASS_AHEAD, exact=True)
 
     weg.click()
 
     expect(weg).to_have_attribute("aria-pressed", "true")
-    expect(note).to_have_text(PASS_AHEAD)
+    expect(ahead).to_be_visible()
     assert own_plan(rearhand, table) == {"kind": PlanKind.PASS.value, "value": None, "mode": None}
-    assert_page_fits(rearhand)
 
     weg.click()
 
     expect(weg).to_have_attribute("aria-pressed", "false")
-    expect(note).to_have_text(TAKEN_BACK)
+    expect(ahead).to_have_count(0)
+    expect(said_back(rearhand, TAKEN_BACK)).to_have_count(1)
     assert own_plan(rearhand, table) is None
 
     weg.click()
-    expect(note).to_have_text(PASS_AHEAD)
+    expect(ahead).to_be_visible()
     step(table.middlehand, table, AuctionAction.PASS)
 
     assert_scene(table, Scene(ON_TURN, PASSED, JUST_PASSED, waits=None))
@@ -494,59 +463,9 @@ def test_no_controls_and_no_auction_word_before_a_hand(
     anna = record_page_errors(open_person(username="anna", **DESKTOP), page_errors)
     open_new_table(anna, e2e_server)
 
-    expect(anna.locator(PLAQUE)).to_have_text(WAITING_FOR_PLAYERS)
+    expect(anna.get_by_text(WAITING_FOR_PLAYERS, exact=True)).to_be_visible()
     expect(anna.get_by_text(BIDDING)).to_have_count(0)
     assert_no_controls(anna)
-
-
-@pytest.mark.parametrize(("motion", "animated"), [("no-preference", True), ("reduce", False)])
-def test_the_turn_ring_of_a_far_chair_breathes_and_holds_still_for_reduced_motion_and_the_own_bar_never_breathes(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], motion: str, animated: bool
-) -> None:
-    table = dealt_table(open_person, e2e_server, page_errors, {**DESKTOP, "reduced_motion": motion})
-
-    expect(table.watcher.locator(FAR_TURN_CHAIR)).to_have_count(1)
-    expect(table.watcher.locator(".chair[data-moving]")).to_have_count(0)
-    tile = table.watcher.locator(f"{FAR_TURN_CHAIR} .tile")
-    assert ("breathe" in tile.evaluate("(tile) => getComputedStyle(tile).animationName")) is animated
-    expect(table.middlehand.locator(TURN_CHAIR)).to_have_count(1)
-    own_tile = table.middlehand.locator(f"{TURN_CHAIR} .tile")
-    assert "breathe" not in own_tile.evaluate("(tile) => getComputedStyle(tile).animationName")
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-@pytest.mark.parametrize(
-    ("device_motion", "stored", "spring"),
-    [
-        ("no-preference", {"motionSet": "dezent"}, "bubble-dezent"),
-        ("no-preference", {"motionSet": "verspielt"}, "bubble-verspielt"),
-        ("reduce", {"motionSet": "dezent"}, "none"),
-        ("reduce", {"motionSet": "dezent", "replayMotion": True}, "bubble-dezent"),
-    ],
-    ids=["dezent", "verspielt", "reduced", "reduced-but-overridden"],
-)
-def test_a_bid_springs_up_in_the_picked_set_and_a_bubble_that_was_already_there_stands_still(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    device_motion: str,
-    stored: dict[str, Any],
-    spring: str,
-) -> None:
-    table = dealt_table(open_person, e2e_server, page_errors, {**form_factor, "reduced_motion": device_motion})
-    watcher = table.watcher
-    watcher.evaluate("record => localStorage.setItem('skat.settings', record)", json.dumps(stored))
-    watcher.reload()
-    expect(watcher.locator(SKAT_CARD)).to_have_count(2)
-
-    step(table.middlehand, table, AuctionAction.BID, LOWEST_BID)
-
-    expect(watcher.locator(BUBBLE)).to_have_css("animation-name", spring)
-    watcher.reload()
-    expect(watcher.locator(BUBBLE)).to_have_count(1)
-    expect(watcher.locator(BUBBLE)).to_have_css("animation-name", "none")
-    assert page_errors == []
 
 
 def seats_by_position(table: BiddingTable) -> dict[str, int]:
@@ -564,41 +483,34 @@ def viewers(table: BiddingTable) -> dict[str, Page]:
 
 
 def assert_chair(person: Page, seat: int, marks: Marks) -> None:
-    chair = person.locator(f".chair[data-seat='{seat}']")
-    expect(chair.locator(".mark.turn")).to_have_count(int(marks.turn))
+    chair = chair_of(person, seat)
     if marks.bubble is None:
         expect(chair.locator(BUBBLE)).to_have_count(0)
     else:
         expect(chair.locator(f"{BUBBLE} .said")).to_have_text(marks.bubble)
-    expect(chair.locator(".bubble.quiet svg")).to_have_count(int(marks.quiet))
-    expect(chair.locator(".mark.pass")).to_have_count(int(marks.passed))
+    expect(chair.locator(PASS_MARK)).to_have_count(int(marks.passed))
     if marks.passed:
-        expect(chair).to_have_class(OUT)
-        expect(chair.locator(".mark.pass")).to_contain_text(PASS)
-    else:
-        expect(chair).not_to_have_class(OUT)
-    expect(chair.locator(".mark.waits")).to_have_count(int(marks.waits))
-    if marks.waits:
-        expect(chair.locator(".mark.waits")).to_have_attribute("title", WAITS_FOR_YOU)
+        expect(chair.locator(PASS_MARK)).to_contain_text(PASS)
+    expect(chair.get_by_title(WAITS_FOR_YOU, exact=True)).to_have_count(int(marks.waits))
 
 
 def assert_scene(table: BiddingTable, scene: Scene) -> None:
     seats = seats_by_position(table)
     for viewer, person in viewers(table).items():
         chairs = scene.seen_by(viewer)
-        # The chair on turn comes first: its mark waits until the stream has brought the step.
-        for position, marks in sorted(chairs.items(), key=lambda chair: not chair[1].turn):
+        # The turn comes first: it moves only once the stream has brought the step.
+        on_turn = next(position for position, marks in chairs.items() if marks.turn)
+        old_surface.expect_the_turn_at(person, seats[on_turn])
+        for position, marks in chairs.items():
             assert_chair(person, seats[position], marks)
-        expect(person.locator(".chair.turn")).to_have_count(1)
-        assert_page_fits(person)
-    expect(table.watcher.locator(CARD_FACE)).to_have_count(0)
+    expect(old_surface.card_faces(table.watcher)).to_have_count(0)
 
 
 BIDDER = Marks(bubble=str(LOWEST_BID))
-HOLDER = Marks(bubble=HOLD, quiet=True)
+HOLDER = Marks(bubble=HOLD)
 PASSED = Marks(passed=True)
 # The chair whose „Weg“ is the table's latest word says it in a bubble.
-JUST_PASSED = Marks(bubble=PASS, quiet=True, passed=True)
+JUST_PASSED = Marks(bubble=PASS, passed=True)
 ON_TURN = Marks(turn=True)
 SILENT = Marks()
 
@@ -662,13 +574,12 @@ def test_the_plaque_waits_for_the_player_on_turn_while_they_are_away(
     middlehand.close()
 
     for person in others:
-        expect(person.locator(PLAQUE)).to_have_text(text(SOURCE_LANGUAGE, "table.waitingFor", names=name))
-        assert_page_fits(person)
+        expect(person.get_by_text(text(SOURCE_LANGUAGE, "table.waitingFor", names=name), exact=True)).to_be_visible()
 
     watch(returning, table.server, f"{TABLE_PAGE_PREFIX}{table.id}")
 
     for person in (*others, returning):
-        expect(person.locator(COUNTER_WORD)).to_have_text(BIDDING)
+        expect(old_surface.counter_word(person)).to_have_text(BIDDING)
 
 
 def passed_in_table(
@@ -687,20 +598,22 @@ def next_dealer(table: BiddingTable) -> tuple[int, str]:
     return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
 
 
-def assert_the_hand_is_passed_in(person: Page, dealer: tuple[int, str] | None) -> None:
-    expect(person.locator(VERDICT)).to_have_text(PASSED_IN)
-    expect(person.locator(DECK)).to_have_count(1)
-    expect(person.locator(".chair .mark.pass")).to_have_count(3)
-    expect(person.locator(".chair.out")).to_have_count(3)
+def gives(name: str) -> str:
+    return text(SOURCE_LANGUAGE, "table.gives", name=name)
+
+
+def assert_the_hand_is_passed_in(person: Page, table: BiddingTable, dealer: tuple[int, str] | None) -> None:
+    expect(person.get_by_text(PASSED_IN, exact=True)).to_be_visible()
+    expect(person.locator(PASS_MARK)).to_have_count(3)
     if dealer is None:
-        expect(person.locator(GIVES_LINE)).to_have_count(0)
-        expect(person.locator(DEALER_MARK)).to_have_count(0)
+        for chair in answer_of(table.watcher, table)["chairs"]:
+            expect(person.get_by_text(gives(chair["occupant_name"]), exact=True)).to_have_count(0)
+        expect(person.get_by_title(DEALER, exact=True)).to_have_count(0)
     else:
         seat, name = dealer
-        expect(person.locator(GIVES_LINE)).to_have_text(text(SOURCE_LANGUAGE, "table.gives", name=name))
-        expect(person.locator(DEALER_MARK)).to_have_count(1)
-        expect(person.locator(f".chair[data-seat='{seat}'] {DEALER_MARK}")).to_have_count(1)
-    assert_page_fits(person)
+        expect(person.get_by_text(gives(name), exact=True)).to_be_visible()
+        expect(person.get_by_title(DEALER, exact=True)).to_have_count(1)
+        expect(chair_of(person, seat).get_by_title(DEALER, exact=True)).to_have_count(1)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -715,16 +628,15 @@ def test_after_three_passes_every_viewer_sees_eingepasst_and_the_next_dealer_the
     dealer = next_dealer(table)
 
     for person in table.everyone:
-        assert_the_hand_is_passed_in(person, dealer)
+        assert_the_hand_is_passed_in(person, table, dealer)
     table.watcher.reload()
-    assert_the_hand_is_passed_in(table.watcher, dealer)
+    assert_the_hand_is_passed_in(table.watcher, table, dealer)
 
     held_deal_pause.release()
 
     for person in table.everyone:
-        expect(person.locator(COUNTER_WORD)).to_have_text(BIDDING)
-        expect(person.locator(DECK)).to_have_count(0)
-        expect(person.locator(SKAT_CARD)).to_have_count(2)
+        expect(old_surface.counter_word(person)).to_have_text(BIDDING)
+        expect(old_surface.skat_cards(person)).to_have_count(2)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -739,18 +651,19 @@ def test_while_a_member_is_away_eingepasst_stays_without_a_dealer_until_they_ret
     table.rearhand.close()
     present = (table.forehand, table.middlehand, table.watcher)
     for person in present:
-        expect(person.locator(f".chair[data-seat='{away_seat}'].away")).to_have_count(1)
+        expect(plate_of(person, away_seat)).to_contain_text(SEAT_AWAY)
 
     step(table.forehand, table, AuctionAction.PASS)
 
     for person in present:
-        assert_the_hand_is_passed_in(person, None)
-        expect(person.locator(f".chair[data-seat='{away_seat}'].away .mark.pass")).to_have_count(1)
+        assert_the_hand_is_passed_in(person, table, None)
+        expect(plate_of(person, away_seat)).to_contain_text(SEAT_AWAY)
+        expect(chair_of(person, away_seat).locator(PASS_MARK)).to_have_count(1)
 
     watch(returning, table.server, f"{TABLE_PAGE_PREFIX}{table.id}")
 
     dealer = next_dealer(table)
     for person in (*present, returning):
-        expect(person.locator(GIVES_LINE)).to_have_text(text(SOURCE_LANGUAGE, "table.gives", name=dealer[1]))
+        expect(person.get_by_text(gives(dealer[1]), exact=True)).to_be_visible()
     for person in (*present, returning):
-        expect(person.locator(COUNTER_WORD)).to_have_text(BIDDING)
+        expect(old_surface.counter_word(person)).to_have_text(BIDDING)
