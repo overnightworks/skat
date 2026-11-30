@@ -54,11 +54,16 @@ RAMSCH = TableOptions(
 KONTRA_OPTIONS = TableOptions(
     kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.OWN_CARD)
 )
+FIRST_CARD_OPTIONS = TableOptions(
+    kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.FIRST_CARD)
+)
 BIDDERS_ONLY_OPTIONS = TableOptions(
     kontra=KontraOptions(KontraSayer.BIDDERS_ONLY, KontraReach.KONTRA_RE, KontraDeadline.OWN_CARD)
 )
 ALL_PASS = (Pass(Position.MIDDLEHAND), Pass(Position.REARHAND), Pass(Position.FOREHAND))
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
+FOREHAND_DECLINED = ((Position.FOREHAND, Word.KONTRA),)
+BOTH_DECLINED = ((Position.FOREHAND, Word.KONTRA), (Position.REARHAND, Word.KONTRA))
 DECLARER_BID = (Bid(Position.MIDDLEHAND, 18), Pass(Position.FOREHAND), Pass(Position.REARHAND))
 
 
@@ -180,6 +185,25 @@ class TestAKontraWord:
 
         assert (awaits_you(before), awaits_you(after)) == (True, False)
         assert after.version > before.version
+
+
+class TestTheFirstCardWaitingForOtherSeatsWords:
+    """At a table whose words end with the first card, the leader is not awaited while only other seats owe a word."""
+
+    @pytest.mark.parametrize(
+        ("no_words", "account", "case"),
+        [
+            pytest.param((), FOREHAND, WaitingCase.TURN, id="the-leader-who-owes-a-word-itself-is-on-turn"),
+            pytest.param(FOREHAND_DECLINED, FOREHAND, None, id="nothing-for-the-leader-while-another-seat-owes-a-word"),
+            pytest.param(FOREHAND_DECLINED, REARHAND, WaitingCase.KONTRA, id="the-seat-that-owes-the-word-keeps-it"),
+            pytest.param(FOREHAND_DECLINED, MIDDLEHAND, None, id="nothing-for-the-declarer"),
+            pytest.param(
+                BOTH_DECLINED, FOREHAND, WaitingCase.TURN, id="the-leader-is-on-turn-once-the-last-word-is-in"
+            ),
+        ],
+    )
+    def test_the_leader_is_awaited_only_while_no_other_seat_owes_the_first_card_a_word(self, no_words, account, case):
+        assert case_for(kontra_hand(no_words=no_words, options=FIRST_CARD_OPTIONS), account) is case
 
 
 class TestAGiveUpQuestion:
@@ -357,6 +381,16 @@ class TestTheAwaitedSeats:
                 between_games(1, 2, 3, proposal=an_end_proposal(1, 2)), {3}, id="an-end-proposal-the-unanswered"
             ),
             pytest.param(kontra_hand(plays=1), {1}, id="an-open-kontra-word-is-no-seat-but-the-turn-is"),
+            pytest.param(
+                kontra_hand(no_words=FOREHAND_DECLINED, options=FIRST_CARD_OPTIONS),
+                set(),
+                id="no-leader-while-the-first-card-waits-for-other-seats-words",
+            ),
+            pytest.param(
+                kontra_hand(no_words=BOTH_DECLINED, options=FIRST_CARD_OPTIONS),
+                {3},
+                id="the-leader-once-the-last-word-is-in",
+            ),
             pytest.param(sent_away(kontra_hand(), REARHAND_SEAT), set(), id="none-while-a-chair-of-the-hand-is-open"),
             pytest.param(with_a_free_first_chair(between_games()), {2, 3}, id="no-seat-without-a-sitter"),
         ],

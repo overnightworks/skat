@@ -1,10 +1,12 @@
 """A nudge asks a seat the table waits for once more: who may nudge which seat when, and what each viewer is shown."""
 
+from dataclasses import replace
 from typing import ClassVar
 
 import pytest
 
-from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
+from skat.engine.deal import Position
+from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.nudging import (
     NUDGES_PER_VERSION,
@@ -17,7 +19,7 @@ from skat.table.nudging import (
     nudge_states,
     own_nudges,
 )
-from skat.table.records import HandProgress, TableOptions
+from skat.table.records import HandProgress, NoWordSaid, TableOptions
 from skat.table.views import view_of
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import (
@@ -36,12 +38,12 @@ VERSION = 7
 ON_TURN, SECOND, THIRD = 1, 2, 3
 
 
-def kontra_hand():
-    """The declared game at a table with Kontra: an opponent's word is open while forehand is on turn."""
-    options = TableOptions(
-        kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.OWN_CARD)
-    )
-    return table_in(declared_herz_hand(), options)
+def kontra_hand(deadline=KontraDeadline.OWN_CARD, no_words=()):
+    """The declared game at a table with Kontra: an opponent's word is open, `no_words` are the answers of no word."""
+    options = TableOptions(kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, deadline))
+    table = table_in(declared_herz_hand(), options)
+    no_words_said = frozenset(NoWordSaid(position, word) for position, word in no_words)
+    return replace(table, progress=replace(table.progress, no_words=no_words_said))
 
 
 def view_for(table, account, connected=EVERYONE):
@@ -84,11 +86,23 @@ class TestWhoMayNudgeWhichSeatWhen:
 
         assert refusal_for(FOREHAND, asked, table=open_chair) is NudgeRefusal.SEAT_OPEN
 
-    def test_a_seat_with_only_a_kontra_word_open_is_not_waited_for_but_the_seat_on_turn_is(self):
-        table = kontra_hand()
-
-        assert refusal_for(MIDDLEHAND, request(SECOND), table=table) is NudgeRefusal.NOT_WAITING
-        assert refusal_for(MIDDLEHAND, request(THIRD), table=table) is None
+    @pytest.mark.parametrize(
+        ("table", "expected"),
+        [
+            pytest.param(
+                kontra_hand(),
+                {SECOND: NudgeRefusal.NOT_WAITING, THIRD: None},
+                id="a-seat-with-only-a-kontra-word-open-is-not-waited-for-but-the-seat-on-turn-is",
+            ),
+            pytest.param(
+                kontra_hand(KontraDeadline.FIRST_CARD, no_words=((Position.FOREHAND, Word.KONTRA),)),
+                {THIRD: NudgeRefusal.NOT_WAITING},
+                id="the-leader-is-not-waited-for-while-the-first-card-waits-for-other-seats-words",
+            ),
+        ],
+    )
+    def test_a_seat_with_only_a_kontra_word_open_is_nudged_only_while_the_table_waits_for_it(self, table, expected):
+        assert {seat: refusal_for(MIDDLEHAND, request(seat), table=table) for seat in expected} == expected
 
     def test_an_opponents_give_up_waits_for_his_partner_and_the_declarer_and_the_asker_may_nudge_him(self):
         table = asked_by_an_opponent()
@@ -230,15 +244,27 @@ class TestWhatEachViewerIsShown:
     def test_an_opponents_give_up_shows_his_partners_chair_alone(self):
         assert list(states_for(MIDDLEHAND, table=asked_by_an_opponent())) == [SECOND]
 
-    def test_a_seat_with_only_a_kontra_word_open_shows_no_state_to_anyone(self):
-        table = kontra_hand()
+    @pytest.mark.parametrize(
+        ("table", "leader_shown"),
+        [
+            pytest.param(
+                kontra_hand(),
+                [True, True, False, False],
+                id="the-leader-with-a-kontra-word-open-is-shown-to-the-other-seats",
+            ),
+            pytest.param(
+                kontra_hand(KontraDeadline.FIRST_CARD, no_words=((Position.FOREHAND, Word.KONTRA),)),
+                [False] * 4,
+                id="the-leader-the-first-card-does-not-wait-for-is-shown-to-no-one",
+            ),
+        ],
+    )
+    def test_the_chair_of_the_leader_is_shown_open_to_a_nudge_only_while_the_table_waits_for_it(
+        self, table, leader_shown
+    ):
+        viewers = (MIDDLEHAND, REARHAND, FOREHAND, WATCHER)
 
-        assert [list(states_for(account, table=table)) for account in (MIDDLEHAND, REARHAND, FOREHAND, WATCHER)] == [
-            [THIRD],
-            [THIRD],
-            [],
-            [],
-        ]
+        assert [THIRD in states_for(account, table=table) for account in viewers] == leader_shown
 
     def test_the_nudges_of_the_own_chair_are_those_the_revision_adds(self):
         nudged = {ON_TURN: Nudges(nudgers=(SECOND, THIRD), waited=2 * ASK_AGAIN_AFTER)}

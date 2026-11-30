@@ -6,10 +6,11 @@ the agent facts of the request's token decide who may read it, so a token withou
 for an account stored as an agent's. A listening agent whose lease has lapsed still presents its facts, so the signal
 that its hold freed its chair or its table ended reaches it.
 
-Each table in the standing as active is served as a view while the agent's lease runs: the table as `read_table`
-answers it for the agent's chair, a revision and whether the table waits for the agent. The revision is the table's
-version, the asks due for a seat the table waits for (`skat.table.asking`) and the nudges that seat has had
-(`skat.table.nudging`). Only the agent seated there reads it, and
+Each table in the standing as active is served as a view while the agent's lease runs: a revision, whether the table
+waits for the agent and, while it does, the ask (`skat.web.ask_answer`) and no more of the table. While the table waits
+for nothing from the agent the view rests: the resting revision, an empty state and no trace, whatever another seat
+does. The revision of an ask is the table's version, the asks due for a seat the table waits for
+(`skat.table.asking`) and the nudges that seat has had (`skat.table.nudging`). Only the agent seated there reads it, and
 the signal that a table changed tells it after the commit; once the lease has lapsed the view is neither listed nor
 read, so an open stream gets no more of it until the agent calls again.
 
@@ -63,14 +64,15 @@ from skat.engine.deal import Position, seats_from
 from skat.engine.declaration import Announcement, Declaration
 from skat.engine.kontra import Word
 from skat.table.acts import Act, ActKind, Dealt, Played
-from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, asks_due, revision_of
+from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, asks_due, revision_of
 from skat.table.game_list import RamschResultView, ResultView
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.table.nudging import own_nudges
+from skat.web.ask_answer import ask_answer_of
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS
 from skat.web.mcp import token_carries_agent_facts
 from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
-from skat.web.tables import actor_for, answer_of
+from skat.web.tables import actor_for
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable, Mapping
@@ -296,10 +298,13 @@ class MemberStandings:
                 return None
             nudges = self._asks.nudges_of(member.view)
             asks = self._asks_due(principal, uri, place.id, member)
+        ask = ask_answer_of(member.view, nudges)
+        if ask is None:
+            return PlaceView(revision=RESTING_REVISION, awaits_you=False, state={}, traceparent=None)
         return PlaceView(
             revision=revision_of(member.view.version, asks + own_nudges(member.view, nudges)),
-            awaits_you=member.awaits_you,
-            state=answer_of(member.view, nudges).model_dump(mode="json"),
+            awaits_you=True,
+            state=ask.model_dump(mode="json", exclude_defaults=True),
             traceparent=member.traceparent,
         )
 

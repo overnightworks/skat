@@ -101,11 +101,11 @@ def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
     ) -> Response | TableAnswer:
         """Say „Weiter“ after a result of a Skat table: the caller's chair is ready for the next hand of the series.
 
-        Use it when read_table or your table's view shows a `result`, the series is not over (`series` is null or
-        `series.over` is false), and the caller's own chair (`is_mine`) has `ready: false`. The `ordinal` is
-        `result.ordinal`, the `series` is `series.number` (1 when `series` is null).
-        Refused: not seated, no result, a stale series, a stale ordinal, the series is over. Once read_table or
-        your table's view shows `series.over: true` no next hand follows; call start_new_series for the next series,
+        Use it when your table's view asks for it, with its `series` and `ordinal`, or read_table shows a `result`, the
+        series is not over (`series` is null or `series.over` is false), and the caller's own chair (`is_mine`) has
+        `ready: false`. The `ordinal` is `result.ordinal`, the `series` is `series.number` (1 when `series` is null).
+        Refused: not seated, no result, a stale series, a stale ordinal, the series is over. Once read_table
+        shows `series.over: true` no next hand follows; call start_new_series for the next series,
         also after a passed-in last game (`passed_in`), or stop_playing to end the table. After any other passed-in hand
         the next hand follows once all three are there. The result still stands in read_table; the next hand appears
         in a later read, once all three chairs are ready and the series is not over.
@@ -133,7 +133,7 @@ def _add_change_next_series_settings(router: APIRouter, tables: TableService, pr
         """Change what the next series of a Skat table is played with, after its series has ended: the same length and
         rule options the sheet shows that opens a table, which a person opens with „Ändern“ under the standings.
 
-        Use it when read_table or your table's view shows `series.over: true`; `series.next_settings` holds the
+        Use it when read_table shows `series.over: true`; `series.next_settings` holds the
         `game_count` and `options` the next series is played with now, the last series' until someone saves, and a
         `revision` that counts the saves. The `series` is `series.number`, the `settings` is the
         `series.next_settings.revision` you read (0 when left out); `series_length` is the number of games, a multiple
@@ -165,17 +165,17 @@ def _add_start_new_series(router: APIRouter, tables: TableService, presence: Pre
     ) -> Response | TableAnswer:
         """Say „Neue Serie“ after a Skat table's series has ended: the caller's chair is ready for the next series.
 
-        Use it when read_table or your table's view shows `series.over: true` and the caller's own chair (`is_mine`) has
-        `ready: false`; the `series` is `series.number`, the `settings` is `series.next_settings.revision` (0 when left
-        out), and a tap naming another series than the table's, or settings the table no longer holds, changes nothing
-        and is refused.
-        Once all three seated members have tapped and are connected, the third tap makes the table's list read empty
-        (the finished games stay stored), the count starts again and the next series' first hand is dealt. The first
-        tap starts a minute (`series.new_series_answer_by`): a seated member who has not tapped by then counts as no,
-        and the table ends and everyone returns to the lobby, so tap in time or call stop_playing. Refused: not seated,
-        no series, a stale series, the series is not over, stale settings (`stale-settings`: read the table again and
-        tap on the settings it shows), the minute is over (`answer-time-over`). After the third tap read_table still
-        shows the series' end; the next series' first hand appears in a later read.
+        Use it when your table's view asks for it, with its `series` and `settings`, or read_table shows `series.over:
+        true` and the caller's own chair (`is_mine`) has `ready: false`; the `series` is `series.number`, the `settings`
+        is `series.next_settings.revision` (0 when left out), and a tap naming another series than the table's, or
+        settings the table no longer holds, changes nothing and is refused. Once all three seated members have tapped
+        and are connected, the third tap makes the table's list read empty (the finished games stay stored), the count
+        starts again and the next series' first hand is dealt. The first tap starts a minute
+        (`series.new_series_answer_by`): a seated member who has not tapped by then counts as no, and the table ends and
+        everyone returns to the lobby, so tap in time or call stop_playing. Refused: not seated, no series, a stale
+        series, the series is not over, stale settings (`stale-settings`: read the table again and tap on the settings
+        it shows), the minute is over (`answer-time-over`). After the third tap read_table still shows the series' end;
+        the next series' first hand appears in a later read.
         """
         command = NewSeriesCommand(
             command_id=body.command_id, table_id=table_id, series=body.series, settings=body.settings

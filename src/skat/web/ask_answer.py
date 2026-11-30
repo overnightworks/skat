@@ -1,0 +1,303 @@
+"""What a seated agent's view holds while the table waits for it: the ask, and nothing of the table.
+
+The ask is the version every named tool takes, the case the table waits in, the tools that answer it and the choice
+those tools pick from: the legal cards, the cards to put back, the next bid, the word, the request or the series and
+result the next hand follows. It adds the plan the agent holds for a running auction, the member that nudged it and the
+open cards of the other seats, which no line of the window tells. The agent's hand, the chairs and the rules are told
+by the window's lines and `read_table`.
+"""
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from pydantic import BaseModel
+
+from skat.engine.bidding import Awaiting
+from skat.engine.declaration import Stage
+from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.schieberamsch import GrandHandRule
+from skat.table.awaiting import WaitingCase, waiting_case
+from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, AnnouncementToken
+from skat.web.mcp import (
+    AGREE_TO_END_SERIES_TOOL,
+    AGREE_TO_GIVE_UP_TOOL,
+    AUCTION_BID_TOOL,
+    AUCTION_HOLD_TOOL,
+    AUCTION_PASS_TOOL,
+    AUCTION_PLAY_TOOL,
+    CONTINUE_AFTER_RESULT_TOOL,
+    DECLARE_GAME_TOOL,
+    DECLINE_GIVE_UP_TOOL,
+    PLAY_CARD_TOOL,
+    PUT_BACK_CARDS_TOOL,
+    RAMSCH_DECLARE_GRAND_HAND_TOOL,
+    RAMSCH_PUSH_SKAT_TOOL,
+    RAMSCH_PUT_BACK_CARDS_TOOL,
+    RAMSCH_TAKE_SKAT_TOOL,
+    REFUSE_TO_END_SERIES_TOOL,
+    SAY_KONTRA_TOOL,
+    SAY_NO_WORD_TOOL,
+    START_NEW_SERIES_TOOL,
+    STOP_PLAYING_TOOL,
+    TAKE_SKAT_TOOL,
+)
+from skat.web.tables import (
+    AuctionPlanAnswer,
+    CardAnswer,
+    OpenHandAnswer,
+    auction_plan_answer_of,
+    card_answer_of,
+    nudge_answer_of,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping
+
+    from skat.engine.cards import Card
+    from skat.table.auction import AuctionView
+    from skat.table.declaring import DeclaringView
+    from skat.table.nudging import NudgeState
+    from skat.table.playing import PlayingView
+    from skat.table.pushing import PushingView
+    from skat.table.views import HandView, TableView
+
+
+class RequestKind(StrEnum):
+    """What another seat asks of the agent: the value is the name clients read."""
+
+    GIVE_UP = "give_up"
+    SHORTENING = "shortening"
+    OPEN_PLAY = "open_play"
+    END_SERIES = "end_series"
+
+
+class RequestAnswer(BaseModel):
+    """A request the agent answers: the seat that made it and, for a shortening, the level it demands."""
+
+    kind: RequestKind
+    seat: int
+    claim: AnnouncementToken | None = None
+
+
+class AskAnswer(BaseModel):
+    """What the table asks of the agent now, only the fields its case fills. `tools` are the tools that answer it, each
+    taking `version` where it takes one; `legal_cards` and `put_back_cards` are the cards a card or a put-back picks
+    from, `next_bid` the lowest bid, `standing_bid` the bid a hold keeps up, `word` the Kontra word the agent may say,
+    `request` what another seat asks, `series`, `ordinal` and `settings` what „Weiter“ and „Neue Serie“ name; `plan` is
+    the agent's own plan for the running auction, `nudger` the member that nudged it, `open_cards` the cards another
+    seat has opened.
+    """
+
+    version: int
+    case: WaitingCase
+    tools: list[str]
+    legal_cards: list[CardAnswer] | None = None
+    put_back_cards: list[CardAnswer] | None = None
+    next_bid: int | None = None
+    standing_bid: int | None = None
+    word: Word | None = None
+    request: RequestAnswer | None = None
+    series: int | None = None
+    ordinal: int | None = None
+    settings: int | None = None
+    plan: AuctionPlanAnswer | None = None
+    nudger: str | None = None
+    open_cards: list[OpenHandAnswer] | None = None
+
+
+_DECLARING_TOOLS: Final = {
+    Stage.CHOOSING: [TAKE_SKAT_TOOL, DECLARE_GAME_TOOL],
+    Stage.DISCARDING: [PUT_BACK_CARDS_TOOL],
+    Stage.PICKED: [DECLARE_GAME_TOOL],
+    Stage.DECLARED: [],
+}
+_WORD_TOOLS: Final = [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL]
+
+
+def _cards(cards: Iterable[Card]) -> list[CardAnswer]:
+    return [card_answer_of(card) for card in cards]
+
+
+@dataclass(frozen=True)
+class _Asking:
+    """What every ask of the viewer shares: the view it is read from, the case and the viewer's own seat."""
+
+    view: TableView
+    nudges: Mapping[int, NudgeState]
+    case: WaitingCase
+    own_seat: int
+
+    def ask(
+        self,
+        tools: list[str],
+        *,
+        legal_cards: list[CardAnswer] | None = None,
+        put_back_cards: list[CardAnswer] | None = None,
+        next_bid: int | None = None,
+        standing_bid: int | None = None,
+        word: Word | None = None,
+        request: RequestAnswer | None = None,
+        series: int | None = None,
+        ordinal: int | None = None,
+        settings: int | None = None,
+    ) -> AskAnswer:
+        return AskAnswer(
+            version=self.view.version,
+            case=self.case,
+            tools=tools,
+            legal_cards=legal_cards,
+            put_back_cards=put_back_cards,
+            next_bid=next_bid,
+            standing_bid=standing_bid,
+            word=word,
+            request=request,
+            series=series,
+            ordinal=ordinal,
+            settings=settings,
+            plan=self._plan(),
+            nudger=self._nudger(),
+            open_cards=self._open_cards(),
+        )
+
+    def _plan(self) -> AuctionPlanAnswer | None:
+        """The agent's own plan, while the auction it is for runs."""
+        hand = self.view.hand
+        return None if hand is None or hand.auction.awaiting is None else auction_plan_answer_of(hand.auction.plan)
+
+    def _nudger(self) -> str | None:
+        shown = nudge_answer_of(self.view, self.nudges.get(self.own_seat))
+        return None if shown is None else shown.by_name
+
+    def _open_cards(self) -> list[OpenHandAnswer] | None:
+        """The cards the other seats have opened, which no line tells."""
+        hand = self.view.hand
+        if hand is None:
+            return None
+        opened = [] if hand.playing is None else [(each.seat, each.cards) for each in hand.playing.open_hands]
+        declaring = hand.declaring
+        if declaring is not None and declaring.open_cards:
+            opened.append((declaring.declarer_seat, declaring.open_cards))
+        shown = [OpenHandAnswer(seat=seat, cards=_cards(cards)) for seat, cards in opened if seat != self.own_seat]
+        return shown or None
+
+
+def _auction_ask(asking: _Asking, auction: AuctionView) -> AskAnswer:
+    match auction.awaiting:
+        case Awaiting.BID:
+            return asking.ask([AUCTION_BID_TOOL, AUCTION_PASS_TOOL], next_bid=auction.values[0])
+        case Awaiting.ANSWER:
+            return asking.ask([AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL], standing_bid=auction.standing)
+        case _:
+            return asking.ask([AUCTION_PLAY_TOOL, AUCTION_PASS_TOOL])
+
+
+def _declaring_ask(asking: _Asking, hand: HandView, declaring: DeclaringView) -> AskAnswer:
+    put_back = _cards(hand.own_cards) if declaring.stage is Stage.DISCARDING else None
+    return asking.ask(_DECLARING_TOOLS[declaring.stage], put_back_cards=put_back)
+
+
+def _pushing_ask(asking: _Asking, pushing: PushingView) -> AskAnswer:
+    if pushing.stage is Stage.DISCARDING:
+        return asking.ask([RAMSCH_PUT_BACK_CARDS_TOOL], put_back_cards=_cards(pushing.put_back_cards))
+    tools = [RAMSCH_TAKE_SKAT_TOOL, RAMSCH_PUSH_SKAT_TOOL]
+    ramsch = asking.view.options.ramsch if asking.view.options is not None else None
+    if ramsch is not None and ramsch.grand_hand is GrandHandRule.ALLOWED:
+        tools.append(RAMSCH_DECLARE_GRAND_HAND_TOOL)
+    return asking.ask(tools)
+
+
+def _card_ask(asking: _Asking, playing: PlayingView) -> AskAnswer:
+    """The card, with the word the agent may still say; while the first card waits for words the word alone answers."""
+    kontra = playing.kontra
+    word = None if kontra is None or kontra.my_word_answered else kontra.my_word
+    words = [] if word is None else _WORD_TOOLS
+    if kontra is not None and kontra.first_card_waits_on:
+        return asking.ask(words, word=word)
+    return asking.ask([PLAY_CARD_TOOL, *words], legal_cards=_cards(playing.legal_cards), word=word)
+
+
+def _turn_ask(asking: _Asking, hand: HandView) -> AskAnswer:
+    if hand.playing is not None:
+        return _card_ask(asking, hand.playing)
+    if hand.declaring is not None:
+        return _declaring_ask(asking, hand, hand.declaring)
+    if hand.pushing is not None:
+        return _pushing_ask(asking, hand.pushing)
+    return _auction_ask(asking, hand.auction)
+
+
+def _request_of(playing: PlayingView) -> RequestAnswer:
+    """The give-up, shortening or open play of the running game that waits for the agent's answer."""
+    if playing.open_play_seat is not None:
+        return RequestAnswer(kind=RequestKind.OPEN_PLAY, seat=playing.open_play_seat)
+    if playing.shortening is not None:
+        claim = ANNOUNCEMENT_TOKENS[playing.shortening.claim]
+        return RequestAnswer(kind=RequestKind.SHORTENING, seat=playing.shortening.asking_seat, claim=claim)
+    assert playing.give_up is not None  # noqa: S101 - narrows the type; a request that waits is one of the three
+    return RequestAnswer(kind=RequestKind.GIVE_UP, seat=playing.give_up.asking_seat)
+
+
+def _playing_of(view: TableView) -> PlayingView:
+    assert view.hand is not None  # noqa: S101 - narrows the type; the cases that call this wait inside a game
+    assert view.hand.playing is not None  # noqa: S101 - narrows the type; the cases that call this wait inside a game
+    return view.hand.playing
+
+
+def _turn(asking: _Asking) -> AskAnswer:
+    assert asking.view.hand is not None  # noqa: S101 - narrows the type; a turn is the turn of a hand
+    return _turn_ask(asking, asking.view.hand)
+
+
+def _give_up(asking: _Asking) -> AskAnswer:
+    request = _request_of(_playing_of(asking.view))
+    return asking.ask([AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL], request=request)
+
+
+def _kontra(asking: _Asking) -> AskAnswer:
+    kontra = _playing_of(asking.view).kontra
+    assert kontra is not None  # noqa: S101 - narrows the type; a word waits only at a table that plays Kontra
+    return asking.ask(_WORD_TOOLS, word=kontra.my_word)
+
+
+def _end_proposal(asking: _Asking) -> AskAnswer:
+    series = asking.view.series
+    assert series is not None  # noqa: S101 - narrows the type; a proposal is a series' proposal
+    assert series.end_proposal is not None  # noqa: S101 - narrows the type; the case is the proposal's
+    request = RequestAnswer(kind=RequestKind.END_SERIES, seat=series.end_proposal.proposer)
+    return asking.ask([AGREE_TO_END_SERIES_TOOL, REFUSE_TO_END_SERIES_TOOL], request=request)
+
+
+def _result(asking: _Asking) -> AskAnswer:
+    result = asking.view.result
+    assert result is not None  # noqa: S101 - narrows the type; the case is the result's
+    series = 1 if asking.view.series is None else asking.view.series.number
+    return asking.ask([CONTINUE_AFTER_RESULT_TOOL], series=series, ordinal=result.ordinal)
+
+
+def _series_end(asking: _Asking) -> AskAnswer:
+    series = asking.view.series
+    assert series is not None  # noqa: S101 - narrows the type; the series is over
+    assert series.next_settings is not None  # noqa: S101 - narrows the type; an over series holds its next settings
+    return asking.ask(
+        [START_NEW_SERIES_TOOL, STOP_PLAYING_TOOL], series=series.number, settings=series.next_settings.revision
+    )
+
+
+_ASKS: Final[dict[WaitingCase, Callable[[_Asking], AskAnswer]]] = {
+    WaitingCase.TURN: _turn,
+    WaitingCase.GIVE_UP: _give_up,
+    WaitingCase.KONTRA: _kontra,
+    WaitingCase.END_PROPOSAL: _end_proposal,
+    WaitingCase.RESULT: _result,
+    WaitingCase.SERIES_END: _series_end,
+}
+
+
+def ask_answer_of(view: TableView, nudges: Mapping[int, NudgeState]) -> AskAnswer | None:
+    """The ask of the viewer's seat, None while the table waits for nothing from it."""
+    case = waiting_case(view)
+    if case is None:
+        return None
+    own_seat = next(chair.seat for chair in view.chairs if chair.is_mine)
+    return _ASKS[case](_Asking(view, nudges, case, own_seat))

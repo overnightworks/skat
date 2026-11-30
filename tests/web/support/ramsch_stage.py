@@ -1,5 +1,6 @@
 from skat.engine.deal import positions_from
 from skat.web.game_list import TABLE_LIST_SUFFIX
+from skat.web.mcp import AUCTION_PASS_TOOL
 from skat.web.pushing import (
     TABLE_PUSHING_GRAND_HAND_SUFFIX,
     TABLE_PUSHING_PUSH_SUFFIX,
@@ -7,7 +8,7 @@ from skat.web.pushing import (
     TABLE_PUSHING_TAKE_SUFFIX,
 )
 from skat.web.tables import TABLES_PATH
-from tests.support.payload_cards import DEALER_SEAT
+from tests.support.payload_cards import DEALER_SEAT, with_known_deal
 from tests.web.support.playing import (
     FOREHAND,
     MIDDLEHAND,
@@ -85,3 +86,36 @@ def list_rows(table):
     answer = table.skat.client.get(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}", headers=table.watcher)
     assert answer.status_code == 200, answer.text
     return answer.json()["entries"]
+
+
+PUSHING = {"ramsch": {**POINTS, "pushing": {"rule": "jacks-stay"}}}
+GRAND_HAND_ALLOWED = {"ramsch": {**POINTS, "pushing": {"rule": "jacks-stay", "grand_hand": "allowed"}}}
+
+
+class AgentRamschTable(Table):
+    """The agent opens a Ramsch table (with pushing unless the options say otherwise) and holds seat 1, the middlehand;
+    two people sit at 2 and 3.
+    """
+
+    def __init__(self, skat, agent, options=PUSHING):
+        self.skat = skat
+        self._commands = iter(range(1, 1000))
+        agent_headers = agent.admitted()
+        self.table_id = agent.open_table(options=options).json()["id"]
+        people = [skat.member() for _ in range(3)]
+        for seat, (headers, _) in zip((2, 3), people[:2], strict=True):
+            skat.sit(headers, self.table_id, seat, command_id=f"command-sit-{seat}")
+        with_known_deal(skat, self.table_id)
+        self.with_deal(PLAIN_DEAL)
+        self.at = {MIDDLEHAND: agent_headers, REARHAND: people[0][0], FOREHAND: people[1][0]}
+        self.watcher = people[2][0]
+
+
+def at_the_agents_turn_in_the_stage(skat, agent, options):
+    """Everyone passed and the forehand pushed the skat on, so the stage asks the agent in the middlehand chair."""
+    table = AgentRamschTable(skat, agent, options)
+    assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
+    table.passes(REARHAND)
+    table.passes(FOREHAND)
+    table.act(SUFFIXES["push"], table.at[FOREHAND])
+    return table
