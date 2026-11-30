@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support import old_surface
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
@@ -19,7 +20,6 @@ pytestmark = pytest.mark.e2e
 
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 MOTION = "no-preference"
-PLAYABLE_CARD = ".own-hand .card button"
 
 
 def felt_cards(page: Page) -> Locator:
@@ -95,7 +95,7 @@ def test_the_viewers_own_card_tapped_twice_lies_on_the_felt_of_a_page_that_moves
     table = deal_a_game(PHONE)
     own = with_motion(table.pages[table.turn_seat()])
 
-    own.locator(PLAYABLE_CARD).first.tap(position=INSIDE_THE_VISIBLE_STRIP)
+    old_surface.own_cards(own).locator("button").first.tap(position=INSIDE_THE_VISIBLE_STRIP)
     own.get_by_role("button", pressed=True).tap(position=INSIDE_THE_VISIBLE_STRIP)
 
     expect(felt_cards(own)).to_have_count(1)
