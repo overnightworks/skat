@@ -358,7 +358,7 @@ class TestForcedCard:
             table.played_by_whoever_holds_it(played)
 
         assert len(table.record.game_list) == 1
-        assert [each.view(table.table_id)["state"]["hand"] for each in agents] == [None, None, None]
+        assert [each.view(table.table_id)["state"]["case"] for each in agents] == ["result"] * 3
 
 
 class TestCommandAnswers:
