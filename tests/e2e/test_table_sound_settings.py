@@ -58,6 +58,8 @@ LEISE_KINDS = ["noise", "tone"]
 FUNKELN_KINDS = ["tone", "noise", "tone"]
 # A wheel turn longer than the panel's rows are high, which ends at the panel's end.
 PAST_THE_PANELS_END_PIXELS = 10_000
+WHEEL_TURNS = 5
+WHEEL_SETTLE_MILLISECONDS = 500
 BROKEN_STORAGE = {
     "a record that is no JSON": f"localStorage.setItem({SETTINGS_KEY!r}, '{{muted')",
     "a read that throws": "Storage.prototype.getItem = () => { throw new Error('storage is blocked') }",
@@ -548,7 +550,12 @@ def test_a_panel_without_room_scrolls_and_says_there_is_more_until_its_end(
     expect(more).to_be_visible()
 
     panel_of(watcher).hover()
-    watcher.mouse.wheel(0, PAST_THE_PANELS_END_PIXELS)
 
+    # A wheel turn that reaches the page before the panel settles is dropped, so it turns again until the strip goes.
+    for _ in range(WHEEL_TURNS):
+        watcher.mouse.wheel(0, PAST_THE_PANELS_END_PIXELS)
+        if more.is_hidden():
+            break
+        watcher.wait_for_timeout(WHEEL_SETTLE_MILLISECONDS)
     expect(more).to_be_hidden()
     assert page_errors == []
