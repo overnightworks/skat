@@ -14,6 +14,7 @@ from tests.support.idle_presence import (
     idle_end_answers,
     idle_next_deal,
     idle_wakes,
+    tell_no_standing,
 )
 from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import (
@@ -154,6 +155,7 @@ class TestALeave:
             idle_wakes(),
             leases,
             idle_end_answers(),
+            tell_no_standing,
         )
         here = connect(holding, TABLE, "anna", lambda: None)
         there = connect(other_pod, TABLE, "anna", lambda: None)
@@ -229,6 +231,21 @@ class TestALeave:
 
         assert (holds.lapsed, holds.left) == ([], [])
 
+    def test_a_lapsed_stream_tells_the_standing_of_its_account_at_its_table(self, holding, leases, standing_signals):
+        leases.lapses = [lapse_of(TABLE, "anna")]
+
+        run(serve_lapses(holding, leases))
+
+        assert standing_signals.told == [(TABLE, "anna")]
+
+    def test_a_lapse_whose_standing_signal_fails_raises_so_it_is_handed_again(self, holding, leases, standing_signals):
+        standing_signals.failures = [UNREACHABLE]
+        leases.lapses = [lapse_of(TABLE, "anna")]
+
+        run(serve_lapses(holding, leases))
+
+        assert (leases.handler_failures, standing_signals.told) == ([UNREACHABLE], [(TABLE, "anna")])
+
     def test_a_lapse_whose_leave_fails_raises_so_it_is_handed_again(self, holding, holds, leases):
         holds.leave_failures = [UNREACHABLE]
         leases.lapses = [lapse_of(TABLE, "anna")]
@@ -274,6 +291,7 @@ class TestALeave:
             idle_wakes(),
             leases,
             idle_end_answers(),
+            tell_no_standing,
         )
 
 
@@ -289,6 +307,26 @@ class TestAnArrival:
         connect(holding, TABLE, "anna", lambda: None)
 
         assert (holds.cleared, counted_at_the_clear) == ([(TABLE, "anna")], [{"anna"}])
+
+    def test_an_arrival_tells_the_standing_of_its_account_after_its_lease_started(self, holding, standing_signals):
+        counted_at_the_signal = []
+
+        async def note_who_counts():
+            counted_at_the_signal.append(await holding.connected(TABLE))
+
+        standing_signals.on_tell = note_who_counts
+
+        connect(holding, TABLE, "anna", lambda: None)
+
+        assert (standing_signals.told, counted_at_the_signal) == ([(TABLE, "anna")], [{"anna"}])
+
+    def test_an_arrival_whose_standing_signal_fails_fails_and_leaves_no_stream(self, holding, standing_signals):
+        standing_signals.failures = [UNREACHABLE]
+
+        with pytest.raises(ConnectionError):
+            connect(holding, TABLE, "anna", lambda: None)
+
+        assert run(holding.connected(TABLE)) == frozenset()
 
     def test_an_arrival_whose_hold_clear_fails_still_streams_and_logs_the_error_type(self, holding, holds, capsys):
         holds.clear_failures = [UNREACHABLE]

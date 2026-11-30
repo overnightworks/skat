@@ -62,7 +62,7 @@ class Scene(ServiceScene):
 
     # reads this file's own MOZART
     def standing(self, agent=MOZART):
-        return self.service.standings_of(agent.account_id, serves_view=False)
+        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
 
 
 class TestTheChairOpensAtOnce:

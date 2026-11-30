@@ -32,6 +32,7 @@ from tests.support.idle_presence import (
     idle_next_deal,
     idle_wakes,
     nothing_due,
+    tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.payload_cards import with_known_deal
@@ -495,6 +496,7 @@ class TestAnEndedTablesWaitIsDropped:
             idle_wakes(),
             InMemoryLeases(),
             idle_end_answers(),
+            tell_no_standing,
         )
         presence.waits.see(TABLE, 6)
 

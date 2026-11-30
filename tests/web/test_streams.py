@@ -18,6 +18,7 @@ from tests.support.idle_presence import (
     idle_next_deal,
     idle_presence,
     idle_wakes,
+    tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.signed_in import cookie_header, seed_member
@@ -170,6 +171,7 @@ class TestTableViews:
                 idle_wakes(),
                 InMemoryLeases(),
                 idle_end_answers(),
+                tell_no_standing,
             )
             stream = stream_of(presence, service, VISITOR, table_id)
             first = await next_view(stream)

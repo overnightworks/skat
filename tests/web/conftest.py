@@ -7,7 +7,7 @@ from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.agent import Agent
 from tests.web.support.member_client import MemberClient
 from tests.web.support.playing import EIGHT_CARDS, Table
-from tests.web.support.presence import Deals, Holds, Lapses, Wakes, on_a_worker, presence_on
+from tests.web.support.presence import Deals, Holds, Lapses, StandingSignals, Wakes, on_a_worker, presence_on
 from tests.web.support.skat import AgentTable, FakeTime, Skat
 from tests.web.support.waiting_table import WaitingTable
 
@@ -132,8 +132,13 @@ def elsewhere(leases):
 
 
 @pytest.fixture
-def holding(time, holds, deals, ends, leases):
-    return presence_on(time, holds, deals, ends, leases=leases)
+def standing_signals():
+    return StandingSignals()
+
+
+@pytest.fixture
+def holding(time, holds, deals, ends, leases, standing_signals):
+    return presence_on(time, holds, deals, ends, leases=leases, standing=standing_signals.tell)
 
 
 @pytest.fixture

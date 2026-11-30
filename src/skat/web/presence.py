@@ -6,10 +6,9 @@ from contextlib import AsyncExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Final, NoReturn, Protocol
+from typing import TYPE_CHECKING, Final, NoReturn
 
 import structlog
-from logline import unit_trace
 
 from skat.web.end_answers import EndAnswers, EndAnswerWatch
 from skat.web.presence_line import PresenceTimer, TimerRuns
@@ -25,6 +24,8 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     from tandem import Lapse
+
+    from skat.web.presence_scheduler import Scheduler
 
 CHAIR_RELEASE_RETRY_SECONDS: Final = 15
 # An open stream renews its lease this often and the pods sweep lapsed leases this often; the leases last longer than
@@ -73,37 +74,6 @@ async def _finished_despite_cancellation(work: Coroutine[object, object, None]) 
     task.result()
     if cancellation is not None:
         raise cancellation
-
-
-class Scheduler(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
-    def schedule(self, delay: float, action: Callable[[], Awaitable[None]]) -> None:
-        """Run `action` once after `delay` seconds; call it on the event loop's thread."""
-        ...
-
-    def cancel_all(self) -> None: ...
-
-
-class LoopScheduler:
-    """The event loop's timers: one task per scheduled action, each run in a trace of its own."""
-
-    def __init__(self) -> None:
-        self._tasks: set[asyncio.Task[None]] = set()
-
-    def schedule(self, delay: float, action: Callable[[], Awaitable[None]]) -> None:
-        task = asyncio.get_running_loop().create_task(self._after(delay, action))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-
-    def cancel_all(self) -> None:
-        for task in self._tasks:
-            task.cancel()
-
-    @staticmethod
-    async def _after(delay: float, action: Callable[[], Awaitable[None]]) -> None:
-        await asyncio.sleep(delay)
-        # The task was made inside the request that scheduled it; a unit taken off a timer starts its own trace.
-        with unit_trace(None):
-            await action()
 
 
 @dataclass(frozen=True)
@@ -177,6 +147,12 @@ class EmptyTable:
     unstamped: Callable[[], Awaitable[Iterable[str]]]
 
 
+type StandingSignal = Callable[[str, str], Awaitable[None]]
+"""Tells the agents seated at a table that their standing may have changed, given the table's id and the account whose
+stream arrived or ended; it raises when its read fails.
+"""
+
+
 @dataclass(frozen=True)
 class _Sweep:
     """One kind of stored deadline every pod sweeps: `due` reads the subjects (a table id first) that are due and
@@ -232,6 +208,10 @@ class Presence:
     someone arrives at after its wait was up ends instead of reviving). Every pod sweeps the tables whose wait is up
     every `HOLD_SWEEP_EVERY_SECONDS`, reading who is present again, so a table that someone is at never ends.
 
+    Every arrival of a stream and every lapse of one, whether it ended with a close or on a dead pod, tells the agents
+    seated at a dealt table that their standing may have changed, through `standing_signal`; a signal that fails fails
+    the arrival, or raises in the lapse so tandem hands it again.
+
     `waits` is the one `AskClock` of the process and `reactions` the one `ReactionLog`, both on the chair hold's clock;
     the presence drops a table's entries where its end or note answers that the table ended.
     """
@@ -245,8 +225,10 @@ class Presence:
         wakes: WakeList,
         stream_leases: StreamLeases,
         end_answers: EndAnswers,
+        standing_signal: StandingSignal,
     ) -> None:
         self._lease = lease
+        self._standing_signal = standing_signal
         self._stream_leases = stream_leases
         self.waits = AskClock(hold.clock)
         self.reactions = ReactionLog(hold.clock)
@@ -329,14 +311,17 @@ class Presence:
 
     async def connected(self, table_id: str) -> frozenset[str]:
         """Who streams at the table on any pod; it raises when the roster cannot be read."""
-        return (await self._read_present()).at(table_id)
+        return (await self.roster()).at(table_id)
 
     async def connected_at(self, table_ids: Iterable[str]) -> dict[str, frozenset[str]]:
         """Who streams at each of the tables on any pod, from one read of the roster."""
-        present = await self._read_present()
+        present = await self.roster()
         return {table_id: present.at(table_id) for table_id in table_ids}
 
-    async def _read_present(self) -> Present:
+    async def roster(self) -> Present:
+        """Who streams at every table on any pod, and whether the roster is settled, from one read; it raises when the
+        roster cannot be read.
+        """
         return Present.of(await self._stream_leases.live())
 
     async def serve_lapses(self) -> NoReturn:
@@ -355,6 +340,7 @@ class Presence:
             await self._hold.lapse(holder.table_id, holder.account_id)
         self.wake_table(holder.table_id)
         await self._write_presence(holder.table_id)
+        await self._standing_signal(holder.table_id, holder.account_id)
 
     async def _is_back(self, table_id: str, account_id: str) -> bool:
         """Whether the account is here at the table; an unreadable roster says no, and the freeing reads it again."""
@@ -425,7 +411,8 @@ class Presence:
         The stream's lease starts before the account's hold is cleared, the first stream's note and the arrival's wake,
         so each of them reads the roster with this stream in it; a lease that cannot start fails the arrival. The clear
         waits for a freeing of the chair in flight, so the first view shows what it did; a clear that fails is logged
-        and fails nothing, since the freeing reads this stream in the roster and keeps the chair.
+        and fails nothing, since the freeing reads this stream in the roster and keeps the chair. The standing signal
+        goes out last, so an agent that reads its standing then finds this stream in the roster.
         """
         registration = self._wakes.register([TableTopic(table_id)], wake)
         lease = AsyncExitStack()
@@ -445,6 +432,7 @@ class Presence:
             ended = first and await self._empty_table.note(
                 table_id, self._connected_while_writing(table_id, asyncio.get_running_loop())
             )
+            await self._standing_signal(table_id, account_id)
         except BaseException:
             await self.close(subscription)
             if table_id in self._subscriptions:
@@ -768,7 +756,7 @@ class Presence:
         with self._state:
             if self._stopped:
                 return None
-            reading = asyncio.run_coroutine_threadsafe(self._read_present(), loop)
+            reading = asyncio.run_coroutine_threadsafe(self.roster(), loop)
             self._reads.add(reading)
         try:
             return reading.result(ROSTER_READ_TIMEOUT_SECONDS)

@@ -12,7 +12,14 @@ from skat.web.presence_line import EVENT
 from skat.web.stream_holder import StreamHolder
 from skat.web.tables import TABLES_PATH
 from tests.support.fake_tables import FakeTableStore
-from tests.support.idle_presence import idle_agent_lease, idle_end_answers, idle_wakes, note_nothing, nothing_due
+from tests.support.idle_presence import (
+    idle_agent_lease,
+    idle_end_answers,
+    idle_wakes,
+    note_nothing,
+    nothing_due,
+    tell_no_standing,
+)
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.log_lines import lines_of
 from tests.support.played_game import after_the_first_game
@@ -63,6 +70,26 @@ async def on_a_worker(guard, work, within=None):
         return outcome
 
     return await asyncio.to_thread(enter)
+
+
+class StandingSignals:
+    """The standing signal as the presence calls it: who it was told for, as (table, account) in order, and the
+    failures to come.
+
+    `on_tell` runs when the signal is called, before it answers.
+    """
+
+    def __init__(self):
+        self.told = []
+        self.failures = []
+        self.on_tell = None
+
+    async def tell(self, table_id, account_id):
+        if self.on_tell is not None:
+            await self.on_tell()
+        if self.failures:
+            raise self.failures.pop(0)
+        self.told.append((table_id, account_id))
 
 
 class Holds:
@@ -127,7 +154,9 @@ def chair_hold(time, holds):
     return ChairHold(time.clock, time, holds.leave, holds.lapse, holds.clear, holds.due, holds.free_chair)
 
 
-def presence_on(time, holds, deals, ends, *, note=note_nothing, lease=None, leases=None, end_answers=None):
+def presence_on(
+    time, holds, deals, ends, *, note=note_nothing, lease=None, leases=None, end_answers=None, standing=tell_no_standing
+):
     """A presence on the test's time over the fakes of the stores, idle where a part is not given."""
     return Presence(
         chair_hold(time, holds),
@@ -137,6 +166,7 @@ def presence_on(time, holds, deals, ends, *, note=note_nothing, lease=None, leas
         idle_wakes(),
         leases or InMemoryLeases(),
         end_answers or idle_end_answers(),
+        standing,
     )
 
 
