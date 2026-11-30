@@ -19,7 +19,7 @@ from skat.web.presence import (
     Presence,
 )
 from skat.web.presence_line import EVENT, PresenceTimer
-from tests.support.idle_presence import idle_wakes, nothing_due
+from tests.support.idle_presence import idle_wakes, nothing_due, tell_no_standing
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, Notes, chair_hold, connect, run
@@ -63,6 +63,7 @@ def timers(time, holds, deals, ends, lapses):
         idle_wakes(),
         roster,
         EndAnswers(lapses.lapse),
+        tell_no_standing,
     )
     return Timers(presence, time, leases, roster, notes, ends, deals, holds, lapses)
 

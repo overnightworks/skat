@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from _typeshed import SupportsLenAndGetItem
     from sqlalchemy import Engine
 
-    from skat.web.presence import Scheduler
+    from skat.web.presence_scheduler import Scheduler
     from tests.support.sign_in_settings import SignInSettings
 
 LOOPBACK_HOST = "127.0.0.1"

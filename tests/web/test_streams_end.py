@@ -22,6 +22,7 @@ from tests.support.idle_presence import (
     idle_presence,
     idle_wakes,
     nothing_due,
+    tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.log_lines import lines_of, logged
@@ -124,6 +125,7 @@ class TestAStreamWhoseArrivalWriteFails:
             idle_wakes(),
             InMemoryLeases(),
             idle_end_answers(),
+            tell_no_standing,
         )
 
         async def scenario():

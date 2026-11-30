@@ -217,4 +217,4 @@ class TestTheBookRow:
         send_mozart_away(service, table_id)
 
         assert tuple(book_row(engine)) == (1, None, None, None)
-        assert service.standings_of(MOZART.account_id, serves_view=False) == ()
+        assert service.standings_of(MOZART.account_id, serves_view=False, streaming=None) == ()

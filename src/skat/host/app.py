@@ -53,11 +53,11 @@ from skat.web.presence import (
     AgentLease,
     ChairHold,
     EmptyTable,
-    LoopScheduler,
     NextDeal,
     Presence,
-    Scheduler,
+    StandingSignal,
 )
+from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
 from skat.web.ready import create_ready_router
@@ -323,6 +323,13 @@ def _empty_table(settings: ServerSettings, tables: TableService) -> EmptyTable:
     return EmptyTable(end, note, due, unstamped)
 
 
+def _standing_signal(tables: TableService) -> StandingSignal:
+    async def tell(table_id: str, account_id: str) -> None:
+        await run_in_threadpool(tables.tell_standing_after_stream, TableId(table_id), account_id)
+
+    return tell
+
+
 def _presence(
     settings: ServerSettings,
     tables: TableService,
@@ -339,6 +346,7 @@ def _presence(
         wakes,
         stream_leases,
         _end_answers(tables),
+        _standing_signal(tables),
     )
 
 

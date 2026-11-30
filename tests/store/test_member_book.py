@@ -84,10 +84,11 @@ class TestTwoAcceptsForTheLastChair:
         assert len(winners) == 1
         chairs = service.view(OPENER, table_id, frozenset()).chairs
         assert [chair.occupant_name for chair in chairs] == ["Anna", "Ben", winners[0].display_name]
-        assert [standing.state for standing in service.standings_of(winners[0].account_id, serves_view=False)] == [
-            StandingState.ACTIVE
-        ]
-        assert service.standings_of(losers[0].account_id, serves_view=False) == ()
+        assert [
+            standing.state
+            for standing in service.standings_of(winners[0].account_id, serves_view=False, streaming=None)
+        ] == [StandingState.ACTIVE]
+        assert service.standings_of(losers[0].account_id, serves_view=False, streaming=None) == ()
 
 
 class TestTheBookAcrossARestart:
@@ -99,13 +100,13 @@ class TestTheBookAcrossARestart:
 
         restarted = TableService(transactions, now=lambda: START)
 
-        shown = restarted.standings_of(MOZART.account_id, serves_view=False)
+        shown = restarted.standings_of(MOZART.account_id, serves_view=False, streaming=None)
         assert [(standing.state, standing.invitation.id, standing.invitation.epoch) for standing in shown] == [
             (StandingState.INVITED, offer.id, 4)
         ]
-        assert [standing.state for standing in restarted.standings_of(BACH.account_id, serves_view=False)] == [
-            StandingState.ACTIVE
-        ]
+        assert [
+            standing.state for standing in restarted.standings_of(BACH.account_id, serves_view=False, streaming=None)
+        ] == [StandingState.ACTIVE]
 
 
 class TestRetention:
@@ -137,7 +138,7 @@ class TestRetention:
         invite(service, table_id, MOZART)
         later = TableService(transactions, now=lambda: LATER + ENDED_CALL_KEPT)
 
-        assert later.standings_of(MOZART.account_id, serves_view=False) == ()
+        assert later.standings_of(MOZART.account_id, serves_view=False, streaming=None) == ()
 
         assert tuple(book_row(engine, MOZART)) == (0, None, None, None, None)
 
@@ -145,7 +146,7 @@ class TestRetention:
         invite(service, table_id, MOZART)
         later = TableService(transactions, now=lambda: LATER + timedelta(seconds=1))
 
-        assert later.standings_of(MOZART.account_id, serves_view=False) == ()
+        assert later.standings_of(MOZART.account_id, serves_view=False, streaming=None) == ()
 
         assert book_row(engine, MOZART).inviter_account == OPENER.account_id
 
@@ -195,7 +196,7 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
     def test_an_open_invitation_stands_and_is_accepted(self, service, engine, table_id):
         self.write_row(engine, table_id, MOZART, expires_at=LATER)
 
-        shown = service.standings_of(MOZART.account_id, serves_view=False)
+        shown = service.standings_of(MOZART.account_id, serves_view=False, streaming=None)
         result = service.accept_invitation(
             MOZART, OPENER.account_id, Acceptance(table_id, "invitation-written-before", 2), OWNER_AT_THE_TABLE
         )

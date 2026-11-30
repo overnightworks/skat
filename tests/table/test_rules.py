@@ -40,6 +40,7 @@ from skat.table.rules import (
     seat_of,
     series_over,
     sit_deals,
+    waits_for_a_person,
 )
 from tests.support.open_chairs import ready_seats
 from tests.support.played_game import SAT_AT, an_end_proposal, an_entry
@@ -48,6 +49,8 @@ ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 DORA = Actor(account_id="account-dora", display_name="Dora")
+LEO = Actor(account_id="account-leo", display_name="Leo", kind=OccupantKind.AGENT)
+MIA = Actor(account_id="account-mia", display_name="Mia", kind=OccupantKind.AGENT)
 DRAWN = NewHand(dealer=2, hand=deal(random.Random(3)))  # noqa: S311 - a seeded source makes the deal reproducible
 
 
@@ -518,6 +521,42 @@ def test_an_occupants_lease_counts_as_present_but_a_strangers_does_not(streams, 
     table = table_with((1, ANNA), (2, BEN))
 
     assert present_at(table, streams, leases) == present
+
+
+def dealt(table: TableRecord) -> TableRecord:
+    return replace(table, dealer=DRAWN.dealer, hand=DRAWN.hand)
+
+
+@pytest.mark.parametrize(
+    ("table", "streaming", "waits"),
+    [
+        pytest.param(dealt(table_with((1, ANNA), (2, LEO))), frozenset(), True, id="a-person-sits-and-nobody-streams"),
+        pytest.param(
+            dealt(table_with((1, ANNA), (2, LEO))), frozenset({ANNA.account_id}), False, id="the-seated-person-streams"
+        ),
+        pytest.param(
+            dealt(table_with((1, ANNA), (2, LEO))), frozenset({DORA.account_id}), True, id="only-a-viewer-streams"
+        ),
+        pytest.param(
+            dealt(table_with((1, ANNA), (2, BEN), (3, LEO))),
+            frozenset({BEN.account_id}),
+            False,
+            id="one-of-two-seated-people-streams",
+        ),
+        pytest.param(dealt(table_with((1, LEO), (2, MIA))), frozenset(), True, id="the-last-person-stood-up"),
+        pytest.param(
+            dealt(table_with((1, LEO), (2, MIA), (3, replace(LEO, account_id="account-leo-two")))),
+            frozenset(),
+            False,
+            id="every-chair-is-an-agents",
+        ),
+        pytest.param(table_with((1, ANNA), (2, LEO)), frozenset(), False, id="no-hand-was-dealt"),
+    ],
+)
+def test_a_dealt_table_waits_for_a_person_while_no_seated_person_streams_and_a_chair_is_not_an_agents(
+    table, streaming, waits
+):
+    assert waits_for_a_person(table, streaming) is waits
 
 
 SOMEONE = frozenset({"account-anna"})

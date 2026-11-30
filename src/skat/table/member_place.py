@@ -21,7 +21,7 @@ from agents.member import (
 
 from skat.table.auction_plans import sit_with_plans
 from skat.table.records import Chair, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
-from skat.table.rules import free_seat_for, seat_of
+from skat.table.rules import free_seat_for, hand_was_dealt, seat_of, seated_accounts, seated_people, waits_for_a_person
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -51,6 +51,8 @@ __all__ = [
     "TableOffers",
     "agent_in_chair",
     "agents_seated_at",
+    "agents_told_of_new_seating",
+    "agents_told_of_stream",
     "book_after_send_away",
     "call_offer_of",
     "control_shown",
@@ -65,6 +67,7 @@ __all__ = [
     "seated_accounts_of",
     "seated_agents",
     "seated_call_facts",
+    "standing_state_at",
     "standings_among",
     "standings_of",
     "table_offers_of",
@@ -370,6 +373,22 @@ def agents_seated_at(table: TableRecord) -> frozenset[str]:
     return frozenset(agent.account for agent in seated_agents(table))
 
 
+def agents_told_of_new_seating(before: TableRecord, after: TableRecord) -> frozenset[str]:
+    """The agents seated at a dealt table after a commit that changed who sits there: whether the table waits for a
+    person follows its chairs, so each of them may read another state.
+    """
+    changed = seated_accounts(before) != seated_accounts(after)
+    return agents_seated_at(after) if changed and hand_was_dealt(after) else frozenset()
+
+
+def agents_told_of_stream(table: TableRecord, account_id: str) -> frozenset[str]:
+    """The agents seated at a dealt table when a stream of the account arrived or ended: only a person seated there
+    moves whether the table waits for a person.
+    """
+    seated_person = account_id in seated_people(table)
+    return agents_seated_at(table) if seated_person and hand_was_dealt(table) else frozenset()
+
+
 def at_the_table(table: TableRecord, connected_accounts: frozenset[str]) -> frozenset[str]:
     """Who counts as at the table for a person's call: whoever holds an open stream on it and whoever holds a chair."""
     return connected_accounts | {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}
@@ -607,34 +626,57 @@ def decide_accept(
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
 
 
-def standings_among(
-    entries: Iterable[BookEntry], held: Iterable[TableId], *, serves_view: bool, now: datetime
-) -> tuple[Standing, ...]:
-    """An agent's standing: every table it holds a chair at as active, and every table with an open invitation it
-    holds no chair at as invited, in table id order; `serves_view` is whether the agent's lease runs, which counts for
-    the tables it holds a chair at.
+type HeldState = Literal[StandingState.ACTIVE, StandingState.PAUSED]
+
+
+def standing_state_at(table: TableRecord, streaming: Mapping[str, frozenset[str]] | None) -> HeldState:
+    """The state the agent holds at the table: paused while the table waits for a person, active otherwise.
+
+    `streaming` is who streams at each table on any pod, None when the roster cannot be read or cannot yet vouch for
+    anybody's absence: the table then stays active, since pausing every dealt table would cancel the agents' turns.
     """
-    active = frozenset(held)
+    if streaming is not None and waits_for_a_person(table, streaming.get(table.id.value, frozenset())):
+        return StandingState.PAUSED
+    return StandingState.ACTIVE
+
+
+def standings_among(
+    entries: Iterable[BookEntry],
+    held: Mapping[TableId, HeldState],
+    *,
+    serves_view: bool,
+    now: datetime,
+) -> tuple[Standing, ...]:
+    """An agent's standing: every table it holds a chair at in the state `held` names, and every table with an open
+    invitation it holds no chair at as invited, in table id order; `serves_view` is whether the agent's lease runs,
+    which counts for the tables it holds a chair at.
+    """
     read = {entry.table_id: _core_entry(entry) for entry in entries}
     standings = (
         core.standing(
             read.get(table_id),
             PlaceRef(kind=TABLE_PLACE_KIND, id=table_id.value),
-            held=StandingState.ACTIVE if table_id in active else None,
-            serves_view=serves_view and table_id in active,
+            held=held.get(table_id),
+            serves_view=serves_view and table_id in held,
             parent=None,
             now=now,
         )
-        for table_id in sorted(active | read.keys(), key=lambda table_id: table_id.value)
+        for table_id in sorted(held.keys() | read.keys(), key=lambda table_id: table_id.value)
     )
     return tuple(standing for standing in standings if standing is not None)
 
 
 def standings_of(
-    transactions: TableTransactions, agent_account: str, *, serves_view: bool, now: datetime
+    transactions: TableTransactions,
+    agent_account: str,
+    *,
+    serves_view: bool,
+    streaming: Mapping[str, frozenset[str]] | None,
+    now: datetime,
 ) -> tuple[Standing, ...]:
     """Every table the agent holds a chair at or has an open invitation to, from one read; the read forgets an
-    invitation of the agent that ran out and was told long enough by `now`.
+    invitation of the agent that ran out and was told long enough by `now`, and reads each table it holds a chair at
+    again for its chairs and whether a hand was dealt, to state it as `standing_state_at` does.
     """
     with transactions.begin() as transaction:
         entries = transaction.locked_book_entries_of(agent_account)
@@ -642,7 +684,10 @@ def standings_of(
         for before, after in zip(entries, kept, strict=True):
             if after != before:
                 transaction.save_book_entry(after)
-        held = [each.table_id for each in transaction.tables_of(agent_account)]
+        read_tables = (transaction.table(each.table_id) for each in transaction.tables_of(agent_account))
+        held: dict[TableId, HeldState] = {
+            table.id: standing_state_at(table, streaming) for table in read_tables if isinstance(table, TableRecord)
+        }
     return standings_among(kept, held, serves_view=serves_view, now=now)
 
 

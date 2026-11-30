@@ -2,7 +2,8 @@ import asyncio
 import threading
 from typing import TYPE_CHECKING
 
-from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS, LoopScheduler
+from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.presence_scheduler import LoopScheduler
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable

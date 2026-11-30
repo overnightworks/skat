@@ -9,10 +9,10 @@ from skat.web.presence import (
     PAUSE_SWEEP_EVERY_SECONDS,
     ChairHold,
     EmptyTable,
-    LoopScheduler,
     NextDeal,
     Presence,
 )
+from skat.web.presence_scheduler import LoopScheduler
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.idle_presence import (
     clear_no_hold,
@@ -24,6 +24,7 @@ from tests.support.idle_presence import (
     nothing_due,
     pause_no_table,
     store_no_leave,
+    tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.payload_cards import seated_three
@@ -167,6 +168,7 @@ def presence_whose_only_due_row_is(swept, worker, time):
         idle_wakes(),
         InMemoryLeases(),
         idle_end_answers(),
+        tell_no_standing,
     )
 
 
