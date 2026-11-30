@@ -1,0 +1,8 @@
+claim_id = "e76d4df00a6e476db3ca854fef3dcea1"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "5f593803d5d226d143be936c708a19818f6f152f"
+branch = "claude/issue-902-logline-v1-16-run-line-and-server"
+scope = ["pyproject.toml", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/web/presence_line.py", "src/skat/web/run_line.py", "uv.lock"]
+opened_commit = "da6f16d0741a880f59bef441bf72ea480c0469d1"
+whole_reason = "logline v1.14.0 and the two findings of its rule it leaves: the run line's event and the server's uvicorn options, with the run line's two callers"
