@@ -62,7 +62,7 @@ MENU = text(SOURCE_LANGUAGE, "table.menu")
 LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
 GAME_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 # The mark the kit sets beside an agent's name, the same in every language.
-AI_MARK = "AI"
+AI_MARK = text(SOURCE_LANGUAGE, "table.chairAgent")
 SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 # A point of the room outside the centred panel, where a tap lands on the backdrop of the game sheet.
 BESIDE_THE_PANEL = (4, 4)
