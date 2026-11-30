@@ -1,5 +1,5 @@
 claim_id = "50fd7d047e3246d5ab86c64ab04fdea2"
-agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
 role = "builder"
 base = "e2dfed41de406c833fd9bff481ddd91bfaa95c68"
 branch = "claude/issue-963-end-to-end-tests-arrange-through-the-api"
