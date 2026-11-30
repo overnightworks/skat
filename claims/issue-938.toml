@@ -1,0 +1,8 @@
+claim_id = "b965e0ac116447e8b6ffba850ba7f0a3"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "900e6cbf3b7e5b436ff200bc22da8fe523ace720"
+branch = "claude/issue-938-an-agent-s-act-answers-tell-what-the-act"
+scope = ["src/skat/web/ask_answer.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "tests/web/test_declaring_agent.py", "tests/web/test_mcp.py", "tests/web/test_mcp_moment.py"]
+opened_commit = "d104459690e3167bede7a23be48cb883aa0c697b"
+whole_reason = "The ask an act answer carries comes from the one owner the view's ask uses, so the answer, the refusal and their tests change together."
