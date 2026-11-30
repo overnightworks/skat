@@ -1,10 +1,12 @@
 """A nudge asks a seat the table waits for once more: who may nudge which seat when, and what each viewer is shown."""
 
+from dataclasses import replace
 from typing import ClassVar
 
 import pytest
 
-from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
+from skat.engine.deal import Position
+from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.nudging import (
     NUDGES_PER_VERSION,
@@ -17,7 +19,7 @@ from skat.table.nudging import (
     nudge_states,
     own_nudges,
 )
-from skat.table.records import HandProgress, TableOptions
+from skat.table.records import HandProgress, NoWordSaid, TableOptions
 from skat.table.views import view_of
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import (
@@ -42,6 +44,19 @@ def kontra_hand():
         kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.OWN_CARD)
     )
     return table_in(declared_herz_hand(), options)
+
+
+def first_card_waiting_for_the_rearhand():
+    """The declared game at a table whose words end with the first card: forehand, the leader, has declined its word and
+    rearhand owes its own.
+    """
+    options = TableOptions(
+        kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.FIRST_CARD)
+    )
+    table = table_in(declared_herz_hand(), options)
+    return replace(
+        table, progress=replace(table.progress, no_words=frozenset({NoWordSaid(Position.FOREHAND, Word.KONTRA)}))
+    )
 
 
 def view_for(table, account, connected=EVERYONE):
@@ -89,6 +104,11 @@ class TestWhoMayNudgeWhichSeatWhen:
 
         assert refusal_for(MIDDLEHAND, request(SECOND), table=table) is NudgeRefusal.NOT_WAITING
         assert refusal_for(MIDDLEHAND, request(THIRD), table=table) is None
+
+    def test_the_leader_is_not_nudged_while_the_first_card_waits_for_other_seats_words(self):
+        table = first_card_waiting_for_the_rearhand()
+
+        assert refusal_for(MIDDLEHAND, request(THIRD), table=table) is NudgeRefusal.NOT_WAITING
 
     def test_an_opponents_give_up_waits_for_his_partner_and_the_declarer_and_the_asker_may_nudge_him(self):
         table = asked_by_an_opponent()
@@ -239,6 +259,11 @@ class TestWhatEachViewerIsShown:
             [],
             [],
         ]
+
+    def test_the_leader_the_first_card_does_not_wait_for_shows_no_state_to_anyone(self):
+        table = first_card_waiting_for_the_rearhand()
+
+        assert [states_for(account, table=table) for account in (*EVERYONE, WATCHER)] == [{}] * 4
 
     def test_the_nudges_of_the_own_chair_are_those_the_revision_adds(self):
         nudged = {ON_TURN: Nudges(nudgers=(SECOND, THIRD), waited=2 * ASK_AGAIN_AFTER)}

@@ -36,7 +36,8 @@ def awaits_you(view: TableView) -> bool:
 
 def awaited_seats(view: TableView) -> frozenset[int]:
     """The seats with a sitter that the table waits for, the same for every viewer: a Kontra word is held only by
-    its own seat's view, so the seat that a first card waiting for a word blocks is not named here.
+    its own seat's view, so the seats that owe a word are not named here, and while the first card waits for the
+    words of other seats alone the leader, whose card is refused, is not named either.
     """
     return frozenset(
         chair.seat
