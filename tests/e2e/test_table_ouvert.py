@@ -14,6 +14,7 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of, reload_and_wait
 from tests.e2e.support.early_end import OPEN_CARDS
 from tests.e2e.support.hands import PlayingTable
+from tests.e2e.support.old_surface import card_faces, own_cards
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
@@ -49,10 +50,7 @@ ANNOUNCE = text(SOURCE_LANGUAGE, "declare.announceGame")
 PRESSED = "aria-pressed"
 NULL_OUVERT_VALUE = 46
 NULL_OUVERT_HAND_VALUE = 59
-HAND_CARD = ".own-hand .card"
-CARD_FACE = ".card-face"
 OPEN_CARD = ".open .card"
-OPEN_FACE = f"{OPEN_CARD} {CARD_FACE}"
 
 
 def declare_grand_ouvert(table: DeclaringTable) -> None:
@@ -156,7 +154,7 @@ def test_everyone_but_the_declarer_sees_the_open_cards_from_the_declaration_on(
     for person in onlookers(table):
         chair = declarer_chair(person, table)
         expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND)
-        assert faces_of(chair.locator(OPEN_FACE)) == held
+        assert faces_of(card_faces(chair.locator(OPEN_CARD))) == held
         expect(open_tag(person)).to_have_count(0)
         expect_the_game_named(person, GRAND_OUVERT)
     assert page_errors == []
@@ -169,7 +167,7 @@ def test_the_declarer_keeps_the_own_hand_and_wears_the_tag_instead_of_open_rows(
     table = deal_a_declaring_table(form_factor)
     declare_grand_ouvert(table)
 
-    expect(table.declarer.locator(HAND_CARD)).to_have_count(CARDS_IN_A_HAND)
+    expect(own_cards(table.declarer)).to_have_count(CARDS_IN_A_HAND)
     expect(open_tag(table.declarer)).to_contain_text(OPEN_TAG)
     expect(table.declarer.locator(OPEN_CARDS)).to_have_count(0)
     expect_the_game_named(table.declarer, GRAND_OUVERT)
@@ -189,13 +187,13 @@ def test_the_open_rows_lose_each_card_the_declarer_plays_and_survive_a_reload(
         for person in onlookers(table):
             chair = declarer_chair(person, table)
             expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND - len(played))
-            assert not faces_of(chair.locator(OPEN_FACE)) & played
+            assert not faces_of(card_faces(chair.locator(OPEN_CARD))) & played
 
     for person in onlookers(table):
         reload_and_wait(person)
         chair = declarer_chair(person, table)
         expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND - len(played))
-        assert not faces_of(chair.locator(OPEN_FACE)) & played
+        assert not faces_of(card_faces(chair.locator(OPEN_CARD))) & played
     assert page_errors == []
 
 
@@ -225,8 +223,8 @@ def expect_open_cards_without_the_skat(table: DeclaringTable, skat: set[tuple[st
     for person in onlookers(table):
         chair = declarer_chair(person, table)
         expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND)
-        assert faces_of(chair.locator(OPEN_FACE)) == held
-        assert not faces_of(person.locator(CARD_FACE)) & skat
+        assert faces_of(card_faces(chair.locator(OPEN_CARD))) == held
+        assert not faces_of(card_faces(person)) & skat
     for seat in range(1, 4):
         if seat != table.declarer_seat:
             view = the_view(table, seat)["hand"]
@@ -251,9 +249,9 @@ def test_null_ouvert_after_the_take_is_offered_without_levels_and_declared_with_
     posts: list[str] = []
     declarer.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
     button_of(declarer, TAKE_SKAT).click()
-    cards = declarer.locator(f"{HAND_CARD} button")
+    cards = own_cards(declarer).locator("button")
     expect(cards).to_have_count(CARDS_IN_A_HAND + 2)
-    taken = faces_of(declarer.locator(f"{HAND_CARD} {CARD_FACE}"))
+    taken = faces_of(card_faces(own_cards(declarer)))
     for index in range(2):
         cards.nth(index).click(position={"x": 8, "y": 40})
     button_of(declarer, PUT_BACK).click()
@@ -321,7 +319,7 @@ def test_null_ouvert_in_the_hand_panel_hides_the_levels_and_is_named_null_ouvert
         reload_and_wait(person)
         expect_the_game_named(person, NULL_OUVERT_HAND)
     for person in onlookers(table):
-        assert not faces_of(person.locator(CARD_FACE)) & skat
+        assert not faces_of(card_faces(person)) & skat
         expect(declarer_chair(person, table).locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND)
     assert page_errors == []
 

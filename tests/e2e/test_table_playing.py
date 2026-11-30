@@ -7,7 +7,8 @@ from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, TURN_CHAIR, PlayingTable, WireCard, tap
+from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, PlayingTable, WireCard, tap
+from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_cards, turn_chair
 from tests.e2e.support.people import DESKTOP, PHONE, SMALL_PHONE, WIDTHS
 
 if TYPE_CHECKING:
@@ -21,21 +22,17 @@ SWIPE_HINT = text(SOURCE_LANGUAGE, "play.swipeHint")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-HAND_CARD = ".own-hand .card"
-PLAYABLE_CARD = f"{HAND_CARD} button"
-CARD_FACE = ".card-face"
 CARDS_IN_A_HAND = 10
 
 
 def card_in_hand(person: Page, card: WireCard) -> Locator:
     suit, rank = card
-    return person.locator(f"{HAND_CARD}:has(.card-face[data-suit='{suit}'][data-rank='{rank}'])")
+    named = person.locator(f"[data-suit='{suit}'][data-rank='{rank}']")
+    return own_cards(person).filter(has=card_faces(person).and_(named))
 
 
 def faces_of(cards: Locator) -> set[WireCard]:
-    drawn = cards.locator(CARD_FACE).evaluate_all(
-        "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
-    )
+    drawn = card_faces(cards).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
     return {(suit, rank) for suit, rank in drawn}
 
 
@@ -173,8 +170,8 @@ def expect_the_refusal_with_the_card_still_held(
     person = table.pages[seat]
     expect(failure_note(person)).to_be_visible()
     expect_on_the_felt(table, [(seat, played_elsewhere)])
-    expect(person.locator(HAND_CARD)).to_have_count(CARDS_IN_A_HAND - 1)
-    assert faces_of(person.locator(HAND_CARD)) >= {refused}
+    expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND - 1)
+    assert faces_of(own_cards(person)) >= {refused}
 
 
 def expect_the_plaque(table: PlayingTable) -> None:
@@ -186,20 +183,20 @@ def expect_the_plaque(table: PlayingTable) -> None:
 
 def expect_the_turn(table: PlayingTable, seat: int) -> None:
     for person in table.everyone:
-        expect(person.locator(TURN_CHAIR)).to_have_count(1)
-        expect(person.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(seat))
+        expect(turn_chair(person)).to_have_count(1)
+        expect_the_turn_at(person, seat)
 
 
 def lead_after_moving_the_lift(table: PlayingTable, posts: dict[int, list[str]]) -> WireCard:
     """The forehand lifts one card, moves the lift to another and back, and plays with a second tap."""
     forehand_seat = table.seat_at["forehand"]
     forehand = table.pages[forehand_seat]
-    expect(forehand.locator(PLAYABLE_CARD)).to_have_count(CARDS_IN_A_HAND)
+    expect(own_cards(forehand).locator("button")).to_have_count(CARDS_IN_A_HAND)
     for seat, person in table.pages.items():
         if seat != forehand_seat:
-            expect(person.locator(HAND_CARD)).to_have_count(CARDS_IN_A_HAND)
-            expect(person.locator(PLAYABLE_CARD)).to_have_count(0)
-            tap(person.locator(HAND_CARD).first)
+            expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
+            expect(own_cards(person).locator("button")).to_have_count(0)
+            tap(own_cards(person).first)
     lead = table.a_lead_the_middlehand_must_follow()
     other = next(card for card in table.own_cards(forehand_seat) if card != lead)
 
@@ -224,9 +221,9 @@ def follow_by_a_double_tap(table: PlayingTable, posts: dict[int, list[str]]) -> 
     legal = table.legal_cards(middlehand_seat)
     held = set(table.own_cards(middlehand_seat))
     assert set() < legal < held
-    expect(middlehand.locator(PLAYABLE_CARD)).to_have_count(len(legal))
-    assert faces_of(middlehand.locator(PLAYABLE_CARD)) == legal
-    assert faces_of(middlehand.locator(HAND_CARD)) == held
+    expect(own_cards(middlehand).locator("button")).to_have_count(len(legal))
+    assert faces_of(own_cards(middlehand).locator("button")) == legal
+    assert faces_of(own_cards(middlehand)) == held
     tap(card_in_hand(middlehand, sorted(held - legal)[0]))
     expect(lifted_card(middlehand)).to_have_count(0)
     follow = sorted(legal)[0]
@@ -254,7 +251,7 @@ def test_a_trick_is_played_on_the_page_and_every_viewer_sees_it(
     expect_on_the_felt(table, [(forehand_seat, lead)])
     expect_the_turn(table, middlehand_seat)
     expect_the_plaque(table)
-    expect(table.pages[forehand_seat].locator(PLAYABLE_CARD)).to_have_count(0)
+    expect(own_cards(table.pages[forehand_seat]).locator("button")).to_have_count(0)
 
     follow = follow_by_a_double_tap(table, posts)
     expect_on_the_felt(table, [(forehand_seat, lead), (middlehand_seat, follow)])
@@ -269,8 +266,8 @@ def test_a_trick_is_played_on_the_page_and_every_viewer_sees_it(
 
     table.play_out(1)
     expect_on_the_felt(table, [(taker, table.led_card())])
-    expect(table.watcher.locator(HAND_CARD)).to_have_count(0)
-    expect(table.watcher.locator(CARD_FACE)).to_have_count(1)
+    expect(own_cards(table.watcher)).to_have_count(0)
+    expect(card_faces(table.watcher)).to_have_count(1)
     assert page_errors == []
 
 
@@ -280,9 +277,9 @@ def test_on_the_smallest_phone_every_card_of_the_hand_takes_a_tap_and_two_taps_p
     table = deal_a_game(SMALL_PHONE)
     forehand_seat = table.seat_at["forehand"]
     forehand = table.pages[forehand_seat]
-    expect(forehand.locator(PLAYABLE_CARD)).to_have_count(CARDS_IN_A_HAND)
+    expect(own_cards(forehand).locator("button")).to_have_count(CARDS_IN_A_HAND)
 
-    for card in reversed(forehand.locator(PLAYABLE_CARD).all()):
+    for card in reversed(own_cards(forehand).locator("button").all()):
         card.tap(position=INSIDE_THE_VISIBLE_STRIP)
         expect(card).to_have_attribute("aria-pressed", "true")
         expect(lifted_card(forehand)).to_have_count(1)
@@ -321,7 +318,7 @@ def test_the_keyboard_reaches_only_the_legal_cards_and_plays_with_two_presses(
     table.play_through_the_api(lead)
     middlehand = table.pages[middlehand_seat]
     legal = table.legal_cards(middlehand_seat)
-    buttons = middlehand.locator(PLAYABLE_CARD)
+    buttons = own_cards(middlehand).locator("button")
     expect(buttons).to_have_count(len(legal))
     posts = card_posts(middlehand)
 
@@ -349,14 +346,14 @@ def test_after_the_thirtieth_card_no_card_is_left_to_tap_and_nobody_is_on_turn(
     expect_the_plaque(table)
     table.play_out(CARDS_IN_A_GAME - 1)
     last_player = table.pages[table.turn_seat()]
-    expect(last_player.locator(PLAYABLE_CARD)).to_have_count(1)
+    expect(own_cards(last_player).locator("button")).to_have_count(1)
 
-    tap(last_player.locator(HAND_CARD))
-    tap(last_player.locator(HAND_CARD))
+    tap(own_cards(last_player))
+    tap(own_cards(last_player))
 
     for person in table.everyone:
-        expect(person.locator(HAND_CARD)).to_have_count(0)
-        expect(person.locator(TURN_CHAIR)).to_have_count(0)
+        expect(own_cards(person)).to_have_count(0)
+        expect(turn_chair(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -404,7 +401,7 @@ def test_a_card_moved_upward_past_the_threshold_plays_and_a_short_move_or_a_card
     pointer.move_by(0, -height * LONG_RISE)
     pointer.release()
     expect(lifted_card(middlehand)).to_have_count(0)
-    expect(middlehand.locator(HAND_CARD)).to_have_count(CARDS_IN_A_HAND)
+    expect(own_cards(middlehand)).to_have_count(CARDS_IN_A_HAND)
     assert middle_posts == []
     assert page_errors == []
 
@@ -537,7 +534,7 @@ def test_the_lifted_card_shows_the_hint_that_a_second_tap_or_a_swipe_up_plays_it
     hint = forehand.get_by_role("img", name=SWIPE_HINT)
     expect(hint).to_have_count(0)
 
-    tap(forehand.locator(PLAYABLE_CARD).first)
+    tap(own_cards(forehand).locator("button").first)
 
     expect(hint).to_be_visible()
     assert page_errors == []

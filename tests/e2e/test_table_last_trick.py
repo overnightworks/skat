@@ -11,7 +11,8 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.audio import VOICES_OF_ONE_CARD, tap, voices_started
 from tests.e2e.support.browser import hide_the_tab, record_page_errors
 from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, holds, passes, reload_and_wait
-from tests.e2e.support.hands import TURN_CHAIR, PlayingTable, deal_playing_table
+from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_cards, turn_chair
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
@@ -33,8 +34,6 @@ WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 PILE = ".pile"
 # The room names its motion set while one is in force.
 MOVING_ROOM = ".room[data-motion]"
-PLAYABLE_CARD = ".own-hand .card button"
-CARD_FACE = ".card-face"
 CARDS_IN_A_TRICK = 3
 # The page owns how long a trick rests and glides; the clock is stepped this far at a time until a state shows.
 CLOCK_STEP_MILLISECONDS = 50
@@ -184,11 +183,7 @@ def expect_the_last_trick_on(page: Page, seat: int) -> None:
 
 
 def expect_nobody_on_turn(page: Page) -> None:
-    expect(page.locator(TURN_CHAIR)).to_have_count(0)
-
-
-def expect_the_turn_at(page: Page, seat: int) -> None:
-    expect(page.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(seat))
+    expect(turn_chair(page)).to_have_count(0)
 
 
 def expect_the_result_only_after_the_last_trick_rested(watcher: Page) -> None:
@@ -259,6 +254,7 @@ def test_the_result_shows_only_after_the_last_trick_has_left_the_felt(
     hand.play_out(CARDS_IN_A_HAND)
 
     expect_the_result_only_after_the_last_trick_rested(watcher)
+    assert hand.result()["won"] is (dealt == "won_table")
     assert page_errors == []
 
 
@@ -343,12 +339,12 @@ def test_a_tap_on_the_winners_pile_shows_the_last_trick_and_any_tap_or_the_next_
 
     shown = seated.get_by_role("dialog", name=LAST_TRICK, exact=True)
     expect(shown).to_have_count(1)
-    faces = shown.locator(CARD_FACE)
+    faces = card_faces(shown)
     expect(faces).to_have_count(CARDS_IN_A_TRICK)
     drawn = faces.evaluate_all("faces => faces.map(face => [face.dataset.suit, face.dataset.rank])")
     assert [tuple(card) for card in drawn] == [(card["suit"], card["rank"]) for card in last["cards"]]
 
-    seated.locator(PLAYABLE_CARD).first.click()
+    own_cards(seated).locator("button").first.click()
 
     expect(shown).to_have_count(0)
     expect(seated.get_by_role("button", pressed=True)).to_have_count(0)
