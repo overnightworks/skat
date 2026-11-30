@@ -3,9 +3,10 @@
 A route becomes a tool only by carrying `agent_tool` as its `openapi_extra`; every other route carries an exclusion
 with its reason, and an undecided route stops the build. A tool calls its route in-process through the whole app, so
 every middleware and every check of the route applies to it as to a browser; the actor is the account the bearer
-gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and not with
-the table. The tools that are no route are `accept_invitation` and `set_turn_state`, whose arguments are the agents
-library's and not a route's body; the front also serves the agent's standing as a resource.
+gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
+that follows it, and not with the table. The tools that are no route are `accept_invitation` and `set_turn_state`,
+whose arguments are the agents library's and not a route's body; the front also serves the agent's standing as a
+resource.
 """
 
 import json
@@ -150,8 +151,9 @@ THROW_REACTION_MARK: Final = agent_tool(name=THROW_REACTION_TOOL, effect=ToolEff
 
 
 # The tools of a table's moves, whose route answers with the whole table; an agent is told only what the move did and
-# reads the table through READ_TABLE_TOOL or its live resource. A page's route answers unchanged. Taking or leaving a
-# chair is no move: its answer names who held the chair and which one the agent may return to.
+# the ask that follows it, and reads the table through READ_TABLE_TOOL or its live resource. A page's route answers
+# unchanged. Taking or leaving a chair is no move: its answer names who held the chair and which one the agent may
+# return to.
 TABLE_COMMAND_TOOLS: Final = frozenset(
     {
         PLAY_CARD_TOOL,
@@ -221,8 +223,24 @@ class CommandDoneAnswer(BaseModel):
     version: int
 
 
-def _done_answering(tool: PersonTool) -> PersonTool:
-    """The tool, with a table move's success answered as `CommandDoneAnswer`; a refusal and a failure pass as given."""
+def _with(content: str, told: JsonObject) -> str:
+    """The answer's JSON object `content` with the fields of `told` added after its own."""
+    return json.dumps({**json.loads(content), **told}, separators=(",", ":"), ensure_ascii=False)
+
+
+def _is_refusal(outcome: ToolOutcome) -> bool:
+    """Whether the failed `outcome` is a route's refusal, a JSON object that names its `reason`."""
+    try:
+        refusal = json.loads(outcome.content)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(refusal, dict) and "reason" in refusal
+
+
+def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
+    """The tool, with a table move's success answered as `CommandDoneAnswer` and a refusal by its reason, each with
+    what the member front adds to it: the ask the table holds for the agent after the move; a failure passes as given.
+    """
     name = tool.declaration.name
     if name not in TABLE_COMMAND_TOOLS:
         return tool
@@ -230,10 +248,14 @@ def _done_answering(tool: PersonTool) -> PersonTool:
     async def handler(request: PersonRequest, arguments: JsonObject) -> ToolOutcome:
         outcome = await tool.handler(request, arguments)
         if outcome.is_error:
-            return outcome
+            if not _is_refusal(outcome):
+                return outcome
+            told = await member.after_refusal(request.principal, str(arguments["table_id"]))
+            return ToolOutcome(_with(outcome.content, told), is_error=True)
         table = json.loads(outcome.content)
         done = CommandDoneAnswer(done=name, table_id=table["id"], version=table["version"])
-        return ToolOutcome(done.model_dump_json(), is_error=False)
+        told = await member.after_act(request.principal, name, table["id"])
+        return ToolOutcome(_with(done.model_dump_json(), told), is_error=False)
 
     return PersonTool(tool.declaration, handler)
 
@@ -321,7 +343,7 @@ def mount_mcp(
     def resolve_person(scope: Scope) -> Principal:
         return Principal(iss=issuer, sub=resource_person(HTTPConnection(scope)).id)
 
-    served_tools = (*(_done_answering(each) for each in tools.tools), *member.tools)
+    served_tools = (*(_done_answering(each, member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
         served_tools,
         resolve_person=resolve_person,

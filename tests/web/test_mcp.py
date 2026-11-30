@@ -1,6 +1,7 @@
 import logline
 import pytest
 import structlog.testing
+from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL
 
@@ -315,15 +316,15 @@ class TestPlayCard:
         assert stored(forehand_table.skat) == before
 
     @pytest.mark.parametrize(
-        ("earlier", "changes", "reason"),
+        ("earlier", "changes", "reason", "waits"),
         [
-            pytest.param((), {"version": 0}, Refusal.STALE_VERSION, id="stale version"),
-            pytest.param((), card_body(card("HA")), PlayRefusal.NOT_IN_HAND, id="card not held"),
-            pytest.param(("S7",), card_body(card("S8")), PlayRefusal.NOT_YOUR_TURN, id="not its turn"),
+            pytest.param((), {"version": 0}, Refusal.STALE_VERSION, True, id="stale version"),
+            pytest.param((), card_body(card("HA")), PlayRefusal.NOT_IN_HAND, True, id="card not held"),
+            pytest.param(("S7",), card_body(card("S8")), PlayRefusal.NOT_YOUR_TURN, False, id="not its turn"),
         ],
     )
-    def test_a_refused_move_is_a_failed_result_with_the_routes_reason_and_leaves_the_table_unchanged(
-        self, agent, forehand_table, earlier, changes, reason
+    def test_a_refused_move_is_a_failed_result_with_the_reason_and_the_standing_ask_and_leaves_the_table_unchanged(
+        self, agent, forehand_table, earlier, changes, reason, waits
     ):
         for earlier_card in earlier:
             agent.play(forehand_table, card(earlier_card), command_id=f"agent-move-{earlier_card}")
@@ -334,6 +335,8 @@ class TestPlayCard:
         assert answer.is_error
         assert answer.json()["reason"] == reason
         assert stored(forehand_table.skat)[0] == before[0]
+        standing = agent.view(forehand_table.table_id)["state"]
+        assert answer.json().get("ask") == (standing if waits else None)
 
 
 class TestForcedCard:
@@ -393,6 +396,20 @@ class TestCommandAnswers:
         answer = agent.take_step(tool, table, **changes)
 
         assert answer.json() == {"done": tool, "table_id": table.table_id, "version": before + 1}
+
+    def test_a_third_card_that_takes_the_trick_is_answered_with_the_taker_and_the_ask_to_lead(
+        self, agent, forehand_table
+    ):
+        table = forehand_table
+        agent.play(table, card("S7"), command_id="agent-first")
+        for each in cards("S9 D7 H7 DJ"):
+            table.accepted(each)
+
+        answer = agent.play(table, card("CJ"), command_id="agent-third").json()
+
+        assert answer["trick_taker"] == seats_from(DEALER_SEAT)[FOREHAND]
+        assert answer["ask"] == agent.view(table.table_id)["state"]
+        assert answer["ask"]["tools"] == [PLAY_CARD_TOOL]
 
     def test_the_version_an_answer_names_is_the_one_the_next_command_takes(self, agent, forehand_table):
         first = agent.play(forehand_table, card("S7")).json()
@@ -673,6 +690,17 @@ class TestAuctionSteps:
         assert answer.json()["reason"] == reason
         assert stored(skat)[0] == before[0]
         assert (agent_account_id(skat), "agent-step-refused") in skat.store.receipts
+
+    def test_a_step_with_an_argument_the_tool_does_not_take_keeps_the_fronts_text_and_asks_nothing_more(
+        self, skat, agent, middlehand_auction
+    ):
+        before = stored(skat)
+
+        answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-stray", stray=1)
+
+        assert answer.is_error
+        assert answer.text == ARGUMENTS_REFUSED_TEXT
+        assert stored(skat) == before
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
         table = forehand_auction

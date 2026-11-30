@@ -5,6 +5,10 @@ those tools pick from: the legal cards, the cards to put back, the next bid, the
 result the next hand follows. It adds the plan the agent holds for a running auction, the member that nudged it and the
 open cards of the other seats, which no line of the window tells. The agent's hand, the chairs and the rules are told
 by the window's lines and `read_table`.
+
+An agent's act answer and refusal carry the same ask under `ask`, as the view holds it after the act, and an act that
+reveals something to the agent adds it: the skat a take shows and, while the hand runs on, the seat that took the
+trick a card completed.
 """
 
 from dataclasses import dataclass
@@ -17,6 +21,7 @@ from skat.engine.bidding import Awaiting
 from skat.engine.declaration import Stage
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.engine.schieberamsch import GrandHandRule
+from skat.table.acts import ActKind, Played
 from skat.table.awaiting import WaitingCase, waiting_case
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, AnnouncementToken
 from skat.web.mcp import (
@@ -55,8 +60,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
     from skat.engine.cards import Card
+    from skat.table.acts import Act
     from skat.table.auction import AuctionView
     from skat.table.declaring import DeclaringView
+    from skat.table.member_view import MemberActs
     from skat.table.nudging import NudgeState
     from skat.table.playing import PlayingView
     from skat.table.pushing import PushingView
@@ -106,6 +113,24 @@ class AskAnswer(BaseModel):
     open_cards: list[OpenHandAnswer] | None = None
 
 
+class AfterActAnswer(BaseModel):
+    """What an act's answer adds to what was done: `skat` the cards a take showed the agent, `trick_taker` the seat
+    that took the trick the agent's card completed, `ask` what the table asks of the agent now, none while it waits for
+    someone else.
+    """
+
+    skat: list[CardAnswer] | None = None
+    trick_taker: int | None = None
+    ask: AskAnswer | None = None
+
+
+ACT_KIND_OF_TOOL: Final = {
+    TAKE_SKAT_TOOL: ActKind.TAKE_SKAT,
+    RAMSCH_TAKE_SKAT_TOOL: ActKind.TAKE_SKAT,
+    PLAY_CARD_TOOL: ActKind.PLAY,
+}
+"""The tools whose act tells the agent something the view does not: the kind of the act it adds."""
+
 _DECLARING_TOOLS: Final = {
     Stage.CHOOSING: [TAKE_SKAT_TOOL, DECLARE_GAME_TOOL],
     Stage.DISCARDING: [PUT_BACK_CARDS_TOOL],
@@ -117,6 +142,25 @@ _WORD_TOOLS: Final = [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL]
 
 def _cards(cards: Iterable[Card]) -> list[CardAnswer]:
     return [card_answer_of(card) for card in cards]
+
+
+def _last_own_act(acts: MemberActs, kind: ActKind) -> Act | None:
+    return next((act for act in reversed(acts.acts) if act.seat == acts.own_seat and act.kind is kind), None)
+
+
+def after_act_answer(tool: str, acts: MemberActs | None, ask: AskAnswer | None) -> AfterActAnswer:
+    """The answer after `tool`'s act: the ask, and what the agent's last act of the kind the tool adds tells it; `acts`
+    are the window's acts, read for a tool of `ACT_KIND_OF_TOOL` only.
+    """
+    kind = ACT_KIND_OF_TOOL.get(tool)
+    act = None if kind is None or acts is None else _last_own_act(acts, kind)
+    match None if act is None else act.detail:
+        case tuple() as cards:
+            return AfterActAnswer(skat=_cards(cards), ask=ask)
+        case Played(trick_taker=int() as taker):
+            return AfterActAnswer(trick_taker=taker, ask=ask)
+        case _:
+            return AfterActAnswer(ask=ask)
 
 
 @dataclass(frozen=True)

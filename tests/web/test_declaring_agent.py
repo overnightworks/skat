@@ -31,6 +31,7 @@ from tests.support.payload_cards import (
     wire_cards,
 )
 from tests.support.sign_in_settings import AGENT_GROUP, TEST_PUBLIC_ORIGIN
+from tests.web.support import asks
 from tests.web.support.agent import SUBJECT, Agent, person_passes, person_steps
 from tests.web.support.playing import card_body, declared_body
 from tests.web.support.skat import FETCH, UNKNOWN_ID, issuer_skat, stored, streams_of
@@ -106,6 +107,27 @@ def picked(agent, after_take):
     )
     assert not answer.is_error, answer.text
     return after_take
+
+
+class TestTheAnswersCarryTheNextAsk:
+    def test_an_agent_takes_the_skat_puts_back_and_declares_with_no_view_read_between(self, agent, declarer):
+        table = declarer
+
+        taken = agent.take_step(TAKE_SKAT_TOOL, table, command_id="agent-take").json()
+        put_back = asks.answers(agent, table.table_id, {"state": taken["ask"]})
+        declared = asks.answers(agent, table.table_id, {"state": put_back.json()["ask"]})
+
+        assert taken["skat"] == [card_body(each) for each in SKAT_CARDS]
+        assert taken["ask"]["tools"] == [PUT_BACK_CARDS_TOOL]
+        assert put_back.json()["ask"]["tools"] == [DECLARE_GAME_TOOL]
+        assert not declared.is_error, declared.text
+        assert declared.json()["done"] == DECLARE_GAME_TOOL
+        assert "ask" not in declared.json()
+
+    def test_the_ask_an_answer_carries_is_the_one_the_view_holds_then(self, agent, declarer):
+        taken = agent.take_step(TAKE_SKAT_TOOL, declarer, command_id="agent-take").json()
+
+        assert taken["ask"] == agent.view(declarer.table_id)["state"]
 
 
 class TestDescriptions:
@@ -394,7 +416,7 @@ class TestRefusals:
         answer = agent.take_step(tool, table, command_id="agent-refused", **fields)
 
         assert answer.is_error
-        assert answer.json() == {"reason": reason, "holder_name": None}
+        assert answer.json() == {"reason": reason, "holder_name": None, "ask": agent.view(table.table_id)["state"]}
         assert stored(skat)[0] == before[0]
         assert any(command_id == "agent-refused" for _, command_id in skat.store.receipts)
 
@@ -510,9 +532,7 @@ class TestRetries:
         first = agent.take_step(tool, table, command_id="agent-retry", **fields)
         after_first = stored(table.skat)
 
-        again = agent.offered_every_tool().take_step(
-            tool, table, command_id="agent-retry", version=table.record.version - 1, **fields
-        )
+        again = agent.take_step(tool, table, command_id="agent-retry", version=table.record.version - 1, **fields)
 
         assert (again.is_error, again.text) == (first.is_error, first.text)
         assert stored(table.skat) == after_first
