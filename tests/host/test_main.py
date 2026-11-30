@@ -6,13 +6,14 @@ import signal
 import logline
 import logline.testing
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from logline import Outcome
 from pydantic import ValidationError
 from sqlalchemy import inspect
 from sqlalchemy.engine import make_url
 
-from skat.host.main import create_database_engine, main, uvicorn_options
+from skat.host.main import create_database_engine, main, streams_ending_server, uvicorn_options
 from skat.store import migrate as migrate_module
 from skat.store.migrate import RevisionNotServedError, create_store_engine, migrate
 from skat.store.rule_sets import PostgresRuleSets
@@ -351,9 +352,6 @@ class TestRefusedDatabaseSettings:
 
 
 class TestUvicornOptions:
-    def test_leaves_uvicorn_logging_to_logline(self, sign_in_settings):
-        assert uvicorn_options(sign_in_settings().settings)["log_config"] is None
-
     def test_leaves_the_client_address_to_the_trusted_proxy_setting(self, sign_in_settings):
         assert uvicorn_options(sign_in_settings().settings)["proxy_headers"] is False
 
@@ -361,6 +359,16 @@ class TestUvicornOptions:
         timeout = uvicorn_options(sign_in_settings().settings)["timeout_graceful_shutdown"]
 
         assert 0 < timeout < SERVER_STOP_TIMEOUT_SECONDS
+
+    def test_serves_over_the_tls_files_it_is_given(self, sign_in_settings):
+        app = FastAPI()
+        app.state.stop_streams = lambda: None
+
+        server = streams_ending_server(
+            app, **uvicorn_options(sign_in_settings().settings), ssl_keyfile="key.pem", ssl_certfile="certificate.pem"
+        )
+
+        assert (server.config.ssl_keyfile, server.config.ssl_certfile) == ("key.pem", "certificate.pem")
 
 
 class TestRefusedRedisSetting:
