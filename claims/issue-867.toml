@@ -1,8 +1,0 @@
-claim_id = "f46366bab2874bba9c3215253df99546"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "a9fcb10ff2209150b3a5f411fe8052d91b0e09f1"
-branch = "claude/issue-867-skat-pins-quality-v0-28-0"
-scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "quality/config.toml", "scripts", "tests/scripts/test_shards.py", "tests/support/shards.py"]
-opened_commit = "55a63f86986dc537dc5c2cc7f2c6f1da0ab5c36c"
-whole_reason = "The pin, the allow entries it turns red and the place of the shard test move together, or quality check stays not checked."
