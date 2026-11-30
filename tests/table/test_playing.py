@@ -37,7 +37,8 @@ from skat.table.records import (
     Visibility,
     parsed_refusal,
 )
-from skat.table.rules import decide_sit, decide_stand, waiting_seat_of
+from skat.table.rules import decide_sit, decide_stand, next_deal_due, waiting_seat_of
+from skat.table.series_end import decide_agree_to_end
 from skat.table.views import view_of
 from tests.support.open_chairs import (
     HAND_COMMANDS,
@@ -49,6 +50,7 @@ from tests.support.open_chairs import (
     sent_away,
 )
 from tests.support.played_game import (
+    END_ASKED_AT,
     SAT_AT,
     a_whole_game,
     asked_by_an_opponent,
@@ -246,6 +248,18 @@ class TestTheLastCard:
         decision = decide_card(table, last_actor, last_card)
 
         assert [chair.ready for chair in decision.table.chairs] == [False, False, False]
+
+    def test_an_end_proposal_made_after_a_result_that_readied_every_chair_holds_the_next_deal(self):
+        table, last_actor, last_card = the_last_card_to_play()
+        chairs = tuple(replace(chair, continues=True) for chair in table.chairs)
+        table = replace(table, chairs=chairs, series=Series(length=6, deals=1))
+        after_the_result = decide_card(table, last_actor, last_card).table
+        accounts = frozenset(chair.occupant.account_id for chair in after_the_result.chairs)
+        assert next_deal_due(after_the_result, accounts)
+
+        proposed = decide_agree_to_end(after_the_result, actor_at(after_the_result, 1), END_ASKED_AT).table
+
+        assert not next_deal_due(proposed, accounts)
 
     def test_the_entry_names_the_seated_accounts_and_the_declarer_s_seat(self):
         table, last_actor, last_card = the_last_card_to_play()
