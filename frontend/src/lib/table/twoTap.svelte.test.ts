@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TwoTap } from "./twoTap.svelte.ts";
-
-const ARMED_MILLISECONDS = 3000;
+import { ARMED_MILLISECONDS, TwoTap } from "./twoTap.svelte.ts";
 
 describe("the two-tap key", () => {
     let confirmed = 0;

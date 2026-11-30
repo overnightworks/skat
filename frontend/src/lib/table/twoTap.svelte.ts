@@ -1,5 +1,5 @@
 // The first tap arms the key for this long; only a second tap inside the time confirms.
-const ARMED_MILLISECONDS = 3000;
+export const ARMED_MILLISECONDS = 3000;
 
 /** The rule of a key that asks a second tap: the first tap arms it, the second confirms, and the time or a press elsewhere disarms it. */
 export class TwoTap {

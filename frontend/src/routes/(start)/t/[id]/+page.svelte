@@ -416,7 +416,6 @@
                 {@const bidLine = bidLineWhileDeclaring(outcome.table)}
                 {@const inPlay = gameInPlay(outcome.table)}
                 {@const ramschTable = outcome.table}
-                {@const openTable = outcome.table}
                 {@const ramsch = ramschPlaque(outcome.table)}
                 {@const trick = inPlay?.playing ?? ramschTrick(outcome.table)}
                 {@const waits = handWaits(outcome.table.hand)}
@@ -655,7 +654,7 @@
                             {:else}
                                 <FreeChairTile
                                     ontap={() => {
-                                        tapFreeChair(openTable, chair.seat);
+                                        tapFreeChair(ramschTable, chair.seat);
                                     }}
                                 />
                             {/if}
@@ -745,7 +744,7 @@
                     <SitQuestion
                         formerHolder={asked.former_holder_name}
                         onsit={() => {
-                            answerQuestion(openTable, asked.seat);
+                            answerQuestion(ramschTable, asked.seat);
                         }}
                         oncancel={dropQuestion}
                     />
