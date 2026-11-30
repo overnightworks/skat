@@ -184,6 +184,13 @@ def decide_card(table: TableRecord, actor: Actor, command: PlayCardCommand) -> D
     position = acting_position(table, actor, command.version)
     if isinstance(position, Refusal):
         return Decision(table, position)
+    return decide_card_of(table, position, command.card)
+
+
+def decide_card_of(table: TableRecord, position: Position, card: Card) -> Decision:
+    """The card of the player at `position`, whoever names it: the phase, a request waiting for its answer, a first
+    card that waits for a Kontra word or its decline, then the engine's reason.
+    """
     state = game_of(table)
     if state is None:
         return Decision(table, Refusal.WRONG_PHASE)
@@ -191,10 +198,10 @@ def decide_card(table: TableRecord, actor: Actor, command: PlayCardCommand) -> D
         return Decision(table, Refusal.REQUEST_PENDING)
     if positions_the_first_card_waits_on(table):
         return Decision(table, KontraRefusal.WORDS_DUE)
-    outcome = card_played(state, position, command.card)
+    outcome = card_played(state, position, card)
     if outcome.refusal is not None:
         return Decision(table, outcome.refusal)
-    plays = (*table.progress.plays, CardPlayed(position, command.card))
+    plays = (*table.progress.plays, CardPlayed(position, card))
     played = outcome.state.result
     if played is None:
         return Decision(
@@ -474,7 +481,7 @@ def _ended(table: TableRecord, entry: GameEntry, bock: BockRounds) -> TableRecor
     )
 
 
-def _legal_cards(state: Playing | RamschPlaying, viewer_positions: frozenset[Position]) -> tuple[Card, ...]:
+def legal_cards_of(state: Playing | RamschPlaying, viewer_positions: frozenset[Position]) -> tuple[Card, ...]:
     """The cards the engine accepts from the player on turn, in deck order, for that player alone."""
     turn = state.turn
     if turn not in viewer_positions:
@@ -521,7 +528,7 @@ def playing_view_of(
         current_trick=tuple(SeatedCard(seats[play.position], play.card) for play in state.current_plays),
         last_trick=None if last is None else LastTrick(last.cards, seats[last.leader], seats[last.taker]),
         taken=_taken_of(state, seats),
-        legal_cards=_legal_cards(state, viewer_positions),
+        legal_cards=legal_cards_of(state, viewer_positions),
         running_points=state.tally.points
         if show_running_points and isinstance(state, Playing) and state.counts_card_points
         else None,

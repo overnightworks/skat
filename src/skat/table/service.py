@@ -10,6 +10,7 @@ from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, auction_pay
 from skat.table.command_log import command_step, noted
 from skat.table.declaring import DECLARING_STEP_COMMAND, DeclaringCommand, decide_declaring_step, declaring_payload
 from skat.table.ending import end_unplayed_table, forget_ended_tables, stop_playing, unplayed_tables
+from skat.table.forced_cards import run_forced_cards
 from skat.table.hand_abort import (
     AGREE_TO_ABORT_COMMAND,
     REFUSE_TO_ABORT_COMMAND,
@@ -736,7 +737,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             reseated: frozenset[str] = frozenset()
             viewers: frozenset[str] = frozenset()
             if replay is None:
-                decision = decide(table)
+                decision = run_forced_cards(decide(table))
                 if decision.refusal is None:
                     self._save_decided(transaction, command, table, decision.table)
                     if after_accepted is not None:

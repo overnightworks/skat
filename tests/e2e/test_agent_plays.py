@@ -215,3 +215,61 @@ def test_a_word_an_agent_says_stamps_the_felt_under_the_agents_name(
     for person in (anna, ben):
         expect(person.get_by_role("img", name=said)).to_be_visible()
     assert page_errors == []
+
+
+def test_a_person_s_page_shows_the_cards_an_agents_chair_played_by_itself(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    agent = McpAgent(e2e_server, "agent-subject-mozart-forced")
+    agent.request("tools/list")
+    account = account_of(e2e_server.stores, agent.subject)
+    assert account is not None
+    anna = record_page_errors(open_person(username="anna-forced", **DESKTOP), page_errors)
+    path = open_new_table(anna, e2e_server)
+    ben = record_page_errors(open_person(username="ben-forced", **DESKTOP), page_errors)
+    watch(ben, e2e_server, path)
+    sit_in(ben, 2)
+    expect(plate_of(ben, 2)).to_contain_text(word_text(SOURCE_LANGUAGE, "table.sideYou"))
+    api_path = f"{TABLES_PATH}/{table_id_of(path)}"
+    sessions = {
+        1: AddressedSession(e2e_server, member_of(anna)),
+        2: AddressedSession(e2e_server, member_of(ben)),
+        AGENT_SEAT: AddressedSession(e2e_server, seed_member(e2e_server.stores, e2e_server.config, account=account)),
+    }
+    sat_failed, _ = agent.call(SIT_DOWN_TOOL, table_id=table_id_of(path), seat=AGENT_SEAT, command_id=next_command_id())
+    assert not sat_failed
+    for page in (anna, ben):
+        expect(plate_of(page, AGENT_SEAT)).to_contain_text(AGENT_NAME)
+    chairs = json.loads(sessions[1].get(api_path))["chairs"]
+    seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
+    leave_the_last_trick_on_the_felt([anna, ben])
+    let_the_agent_declare(sessions, api_path, seat_at, agent)
+
+    forced_cards_seen = 0
+    while (view := json.loads(sessions[1].get(api_path)))["hand"] is not None:
+        playing = view["hand"]["playing"]
+        turn_seat = playing["turn_seat"]
+        if turn_seat == AGENT_SEAT:
+            _, text = agent.call(READ_TABLE_TOOL, table_id=table_id_of(path))
+            card = json.loads(text)["hand"]["playing"]["legal_cards"][0]
+            take_step(sessions, api_path, AGENT_SEAT, agent, TABLE_CARD_SUFFIX, PLAY_CARD_TOOL, **card)
+            continue
+        legal = json.loads(sessions[turn_seat].get(api_path))["hand"]["playing"]["legal_cards"]
+        after = step(sessions[turn_seat], api_path, TABLE_CARD_SUFFIX, **legal[0])
+        if after["hand"] is None:
+            break
+        trick = after["hand"]["playing"]["current_trick"]
+        # a finished trick lies on the felt, all three seats' cards, until the next lead
+        seats_laid = [each["seat"] for each in trick] or [1, 2, 3]
+        # the agent's card follows the card of the person whose commit it came with
+        forced_cards_seen += bool(trick) and len(trick) > 1 and trick[-1]["seat"] == AGENT_SEAT
+        for person in (anna, ben):
+            on_the_felt = person.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
+            expect(on_the_felt).to_have_count(len(seats_laid))
+            expect(on_the_felt.filter(has_text=AGENT_NAME)).to_have_count(seats_laid.count(AGENT_SEAT))
+
+    assert forced_cards_seen > 0
+    assert page_errors == []

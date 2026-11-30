@@ -48,7 +48,7 @@ class TestAnAgentAtARamschTable:
         table.passes(REARHAND)
         table.passes(FOREHAND)
 
-        for number, played in enumerate(PLAIN_HAND, 1):
+        for number, played in enumerate(table.left_to_play(PLAIN_HAND), 1):
             if table.holder_of(played) is MIDDLEHAND:
                 assert not agent.play(table, played, command_id=f"agent-card-{number:02d}").is_error
             else:

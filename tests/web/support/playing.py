@@ -287,16 +287,22 @@ class Table(StoredTable):
         return next(position for position, held in self.record.hand.hands.items() if played in held)
 
     def accepted(self, played, *, command_id=None, version=None):
+        """The card is accepted; a chair of an agent whose only legal card it then is plays it in the same version, so
+        the version rises once for each card that was played, the agent's own too.
+        """
         before = self.record
         answer = self.send(self.at[self.holder_of(played)], played, command_id=command_id, version=version)
         assert answer.status_code == 200, answer.text
-        assert self.record.version == before.version + 1
-        stored = (len(self.plays), len(self.record.game_list))
-        # The card is stored, or it ended the game: the hand's cards and steps go and the game joins the list.
-        assert stored in {
-            (len(before.progress.plays) + 1, len(before.game_list)),
-            (0, len(before.game_list) + 1),
-        }
+        # The cards are stored, or the last one ended the game: its cards and steps go and the game joins the list.
+        if len(self.record.game_list) == len(before.game_list):
+            assert (
+                self.record.version
+                == before.version + len(self.plays) - len(before.progress.plays)
+                >= before.version + 1
+            )
+        else:
+            assert (len(self.plays), len(self.record.game_list)) == (0, len(before.game_list) + 1)
+            assert self.record.version > before.version
         return answer
 
     def refused(self, headers, played, reason, *, command_id=None, version=None):
@@ -307,8 +313,16 @@ class Table(StoredTable):
         assert self.record == before
         return answer
 
-    def played_out(self, game):
+    def left_to_play(self, game):
+        """The cards of the game, each when its turn comes in the loop, but not those an agent's chair played by
+        itself on the way, nor any once the hand has ended.
+        """
         for played in game:
+            if self.record.hand is not None and played not in (each.card for each in self.plays):
+                yield played
+
+    def played_out(self, game):
+        for played in self.left_to_play(game):
             self.accepted(played)
 
 

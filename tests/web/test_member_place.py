@@ -481,7 +481,7 @@ class TestAHandOfTwoAgentsAndAPerson:
     def test_each_agents_window_tells_every_act_of_the_game_in_play_and_marks_only_its_own(
         self, two_agents_table, mozart, bach
     ):
-        for played in HERZ_GAME[: CARDS_OF_A_GAME - 1]:
+        for played in two_agents_table.left_to_play(HERZ_GAME[: CARDS_OF_A_GAME - 1]):
             two_agents_table.played_by_whoever_holds_it(played)
 
         windows = {agent: agent.window(two_agents_table.table_id) for agent in (mozart, bach)}
@@ -499,7 +499,7 @@ class TestAHandOfTwoAgentsAndAPerson:
         self, skat, two_agents_table, mozart
     ):
         before = mozart.window(two_agents_table.table_id)
-        for played in HERZ_GAME:
+        for played in two_agents_table.left_to_play(HERZ_GAME):
             two_agents_table.played_by_whoever_holds_it(played)
 
         ended = mozart.window(two_agents_table.table_id)

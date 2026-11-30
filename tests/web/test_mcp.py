@@ -61,10 +61,11 @@ from skat.web.tables import (
 )
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.agent import agent_account_id, person_passes, person_steps
-from tests.web.support.playing import Table, card, card_body, cards, ending_of
+from tests.web.support.agent import Agent, agent_account_id, person_passes, person_steps
+from tests.web.support.playing import HERZ_GAME, Table, card, card_body, cards, ending_of
 from tests.web.support.series import play_a_series
 from tests.web.support.skat import UNKNOWN_ID, AgentTable, issuer_skat, stored, streams_of
+from tests.web.support.two_agents import TwoAgentsTable
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 AUCTION_TOOLS = {AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL, AUCTION_PLAY_TOOL, AUCTION_PLAN_TOOL}
@@ -333,6 +334,31 @@ class TestPlayCard:
         assert answer.is_error
         assert answer.json()["reason"] == reason
         assert stored(forehand_table.skat)[0] == before[0]
+
+
+class TestForcedCard:
+    def test_an_agents_only_legal_card_is_told_as_its_own_line_though_it_called_nothing(self, agent, forehand_auction):
+        table = forehand_auction
+        table.declared_hand_game()
+        before = len(agent.own_lines(table))
+
+        for played in table.left_to_play(HERZ_GAME[:6]):
+            assert table.send(table.at[table.holder_of(played)], played).status_code == 200
+
+        assert (len(table.plays), table.plays[-1].position) == (6, FOREHAND)
+        assert len(agent.own_lines(table)) > before
+        assert agent.own_lines(table)[-1].startswith("plays ")
+
+    def test_the_last_trick_of_three_agents_ends_the_hand_with_no_card_asked(self, skat, issuer):
+        agents = [Agent(skat, issuer, f"forced-{name}", agent_name=name) for name in ("Bach", "Mozart", "Haydn")]
+        table = TwoAgentsTable(skat, agents[0], agents[1], agents[2])
+        table.declared_hand_game()
+
+        for played in table.left_to_play(HERZ_GAME):
+            table.played_by_whoever_holds_it(played)
+
+        assert len(table.record.game_list) == 1
+        assert [each.view(table.table_id)["state"]["hand"] for each in agents] == [None, None, None]
 
 
 class TestCommandAnswers:

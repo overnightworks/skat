@@ -20,6 +20,7 @@ from agents.member import (
 )
 
 from skat.table.auction_plans import sit_with_plans
+from skat.table.forced_cards import run_forced_cards
 from skat.table.records import Chair, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
 from skat.table.rules import free_seat_for, hand_was_dealt, seat_of, seated_accounts, seated_people, waits_for_a_person
 
@@ -622,7 +623,7 @@ def decide_accept(
             return AcceptDecision(table, entry, decided.refusal)
         return AcceptDecision(table, _kept_row(entry, read.invitation, decided.ended), decided.refusal)
     # Core accepts only where a chair is free for the agent.
-    sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now).table
+    sat = run_forced_cards(sit_with_plans(table, agent, cast("int", seat), new_hand, now)).table
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
 
 

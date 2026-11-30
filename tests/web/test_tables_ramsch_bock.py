@@ -478,7 +478,10 @@ def agent_round_table(skat, agent, occasion, *, pushing=None, ramsch_games=2):
 
 
 def agent_plays(agent, table, hand=PLAIN_HAND):
-    for played in hand:
+    """The hand's cards, each through its holder; the agent's only legal card plays itself, and the rest of the hand
+    with it when it ends the hand.
+    """
+    for played in table.left_to_play(hand):
         if table.holder_of(played) is MIDDLEHAND:
             assert not agent.play(table, played, command_id=table.fresh_id()).is_error
         else:
