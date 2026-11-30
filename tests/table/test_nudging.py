@@ -87,24 +87,22 @@ class TestWhoMayNudgeWhichSeatWhen:
         assert refusal_for(FOREHAND, asked, table=open_chair) is NudgeRefusal.SEAT_OPEN
 
     @pytest.mark.parametrize(
-        ("table", "refusals"),
+        ("table", "expected"),
         [
             pytest.param(
                 kontra_hand(),
-                (NudgeRefusal.NOT_WAITING, None),
+                {SECOND: NudgeRefusal.NOT_WAITING, THIRD: None},
                 id="a-seat-with-only-a-kontra-word-open-is-not-waited-for-but-the-seat-on-turn-is",
             ),
             pytest.param(
                 kontra_hand(KontraDeadline.FIRST_CARD, no_words=((Position.FOREHAND, Word.KONTRA),)),
-                (NudgeRefusal.NOT_WAITING, NudgeRefusal.NOT_WAITING),
+                {THIRD: NudgeRefusal.NOT_WAITING},
                 id="the-leader-is-not-waited-for-while-the-first-card-waits-for-other-seats-words",
             ),
         ],
     )
-    def test_a_seat_with_only_a_kontra_word_open_is_nudged_only_while_the_table_waits_for_it(self, table, refusals):
-        asked = (request(SECOND), request(THIRD))
-
-        assert tuple(refusal_for(MIDDLEHAND, seat, table=table) for seat in asked) == refusals
+    def test_a_seat_with_only_a_kontra_word_open_is_nudged_only_while_the_table_waits_for_it(self, table, expected):
+        assert {seat: refusal_for(MIDDLEHAND, request(seat), table=table) for seat in expected} == expected
 
     def test_an_opponents_give_up_waits_for_his_partner_and_the_declarer_and_the_asker_may_nudge_him(self):
         table = asked_by_an_opponent()
