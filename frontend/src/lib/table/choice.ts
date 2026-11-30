@@ -7,7 +7,7 @@ export type FreeChair = "take" | "locked" | "return";
 /** A chair nobody sits on as the viewer meets it; none for an occupied chair and for a viewer who sits herself. */
 export function freeChairAt(table: Table, seat: number): FreeChair | null {
     const chair = table.chairs.find((candidate) => candidate.seat === seat);
-    if (chair === undefined || chair.occupant_name !== null || table.chairs.some((other) => other.is_mine)) return null;
+    if (chair?.occupant_name !== null || table.chairs.some((other) => other.is_mine)) return null;
     if (chair.is_mine_to_return) return "return";
     return lockedChairs(table).has(seat) ? "locked" : "take";
 }
