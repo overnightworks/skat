@@ -7,6 +7,7 @@ from playwright.sync_api import Page, expect
 from skat.table.records import TableStyle
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.table_menu import menu_button
 
 if TYPE_CHECKING:
@@ -23,7 +24,7 @@ DECORATIONS = {TableStyle.STRANDBAR: 2, TableStyle.KLASSIK: 1}
 def choose_style(person: Page, style: TableStyle) -> None:
     """A seated person picks the table's style through the menu's row and its panel."""
     menu_button(person, STYLE_KEY).click()
-    old_surface.style_tile(person, style.value).click()
+    on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.style_tile})(person, style.value).click()
     person.keyboard.press("Escape")
 
 
@@ -33,14 +34,16 @@ def give_the_table_its_style(chooser: Page, everyone: Iterable[Page], style: Tab
         return
     choose_style(chooser, style)
     for person in everyone:
-        old_surface.expect_the_style(person, style.value)
+        on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.expect_the_style})(person, style.value)
 
 
 def expect_the_furniture_clear(everyone: Iterable[Page], style: TableStyle) -> None:
     """The style's furniture is on the page and covers no card, tag or key, wherever the scene is now."""
     for person in everyone:
-        expect(old_surface.furniture(person)).to_have_count(DECORATIONS[style])
-        assert old_surface.furniture_in_the_way(person) == []
+        expect(on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.furniture})(person)).to_have_count(
+            DECORATIONS[style]
+        )
+        assert on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.furniture_in_the_way})(person) == []
 
 
 PAINT = """(element, properties) => {

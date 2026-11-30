@@ -7,6 +7,7 @@ from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.people import PHONE
+from tests.e2e.support.tables import expect_the_table_shown
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -34,6 +35,16 @@ def voices_started(page: Page) -> list[dict[str, Any]]:
     return page.evaluate("window.voicesStarted")
 
 
+def wait_for_more_voices_than(page: Page, count: int, *, within_milliseconds: float) -> None:
+    """Waits until the page has started more than `count` voices, for at most the time given."""
+    page.wait_for_function("count => window.voicesStarted.length > count", arg=count, timeout=within_milliseconds)
+
+
+def sea_starts(page: Page) -> int:
+    """How often the page started its looped ambience, the sea."""
+    return page.evaluate("window.seaStarts")
+
+
 def playing_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
@@ -48,7 +59,7 @@ def open_at(open_person: Callable[..., Page], page_errors: list[str], table: Pla
     """The table's watcher page, opened in the browser context the keywords describe."""
     watcher = record_page_errors(open_person(**context), page_errors)
     watcher.goto(table.watcher.url)
-    old_surface.expect_the_table_shown(watcher)
+    expect_the_table_shown(watcher)
     return watcher
 
 

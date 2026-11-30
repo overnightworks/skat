@@ -10,6 +10,7 @@ from skat.web.constants import CALL_MODE, MODE_QUERY_NAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.kit_words import kit_text
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.server import loopback_sign_in, running_skat
 from tests.e2e.support.tables import open_new_table
 
@@ -216,7 +217,7 @@ def new_table(open_person: Callable[..., Page], server: RunningServer) -> str:
 
 def chair_look(scope: Page | FrameLocator) -> dict[str, int]:
     """Counts of the chairs' marks and rims in `scope`."""
-    return old_surface.chair_look(scope)
+    return on_its_look(scope, Family.CALL, {Look.TODAY: old_surface.chair_look})(scope)
 
 
 def call_label(name: str) -> str:

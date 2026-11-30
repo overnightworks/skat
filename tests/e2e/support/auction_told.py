@@ -2,6 +2,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from tests.e2e.support import old_surface
+from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -26,7 +27,7 @@ WATCHING_THE_AUCTION = """() => {
 
 def watch_the_auction(page: Page) -> None:
     """Keeps what `page` shows of its auction from now on, each time it changes."""
-    page.evaluate(WATCHING_THE_AUCTION)
+    page.evaluate(on_its_look(page, Family.AUCTION, {Look.TODAY: WATCHING_THE_AUCTION}))
 
 
 def auction_shown(page: Page) -> list[dict[str, Any]]:
