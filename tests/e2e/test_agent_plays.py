@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import expect
 
 from skat.engine.bidding import VALID_BIDS
+from skat.engine.tricks import TRICKS_IN_A_GAME
 from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX, TABLE_AUCTION_PLAY_SUFFIX
 from skat.web.declaring import TABLE_DECLARING_DECLARE_SUFFIX
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
@@ -248,7 +249,7 @@ def test_a_person_s_page_shows_the_cards_an_agents_chair_played_by_itself(
     leave_the_last_trick_on_the_felt([anna, ben])
     let_the_agent_declare(sessions, api_path, seat_at, agent)
 
-    forced_cards_seen = 0
+    cards_the_agent_called = 0
     while (view := json.loads(sessions[1].get(api_path)))["hand"] is not None:
         playing = view["hand"]["playing"]
         turn_seat = playing["turn_seat"]
@@ -256,6 +257,7 @@ def test_a_person_s_page_shows_the_cards_an_agents_chair_played_by_itself(
             _, text = agent.call(READ_TABLE_TOOL, table_id=table_id_of(path))
             card = json.loads(text)["hand"]["playing"]["legal_cards"][0]
             take_step(sessions, api_path, AGENT_SEAT, agent, TABLE_CARD_SUFFIX, PLAY_CARD_TOOL, **card)
+            cards_the_agent_called += 1
             continue
         legal = json.loads(sessions[turn_seat].get(api_path))["hand"]["playing"]["legal_cards"]
         after = step(sessions[turn_seat], api_path, TABLE_CARD_SUFFIX, **legal[0])
@@ -264,12 +266,11 @@ def test_a_person_s_page_shows_the_cards_an_agents_chair_played_by_itself(
         trick = after["hand"]["playing"]["current_trick"]
         # a finished trick lies on the felt, all three seats' cards, until the next lead
         seats_laid = [each["seat"] for each in trick] or [1, 2, 3]
-        # the agent's card follows the card of the person whose commit it came with
-        forced_cards_seen += bool(trick) and len(trick) > 1 and trick[-1]["seat"] == AGENT_SEAT
         for person in (anna, ben):
             on_the_felt = person.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
             expect(on_the_felt).to_have_count(len(seats_laid))
             expect(on_the_felt.filter(has_text=AGENT_NAME)).to_have_count(seats_laid.count(AGENT_SEAT))
 
-    assert forced_cards_seen > 0
+    # the agent plays all ten cards of its game, and the one in the last trick is the only card it holds
+    assert cards_the_agent_called < TRICKS_IN_A_GAME
     assert page_errors == []
