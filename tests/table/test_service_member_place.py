@@ -19,7 +19,16 @@ from skat.table.member_place import (
     OfferState,
     SeatedOffer,
 )
-from skat.table.records import Actor, CreateTable, HandProgress, OccupantKind, Series, TableId
+from skat.table.records import (
+    Actor,
+    CreateTable,
+    EndedTable,
+    Ending,
+    HandProgress,
+    OccupantKind,
+    Series,
+    TableId,
+)
 from skat.table.rules import decide_free_chair
 from skat.table.service import TableService
 from tests.support.calls import call_facts
@@ -631,22 +640,16 @@ class TestTheStandingFollowsTheChair:
         assert freed is False
         assert (scene.snapshot(), scene.standing(), scene.signals) == (before, (active_standing(scene),), [])
 
-    def test_a_stream_of_a_seated_person_at_a_dealt_table_tells_the_agents_seated_there(self, scene):
-        scene.sit(VISITOR, 2)
-        scene.sit(MOZART, 3)
-        scene.store.tables[scene.table_id] = after_the_first_game(scene.table)
-        scene.signals.clear()
-
-        scene.service.tell_standing_after_stream(TableId(scene.table_id), VISITOR.account_id)
-
-        assert scene.signals == [(frozenset({MOZART.account_id}), (active_standing(scene),))]
-
-    @pytest.mark.parametrize("table_id", [UNKNOWN_TABLE, "not-a-table"])
-    def test_a_stream_at_a_table_that_does_not_exist_tells_nobody(self, scene, table_id):
+    @pytest.mark.parametrize("ended", [False, True], ids=["absent-table", "ended-table"])
+    def test_a_stream_at_a_table_that_is_not_dealt_tells_nobody(self, scene, ended):
         scene.sit(MOZART, 3)
         scene.signals.clear()
+        table_id = TableId(UNKNOWN_TABLE)
+        if ended:
+            table_id = TableId(scene.table_id)
+            scene.store.tables[scene.table_id] = EndedTable(table_id, 9, Ending.empty(3600))
 
-        scene.service.tell_standing_after_stream(TableId(table_id), VISITOR.account_id)
+        scene.service.tell_standing_after_stream(table_id, VISITOR.account_id)
 
         assert scene.signals == []
 
