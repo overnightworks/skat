@@ -1,5 +1,6 @@
 """Whether the table waits for the viewer's seat to act, decided from the viewer's own view so that the view and the
-decision cannot disagree. A running hand waits for the seat on turn and, while the declarer's give-up or shortening
+decision cannot disagree. A running hand waits for the seat on turn, unless the first card waits for the words of
+other seats alone, and, while the declarer's give-up or shortening
 is asked, for the opponent who has not answered, and for each seat with a Kontra word open that it has not answered
 with no word, play never waiting for it, unless a chair of the hand is open: then it waits for a sitter and for no
 seat. While an opponent's give-up is asked it waits for his partner alone, and while his wrong open play is asked for
@@ -66,9 +67,17 @@ def _case_in_the_hand(view: TableView, hand: HandView, seat: int) -> WaitingCase
     answering_seat = _seat_awaited_for_an_opponents_request(hand)
     if answering_seat is not None:
         return WaitingCase.GIVE_UP if seat == answering_seat else None
-    if turn_seat_of(hand) == seat:
+    if turn_seat_of(hand) == seat and not _first_card_waits_for_other_seats(hand, seat):
         return WaitingCase.TURN
     return WaitingCase.GIVE_UP if _give_up_waits_for(view, seat) else None
+
+
+def _first_card_waits_for_other_seats(hand: HandView, seat: int) -> bool:
+    """True while the hand's first card waits for words and `seat` owes none of them: its card is refused, so the
+    table waits for no act of it.
+    """
+    kontra = None if hand.playing is None else hand.playing.kontra
+    return kontra is not None and bool(kontra.first_card_waits_on) and seat not in kontra.first_card_waits_on
 
 
 def _own_kontra_word_waits(view: TableView) -> bool:
