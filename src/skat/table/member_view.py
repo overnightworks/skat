@@ -49,12 +49,14 @@ class MemberView:
 
 @dataclass(frozen=True)
 class MemberActs:
-    """The acts of the table's latest hand for the account that holds a chair, and the seat that is its own; `starts_at`
-    is the number of the first act, or of the next one while none stands. `traces` are the traces the acts entered in by
-    their numbers; an act that has none is not among them.
+    """The acts of the table's latest hand for the account that holds a chair, and the seat that is its own;
+    `generation` names the account's stay at the table (`Chair.seated_at`); `starts_at` is the number of the first
+    act, or of the next one while none stands. `traces` are the traces the acts entered in by their numbers; an act
+    that has none is not among them.
     """
 
     own_seat: int
+    generation: str
     starts_at: int
     acts: tuple[Act, ...]
     traces: Mapping[int, str]
@@ -76,7 +78,9 @@ def member_acts_of(table: TableRecord, account_id: str) -> MemberActs | None:
     if chair is None:
         return None
     acts = acts_of(table, view_of(table, account_id, frozenset()), chair.seat)
-    return MemberActs(chair.seat, acts[0].seq if acts else next_seq_of(table), acts, act_traces(table))
+    return MemberActs(
+        chair.seat, str(chair.seated_at), acts[0].seq if acts else next_seq_of(table), acts, act_traces(table)
+    )
 
 
 def _acts(table: TableRecord) -> tuple[Act, ...]:

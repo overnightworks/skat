@@ -217,10 +217,10 @@ def _entry_of(act: Act, member: MemberActs) -> PlaceEntry:
     )
 
 
-def window_of(member: MemberActs, table_id: str) -> PlaceWindow:
-    """The window of a table for the member: its acts as lines, the generation being the table."""
+def window_of(member: MemberActs) -> PlaceWindow:
+    """The window of a table for the member: its acts as lines, the generation being the member's stay."""
     return PlaceWindow(
-        generation=table_id,
+        generation=member.generation,
         starts_at=member.starts_at,
         entries=tuple(_entry_of(act, member) for act in member.acts),
     )
@@ -280,7 +280,7 @@ class MemberStandings:
     async def _window(self, principal: Principal, place: PlaceRef) -> PlaceWindow | None:
         """The window of a table the principal holds a chair at: the acts of the table's latest hand."""
         member = await run_in_threadpool(self._tables.member_acts, principal.sub, place.id)
-        return None if member is None else window_of(member, place.id)
+        return None if member is None else window_of(member)
 
     def _asks_due(self, principal: Principal, uri: str, table_id: str, member: MemberView) -> int:
         """The asks due for the reader at the version it read, and, on the first read of a version the table waits

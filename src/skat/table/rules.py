@@ -89,7 +89,9 @@ def decide_create(
     """A new table with its opener in chair 1 and the other chairs free, a series of no deals if it has a length, the
     options it is opened with, the visibility it is listed by and the traces it is created in.
     """
-    opener = Chair(1, Occupant(actor.account_id, actor.display_name, actor.kind, actor.owner_account))
+    opener = Chair(
+        1, Occupant(actor.account_id, actor.display_name, actor.kind, actor.owner_account), seated_at=FIRST_VERSION
+    )
     return TableRecord(
         id=table_id,
         version=FIRST_VERSION,
@@ -177,10 +179,15 @@ def with_occupant(table: TableRecord, seat: int, occupant: Occupant | None) -> T
     this chair, which bars him from any other chair of the hand. A change that leaves no chair of the hand open clears
     the proposal to abort it, and a change that makes the standing yeses more than half of the seated chairs ends the
     hand at once, in the same version. A minute of „Neue Serie“ that no longer has a silent seated chair ends with it;
-    the marks given stay.
+    the marks given stay. A seated chair records the version of this change as `seated_at`, which starts its occupant's
+    stay.
     """
     ready = occupant is not None and result_pending(table) and not series_over(table)
-    chairs = tuple(Chair(seat, occupant, ready=ready) if chair.seat == seat else chair for chair in table.chairs)
+    seated_at = 0 if occupant is None else table.version + 1
+    chairs = tuple(
+        Chair(seat, occupant, ready=ready, seated_at=seated_at) if chair.seat == seat else chair
+        for chair in table.chairs
+    )
     series = table.series
     if series is not None:
         series = replace(series, end_proposal=_proposal_without(series.end_proposal, seat))
