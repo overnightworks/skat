@@ -1,0 +1,235 @@
+/* Unter der Lampe: what a person taps. The key over a free chair, the lock on a chair she may not take, the question
+   before a sit, the watchers and the menu. */
+[data-look="lampe"] {
+    --font-hand: var(--font-display);
+}
+
+[data-look="lampe"] .tools {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .watchers,
+[data-look="lampe"] .menu-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(6 * var(--u));
+    min-width: max(44px, calc(50 * var(--u)));
+    min-height: max(44px, calc(50 * var(--u)));
+    margin: 0;
+    padding: 0 calc(12 * var(--u));
+    border: 0;
+    border-radius: calc(16 * var(--u));
+    color: var(--ink);
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.4);
+}
+
+[data-look="lampe"] .watchers svg {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .watchers b {
+    font-size: calc(16 * var(--u));
+}
+
+/* The word is for a screen reader; the eye reads the eye. */
+[data-look="lampe"] .reader {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+[data-look="lampe"] .menu-key {
+    cursor: pointer;
+}
+
+[data-look="lampe"] .menu-key svg {
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+}
+
+[data-look="lampe"] :is(.menu-key, .take, .row, .sit-question button):focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
+/* The menu hangs under its key, over the table. */
+[data-look="lampe"] .menu-panel {
+    position: absolute;
+    top: calc(100% + 8 * var(--u));
+    right: 0;
+    z-index: 12;
+    display: grid;
+    gap: calc(4 * var(--u));
+    min-width: calc(250 * var(--u));
+    padding: calc(8 * var(--u));
+    border-radius: calc(16 * var(--u));
+    background: rgba(22, 14, 9, 0.96);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(0, 0, 0, 0.55);
+}
+
+[data-look="lampe"] .menu-panel .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(10 * var(--u));
+    min-height: max(44px, calc(48 * var(--u)));
+    padding: 0 calc(12 * var(--u));
+    overflow: hidden;
+    border: 0;
+    border-radius: calc(12 * var(--u));
+    font: inherit;
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    color: var(--ink);
+    background: rgba(255, 240, 210, 0.07);
+    cursor: pointer;
+}
+
+/* The armed row tells that one more tap stands her up, and its time runs out along its foot. */
+[data-look="lampe"] .menu-panel .row.arm {
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .menu-panel .run-out {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: calc(4 * var(--u));
+    width: 100%;
+    background: var(--ink-dark);
+    transform-origin: left;
+    animation: lampe-run-out 3s linear both;
+}
+
+@keyframes lampe-run-out {
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-look="lampe"] .menu-panel .run-out {
+        animation: none;
+    }
+}
+
+/* A free chair is one key over the whole chair; a locked one only says it is shut. */
+[data-look="lampe"] .take,
+[data-look="lampe"] .locked {
+    position: absolute;
+    inset: calc(-4 * var(--u));
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: calc(16 * var(--u));
+    background: none;
+}
+
+[data-look="lampe"] .take {
+    cursor: pointer;
+}
+
+[data-look="lampe"] .free svg {
+    width: 52%;
+    height: 52%;
+    fill: none;
+    stroke: rgba(255, 226, 160, 0.85);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .chair:has(.take:hover) .free {
+    border-style: solid;
+    background: rgba(255, 226, 160, 0.16);
+}
+
+[data-look="lampe"] .chair:has(.locked) {
+    opacity: 0.6;
+}
+
+/* The question before a sit: a card in the middle of the room, over a dimmed table. */
+[data-look="lampe"] .sit-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: rgba(8, 5, 3, 0.7);
+}
+
+[data-look="lampe"] .sit-question {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 21;
+    width: min(calc(340 * var(--u)), calc(100% - 24 * var(--u)));
+    padding: calc(20 * var(--u));
+    transform: translate(-50%, -50%);
+    border-radius: calc(20 * var(--u));
+    text-align: center;
+    background: #1d130b;
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(16 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+
+[data-look="lampe"] .sit-question h3 {
+    margin: 0 0 calc(8 * var(--u));
+    font-family: var(--font-display);
+    font-size: calc(24 * var(--u));
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .sit-question p {
+    margin: 0 0 calc(18 * var(--u));
+    font-family: var(--font-hand);
+    font-size: calc(22 * var(--u));
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .answers {
+    display: grid;
+    gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .answers button {
+    min-height: max(44px, calc(50 * var(--u)));
+    border: 0;
+    border-radius: calc(14 * var(--u));
+    font: inherit;
+    font-size: calc(17 * var(--u));
+    font-weight: 700;
+    cursor: pointer;
+}
+
+[data-look="lampe"] .answers .yes {
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .answers .no {
+    color: var(--ink);
+    background: rgba(255, 240, 210, 0.1);
+}

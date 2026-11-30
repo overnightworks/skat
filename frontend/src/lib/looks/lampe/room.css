@@ -239,7 +239,7 @@
     border: 1px solid rgba(255, 220, 150, 0.16);
 }
 
-/* The top row: what this surface is, and the way back to today's. */
+/* The top row: what this surface is, who watches, and the menu. */
 [data-look="lampe"] .top {
     position: absolute;
     left: calc(8 * var(--u));
@@ -252,8 +252,7 @@
     gap: calc(8 * var(--u));
 }
 
-[data-look="lampe"] .badge,
-[data-look="lampe"] .look-switch {
+[data-look="lampe"] .badge {
     display: flex;
     align-items: center;
     gap: calc(10 * var(--u));
@@ -296,11 +295,6 @@
     font-weight: 500;
     letter-spacing: 0.02em;
     white-space: nowrap;
-}
-
-[data-look="lampe"] .look-switch {
-    padding: 0 calc(12 * var(--u));
-    cursor: pointer;
 }
 
 [data-look="lampe"] .look-switch-name {

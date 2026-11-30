@@ -1,12 +1,15 @@
 import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Position, Table } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
+import { handWaits, sitQuestionLine } from "#lib/openChair.ts";
 import { chairScenes } from "./chairs.ts";
+import type { FreeChair } from "./choice.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
 export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
+export type { FreeChair } from "./choice.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
 export interface TableScene {
@@ -39,8 +42,27 @@ export interface ChairScene {
     /** None between hands. */
     readonly hand: ChairHand | null;
     readonly onTurn: boolean;
+    /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */
+    readonly free: FreeChair | null;
     /** The chair's accessible name, which tells every fact above. */
     readonly name: string;
+}
+
+/** The question a tap on a free chair asks while a hand runs: whose cards the sitter takes over, for the chair at `seat`. */
+export interface SitQuestion {
+    readonly seat: number;
+    readonly line: string;
+}
+
+/** What the table says to this viewer besides the chairs: the notices that stand and the chair a tap asked about. */
+export interface Said {
+    /** The sentence about who has just taken or left a chair. */
+    readonly notice: string | null;
+    /** Who holds the chair the viewer tapped, once it was taken. */
+    readonly taken: string | null;
+    /** What could not be sent, or another page's word about the last step. */
+    readonly note: string;
+    readonly asking: number | null;
 }
 
 /** The whole table for a look that draws the whole surface. Its root is the page's main landmark and carries `name`. */
@@ -48,13 +70,48 @@ export interface SurfaceScene extends TableScene {
     readonly name: string;
     /** The three chairs, the viewer's own last. */
     readonly chairs: readonly ChairScene[];
+    /** How many people watch without a chair. */
+    readonly watchers: number;
+    /** The viewer sits at the table, so the menu offers to stand. */
+    readonly seated: boolean;
+    /** A hand runs, so standing asks a second tap. */
+    readonly handRuns: boolean;
+    /** The open question before a sit, while its chair is still open. */
+    readonly question: SitQuestion | null;
     /** The sentence about who has just taken or left a chair, while it stands. */
     readonly notice: string | null;
+    /** The sentence that names who got the chair the viewer tapped, while it stands. */
+    readonly taken: string | null;
+    /** The sentence that says a command could not be sent, while it stands. */
+    readonly note: string | null;
+}
+
+function questionOf(table: Table, asking: number | null): SitQuestion | null {
+    const chair = handWaits(table.hand)
+        ? table.chairs.find((candidate) => candidate.seat === asking && candidate.occupant_name === null)
+        : undefined;
+    return chair === undefined ? null : { seat: chair.seat, line: sitQuestionLine(chair.former_holder_name) };
 }
 
 /** The scene of a running table as the page shows it. */
-export function surfaceScene(table: Table, taps: TableScene["taps"], notice: string | null): SurfaceScene {
-    return { name: words["table.landmark"], chairs: chairScenes(table), taps, notice };
+export function surfaceScene(table: Table, taps: TableScene["taps"], said: Said): SurfaceScene {
+    return {
+        name: words["table.landmark"],
+        chairs: chairScenes(table),
+        taps,
+        watchers: table.watchers,
+        seated: table.chairs.some((chair) => chair.is_mine),
+        handRuns: table.hand !== null,
+        question: questionOf(table, said.asking),
+        notice: said.notice,
+        taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
+        note: said.note === "" ? null : said.note,
+    };
+}
+
+/** The one sentence the table says aloud and a look draws for the eye: who got a taken chair, else what could not be sent, else who left or sat. */
+export function told(scene: SurfaceScene): string | null {
+    return scene.taken ?? scene.note ?? scene.notice;
 }
 
 /**

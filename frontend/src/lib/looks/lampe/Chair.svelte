@@ -3,8 +3,9 @@
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
-    // eye, so beside the name on the plate it is hidden from a screen reader.
-    const { chair }: { chair: ChairScene } = $props();
+    // eye, so beside the name on the plate it is hidden from a screen reader. A free chair the viewer may take is one
+    // key over the whole chair; one she may not take says so.
+    const { chair, onsit }: { chair: ChairScene; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
     const away = $derived(sitter.kind !== "free" && sitter.away);
@@ -26,7 +27,16 @@
 >
     <span class="portrait" aria-hidden="true">
         {#if sitter.kind === "free"}
-            <span class="free"></span>
+            <span class="free">
+                {#if chair.free === "locked"}
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+                        <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+                    </svg>
+                {:else if chair.free !== null}
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M12 5v14M5 12h14" /></svg>
+                {/if}
+            </span>
         {:else if sitter.kind === "agent"}
             <svg class="agent" viewBox="0 0 100 100" focusable="false">
                 <path class="agent-body" d="M50 6L88 28V72L50 94L12 72V28Z" />
@@ -64,6 +74,11 @@
             </span>
         {/if}
     </span>
+    {#if chair.free === "locked"}
+        <span class="locked" role="img" aria-label={words["table.chairLocked"]}></span>
+    {:else if chair.free !== null}
+        <button type="button" class="take" aria-label={words["table.sitDown"]} onclick={onsit}></button>
+    {/if}
     {#if backs.length > 0}
         <span class="backs" aria-hidden="true">
             {#each backs as back (back)}

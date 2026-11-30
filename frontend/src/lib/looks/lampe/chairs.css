@@ -89,7 +89,7 @@
     font-size: calc(17 * var(--u));
 }
 
-/* A free chair is an empty outline: nobody sits there, and nothing on it can be tapped. */
+/* A free chair is an empty outline: nobody sits there. */
 [data-look="lampe"] .free {
     border: calc(2.5 * var(--u)) dashed rgba(255, 226, 160, 0.6);
     background: rgba(255, 226, 160, 0.06);

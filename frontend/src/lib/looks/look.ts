@@ -1,6 +1,6 @@
 import type { Component } from "svelte";
 import type { Reaction, SurfaceScene, TableScene } from "#lib/table/scene.ts";
-import type { TableIntents } from "#lib/table/intents.ts";
+import type { SurfaceIntents, TableIntents } from "#lib/table/intents.ts";
 import type { Key } from "#lib/words.ts";
 
 /** A piece of furniture a look draws on the felt: the object of the table it is, and the component that draws it. */
@@ -19,8 +19,8 @@ export interface LookEntry {
     readonly furniture: readonly Furnishing[];
 }
 
-/** The component that draws the whole table surface from the scene: the room, the chairs and every control on them. */
-export type SurfaceRenderer = Component<{ look: SurfaceLook; scene: SurfaceScene }>;
+/** The component that draws the whole table surface from the scene: the room, the chairs and every control on them, handing each gesture to the intents. */
+export type SurfaceRenderer = Component<{ look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents }>;
 
 /** A look that draws the whole surface: its name and its renderer. */
 export interface SurfaceLook {

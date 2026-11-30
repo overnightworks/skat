@@ -3,7 +3,9 @@
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import type { Table } from "../../routes/(start)/tables.ts";
     import Announcement from "./Announcement.svelte";
-    import { surfaceScene } from "./scene.ts";
+    import { chairTalk } from "./chairTalk.svelte.ts";
+    import { surfaceIntents } from "./intents.ts";
+    import { surfaceScene, told } from "./scene.ts";
     import { seatNote } from "./seatNote.svelte.ts";
 
     // A running table on a look that draws the whole surface: the scene comes from the page's table, the look draws
@@ -11,8 +13,9 @@
     const { table }: { table: Table } = $props();
 
     const look = lookUnderConstruction;
-    const scene = $derived(surfaceScene(table, tapCounts(), seatNote()?.text ?? null));
+    const intents = $derived(surfaceIntents(table));
+    const scene = $derived(surfaceScene(table, tapCounts(), { notice: seatNote()?.text ?? null, ...chairTalk }));
 </script>
 
-<look.renderer {look} {scene} />
-<Announcement text={scene.notice} />
+<look.renderer {look} {scene} {intents} />
+<Announcement text={told(scene)} />
