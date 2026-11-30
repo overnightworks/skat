@@ -342,14 +342,20 @@ class TestForcedCard:
         table.declared_hand_game()
         before = len(agent.own_lines(table))
 
+        sent = []
         for played in table.left_to_play(HERZ_GAME[:6]):
             assert table.send(table.at[table.holder_of(played)], played).status_code == 200
+            sent.append(played)
 
         assert (len(table.plays), table.plays[-1].position) == (6, FOREHAND)
+        assert tuple(sent) == HERZ_GAME[:5]
         assert len(agent.own_lines(table)) > before
         assert agent.own_lines(table)[-1].startswith("plays ")
         view = agent.view(table.table_id)
-        assert (view["revision"], view["awaits_you"]) == (0, False)
+        # the forced card was never asked: the view's ask is the next lead, a choice, at the version the card made
+        assert view["awaits_you"] is True
+        assert view["state"]["version"] == table.record.version
+        assert len(view["state"]["legal_cards"]) > 1
 
     def test_the_last_trick_of_three_agents_ends_the_hand_with_no_card_asked(self, skat, issuer):
         agents = [Agent(skat, issuer, f"forced-{name}", agent_name=name) for name in ("Bach", "Mozart", "Haydn")]
