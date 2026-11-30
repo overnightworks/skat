@@ -10,20 +10,15 @@ from skat.web.mcp import (
     RAMSCH_TAKE_SKAT_TOOL,
 )
 from skat.web.pushing import TABLE_PUSHING_PUSH_SUFFIX
-from tests.support.payload_cards import with_known_deal
-from tests.web.support.playing import FOREHAND, MIDDLEHAND, PLAIN_DEAL, PLAIN_HAND, REARHAND, Table, card_body, cards
+from tests.web.support.playing import FOREHAND, MIDDLEHAND, PLAIN_HAND, REARHAND, card_body, cards
+from tests.web.support.ramsch_stage import (
+    GRAND_HAND_ALLOWED,
+    PUSHING,
+    AgentRamschTable,
+    at_the_agents_turn_in_the_stage,
+)
 from tests.web.support.skat import issuer_skat
 
-PUSHING = {
-    "ramsch": {
-        "occasion": "passed-in",
-        "scoring": "points",
-        "jungfrau": "doubles-loser",
-        "durchmarsch": "wins-120",
-        "pushing": {"rule": "jacks-stay"},
-    }
-}
-GRAND_HAND_ALLOWED = {"ramsch": {**PUSHING["ramsch"], "pushing": {"rule": "jacks-stay", "grand_hand": "allowed"}}}
 PUSHING_TOOLS = (
     RAMSCH_TAKE_SKAT_TOOL,
     RAMSCH_PUT_BACK_CARDS_TOOL,
@@ -33,23 +28,6 @@ PUSHING_TOOLS = (
 
 
 skat = pytest.fixture(name="skat")(issuer_skat)
-
-
-class AgentPushingTable(Table):
-    """The agent opens a table whose Ramsch has pushing and holds seat 1, the middlehand; two people sit at 2 and 3."""
-
-    def __init__(self, skat, agent, options=PUSHING):
-        self.skat = skat
-        self._commands = iter(range(1, 1000))
-        agent_headers = agent.admitted()
-        self.table_id = agent.open_table(options=options).json()["id"]
-        people = [skat.member() for _ in range(3)]
-        for seat, (headers, _) in zip((2, 3), people[:2], strict=True):
-            skat.sit(headers, self.table_id, seat, command_id=f"command-sit-{seat}")
-        with_known_deal(skat, self.table_id)
-        self.with_deal(PLAIN_DEAL)
-        self.at = {MIDDLEHAND: agent_headers, REARHAND: people[0][0], FOREHAND: people[1][0]}
-        self.watcher = people[2][0]
 
 
 class TestAnAgentAtATableWithPushing:
@@ -77,7 +55,7 @@ class TestAnAgentAtATableWithPushing:
         assert opened.json()["options"]["ramsch"]["pushing"] == {"rule": "jacks-stay", "grand_hand": "allowed"}
 
     def test_declares_a_grand_hand_instead_of_the_ramsch_when_it_is_its_turn_and_plays_it(self, skat, agent):
-        table = AgentPushingTable(skat, agent, GRAND_HAND_ALLOWED)
+        table = AgentRamschTable(skat, agent, GRAND_HAND_ALLOWED)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -97,7 +75,7 @@ class TestAnAgentAtATableWithPushing:
         assert (result["kind"], result["hand"], result["declarer_seat"]) == ("declared", True, 1)
 
     def test_a_table_that_does_not_allow_the_grand_hand_refuses_the_tool_as_wrong_phase(self, skat, agent):
-        table = AgentPushingTable(skat, agent)
+        table = AgentRamschTable(skat, agent)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -108,7 +86,7 @@ class TestAnAgentAtATableWithPushing:
         assert (refused.is_error, json.loads(refused.text)["reason"]) == (True, "wrong-phase")
 
     def test_takes_and_puts_back_the_skat_when_it_is_its_turn_and_plays_the_ramsch_on(self, skat, agent):
-        table = AgentPushingTable(skat, agent)
+        table = AgentRamschTable(skat, agent)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -137,7 +115,7 @@ class TestAnAgentAtATableWithPushing:
         assert (result["pushes"], result["push_factor"]) == (2, 4)
 
     def test_a_refusal_is_a_failed_result_with_its_reason_and_spends_the_command_id(self, skat, agent):
-        table = AgentPushingTable(skat, agent)
+        table = AgentRamschTable(skat, agent)
         assert not agent.take_step(AUCTION_PASS_TOOL, table, command_id="agent-pass").is_error
         table.passes(REARHAND)
         table.passes(FOREHAND)
@@ -148,3 +126,14 @@ class TestAnAgentAtATableWithPushing:
         assert (refused.is_error, json.loads(refused.text)["reason"]) == (True, "not-your-turn")
         assert (again.is_error, again.text) == (True, refused.text)
         assert table.record.progress.pushing == ()
+
+
+class TestTheAskOfAnAgentAtTheStage:
+    def test_the_put_back_ask_lists_the_cards_the_rule_lets_go_back(self, skat, agent):
+        table = at_the_agents_turn_in_the_stage(skat, agent, PUSHING)
+        assert not agent.take_step(RAMSCH_TAKE_SKAT_TOOL, table, command_id="agent-take").is_error
+
+        put_back_cards = agent.view(table.table_id)["state"]["put_back_cards"]
+
+        assert len(put_back_cards) == 11
+        assert {"suit": "pik", "rank": "jack"} not in put_back_cards

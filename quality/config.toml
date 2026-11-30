@@ -5,18 +5,6 @@ mandatory_jobs = ["Lint and test", "End-to-end", "Coverage", "Frontend", "Image"
 [languages]
 render_pass = "End-to-end"
 
-[[root.allow]]
-entry = "Makefile"
-reason = "make finds its Makefile only in the directory it runs from"
-
-[[root.allow]]
-entry = "frontend/"
-reason = "the SvelteKit project is a toolchain of its own: its manifest, lockfile and configuration must sit in its project directory"
-
-[[root.allow]]
-entry = "legal/"
-reason = "hal reads the app's part of the legal pages from its release at exactly legal/datenschutz.html and legal/nutzungsbedingungen.html"
-
 [[gate.loosened]]
 what = 'import contract "The table core imports no framework, driver or adapter" changes forbidden_modules'
 item = "overnightworks/skat#275"
@@ -58,12 +46,6 @@ reason = "written by design-catalogs from the language catalogs and proven byte 
 
 [[gate.loosened]]
 what = 'secret allowance adds generic-api-key in tests/web/test_call_person_keys.py · sha256 6b6e35d2426e'
-item = "overnightworks/skat#756"
-date = 2026-11-21
-reason = "the person key vector both servers check their derivation against is a public hash of public example values, no secret"
-
-[[gate.loosened]]
-what = 'secret allowance adds generic-api-key in tests/web/test_person_keys.py · sha256 6b6e35d2426e'
 item = "overnightworks/skat#756"
 date = 2026-11-21
 reason = "the person key vector both servers check their derivation against is a public hash of public example values, no secret"
@@ -157,14 +139,3 @@ rule = "generic-api-key"
 file = "tests/web/test_call_person_keys.py"
 secret_sha256 = "6b6e35d2426e4ea854b1008bc978746538966e99c8d02edb634532d7e9b477f2"
 reason = "the person key vector both servers check their derivation against: a public hash of public example values, no secret"
-
-[[secrets.allow]]
-rule = "generic-api-key"
-file = "tests/web/test_person_keys.py"
-secret_sha256 = "6b6e35d2426e4ea854b1008bc978746538966e99c8d02edb634532d7e9b477f2"
-reason = "the person key vector both servers check their derivation against: a public hash of public example values, no secret"
-
-[[layout.allow]]
-path = "tests/scripts/test_shards.py"
-rule = "test-layout"
-reason = "tests tests/support/shards.py, which both conftests use; a test under tests/e2e would itself be sharded and need the browser stack"

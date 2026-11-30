@@ -21,6 +21,7 @@ from tests.web.support.skat import FETCH, issuer_skat, unnamed_lines
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 LIMIT = {"kind": "limit", "value": 30, "mode": "fixed"}
+ASK_LIMIT = {"kind": "limit", "value": 18, "mode": "ask"}
 
 
 class Plans(StoredTable):
@@ -166,21 +167,28 @@ class TestAnAgentsPlan:
     def test_a_seated_agent_is_offered_the_plan_tool(self, agent, forehand_auction):
         assert AUCTION_PLAN_TOOL in agent.listed_tools()
 
-    def test_a_plan_set_off_turn_raises_no_version_and_is_the_agents_own_in_its_view(self, agent, forehand_auction):
+    def test_a_plan_set_off_turn_raises_no_version(self, agent, forehand_auction):
         version = forehand_auction.record.version
 
         answer = agent.set_auction_plan(forehand_auction, LIMIT)
 
         assert (answer.is_error, answer.json()["version"], forehand_auction.record.version) == (False, version, version)
-        assert agent.view(forehand_auction.table_id)["state"]["hand"]["auction"]["plan"] == LIMIT
 
-    def test_null_clears_the_plan(self, agent, forehand_auction):
-        agent.set_auction_plan(forehand_auction, LIMIT)
+    def test_an_ask_limit_is_in_force_in_the_ask_it_hands_back_and_null_clears_it(self, agent, middlehand_auction):
+        table = middlehand_auction
+        agent.set_auction_plan(table, ASK_LIMIT)
+        person_steps(table, FOREHAND, TABLE_AUCTION_HOLD_SUFFIX)
+        asked = agent.view(table.table_id)
 
-        cleared = agent.set_auction_plan(forehand_auction, None, command_id="agent-plan-0002")
+        cleared = agent.set_auction_plan(table, None, command_id="agent-plan-0002")
+        after = agent.view(table.table_id)
 
-        assert cleared.is_error is False
-        assert agent.view(forehand_auction.table_id)["state"]["hand"]["auction"]["plan"] is None
+        assert (asked["awaits_you"], asked["state"]["plan"]) == (True, ASK_LIMIT)
+        assert (cleared.is_error, after["state"]["version"] == asked["state"]["version"], "plan" in after["state"]) == (
+            False,
+            True,
+            False,
+        )
 
     @pytest.mark.parametrize(
         ("mode", "own", "waits"),

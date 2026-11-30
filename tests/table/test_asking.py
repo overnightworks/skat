@@ -4,7 +4,8 @@ reader of the seat's view sees for a version and a count of asks.
 
 import pytest
 
-from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, asks_due, revision_of
+from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, asks_due, revision_of
+from skat.table.rules import FIRST_VERSION
 
 WAITING_SINCE = 1000.0
 
@@ -45,3 +46,6 @@ class TestRevisionOf:
         revisions = [revision_of(7, asks) for asks in range(ASKS_AGAIN + 1)]
 
         assert revisions == sorted(set(revisions))
+
+    def test_the_resting_revision_is_below_every_revision_a_version_gives(self):
+        assert revision_of(FIRST_VERSION, 0) > RESTING_REVISION

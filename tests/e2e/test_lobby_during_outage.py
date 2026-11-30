@@ -5,6 +5,7 @@ from playwright.sync_api import Page, expect
 
 from skat.web.constants import VERSION_FILE_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support import old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON
 from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -73,7 +74,7 @@ def test_tapping_lobby_while_skat_is_away_shows_the_notice_and_opens_the_lobby_w
 
     expect(person).to_have_url(f"{server.base_url}/")
     expect(notice(person)).to_be_visible()
-    expect(person.locator(".room")).to_have_count(0)
+    expect(old_surface.room(person)).to_have_count(0)
     expect(person.get_by_text(PAGE_FAILED)).to_have_count(0)
     expect(person.get_by_text(UNREACHABLE)).to_have_count(0)
     person.clock.fast_forward(A_MINUTE_AND_MORE_MILLISECONDS)
