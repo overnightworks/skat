@@ -147,7 +147,7 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     expect(said).to_have_count(1)
 
 
-def test_a_tap_on_the_free_chair_of_a_running_hand_asks_first_and_the_no_leaves_it_free(
+def test_a_tap_on_the_free_chair_of_a_running_hand_asks_first_the_no_leaves_it_free_and_the_yes_sits(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
