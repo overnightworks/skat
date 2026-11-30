@@ -39,7 +39,7 @@ ON_TURN, SECOND, THIRD = 1, 2, 3
 
 
 def kontra_hand(deadline=KontraDeadline.OWN_CARD, no_words=()):
-    """The declared game at a table with Kontra: an opponent's word is open, `no_words` are the seats' answers of no word."""
+    """The declared game at a table with Kontra: an opponent's word is open, `no_words` are the answers of no word."""
     options = TableOptions(kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, deadline))
     table = table_in(declared_herz_hand(), options)
     no_words_said = frozenset(NoWordSaid(position, word) for position, word in no_words)
