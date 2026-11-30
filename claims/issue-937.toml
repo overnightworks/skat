@@ -1,5 +1,5 @@
 claim_id = "17bdfeed1e154e75a93bfff166c0f194"
-agent = "Claude c1695dd5-37f7-4ab3-bd35-3d4391b5a763"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
 role = "builder"
 base = "0ce1b9199baa2074da55e3443db9cddfef35bb36"
 branch = "claude/issue-937-the-view-asks-a-seated-agent-only-what-i"
