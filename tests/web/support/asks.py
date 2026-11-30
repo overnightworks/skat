@@ -6,6 +6,7 @@ from dataclasses import replace
 from skat.engine.deal import Position
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.table.records import Series, TableOptions
+from skat.web.declaration_tokens import AnnouncementToken
 from skat.web.mcp import (
     AGREE_TO_END_SERIES_TOOL,
     AGREE_TO_GIVE_UP_TOOL,
@@ -33,7 +34,10 @@ from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX
 from tests.support.played_game import after_the_first_game
 from tests.web.support.agent import person_passes, person_posts
+from tests.web.support.open_play import asked_to_play_open
 from tests.web.support.playing import HERZ_GAME
+from tests.web.support.ramsch_stage import GRAND_HAND_ALLOWED, PUSHING, at_the_agents_turn_in_the_stage
+from tests.web.support.shortening import shortens
 from tests.web.support.skat import AgentTable
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -107,10 +111,10 @@ def after_a_game(table, *, series_deals=1, ready=()):
     return table
 
 
-def with_kontra(skat, agent, position):
-    """A table with Kontra where the agent holds the chair of `position`."""
+def with_kontra(skat, agent, position, deadline=KontraDeadline.OWN_CARD):
+    """A table with Kontra, its words ending at `deadline`, where the agent holds the chair of `position`."""
     table = AgentTable(skat, agent, position)
-    options = KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.OWN_CARD)
+    options = KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, deadline)
     record = skat.store.tables[table.table_id]
     skat.store.tables[table.table_id] = replace(record, options=TableOptions(kontra=options))
     skat.client.cookies.clear()
@@ -180,6 +184,57 @@ def a_give_up_is_asked(skat, agent):
 def a_kontra_word_is_open(skat, agent):
     table = with_kontra(skat, agent, REARHAND)
     table.declared_hand_game()
+    return table
+
+
+def the_first_card_waits_for_the_agents_word(skat, agent):
+    """The agent leads, and the first card waits for its word and the rearhand's."""
+    table = with_kontra(skat, agent, FOREHAND, KontraDeadline.FIRST_CARD)
+    table.declared_hand_game()
+    return table
+
+
+def a_kontra_word_is_open_before_the_first_card(skat, agent):
+    """The forehand leads, and the first card waits for the agent's word and the forehand's."""
+    table = with_kontra(skat, agent, REARHAND, KontraDeadline.FIRST_CARD)
+    table.declared_hand_game()
+    return table
+
+
+def the_first_card_waits_for_another_seats_word(skat, agent):
+    """The agent leads and has declined its word, so the first card waits for the rearhand alone."""
+    table = the_first_card_waits_for_the_agents_word(skat, agent)
+    assert not agent.take_step(SAY_NO_WORD_TOOL, table, command_id=fresh_command_id()).is_error
+    return table
+
+
+def a_shortening_is_asked(skat, agent):
+    """The declarer's shortening to the level of Schneider asks the agent, the opponent who is not on turn."""
+    table = _table_of(skat, agent, REARHAND)
+    table.declared_hand_game()
+    shortens(table, AnnouncementToken.SCHNEIDER)
+    return table
+
+
+def an_open_play_is_asked(skat, agent):
+    """The forehand plays open at once, which the agent, the declarer, is asked to accept."""
+    table = _table_of(skat, agent, MIDDLEHAND)
+    table.declared_hand_game()
+    asked_to_play_open(table, FOREHAND)
+    return table
+
+
+def the_ramsch_stage_asks(skat, agent):
+    return at_the_agents_turn_in_the_stage(skat, agent, PUSHING)
+
+
+def the_ramsch_stage_asks_with_the_grand_hand(skat, agent):
+    return at_the_agents_turn_in_the_stage(skat, agent, GRAND_HAND_ALLOWED)
+
+
+def the_ramsch_cards_are_put_back(skat, agent):
+    table = the_ramsch_stage_asks(skat, agent)
+    assert not agent.take_step(RAMSCH_TAKE_SKAT_TOOL, table, command_id=fresh_command_id()).is_error
     return table
 
 

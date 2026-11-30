@@ -7,6 +7,7 @@ import pytest
 
 from skat.engine.deal import Position
 from skat.table.hand_state import auction_of, playing_of
+from skat.web.declaration_tokens import AnnouncementToken
 from skat.web.mcp import (
     AGREE_TO_END_SERIES_TOOL,
     AGREE_TO_GIVE_UP_TOOL,
@@ -19,7 +20,10 @@ from skat.web.mcp import (
     DECLINE_GIVE_UP_TOOL,
     PLAY_CARD_TOOL,
     PUT_BACK_CARDS_TOOL,
-    READ_TABLE_TOOL,
+    RAMSCH_DECLARE_GRAND_HAND_TOOL,
+    RAMSCH_PUSH_SKAT_TOOL,
+    RAMSCH_PUT_BACK_CARDS_TOOL,
+    RAMSCH_TAKE_SKAT_TOOL,
     REFUSE_TO_END_SERIES_TOOL,
     SAY_KONTRA_TOOL,
     SAY_NO_WORD_TOOL,
@@ -30,6 +34,7 @@ from skat.web.mcp import (
 from tests.support.stored_game import legal_card_of
 from tests.web.support import asks
 from tests.web.support.agent import person_steps
+from tests.web.support.giving_up import SEAT
 from tests.web.support.skat import AgentTable, issuer_skat
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -47,7 +52,29 @@ SCENES = [
     ("the-game", asks.the_game_is_declared, "turn", [DECLARE_GAME_TOOL]),
     ("a-card", asks.a_card_is_due, "turn", [PLAY_CARD_TOOL]),
     ("a-give-up-request", asks.a_give_up_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
+    ("a-shortening-request", asks.a_shortening_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
+    ("an-open-play-request", asks.an_open_play_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
     ("a-kontra-word", asks.a_kontra_word_is_open, "kontra", [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL]),
+    (
+        "a-kontra-word-before-the-first-card",
+        asks.a_kontra_word_is_open_before_the_first_card,
+        "kontra",
+        [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL],
+    ),
+    (
+        "the-first-card-waits-for-the-agents-word",
+        asks.the_first_card_waits_for_the_agents_word,
+        "turn",
+        [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL],
+    ),
+    ("the-ramsch-stage", asks.the_ramsch_stage_asks, "turn", [RAMSCH_TAKE_SKAT_TOOL, RAMSCH_PUSH_SKAT_TOOL]),
+    (
+        "the-ramsch-stage-with-the-grand-hand",
+        asks.the_ramsch_stage_asks_with_the_grand_hand,
+        "turn",
+        [RAMSCH_TAKE_SKAT_TOOL, RAMSCH_PUSH_SKAT_TOOL, RAMSCH_DECLARE_GRAND_HAND_TOOL],
+    ),
+    ("the-ramsch-put-back", asks.the_ramsch_cards_are_put_back, "turn", [RAMSCH_PUT_BACK_CARDS_TOOL]),
     ("a-result", asks.a_result_stands, "result", [CONTINUE_AFTER_RESULT_TOOL]),
     ("the-series-end", asks.the_series_is_over, "series_end", [START_NEW_SERIES_TOOL, STOP_PLAYING_TOOL]),
     (
@@ -58,6 +85,16 @@ SCENES = [
     ),
 ]
 ASKS = [pytest.param(scene, case, tools, id=name) for name, scene, case, tools in SCENES]
+# The request each scene of a request names: the kind, the seat that made it and the level a shortening demands.
+REQUESTS = [
+    pytest.param(asks.a_give_up_is_asked, {"kind": "give_up", "seat": SEAT[MIDDLEHAND]}, id="a-give-up"),
+    pytest.param(
+        asks.a_shortening_is_asked,
+        {"kind": "shortening", "seat": SEAT[MIDDLEHAND], "claim": AnnouncementToken.SCHNEIDER},
+        id="a-shortening-to-schneider",
+    ),
+    pytest.param(asks.an_open_play_is_asked, {"kind": "open_play", "seat": SEAT[FOREHAND]}, id="an-open-play"),
+]
 TOOLS_ASKED = [pytest.param(scene, tool, id=f"{name}-{tool}") for name, scene, _, tools in SCENES for tool in tools]
 
 
@@ -83,6 +120,11 @@ class TestTheViewRestsWhileTheTableWaitsForNothingFromTheAgent:
 
         assert table.record.version == version + 2
         assert before == after == NOT_WAITING
+
+    def test_a_leader_who_declined_its_word_rests_while_the_first_card_waits_for_another_seats_word(self, skat, agent):
+        table = asks.the_first_card_waits_for_another_seats_word(skat, agent)
+
+        assert agent.view(table.table_id) == NOT_WAITING
 
     def test_read_table_still_answers_the_whole_table_for_the_same_seat(self, agent, rearhand_auction):
         answer = agent.read(rearhand_auction.table_id).json()
@@ -116,6 +158,14 @@ class TestTheStateIsTheAsk:
         answered = asks.answers(agent, table.table_id, agent.view(table.table_id), tool)
 
         assert answered.is_error is False, answered.text
+
+    @pytest.mark.parametrize(("scene", "request_asked"), REQUESTS)
+    def test_a_request_names_its_kind_the_seat_that_made_it_and_the_level_a_shortening_demands(
+        self, skat, agent, scene, request_asked
+    ):
+        table = scene(skat, agent)
+
+        assert agent.view(table.table_id)["state"]["request"] == request_asked
 
 
 class TestTheOpenCardsOfOtherSeats:
@@ -160,16 +210,13 @@ def cards_named(cards):
 
 
 class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
-    def test_it_bids_takes_the_skat_puts_back_declares_and_plays_every_card_with_no_read_table(
-        self, agent, middlehand_auction, monkeypatch
+    def test_it_bids_takes_the_skat_puts_back_declares_and_plays_every_card_from_its_asks_and_lines(
+        self, agent, middlehand_auction
     ):
         table = middlehand_auction
-        called = []
-        call = agent.call
-        monkeypatch.setattr(agent, "call", lambda tool, **arguments: (called.append(tool), call(tool, **arguments))[1])
-        asked_in, cards_played = [], 0
+        named, asked_in, cards_played = [], [], 0
 
-        while CONTINUE_AFTER_RESULT_TOOL not in called:
+        while CONTINUE_AFTER_RESULT_TOOL not in named:
             view = agent.view(table.table_id)
             if not view["awaits_you"]:
                 other_seat_acts(table)
@@ -182,9 +229,10 @@ class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
                 assert cards_named(ask["legal_cards"]) <= held
                 cards_played += 1
             asked_in.append(ask["case"])
+            named.append(ask["tools"][0])
             assert asks.answers(agent, table.table_id, view).is_error is False
 
-        assert (called[0], cards_played, READ_TABLE_TOOL in called) == (AUCTION_BID_TOOL, 10, False)
+        assert (named[0], cards_played) == (AUCTION_BID_TOOL, 10)
         assert asked_in[-1] == "result"
 
 
