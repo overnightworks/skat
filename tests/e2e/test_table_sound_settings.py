@@ -56,8 +56,6 @@ STAY = text(SOURCE_LANGUAGE, "sound.lastTrickStay")
 # The voices of a card in the sets "Leise" and "Funkeln", in the order they start.
 LEISE_KINDS = ["noise", "tone"]
 FUNKELN_KINDS = ["tone", "noise", "tone"]
-# A wheel turn longer than the panel's rows are high, which ends at the panel's end.
-PAST_THE_PANELS_END_PIXELS = 10_000
 BROKEN_STORAGE = {
     "a record that is no JSON": f"localStorage.setItem({SETTINGS_KEY!r}, '{{muted')",
     "a read that throws": "Storage.prototype.getItem = () => { throw new Error('storage is blocked') }",
@@ -547,8 +545,7 @@ def test_a_panel_without_room_scrolls_and_says_there_is_more_until_its_end(
     more = panel_of(watcher).get_by_text(MORE, exact=True)
     expect(more).to_be_visible()
 
-    panel_of(watcher).hover()
-    watcher.mouse.wheel(0, PAST_THE_PANELS_END_PIXELS)
+    panel_of(watcher).get_by_role("switch").last.scroll_into_view_if_needed()
 
     expect(more).to_be_hidden()
     assert page_errors == []
