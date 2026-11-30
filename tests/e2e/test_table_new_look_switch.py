@@ -24,6 +24,7 @@ pytestmark = pytest.mark.e2e
 
 NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
+MENU = text(SOURCE_LANGUAGE, "table.menu")
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -43,6 +44,7 @@ def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_swi
     anna.get_by_role("switch", name=NEW_LOOK).click()
 
     expect(new_surface).to_be_visible()
+    new_surface.get_by_role("button", name=MENU).click()
     expect(anna.get_by_role("switch", name=NEW_LOOK)).to_be_checked()
     expect(ben.get_by_role("main")).to_be_visible()
     expect(ben.get_by_role("main", name=TABLE)).to_have_count(0)
@@ -50,6 +52,7 @@ def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_swi
     anna.reload()
 
     expect(new_surface).to_be_visible()
+    new_surface.get_by_role("button", name=MENU).click()
     expect(anna.get_by_role("switch", name=NEW_LOOK)).to_be_checked()
 
     anna.get_by_role("switch", name=NEW_LOOK).click()
