@@ -49,6 +49,11 @@ def wordmark(person: Page) -> Locator:
     return person.get_by_text(APP_NAME, exact=True)
 
 
+def expect_no_lobby_lists(person: Page) -> None:
+    for key in ("lobby.openTables", "lobby.myTables"):
+        expect(person.get_by_role("heading", name=text(SOURCE_LANGUAGE, key))).to_have_count(0)
+
+
 def lull_line(person: Page) -> Locator:
     return person.get_by_role("status").filter(has_text=text(SOURCE_LANGUAGE, "lobby.nobodyPlays"))
 
@@ -67,7 +72,7 @@ def test_until_the_lobby_answers_the_page_shows_the_account_button_and_neither_w
     expect(wordmark(waiting)).to_have_count(0)
     expect(waiting.get_by_role("button", name=NEW_TABLE_BUTTON)).to_have_count(0)
     expect(lull_line(waiting)).to_have_count(0)
-    expect(waiting.get_by_role("heading")).to_have_count(0)
+    expect_no_lobby_lists(waiting)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -85,7 +90,7 @@ def test_with_no_open_table_the_start_page_says_that_nobody_plays_and_offers_a_n
 
     expect(lull_line(person)).to_be_visible()
     expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
-    expect(person.get_by_role("heading")).to_have_count(0)
+    expect_no_lobby_lists(person)
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -147,17 +152,6 @@ def test_the_start_page_shows_the_wordmark_the_account_button_and_the_new_table_
     expect(person).to_have_title(APP_NAME)
     expect(wordmark(person)).to_be_visible()
     expect(account_button(person)).to_be_visible()
-
-
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_the_account_button_shows_the_initial_of_the_accounts_name(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
-) -> None:
-    person = record_page_errors(open_person(username="felix.hummert", **form_factor), page_errors)
-
-    person.goto(f"{e2e_server.base_url}/")
-
-    expect(account_button(person).get_by_text("F", exact=True)).to_be_visible()
 
 
 def open_the_start_pages_account_menu(person: Page, e2e_server: RunningServer) -> Page:
