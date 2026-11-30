@@ -59,10 +59,10 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import HTTPConnection
 from webauth.middleware.bearer_gate import resource_person
 
-from skat.engine.cards import Card
+from skat.engine.deal import Position, seats_from
 from skat.engine.declaration import Announcement, Declaration
 from skat.engine.kontra import Word
-from skat.table.acts import Act, ActKind
+from skat.table.acts import Act, ActKind, Dealt, Played
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, asks_due, revision_of
 from skat.table.game_list import RamschResultView, ResultView
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from agents.mcp_server import MemberResources
     from agents.tools import JsonObject
 
+    from skat.engine.cards import Card
     from skat.table.member_view import MemberActs, MemberView, ViewSignal
     from skat.table.records import TableId
     from skat.table.service import TableService
@@ -152,7 +153,6 @@ def _listed(standings: Iterable[Standing]) -> tuple[str, ...]:
 
 
 _VALUE_TEXTS: Final = {
-    ActKind.DEAL: "deals a new hand, seat {} is the dealer",
     ActKind.BID: "bids {}",
     ActKind.HOLD: "holds {}",
 }
@@ -174,6 +174,18 @@ def _card_text(card: Card) -> str:
     return f"{SUIT_TOKENS[card.suit].value} {RANK_TOKENS[card.rank].value}"
 
 
+def _cards_text(cards: Iterable[Card]) -> str:
+    return ", ".join(_card_text(card) for card in cards)
+
+
+def _deal_text(dealt: Dealt, own_seat: int) -> str:
+    """The deal in words: the dealer, the position of every seat, the reader's own seat and the cards dealt to it."""
+    seats = seats_from(dealt.dealer)
+    seating = ", ".join(f"seat {seats[position]} is {position.value}" for position in Position)
+    own = f"you are seat {own_seat}" + (f" and hold {_cards_text(dealt.cards)}" if dealt.cards else "")
+    return f"deals a new hand: seat {dealt.dealer} is the dealer; {seating}; {own}"
+
+
 def _declaration_text(declaration: Declaration) -> str:
     parts = ["declares", GAME_TOKENS[declaration.kind].value]
     parts += ["hand"] if declaration.hand else []
@@ -192,13 +204,22 @@ def _result_text(result: ResultView | RamschResultView) -> str:
     return f"ends the game: seat {result.declarer_seat} {outcome} {declared} for {result.score}"
 
 
-def _text_of(act: Act) -> str:
+def _played_text(played: Played) -> str:
+    taken = "" if played.trick_taker is None else f" and seat {played.trick_taker} takes the trick"
+    return f"plays {_card_text(played.card)}{taken}"
+
+
+def _text_of(act: Act, own_seat: int) -> str:
     """The act in words: by what it adds to its kind when it adds something, else by its kind alone."""
     match act.detail:
+        case Dealt():
+            return _deal_text(act.detail, own_seat)
         case int():
             return _VALUE_TEXTS[act.kind].format(act.detail)
-        case Card():
-            return f"plays {_card_text(act.detail)}"
+        case tuple():
+            return f"{_FIXED_TEXTS[act.kind]}: {_cards_text(act.detail)}"
+        case Played():
+            return _played_text(act.detail)
         case Declaration():
             return _declaration_text(act.detail)
         case Word():
@@ -215,7 +236,7 @@ def _entry_of(act: Act, member: MemberActs) -> PlaceEntry:
         seq=act.seq,
         kind=act.kind.value,
         name=NOBODY_NAME if act.seat is None else f"Seat {act.seat}",
-        text=_text_of(act),
+        text=_text_of(act, member.own_seat),
         own=act.seat == member.own_seat,
         act=True,
         traceparent=member.traces.get(act.seq),

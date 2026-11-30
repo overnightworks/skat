@@ -8,7 +8,14 @@ from starlette.concurrency import run_in_threadpool
 
 from skat.table.records import TableId
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
-from skat.web.mcp import OPEN_TABLE_TOOL, PLAY_CARD_TOOL, READ_TABLE_TOOL, SIT_DOWN_TOOL, STAND_UP_TOOL
+from skat.web.mcp import (
+    AUCTION_PLAN_TOOL,
+    OPEN_TABLE_TOOL,
+    PLAY_CARD_TOOL,
+    READ_TABLE_TOOL,
+    SIT_DOWN_TOOL,
+    STAND_UP_TOOL,
+)
 from skat.web.tables import TABLES_PATH
 from tests.support.calls import call_facts
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
@@ -16,12 +23,17 @@ from tests.web.support.playing import card_body
 from tests.web.support.skat import mcp_message
 
 SUBJECT = "agent-subject"
+OTHER_AGENT_SUBJECT = "other-agent-subject"
 ACKNOWLEDGED = "notifications/subscriptions/acknowledged"
 UPDATED = "notifications/resources/updated"
 
 
 def agent_account_id(skat):
     return skat.stores.accounts.get(SUBJECT).id
+
+
+def another_agent(skat, issuer, subject=OTHER_AGENT_SUBJECT):
+    return Agent(skat, issuer, subject, agent_name="Bach")
 
 
 def view_uri_of(table_id):
@@ -173,6 +185,14 @@ class Agent:
         return self.call(
             tool, table_id=table.table_id, command_id=command_id, **{"version": table.record.version, **changes}
         )
+
+    def set_auction_plan(self, table, plan, *, command_id="agent-plan-0001"):
+        """The auction plan tool: a limit or a pass ahead as the route's body names it, or None to clear the plan."""
+        return self.call(AUCTION_PLAN_TOOL, table_id=table.table_id, command_id=command_id, plan=plan)
+
+    def own_lines(self, table):
+        """The texts of the lines of the agent's window that are its own."""
+        return [line["text"] for line in self.window(table.table_id)["entries"] if line["own"]]
 
     def admitted(self):
         """The first call, which creates the agent's account; returns the headers of a cookie session for it."""
