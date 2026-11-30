@@ -80,7 +80,8 @@ def create_kontra_router(tables: TableService, presence: Presence) -> APIRouter:
         table_id: TableIdInPath, body: NoWordRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
         """Say that the caller's seat says no word now: it answers the word `hand.playing.kontra.my_word` names, so
-        that the table stops asking for it, and `my_word_answered` of the caller's own view shows it.
+        that the table stops asking for it, and `hand.playing.kontra.my_word_answered` of the answer of this call or of
+        read_table shows it.
 
         The word stays open: the caller may still say it until he plays his next card, and play never waits for it. At a
         table whose `options.kontra.deadline` is `first-card` the answer gives the word up for good and ends the wait of

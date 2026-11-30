@@ -278,7 +278,7 @@ class MemberStandings:
         return PlaceView(
             revision=revision_of(member.view.version, asks + own_nudges(member.view, nudges)),
             awaits_you=True,
-            state=ask.model_dump(mode="json", exclude_none=True),
+            state=ask.model_dump(mode="json", exclude_defaults=True),
             traceparent=member.traceparent,
         )
 
