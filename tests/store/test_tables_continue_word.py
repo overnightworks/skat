@@ -10,20 +10,23 @@ from sqlalchemy import select, text
 from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
 from skat.table.ready import ContinuesCommand
-from skat.table.records import SitDown, StandUp
+from skat.table.records import Actor, OccupantKind, SitDown, StandUp
 from skat.table.rules import dealt_next, drawn_hand
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, save, seated_table
 
 pytestmark = pytest.mark.postgres
 
-MEMBER = SEATED[1]
+MEMBER = Actor(account_id="account-ben", display_name="Ben", kind=OccupantKind.AGENT)
 MEMBERS_SEAT = 2
 NEWCOMER_SEAT = 3
 
 
 @pytest.fixture
 def table_id(service):
-    return seated_table(service, "continue-word")
+    table_id = seated_table(service, "continue-word", seats=1)
+    service.sit(MEMBER, SitDown("sit-continue-word-2", table_id.value, MEMBERS_SEAT), NOBODY_CONNECTED)
+    service.sit(SEATED[2], SitDown("sit-continue-word-3", table_id.value, NEWCOMER_SEAT), NOBODY_CONNECTED)
+    return table_id
 
 
 def say_continue(service, table_id, actor=MEMBER):

@@ -143,7 +143,7 @@ def _add_continue_after_every_result(router: APIRouter, tables: TableService, pr
         From then on your chair is ready the moment a result stands, and your view rests until the table asks you
         something else; a result already pending counts at once. It does not answer a series' end (start_new_series
         or stop_playing) or a proposal to end the series, which still wait for you. The word stays through hands and
-        series and goes when you stand up or are sent away. Refused: not seated.
+        series and goes when you stand up or are sent away. Refused: not seated, not an agent.
         """
         command = ContinuesCommand(command_id=body.command_id, table_id=table_id)
         return await _answer_and_deal(

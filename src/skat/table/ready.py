@@ -121,30 +121,36 @@ def decide_ready(table: TableRecord, actor: Actor, command: ReadyCommand) -> Dec
 
 
 def decide_continues(table: TableRecord, actor: Actor) -> Decision:
-    """The actor's chair continues after each result from now on: no chair, then the word stands until the chair
-    changes hands. A result that is pending counts at once, as a sitter's does, unless the series is over.
+    """The agent's chair continues after each result from now on: no chair, not an agent, then the word stands until
+    the chair changes hands. A result that is pending counts at once, as a sitter's does, unless the series is over.
 
     A chair that already continues stays as it is, with no new version.
     """
     chair = seat_of(table, actor.account_id)
-    if chair is None:
+    if chair is None or chair.occupant is None:
         return Decision(table, Refusal.NOT_SEATED)
+    if not chair.occupant.is_agent:
+        return Decision(table, Refusal.NOT_AN_AGENT)
     if chair.continues:
         return Decision(table)
-    ready = chair.ready or (result_pending(table) and not series_over(table))
-    chairs = tuple(
-        replace(each, continues=True, ready=ready) if each.seat == chair.seat else each for each in table.chairs
-    )
-    return Decision(replace(table, version=table.version + 1, chairs=chairs))
+    chairs = tuple(replace(each, continues=True) if each.seat == chair.seat else each for each in table.chairs)
+    word_said = replace(table, version=table.version + 1, chairs=chairs)
+    return Decision(ready_continuing(word_said) if result_pending(table) else word_said)
 
 
 def ready_continuing(table: TableRecord) -> TableRecord:
-    """The table a hand's end leaves, with every chair that continues marked ready in the same version; at a series'
-    end none is, since „Neue Serie“ is no word to give ahead.
+    """The table with every chair that continues marked ready, the one rule that makes the word a „Weiter“: at a hand's
+    end and when the word is said at a pending result. At a series' end none is, since „Neue Serie“ is no word to give
+    ahead, and the proposer of a standing end proposal is not, since its chair holds the next deal until the proposal
+    is answered.
     """
     if series_over(table):
         return table
-    chairs = tuple(replace(chair, ready=True) if chair.continues else chair for chair in table.chairs)
+    proposal = None if table.series is None else table.series.end_proposal
+    held = None if proposal is None else proposal.proposer
+    chairs = tuple(
+        replace(chair, ready=True) if chair.continues and chair.seat != held else chair for chair in table.chairs
+    )
     return replace(table, chairs=chairs)
 
 
