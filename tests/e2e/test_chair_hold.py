@@ -5,11 +5,12 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.people import DESKTOP, PHONE
+from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.tables import (
     SIT_DOWN,
     assert_never_reloaded,
+    chair_of,
     mark_page,
     open_new_table,
     plate_of,
@@ -24,8 +25,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-SMALL_PHONE = {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "has_touch": True}
-WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 CHAIR_HOLD_SECONDS = 5
@@ -52,9 +51,7 @@ def test_an_away_members_chair_turns_free_on_every_open_page_after_the_hold_and_
     opener.close()
     expect(plate_of(onlooker, 1)).to_contain_text(SEAT_AWAY)
 
-    expect(onlooker.locator(".chair[data-seat='1']").get_by_role("button", name=SIT_DOWN)).to_be_visible(
-        timeout=FREED_WITHIN_MILLISECONDS
-    )
+    expect(chair_of(onlooker, 1).get_by_role("button", name=SIT_DOWN)).to_be_visible(timeout=FREED_WITHIN_MILLISECONDS)
     expect(plate_of(onlooker, 1)).not_to_contain_text("anna")
     sit_in(onlooker, 1)
 
