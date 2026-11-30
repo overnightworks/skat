@@ -111,6 +111,11 @@ def bock_line(person: Page, factor: int) -> Locator:
     return person.get_by_text(text(SOURCE_LANGUAGE, "bock.factor", factor=str(factor)), exact=True)
 
 
+def chips_of(card: Locator, chip: str) -> Locator:
+    """The chips of the card's list that holds the given chip."""
+    return card.get_by_role("list").filter(has_text=chip).get_by_role("listitem")
+
+
 def expect_the_plaque_line(table: PlayingTable) -> None:
     factor = table.view(table.declarer_seat)["bock"]["factor"]
     for person in table.everyone:
@@ -124,7 +129,7 @@ def expect_the_chip_to_explain_the_score(table: PlayingTable) -> None:
     assert result["game_value"] * result["bock_factor"] * doubled_by_loss == abs(result["score"])
     for person in table.everyone:
         card = person.locator(CARD)
-        chips = card.get_by_role("list").filter(has_text=chip).get_by_role("listitem")
+        chips = chips_of(card, chip)
         expect(chips).to_have_count(len(result["levels"]) + 2)
         expect(chips.last).to_have_text(chip)
         equation = loosely(str(result["multiplier"]), TIMES, str(result["base_value"]), "=", str(result["game_value"]))
@@ -209,7 +214,7 @@ def expect_the_kontra_row_to_hold_the_factor(table: PlayingTable) -> None:
     )
     for person in table.everyone:
         card = person.locator(CARD)
-        expect(card.get_by_role("list").filter(has_text=kontra).get_by_role("listitem")).to_have_text([kontra, bock])
+        expect(chips_of(card, kontra)).to_have_text([kontra, bock])
         expect(card.locator(".value")).to_have_text(signed(result["score"]))
 
 
@@ -266,6 +271,6 @@ def test_a_bock_ramsch_holds_the_factor_after_its_other_chips(
     leader = max(scores) if result["durchmarsch_seat"] is not None else min(scores)
     for person in table.everyone:
         card = person.locator(CARD)
-        expect(card.get_by_role("list").filter(has_text=bock).get_by_role("listitem").last).to_have_text(bock)
+        expect(chips_of(card, bock).last).to_have_text(bock)
         expect(card.locator(".value")).to_have_text(signed(leader))
     assert page_errors == []
