@@ -1,5 +1,5 @@
 import { bidRunBetween, type BidRun } from "#lib/bidRun.ts";
-import { closeHand } from "#lib/closingTrick.ts";
+import { closeTricks, cuesOfClosedTricks } from "#lib/closingTrick.ts";
 import { closedHandOrdinal, cuesBetween, playedOutResultOrdinal, type Cue } from "#lib/cues.ts";
 import { earlyDecidingTrick, type SheetTrick } from "#lib/gameSheet.ts";
 import type { GameSheet, Table } from "../routes/(start)/tables.ts";
@@ -167,8 +167,9 @@ export function tableShowing(
             clearTimeout(slowTimer);
             if (holding !== hold) return;
             const cues = cuesBetween(previous, table);
-            const held = stageMoves() ? closeHand(previous, table, sheet) : null;
-            const trickCues = held === null ? [] : cuesBetween(previous, held);
+            const closed = stageMoves() ? closeTricks(previous, table, sheet) : [];
+            const held = closed.at(-1) ?? null;
+            const trickCues = cuesOfClosedTricks(previous, closed);
             if (held === null || !trickCues.some((cue) => cue.kind === "trick-taken")) {
                 holding = null;
                 present(previous, table, cues);
