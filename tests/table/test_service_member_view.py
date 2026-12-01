@@ -15,7 +15,6 @@ from skat.engine.deal import Position
 from skat.table.acts import ActKind, next_seq_of
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.member_place import Acceptance
-from skat.table.member_view import traces_of_acts
 from skat.table.playing import AgreeToGiveUpCommand, GiveUpCommand
 from skat.table.ready import ReadyCommand
 from skat.table.records import (
@@ -39,6 +38,7 @@ from skat.table.transactions import TableVersion
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.fake_tables import FakeTableStore, ServiceScene
+from tests.support.hand_log_scenes import traces_on
 from tests.support.played_game import (
     an_end_proposal,
     asked_by_the_declarer,
@@ -245,7 +245,7 @@ def _traced_as_committed_earlier(scene):
     scene.put(
         replace(
             scene.table,
-            traces=traces_of_acts(scene.table, EARLIER_TRACE, dict.fromkeys((act.seq for act in acts), EARLIER_TRACE)),
+            traces=traces_on(EARLIER_TRACE, acts, EARLIER_TRACE),
         )
     )
     return viewer

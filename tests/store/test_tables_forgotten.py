@@ -7,7 +7,9 @@ from skat.store.schema import tables
 from skat.table.records import CreateTable, Ending, EndReason
 from skat.table.service import TableService
 from tests.support.ended_tables import end_as_an_opener_closed_it
-from tests.support.seated_tables import ENDED_AT, OPENER, ended_at, listed_game, undealt_table
+from tests.support.hand_log_scenes import scene_on, scenes, stored_base_of
+from tests.support.seated_tables import ENDED_AT, OPENER, ended_at, listed_game, save, undealt_table
+from tests.support.step_tables import step_tables_written
 from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres
@@ -37,6 +39,21 @@ def test_forgetting_deletes_an_ended_table_with_no_game_with_its_receipts_once_t
 
     assert {name for name, rows in rows_of(engine, table_id.value).items() if rows} == set()
     assert stored(transactions, table_id.value) is None
+
+
+def test_forgetting_deletes_an_ended_table_with_no_game_whose_steps_the_release_before_wrote(
+    service, transactions, stored, engine
+):
+    (scene,) = (each for each in scenes() if each.name == "mid-auction")
+    table = scene_on(scene, stored_base_of(service, transactions, stored, scene))
+    save(transactions, table)
+    with engine.begin() as connection:
+        step_tables_written(connection, table)
+    ended_at(transactions, table.id)
+
+    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+
+    assert stored(transactions, table.id.value) is None
 
 
 def test_forgetting_keeps_a_live_table_and_an_ended_table_within_its_days_and_deletes_a_due_one(

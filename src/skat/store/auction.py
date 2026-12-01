@@ -1,49 +1,19 @@
 from typing import TYPE_CHECKING, Final
 
-from sqlalchemy import (
-    CheckConstraint,
-    Column,
-    ForeignKey,
-    ForeignKeyConstraint,
-    Integer,
-    SmallInteger,
-    Table,
-    Text,
-    delete,
-    insert,
-    select,
-)
+from sqlalchemy import CheckConstraint, Column, ForeignKeyConstraint, Integer, SmallInteger, Table, Text, delete, select
 from sqlalchemy.dialects.postgresql import insert as upsert
 
-from skat.engine.bidding import VALID_BIDS, Bid
-from skat.store.schema import POSITION_OF_TEXT, POSITION_TEXT, chairs, metadata, one_of, tables, unstored_steps
-from skat.table.auction import AuctionAction, action_of, step_of
+from skat.engine.bidding import VALID_BIDS
+from skat.store.schema import chairs, metadata, one_of
 from skat.table.records import AuctionPlan, BidLimit, PassAhead, PlanMode, SeatPlan
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import Connection
 
-    from skat.engine.bidding import AuctionStep
     from skat.table.records import TableRecord
 
 LIMIT_KIND: Final = "limit"
 PASS_KIND: Final = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
-
-auction_actions = Table(
-    "auction_actions",
-    metadata,
-    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
-    Column("ordinal", SmallInteger, primary_key=True),
-    Column("position", Text, nullable=False),
-    Column("action", Text, nullable=False),
-    Column("value", SmallInteger),
-    one_of("position", POSITION_TEXT.values(), "auction_actions_position_is_a_position"),
-    one_of("action", (action.value for action in AuctionAction), "auction_actions_action_is_an_action"),
-    CheckConstraint(
-        f"(action = '{AuctionAction.BID.value}') = (value IS NOT NULL)", name="auction_actions_value_only_on_a_bid"
-    ),
-    CheckConstraint(f"value BETWEEN {VALID_BIDS[0]} AND {VALID_BIDS[-1]}", name="auction_actions_value_is_a_bid"),
-)
 
 # A seat's private plan for the auction, with the account that made it: it is read only while that account still sits
 # in the chair, and it goes with the chair. The release before frees a chair, seats a person and deals without naming
@@ -70,35 +40,6 @@ auction_plans = Table(
     ),
     CheckConstraint(f"value IN ({', '.join(map(str, VALID_BIDS))})", name="auction_plans_value_is_a_bid"),
 )
-
-
-def read_steps(connection: Connection, table_id: str) -> tuple[AuctionStep, ...]:
-    rows = connection.execute(
-        select(auction_actions.c.position, auction_actions.c.action, auction_actions.c.value)
-        .where(auction_actions.c.table_id == table_id)
-        .order_by(auction_actions.c.ordinal)
-    )
-    return tuple(step_of(AuctionAction(row.action), row.value, POSITION_OF_TEXT[row.position]) for row in rows)
-
-
-def append_steps(connection: Connection, table_id: str, steps: tuple[AuctionStep, ...]) -> None:
-    """Store the steps not yet stored; stored steps that are no prefix of `steps` raise."""
-    stored = read_steps(connection, table_id)
-    fresh = unstored_steps(table_id, stored, steps)
-    if fresh:
-        connection.execute(
-            insert(auction_actions),
-            [
-                {
-                    "table_id": table_id,
-                    "ordinal": ordinal,
-                    "position": POSITION_TEXT[step.position],
-                    "action": action_of(step).value,
-                    "value": step.value if isinstance(step, Bid) else None,
-                }
-                for ordinal, step in enumerate(fresh, start=len(stored) + 1)
-            ],
-        )
 
 
 def _plan_of(kind: str, value: int | None, mode: str | None) -> AuctionPlan:
