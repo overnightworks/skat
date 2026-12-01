@@ -223,6 +223,26 @@ def standing_bid_read_aloud(person: Scope) -> Locator:
     )(person)
 
 
+def passed_in_table(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> BiddingTable:
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
+    step(table.middlehand, table, AuctionAction.PASS)
+    step(table.rearhand, table, AuctionAction.PASS)
+    step(table.forehand, table, AuctionAction.PASS)
+    return table
+
+
+def next_dealer(table: BiddingTable) -> tuple[int, str]:
+    answer = answer_of(table.watcher, table)
+    seat = answer["passed_in"]["next_dealer_seat"]
+    return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
+
+
+def gives(name: str) -> str:
+    return text(SOURCE_LANGUAGE, "table.gives", name=name)
+
+
 def assert_no_controls(person: Page) -> None:
     expect(on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_bar})(person)).to_have_count(0)
     expect(pass_key(person)).to_have_count(0)
