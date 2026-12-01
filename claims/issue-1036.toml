@@ -1,8 +1,0 @@
-claim_id = "b6a9b5d845184f5a99f30a30c5bd72cc"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "472253cbfd75ae26ee618dc42e7a3ecf21906507"
-branch = "claude/issue-1036-web-tests-one-staging-entry"
-scope = ["quality/baseline.toml", "tests/support/seated_tables.py", "tests/web/conftest.py", "tests/web/support/calling.py", "tests/web/support/lobby_scene.py", "tests/web/support/playing.py", "tests/web/support/skat.py", "tests/web/support/streams.py", "tests/web/test_auction.py", "tests/web/test_auction_plan.py", "tests/web/test_call_person_keys.py", "tests/web/test_calling_held_answers.py", "tests/web/test_calling_pods.py", "tests/web/test_declaring.py", "tests/web/test_kontra.py", "tests/web/test_lobby_attention.py", "tests/web/test_mcp.py", "tests/web/test_member_place.py", "tests/web/test_member_place_asking.py", "tests/web/test_member_place_turn_state.py", "tests/web/test_nudging_agent.py", "tests/web/test_presence_next_deal.py", "tests/web/test_ready.py", "tests/web/test_streams.py", "tests/web/test_streams_end.py", "tests/web/test_streams_loop.py", "tests/web/test_style.py", "tests/web/test_tables.py", "tests/web/test_tables_bock.py"]
-opened_commit = "9f5f9bf679708872e782a178d09eddd670c25c63"
-whole_reason = "Every file here stages a table for a web test; one entry per kind of table replaces their copies, and a family moved by half would leave two entries."
