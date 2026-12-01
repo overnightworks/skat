@@ -1,8 +1,0 @@
-claim_id = "9384171fde2d45baa97336b9ce0bfc03"
-agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
-role = "builder"
-base = "2af56b392d6de1cd758a6c7ada6f9791cd65d90d"
-branch = "claude/issue-1060-the-readiness-deadline-s-seam-the-contra"
-scope = ["src/skat/store/migrate.py", "tests/e2e/support/failure_record.py", "tests/e2e/support/server.py", "tests/e2e/test_failure_record.py", "tests/host/test_main.py", "tests/host/test_main_next_deal.py", "tests/scripts/test_check_contraction_order.py", "tests/store/test_migrate_contraction_order.py", "tests/store/test_migrate_health.py", "tests/support/migrations.py", "tests/support/pods.py"]
-opened_commit = "440e310b789c047fffafd4aedfb8bbd7fde364ed"
-whole_reason = "Six small test-seam and message follow-ups around the store's migrate module and the test support it uses; the one production edit is a defaulted parameter and a clause, so a split would only add lanes."
