@@ -172,14 +172,18 @@ class TestTools:
     def test_only_read_table_names_a_field_of_the_table_answer(self, agent):
         answer = agent.offered_every_tool().request("tools/list")
 
+        table_fields = field_names_of(TableAnswer) - field_names_of(AfterActAnswer)
         # The series list answer's own fields and kinds share names with the table's result.
-        own_names = field_names_of(AfterActAnswer) | names_declared_in(SeriesListAnswer.model_json_schema())
-        table_fields = field_names_of(TableAnswer) - own_names
+        series_list_names = names_declared_in(SeriesListAnswer.model_json_schema())
+
+        def own_names(tool):
+            answer_names = series_list_names if tool["name"] == READ_SERIES_LIST_TOOL else set()
+            return names_declared_in(tool["inputSchema"]) | answer_names
+
         naming = {
             tool["name"]: named
             for tool in answer.json()["result"]["tools"]
-            if tool["name"] != READ_TABLE_TOOL
-            and (named := backticked_names_in(tool) & table_fields - names_declared_in(tool["inputSchema"]))
+            if tool["name"] != READ_TABLE_TOOL and (named := backticked_names_in(tool) & table_fields - own_names(tool))
         }
         assert naming == {}
 
