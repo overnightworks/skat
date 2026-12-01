@@ -98,6 +98,7 @@ class Exclusion(StrEnum):
 
     BROWSER_PAGE = "a page or a redirect that only the browser uses"
     READINESS_PROBE = "the edge's readiness probe, no action of an agent"
+    LIVENESS_PROBE = "the edge's liveness probe, no action of an agent"
     ACCOUNT_NAME = "the page's name for its person; an agent's name is in its token"
     LIVE_STREAM = "a stream the page keeps open; an agent's live view is a resource, not a tool"
     CALL_FRAME = "what the framed page tells its call; an agent sits in no frame"
