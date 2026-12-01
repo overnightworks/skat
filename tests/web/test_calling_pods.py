@@ -34,9 +34,7 @@ def felix(pods, issuer):
 
 @pytest.fixture
 def table_id(pods, felix):
-    created = pods[0].create(felix.headers)
-    pods[0].client.cookies.clear()
-    return created.json()["id"]
+    return pods[0].opened_table(felix.headers)
 
 
 @pytest.fixture(autouse=True)

@@ -49,9 +49,7 @@ def felix(skat, issuer):
 
 @pytest.fixture
 def table_id(skat, felix):
-    created = skat.create(felix.headers)
-    skat.client.cookies.clear()
-    return created.json()["id"]
+    return skat.opened_table(felix.headers)
 
 
 @pytest.fixture
