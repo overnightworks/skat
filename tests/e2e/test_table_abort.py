@@ -10,7 +10,7 @@ from playwright.sync_api import Page, expect
 from skat.web.abort import TABLE_ABORT_AGREE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of
-from tests.e2e.support.early_end import REQUEST, THREE_SECONDS_MILLISECONDS
+from tests.e2e.support.early_end import THREE_SECONDS_MILLISECONDS, fan_spots, request
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -90,7 +90,7 @@ def test_a_person_taps_the_key_twice_the_other_agrees_and_the_hand_ends_aborted(
     menu_button(proposer, ABORT).click()
 
     expect(menu_button(proposer, ABORT_SURE)).to_be_visible()
-    expect(answerer.locator(REQUEST)).to_have_count(0)
+    expect(request(answerer)).to_have_count(0)
 
     menu_button(proposer, ABORT_SURE).click()
 
@@ -109,8 +109,8 @@ def test_a_person_taps_the_key_twice_the_other_agrees_and_the_hand_ends_aborted(
 
     for person in (proposer, answerer, table.watcher):
         expect(person.get_by_text(ABORTED)).to_be_visible()
-        expect(person.locator(REQUEST)).to_have_count(0)
-        expect(person.locator(".fan-spot")).to_have_count(0)
+        expect(request(person)).to_have_count(0)
+        expect(fan_spots(person)).to_have_count(0)
         expect(menu_button(person, ABORT)).to_have_count(0)
     for person in (proposer, answerer):
         expect(menu_button(person, STAND_UP)).to_be_visible()
@@ -126,12 +126,12 @@ def test_a_no_takes_the_proposal_away_and_the_key_is_offered_again(
 ) -> None:
     table, proposer, answerer = deal_a_waiting_hand(PHONE)
     propose(proposer)
-    expect(answerer.locator(REQUEST)).to_be_visible()
+    expect(request(answerer)).to_be_visible()
 
     button_of(answerer, WAIT).click()
 
     for person in (proposer, answerer):
-        expect(person.locator(REQUEST)).to_have_count(0)
+        expect(request(person)).to_have_count(0)
         expect(menu_button(person, ABORT)).to_be_visible()
     assert table.view(table.seat_of(answerer))["hand"]["abort"] is None
     assert page_errors == []
@@ -146,7 +146,7 @@ def test_the_armed_key_runs_out_after_three_seconds_and_sends_nothing(
 
     expect(menu_button(proposer, ABORT_SURE)).to_be_visible()
     expect(menu_button(proposer, ABORT)).to_be_visible(timeout=RUN_OUT_TIMEOUT_MILLISECONDS)
-    expect(answerer.locator(REQUEST)).to_have_count(0)
+    expect(request(answerer)).to_have_count(0)
     assert table.view(table.seat_of(answerer))["hand"]["abort"] is None
     assert page_errors == []
 
@@ -162,4 +162,4 @@ def test_a_refused_yes_shows_the_failure_and_offers_the_key_again(
 
     expect(proposer.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_be_visible()
     expect(menu_button(proposer, ABORT)).to_be_enabled()
-    expect(answerer.locator(REQUEST)).to_have_count(0)
+    expect(request(answerer)).to_have_count(0)

@@ -11,6 +11,8 @@ from tests.e2e.support.tables import expect_the_own_chair_at, sit_in
 if TYPE_CHECKING:
     from playwright.sync_api import Locator
 
+    from tests.e2e.support.looks import Scope
+
 YOU = text(SOURCE_LANGUAGE, "result.sideYou")
 WON = text(SOURCE_LANGUAGE, "result.won")
 LOST = text(SOURCE_LANGUAGE, "result.lost")
@@ -89,7 +91,12 @@ def expect_the_seat_tiles_inside_the_card(people: list[Page]) -> None:
             assert box["y"] + box["height"] <= card["y"] + card["height"]
 
 
-def weiter_key(person: Page) -> Locator:
+def result_card(person: Page) -> Locator:
+    """The result card as a whole."""
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_card})(person)
+
+
+def weiter_key(person: Scope) -> Locator:
     return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.weiter_key})(person)
 
 

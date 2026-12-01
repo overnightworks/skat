@@ -29,6 +29,7 @@ from tests.e2e.support.call_frame import (
 )
 from tests.e2e.support.hands import PlayingTable, deal_playing_table, expect_the_own_hand_inside_the_frame, own_hand
 from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
+from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.series import game_list
 from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
 from tests.e2e.support.tables import open_new_table, sit_in, table_id_of
@@ -54,7 +55,6 @@ STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 SOUND_ON_NAME = text(SOURCE_LANGUAGE, "sound.panelName")
 SOUND_OFF_NAME = text(SOURCE_LANGUAGE, "sound.muted")
 TONE = text(SOURCE_LANGUAGE, "sound.tone")
-WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 CARDS_IN_A_TRICK = 3
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 MORE = text(SOURCE_LANGUAGE, "table.menu")
@@ -321,7 +321,7 @@ def test_the_result_in_a_call_offers_weiter_the_speaker_and_the_menu_key_inside_
     path = f"{TABLE_PAGE_PREFIX}{table.declaring.table_id}"
 
     with in_the_call_frame(seated, browser_coverage, table_url(framing_server, path), filling_the_screen=True) as call:
-        for key in (call.get_by_role("button", name=WEITER), speaker(call), call.get_by_role("button", name=MORE)):
+        for key in (weiter_key(call), speaker(call), call.get_by_role("button", name=MORE)):
             expect(key).to_be_in_viewport(ratio=1)
 
         expect(menu_button(call, STAND_UP)).to_be_visible()

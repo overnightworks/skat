@@ -14,6 +14,7 @@ from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, holds
 from tests.e2e.support.hands import (
     PlayingTable,
     deal_playing_table,
+    drawn_cards_of,
     felt_cards,
     pile_of,
     pile_tricks_of,
@@ -336,8 +337,7 @@ def test_a_tap_on_the_winners_pile_shows_the_last_trick_and_any_tap_or_the_next_
     expect(shown).to_have_count(1)
     faces = card_faces(shown)
     expect(faces).to_have_count(CARDS_IN_A_TRICK)
-    drawn = faces.evaluate_all("faces => faces.map(face => [face.dataset.suit, face.dataset.rank])")
-    assert [tuple(card) for card in drawn] == [(card["suit"], card["rank"]) for card in last["cards"]]
+    assert drawn_cards_of(shown) == [(card["suit"], card["rank"]) for card in last["cards"]]
 
     own_cards(seated).locator("button").first.click()
 

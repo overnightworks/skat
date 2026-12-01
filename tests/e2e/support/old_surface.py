@@ -298,6 +298,10 @@ def requests(scope: Scope) -> Locator:
     return scope.locator(REQUEST)
 
 
+def fan_spots(scope: Scope) -> Locator:
+    return scope.locator(".fan-spot")
+
+
 def note(scope: Scope) -> Locator:
     return scope.locator(".note")
 
