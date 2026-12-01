@@ -1,6 +1,7 @@
 """The rules of Skat are the one skill the front serves, and its text names every game and option the app plays."""
 
 import dataclasses
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -58,6 +59,10 @@ class TestTheRulesTextNamesWhatTheAppPlays:
     def text_fixture(self):
         return rules_skill().content.decode().lower()
 
+    @pytest.fixture(name="cased_text")
+    def cased_text_fixture(self):
+        return rules_skill().content.decode()
+
     @pytest.mark.parametrize("enum", TOKEN_ENUMS, ids=lambda enum: enum.__name__)
     def test_it_names_every_token_of_a_table_option(self, text, enum):
         assert [token for token in tokens_of(enum) if token not in text] == []
@@ -65,11 +70,14 @@ class TestTheRulesTextNamesWhatTheAppPlays:
     def test_it_names_every_game_type(self, text):
         assert [kind.name for kind in GameKind if kind.name.lower() not in text] == []
 
-    def test_it_names_every_word_of_kontra_and_re(self, text):
-        assert [word.name for word in Word if word.name.lower() not in text] == []
+    def test_it_names_every_word_of_kontra_and_re(self, cased_text):
+        names = [word.name.capitalize() for word in Word]
+
+        assert [name for name in names if not re.search(rf"\b{name}\b", cased_text)] == []
 
     def test_it_names_every_announcement_and_the_levels_a_hand_adds(self, text):
-        names = [announcement.name for announcement in Announcement] + ["hand", "ouvert"]
+        names = [announcement.value for announcement in Announcement if announcement is not Announcement.NONE]
+        names += ["hand", "ouvert"]
 
         assert [name for name in names if name.lower() not in text] == []
 
