@@ -16,8 +16,7 @@ LIMIT_KIND: Final = "limit"
 PASS_KIND: Final = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
 
 # A seat's private plan for the auction, with the account that made it: it is read only while that account still sits
-# in the chair, and it goes with the chair. The release before frees a chair, seats a person and deals without naming
-# this table, so triggers that migration 0057 creates clear it on a deal and on a change of the chair's account.
+# in the chair, and it goes with the chair.
 auction_plans = Table(
     "auction_plans",
     metadata,
