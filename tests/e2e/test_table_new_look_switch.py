@@ -101,7 +101,7 @@ def test_the_new_looks_link_row_copies_the_absolute_link_of_the_table_and_closes
     assert anna.evaluate("navigator.clipboard.readText()") == f"{e2e_server.base_url}{path}"
 
 
-def test_the_new_looks_rules_row_opens_the_rules_sheet_and_closes_the_menu(
+def test_the_new_looks_rules_row_opens_the_rules_sheet_and_escape_hands_the_focus_back_to_the_menu(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
     anna, _ = open_the_new_looks_table(open_person, e2e_server, page_errors)
