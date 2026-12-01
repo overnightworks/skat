@@ -68,5 +68,5 @@ def _viewed_with(
     table: TableRecord, seat: int, nudged: Nudges, actor: Actor, attendance: Attendance, now: datetime
 ) -> TableView:
     chairs = tuple(replace(chair, nudges=nudged) if chair.seat == seat else chair for chair in table.chairs)
-    after = replace(table, chairs=chairs)
+    after: TableRecord = replace(table, chairs=chairs)
     return view_of(after, actor.account_id, present_at(after, attendance), now)
