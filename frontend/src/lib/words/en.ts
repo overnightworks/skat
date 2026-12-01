@@ -346,6 +346,7 @@ const translated = {
     "play.sideUs": "Us",
     "play.sideThem": "Opponents",
     "play.trick": "Trick",
+    "play.trickForYou": "Trick for you",
     "play.lastTrick": "Last trick",
     "play.sideYou": "You",
     "kontra.kontra": "Kontra",

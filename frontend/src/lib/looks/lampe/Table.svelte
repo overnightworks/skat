@@ -18,6 +18,7 @@
     import Plaque from "./Plaque.svelte";
     import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
+    import Trick from "./Trick.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
@@ -29,17 +30,27 @@
     }: { look: SurfaceLook; scene: TableSurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
 
     const notice = $derived(seatSentence(scene));
+    // The game in play shows its plaque in the badge, in place of the mark; while the auction runs the badge tells it.
+    const plaque = $derived(scene.auction.running ? null : scene.summary);
 </script>
 
-<main class="lampe" data-look="lampe" aria-label={scene.name} class:lost={scene.status !== null}>
+<main
+    class="lampe"
+    data-look="lampe"
+    data-motion={scene.motion}
+    aria-label={scene.name}
+    class:lost={scene.status !== null}
+>
     <Backdrop />
     <div class="stage">
         <Lamp />
         <Felt />
         <header class="top">
             <LobbyKey lobby={scene.lobby} />
-            <Badge>
-                {#if scene.auction.running}
+            <Badge mark={plaque === null}>
+                {#if plaque !== null}
+                    <Plaque summary={plaque} />
+                {:else if scene.auction.running}
                     <span class="says">
                         <b>{words["table.bidding"]}</b>
                         {#if scene.auction.standing !== null}
@@ -72,9 +83,13 @@
             </div>
         </header>
         <Auction auction={scene.auction} />
+        {#if scene.trick !== null}
+            <Trick trick={scene.trick} />
+        {/if}
         {#each scene.chairs as chair (chair.seat)}
             <Chair
                 {chair}
+                pile={scene.trick?.piles.get(chair.seat) ?? null}
                 onsit={() => {
                     intents.sit(chair.seat);
                 }}
@@ -82,9 +97,6 @@
         {/each}
         {#if scene.skat !== null}
             <Skat skat={scene.skat} />
-        {/if}
-        {#if scene.summary !== null}
-            <Plaque summary={scene.summary} />
         {/if}
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />

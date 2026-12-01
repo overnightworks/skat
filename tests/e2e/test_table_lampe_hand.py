@@ -1,9 +1,10 @@
 """What the new look „Unter der Lampe“ draws of the own hand and of the game's plaque before its family's other
-regions turn on: the plaque of a game, of a Ramsch and of the waits, and the hand by tap, drag and a play on its way,
-and where the result sheet stands and how the table says the result.
+regions turn on: the plaque of a game, of a Ramsch and of the waits, what the card led asks to follow, a card on its
+way, and where the result sheet stands and how the table says the result; and what the trick's felt shows that
+today's surface does not: the game's sign, the word for a trick the viewer takes and the plaque in the header's badge.
 
 The module runs on `lampe` alone. When `lampe` draws the regions of the modules that prove these on today's surface
-(`test_table_playing`, `test_table_declaring`, `test_table_kontra_first`, `test_table_bock`, `test_table_ramsch_stage`,
+(`test_table_declaring`, `test_table_kontra_first`, `test_table_bock`, `test_table_ramsch_stage`,
 `test_table_stand_mid_hand`), its tests fold into them and the module goes.
 """
 
@@ -15,6 +16,7 @@ import pytest
 from playwright.sync_api import Page, Route, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
+from skat.web.declaration_tokens import GAME_TOKENS
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_GRAND_HAND_SUFFIX
 from skat.web.tables import TABLES_PATH
@@ -24,14 +26,11 @@ from tests.e2e.support.bock import BockTable
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import (
     PlayingTable,
-    Pointer,
     deal_playing_table,
-    height_of,
+    felt_cards,
     own_cards,
-    own_hand,
     plaque_of,
     playable_cards,
-    strip_of,
     tap,
 )
 from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
@@ -41,6 +40,9 @@ from tests.e2e.support.lampe import (
     announcement,
     expect_the_header_and_the_own_chair_in_the_viewport,
     expect_the_own_chair_in_view,
+    game_sign,
+    header_plaque,
+    trick_for_you,
 )
 from tests.e2e.support.page_states import status_line
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -62,7 +64,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 CARDS_IN_A_HAND = 10
-SWIPE_HINT = text(SOURCE_LANGUAGE, "play.swipeHint")
+CARDS_IN_A_TRICK = 3
 FOLLOW = re.compile(
     "^("
     + text(SOURCE_LANGUAGE, "play.followTrump")
@@ -73,11 +75,11 @@ FOLLOW = re.compile(
 KONTRA = text(SOURCE_LANGUAGE, "kontra.kontra")
 RAMSCH = text(SOURCE_LANGUAGE, "table.ramsch")
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
+KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
+TRICK_FOR_YOU = text(SOURCE_LANGUAGE, "play.trickForYou")
 ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", count=7)).replace("7", r"\d+"))
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
-SHORT_MOVE_PIXELS = 20
 LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS = 60_000
-PAST_THE_THRESHOLD = 0.8
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 
 
@@ -273,6 +275,39 @@ def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
     for person in playing.pages.values():
         expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
         expect_the_own_chair_in_view(person)
+
+    playing.leave_the_last_trick_on_the_felt()
+    playing.play_out(CARDS_IN_A_TRICK + 1)
+    for person in playing.pages.values():
+        expect(felt_cards(person)).to_have_count(1)
+        expect_the_header_and_the_own_chair_in_the_viewport(person)
+    assert page_errors == []
+
+
+def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_reads_the_word_for_the_trick(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
+    assert table.game is not None
+    table.leave_the_last_trick_on_the_felt()
+
+    table.play_out(CARDS_IN_A_TRICK)
+
+    taker = table.playing()["last_trick"]["taker_seat"]
+    for person in table.everyone:
+        expect(game_sign(person)).to_have_attribute("data-sign", GAME_TOKENS[table.game])
+        expect(header_plaque(person)).to_contain_text(KREUZ)
+        if person is table.pages[taker]:
+            expect(trick_for_you(person)).to_have_text(TRICK_FOR_YOU)
+        else:
+            expect(trick_for_you(person)).to_have_count(0)
+
+    table.play_out(1)
+
+    expect(trick_for_you(table.pages[taker])).to_have_count(0)
     assert page_errors == []
 
 
@@ -296,39 +331,6 @@ def test_the_room_stays_put_when_a_card_gets_the_focus_or_a_tap(
     assert page_errors == []
 
 
-@pytest.mark.parametrize("form_factor", [WIDTHS[0], WIDTHS[2]])
-def test_the_first_tap_lifts_a_card_a_tap_on_another_moves_the_lift_and_the_second_tap_plays_it(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
-    forehand, middlehand = leading_pages(table)
-
-    expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND)
-    expect(playable_cards(forehand)).to_have_count(CARDS_IN_A_HAND)
-    expect(own_cards(middlehand)).to_have_count(CARDS_IN_A_HAND)
-    expect(playable_cards(middlehand)).to_have_count(0)
-    expect(own_hand(table.watcher)).to_have_count(0)
-
-    first, second = playable_cards(forehand).nth(0), playable_cards(forehand).nth(1)
-    tap(first)
-    expect(first).to_have_attribute("aria-pressed", "true")
-    expect(forehand.get_by_role("img", name=SWIPE_HINT)).to_be_visible()
-    tap(second)
-    expect(first).to_have_attribute("aria-pressed", "false")
-    expect(second).to_have_attribute("aria-pressed", "true")
-    assert table.playing()["current_trick"] == []
-
-    tap(second)
-
-    expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND - 1)
-    expect_the_turn_at(forehand, table.seat_at["middlehand"])
-    assert page_errors == []
-
-
 def test_the_player_on_turn_reads_what_to_follow_and_may_play_only_what_the_rules_allow(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
@@ -344,59 +346,6 @@ def test_the_player_on_turn_reads_what_to_follow_and_may_play_only_what_the_rule
     expect(middlehand.get_by_text(FOLLOW)).to_be_visible()
     expect(playable_cards(middlehand)).to_have_count(len(table.legal_cards(table.seat_at["middlehand"])))
     expect(forehand.get_by_text(FOLLOW)).to_have_count(0)
-    assert page_errors == []
-
-
-@pytest.mark.parametrize("form_factor", [WIDTHS[0], WIDTHS[2]])
-def test_a_short_drag_puts_the_card_back_and_a_drag_past_the_threshold_plays_it(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
-    forehand, _ = leading_pages(table)
-    card = playable_cards(forehand).first
-    x, y = strip_of(card)
-
-    forehand.mouse.move(x, y)
-    forehand.mouse.down()
-    forehand.mouse.move(x, y - SHORT_MOVE_PIXELS, steps=4)
-    forehand.mouse.up()
-
-    expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND)
-    expect(forehand.get_by_role("button", pressed=True)).to_have_count(0)
-    assert table.playing()["current_trick"] == []
-
-    x, y = strip_of(card)
-    forehand.mouse.move(x, y)
-    forehand.mouse.down()
-    forehand.mouse.move(x, y - height_of(card) * PAST_THE_THRESHOLD, steps=8)
-    forehand.mouse.up()
-
-    expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND - 1)
-    assert page_errors == []
-
-
-def test_a_drag_the_system_cancels_plays_no_card(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
-    forehand, _ = leading_pages(table)
-    card = playable_cards(forehand).first
-    pointer = Pointer(forehand, touch=True)
-    pointer.press(*strip_of(card))
-    pointer.move_by(0, -height_of(card) * PAST_THE_THRESHOLD)
-
-    pointer.cancel()
-
-    expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND)
-    expect(forehand.get_by_role("button", pressed=True)).to_have_count(0)
-    assert table.playing()["current_trick"] == []
     assert page_errors == []
 
 

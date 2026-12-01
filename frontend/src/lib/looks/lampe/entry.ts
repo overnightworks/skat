@@ -8,6 +8,7 @@ import "./auction.css";
 import "./hand.css";
 import "./skat.css";
 import "./result.css";
+import "./trick.css";
 import "./pages.css";
 import Page from "./Page.svelte";
 import Table from "./Table.svelte";

@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { playedCards, trickInPile, trickOnTheFelt } from "#lib/playView.ts";
     import { currentSettings } from "#lib/settings.svelte.ts";
-    import { currentStage, jumpStage, lookingAt, sweepingTo, takingCard } from "#lib/stage.svelte.ts";
+    import { currentStage, jumpStageWhenHidden, lookingAt, sweepingTo, takingCard } from "#lib/stage.svelte.ts";
     import type { Stamp } from "#lib/kontra.ts";
     import CalloutStamp from "#lib/ui/CalloutStamp.svelte";
     import LastTrickShown from "#lib/ui/LastTrickShown.svelte";
@@ -35,15 +35,7 @@
     const laid = $derived(playing === null ? [] : trickOnTheFelt(chairs, playing, stage, mode));
     const lookedAt = $derived(playing === null || lookingAt() === null ? null : trickInPile(playing, stage, mode));
 
-    onMount(() => {
-        const hide = (): void => {
-            if (document.hidden) jumpStage();
-        };
-        document.addEventListener("visibilitychange", hide);
-        return () => {
-            document.removeEventListener("visibilitychange", hide);
-        };
-    });
+    onMount(jumpStageWhenHidden);
 </script>
 
 <CalloutStamp {stamp} aboveNearCard={laid.some(({ slot }) => slot === "near")} />

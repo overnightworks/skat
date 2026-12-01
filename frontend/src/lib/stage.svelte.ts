@@ -226,6 +226,17 @@ export function jumpStage(): void {
     apply(jump(stage));
 }
 
+/** Shows the received table at once whenever the window turns hidden, until the returned function ends it; a surface runs it from `onMount`. */
+export function jumpStageWhenHidden(): () => void {
+    const hide = (): void => {
+        if (document.hidden) jumpStage();
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+        document.removeEventListener("visibilitychange", hide);
+    };
+}
+
 /** The seat whose pile's last trick is shown again, or none. */
 export function lookingAt(): number | null {
     return looking;

@@ -73,7 +73,11 @@
 [data-look="lampe"] .badge .says b {
     display: block;
     padding: 0;
+    font-family: var(--font-display);
     font-size: calc(17 * var(--u));
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
 }
 
 [data-look="lampe"] .badge .by {
@@ -472,6 +476,14 @@
     background: rgba(255, 230, 166, 0.5);
     transform-origin: bottom;
     pointer-events: none;
+}
+
+/* The ring fills only while the page runs a motion set; without one it is not drawn. */
+[data-look="lampe"]:not([data-motion]) .bid .scale .hold {
+    display: none;
+}
+
+[data-look="lampe"][data-motion] .bid .scale .hold {
     animation: lampe-hold var(--hold-time) linear forwards;
 }
 

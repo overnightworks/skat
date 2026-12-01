@@ -1,13 +1,14 @@
 <script lang="ts">
-    import { positionWord, type ChairScene } from "#lib/table/scene.ts";
+    import { positionWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
     // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for
     // a chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one
     // key over the whole chair; one she may not take says so. What the chair says in the auction stands in a bubble, and
-    // an out chair is greyed with a cross.
-    const { chair, onsit }: { chair: ChairScene; onsit: () => void } = $props();
+    // an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one back each, and the
+    // one that holds the last trick wears a brass rim.
+    const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
     const away = $derived(sitter.kind !== "free" && sitter.away);
@@ -108,6 +109,14 @@
         <span class="locked" role="img" aria-label={words["table.chairLocked"]}></span>
     {:else if chair.free !== null}
         <button type="button" class="take" aria-label={words["table.sitDown"]} onclick={onsit}></button>
+    {/if}
+    {#if pile !== null && pile.tricks > 0}
+        <span class="pile" data-seat={chair.seat} aria-hidden="true">
+            {#each Array.from({ length: pile.tricks }, (_, index) => index) as level (level)}
+                <i class:rimmed={pile.rimmed && level === pile.tricks - 1}></i>
+            {/each}
+            <b>{pile.tricks}</b>
+        </span>
     {/if}
     {#if backs.length > 0}
         <span class="backs" aria-hidden="true">

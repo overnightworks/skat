@@ -11,14 +11,15 @@ from skat.web.constants import AUTH_START_PATH, GRACEFUL_SHUTDOWN_SECONDS
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import sign_in_at_issuer
 from tests.e2e.support.hands import (
-    INSIDE_THE_VISIBLE_STRIP,
     PlayingTable,
     deal_playing_table,
     faces_of,
+    felt_faces,
+    own_cards,
     plaque_of,
+    strip_point,
 )
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.server import server_of_its_own
@@ -112,7 +113,10 @@ def expect_back_at_the_table(table: PlayingTable, restart: Restart, names: list[
         expect(page.get_by_role("status").filter(has_text=RECONNECTING)).to_be_hidden(
             timeout=BACK_AT_THE_TABLE_MILLISECONDS
         )
-        expect(plaque_of(page)).to_have_text(restart.views_before[name].plaque, timeout=BACK_AT_THE_TABLE_MILLISECONDS)
+        # The plaque is read as it is drawn, so a look that sets its heading in capitals compares like with like.
+        expect(plaque_of(page)).to_have_text(
+            restart.views_before[name].plaque, timeout=BACK_AT_THE_TABLE_MILLISECONDS, use_inner_text=True
+        )
         assert view_of(page) == restart.views_before[name]
         # The session outlived the restart, so the page stayed the same document and signed in nowhere.
         assert page.evaluate("window.sameDocument") is True
@@ -138,7 +142,7 @@ def playing_table(
         table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, console=False)
         table.play_out(CARDS_PLAYED_BEFORE)
         for page in table.everyone:
-            expect(page.locator(old_surface.FELT_FACE)).to_have_count(1)
+            expect(felt_faces(page)).to_have_count(1)
         return table
 
     return deal
@@ -172,10 +176,10 @@ def test_after_the_restart_a_card_played_by_a_seated_member_reaches_every_page(
     table = playing_table(form_factor)
     restart = restart_under_open_pages(table, e2e_server, caplog)
     expect_back_at_the_table(table, restart, ["dora", *table.names.values()])
-    laid_before = table.watcher.locator(old_surface.FELT_FACE).count()
-    playable = old_surface.own_cards(table.pages[table.turn_seat()]).get_by_role("button")
+    laid_before = felt_faces(table.watcher).count()
+    playable = own_cards(table.pages[table.turn_seat()]).get_by_role("button")
 
-    playable.first.dblclick(position=INSIDE_THE_VISIBLE_STRIP)
+    playable.first.dblclick(position=strip_point(playable.first))
 
     for page in table.everyone:
-        expect(page.locator(old_surface.FELT_FACE)).to_have_count(laid_before + 1)
+        expect(felt_faces(page)).to_have_count(laid_before + 1)

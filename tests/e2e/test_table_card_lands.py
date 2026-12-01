@@ -6,8 +6,9 @@ from playwright.sync_api import Page, expect
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, felt_cards, own_cards
+from tests.e2e.support.hands import felt_cards, own_cards, room_in_motion, strip_point
 from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -88,8 +89,10 @@ def test_the_viewers_own_card_tapped_twice_lies_on_the_felt_of_a_page_that_moves
     table = deal_a_game(PHONE)
     own = with_motion(table.pages[table.turn_seat()])
 
-    own_cards(own).locator("button").first.tap(position=INSIDE_THE_VISIBLE_STRIP)
-    own.get_by_role("button", pressed=True).tap(position=INSIDE_THE_VISIBLE_STRIP)
+    first = own_cards(own).locator("button").first
+    first.tap(position=strip_point(first))
+    lifted = own.get_by_role("button", pressed=True)
+    lifted.tap(position=strip_point(lifted))
 
     expect(felt_cards(own)).to_have_count(1)
     assert page_errors == []
@@ -104,4 +107,30 @@ def test_a_card_the_viewers_seat_played_on_another_device_lies_on_the_felt_of_a_
     table.play_out(1)
 
     expect(felt_cards(own)).to_have_count(1)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize(
+    ("device_motion", "overrides", "rooms_in_motion"),
+    [
+        ("no-preference", False, 1),
+        ("reduce", False, 0),
+        ("reduce", True, 1),
+    ],
+    ids=["the device allows motion", "the device asks for less", "the player overrides the device"],
+)
+def test_the_room_runs_a_motion_set_only_while_the_device_allows_it_or_the_player_overrides_it(
+    deal_a_game: Callable[..., PlayingTable],
+    open_person: Callable[..., Page],
+    page_errors: list[str],
+    device_motion: str,
+    overrides: bool,
+    rooms_in_motion: int,
+) -> None:
+    table = deal_a_game(PHONE)
+    watcher = open_at(open_person, page_errors, table, reduced_motion=device_motion, **PHONE)
+    if overrides:
+        let_it_move(watcher)
+
+    expect(room_in_motion(watcher)).to_have_count(rooms_in_motion)
     assert page_errors == []

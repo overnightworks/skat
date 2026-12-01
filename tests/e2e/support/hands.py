@@ -1,5 +1,6 @@
 import itertools
 import json
+from functools import partial
 from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
@@ -13,13 +14,32 @@ from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.looks import (
+    CARD_FACES,
+    CARD_IN_HAND,
+    CARDS_DRAWN,
+    FELT_CARDS,
+    FELT_FACES,
+    OPEN_HAND_CARDS,
+    OPEN_HANDS,
+    OWN_CARDS,
+    OWN_HAND,
+    PILE_TRICKS,
+    PILES,
+    PLAQUE,
+    PLAYABLE_CARDS,
+    ROOM_IN_MOTION,
+    STRIP_POINT,
+    Look,
+    Reader,
+    on_its_look,
+)
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import expect_every_page_to_show_the_turn_at, expect_the_table_shown, own_seat
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from playwright.sync_api import Locator, Page
 
@@ -27,7 +47,6 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
-INSIDE_THE_VISIBLE_STRIP = old_surface.INSIDE_THE_VISIBLE_STRIP
 WE = text(SOURCE_LANGUAGE, "play.sideUs")
 THEY = text(SOURCE_LANGUAGE, "play.sideThem")
 TURN_CHAIR = old_surface.TURN_CHAIR
@@ -225,44 +244,37 @@ def deal_playing_table(
     return PlayingTable(table, game, turn_shown=turn_shown)
 
 
+_SIDES: Mapping[Look, Mapping[Reader, Callable[..., Any]]] = {
+    Look.TODAY: old_surface.READERS,
+    Look.LAMPE: lampe.READERS,
+}
+
+
+def read(scope: Scope | Locator, *arguments: object, reader: Reader) -> Any:
+    """The part `reader` names, read on `scope`'s own look; a look that does not name it does not draw it yet."""
+    drawn = {look: side for look, side in _SIDES.items() if reader in side}
+    return on_its_look(scope, reader.family, drawn)[reader](scope, *arguments)
+
+
+strip_point: Callable[[Locator], dict[str, float]] = partial(read, reader=STRIP_POINT)
+plaque_of: Callable[[Scope], Locator] = partial(read, reader=PLAQUE)
+own_hand: Callable[[Scope], Locator] = partial(read, reader=OWN_HAND)
+own_cards: Callable[[Scope], Locator] = partial(read, reader=OWN_CARDS)
+playable_cards: Callable[[Scope], Locator] = partial(read, reader=PLAYABLE_CARDS)
+card_in_hand: Callable[[Page, WireCard], Locator] = partial(read, reader=CARD_IN_HAND)
+drawn_cards_of: Callable[[Scope | Locator], list[WireCard]] = partial(read, reader=CARDS_DRAWN)
+card_faces_of: Callable[[Scope | Locator], Locator] = partial(read, reader=CARD_FACES)
+felt_cards: Callable[[Scope], Locator] = partial(read, reader=FELT_CARDS)
+felt_faces: Callable[[Scope], Locator] = partial(read, reader=FELT_FACES)
+pile_of: Callable[..., Locator] = partial(read, reader=PILES)
+pile_tricks_of: Callable[[Scope, int], Locator] = partial(read, reader=PILE_TRICKS)
+room_in_motion: Callable[[Scope], Locator] = partial(read, reader=ROOM_IN_MOTION)
+open_hands: Callable[[Scope | Locator], Locator] = partial(read, reader=OPEN_HANDS)
+open_cards: Callable[[Scope | Locator], Locator] = partial(read, reader=OPEN_HAND_CARDS)
+
+
 def tap(card: Locator) -> None:
-    card.click(position=INSIDE_THE_VISIBLE_STRIP)
-
-
-def plaque_of(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.plaque, Look.LAMPE: lampe.plaque})(scope)
-
-
-def own_hand(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand, Look.LAMPE: lampe.own_hand})(scope)
-
-
-def own_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_cards, Look.LAMPE: lampe.own_cards})(scope)
-
-
-def playable_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.playable_cards, Look.LAMPE: lampe.playable_cards})(
-        scope
-    )
-
-
-def card_in_hand(person: Page, card: WireCard) -> Locator:
-    suit, rank = card
-    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand})(person, suit, rank)
-
-
-def card_faces_of(scope: Scope | Locator) -> Locator:
-    """The card faces in `scope`, which both looks draw with the one card component."""
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.card_faces, Look.LAMPE: old_surface.card_faces})(
-        scope
-    )
-
-
-def drawn_cards_of(scope: Scope | Locator) -> list[WireCard]:
-    """The suit and rank of each card face in `scope`, in the order the page draws them."""
-    drawn = card_faces_of(scope).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
-    return [(suit, rank) for suit, rank in drawn]
+    card.click(position=strip_point(card))
 
 
 def faces_of(scope: Scope | Locator) -> set[WireCard]:
@@ -279,36 +291,12 @@ def expect_the_own_hand_inside_the_frame(scope: Scope) -> None:
     )
 
 
-def felt_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.felt_cards})(scope)
-
-
-def pile_of(scope: Scope, seat: int | None = None) -> Locator:
-    """The pile of the chair at `seat`, or every pile."""
-    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.pile})(scope, seat)
-
-
-def pile_tricks_of(scope: Scope, seat: int) -> Locator:
-    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.pile_tricks})(scope, seat)
-
-
-def room_in_motion(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.room_in_motion})(scope)
-
-
-def open_hands(scope: Scope | Locator) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.open_hands})(scope)
-
-
-def open_cards(scope: Scope | Locator) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.open_cards})(scope)
-
-
 def strip_of(card: Locator) -> tuple[float, float]:
     """The point of a card's visible strip, where a drag takes hold."""
     box = card.bounding_box()
     assert box is not None
-    return box["x"] + INSIDE_THE_VISIBLE_STRIP["x"], box["y"] + INSIDE_THE_VISIBLE_STRIP["y"]
+    point = strip_point(card)
+    return box["x"] + point["x"], box["y"] + point["y"]
 
 
 def height_of(card: Locator) -> float:

@@ -86,8 +86,8 @@ describe("the note of a nudge of the viewer's own chair", () => {
 
     it.each([
         ["nobody nudged", tableAt(4, null), tableAt(4, null)],
-        ["the nudge was already seen", tableAt(4, nudgedBy("Anna")), tableAt(5, null)],
-        ["the table moved without a nudge", tableAt(4, nudgedBy("Anna")), tableAt(4, nudgedBy("Anna"))],
+        ["the table moved on without a nudge", tableAt(4, nudgedBy("Anna")), tableAt(5, null)],
+        ["the nudge was already seen", tableAt(4, nudgedBy("Anna")), tableAt(4, nudgedBy("Anna"))],
     ])("is nothing when %s", (_case, before, after) => {
         expect(nudgedNote(before, after)).toBeNull();
     });
