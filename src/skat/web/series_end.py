@@ -79,7 +79,9 @@ def create_series_end_router(tables: TableService, presence: Presence) -> APIRou
         )
         # The proposal held the next deal back; a replay asks again, so a deal lost after the first commit follows.
         if isinstance(answer, TableAnswer):
-            await presence.deal_now(table_id)
+            await presence.deal_after_hand(
+                table_id, passed_in=answer.passed_in is not None, result=answer.result is not None
+            )
         return answer
 
     return router

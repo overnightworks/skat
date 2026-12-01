@@ -623,6 +623,15 @@ class Presence:
         if table_id not in self._subscriptions and self.live_leases():
             self._note_soon(table_id)
 
+    async def deal_after_hand(self, table_id: str, *, passed_in: bool, result: bool) -> None:
+        """Ask for a table's next deal once its hand has ended: a passed-in hand keeps its pause, so „Eingepasst“
+        stays readable, and a result asks now, the ready marks deciding.
+        """
+        if passed_in:
+            await self.deal_soon(table_id)
+        if result:
+            await self.deal_now(table_id)
+
     async def deal_soon(self, table_id: str) -> None:
         """Start the pause before a table's next deal where none is pending: a request during a pending one neither
         cuts nor stretches it. A failure is logged; the next view or lease start of the table asks again.
