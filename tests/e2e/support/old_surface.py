@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, TypedDict
 from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.looks import ResultLine
 
 if TYPE_CHECKING:
     from playwright.sync_api import FloatRect, Locator, Page
@@ -340,6 +341,26 @@ def covered_by_the_push_bubble(page: Page) -> list[str]:
 
 
 RESULT_CARD = ".result"
+# Where each part of the card stands inside it; a row's parts inside the row.
+RESULT_LINES = {
+    ResultLine.HEADING: "h3",
+    ResultLine.VALUE: ".value",
+    ResultLine.DOUBLING: ".x2",
+    ResultLine.EQUATION: ".eq",
+    ResultLine.LIST: ".list",
+    ResultLine.GAME: ".sub .game",
+    ResultLine.SUB: ".sub",
+    ResultLine.MISSED: ".miss.missed",
+    ResultLine.RAISE: ".miss:not(.missed)",
+    ResultLine.STAMP: ".stamp",
+    ResultLine.CHIPS: "[role='listitem']",
+    ResultLine.EYES: ".points",
+    ResultLine.EYE_COUNTS: ".list span",
+    ResultLine.ROW: ".reck",
+    ResultLine.NAME: ".nm",
+    ResultLine.GAIN: ".dl",
+    ResultLine.GONE: ".nm em",
+}
 SERIES_COUNT = ".series-count"
 NEXT_SERIES_LINE = ".result.standing .nextline"
 NEXT_SERIES_SHEET = ".sheet.next-series"
@@ -379,7 +400,7 @@ def page_around_the_result_card(scope: Scope) -> PageAroundTheResultCard:
 
 
 def result_stamp(scope: Scope) -> Locator:
-    return scope.locator(f"{RESULT_CARD} .stamp")
+    return result_card(scope).locator(RESULT_LINES[ResultLine.STAMP])
 
 
 def result_stamp_author(scope: Scope) -> Locator:
@@ -387,15 +408,17 @@ def result_stamp_author(scope: Scope) -> Locator:
 
 
 def reckoning_tiles(scope: Scope) -> Locator:
-    return scope.locator(f"{RESULT_CARD} .reck")
+    return result_card(scope).locator(RESULT_LINES[ResultLine.ROW])
 
 
 def reckoning_names(scope: Scope) -> Locator:
-    return result_card(scope).locator(".nm")
+    return result_card(scope).locator(RESULT_LINES[ResultLine.NAME])
 
 
 def reckoning_name(scope: Scope, seat: int) -> Locator:
-    return result_card(scope).locator(f".reck[{_SEAT}='{seat}'] .nm")
+    return result_card(scope).locator(
+        f"{RESULT_LINES[ResultLine.ROW]}[{_SEAT}='{seat}'] {RESULT_LINES[ResultLine.NAME]}"
+    )
 
 
 def gone_note(scope: Scope, seat: int) -> Locator:
@@ -467,58 +490,6 @@ def sheet_taker_dots(lines: Locator) -> Locator:
 def sheet_trick_count(trick: Locator) -> Locator:
     """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
     return trick.locator(".pts")
-
-
-def result_value(scope: Scope) -> Locator:
-    return result_card(scope).locator(".value")
-
-
-def result_doubling(scope: Scope) -> Locator:
-    return result_card(scope).locator(".x2")
-
-
-def result_equation(scope: Scope) -> Locator:
-    return result_card(scope).locator(".eq")
-
-
-def result_list_line(scope: Scope) -> Locator:
-    return result_card(scope).locator(".list")
-
-
-def result_game_line(scope: Scope) -> Locator:
-    return result_card(scope).locator(".sub .game")
-
-
-def result_sub_line(scope: Scope) -> Locator:
-    return result_card(scope).locator(".sub")
-
-
-def result_missed_line(scope: Scope) -> Locator:
-    return result_card(scope).locator(".miss.missed")
-
-
-def result_raise_line(scope: Scope) -> Locator:
-    return result_card(scope).locator(".miss:not(.missed)")
-
-
-def eye_counts(scope: Scope) -> Locator:
-    return result_card(scope).locator(".list span")
-
-
-def seat_gain(scope: Scope, seat: int) -> Locator:
-    return result_card(scope).locator(f".reck[{_SEAT}='{seat}'] .dl")
-
-
-_SEAT_SHARES = """card => Object.fromEntries([...card.querySelectorAll('.reck')].map(row => [
-    row.dataset.seat,
-    row.querySelector('.dl').textContent.trim().replace(/\\s+/g, ' '),
-]))"""
-
-
-def seat_shares(scope: Scope) -> dict[int, str]:
-    """The share each seat's row of the card shows, in one round trip."""
-    shares: dict[str, str] = result_card(scope).evaluate(_SEAT_SHARES)
-    return {int(seat): share for seat, share in shares.items()}
 
 
 MENU_KEY = ".menu-key"

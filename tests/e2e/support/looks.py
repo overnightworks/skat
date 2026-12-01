@@ -52,6 +52,31 @@ class Family(StrEnum):
     OFF_TABLE = "off-table"
 
 
+class ResultLine(StrEnum):
+    """A part of the result card a test reads, which each look names by a selector inside its card.
+
+    A row's parts (`NAME`, `GAIN`, `GONE`) are selectors inside the row `ROW` names.
+    """
+
+    HEADING = "heading"
+    VALUE = "value"
+    DOUBLING = "doubling"
+    EQUATION = "equation"
+    LIST = "list line"
+    GAME = "game line"
+    SUB = "game line with its stamp"
+    MISSED = "missed announcement"
+    RAISE = "raise"
+    STAMP = "stamp"
+    CHIPS = "chips"
+    EYES = "eyes"
+    EYE_COUNTS = "eye counts"
+    ROW = "seat row"
+    NAME = "seat name"
+    GAIN = "seat gain"
+    GONE = "gone note"
+
+
 class RegionNotDrawnError(AssertionError):
     """A helper read a page whose look does not draw the helper's region yet."""
 

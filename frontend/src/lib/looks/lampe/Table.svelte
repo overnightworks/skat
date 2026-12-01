@@ -12,6 +12,7 @@
     import Hand from "./Hand.svelte";
     import Lamp from "./Lamp.svelte";
     import Plaque from "./Plaque.svelte";
+    import Result from "./Result.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
@@ -97,6 +98,9 @@
         {/each}
         {#if scene.summary !== null}
             <Plaque summary={scene.summary} />
+        {/if}
+        {#if scene.result !== null}
+            <Result result={scene.result} {intents} />
         {/if}
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />

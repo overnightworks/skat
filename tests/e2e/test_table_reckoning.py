@@ -3,18 +3,16 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
 from skat.engine.declaration import Announcement, Declaration
 from skat.engine.games import GameKind
 from skat.engine.value import Matadors
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import THEY, WE
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import (
-    CARD,
     LOST,
     MINUS,
     OVERBID,
@@ -22,17 +20,24 @@ from tests.e2e.support.result_card import (
     WAITING_FOR_PLAYERS,
     WON,
     YOU,
+    card_faces,
     loosely,
+    result_card,
+    result_chips,
     result_doubling,
     result_equation,
+    result_eyes,
     result_game_line,
+    result_heading,
     result_list_line,
     result_missed_line,
     result_raise_line,
+    result_stamp,
     result_value,
     seat_shares,
 )
 from tests.e2e.support.server import STORE_READ_SECONDS, skat_on_new_database
+from tests.e2e.support.tables import expect_the_table_shown
 from tests.support.played_game import an_entry
 
 if TYPE_CHECKING:
@@ -56,7 +61,6 @@ GAME_HERZ = text(SOURCE_LANGUAGE, "game.herz")
 GAME_KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 GAME_GRAND = text(SOURCE_LANGUAGE, "game.grand")
 GAME_NULL = text(SOURCE_LANGUAGE, "game.null")
-TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 
 
 @dataclass(frozen=True)
@@ -444,11 +448,11 @@ RECKONINGS = [
 ]
 
 
-def expect_the_ladder(card: Locator, reckoning: Reckoning) -> None:
+def expect_the_ladder(person: Page, reckoning: Reckoning) -> None:
     if reckoning.chips:
-        expect(card.get_by_role("listitem")).to_have_text(list(reckoning.chips))
+        expect(result_chips(person)).to_have_text(list(reckoning.chips))
     else:
-        expect(card.get_by_role("listitem")).to_have_count(0)
+        expect(result_chips(person)).to_have_count(0)
 
 
 def expect_the_equation(person: Page, reckoning: Reckoning) -> None:
@@ -460,10 +464,10 @@ def expect_the_equation(person: Page, reckoning: Reckoning) -> None:
 
 def expect_the_overbid_and_miss(person: Page, reckoning: Reckoning) -> None:
     if reckoning.raised is None:
-        expect(old_surface.result_stamp(person)).to_have_count(0)
+        expect(result_stamp(person)).to_have_count(0)
         expect(result_raise_line(person)).to_have_count(0)
     else:
-        expect(old_surface.result_stamp(person)).to_have_text(OVERBID)
+        expect(result_stamp(person)).to_have_text(OVERBID)
         expect(result_raise_line(person)).to_have_text(reckoning.raised)
     if reckoning.missed is None:
         expect(result_missed_line(person)).to_have_count(0)
@@ -474,8 +478,7 @@ def expect_the_overbid_and_miss(person: Page, reckoning: Reckoning) -> None:
 def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_seat: int, reckoning: Reckoning) -> None:
     """One viewer's card for a listed game: the parts the ISkO value rules make of it, from the viewer's side."""
     entry = reckoning.entry
-    card = person.locator(CARD)
-    expect(card).to_have_count(1)
+    expect(result_card(person)).to_have_count(1)
     declarer_side, opponents_side = {
         "declarer": (YOU, THEY),
         "opponent": (declarer_name, WE),
@@ -495,19 +498,19 @@ def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_s
         )
     else:
         heading = WON if entry.won == (role == "declarer") else LOST
-    expect(card.get_by_role("heading")).to_have_text(heading)
+    expect(result_heading(person)).to_have_text(heading)
     game = (
         text(SOURCE_LANGUAGE, "result.opponentGameLine", declarer=declarer_name, game=reckoning.game)
         if role == "opponent"
         else reckoning.game
     )
     expect(result_game_line(person)).to_have_text(game)
-    expect_the_ladder(card, reckoning)
+    expect_the_ladder(person, reckoning)
     expect_the_equation(person, reckoning)
     expect_the_overbid_and_miss(person, reckoning)
     expect(result_doubling(person)).to_have_count(0 if entry.won else 1)
     expect(result_value(person)).to_have_text(reckoning.value)
-    expect(card.get_by_role("group", name=TRICK_POINTS)).to_have_count(1 if reckoning.points else 0)
+    expect(result_eyes(person)).to_have_count(1 if reckoning.points else 0)
     shares = seat_shares(person)
     for seat in (1, 2, 3):
         declares = seat == declarer_seat
@@ -556,7 +559,7 @@ def test_every_viewer_reads_the_reckoning_of_each_listed_game(
         try:
             for role, person in viewers:
                 expect_the_reckoning(person, role, declarer_name, table.declarer_seat, reckoning)
-                expect(old_surface.card_faces(person)).to_have_count(0)
+                expect(card_faces(person)).to_have_count(0)
                 expect(person.get_by_text(WAITING_FOR_PLAYERS)).to_have_count(0)
         except AssertionError as failure:
             failure.add_note(f"the listed game {reckoning.id}")
@@ -573,7 +576,7 @@ def test_a_watcher_who_opens_the_table_while_the_result_stands_reads_the_same_ca
     table.list_the_game(replace(reckoning.entry, declarer_seat=table.declarer_seat))
     arriving = table.watcher.context.new_page()
     arriving.goto(table.watcher.url)
-    old_surface.expect_the_table_shown(arriving)
+    expect_the_table_shown(arriving)
 
     expect_the_reckoning(arriving, "watcher", table.name_of_the_declarer(), table.declarer_seat, reckoning)
     for seat in table.sessions:

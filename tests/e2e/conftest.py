@@ -137,7 +137,7 @@ FAMILY_OF_MODULE = {
     "test_table_result": frozenset(
         {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
-    "test_table_result_count": frozenset({Family.RESULT, Family.REACTIONS}),
+    "test_table_result_count": frozenset({Family.RESULT}),
     "test_table_rules": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
     "test_table_seats": frozenset({Family.SEATS}),
     "test_table_series": frozenset({Family.SEATS, Family.RESULT, Family.SERIES, Family.FRAME}),
@@ -159,7 +159,7 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION}),
+    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION, Family.RESULT}),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a
