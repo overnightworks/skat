@@ -115,12 +115,7 @@ class DeclaringTable(Table):
         return answer
 
     def refused(self, headers, suffix, reason, **fields):
-        before = self.record
-        answer = self.send(headers, suffix, **fields)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
-        return answer
+        return self.refused_by(reason, lambda: self.send(headers, suffix, **fields))
 
     def picked(self):
         self.accepted(TAKE)

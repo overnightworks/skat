@@ -75,12 +75,7 @@ class AuctionTable(Table):
             self.accepted(position, action, *value)
 
     def refused(self, headers, action, value, reason, **options):
-        before = self.record
-        answer = self.send(headers, action, value, **options)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
-        return answer
+        return self.refused_by(reason, lambda: self.send(headers, action, value, **options))
 
 
 @pytest.fixture

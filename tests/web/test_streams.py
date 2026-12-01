@@ -32,7 +32,6 @@ from tests.web.support.streams import (
     Admission,
     EventsRoute,
     next_view,
-    opened_table_id,
     reader,
     run_on_a_loop_of_its_own,
     stream_of,
@@ -44,9 +43,6 @@ IDLE_HEARTBEATS = 3
 @pytest.fixture
 def service():
     return TableService(FakeTableStore(), new_table_id=lambda: TableId("1" * 32))
-
-
-table_id = pytest.fixture(name="table_id")(opened_table_id)
 
 
 async def idle_heartbeats_through(stream):

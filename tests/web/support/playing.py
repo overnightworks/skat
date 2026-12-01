@@ -165,6 +165,15 @@ class StoredTable(PlaysOfRecord):
     def fresh_id(self):
         return f"step-{next(self._commands):04d}"
 
+    def refused_by(self, reason, post):
+        """`post`, which sends a command, is answered 409 with `reason` and the stored table stays as it was."""
+        before = self.record
+        answer = post()
+        assert answer.status_code == 409, answer.text
+        assert reason_of(answer) == reason
+        assert self.record == before
+        return answer
+
 
 class Table(StoredTable):
     """A dealt table with its people told apart by position, and the watcher left over."""
@@ -275,11 +284,7 @@ class Table(StoredTable):
         )
 
     def refused_act(self, suffix, headers, reason, *, body=None):
-        before = self.record
-        answer = self.act(suffix, headers, body=body)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
+        self.refused_by(reason, lambda: self.act(suffix, headers, body=body))
 
     def holder_of(self, played):
         """Whoever plays the card; a skat card the declarer kept is his."""
@@ -301,12 +306,7 @@ class Table(StoredTable):
         return answer
 
     def refused(self, headers, played, reason, *, command_id=None, version=None):
-        before = self.record
-        answer = self.send(headers, played, command_id=command_id, version=version)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
-        return answer
+        return self.refused_by(reason, lambda: self.send(headers, played, command_id=command_id, version=version))
 
     def played_out(self, game):
         for played in game:

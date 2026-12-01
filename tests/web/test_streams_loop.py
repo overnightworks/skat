@@ -18,7 +18,6 @@ from tests.web.support.streams import (
     leased_reader,
     next_item,
     next_view,
-    opened_table_id,
     reader,
     run_on_a_loop_of_its_own,
     stream_of,
@@ -29,9 +28,6 @@ from tests.web.support.streams import (
 @pytest.fixture
 def service():
     return in_memory_tables()
-
-
-table_id = pytest.fixture(name="table_id")(opened_table_id)
 
 
 class TestStreamLoop:

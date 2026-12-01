@@ -144,8 +144,6 @@ post_pass = [["tests/web/test_declaring.py", "post_declaring"]]
 list_rows = [["tests/web/test_ready_new_series.py", "entries_of"]]
 
 [clones."tests/web/test_auction.py"]
-"Table.__init__" = [["tests/web/test_declaring.py", "Table.__init__"]]
-"Table.refused" = [["tests/web/test_declaring.py", "Table.refused"]]
 "TestRefused.test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing" = [["tests/web/test_declaring.py", "TestContract.test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing"]]
 "TestRefused.test_an_unknown_table_answers_404" = [["tests/web/test_declaring.py", "TestContract.test_an_unknown_table_answers_404"]]
 "TestRefused.test_signed_out_is_refused_and_changes_nothing" = [["tests/web/test_declaring.py", "TestContract.test_signed_out_is_refused_and_changes_nothing"]]
@@ -208,13 +206,11 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/support/fake_tables.py" = { helpers = 1 }
 "tests/support/faulty_tables.py" = { helpers = 1 }
 "tests/support/held_writes.py" = { helpers = 1 }
-"tests/web/conftest.py" = { helpers = 2 }
+"tests/web/conftest.py" = { helpers = 1 }
 "tests/web/support/playing.py" = { helpers = 1 }
 "tests/web/support/presence.py" = { helpers = 1 }
 "tests/web/support/skat.py" = { helpers = 2 }
-"tests/web/test_auction.py" = { helpers = 1 }
 "tests/web/test_call_person_keys.py" = { helpers = 2 }
-"tests/web/test_declaring.py" = { helpers = 1 }
 "tests/web/test_member_place.py" = { helpers = 3 }
 "tests/web/test_member_place_asking.py" = { helpers = 2 }
 "tests/web/test_member_place_standing.py" = { helpers = 3 }

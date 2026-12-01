@@ -34,7 +34,6 @@ from tests.web.support.streams import (
     SHORT_HEARTBEAT_SECONDS,
     EventsRoute,
     next_view,
-    opened_table_id,
     run_on_a_loop_of_its_own,
     stream_of,
 )
@@ -47,9 +46,6 @@ def end_for_nobody(service, table_id):
 @pytest.fixture
 def service():
     return in_memory_tables()
-
-
-table_id = pytest.fixture(name="table_id")(opened_table_id)
 
 
 class TestAStreamOnAnEndingTable:

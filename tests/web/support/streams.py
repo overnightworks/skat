@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from skat.table.records import TableId
 from skat.web.streams import SourceMessage, TableSource, stream_messages
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, TableAnswer
-from tests.support.seated_tables import OPENER, seated_table
+from tests.support.seated_tables import OPENER
 
 ALLOWED_SECONDS = 2
 NO_HEARTBEAT_SECONDS = 3600
@@ -99,10 +99,6 @@ class Admission:
         if isinstance(answer, Exception):
             raise answer
         return self.actor if answer else None
-
-
-def opened_table_id(service):
-    return seated_table(service, seats=1).value
 
 
 class EventsRoute:
