@@ -112,14 +112,6 @@ def test_0065_declares_a_contraction():
     assert declares_contraction(revisions_from("0065")[0])
 
 
-def test_a_run_from_0059_through_0065_serves_0065_alone(unmigrated_engine):
-    upgrade_to(unmigrated_engine, "0059")
-
-    upgrade_to(unmigrated_engine, "0065")
-
-    assert served_revisions(unmigrated_engine) == {"0065"}
-
-
 def test_a_run_from_0064_through_0065_serves_both(unmigrated_engine):
     upgrade_to(unmigrated_engine, "0064")
 

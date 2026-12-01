@@ -6,10 +6,11 @@ moved by the release before the hand log, which writes the step tables and the h
 is rebuilt from them in the order the acts take (the deal, the auction, the pushing stage, the declaring, then the cards
 with each word before the card it was said ahead of), and its `hands` row copies the hand columns. A step takes the
 trace `act_traceparents` holds for the act's number, the hand's base number plus the step's ordinal, and the hand's end
-takes the trace of the last slots, where the ending acts stand. A table that never dealt gets no row and a table the
-log holds current keeps its rows. An ended table loses the rows an earlier release left. The step tables stay as they
-are, but a deleted table takes their rows with it (`ON DELETE CASCADE`): the release before the hand log may still
-write them while it serves beside this revision, and the forgetting of an ended table must not meet them.
+takes the first trace among the last slots, where the ending acts stand, as the release before reads it. A table that
+never dealt gets no row and a table the log holds current keeps its rows. An ended table loses the rows an earlier
+release left. The step tables stay as they are, but a deleted table takes their rows with it (`ON DELETE CASCADE`):
+the release before the hand log may still write them while it serves beside this revision, and the forgetting of an
+ended table must not meet them.
 
 `CONTRACTS` ends what the release before the hand log reads: a run that skips the release which writes both stores
 serves this revision alone. The stale tables are locked in id order, as every command that locks several does.
@@ -144,7 +145,7 @@ def _statements() -> tuple[str, ...]:
             (
                 SELECT trace.value FROM jsonb_each_text({ACT_TRACES}) AS trace
                 WHERE trace.key::bigint BETWEEN {HAND_BASE} + {FIRST_ENDING_SLOT} AND {HAND_BASE} + {LAST_SLOT}
-                ORDER BY trace.key::bigint DESC LIMIT 1
+                ORDER BY trace.key::bigint LIMIT 1
             ),
             t.version
         FROM tables t
