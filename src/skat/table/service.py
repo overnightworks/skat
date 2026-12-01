@@ -30,8 +30,8 @@ from skat.table.member_place import (
     agents_told_of_new_seating,
     agents_told_of_stream,
     decide_accept,
-    decide_decline,
     decide_invite,
+    decline_invitation,
     keep_turn_state,
     offers_at,
     standings_of,
@@ -679,23 +679,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     def decline_invitation(
         self, agent_account: str, decline: DeclineInvitationArguments
     ) -> DeclineInvitationRefusal | None:
-        """End the invitation the agent names as declined, in one transaction under the agent's book row lock, or say
-        why not; no lease is needed, since a decline seats nobody.
-        """
-        stale = DeclineInvitationRefusal.STALE_INVITATION
-        table_id = TableId.parse(decline.place.id)
-        if table_id is None:
-            return stale
-        with self._transactions.begin() as transaction:
-            entry = transaction.locked_book_entry(table_id, agent_account)
-            if entry is None:
-                return stale
-            decided = decide_decline(entry, decline, self._now())
-            if isinstance(decided, DeclineInvitationRefusal):
-                return decided
-            transaction.save_book_entry(decided)
-        self._tell(frozenset({agent_account}))
-        return None
+        """End the invitation the agent names as declined, or say why not; see `decline_invitation`."""
+        refusal = decline_invitation(self._transactions, agent_account, decline, self._now())
+        if refusal is None:
+            self._tell(frozenset({agent_account}))
+        return refusal
 
     def standings_of(
         self, agent_account: str, *, serves_view: bool, streaming: Mapping[str, frozenset[str]] | None

@@ -60,8 +60,8 @@ __all__ = [
     "call_offer_of",
     "control_shown",
     "decide_accept",
-    "decide_decline",
     "decide_invite",
+    "decline_invitation",
     "ended_by_owner_leaving",
     "forgotten_if_expired",
     "keep_turn_state",
@@ -636,7 +636,7 @@ def decide_accept(
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
 
 
-def decide_decline(
+def _decided_decline(
     entry: BookEntry, decline: DeclineInvitationArguments, now: datetime
 ) -> BookEntry | DeclineInvitationRefusal:
     """The row that keeps the declined invitation closed, for its caller to be told how it ended, or why the decline is
@@ -648,6 +648,26 @@ def decide_decline(
         return decided
     # Core ends only an open invitation.
     return _kept_row(entry, cast("core.OpenInvitation", read.invitation), decided)
+
+
+def decline_invitation(
+    transactions: TableTransactions, agent_account: str, decline: DeclineInvitationArguments, now: datetime
+) -> DeclineInvitationRefusal | None:
+    """End the invitation the agent names as declined, in one transaction under the agent's book row lock, or say why
+    not; a decline seats nobody.
+    """
+    table_id = TableId.parse(decline.place.id)
+    if table_id is None:
+        return DeclineInvitationRefusal.STALE_INVITATION
+    with transactions.begin() as transaction:
+        entry = transaction.locked_book_entry(table_id, agent_account)
+        if entry is None:
+            return DeclineInvitationRefusal.STALE_INVITATION
+        decided = _decided_decline(entry, decline, now)
+        if isinstance(decided, DeclineInvitationRefusal):
+            return decided
+        transaction.save_book_entry(decided)
+    return None
 
 
 type HeldState = Literal[StandingState.ACTIVE, StandingState.PAUSED]
