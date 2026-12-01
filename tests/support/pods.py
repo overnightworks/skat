@@ -10,7 +10,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.engine import make_url
 
 from skat.store.migrate import create_store_engine
-from skat.store.schema import next_deals, tables
+from skat.store.schema import chair_holds, next_deals, tables
 from skat.store.sign_in import PostgresSignInStores
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
@@ -25,7 +25,7 @@ from tests.support.skat_process import SkatProcess
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from datetime import timedelta
+    from datetime import datetime, timedelta
     from pathlib import Path
 
 FETCH = {"accept": "application/json"}
@@ -117,6 +117,16 @@ class Pods:
                     tables.c.end_reason,
                 ).where(tables.c.id == table_id)
             ).one()
+
+    def stored_holds(self, table_id: str) -> frozenset[tuple[str, datetime]]:
+        """Each stored hold at the table, as its account and the deadline the store keeps."""
+        with self.engine.connect() as connection:
+            return frozenset(
+                tuple(row)
+                for row in connection.execute(
+                    select(chair_holds.c.account_id, chair_holds.c.due_at).where(chair_holds.c.table_id == table_id)
+                )
+            )
 
     def set_empty_since(self, table_id: str, since) -> None:
         """Store the table's time since when nobody was there, as a pod that is gone left it."""

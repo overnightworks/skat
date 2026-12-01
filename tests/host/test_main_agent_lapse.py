@@ -13,11 +13,9 @@ from agents.member import LEASE_SECONDS, MemberFacts
 from agents.turn import Principal
 from logline import Outcome
 from redis.asyncio import Redis as AsyncRedis
-from sqlalchemy import select
 from tandem import Leases
 
 from skat.store.redis_clients import WAKE_KEY_PREFIX
-from skat.store.schema import chair_holds
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import EVENT, PresenceTimer
 from tests.support.pods import Pods, running_pods
@@ -80,11 +78,8 @@ def lapse_lines(pods: Pods) -> list[int]:
     ]
 
 
-def stored_hold_accounts(pods: Pods, table_id: str) -> set[str]:
-    with pods.engine.connect() as connection:
-        return set(
-            connection.execute(select(chair_holds.c.account_id).where(chair_holds.c.table_id == table_id)).scalars()
-        )
+def held_accounts(pods: Pods, table_id: str) -> set[str]:
+    return {account_id for account_id, _due_at in pods.stored_holds(table_id)}
 
 
 def wait_until(condition, what: str, within: float = OUTCOME_WITHIN_SECONDS) -> None:
@@ -101,7 +96,7 @@ def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_c
 
     asyncio.run(_renewed_then_ended(pods.redis_url, account_id))
 
-    wait_until(lambda: stored_hold_accounts(pods, table_id) == {account_id}, "the chair hold")
+    wait_until(lambda: held_accounts(pods, table_id) == {account_id}, "the chair hold")
     wait_until(lambda: pods.table_row(table_id).empty_since is not None, "the empty table's wait")
     wait_until(
         lambda: pods.table_at(pods.first, table_id, cookie)["chairs"][AGENT_SEAT - 1]["occupant_name"] is None,
@@ -109,4 +104,4 @@ def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_c
     )
     time.sleep(CLAIM_FOR.total_seconds())
     assert sorted(lapse_lines(pods)) == [0, 1]
-    assert stored_hold_accounts(pods, table_id) == set()
+    assert held_accounts(pods, table_id) == set()
