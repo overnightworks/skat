@@ -56,6 +56,11 @@ class Wakes:
         return wake
 
 
+def streams_of(attendance):
+    """Who streams, from what a presence guard yields; None when the presence cannot tell."""
+    return None if attendance is None else attendance.streams
+
+
 async def on_a_worker(guard, work, within=None):
     """What a table command does in its worker: enter `guard` there, call `work` with what it yields and, while the
     guard is held, wait for `within`, which runs on the event loop.
@@ -196,7 +201,7 @@ class Deals:
             raise self.failures.pop(0)
         if self.meanwhile is not None:
             await self.meanwhile()
-        await on_a_worker(connected_accounts, lambda connected: self.calls.append((table_id, connected)))
+        await on_a_worker(connected_accounts, lambda attendance: self.calls.append((table_id, streams_of(attendance))))
         return self.dealt
 
     async def after_pause(self, table_id, connected_accounts):
@@ -255,7 +260,7 @@ class Notes:
             await self.meanwhile()
         if self.failures:
             raise self.failures.pop(0)
-        await on_a_worker(connected_accounts, lambda connected: self.calls.append((table_id, connected)))
+        await on_a_worker(connected_accounts, lambda attendance: self.calls.append((table_id, streams_of(attendance))))
         return self.ended
 
 

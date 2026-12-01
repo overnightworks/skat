@@ -15,6 +15,7 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.declaring import DeclaringCommand
 from skat.table.records import Refusal
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.played_game import HERZ_HAND
 from tests.support.stored_game import a_step_appended, person, seated_table_id
@@ -22,8 +23,8 @@ from tests.support.stored_game import a_step_appended, person, seated_table_id
 pytestmark = pytest.mark.postgres
 
 
-def nobody_connected() -> frozenset[str]:
-    return frozenset()
+def nobody_connected():
+    return streaming()
 
 
 def step_id(number):
@@ -59,7 +60,7 @@ class Hand:
         command = AuctionCommand(
             command_id=command_id, table_id=self.table_id, version=version, action=action, value=value
         )
-        self.service.take_auction_step(self.actors[position], command, nobody_connected())
+        self.service.take_auction_step(self.actors[position], command, streaming())
 
     def twelve_cards(self):
         record = self.stored(self.transactions, self.table_id)
@@ -73,9 +74,7 @@ class Hand:
             version=record.version if version is None else version,
             step=step,
         )
-        return (service or self.service).take_declaring_step(
-            self.actors[Position.MIDDLEHAND], command, nobody_connected()
-        )
+        return (service or self.service).take_declaring_step(self.actors[Position.MIDDLEHAND], command, streaming())
 
     def steps(self):
         return self.stored(self.transactions, self.table_id).progress.declaring

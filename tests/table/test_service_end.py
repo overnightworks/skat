@@ -34,6 +34,7 @@ from skat.table.rules import CREATE_TABLE_COMMAND, played_series_of, with_occupa
 from skat.table.series_end import END_ANSWER_SECONDS, STOP_PLAYING_COMMAND
 from skat.table.service import CommandIdReusedError, TableService
 from skat.table.views import EndedView
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.played_game import after_the_first_game, an_entry
@@ -74,13 +75,13 @@ def table(store, table_id):
 @pytest.fixture
 def dealt_id(service, table_id):
     """The table after a third person sat down and the first hand was dealt."""
-    service.sit(VISITOR, SitDown("command-sit-ben", table_id.value, 2), NOBODY)
-    service.sit(THIRD, SitDown("command-sit-cleo", table_id.value, 3), NOBODY)
+    service.sit(VISITOR, SitDown("command-sit-ben", table_id.value, 2), streaming())
+    service.sit(THIRD, SitDown("command-sit-cleo", table_id.value, 3), streaming())
     return table_id
 
 
 def end_empty(service, table_id, connected=NOBODY):
-    return service.end_empty_table(table_id, nullcontext(connected), EMPTY_SECONDS)
+    return service.end_empty_table(table_id, nullcontext(streaming(connected)), EMPTY_SECONDS)
 
 
 class TestEndEmptyTable:
@@ -133,9 +134,9 @@ class TestEndEmptyTable:
     def test_deletes_the_receipts_of_the_table_but_its_create_receipt_and_those_of_other_tables(
         self, service, store, table_id
     ):
-        service.sit(VISITOR, SitDown("command-sit", table_id.value, 2), NOBODY)
+        service.sit(VISITOR, SitDown("command-sit", table_id.value, 2), streaming())
         other = service.create(VISITOR, CreateTable(command_id="command-other"))
-        service.sit(OPENER, SitDown("command-sit-other", other.id, 2), NOBODY)
+        service.sit(OPENER, SitDown("command-sit-other", other.id, 2), streaming())
         others = {key: receipt for key, receipt in store.receipts.items() if receipt.table_id.value == other.id}
 
         end_empty(service, table_id)
@@ -147,20 +148,20 @@ class TestEndEmptyTable:
         assert {key: receipt for key, receipt in store.receipts.items() if key in others} == others
 
     def test_the_ended_table_has_no_chairs_hand_result_or_watchers(self, service, store, table_id):
-        service.sit(VISITOR, SitDown("command-sit", table_id.value, 2), NOBODY)
+        service.sit(VISITOR, SitDown("command-sit", table_id.value, 2), streaming())
 
         end_empty(service, table_id)
 
-        view = service.view(OPENER, table_id.value, NOBODY)
+        view = service.view(OPENER, table_id.value, streaming())
         assert view.chairs == ()
         assert [view.hand, view.result, view.passed_in] == [None, None, None]
         assert view.watchers == 0
         assert view.ended == EndedView(EndReason.EMPTY, EMPTY_SECONDS, None, None, None, None)
 
     def test_the_wait_is_stored_with_the_end(self, service, table_id):
-        service.end_empty_table(table_id, nullcontext(NOBODY), 7)
+        service.end_empty_table(table_id, nullcontext(streaming()), 7)
 
-        assert service.view(OPENER, table_id.value, NOBODY).ended.empty_seconds == 7
+        assert service.view(OPENER, table_id.value, streaming()).ended.empty_seconds == 7
 
 
 class TestADealtTablePauses:
@@ -206,31 +207,33 @@ class TestAtAnEndedTable:
         "command",
         [
             pytest.param(
-                lambda service, table_id: service.sit(VISITOR, SitDown("c-sit", table_id, 2), NOBODY), id="sit"
+                lambda service, table_id: service.sit(VISITOR, SitDown("c-sit", table_id, 2), streaming()), id="sit"
             ),
             pytest.param(
-                lambda service, table_id: service.stand(OPENER, StandUp("c-stand", table_id), NOBODY), id="stand"
+                lambda service, table_id: service.stand(OPENER, StandUp("c-stand", table_id), streaming()), id="stand"
             ),
             pytest.param(
                 lambda service, table_id: service.take_auction_step(
-                    OPENER, AuctionCommand("c-auction", table_id, 1, AuctionAction.PASS, None), NOBODY
+                    OPENER, AuctionCommand("c-auction", table_id, 1, AuctionAction.PASS, None), streaming()
                 ),
                 id="auction",
             ),
             pytest.param(
                 lambda service, table_id: service.take_declaring_step(
-                    OPENER, DeclaringCommand("c-declaring", table_id, 1, TakeSkat()), NOBODY
+                    OPENER, DeclaringCommand("c-declaring", table_id, 1, TakeSkat()), streaming()
                 ),
                 id="declaring",
             ),
             pytest.param(
                 lambda service, table_id: service.play_card(
-                    OPENER, PlayCardCommand("c-card", table_id, 1, Card(Suit.KREUZ, Rank.SEVEN)), NOBODY
+                    OPENER, PlayCardCommand("c-card", table_id, 1, Card(Suit.KREUZ, Rank.SEVEN)), streaming()
                 ),
                 id="card",
             ),
             pytest.param(
-                lambda service, table_id: service.mark_ready(OPENER, ReadyCommand("c-ready", table_id, 1, 1), NOBODY),
+                lambda service, table_id: service.mark_ready(
+                    OPENER, ReadyCommand("c-ready", table_id, 1, 1), streaming()
+                ),
                 id="ready",
             ),
         ],
@@ -246,7 +249,7 @@ class TestAtAnEndedTable:
         written = dict(store.tables)
 
         assert service.free_held_chair(ended_id, OPENER.account_id, nullcontext(True)) is False
-        assert service.deal_next(ended_id, nullcontext(frozenset({OPENER.account_id}))) is False
+        assert service.deal_next(ended_id, nullcontext(streaming(frozenset({OPENER.account_id})))) is False
         assert store.tables == written
 
     def test_the_create_command_id_is_refused_for_another_request(self, service, ended_id):
@@ -255,7 +258,7 @@ class TestAtAnEndedTable:
         sit_down = SitDown("command-open", other.id, 2)
 
         with pytest.raises(CommandIdReusedError):
-            service.sit(OPENER, sit_down, NOBODY)
+            service.sit(OPENER, sit_down, streaming())
 
     def test_lists_no_empty_wait_for_it(self, service, ended_id):
         assert service.due_empty_tables(EMPTY_SECONDS) == ()
@@ -279,7 +282,7 @@ def stamp(store, table_id, seconds_ago):
 
 
 def note(service, table_id, connected):
-    return service.note_presence(table_id, nullcontext(connected), EMPTY_SECONDS)
+    return service.note_presence(table_id, nullcontext(streaming(connected)), EMPTY_SECONDS)
 
 
 class TestNotePresence:
@@ -294,8 +297,8 @@ class TestNotePresence:
     def test_a_view_and_a_sit_that_deals_nothing_leave_the_time_as_it_is(self, service, store, table_id):
         stamp(store, table_id, 3)
 
-        service.view(OPENER, table_id.value, NOBODY)
-        service.sit(VISITOR, SitDown("command-sit-ben", table_id.value, 2), NOBODY)
+        service.view(OPENER, table_id.value, streaming())
+        service.sit(VISITOR, SitDown("command-sit-ben", table_id.value, 2), streaming())
 
         assert store.empty_since_by_table[table_id.value] == ENDED_AT - timedelta(seconds=3)
 
@@ -379,7 +382,7 @@ class TestEndUnplayedTable:
         before = store.tables[dealt_id.value]
         last_played(store, dealt_id, seconds_more=1)
 
-        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(NOBODY)) is True
+        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(streaming())) is True
 
         assert before.hand is not None
         assert store.tables[dealt_id.value] == EndedTable(dealt_id, before.version + 1, Ending.unplayed(UNPLAYED_DAYS))
@@ -394,56 +397,56 @@ class TestEndUnplayedTable:
     def test_ends_exactly_when_the_paused_list_says_it_ends(self, service, store, dealt_id, seconds_more, ends):
         last_played(store, dealt_id, seconds_more=seconds_more)
 
-        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(NOBODY)) is ends
+        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(streaming())) is ends
 
     def test_a_longer_setting_ends_nothing_that_the_shorter_one_would(self, service, store, dealt_id):
         last_played(store, dealt_id)
 
-        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS + 1, nullcontext(NOBODY)) is False
+        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS + 1, nullcontext(streaming())) is False
         assert isinstance(store.tables[dealt_id.value], TableRecord)
 
     def test_deletes_the_receipts_but_the_create_receipt(self, service, store, dealt_id):
         last_played(store, dealt_id)
 
-        service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(NOBODY))
+        service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(streaming()))
 
         assert [receipt.command for receipt in store.receipts.values()] == [CREATE_TABLE_COMMAND]
 
     def test_the_ended_table_says_why_with_the_days(self, service, store, dealt_id):
         last_played(store, dealt_id)
 
-        service.end_unplayed_table(dealt_id, 90, nullcontext(NOBODY))
+        service.end_unplayed_table(dealt_id, 90, nullcontext(streaming()))
 
-        assert service.view(OPENER, dealt_id.value, NOBODY).ended == EndedView(
+        assert service.view(OPENER, dealt_id.value, streaming()).ended == EndedView(
             EndReason.UNPLAYED, None, 90, None, None, None
         )
 
     def test_a_second_run_changes_nothing(self, service, store, dealt_id):
         last_played(store, dealt_id)
-        service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(NOBODY))
+        service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(streaming()))
         written = dict(store.tables)
 
-        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(NOBODY)) is False
+        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(streaming())) is False
         assert store.tables == written
 
     def test_a_table_that_was_played_since_it_was_read_as_due_changes_nothing(self, service, store, dealt_id):
         last_played(store, dealt_id, days_ago=1)
         written = dict(store.tables)
 
-        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(NOBODY)) is False
+        assert service.end_unplayed_table(dealt_id, UNPLAYED_DAYS, nullcontext(streaming())) is False
         assert store.tables == written
 
     def test_a_table_with_no_hand_dealt_changes_nothing(self, service, store, table_id):
         written = dict(store.tables)
 
-        assert service.end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(NOBODY)) is False
+        assert service.end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming())) is False
         assert store.tables == written
 
     def test_a_table_ended_empty_changes_nothing(self, service, store, table_id):
         end_empty(service, table_id)
         written = dict(store.tables)
 
-        assert service.end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(NOBODY)) is False
+        assert service.end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming())) is False
         assert store.tables == written
 
 
@@ -451,8 +454,8 @@ class TestUnplayedTables:
     def test_lists_the_dealt_tables_played_the_days_ago_or_earlier_in_id_order(self, service, store, dealt_id):
         service.create(VISITOR, CreateTable(command_id="command-undealt"))
         recent = TableId(service.create(VISITOR, CreateTable(command_id="command-recent")).id)
-        service.sit(OPENER, SitDown("command-sit-recent-1", recent.value, 2), NOBODY)
-        service.sit(THIRD, SitDown("command-sit-recent-2", recent.value, 3), NOBODY)
+        service.sit(OPENER, SitDown("command-sit-recent-1", recent.value, 2), streaming())
+        service.sit(THIRD, SitDown("command-sit-recent-2", recent.value, 3), streaming())
         last_played(store, dealt_id)
         last_played(store, recent, days_ago=UNPLAYED_DAYS - 1)
 
@@ -571,7 +574,7 @@ class TestStopPlaying:
         told = []
         service = TableService(store, now=lambda: ENDED_AT).with_standing_signal(told.append)
         agent = Actor("account-agent", "Nova", OccupantKind.AGENT, OPENER.account_id)
-        service.sit(agent, SitDown("command-agent-sit", table_id.value, 2), NOBODY)
+        service.sit(agent, SitDown("command-agent-sit", table_id.value, 2), streaming())
         store.tables[table_id.value] = replace(
             store.tables[table_id.value], series=Series(12, 12), game_list=(an_entry(),)
         )

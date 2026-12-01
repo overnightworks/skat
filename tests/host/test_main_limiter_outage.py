@@ -20,6 +20,7 @@ from skat.store.redis_clients import (
 from skat.table.records import Actor, CreateTable, SitDown
 from skat.web.constants import ACCOUNT_PATH, HEALTH_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores
@@ -75,7 +76,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
             before = json.loads(next(events))
 
             redis.sever()
-            tables.sit(Actor(guest.account.id, "Guest"), SitDown("take-a-seat", table.id, 2), frozenset())
+            tables.sit(Actor(guest.account.id, "Guest"), SitDown("take-a-seat", table.id, 2), streaming())
             after: list[str] = []
             with suppress(httpx2.TransportError):
                 after.extend(events)

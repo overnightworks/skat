@@ -5,9 +5,10 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, CreateTable, Ending, SitDown, TableId
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
+from tests.support.attendance import streaming
 from tests.support.played_game import after_the_first_game
 
-NOBODY_CONNECTED = frozenset[str]()
+NOBODY_CONNECTED = streaming()
 OPENER = Actor(account_id="account-anna", display_name="Anna")
 SEATED = (
     OPENER,

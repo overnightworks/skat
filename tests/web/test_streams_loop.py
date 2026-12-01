@@ -4,6 +4,7 @@ import pytest
 
 from skat.table.records import SitDown
 from skat.web.streams import IDLE_HEARTBEAT, SourceMessage, StreamEvent, TableSource, stream_messages
+from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import in_memory_tables
 from tests.support.idle_presence import idle_presence
@@ -152,7 +153,7 @@ class TestStreamLoop:
 
 
 async def sat_down(service, presence, table_id):
-    service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+    service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
 
 
 async def connected_a_watcher(service, presence, table_id):
@@ -202,12 +203,11 @@ class TestTheTableSourceMoves:
     ):
         async def scenario():
             presence = idle_presence()
-            leasing = service.with_leases(presence.live_leases)
             source = TableSource(
                 presence,
-                reader(leasing, table_id),
-                version_reader(leasing, table_id),
-                leased_reader(leasing, table_id),
+                reader(service, table_id),
+                version_reader(service, table_id),
+                leased_reader(service, table_id),
                 table_id,
                 OPENER.account_id,
             )

@@ -20,6 +20,7 @@ from skat.table.playing import (
 )
 from skat.table.records import Actor, CreateTable, HandProgress, SitDown, TableId
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, ServiceScene
 from tests.support.played_game import HERZ_HAND, before_the_last_card, declared_herz_hand
 
@@ -50,7 +51,7 @@ class Scene(ServiceScene):
         )
         self.table_id = self.service.create(OPENER, CreateTable(command_id="command-open")).id
         for seat, person in ((2, VISITOR), (3, CLEO)):
-            self.service.sit(person, SitDown(f"command-{seat}", self.table_id, seat), ALL_THREE)
+            self.service.sit(person, SitDown(f"command-{seat}", self.table_id, seat), streaming(ALL_THREE))
 
     @property
     def played_at(self):
@@ -82,7 +83,7 @@ class TestADeal:
         steps = (Pass(Position.MIDDLEHAND), Pass(Position.REARHAND), Pass(Position.FOREHAND))
         scene.store.tables[scene.table_id] = replace(scene.table, hand=None, progress=HandProgress(steps))
 
-        assert scene.at(LATER).service.deal_next(TableId(scene.table_id), nullcontext(ALL_THREE)) is True
+        assert scene.at(LATER).service.deal_next(TableId(scene.table_id), nullcontext(streaming(ALL_THREE))) is True
 
         assert scene.played_at == LATER
 
@@ -96,12 +97,12 @@ class TestAStepOfPlay:
     def play_first_card(self, scene, *, position=Position.FOREHAND, version=None):
         card = scene.table.hand.hands[position][0]
         command = PlayCardCommand("command-card", scene.table_id, version or scene.table.version, card)
-        return scene.service.play_card(scene.holder(position), command, ALL_THREE)
+        return scene.service.play_card(scene.holder(position), command, streaming(ALL_THREE))
 
     def request_give_up(self, scene, command_id="command-give-up"):
         declarer = scene.holder(Position.MIDDLEHAND)
         command = GiveUpCommand(command_id, scene.table_id, scene.table.version)
-        return scene.service.give_up(declarer, command, ALL_THREE)
+        return scene.service.give_up(declarer, command, streaming(ALL_THREE))
 
     def test_a_played_card_moves_the_time(self, scene):
         assert self.play_first_card(scene.at(LATER)).refusal is None
@@ -127,7 +128,7 @@ class TestAStepOfPlay:
         opponent = scene.holder(Position.FOREHAND)
         agreed_at = LATER + timedelta(days=1)
 
-        result = scene.at(agreed_at).service.agree_to_give_up(opponent, command, ALL_THREE)
+        result = scene.at(agreed_at).service.agree_to_give_up(opponent, command, streaming(ALL_THREE))
 
         assert result.refusal is None
         assert scene.played_at == agreed_at
@@ -135,7 +136,7 @@ class TestAStepOfPlay:
     def test_a_throw_down_moves_the_time(self, scene):
         command = ThrowDownCommand("command-throw", scene.table_id, scene.table.version)
 
-        result = scene.at(LATER).service.throw_down(scene.holder(Position.MIDDLEHAND), command, ALL_THREE)
+        result = scene.at(LATER).service.throw_down(scene.holder(Position.MIDDLEHAND), command, streaming(ALL_THREE))
 
         assert result.refusal is None
         assert scene.played_at == LATER
@@ -156,7 +157,7 @@ class TestAStepOfPlay:
         command = DeclineGiveUpCommand("command-decline", scene.table_id, scene.table.version)
 
         result = scene.at(LATER + timedelta(days=1)).service.decline_give_up(
-            scene.holder(Position.FOREHAND), command, ALL_THREE
+            scene.holder(Position.FOREHAND), command, streaming(ALL_THREE)
         )
 
         assert result.refusal is None
@@ -181,7 +182,9 @@ class TestTheAuctionAndTheDeclaration:
     def test_a_bid_leaves_the_time(self, scene):
         command = AuctionCommand("command-bid", scene.table_id, scene.table.version, AuctionAction.BID, 18)
 
-        result = scene.at(LATER).service.take_auction_step(scene.holder(Position.MIDDLEHAND), command, ALL_THREE)
+        result = scene.at(LATER).service.take_auction_step(
+            scene.holder(Position.MIDDLEHAND), command, streaming(ALL_THREE)
+        )
 
         assert result.refusal is None
         assert scene.played_at == DEALT_AT
@@ -191,7 +194,9 @@ class TestTheAuctionAndTheDeclaration:
         scene.store.tables[scene.table_id] = replace(scene.table, progress=HandProgress(auction=steps))
         command = DeclaringCommand("command-declare", scene.table_id, scene.table.version, HERZ_HAND)
 
-        result = scene.at(LATER).service.take_declaring_step(scene.holder(Position.MIDDLEHAND), command, ALL_THREE)
+        result = scene.at(LATER).service.take_declaring_step(
+            scene.holder(Position.MIDDLEHAND), command, streaming(ALL_THREE)
+        )
 
         assert result.refusal is None
         assert scene.played_at == DEALT_AT

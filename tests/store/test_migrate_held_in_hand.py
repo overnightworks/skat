@@ -6,6 +6,7 @@ from skat.store.migrate import migrate
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, SitDown
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.migrations import run_in_transaction, upgrade_to
 from tests.support.postgres import stored_table
 
@@ -136,7 +137,7 @@ def test_a_sit_into_any_open_chair_is_not_barred_for_an_account_that_held_one_be
     )
 
     sat = TableService(PostgresTableTransactions(migrated)).sit(
-        Actor("account-anna", "Anna"), SitDown("command-anna", TABLE, 2), NOBODY
+        Actor("account-anna", "Anna"), SitDown("command-anna", TABLE, 2), streaming()
     )
 
     assert sat.refusal is None

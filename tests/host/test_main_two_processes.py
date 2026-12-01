@@ -15,6 +15,7 @@ from skat.table.records import Actor, SitDown
 from skat.table.service import TableService
 from skat.web.constants import AUTH_START_PATH, LOGOUT_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.pods import SAME_ORIGIN, new_command_id
 from tests.support.redis import end_subscriptions, fresh_database_url
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -144,7 +145,7 @@ class TestAChangeAtOneProcess:
 
         with self.table_stream_of(pods, table_id, opener_cookie) as events:
             before = json.loads(next(events))
-            tables.sit(Actor(guest_account, "Guest"), SitDown(new_command_id(), table_id, 2), frozenset())
+            tables.sit(Actor(guest_account, "Guest"), SitDown(new_command_id(), table_id, 2), streaming())
             end_subscriptions(pods.redis_url)
             after = json.loads(next(events))
 

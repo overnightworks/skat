@@ -13,6 +13,7 @@ from skat.table.service import TableService
 from skat.web.lobby import LOBBY_EVENTS_PATH
 from skat.web.streams import IDLE_HEARTBEAT
 from skat.web.wakes import AccountTopic
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.web.support.agent import SUBJECT
 from tests.web.support.lobby_scene import ANNA, BEN, CLEO, Scene, ids_of, next_mine
@@ -138,7 +139,7 @@ class TestWhoReceivesWhichTable:
         async def scenario():
             stream = scene.stream(ANNA)
             await next_mine(stream)
-            scene.service.sit(BEN, SitDown("sit-ben", table_id, 2), frozenset())
+            scene.service.sit(BEN, SitDown("sit-ben", table_id, 2), streaming())
             scene.presence.wake_table(table_id)
             after = await next_mine(stream)
             await stream.aclose()
@@ -175,7 +176,7 @@ class TestWhoReceivesWhichTable:
         async def scenario():
             stream = scene.stream(ANNA)
             before = await next_mine(stream)
-            assert scene.service.end_empty_table(TableId(table_id), nullcontext(frozenset()), 0)
+            assert scene.service.end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
             scene.presence.wake_table(table_id)
             after = await next_mine(stream)
             await stream.aclose()
@@ -226,7 +227,7 @@ class TestTheWakes:
             source = scene.source(ANNA)
             await source.open(lambda: woken.append(1))
             await source.read(ANNA)
-            scene.service.end_empty_table(TableId(table_id), nullcontext(frozenset()), 0)
+            scene.service.end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
             await source.read(ANNA)
             scene.presence.wake_table(table_id)
             await source.close()
@@ -344,7 +345,7 @@ class TestTheWindowBetweenTheIndexReadAndTheSwap:
             self.commit_in_the_window(
                 scene,
                 asyncio.get_running_loop(),
-                lambda: scene.service.sit(BEN, SitDown("sit-ben", table_id, 2), frozenset()),
+                lambda: scene.service.sit(BEN, SitDown("sit-ben", table_id, 2), streaming()),
                 AccountTopic(BEN.account_id),
             )
             stream = scene.stream(BEN)
@@ -363,8 +364,8 @@ class TestTheWindowBetweenTheIndexReadAndTheSwap:
         scene.sit(BEN, held, 2)
 
         def commit():
-            scene.service.sit(BEN, SitDown("sit-ben-joined", joined, 2), frozenset())
-            scene.service.sit(CLEO, SitDown("sit-cleo-held", held, 3), frozenset())
+            scene.service.sit(BEN, SitDown("sit-ben-joined", joined, 2), streaming())
+            scene.service.sit(CLEO, SitDown("sit-cleo-held", held, 3), streaming())
 
         async def scenario():
             stream = scene.stream(BEN)
