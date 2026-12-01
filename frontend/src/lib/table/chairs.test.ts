@@ -10,6 +10,7 @@ import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, table as withResult } from "#lib/result.fixtures.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
+import { NO_TRICK_INPUT } from "./trick.ts";
 
 // A hand in its auction with every card still held; `changes` are what a case is about.
 function inHand(changes: Partial<Hand> = {}): Table {
@@ -293,12 +294,24 @@ describe("surfaceScene", () => {
             cardUnderWay: false,
             follow: null,
             summary: null,
+            trick: null,
             result: null,
+            motion: undefined,
             lobby: expect.anything() as unknown,
             rules: expect.any(Array) as unknown,
             auction: auctionOf(BETWEEN_HANDS),
             planTakenBack: null,
         });
+    });
+
+    it("carries the motion set in force through to the scene, none while no motion is in force", () => {
+        const moving = surfaceScene(BETWEEN_HANDS, {}, SAID, undefined, undefined, {
+            ...NO_TRICK_INPUT,
+            motion: "verspielt",
+        });
+
+        expect(moving.motion).toBe("verspielt");
+        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).motion).toBeUndefined();
     });
 
     it("names the lobby key and marks it with the count of the tables that wait and says where it leads", () => {
@@ -364,7 +377,15 @@ describe("surfaceScene", () => {
     });
 
     it("carries the status of a lost line and never says it aloud", () => {
-        const lost = surfaceScene(BETWEEN_HANDS, {}, SAID, undefined, undefined, words["table.reconnecting"]);
+        const lost = surfaceScene(
+            BETWEEN_HANDS,
+            {},
+            SAID,
+            undefined,
+            undefined,
+            undefined,
+            words["table.reconnecting"],
+        );
 
         expect([lost.status, told(lost)]).toEqual([words["table.reconnecting"], null]);
     });

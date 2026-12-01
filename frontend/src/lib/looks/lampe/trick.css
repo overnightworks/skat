@@ -1,0 +1,203 @@
+/* Unter der Lampe: the trick on the felt's middle. It stands upright over the tilted felt like everything a person
+   reads: the opponents' cards in the upper row at their chairs' sides, the viewer's own below between them, each under
+   the name of whoever laid it. The game's sign lies behind as a soft mark, and the word for a trick of the viewer's above. */
+[data-look="lampe"] {
+    --trick-card: calc(64 * var(--u));
+}
+
+[data-look="lampe"] .trick-area {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + 10 * var(--u));
+    z-index: 4;
+    width: calc(300 * var(--u));
+    height: calc(262 * var(--u));
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .trick-sign {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    display: grid;
+    place-items: center;
+    width: calc(170 * var(--u));
+    height: calc(170 * var(--u));
+    transform: translate(-50%, -50%);
+    font-family: var(--font-display);
+    font-size: calc(130 * var(--u));
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    fill: var(--ink);
+    opacity: 0.11;
+}
+
+[data-look="lampe"] .trick-sign[data-sign="herz"],
+[data-look="lampe"] .trick-sign[data-sign="karo"] {
+    fill: #ec7b6b;
+    color: #ec7b6b;
+}
+
+/* Grand and Null have no suit to draw, so their sign is a letter and a number. */
+[data-look="lampe"] .trick-sign[data-sign="grand"]::before {
+    content: "G";
+}
+
+[data-look="lampe"] .trick-sign[data-sign="null"]::before {
+    content: "0";
+}
+
+[data-look="lampe"] .trick-sign svg {
+    width: 100%;
+    height: 100%;
+}
+
+[data-look="lampe"] .trick {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+[data-look="lampe"] .laid {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    width: calc(var(--trick-card) + 40 * var(--u));
+}
+
+[data-look="lampe"] .laid[data-slot="left"] {
+    left: calc(16 * var(--u));
+    top: calc(34 * var(--u));
+}
+
+[data-look="lampe"] .laid[data-slot="right"] {
+    right: calc(16 * var(--u));
+    top: calc(34 * var(--u));
+}
+
+[data-look="lampe"] .laid[data-slot="near"] {
+    left: 50%;
+    top: calc(144 * var(--u));
+    translate: -50% 0;
+}
+
+[data-look="lampe"] .laid[data-slot="left"] .lying {
+    rotate: -6deg;
+}
+
+[data-look="lampe"] .laid[data-slot="right"] .lying {
+    rotate: 5deg;
+}
+
+[data-look="lampe"] .laid[data-slot="near"] .lying {
+    rotate: -2deg;
+}
+
+[data-look="lampe"] .lying {
+    display: block;
+    width: var(--trick-card);
+    height: calc(var(--trick-card) * 1.4);
+    border-radius: calc(6 * var(--u));
+    filter: drop-shadow(0 calc(4 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.55));
+}
+
+[data-look="lampe"] .tag-name {
+    display: flex;
+    align-items: center;
+    gap: calc(5 * var(--u));
+    max-width: 100%;
+    padding: calc(2 * var(--u)) calc(8 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+    border-radius: 999px;
+    font-size: calc(12 * var(--u));
+    font-weight: 700;
+    background: var(--hud);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+
+[data-look="lampe"] .tag-name .dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+    border-radius: 50%;
+    font-size: calc(10 * var(--u));
+    text-transform: uppercase;
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .tag-name .who-laid {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The word for the viewer's trick, above the cards, where no card lies. */
+[data-look="lampe"] .for-you {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    margin: 0;
+    padding: calc(5 * var(--u)) calc(14 * var(--u));
+    transform: translateX(-50%);
+    border-radius: 999px;
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--ink-dark);
+    background: var(--brass-hi);
+    box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 960px) {
+    [data-look="lampe"] {
+        --trick-card: calc(84 * var(--u));
+    }
+
+    [data-look="lampe"] .trick-area {
+        top: 50%;
+        width: calc(420 * var(--u));
+        height: calc(330 * var(--u));
+    }
+
+    [data-look="lampe"] .trick-sign {
+        width: calc(240 * var(--u));
+        height: calc(240 * var(--u));
+        font-size: calc(180 * var(--u));
+    }
+
+    [data-look="lampe"] .laid[data-slot="left"] {
+        left: calc(30 * var(--u));
+        top: calc(44 * var(--u));
+    }
+
+    [data-look="lampe"] .laid[data-slot="right"] {
+        right: calc(30 * var(--u));
+        top: calc(44 * var(--u));
+    }
+
+    [data-look="lampe"] .laid[data-slot="near"] {
+        top: calc(182 * var(--u));
+    }
+
+    [data-look="lampe"] .tag-name {
+        font-size: calc(14 * var(--u));
+    }
+
+    [data-look="lampe"] .tag-name .dot {
+        width: calc(18 * var(--u));
+        height: calc(18 * var(--u));
+    }
+
+    [data-look="lampe"] .for-you {
+        font-size: calc(18 * var(--u));
+    }
+}

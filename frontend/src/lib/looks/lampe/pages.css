@@ -8,6 +8,13 @@
     pointer-events: none;
 }
 
+/* The status line stands beside the room, not in it, so it takes the look's reading face by name: the face is fetched
+   with the first text of the table, where the kit's own weight would be fetched only when the line first stands, which
+   is when a lost connection cannot serve it. */
+[data-look="lampe"] ~ .table-status.standing {
+    font-family: "Figtree", system-ui, sans-serif;
+}
+
 /* The plate stands over the felt without a transform or a stacking context of its own, so the sheet that "Neuer Tisch"
    opens is placed against the screen and lies over the header; the felt lies under it in the order of the page. */
 [data-look="lampe"].page .plane-wrap {
