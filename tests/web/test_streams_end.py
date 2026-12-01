@@ -28,13 +28,12 @@ from tests.support.idle_presence import (
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.log_lines import lines_of, logged
+from tests.support.seated_tables import BEN
 from tests.web.support.skat import Skat, streams_of, unnamed_lines
 from tests.web.support.streams import (
     SHORT_HEARTBEAT_SECONDS,
-    VISITOR,
     EventsRoute,
     next_view,
-    opened_table_id,
     run_on_a_loop_of_its_own,
     stream_of,
 )
@@ -49,14 +48,11 @@ def service():
     return in_memory_tables()
 
 
-table_id = pytest.fixture(name="table_id")(opened_table_id)
-
-
 class TestAStreamOnAnEndingTable:
     def test_a_stream_whose_table_ends_sends_the_ended_view_and_then_stops(self, service, table_id):
         async def scenario():
             presence = idle_presence()
-            stream = stream_of(presence, service, VISITOR, table_id)
+            stream = stream_of(presence, service, BEN, table_id)
             live = await next_view(stream)
             end_for_nobody(service, table_id)
             presence.wake_table(table_id)
@@ -76,7 +72,7 @@ class TestAStreamOnAnEndingTable:
         end_for_nobody(service, table_id)
 
         async def scenario():
-            stream = stream_of(idle_presence(), service, VISITOR, table_id)
+            stream = stream_of(idle_presence(), service, BEN, table_id)
             ended = await next_view(stream)
             with pytest.raises(StopAsyncIteration):
                 await next_view(stream)
@@ -131,10 +127,10 @@ class TestAStreamWhoseArrivalWriteFails:
         )
 
         async def scenario():
-            failed = stream_of(presence, service, VISITOR, table_id)
+            failed = stream_of(presence, service, BEN, table_id)
             with pytest.raises(ConnectionError):
                 await next_view(failed)
-            return await next_view(stream_of(presence, service, VISITOR, table_id))
+            return await next_view(stream_of(presence, service, BEN, table_id))
 
         retried = run_on_a_loop_of_its_own(scenario())
 

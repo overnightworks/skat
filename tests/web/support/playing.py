@@ -15,7 +15,8 @@ from skat.web.declaring import (
 )
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.playing import TABLE_CARD_SUFFIX
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLES_PATH
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
+from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import DEALER_SEAT, seated_three
 from tests.support.played_game import a_ramsch_entry
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -164,6 +165,15 @@ class StoredTable(PlaysOfRecord):
     def fresh_id(self):
         return f"step-{next(self._commands):04d}"
 
+    def refused_by(self, reason, post):
+        """`post`, which sends a command, is answered 409 with `reason` and the stored table stays as it was."""
+        before = self.record
+        answer = post()
+        assert answer.status_code == 409, answer.text
+        assert reason_of(answer) == reason
+        assert self.record == before
+        return answer
+
 
 class Table(StoredTable):
     """A dealt table with its people told apart by position, and the watcher left over."""
@@ -171,12 +181,12 @@ class Table(StoredTable):
     def __init__(self, skat, options=None):
         self.skat = skat
         self.table_id, people = seated_three(skat, options)
-        self._by_seat = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
+        self.seats = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
         self.at = self._at(DEALER_SEAT)
         self.watcher = people[3][0]
 
     def _at(self, dealer):
-        return {position: self._by_seat[seat] for seat, position in positions_from(dealer).items()}
+        return {position: self.seats[seat] for seat, position in positions_from(dealer).items()}
 
     def reseated_for_the_next_hand(self):
         """The people by position once the deal has moved to the next dealer."""
@@ -274,11 +284,7 @@ class Table(StoredTable):
         )
 
     def refused_act(self, suffix, headers, reason, *, body=None):
-        before = self.record
-        answer = self.act(suffix, headers, body=body)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
+        self.refused_by(reason, lambda: self.act(suffix, headers, body=body))
 
     def holder_of(self, played):
         """Whoever plays the card; a skat card the declarer kept is his."""
@@ -300,12 +306,7 @@ class Table(StoredTable):
         return answer
 
     def refused(self, headers, played, reason, *, command_id=None, version=None):
-        before = self.record
-        answer = self.send(headers, played, command_id=command_id, version=version)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
-        return answer
+        return self.refused_by(reason, lambda: self.send(headers, played, command_id=command_id, version=version))
 
     def played_out(self, game):
         for played in game:

@@ -15,8 +15,9 @@ from skat.web.streams import IDLE_HEARTBEAT
 from skat.web.wakes import AccountTopic
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
+from tests.support.seated_tables import ANNA, BEN, CLEO
 from tests.web.support.agent import SUBJECT
-from tests.web.support.lobby_scene import ANNA, BEN, CLEO, Scene, ids_of, next_mine
+from tests.web.support.lobby_scene import Scene, ids_of, next_mine
 from tests.web.support.skat import FETCH, Skat, issuer_skat
 from tests.web.support.streams import (
     SHORT_HEARTBEAT_SECONDS,

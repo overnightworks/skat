@@ -22,18 +22,16 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
+from tests.support.seated_tables import BEN, OPENER
 from tests.support.signed_in import cookie_header, seed_member
 from tests.web.support.skat import FETCH, UNKNOWN_ID, Skat, unnamed_lines
 from tests.web.support.streams import (
     ALLOWED_SECONDS,
     NO_HEARTBEAT_SECONDS,
-    OPENER,
     SHORT_HEARTBEAT_SECONDS,
-    VISITOR,
     Admission,
     EventsRoute,
     next_view,
-    opened_table_id,
     reader,
     run_on_a_loop_of_its_own,
     stream_of,
@@ -45,9 +43,6 @@ IDLE_HEARTBEATS = 3
 @pytest.fixture
 def service():
     return TableService(FakeTableStore(), new_table_id=lambda: TableId("1" * 32))
-
-
-table_id = pytest.fixture(name="table_id")(opened_table_id)
 
 
 async def idle_heartbeats_through(stream):
@@ -64,7 +59,7 @@ class TestTableViews:
             presence = idle_presence()
             stream = stream_of(presence, service, OPENER, table_id)
             first = await next_view(stream)
-            visitor = await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+            visitor = await presence.subscribe(table_id, BEN.account_id, lambda: None)
             joined = await next_view(stream)
             await presence.close(visitor)
             left = await next_view(stream)
@@ -84,14 +79,14 @@ class TestTableViews:
             presence = idle_presence(leases=leases)
             stream = stream_of(presence, service, OPENER, table_id)
             await next_view(stream)
-            await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+            await presence.subscribe(table_id, BEN.account_id, lambda: None)
             leases.reading_fails = [unreachable]
             with pytest.raises(ConnectionError):
                 await next_view(stream)
 
         run_on_a_loop_of_its_own(scenario())
 
-        assert [StreamHolder.parse(holder).account_id for holder in leases.holders] == [VISITOR.account_id]
+        assert [StreamHolder.parse(holder).account_id for holder in leases.holders] == [BEN.account_id]
 
     def test_an_unsettled_roster_is_good_enough_for_a_view(self, service, table_id):
         leases = InMemoryLeases()
@@ -114,7 +109,7 @@ class TestTableViews:
                     await presence.subscribe(table_id, "late", lambda: None)
                 return await read_view(actor, connected)
 
-            stream = stream_of(presence, service, VISITOR, table_id, read_view=read_while_another_connects)
+            stream = stream_of(presence, service, BEN, table_id, read_view=read_while_another_connects)
             first = await next_view(stream)
             second = await next_view(stream)
             await stream.aclose()
@@ -128,19 +123,19 @@ class TestTableViews:
         self, service, table_id
     ):
         sit = SitDown("command-2", table_id, 2)
-        service.sit(VISITOR, sit, streaming())
+        service.sit(BEN, sit, streaming())
 
         async def scenario():
             presence = idle_presence()
             stream = stream_of(presence, service, OPENER, table_id)
             first = await next_view(stream)
-            first_tab = await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
-            second_tab = await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+            first_tab = await presence.subscribe(table_id, BEN.account_id, lambda: None)
+            second_tab = await presence.subscribe(table_id, BEN.account_id, lambda: None)
             present = await next_view(stream)
             await presence.close(first_tab)
             await presence.close(second_tab)
             away = await next_view(stream)
-            await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+            await presence.subscribe(table_id, BEN.account_id, lambda: None)
             back = await next_view(stream)
             await stream.aclose()
             return first, present, away, back
@@ -159,7 +154,7 @@ class TestTableViews:
         class ConnectsAnotherRightAfterRegistering(Presence):
             async def subscribe(self, table, account, wake):
                 subscription = await super().subscribe(table, account, wake)
-                if account == VISITOR.account_id:
+                if account == BEN.account_id:
                     await super().subscribe(table, "late", lambda: None)
                 return subscription
 
@@ -174,7 +169,7 @@ class TestTableViews:
                 idle_end_answers(),
                 tell_no_standing,
             )
-            stream = stream_of(presence, service, VISITOR, table_id)
+            stream = stream_of(presence, service, BEN, table_id)
             first = await next_view(stream)
             await stream.aclose()
             return first
@@ -185,7 +180,7 @@ class TestTableViews:
         async def scenario():
             presence = idle_presence()
             opener_stream = stream_of(presence, service, OPENER, table_id)
-            visitor_stream = stream_of(presence, service, VISITOR, table_id)
+            visitor_stream = stream_of(presence, service, BEN, table_id)
             views = await next_view(opener_stream), await next_view(visitor_stream)
             await opener_stream.aclose()
             await visitor_stream.aclose()
@@ -201,7 +196,7 @@ class TestTableViews:
             presence = idle_presence()
             stalled = stream_of(presence, service, OPENER, table_id)
             await next_view(stalled)
-            quick = stream_of(presence, service, VISITOR, table_id)
+            quick = stream_of(presence, service, BEN, table_id)
             await next_view(quick)
             seen_by_quick = []
             for number in range(5):
@@ -238,9 +233,9 @@ class TestLostNotification:
         async def scenario():
             stream = stream_of(idle_presence(), service, OPENER, table_id, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
             first = await next_view(stream)
-            service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
+            service.sit(BEN, SitDown("command-sit", table_id, 2), streaming())
             recovered = await next_view(stream)
-            service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+            service.stand(BEN, StandUp("command-stand", table_id), streaming())
             stood = await next_view(stream)
             await stream.aclose()
             return first, recovered, stood
@@ -273,7 +268,7 @@ class TestReadmission:
             presence = idle_presence()
             stream = stream_of(presence, service, OPENER, table_id, admit=Admission(True, True, False))
             first = await next_view(stream)
-            visitor = await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+            visitor = await presence.subscribe(table_id, BEN.account_id, lambda: None)
             second = await next_view(stream)
             await presence.close(visitor)
             with pytest.raises(StopAsyncIteration):
@@ -325,7 +320,7 @@ class TestReadmission:
             class ChangesWhileAdmitting(Admission):
                 async def __call__(self):
                     if self.asked == 1:
-                        await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+                        await presence.subscribe(table_id, BEN.account_id, lambda: None)
                     return await super().__call__()
 
             admission = ChangesWhileAdmitting()
@@ -381,7 +376,7 @@ class TestReadmission:
         async def scenario():
             presence = idle_presence()
             refused = stream_of(presence, service, OPENER, table_id, admit=Admission(True, False))
-            kept = stream_of(presence, service, VISITOR, table_id)
+            kept = stream_of(presence, service, BEN, table_id)
             await next_view(refused)
             await next_view(kept)
             guest = await presence.subscribe(table_id, "guest", lambda: None)
@@ -397,7 +392,7 @@ class TestReadmission:
     def test_stopping_the_presence_ends_every_open_stream_without_a_view(self, service, table_id):
         async def scenario():
             presence = idle_presence()
-            streams = [stream_of(presence, service, actor, table_id) for actor in (OPENER, VISITOR)]
+            streams = [stream_of(presence, service, actor, table_id) for actor in (OPENER, BEN)]
             for stream in streams:
                 await next_view(stream)
             presence.stop()

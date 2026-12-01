@@ -1,5 +1,3 @@
-from functools import partial
-
 import pytest
 
 from skat.engine.deal import Position
@@ -27,19 +25,8 @@ def kontra_options(sayer=ANY, reach=KONTRA_RE, deadline="own-card"):
 
 
 @pytest.fixture
-def open_table(server, monkeypatch):
-    """A table for the three people and a watcher, opened through the API with the options a test names."""
-
-    def open_with(sayer=ANY, reach=KONTRA_RE, deadline="own-card"):
-        monkeypatch.setattr(server, "create", partial(server.create, options=kontra_options(sayer, reach, deadline)))
-        return Table(server)
-
-    return open_with
-
-
-@pytest.fixture
-def herz_hand(open_table):
-    table = open_table()
+def herz_hand(server):
+    table = Table(server, kontra_options())
     table.declared_hand_game()
     return table
 
@@ -111,9 +98,9 @@ class TestTheDoubledScoreOfAPlayedGame:
         ],
     )
     def test_the_result_names_each_word_said_with_its_factor_and_scores_the_game_doubled(
-        self, open_table, reach, steps, kontra, score, list_bonus, gains
+        self, server, reach, steps, kontra, score, list_bonus, gains
     ):
-        table = open_table(reach=reach)
+        table = Table(server, kontra_options(reach=reach))
         table.declared_hand_game()
 
         play(table, *steps)
@@ -150,8 +137,8 @@ class TestTheDoubledScoreOfAPlayedGame:
             pytest.param(KONTRA_RE, [(FOREHAND, "kontra")], -120, -50, [-170, 40, 40], id="7-given-up"),
         ],
     )
-    def test_a_give_up_after_a_word_is_doubled_like_any_game(self, open_table, reach, steps, score, list_bonus, gains):
-        table = open_table(reach=reach)
+    def test_a_give_up_after_a_word_is_doubled_like_any_game(self, server, reach, steps, score, list_bonus, gains):
+        table = Table(server, kontra_options(reach=reach))
         table.declared_hand_game()
         play(table, *steps)
 
@@ -170,8 +157,8 @@ class TestTheDoubledScoreOfAPlayedGame:
         # Thrown down with ten cards the game scores -100 without a word.
         assert (result["score"], result["list_bonus"], gains_of(result)) == (-200, -50, [-250, 40, 40])
 
-    def test_a_won_null_is_doubled_at_its_own_value(self, open_table):
-        table = open_table()
+    def test_a_won_null_is_doubled_at_its_own_value(self, server):
+        table = Table(server, kontra_options())
         table.declared_after_putting_back(cards("H7 H8"), GameToken.NULL)
         said(table, FOREHAND, "kontra")
 
@@ -180,8 +167,8 @@ class TestTheDoubledScoreOfAPlayedGame:
         result = answer.json()["result"]
         assert (result["game_value"], result["score"], gains_of(result)) == (23, 46, [96, 0, 0])
 
-    def test_an_overbid_game_keeps_its_value_and_doubles_its_list_score(self, open_table):
-        table = open_table()
+    def test_an_overbid_game_keeps_its_value_and_doubles_its_list_score(self, server):
+        table = Table(server, kontra_options())
         table.declared_hand_game(bid=36)
         said(table, FOREHAND, "kontra")
 
@@ -229,8 +216,8 @@ class TestTheDoubledScoreOfAPlayedGame:
 
 class TestTheFirstCardDeadline:
     @pytest.fixture
-    def first_card_hand(self, open_table):
-        table = open_table(deadline="first-card")
+    def first_card_hand(self, server):
+        table = Table(server, kontra_options(deadline="first-card"))
         table.declared_hand_game()
         return table
 
@@ -290,9 +277,9 @@ class TestTheFirstCardDeadline:
         first_card_hand.accepted(HERZ_GAME[0])
 
     def test_where_the_table_asks_it_the_answer_of_an_opponent_who_never_bid_is_refused_and_he_is_not_awaited(
-        self, open_table
+        self, server
     ):
-        table = open_table(BIDDERS, deadline="first-card")
+        table = Table(server, kontra_options(BIDDERS, deadline="first-card"))
         contested_auction(table)
         self.first_card_refused(table)
 
@@ -345,8 +332,8 @@ class TestWhoSaysWhichWord:
 
         refused(herz_hand, FOREHAND, "supra", "beyond-reach")
 
-    def test_where_the_table_asks_it_an_opponent_who_never_bid_says_no_kontra(self, open_table):
-        table = open_table(sayer=BIDDERS)
+    def test_where_the_table_asks_it_an_opponent_who_never_bid_says_no_kontra(self, server):
+        table = Table(server, kontra_options(sayer=BIDDERS))
         contested_auction(table)
 
         refused(table, REARHAND, "kontra", "did-not-bid")
@@ -390,15 +377,15 @@ class TestAnsweringNoWord:
 
 
 class TestTheOtherRefusals:
-    def test_a_word_before_the_game_is_declared_is_in_the_wrong_phase(self, open_table):
-        table = open_table()
+    def test_a_word_before_the_game_is_declared_is_in_the_wrong_phase(self, server):
+        table = Table(server, kontra_options())
 
         refused(table, FOREHAND, "kontra", "wrong-phase")
         table.middlehand_wins()
         refused(table, FOREHAND, "kontra", "wrong-phase")
 
-    def test_a_word_where_no_hand_runs_has_no_hand(self, open_table):
-        table = open_table()
+    def test_a_word_where_no_hand_runs_has_no_hand(self, server):
+        table = Table(server, kontra_options())
         table.declared_hand_game()
         table.act(TABLE_GIVE_UP_SUFFIX)
 
@@ -466,8 +453,8 @@ class TestRetries:
 
 
 class TestWhatEveryViewerSees:
-    def test_every_viewer_and_stream_gets_the_words_and_only_the_own_chair_its_word(self, server, open_table):
-        table = open_table()
+    def test_every_viewer_and_stream_gets_the_words_and_only_the_own_chair_its_word(self, server):
+        table = Table(server, kontra_options())
         table.declared_hand_game()
         people = [(headers, None) for headers in (*table.at.values(), table.watcher)]
         with streams_of(server, table.table_id, people) as streams:
@@ -483,8 +470,8 @@ class TestWhatEveryViewerSees:
         }
         assert [each["my_word"] for each in read] == [None, "re", None, None]
 
-    def test_the_next_hand_starts_without_a_word_and_both_opponents_may_say_kontra(self, server, open_table):
-        table = open_table()
+    def test_the_next_hand_starts_without_a_word_and_both_opponents_may_say_kontra(self, server):
+        table = Table(server, kontra_options())
         table.declared_hand_game()
         play(table, (FOREHAND, "kontra"), 1, (MIDDLEHAND, "re"))
         table.act(TABLE_GIVE_UP_SUFFIX)

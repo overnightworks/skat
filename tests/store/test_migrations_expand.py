@@ -37,6 +37,43 @@ CONTRACTING_STEPS = {
         "unique constraint or index",
     ),
     "adds a check constraint": ("ALTER TABLE scratch ADD CHECK (length(name) > 1)", "check"),
+    "adds a column with a list that is OR'd with an older column": (
+        "ALTER TABLE scratch ADD COLUMN mode text, ADD CHECK (mode IN ('a', 'b') OR name IS NOT NULL)",
+        "check",
+    ),
+    "adds a column with a check that is no list": (
+        "ALTER TABLE scratch ADD COLUMN extra text, ADD CHECK (length(extra) > 1)",
+        "check",
+    ),
+    "adds two columns with one check over both": (
+        "ALTER TABLE scratch ADD COLUMN low integer, ADD COLUMN high integer, ADD CHECK (low <= high)",
+        "check",
+    ),
+    "adds a column with a list that does not hold its default": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'c', ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
+    "adds a column with a default that differs from a listed value only in case": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'A', ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
+    "adds a column with a default that differs from a listed value only in whitespace": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'a ', ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
+    "adds a column with a default that is a fragment of a listed value with an escaped quote": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'it', ADD CHECK (mode IN ('it''s', 'x'))",
+        "check",
+    ),
+    "adds a generated column with a list check": (
+        "ALTER TABLE scratch ADD COLUMN mode text GENERATED ALWAYS AS (upper(name)) STORED, "
+        "ADD CHECK (mode IN ('A', 'B'))",
+        "check",
+    ),
+    "adds a column with a list and a default that is no plain literal": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT lower('A'), ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
     "narrows a list of admitted values": (
         "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
         "ADD CONSTRAINT scratch_status_is_known CHECK (status IN ('a'))",
@@ -64,6 +101,12 @@ EXPANDING_STEPS = {
     ),
     "holds back a value that is not admitted yet": (
         "ALTER TABLE scratch ADD CONSTRAINT status_held_back CHECK (status <> ALL (ARRAY['z']))"
+    ),
+    "adds a NOT NULL column with a default that its list check holds": (
+        "ALTER TABLE scratch ADD COLUMN mode text NOT NULL DEFAULT 'a', ADD CHECK (mode IN ('a', 'b'))"
+    ),
+    "adds a nullable column with a list check and no default": (
+        "ALTER TABLE scratch ADD COLUMN mode text, ADD CHECK (mode IN ('a', 'b'))"
     ),
     "adds a plain index": "CREATE INDEX scratch_name ON scratch (name)",
 }

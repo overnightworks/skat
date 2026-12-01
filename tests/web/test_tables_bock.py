@@ -33,18 +33,8 @@ AFTER_THE_BOCK_ROUND = {"games_left": 0, "factor": 1}
 A_ROUND_BEGINS = {"games_left": 3, "factor": 2}
 
 
-def bock_options(*triggers, overlap="append"):
-    return {"bock": {"triggers": list(triggers), "overlap": overlap}}
-
-
-@pytest.fixture
-def open_table(server):
-    """A table for the three people and a watcher, opened through the API with the options a test names."""
-
-    def open_with(*triggers, overlap="append", **options):
-        return Table(server, bock_options(*triggers, overlap=overlap) | options)
-
-    return open_with
+def bock_options(*triggers, overlap="append", **options):
+    return {"bock": {"triggers": list(triggers), "overlap": overlap}} | options
 
 
 def played_with_words(table, *steps):
@@ -122,25 +112,28 @@ class TestWhatStartsABockRound:
         ],
     )
     def test_a_played_game_asks_the_triggers_with_the_last_card(
-        self, open_table, trigger, token, game, starts, announcement
+        self, server, trigger, token, game, starts, announcement
     ):
-        table = open_table(trigger)
+        table = Table(server, bock_options(trigger))
         table.declared_hand_game(token, announcement=announcement)
 
         table.played_out(game)
 
         assert bock_of(table) == (A_ROUND_BEGINS if starts else AFTER_THE_BOCK_ROUND)
 
-    def test_a_hand_all_three_pass_triggers(self, open_table, server):
-        table = open_table("passed-in")
+    def test_a_hand_all_three_pass_triggers(self, server):
+        table = Table(server, bock_options("passed-in"))
 
         pass_the_hand_in(server, table.table_id, headers_of(table))
 
         assert bock_of(table) == A_ROUND_BEGINS
 
-    def test_a_game_given_up_after_kontra_triggers_lost_after_kontra(self, open_table):
-        table = open_table(
-            "lost-after-kontra", kontra={"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"}
+    def test_a_game_given_up_after_kontra_triggers_lost_after_kontra(self, server):
+        table = Table(
+            server,
+            bock_options(
+                "lost-after-kontra", kontra={"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"}
+            ),
         )
         table.declared_hand_game()
         say(table, FOREHAND, "kontra")
@@ -149,9 +142,12 @@ class TestWhatStartsABockRound:
 
         assert bock_of(table) == A_ROUND_BEGINS
 
-    def test_a_won_game_after_kontra_does_not_trigger_lost_after_kontra(self, open_table):
-        table = open_table(
-            "lost-after-kontra", kontra={"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"}
+    def test_a_won_game_after_kontra_does_not_trigger_lost_after_kontra(self, server):
+        table = Table(
+            server,
+            bock_options(
+                "lost-after-kontra", kontra={"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"}
+            ),
         )
         table.declared_hand_game()
 
@@ -162,8 +158,11 @@ class TestWhatStartsABockRound:
     @pytest.mark.parametrize(
         "triggers", [("re",), ("re", "lost-after-kontra")], ids=["re-alone", "re-and-lost-after-kontra"]
     )
-    def test_re_in_a_lost_game_triggers_and_one_game_meeting_two_triggers_starts_one_round(self, open_table, triggers):
-        table = open_table(*triggers, kontra={"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"})
+    def test_re_in_a_lost_game_triggers_and_one_game_meeting_two_triggers_starts_one_round(self, server, triggers):
+        table = Table(
+            server,
+            bock_options(*triggers, kontra={"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"}),
+        )
         table.declared_hand_game()
         played_with_words(table, (FOREHAND, "kontra"), 1, (MIDDLEHAND, "re"))
 
@@ -171,8 +170,8 @@ class TestWhatStartsABockRound:
 
         assert bock_of(table) == A_ROUND_BEGINS
 
-    def test_a_total_that_the_game_moved_to_200_triggers(self, open_table):
-        table = open_table("total-ending-in-00")
+    def test_a_total_that_the_game_moved_to_200_triggers(self, server):
+        table = Table(server, bock_options("total-ending-in-00"))
         table.declared_hand_game()
         # The seat of the declarer was an opponent of three lost games: 3 times 40 make 120, and this game adds 80.
         accounts = tuple(chair.occupant.account_id for chair in table.record.chairs)
@@ -195,8 +194,8 @@ class TestWhatStartsABockRound:
 
 
 class TestWhatABockGameScores:
-    def test_the_list_score_is_doubled_and_the_value_and_the_50_stay(self, open_table):
-        table = open_table("passed-in")
+    def test_the_list_score_is_doubled_and_the_value_and_the_50_stay(self, server):
+        table = Table(server, bock_options("passed-in"))
         table.declared_hand_game()
         with_pending(table, 3)
 
@@ -211,8 +210,8 @@ class TestWhatABockGameScores:
         )
         assert gains_of(result) == [110, 0, 0]
 
-    def test_a_game_given_up_in_a_bock_game_loses_the_doubled_score(self, open_table):
-        table = open_table("passed-in")
+    def test_a_game_given_up_in_a_bock_game_loses_the_doubled_score(self, server):
+        table = Table(server, bock_options("passed-in"))
         table.declared_hand_game()
         with_pending(table, 3)
 
@@ -231,9 +230,12 @@ class TestWhatABockGameScores:
         ],
     )
     def test_bock_and_kontra_multiply_and_only_the_standings_reach_doubles_the_50(
-        self, open_table, reach, score, list_bonus, gains
+        self, server, reach, score, list_bonus, gains
     ):
-        table = open_table("passed-in", kontra={"sayer": "any-opponent", "reach": reach, "deadline": "own-card"})
+        table = Table(
+            server,
+            bock_options("passed-in", kontra={"sayer": "any-opponent", "reach": reach, "deadline": "own-card"}),
+        )
         table.declared_hand_game()
         with_pending(table, 3)
 
@@ -242,8 +244,8 @@ class TestWhatABockGameScores:
         result = table.result()
         assert (result["score"], result["list_bonus"], gains_of(result)) == (score, list_bonus, gains)
 
-    def test_a_game_in_two_pending_rounds_scores_four_times_at_a_multiply_table(self, open_table):
-        table = open_table("passed-in", overlap="multiply")
+    def test_a_game_in_two_pending_rounds_scores_four_times_at_a_multiply_table(self, server):
+        table = Table(server, bock_options("passed-in", overlap="multiply"))
         table.declared_hand_game()
         with_pending(table, 3, 3)
 
@@ -252,8 +254,8 @@ class TestWhatABockGameScores:
         result = table.result()
         assert (result["bock_factor"], result["score"], gains_of(result)) == (4, 120, [170, 0, 0])
 
-    def test_the_list_row_names_the_factor_of_each_game(self, open_table, server):
-        table = open_table("passed-in")
+    def test_the_list_row_names_the_factor_of_each_game(self, server):
+        table = Table(server, bock_options("passed-in"))
         table.declared_hand_game()
         table.played_out(HERZ_GAME)
         next_hand(table)
@@ -278,10 +280,8 @@ class TestHowTheRoundsOverlap:
             pytest.param("ignore", {"games_left": 2, "factor": 2}, id="13-ignore"),
         ],
     )
-    def test_a_trigger_inside_a_round_acts_as_the_overlap_says(
-        self, open_table, server, overlap, after_two_passed_in_hands
-    ):
-        table = open_table("passed-in", overlap=overlap)
+    def test_a_trigger_inside_a_round_acts_as_the_overlap_says(self, server, overlap, after_two_passed_in_hands):
+        table = Table(server, bock_options("passed-in", overlap=overlap))
         pass_the_hand_in(server, table.table_id, headers_of(table))
         next_hand(table, after_a_pass_in=True)
 
@@ -291,10 +291,8 @@ class TestHowTheRoundsOverlap:
 
 
 class TestWhatEveryoneSeesOfThePendingGames:
-    def test_the_games_to_come_include_the_running_one_during_auction_and_play_and_count_down_after_it(
-        self, open_table
-    ):
-        table = open_table("passed-in")
+    def test_the_games_to_come_include_the_running_one_during_auction_and_play_and_count_down_after_it(self, server):
+        table = Table(server, bock_options("passed-in"))
         with_pending(table, 3)
         during_the_auction = (bock_of(table), table.read_as(table.at[MIDDLEHAND]).json()["bock"])
         table.declared_hand_game()
@@ -310,16 +308,16 @@ class TestWhatEveryoneSeesOfThePendingGames:
 
 
 class TestTheSeriesLimitsTheRounds:
-    def test_the_games_left_never_promise_a_game_the_series_will_not_deal(self, open_table, server):
-        table = open_table("passed-in")
+    def test_the_games_left_never_promise_a_game_the_series_will_not_deal(self, server):
+        table = Table(server, bock_options("passed-in"))
         server.store.tables[table.table_id] = replace(table.record, series=Series(6, 5))
 
         pass_the_hand_in(server, table.table_id, headers_of(table))
 
         assert bock_of(table) == {"games_left": 1, "factor": 2}
 
-    def test_the_last_game_scores_double_and_then_nothing_stays_pending(self, open_table, server):
-        table = open_table("passed-in")
+    def test_the_last_game_scores_double_and_then_nothing_stays_pending(self, server):
+        table = Table(server, bock_options("passed-in"))
         server.store.tables[table.table_id] = replace(table.record, series=Series(6, 5))
         pass_the_hand_in(server, table.table_id, headers_of(table))
         next_hand(table, after_a_pass_in=True)
@@ -333,8 +331,8 @@ class TestTheSeriesLimitsTheRounds:
             BockRounds(()),
         )
 
-    def test_a_trigger_in_the_last_game_leaves_no_pending_game(self, open_table, server):
-        table = open_table("passed-in")
+    def test_a_trigger_in_the_last_game_leaves_no_pending_game(self, server):
+        table = Table(server, bock_options("passed-in"))
         server.store.tables[table.table_id] = replace(table.record, series=Series(3, 3))
 
         pass_the_hand_in(server, table.table_id, headers_of(table))
@@ -396,8 +394,8 @@ class TestOpeningATable:
 
 
 class TestAGameThatEndsAtSixtyInEveryWay:
-    def test_a_throw_down_whose_entry_shows_60_triggers(self, open_table):
-        table = open_table("sixty-sixty")
+    def test_a_throw_down_whose_entry_shows_60_triggers(self, server):
+        table = Table(server, bock_options("sixty-sixty"))
         table.declared_hand_game()
         table.played_out(HERZ_NINE_TRICKS)
 
@@ -406,8 +404,8 @@ class TestAGameThatEndsAtSixtyInEveryWay:
         assert answer.status_code == 200, answer.text
         assert (table.result()["declarer_points"], bock_of(table)) == (60, A_ROUND_BEGINS)
 
-    def test_a_give_up_an_opponent_agreed_to_in_a_bock_game_scores_double_and_its_60_triggers(self, open_table):
-        table = open_table("sixty-sixty")
+    def test_a_give_up_an_opponent_agreed_to_in_a_bock_game_scores_double_and_its_60_triggers(self, server):
+        table = Table(server, bock_options("sixty-sixty"))
         table.declared_after_putting_back(cards("S9 H7"))
         with_pending(table, 3)
         table.played_out(HERZ_EIGHT_TRICKS_AT_60)
@@ -424,8 +422,8 @@ class TestAGameThatEndsAtSixtyInEveryWay:
             {"games_left": 5, "factor": 2},
         )
 
-    def test_a_decided_null_whose_entry_shows_60_triggers(self, open_table):
-        table = open_table("sixty-sixty")
+    def test_a_decided_null_whose_entry_shows_60_triggers(self, server):
+        table = Table(server, bock_options("sixty-sixty"))
         table.declared_hand_game(GameToken.NULL)
 
         table.played_out(NULL_DECIDED_AT_60)
@@ -434,10 +432,8 @@ class TestAGameThatEndsAtSixtyInEveryWay:
 
 
 class TestASeriesOfThree:
-    def test_a_trigger_in_the_second_game_makes_the_third_a_bock_game_and_the_standings_follow_its_gains(
-        self, open_table, server
-    ):
-        table = open_table("passed-in")
+    def test_a_trigger_in_the_second_game_makes_the_third_a_bock_game_and_the_standings_follow_its_gains(self, server):
+        table = Table(server, bock_options("passed-in"))
         server.store.tables[table.table_id] = replace(table.record, series=Series(3, 1))
         table.declared_hand_game()
         table.played_out(HERZ_GAME)
@@ -456,8 +452,8 @@ class TestASeriesOfThree:
 
 
 class TestANewSeries:
-    def test_a_trigger_in_the_last_game_leaves_the_next_series_with_no_pending_game(self, open_table, server):
-        table = open_table("sixty-sixty")
+    def test_a_trigger_in_the_last_game_leaves_the_next_series_with_no_pending_game(self, server):
+        table = Table(server, bock_options("sixty-sixty"))
         server.store.tables[table.table_id] = replace(table.record, series=Series(3, 3))
         table.declared_hand_game()
         table.played_out(SIXTY_SIXTY)
