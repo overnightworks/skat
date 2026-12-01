@@ -3,6 +3,6 @@ agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
 role = "builder"
 base = "942ed2e8c7df9fc71fd28d0750430221a5b35c31"
 branch = "claude/issue-1051-page-states-on-the-new-look"
-scope = ["docs/ARCHITECTURE.md", "frontend/eslint.config.js", "frontend/src/lib/looks/lampe", "frontend/src/lib/table", "frontend/src/routes/(start)/t/[id]/+page.svelte", "quality/baseline.toml"]
+scope = ["docs/ARCHITECTURE.md", "frontend/eslint.config.js", "frontend/src/lib/looks/lampe", "frontend/src/lib/looks/look.ts", "frontend/src/lib/table", "frontend/src/routes/(start)/t/[id]/+page.svelte", "quality/baseline.toml"]
 opened_commit = "294a450ec74b3bb9f60dc9a66e401c3c92a2d410"
 whole_reason = "The page's branch, the scene's page fact and the status line prove nothing apart: the ten modules run on the new look only with all of them."
