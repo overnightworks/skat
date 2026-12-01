@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from skat.web.constants import (
     APP_ASSET_PATH,
+    HEALTH_LIVE_PATH,
     HEALTH_PATH,
     HOME_PATH,
     IMMUTABLE_ASSET_CACHE_CONTROL,
@@ -94,6 +95,10 @@ def create_router(
         if await database_ready():
             return JSONResponse({"status": "ok"})
         return JSONResponse({"status": "unavailable"}, status_code=HTTPStatus.SERVICE_UNAVAILABLE)
+
+    @router.api_route(HEALTH_LIVE_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.LIVENESS_PROBE))
+    async def health_live() -> JSONResponse:
+        return JSONResponse({"status": "ok"})
 
     @router.api_route(HOME_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def home_page(request: Request) -> Response:
