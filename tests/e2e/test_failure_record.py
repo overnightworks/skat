@@ -177,8 +177,11 @@ def test_it(failure_record):
     ids=["fails in the call", "fails in the teardown", "fails in both", "passes"],
 )
 def test_a_failed_test_prints_its_timeline_once_whether_the_call_or_the_teardown_failed(
-    pytester: pytest.Pytester, test_source: str, prints: int
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, test_source: str, prints: int
 ) -> None:
+    # The inner run is a probe of the plugin, not a measured process; its cwd is not the repository's, so the
+    # configuration the coverage patch hands down would measure the repository without its omit.
+    monkeypatch.delenv("COVERAGE_PROCESS_CONFIG", raising=False)
     pytester.makeini(f"[pytest]\npythonpath = {REPOSITORY_ROOT} {REPOSITORY_ROOT / 'src'}\n")
     pytester.makeconftest(INNER_CONFTEST)
     pytester.makepyfile(test_source)
