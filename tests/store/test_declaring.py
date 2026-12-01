@@ -23,10 +23,6 @@ from tests.support.stored_game import a_step_appended, person, seated_table_id
 pytestmark = pytest.mark.postgres
 
 
-def nobody_connected():
-    return streaming()
-
-
 def step_id(number):
     return f"command-{number}"
 

@@ -15,7 +15,6 @@ ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 DORA = Actor(account_id="account-dora", display_name="Dora")
-NOBODY_CONNECTED = streaming()
 FIRST_COMMAND = "command-step"
 
 

@@ -50,7 +50,6 @@ from tests.support.played_game import (
 from tests.support.seated_tables import actor_of
 
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
-NOBODY = frozenset[str]()
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)

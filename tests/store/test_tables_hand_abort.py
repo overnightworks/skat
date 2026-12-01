@@ -24,7 +24,6 @@ OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
-NOBODY = frozenset[str]()
 MOZARTS_SEAT = 3
 
 

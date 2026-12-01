@@ -24,7 +24,6 @@ MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=Occupant
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 DORA = Actor(account_id="account-dora", display_name="Dora")
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
-NOBODY = frozenset[str]()
 MOZARTS_SEAT = 3
 
 

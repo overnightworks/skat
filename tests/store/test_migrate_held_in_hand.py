@@ -12,7 +12,6 @@ from tests.support.postgres import stored_table
 
 pytestmark = pytest.mark.postgres
 
-NOBODY = frozenset[str]()
 TABLE = "0123456789abcdef0123456789abcdef"
 SUITS = "ARRAY['diamonds', 'hearts', 'spades', 'clubs']"
 RANKS = "ARRAY['seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace']"
