@@ -6,14 +6,32 @@ or name tells apart, are read from the chair's markup.
 """
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.looks import ResultLine
+from tests.e2e.support.looks import (
+    CARD_FACES,
+    CARD_IN_HAND,
+    CARDS_DRAWN,
+    FELT_CARDS,
+    FELT_FACES,
+    OWN_CARDS,
+    OWN_HAND,
+    PILE_TRICKS,
+    PILES,
+    PLAQUE,
+    PLAYABLE_CARDS,
+    ROOM_IN_MOTION,
+    STRIP_POINT,
+    Reader,
+    ResultLine,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
     from playwright.sync_api import Locator
 
     from tests.e2e.support.looks import Scope
@@ -22,6 +40,7 @@ TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
+TRICK = text(SOURCE_LANGUAGE, "play.trick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
@@ -223,6 +242,75 @@ def card_faces(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".card-face")
 
 
+def strip_point(card: Locator) -> dict[str, float]:
+    """Where a tap or a drag takes hold of a card, from the top left of the card's box.
+
+    The fan turns each card about a point far below it, so the left edge of a card's box holds empty corners at the
+    fan's ends; the point lies inside the strip every card of the fan shows, clear of its neighbours, at a share of the
+    box that holds at every card size.
+    """
+    box = card.bounding_box()
+    assert box is not None
+    return {"x": box["width"] * 0.3, "y": box["height"] * 0.5}
+
+
+def card_in_hand(scope: Scope, card: tuple[str, str]) -> Locator:
+    """The card of the own hand that shows `card`'s suit and rank."""
+    suit, rank = card
+    return own_cards(scope).filter(has=scope.locator(f".card-face[data-suit='{suit}'][data-rank='{rank}']"))
+
+
+def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
+    """The suit and rank each face in `scope` shows, in the order the page draws them."""
+    drawn = scope.locator(".card-face").evaluate_all(
+        "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
+    )
+    return [(suit, rank) for suit, rank in drawn]
+
+
+def felt_cards(scope: Scope) -> Locator:
+    """The cards of the trick on the felt."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
+
+
+def felt_faces(scope: Scope) -> Locator:
+    """The card faces of the trick on the felt."""
+    return felt_cards(scope).locator(".card-face")
+
+
+def pile(scope: Scope, seat: int | None = None) -> Locator:
+    """The pile of the chair at `seat`, or every pile; it holds one card per trick."""
+    return scope.locator(".pile" if seat is None else f".pile[{_SEAT}='{seat}']")
+
+
+def pile_tricks(scope: Scope, seat: int) -> Locator:
+    """The tricks the pile of the chair at `seat` holds, one card each."""
+    return pile(scope, seat).locator("i")
+
+
+def room_in_motion(scope: Scope) -> Locator:
+    """The room, once the page runs a motion set; it names none after the device asked for less."""
+    return scope.locator("main[data-look='lampe'][data-motion]")
+
+
 def announcement(scope: Scope) -> Locator:
     """What the table says aloud: the page's one live region."""
     return scope.get_by_role("status")
+
+
+# Where each part of the own hand and of the trick stands in the look; the open cards of the others are not drawn yet.
+READERS: Mapping[Reader, Callable[..., Any]] = {
+    PLAQUE: plaque,
+    OWN_HAND: own_hand,
+    OWN_CARDS: own_cards,
+    STRIP_POINT: strip_point,
+    PLAYABLE_CARDS: playable_cards,
+    CARD_IN_HAND: card_in_hand,
+    CARDS_DRAWN: cards_drawn,
+    CARD_FACES: card_faces,
+    FELT_CARDS: felt_cards,
+    FELT_FACES: felt_faces,
+    PILES: pile,
+    PILE_TRICKS: pile_tricks,
+    ROOM_IN_MOTION: room_in_motion,
+}

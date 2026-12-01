@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { SETTLED, type StageState } from "#lib/stage.ts";
 import { words } from "#lib/words.ts";
-import type { Card, Declaring, Hand, LastTrick, Playing, Table } from "../../routes/(start)/tables.ts";
+import {
+    cardName,
+    type Card,
+    type Declaring,
+    type Hand,
+    type LastTrick,
+    type Playing,
+    type Table,
+} from "../../routes/(start)/tables.ts";
 import { NO_TRICK_INPUT, trickScene } from "./trick.ts";
 
 const KARO_SEVEN: Card = { suit: "karo", rank: "seven" };
@@ -60,9 +68,9 @@ describe("trickScene", () => {
         );
 
         expect(scene?.name).toBe(words["play.trick"]);
-        expect(scene?.cards.map(({ card, name }) => [card, name])).toEqual([
-            [KARO_SEVEN, "player 1"],
-            [KARO_ACE, words["play.sideYou"]],
+        expect(scene?.cards.map(({ card, name, face }) => [card, name, face])).toEqual([
+            [KARO_SEVEN, "player 1", cardName(KARO_SEVEN)],
+            [KARO_ACE, words["play.sideYou"], cardName(KARO_ACE)],
         ]);
     });
 

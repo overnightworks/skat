@@ -8,20 +8,22 @@ from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import (
-    INSIDE_THE_VISIBLE_STRIP,
     PlayingTable,
     Pointer,
     WireCard,
+    card_faces_of,
     card_in_hand,
     faces_of,
     felt_cards,
     height_of,
     own_cards,
+    plaque_of,
     strip_of,
+    strip_point,
     tap,
 )
-from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, turn_chair
 from tests.e2e.support.people import DESKTOP, PHONE, SMALL_PHONE, WIDTHS
+from tests.e2e.support.tables import expect_the_turn_at, turn_chair_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -92,13 +94,13 @@ def expect_the_refusal_with_the_card_still_held(
 def expect_the_plaque(table: PlayingTable) -> None:
     """Every viewer reads the game's name, and no trick points at a table that does not count them along."""
     for person in table.everyone:
-        expect(person.get_by_text(KREUZ, exact=True)).to_be_visible()
+        expect(plaque_of(person).get_by_text(KREUZ, exact=True)).to_be_visible()
         expect(person.get_by_role("group", name=TRICK_POINTS)).to_have_count(0)
 
 
 def expect_the_turn(table: PlayingTable, seat: int) -> None:
     for person in table.everyone:
-        expect(turn_chair(person)).to_have_count(1)
+        expect(turn_chair_of(person)).to_have_count(1)
         expect_the_turn_at(person, seat)
 
 
@@ -144,7 +146,8 @@ def follow_by_a_double_tap(table: PlayingTable, posts: dict[int, list[str]]) -> 
     follow = sorted(legal)[0]
     tap(card_in_hand(middlehand, follow))
     expect(lifted_card(middlehand)).to_have_count(1)
-    card_in_hand(middlehand, follow).dblclick(position=INSIDE_THE_VISIBLE_STRIP)
+    followed = card_in_hand(middlehand, follow)
+    followed.dblclick(position=strip_point(followed))
     return follow
 
 
@@ -182,7 +185,7 @@ def test_a_trick_is_played_on_the_page_and_every_viewer_sees_it(
     table.play_out(1)
     expect_on_the_felt(table, [(taker, table.led_card())])
     expect(own_cards(table.watcher)).to_have_count(0)
-    expect(card_faces(table.watcher)).to_have_count(1)
+    expect(card_faces_of(table.watcher)).to_have_count(1)
     assert page_errors == []
 
 
@@ -195,11 +198,12 @@ def test_on_the_smallest_phone_every_card_of_the_hand_takes_a_tap_and_two_taps_p
     expect(own_cards(forehand).locator("button")).to_have_count(CARDS_IN_A_HAND)
 
     for card in reversed(own_cards(forehand).locator("button").all()):
-        card.tap(position=INSIDE_THE_VISIBLE_STRIP)
+        card.tap(position=strip_point(card))
         expect(card).to_have_attribute("aria-pressed", "true")
         expect(lifted_card(forehand)).to_have_count(1)
     (first,) = faces_of(lifted_card(forehand))
-    lifted_card(forehand).tap(position=INSIDE_THE_VISIBLE_STRIP)
+    lifted = lifted_card(forehand)
+    lifted.tap(position=strip_point(lifted))
 
     expect_on_the_felt(table, [(forehand_seat, first)])
     assert page_errors == []
@@ -268,7 +272,7 @@ def test_after_the_thirtieth_card_no_card_is_left_to_tap_and_nobody_is_on_turn(
 
     for person in table.everyone:
         expect(own_cards(person)).to_have_count(0)
-        expect(turn_chair(person)).to_have_count(0)
+        expect(turn_chair_of(person)).to_have_count(0)
     assert page_errors == []
 
 

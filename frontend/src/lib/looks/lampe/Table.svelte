@@ -13,6 +13,7 @@
     import Lamp from "./Lamp.svelte";
     import Plaque from "./Plaque.svelte";
     import Result from "./Result.svelte";
+    import Trick from "./Trick.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
@@ -26,7 +27,7 @@
     const notice = $derived(seatSentence(scene));
 </script>
 
-<main class="lampe" data-look="lampe" aria-label={scene.name}>
+<main class="lampe" data-look="lampe" data-motion={scene.motion} aria-label={scene.name}>
     <div class="room" aria-hidden="true">
         <div class="wall"></div>
         <div class="cone"></div>
@@ -51,21 +52,25 @@
                 {/if}
             </a>
             <div class="badge">
-                <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
-                    <path d="M32 2v14" fill="none" stroke="currentColor" stroke-width="2" />
-                    <path d="M14 34c0-10 8-18 18-18s18 8 18 18z" fill="currentColor" />
-                    <ellipse class="badge-bulb" cx="32" cy="36" rx="6" ry="3" />
-                    <path class="badge-light" d="M20 38L6 62h52L44 38z" />
-                </svg>
-                {#if scene.auction.running}
-                    <span class="says">
-                        <b>{words["table.bidding"]}</b>
-                        {#if scene.auction.standing !== null}
-                            <span class="by">{scene.auction.standing.by}</span>
-                        {/if}
-                    </span>
+                {#if scene.summary !== null && !scene.auction.running}
+                    <Plaque summary={scene.summary} />
                 {:else}
-                    <b>{words[look.name]}</b>
+                    <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
+                        <path d="M32 2v14" fill="none" stroke="currentColor" stroke-width="2" />
+                        <path d="M14 34c0-10 8-18 18-18s18 8 18 18z" fill="currentColor" />
+                        <ellipse class="badge-bulb" cx="32" cy="36" rx="6" ry="3" />
+                        <path class="badge-light" d="M20 38L6 62h52L44 38z" />
+                    </svg>
+                    {#if scene.auction.running}
+                        <span class="says">
+                            <b>{words["table.bidding"]}</b>
+                            {#if scene.auction.standing !== null}
+                                <span class="by">{scene.auction.standing.by}</span>
+                            {/if}
+                        </span>
+                    {:else}
+                        <b>{words[look.name]}</b>
+                    {/if}
                 {/if}
             </div>
             <div class="tools">
@@ -88,17 +93,18 @@
             </div>
         </header>
         <Auction auction={scene.auction} />
+        {#if scene.trick !== null}
+            <Trick trick={scene.trick} />
+        {/if}
         {#each scene.chairs as chair (chair.seat)}
             <Chair
                 {chair}
+                pile={scene.trick?.piles.get(chair.seat) ?? null}
                 onsit={() => {
                     intents.sit(chair.seat);
                 }}
             />
         {/each}
-        {#if scene.summary !== null}
-            <Plaque summary={scene.summary} />
-        {/if}
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />
         {/if}

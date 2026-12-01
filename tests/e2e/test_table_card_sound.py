@@ -4,9 +4,10 @@ from typing import TYPE_CHECKING
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.support.audio import FELT_FACE, VOICES_OF_ONE_CARD, open_watcher, tap, voices_started
+from tests.e2e.support.audio import VOICES_OF_ONE_CARD, open_watcher, tap, voices_started
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
+from tests.e2e.support.hands import felt_faces
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -30,12 +31,12 @@ def test_a_card_sounds_only_after_the_first_tap(
     watcher = open_watcher(open_person, page_errors, table)
 
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(watcher)).to_have_count(1)
     assert voices_started(watcher) == []
 
     tap(watcher)
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(2)
+    expect(felt_faces(watcher)).to_have_count(2)
 
     assert {voice["kind"] for voice in voices_started(watcher)} == {"tone", "noise"}
     assert len(voices_started(watcher)) == VOICES_OF_ONE_CARD
@@ -49,18 +50,18 @@ def test_a_card_played_before_the_page_opened_never_sounds(
 ) -> None:
     table.play_out(1)
     joined = open_watcher(open_person, page_errors, table)
-    expect(joined.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(joined)).to_have_count(1)
 
     tap(joined)
     assert voices_started(joined) == []
 
     joined.reload()
-    expect(joined.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(joined)).to_have_count(1)
     tap(joined)
     assert voices_started(joined) == []
 
     table.play_out(1)
-    expect(joined.locator(FELT_FACE)).to_have_count(2)
+    expect(felt_faces(joined)).to_have_count(2)
     assert len(voices_started(joined)) == VOICES_OF_ONE_CARD
     assert page_errors == []
 
@@ -75,12 +76,12 @@ def test_a_card_played_while_the_tab_is_hidden_never_sounds(
 
     hide_the_tab(watcher, hidden=True)
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(watcher)).to_have_count(1)
     assert voices_started(watcher) == []
 
     hide_the_tab(watcher, hidden=False)
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(2)
+    expect(felt_faces(watcher)).to_have_count(2)
     assert len(voices_started(watcher)) == VOICES_OF_ONE_CARD
     assert page_errors == []
 
@@ -91,8 +92,8 @@ def test_the_viewers_own_card_sounds_louder_than_another_players(table: PlayingT
     tap(table.watcher)
 
     table.play_out(1)
-    expect(own.locator(FELT_FACE)).to_have_count(1)
-    expect(table.watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(own)).to_have_count(1)
+    expect(felt_faces(table.watcher)).to_have_count(1)
 
     own_level = max(voice["gain"] for voice in voices_started(own))
     watcher_level = max(voice["gain"] for voice in voices_started(table.watcher))
@@ -126,7 +127,7 @@ def test_a_still_card_sounds_at_once_and_a_card_that_moves_sounds_later(
 
     table.play_out(1)
     for watcher in (still, moving):
-        expect(watcher.locator(FELT_FACE)).to_have_count(1)
+        expect(felt_faces(watcher)).to_have_count(1)
 
     at_once = starts_of_one_card(still)
     assert all(0 < start < SOUNDS_WITHIN_SECONDS for start in at_once)

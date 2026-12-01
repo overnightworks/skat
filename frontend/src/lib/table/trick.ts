@@ -10,7 +10,7 @@ import {
 import type { MotionSetId } from "#lib/motionSets.ts";
 import { SETTLED, type LastTrickMode, type StageState } from "#lib/stage.ts";
 import { words } from "#lib/words.ts";
-import type { Game, Table } from "../../routes/(start)/tables.ts";
+import { cardName, type Game, type Table } from "../../routes/(start)/tables.ts";
 
 /**
  * What a page knows of the trick besides the table: how the stage paces it, which way the finished one leaves, and the
@@ -24,12 +24,17 @@ export interface TrickInput {
 
 export const NO_TRICK_INPUT: TrickInput = { stage: SETTLED, mode: "sweep", motion: undefined };
 
+/** One card of the trick at its player's side: `name` is the player's, `face` the card's. */
+export interface TrickCard extends LaidCard {
+    readonly face: string;
+}
+
 /** The trick on the felt and the tricks each chair has taken, as every viewer reads them. */
 export interface TrickScene {
     /** The list's name. */
     readonly name: string;
     /** The cards of the trick, each at its player's side and under that player's name. */
-    readonly cards: readonly LaidCard[];
+    readonly cards: readonly TrickCard[];
     /** The game being played, whose sign stands on the felt; none in a Ramsch. */
     readonly sign: Game | null;
     /** What the felt says while the trick that lies there is the viewer's; none otherwise. */
@@ -46,7 +51,10 @@ export function trickScene(table: Table, { stage, mode }: Omit<TrickInput, "moti
     const finished = finishedTrickOnTheFelt(playing, stage, mode);
     return {
         name: words["play.trick"],
-        cards: trickOnTheFelt(table.chairs, playing, stage, mode),
+        cards: trickOnTheFelt(table.chairs, playing, stage, mode).map((laid) => ({
+            ...laid,
+            face: cardName(laid.card),
+        })),
         sign: gameInPlay(table)?.declaration.game ?? null,
         forYou: mine !== undefined && finished?.taker_seat === mine.seat ? words["play.trickForYou"] : null,
         piles: new Map(table.chairs.map((chair) => [chair.seat, pileOf(chair.seat, playing, stage, mode)])),

@@ -8,14 +8,34 @@ that locates by it.
 """
 
 import json
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.looks import ResultLine
+from tests.e2e.support.looks import (
+    CARD_FACES,
+    CARD_IN_HAND,
+    CARDS_DRAWN,
+    FELT_CARDS,
+    FELT_FACES,
+    OPEN_HAND_CARDS,
+    OPEN_HANDS,
+    OWN_CARDS,
+    OWN_HAND,
+    PILE_TRICKS,
+    PILES,
+    PLAQUE,
+    PLAYABLE_CARDS,
+    ROOM_IN_MOTION,
+    STRIP_POINT,
+    Reader,
+    ResultLine,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
     from playwright.sync_api import FloatRect, Locator, Page
 
     from tests.e2e.support.looks import Scope
@@ -174,6 +194,11 @@ SKAT_CARD = ".skat-card"
 INSIDE_THE_VISIBLE_STRIP = {"x": 15, "y": 40}
 
 
+def strip_point(_card: Locator) -> dict[str, float]:
+    """Where a tap or a drag takes hold of a card, from the top left of the card's box."""
+    return INSIDE_THE_VISIBLE_STRIP
+
+
 def skat_cards(scope: Scope) -> Locator:
     return scope.locator(SKAT_CARD)
 
@@ -205,8 +230,9 @@ def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
     return [(suit, rank) for suit, rank in drawn]
 
 
-def card_in_hand(scope: Scope, suit: str, rank: str) -> Locator:
-    """The card of the own hand that shows `suit` and `rank`; its button carries the card's name, which says neither."""
+def card_in_hand(scope: Scope, card: tuple[str, str]) -> Locator:
+    """The card of the own hand that shows `card`'s suit and rank; its button's name says neither."""
+    suit, rank = card
     named = scope.locator(f"[data-suit='{suit}'][data-rank='{rank}']")
     return own_cards(scope).filter(has=card_faces(scope).and_(named))
 
@@ -238,6 +264,31 @@ def open_hands(scope: Scope | Locator) -> Locator:
 
 def open_cards(scope: Scope | Locator) -> Locator:
     return open_hands(scope).locator(".card")
+
+
+def felt_faces(scope: Scope) -> Locator:
+    """The card faces of the trick on the felt."""
+    return scope.locator(FELT_FACE)
+
+
+# Where each part of the own hand and of the trick stands on today's surface.
+READERS: Mapping[Reader, Callable[..., Any]] = {
+    PLAQUE: plaque,
+    OWN_HAND: own_hand,
+    OWN_CARDS: own_cards,
+    STRIP_POINT: strip_point,
+    PLAYABLE_CARDS: playable_cards,
+    CARD_IN_HAND: card_in_hand,
+    CARDS_DRAWN: cards_drawn,
+    CARD_FACES: card_faces,
+    OPEN_HANDS: open_hands,
+    OPEN_HAND_CARDS: open_cards,
+    FELT_CARDS: felt_cards,
+    FELT_FACES: felt_faces,
+    PILES: pile,
+    PILE_TRICKS: pile_tricks,
+    ROOM_IN_MOTION: room_in_motion,
+}
 
 
 BID_BAR = ".bid"

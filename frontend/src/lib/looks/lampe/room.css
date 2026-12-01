@@ -265,7 +265,7 @@
     padding: 0 calc(5 * var(--u));
 }
 
-[data-look="lampe"] .badge svg {
+[data-look="lampe"] .badge > svg {
     width: calc(40 * var(--u));
     height: calc(40 * var(--u));
     padding: calc(6 * var(--u));
@@ -284,7 +284,7 @@
 }
 
 /* A phone's row holds the mark alone; the look's name needs a desktop's width. */
-[data-look="lampe"] .badge b {
+[data-look="lampe"] .badge > b {
     display: none;
     padding-right: calc(9 * var(--u));
     font-family: var(--font-display);
@@ -397,7 +397,7 @@
         top: calc(18 * var(--u));
     }
 
-    [data-look="lampe"] .badge b {
+    [data-look="lampe"] .badge > b {
         display: block;
     }
 }

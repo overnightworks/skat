@@ -137,6 +137,9 @@
     z-index: calc(var(--i) + 1);
     transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) rotate(var(--turn));
     transform-origin: 50% 170%;
+}
+
+[data-look="lampe"][data-motion] .held {
     transition:
         top 0.14s ease-out,
         filter 0.14s;
@@ -202,25 +205,25 @@
     pointer-events: none;
 }
 
-[data-look="lampe"] :is(.holding, .deciding) .card-face {
+[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face {
     display: block;
     width: 100%;
     height: 100%;
     pointer-events: none;
 }
 
-[data-look="lampe"] :is(.holding, .deciding) .card-face .index {
+[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face .index {
     font-family: var(--font-body);
     font-size: 21px;
     font-weight: 600;
 }
 
-[data-look="lampe"] :is(.holding, .deciding) .card-face .index.ten {
+[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face .index.ten {
     font-size: 19px;
     letter-spacing: -2px;
 }
 
-[data-look="lampe"] :is(.holding, .deciding) .card-face .court {
+[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face .court {
     font-family: var(--font-display);
     font-size: 40px;
     font-weight: 700;
@@ -278,27 +281,17 @@
     box-shadow: inset 0 0 0 1px var(--hud-line);
 }
 
-/* The running game: its name with its suit's sign, then each line of what is said of it. */
+/* The running game in the header badge: its name with its suit's sign, then each line of what is said of it. */
 [data-look="lampe"] .summary {
-    position: absolute;
-    left: 50%;
-    top: calc(184 * var(--u));
-    transform: translateX(-50%);
-    z-index: 8;
-    width: max-content;
-    max-width: calc(100% - 48 * var(--u));
-    padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(7 * var(--u));
-    border-radius: calc(14 * var(--u));
+    min-width: 0;
+    padding: calc(3 * var(--u)) calc(9 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u));
     color: var(--ink);
-    background: var(--hud);
-    box-shadow:
-        inset 0 0 0 1px var(--hud-line),
-        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.4);
 }
 
 [data-look="lampe"] .summary p {
-    margin: calc(2 * var(--u)) 0 0;
-    font-size: calc(13 * var(--u));
+    margin: calc(1 * var(--u)) 0 0;
+    font-size: calc(12 * var(--u));
+    line-height: 1.2;
     color: var(--ink-2);
 }
 
@@ -308,7 +301,7 @@
     gap: calc(8 * var(--u));
     margin: 0;
     font-family: var(--font-display);
-    font-size: calc(19 * var(--u));
+    font-size: calc(17 * var(--u));
     font-weight: 600;
 }
 
@@ -343,9 +336,5 @@
         --peek: calc(124 * var(--u));
         --lift: calc(42 * var(--u));
         --card-width: calc(100 * var(--u));
-    }
-
-    [data-look="lampe"] .summary {
-        top: calc(214 * var(--u));
     }
 }

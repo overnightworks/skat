@@ -6,7 +6,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, felt_cards, own_cards
+from tests.e2e.support.hands import felt_cards, own_cards, strip_point
 from tests.e2e.support.people import PHONE, WIDTHS
 
 if TYPE_CHECKING:
@@ -88,8 +88,10 @@ def test_the_viewers_own_card_tapped_twice_lies_on_the_felt_of_a_page_that_moves
     table = deal_a_game(PHONE)
     own = with_motion(table.pages[table.turn_seat()])
 
-    own_cards(own).locator("button").first.tap(position=INSIDE_THE_VISIBLE_STRIP)
-    own.get_by_role("button", pressed=True).tap(position=INSIDE_THE_VISIBLE_STRIP)
+    first = own_cards(own).locator("button").first
+    first.tap(position=strip_point(first))
+    lifted = own.get_by_role("button", pressed=True)
+    lifted.tap(position=strip_point(lifted))
 
     expect(felt_cards(own)).to_have_count(1)
     assert page_errors == []

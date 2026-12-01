@@ -2,7 +2,7 @@
     import { Marked } from "overnightworks-design";
     import type { SummaryScene } from "#lib/table/scene.ts";
 
-    // The running game as a plaque: its name with the sign of its suit, who plays it, and what has been said of it.
+    // The running game as the header's summary: its name with the sign of its suit, who plays it, and what has been said of it.
     // Every line comes from the scene.
     const { summary }: { summary: SummaryScene } = $props();
 </script>

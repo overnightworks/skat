@@ -472,6 +472,14 @@
     background: rgba(255, 230, 166, 0.5);
     transform-origin: bottom;
     pointer-events: none;
+}
+
+/* The ring fills only while the page runs a motion set; without one it is not drawn. */
+[data-look="lampe"]:not([data-motion]) .bid .scale .hold {
+    display: none;
+}
+
+[data-look="lampe"][data-motion] .bid .scale .hold {
     animation: lampe-hold var(--hold-time) linear forwards;
 }
 
