@@ -357,8 +357,10 @@ class Presence:
         await self._standing_signal(holder.table_id, holder.account_id)
 
     async def _is_back(self, table_id: str, account_id: str) -> bool:
-        """Whether the account is here at the table; an unreadable roster says no, and the freeing reads it again."""
-        return _is_here(account_id, await self._attendance_or_nobody(table_id))
+        """Whether the account is here at the table; an unreadable roster says no for a stream and yes for an agent
+        whose lease runs here, and the freeing reads it again.
+        """
+        return _is_here(account_id, await self._attendance_or_lease_holders(table_id))
 
     def live_leases(self) -> frozenset[str]:
         """The agents whose lease runs: a read with no side effect, which a worker may call under a table's lock."""
@@ -427,7 +429,7 @@ class Presence:
         registration = self._wakes.register([TableTopic(table_id)], wake)
         lease = AsyncExitStack()
         try:
-            already_connected = account_id in (await self._attendance_or_nobody(table_id)).streams
+            already_connected = account_id in (await self._attendance_or_lease_holders(table_id)).streams
             holder = StreamHolder(table_id, account_id, uuid.uuid4().hex)
             await lease.enter_async_context(self._stream_leases.kept(holder.encoded(), every=STREAM_RENEWAL_EVERY))
         except BaseException:
@@ -463,7 +465,7 @@ class Presence:
         else:
             run.succeeded()
 
-    async def _attendance_or_nobody(self, table_id: str) -> Attendance:
+    async def _attendance_or_lease_holders(self, table_id: str) -> Attendance:
         """Who is present at the table, or only the agents whose lease runs here when the roster cannot be read: the
         arrival then wakes the others, which costs a read and shows nothing wrong.
         """
