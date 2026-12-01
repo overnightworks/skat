@@ -262,10 +262,10 @@ def running_skat(
     The page comes from `page_build_directory`, so a test can serve a copy it changes; `random_source` replaces the
     source the table service deals and draws the dealer from; `heartbeat_seconds` is the stream's idle tick;
     `unplayed_sweep_seconds` is how often the server looks for dealt tables nobody has played at for the days;
-    `chair_clock` is the clock of the chair holds and of the waits at the table, which a test that lets a minute pass
-    moves itself; `chair_scheduler` runs their timers and the pause before a next deal, which a test that checks a
-    passed-in hand holds back, and is the event loop's timers when None; `now` is the clock the table service stamps
-    with, the system's when None.
+    `chair_clock` is the clock of the chair holds, which a test that lets a minute pass moves itself;
+    `chair_scheduler` runs their timers and the pause before a next deal, which a test that checks a passed-in hand
+    holds back, and is the event loop's timers when None; `now` is the clock the table service stamps with, the
+    system's when None.
     """
     server = RunningServer(
         loopback,

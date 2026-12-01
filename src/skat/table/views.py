@@ -85,7 +85,7 @@ class ChairView:
     turn_state: TurnStateView | None
     continues: bool
     keep_days: int | None
-    nudges: Nudges | None = None
+    nudges: Nudges | None
 
 
 @dataclass(frozen=True)

@@ -292,4 +292,4 @@ class TableVersion:
     table_id: TableId
     version: int
     turn_statement_times: tuple[datetime, ...]
-    nudge_times: tuple[datetime, ...] = ()
+    nudge_times: tuple[datetime, ...]
