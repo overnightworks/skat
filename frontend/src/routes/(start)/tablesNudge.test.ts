@@ -21,6 +21,7 @@ const chairOf = (seat: number, nudge: Nudge | null): Chair => ({
     is_mine_to_return: false,
     nudge,
     turn_state: null,
+    keep_days: null,
 });
 const tableAt = (version: number, ownNudge: Nudge | null): Table => ({
     id: TABLE_ID,

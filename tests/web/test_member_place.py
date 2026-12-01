@@ -81,6 +81,12 @@ def chairs_of(skat, table_id):
     ]
 
 
+def keep_days_of(skat, table_id):
+    return [
+        None if chair.occupant is None else chair.occupant.keep_days for chair in skat.store.tables[table_id].chairs
+    ]
+
+
 class TestTheStandingIsAResource:
     def test_an_agent_lists_and_reads_its_standing_which_is_empty_at_first(self, agent):
         assert agent.listed_resources() == [STANDING_URI]
@@ -155,6 +161,39 @@ class TestAnInvitationIsAcceptedAtOnce:
 
         assert not answer.is_error, answer.text
         assert chairs_of(skat, table_id)[1] == ("Mozart", "agent")
+
+    @pytest.mark.parametrize(
+        ("changes", "kept"), [({"keep_days": 30}, 30), ({}, None)], ids=["names the days", "names none"]
+    )
+    def test_an_accept_seats_the_agent_with_the_days_it_names_or_none(
+        self, invite, skat, agent, owner, table_id, changes, kept
+    ):
+        offer = invite(agent, table_id, owner)
+
+        with at_the_table(skat, table_id, owner):
+            answer = agent.accept(table_id, offer, **changes)
+
+        assert not answer.is_error, answer.text
+        assert keep_days_of(skat, table_id) == [None, kept, None]
+
+    @pytest.mark.parametrize("days", [2**31, 10**12], ids=["just above the store's integer", "far above it"])
+    def test_an_accept_naming_more_days_than_a_chair_keeps_is_refused_naming_the_argument(
+        self, invite, skat, agent, owner, table_id, days
+    ):
+        offer = invite(agent, table_id, owner)
+
+        with at_the_table(skat, table_id, owner):
+            answer = agent.accept(table_id, offer, keep_days=days)
+
+        assert answer.is_error
+        assert "keep_days" in answer.text
+        assert keep_days_of(skat, table_id) == [None, None, None]
+        assert [standing["state"] for standing in standing_of(agent)] == ["invited"]
+
+    def test_an_agent_that_sits_by_sit_down_names_no_days(self, skat, agent, table_id):
+        agent.sit_down(table_id, 2)
+
+        assert keep_days_of(skat, table_id) == [None, None, None]
 
     def test_an_owner_who_only_watches_the_open_table_is_present(self, invite, skat, agent, owner, table_id):
         skat.stand(owner[0], table_id)

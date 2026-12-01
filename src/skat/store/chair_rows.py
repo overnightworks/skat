@@ -19,7 +19,13 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
     occupant = (
         None
         if seat.account_id is None
-        else Occupant(seat.account_id, seat.display_name, OccupantKind(seat.occupant_kind), seat.owner_account)
+        else Occupant(
+            seat.account_id,
+            seat.display_name,
+            OccupantKind(seat.occupant_kind),
+            seat.owner_account,
+            _keep_days_of(seat),
+        )
     )
     ready = mark_stands(seat.ready, seat.ready_settings, revision)
     return Chair(
@@ -30,6 +36,11 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
         seated_at=seat.seated_at,
         continues=seat.continue_account is not None and seat.continue_account == seat.account_id,
     )
+
+
+def _keep_days_of(seat: Row[*tuple[Any, ...]]) -> int | None:
+    """The keep period of the chair, read only while the account that named it still sits there."""
+    return seat.keep_days if seat.keep_account == seat.account_id else None
 
 
 def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
@@ -57,6 +68,13 @@ def turn_state_values(chair: Chair) -> dict[str, Any]:
     }
 
 
+def keep_values(occupant: Occupant | None) -> dict[str, Any]:
+    """The columns of the occupant's keep period; an occupant without one, or no occupant, clears them."""
+    if occupant is None or occupant.keep_days is None:
+        return {"keep_account": None, "keep_days": None}
+    return {"keep_account": occupant.account_id, "keep_days": occupant.keep_days}
+
+
 def read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[Any, ...]]]:
     return connection.execute(
         select(
@@ -75,6 +93,8 @@ def read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[Any
             chairs.c.turn_state_thinking,
             chairs.c.turn_state_at,
             chairs.c.continue_account,
+            chairs.c.keep_account,
+            chairs.c.keep_days,
         )
         .where(chairs.c.table_id == table_id)
         .order_by(chairs.c.seat)
@@ -99,6 +119,7 @@ def write_chairs(connection: Connection, table: TableRecord) -> None:
                 held_in_hand=sorted(mark.account_id for mark in table.progress.seats_held if mark.seat == chair.seat),
                 former_holder_name=table.progress.former_holder_name(chair.seat),
                 continue_account=occupant.account_id if chair.continues and occupant is not None else None,
+                **keep_values(occupant),
                 **turn_state_values(chair),
             )
         )

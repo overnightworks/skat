@@ -60,12 +60,8 @@ def create_reacting_router(tables: TableService, presence: Presence) -> APIRoute
     async def throw_reaction(
         table_id: TableIdInPath, body: ReactionBody, request: Request, response: Response
     ) -> Response | ReactionThrownAnswer:
-        """Throw a reaction at the table, for everyone at it to see and hear; it changes nothing at the table.
-
-        Send the table's `table_id` and one `reaction` of the set: the emotes `clap`, `laugh`, `gasp`, `fire`, `cheers`
-        and `knock`, or a tap on an object of the table, `cocktail`, `shell`, `coaster` or `lamp`. You may throw it when
-        you sit at the table; the pages of everyone at it show and play it. A throw is refused with `too-fast` when you
-        threw too many lately, at any table, and with `not-at-the-table` when you do not sit at it.
+        """Throw a reaction at the table, for everyone at it to see and hear; it changes nothing at the table. You may
+        throw it while you sit at the table.
         """
         response.headers["Cache-Control"] = "no-store"
         actor = actor_of(request)

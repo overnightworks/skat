@@ -390,6 +390,7 @@ export type ChairAnswer = {
     is_mine_to_return: boolean;
     nudge: NudgeAnswer | null;
     turn_state: TurnStateAnswer | null;
+    keep_days: number | null;
 };
 export type ChairHandAnswer = {
     position: (typeof POSITION_TOKENS)[number];

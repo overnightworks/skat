@@ -571,6 +571,7 @@ type Key = Literal[
     'table.landmark',
     'table.chairFree',
     'table.chairAgent',
+    'table.chairKeeps',
     'table.chairCards',
     'table.chairOnTurn',
     'look.lampeName',
@@ -1201,6 +1202,10 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'table.landmark': 'Skattisch',
         'table.chairFree': 'Freier Platz',
         'table.chairAgent': 'KI',
+        'table.chairKeeps': {
+            'one': 'merkt sich {count} Tag',
+            'other': 'merkt sich {count} Tage',
+        },
         'table.chairCards': {
             'one': '{count} Karte',
             'other': '{count} Karten',
@@ -1815,6 +1820,10 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'table.landmark': 'Skat table',
         'table.chairFree': 'Free chair',
         'table.chairAgent': 'AI',
+        'table.chairKeeps': {
+            'one': 'remembers {count} day',
+            'other': 'remembers {count} days',
+        },
         'table.chairCards': {
             'one': '{count} card',
             'other': '{count} cards',

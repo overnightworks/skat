@@ -20,6 +20,7 @@ function chairs(mine: number): Chair[] {
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
     }));
 }
 

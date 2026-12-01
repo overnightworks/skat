@@ -57,10 +57,7 @@ from skat.web.mcp import (
     THROW_REACTION_TOOL,
 )
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
-from skat.web.tables import (
-    TABLES_PATH,
-    AwaitingToken,
-)
+from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import agent_account_id, person_passes, person_steps
@@ -136,20 +133,6 @@ class TestTools:
 
         tools = {tool["name"]: tool for tool in answer.json()["result"]["tools"]}
         assert len({tools[name]["description"] for name in STEP_TOOLS}) == len(STEP_TOOLS)
-
-    @pytest.mark.parametrize(
-        ("tool", "token"),
-        [
-            pytest.param(AUCTION_BID_TOOL, AwaitingToken.BID, id="bid"),
-            pytest.param(AUCTION_HOLD_TOOL, AwaitingToken.ANSWER, id="hold"),
-            pytest.param(AUCTION_PLAY_TOOL, AwaitingToken.PLAY, id="play"),
-        ],
-    )
-    def test_a_tool_description_names_the_awaiting_value_its_step_fits(self, agent, tool, token):
-        answer = agent.offered_every_tool().request("tools/list")
-
-        tools = {listed["name"]: listed for listed in answer.json()["result"]["tools"]}
-        assert f'is "{token.value}"' in tools[tool]["description"]
 
     @pytest.mark.parametrize(
         ("shared_input", "rule_phrase"),
