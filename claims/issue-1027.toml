@@ -1,8 +1,0 @@
-claim_id = "adfe36eef8f749c79eeffd6694787427"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "a5d692ea7d1fcfc9bae1f5a18379d00f8ea9b8de"
-branch = "claude/issue-1027-s13b-1a-variant-1-in-the-engine-the-give"
-scope = [".aco/ahead-of-caller.toml", "src/skat/engine/declaration.py", "src/skat/engine/giving_up.py", "src/skat/engine/score.py", "src/skat/engine/tricks.py", "src/skat/engine/value.py", "tests/engine/test_give_up_refusal.py", "tests/support/playing_scenes.py"]
-opened_commit = "66b2eec8902f9245109a3df99d50bbd8e7917568"
-whole_reason = "One rule, the demanded level, is read in the play state, the endings and the valuation at once; a split would land a field no decision reads."
