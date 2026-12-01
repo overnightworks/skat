@@ -60,6 +60,7 @@ FAMILY_OF_MODULE = {
             Family.DECLARING,
             Family.HAND,
             Family.TRICK,
+            Family.LAST_TRICK,
             Family.RESULT,
             Family.REACTIONS,
             Family.CALL,

@@ -77,11 +77,9 @@ RAMSCH = text(SOURCE_LANGUAGE, "table.ramsch")
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 TRICK_FOR_YOU = text(SOURCE_LANGUAGE, "play.trickForYou")
-WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", count=7)).replace("7", r"\d+"))
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
 LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS = 60_000
-PAST_THE_THRESHOLD = 0.8
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 
 
