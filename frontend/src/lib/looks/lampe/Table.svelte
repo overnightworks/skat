@@ -3,7 +3,7 @@
     import BidControl from "#lib/table/BidControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
-    import { told, type SurfaceScene } from "#lib/table/scene.ts";
+    import { seatSentence, type SurfaceScene } from "#lib/table/scene.ts";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
@@ -22,7 +22,7 @@
         kitWords,
     }: { look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
 
-    const notice = $derived(told(scene));
+    const notice = $derived(seatSentence(scene));
 </script>
 
 <main class="lampe" data-look="lampe" aria-label={scene.name}>

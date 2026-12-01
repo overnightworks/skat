@@ -1,5 +1,6 @@
 import { turnOf } from "#lib/cues.ts";
 import { firstCardWait } from "#lib/kontra.ts";
+import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
@@ -52,6 +53,7 @@ function nameOf(
     auction: ChairAuction,
     mine: boolean,
     onTurn: boolean,
+    ready: boolean | null,
 ): string {
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
@@ -62,6 +64,7 @@ function nameOf(
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
         auctionFact(who, auction, mine),
+        ready === null ? null : words[ready ? "table.readyMark" : "table.notReadyMark"],
         auction.waits ? words["table.waitsForYou"] : null,
         onTurn ? words["table.chairOnTurn"] : null,
     ];
@@ -71,12 +74,14 @@ function nameOf(
 /** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
 export function chairScenes(table: Table): ChairScene[] {
     const turn = seatOnTurn(table);
+    const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);
         const who = nameIn(chair);
         const hand = handOf(chair, table);
         const onTurn = chair.seat === turn;
         const auction = chairAuction(table, chair.seat);
+        const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
         return {
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
@@ -85,9 +90,10 @@ export function chairScenes(table: Table): ChairScene[] {
             mine: chair.is_mine,
             hand,
             onTurn,
+            ready,
             auction,
             free: freeChairAt(table, chair.seat),
-            name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn),
+            name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn, ready),
         };
     });
 }

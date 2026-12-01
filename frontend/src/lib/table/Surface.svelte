@@ -11,7 +11,9 @@
     import { surfaceIntents } from "./intents.ts";
     import { surfaceScene, told } from "./scene.ts";
     import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
+    import { resultMoment } from "./resultMoment.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
+    import { stepSent } from "./stepSent.svelte.ts";
 
     // A running table on a look that draws the whole surface: the scene comes from the page's table, the look draws
     // it, and what the table says aloud is said here, never by a look.
@@ -30,6 +32,7 @@
                 waiting: lobbyWaiting.count,
             },
             playTalk,
+            { ...resultMoment, sentFrom: stepSent.fromVersion },
         ),
     );
 

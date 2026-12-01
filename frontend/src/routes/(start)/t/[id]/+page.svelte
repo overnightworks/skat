@@ -7,7 +7,7 @@
     import { chairMarks, decidingMarks, decidingPlaque, PASSED_IN_MARKS, passedInScene } from "#lib/auctionMarks.ts";
     import { abortView } from "#lib/abort.ts";
     import { grumblingAt, ring, stopRinging } from "#lib/bell.svelte.ts";
-    import { tableShowing, type DecidingTrick, type Presenter } from "#lib/closingHand.ts";
+    import { tableShowing, type Presenter } from "#lib/closingHand.ts";
     import { springsUp, stampBetween } from "#lib/cues.ts";
     import { browserCallHost, callStartAddress, isFramedInCallMode, readCallOrigin } from "#lib/callFrame.ts";
     import {
@@ -113,6 +113,14 @@
     import { askedChair } from "#lib/table/choice.ts";
     import { lobbyWaiting } from "#lib/table/lobbyKey.svelte.ts";
     import { tableIntents } from "#lib/table/intents.ts";
+    import {
+        resetResultMoment,
+        resultAppeared,
+        resultGone,
+        resultMoment,
+        stillTrickShown,
+    } from "#lib/table/resultMoment.svelte.ts";
+    import { stepIsUnderWay, sendStep } from "#lib/table/stepSent.svelte.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import { bidsSaid, resetBidsSaid, tellBidsSaid } from "#lib/table/bidsSaid.svelte.ts";
     import Surface from "#lib/table/Surface.svelte";
@@ -167,10 +175,6 @@
     let playing = $state<PlayingHand | undefined>();
     // The first moment of the declaring, which only a page that sees the auction end shows.
     let justWon = $state(false);
-    // The ordinal of the result that appeared while this page watched; only its card counts the gains up.
-    let countedOrdinal = $state<number | null>(null);
-    // The trick that decided a game before its tenth, shown on its result as the stage stood still.
-    let stillTrick = $state<DecidingTrick | null>(null);
     // The cards this page saw laid in the running hand; a card that was not seen laid, a reload's for one, is not here.
     let playedThisHand = $state<Card[]>([]);
     // The latest word said at this table in the running hand, which the stamp shows for a moment.
@@ -202,14 +206,14 @@
             } else if (cue.kind === "nudged") {
                 ring(cue);
             } else if (cue.kind === "result-appeared") {
-                countedOrdinal = cue.ordinal;
+                resultAppeared(cue.ordinal);
             } else if (cue.kind === "auction-ended") {
                 justWon = true;
                 clearTimeout(wonTimer);
                 wonTimer = setTimeout(() => (justWon = false), WON_MOMENT_MILLISECONDS);
             }
         }
-        if (table.result === null) countedOrdinal = null;
+        if (table.result === null) resultGone();
         outcome = { kind: "table", table };
         if (returnsToLobby(previous, table)) void goto(resolve("/(start)"));
         // The stage may show the result at once, so nothing of this table is set after it.
@@ -220,7 +224,7 @@
         presentTable,
         (ordinal) => readGameSheet(id, ordinal),
         stageMoves,
-        (deciding) => (stillTrick = deciding),
+        stillTrickShown,
         tellOnStage,
     );
 
@@ -232,8 +236,7 @@
         streamsFull = false;
         lobbyWaiting.count = 0;
         justWon = false;
-        countedOrdinal = null;
-        stillTrick = null;
+        resetResultMoment();
         streamedVersion = null;
         resetSeatNote();
         resetChairTalk();
@@ -294,8 +297,6 @@
     });
 
     const seated = $derived(outcome?.kind === "table" && outcome.table.chairs.some((chair) => chair.is_mine));
-    // The version a step was sent from: the controls stay off until a newer version arrives or the step fails.
-    let sentFromVersion: number | null = $state(null);
 
     const callMode = isFramedInCallMode();
     // The call's first valid greeting takes Skat's own bar away; a call that never greets leaves it.
@@ -311,13 +312,7 @@
         });
     });
 
-    // A step is under way from the tap until the stream brings a newer version; only a refusal ends it sooner.
-    async function send(table: Table, command: Promise<Outcome>): Promise<void> {
-        sentFromVersion = table.version;
-        if ((await sendSeatCommand(command)).kind !== "table") sentFromVersion = null;
-    }
-
-    const tapWeiter = (table: Table): Promise<void> => send(table, weiter(id, table));
+    const tapWeiter = (table: Table): Promise<void> => sendStep(table, weiter(id, table));
 </script>
 
 <svelte:head>
@@ -436,9 +431,9 @@
                     {@const table = outcome.table}
                     <AskPlaque
                         view={seriesEnd.ask}
-                        disabled={sentFromVersion === table.version}
+                        disabled={stepIsUnderWay(table)}
                         onanswer={(answer: SeriesEndAnswer) => {
-                            void send(table, answerSeriesEnd(id, crypto.randomUUID(), answer));
+                            void sendStep(table, answerSeriesEnd(id, crypto.randomUUID(), answer));
                         }}
                     />
                 {:else if onResult}
@@ -447,9 +442,9 @@
                     {@const table = outcome.table}
                     <AskPlaque
                         view={abort.ask}
-                        disabled={sentFromVersion === table.version}
+                        disabled={stepIsUnderWay(table)}
                         onanswer={(answer: AbortAnswer) => {
-                            void send(table, answerAbort(id, crypto.randomUUID(), answer));
+                            void sendStep(table, answerAbort(id, crypto.randomUUID(), answer));
                         }}
                     />
                 {:else if deciding !== null}
@@ -468,9 +463,9 @@
                         {@const table = outcome.table}
                         <AskPlaque
                             view={giveUpAsk(giveUp)}
-                            disabled={sentFromVersion === table.version}
+                            disabled={stepIsUnderWay(table)}
                             onanswer={(answer: GiveUpAnswer) => {
-                                void send(table, answerGiveUp(id, table.version, crypto.randomUUID(), answer));
+                                void sendStep(table, answerGiveUp(id, table.version, crypto.randomUUID(), answer));
                             }}
                         >
                             {#if running !== null}
@@ -529,8 +524,8 @@
                 {:else if view !== null}
                     <ResultCard
                         {view}
-                        counts={declared?.ordinal === countedOrdinal}
-                        deciding={stillTrick?.ordinal === declared?.ordinal ? stillTrick : null}
+                        counts={declared?.ordinal === resultMoment.counted}
+                        deciding={resultMoment.still?.ordinal === declared?.ordinal ? resultMoment.still : null}
                     />
                 {:else if ramschView !== null}
                     <RamschResultCard view={ramschView} />
@@ -708,10 +703,10 @@
                             {bar}
                             watching={standing !== null}
                             newSeries={seriesOver(current)}
-                            sent={sentFromVersion === current.version}
+                            sent={stepIsUnderWay(current)}
                             ontap={() => tapWeiter(current)}
                             onstop={stopOffered(current)
-                                ? () => send(current, stopPlaying(id, crypto.randomUUID()))
+                                ? () => sendStep(current, stopPlaying(id, crypto.randomUUID()))
                                 : undefined}
                         />
                         {#if callMode && standing === null}
