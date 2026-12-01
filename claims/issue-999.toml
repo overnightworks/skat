@@ -1,8 +1,0 @@
-claim_id = "4263f82bfd52479abf2abae9e7634d46"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "b36ec217eeaa4d95291864b222fed174a21a8e06"
-branch = "claude/issue-999-agent-texts-in-schema-tokens"
-scope = ["src/skat/web/declaring.py", "src/skat/web/rule_sets.py", "src/skat/web/seating.py", "src/skat/web/series_end.py", "src/skat/web/table_options.py", "tests/web/test_mcp_tool_descriptions.py"]
-opened_commit = "44d0f50a1fbb8f17799ca83f6014857da58054c8"
-whole_reason = "One set of agent-facing texts across the routes that take the rule options, proven by one description test."
