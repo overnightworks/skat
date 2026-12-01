@@ -9,9 +9,7 @@ from skat.engine.ramsch import (
     DurchmarschRule,
     JungfrauRule,
     RamschOptions,
-    RamschPlaying,
     RamschScoring,
-    play_ramsch_card,
 )
 from skat.engine.schieberamsch import GrandHandRule, PushingRule, PushRefusal
 from skat.engine.tricks import play_card
@@ -76,21 +74,6 @@ class StageTable(StoredHand):
         assert self.step(position, PushingKind.TAKE).refusal is None
         assert self.step(position, PushingKind.PUT_BACK, self.two_cards_to_put_back(position)).refusal is None
 
-    # the Ramsch card loop of this file's stage table; the other file's table plays its own deal
-    def play(self, number):
-        for _ in range(number):
-            state = game_of(self.record)
-            assert isinstance(state, RamschPlaying)
-            card = next(
-                each
-                for each in DECK
-                if each in state.hands[state.turn] and play_ramsch_card(state, state.turn, each).refusal is None
-            )
-            command = PlayCardCommand(
-                f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
-            )
-            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
-
     def views(self, service=None):
         return [
             (service or self.service).view(self.actors[position], self.table_id, streaming()).hand
@@ -115,7 +98,7 @@ def two_pushes(table):
 
 def a_ramsch_underway(table):
     two_pushes(table)
-    table.play(5)
+    table.play_ramsch(5)
 
 
 @pytest.mark.parametrize(
@@ -181,7 +164,7 @@ def test_the_last_card_stores_the_pushes_and_forgets_the_log_and_the_entry_survi
 ):
     table = StageTable(service, transactions, stored)
     two_pushes(table)
-    table.play(30)
+    table.play_ramsch(30)
     engine, again = restarted(database_url)
     try:
         view = again.view(table.actors[FOREHAND], table.table_id, streaming())

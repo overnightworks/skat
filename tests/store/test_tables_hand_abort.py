@@ -15,23 +15,17 @@ from tests.support.attendance import streaming
 from tests.support.open_chairs import RAMSCH
 from tests.support.played_game import an_entry
 from tests.support.postgres import service_on
-from tests.support.seated_tables import send_away_by_opener, table_with_sitters
+from tests.support.seated_tables import MOZART, SEATED, send_away_by_opener, table_held_by_mozart
 from tests.support.stored_game import AUCTION_STEPS, count_rows, count_steps_of_kind, person, save, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
+OPENER, VISITOR, _ = SEATED
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 MOZARTS_SEAT = 3
 
 
-# this file's own opener, visitor and agent
-@pytest.fixture
-def table_id(service):
-    """A dealt table where Mozart, an agent, holds chair 3."""
-    return table_with_sitters(service, OPENER, (VISITOR, 2), (MOZART, MOZARTS_SEAT))
+table_id = pytest.fixture(name="table_id")(table_held_by_mozart)
 
 
 def agree(service, voter, table_id):

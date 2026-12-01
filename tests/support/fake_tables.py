@@ -8,11 +8,9 @@ from functools import cached_property
 from typing import TYPE_CHECKING
 
 from skat.table.records import (
-    Actor,
     Chair,
     EndedTable,
     Ending,
-    OccupantKind,
     Receipt,
     Replay,
     SitDown,
@@ -33,8 +31,7 @@ from skat.table.transactions import (
     TableVersion,
 )
 from tests.support.attendance import streaming
-
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
+from tests.support.seated_tables import MOZART
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator

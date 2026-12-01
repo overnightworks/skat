@@ -5,6 +5,7 @@ from skat.table.records import (
     CreateTable,
     HandProgress,
     Occupant,
+    OccupantKind,
     SendAway,
     SitDown,
     TableId,
@@ -22,6 +23,7 @@ SEATED = (
     Actor(account_id="account-ben", display_name="Ben"),
     Actor(account_id="account-cleo", display_name="Cleo"),
 )
+MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 
 
 def chairs_of(*seated: tuple[int, Actor], ready_seats: tuple[int, ...] = ()) -> tuple[Chair, ...]:
@@ -86,14 +88,9 @@ def seated_table(
     return TableId(table_id)
 
 
-def table_with_sitters(service, opener, *sitters):
-    """The id of a table `opener` opened where each (actor, seat) of `sitters` sat down; a sitting's command id names
-    the actor.
-    """
-    table_id = service.create(opener, CreateTable(command_id="command-open")).id
-    for actor, seat in sitters:
-        service.sit(actor, SitDown(f"command-{actor.display_name.lower()}", table_id, seat), NOBODY_CONNECTED)
-    return table_id
+def table_held_by_mozart(service):
+    """The id of a dealt table where Mozart, an agent, holds chair 3 beside Anna and Ben."""
+    return seated_table(service, people=(SEATED[1], MOZART)).value
 
 
 def send_away_by_opener(service, table_id, opener, agent):

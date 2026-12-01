@@ -2,16 +2,18 @@ from datetime import UTC, datetime
 
 from sqlalchemy import func, insert, select, table, text
 
+from skat.engine.cards import DECK
 from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import Announcement, Declare
 from skat.engine.games import GameKind
 from skat.engine.play import legal_cards
+from skat.engine.ramsch import RamschPlaying, play_ramsch_card
 from skat.store.hand_log import StepKind, hand_steps
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.declaring import DeclaringCommand
-from skat.table.hand_state import playing_of
+from skat.table.hand_state import game_of, playing_of
 from skat.table.playing import PlayCardCommand
 from skat.table.records import Actor, Ending, TableOptions
 from skat.table.service import TableService
@@ -107,6 +109,23 @@ class StoredHand(PlaysOfRecord):
 
     def legal_card(self):
         return legal_card_of(self.record)
+
+    def play_ramsch(self, number):
+        """The first `number` cards of the Ramsch, each the first in deck order its player may play; `self.actors` names
+        the player of each position.
+        """
+        for _ in range(number):
+            state = game_of(self.record)
+            assert isinstance(state, RamschPlaying)
+            card = next(
+                each
+                for each in DECK
+                if each in state.hands[state.turn] and play_ramsch_card(state, state.turn, each).refusal is None
+            )
+            command = PlayCardCommand(
+                f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
+            )
+            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
 
 
 class Game(StoredHand):
