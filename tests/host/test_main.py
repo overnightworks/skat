@@ -364,9 +364,11 @@ class TestUvicornOptions:
         app = FastAPI()
         app.state.stop_streams = lambda: None
 
-        server = streams_ending_server(
-            app, **uvicorn_options(sign_in_settings().settings), ssl_keyfile="key.pem", ssl_certfile="certificate.pem"
-        )
+        options = uvicorn_options(sign_in_settings().settings)
+        options["ssl_keyfile"] = "key.pem"
+        options["ssl_certfile"] = "certificate.pem"
+
+        server = streams_ending_server(app, **options)
 
         assert (server.config.ssl_keyfile, server.config.ssl_certfile) == ("key.pem", "certificate.pem")
 

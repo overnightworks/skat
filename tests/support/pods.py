@@ -90,8 +90,9 @@ class Pods:
             self.sit(self.first, cookies[seat - 1], table_id, seat)
         return table_id, cookies
 
-    def pass_hand_in(self, process: SkatProcess, table_id: str, cookies: list[str]) -> None:
-        """Every seat passes in its turn through the bid route, which ends the hand where nobody bids."""
+    def pass_hand_in(self, process: SkatProcess, table_id: str, cookies: list[str]) -> int:
+        """Every seat passes in its turn through the bid route, which ends the hand where nobody bids: the version
+        the last pass's answer holds, read without the database, so the pause that follows cannot close first."""
         for _ in cookies:
             view = self.table_at(process, table_id, cookies[0])
             passed = process.request(
@@ -102,6 +103,7 @@ class Pods:
                 **SAME_ORIGIN,
             )
             assert passed.status_code == httpx2.codes.OK, passed.text
+        return passed.json()["version"]
 
     def events_path(self, table_id: str) -> str:
         return f"{TABLES_PATH}/{table_id}{TABLE_EVENTS_SUFFIX}"
