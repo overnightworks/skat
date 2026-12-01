@@ -10,9 +10,10 @@ from typing import TYPE_CHECKING, Final, NoReturn
 
 import structlog
 
+from skat.table.rules import NOBODY, Attendance
 from skat.web.end_answers import EndAnswers, EndAnswerWatch
 from skat.web.presence_line import PresenceTimer, TimerRuns
-from skat.web.presence_roster import PresenceUnknownError, PresenceUnsettledError, Present, StreamLeases
+from skat.web.presence_roster import AgentHolders, PresenceUnknownError, PresenceUnsettledError, Present, StreamLeases
 from skat.web.reaction_log import ReactionLog
 from skat.web.stream_holder import StreamHolder
 from skat.web.waits import AskClock
@@ -121,10 +122,8 @@ class NextDeal:
     `defer` stores it as due now and `due` answers the tables whose pause is over.
     """
 
-    deal: Callable[[str, AbstractContextManager[frozenset[str] | None]], Awaitable[bool]]
-    after_pause: Callable[
-        [str, Callable[[frozenset[str]], AbstractContextManager[frozenset[str] | None]]], Awaitable[bool]
-    ]
+    deal: Callable[[str, AbstractContextManager[Attendance | None]], Awaitable[bool]]
+    after_pause: Callable[[str, Callable[[frozenset[str]], AbstractContextManager[Attendance | None]]], Awaitable[bool]]
     pause: Callable[[str], Awaitable[None]]
     defer: Callable[[str], Awaitable[None]]
     due: Callable[[], Awaitable[Iterable[str]]]
@@ -141,8 +140,8 @@ class EmptyTable:
     the tables whose wait is up on the store's clock and `unstamped` the live undealt tables with no wait started.
     """
 
-    end: Callable[[str, AbstractContextManager[frozenset[str] | None]], Awaitable[bool]]
-    note: Callable[[str, AbstractContextManager[frozenset[str] | None]], Awaitable[bool]]
+    end: Callable[[str, AbstractContextManager[Attendance | None]], Awaitable[bool]]
+    note: Callable[[str, AbstractContextManager[Attendance | None]], Awaitable[bool]]
     due: Callable[[], Awaitable[Iterable[str]]]
     unstamped: Callable[[], Awaitable[Iterable[str]]]
 
@@ -170,6 +169,15 @@ async def _table_subjects(due: Callable[[], Awaitable[Iterable[str]]]) -> list[t
     return [(table_id,) for table_id in await due()]
 
 
+def _is_here(account_id: str, attendance: Attendance) -> bool:
+    """Whether the account streams at the table or is among the agents whose lease runs."""
+    return account_id in attendance.streams or account_id in attendance.agents
+
+
+def _someone_streams(attendance: Attendance) -> bool:
+    return bool(attendance.streams)
+
+
 class Presence:
     """Who is connected to which table on any pod, and when an away member's chair hold runs out.
 
@@ -177,7 +185,7 @@ class Presence:
     an account once however many streams it has. The pod's own `_subscriptions` only say which streams to wake and
     when a decision may be due; every decision reads the roster again. The event loop owns every write to the
     subscriptions and makes it under `_state`. Otherwise a worker touches only the write markers and the lease ends,
-    all under `_state`: inside a write's guard, and where `TableService`'s worker reads `live_leases`; it reads the
+    all under `_state`: inside a write's guard, and where the roster read gathers `live_leases`; it reads the
     roster before it takes `_state`, from the event loop that owns the client. A wake carries no data: a stream that
     falls behind finds several changes folded into one wake and reads the latest state.
 
@@ -197,7 +205,7 @@ class Presence:
     keeps it for the next sweep.
 
     An agent holds no stream: every admitted call of it renews its lease, and while the lease runs the agent counts
-    as present at the tables it sits at (`live_leases`; the table's rule intersects them with its occupants). One
+    as present at the tables it sits at (`Attendance.agents`, which the table's rule intersects with its occupants). One
     timer per lease re-arms itself to the lease's end. A lapse is the agent's leave from each of its tables: the
     streams are woken, a hold starts as for a person and a table with no stream open waits afresh. An agent's leases
     are in the process that heard its call and gone at a restart, so a pod's start notes the tables without a wait.
@@ -299,12 +307,12 @@ class Presence:
         self._hold.scheduler.cancel_all()
         self._wakes.wake_all()
 
-    def writing(self) -> AbstractContextManager[frozenset[str] | None]:
+    def writing(self) -> AbstractContextManager[Attendance | None]:
         """The guard of a write the server makes on its own account that asks nobody's presence: enter it on the
         worker once the row is locked, and it yields None once the presence has stopped. `finish_writes` waits for it
         to be left. Call it on the event loop.
         """
-        return self._guarded_write(asyncio.get_running_loop(), lambda: frozenset())
+        return self._guarded_write(asyncio.get_running_loop(), lambda: NOBODY)
 
     def wake_table(self, table_id: str) -> None:
         """Tell every stream of a table that a committed write changed its view; call it after the commit."""
@@ -312,18 +320,23 @@ class Presence:
 
     async def connected(self, table_id: str) -> frozenset[str]:
         """Who streams at the table on any pod; it raises when the roster cannot be read."""
+        return (await self.attendance(table_id)).streams
+
+    async def attendance(self, table_id: str) -> Attendance:
+        """Who is present at the table, the streams on any pod and the agents whose lease runs, from one read; it
+        raises when the roster cannot be read.
+        """
         return (await self.roster()).at(table_id)
 
-    async def connected_at(self, table_ids: Iterable[str]) -> dict[str, frozenset[str]]:
-        """Who streams at each of the tables on any pod, from one read of the roster."""
-        present = await self.roster()
-        return {table_id: present.at(table_id) for table_id in table_ids}
-
-    async def roster(self) -> Present:
-        """Who streams at every table on any pod, and whether the roster is settled, from one read; it raises when the
-        roster cannot be read.
+    async def roster(self, *, apart_from: StreamHolder | None = None) -> Present:
+        """Who streams at every table on any pod and which agents hold a lease, and whether both are settled, from one
+        read made at the same time; the stream `apart_from` is left out. It raises when a roster cannot be read.
         """
-        return Present.of(await self._stream_leases.live())
+        streams, agents = await asyncio.gather(self._stream_leases.live(), self._agent_holders())
+        return Present.of(streams, agents, apart_from=apart_from)
+
+    async def _agent_holders(self) -> AgentHolders:  # NOSONAR(S7503) read beside the stream roster, which awaits
+        return AgentHolders(self.live_leases(), settled=True)
 
     async def serve_lapses(self) -> NoReturn:
         """Store the leave of a stream that lapsed on a pod that did not end it and wake its table, on every pod,
@@ -345,11 +358,7 @@ class Presence:
 
     async def _is_back(self, table_id: str, account_id: str) -> bool:
         """Whether the account is here at the table; an unreadable roster says no, and the freeing reads it again."""
-        return self._is_here(account_id, await self._connected_or_none(table_id))
-
-    def _is_here(self, account_id: str, connected: frozenset[str]) -> bool:
-        """Whether the account streams at the table (`connected`) or a lease of it runs here."""
-        return account_id in connected or account_id in self.live_leases()
+        return _is_here(account_id, await self._attendance_or_nobody(table_id))
 
     def live_leases(self) -> frozenset[str]:
         """The agents whose lease runs: a read with no side effect, which a worker may call under a table's lock."""
@@ -418,7 +427,7 @@ class Presence:
         registration = self._wakes.register([TableTopic(table_id)], wake)
         lease = AsyncExitStack()
         try:
-            already_connected = account_id in await self._connected_or_none(table_id)
+            already_connected = account_id in (await self._attendance_or_nobody(table_id)).streams
             holder = StreamHolder(table_id, account_id, uuid.uuid4().hex)
             await lease.enter_async_context(self._stream_leases.kept(holder.encoded(), every=STREAM_RENEWAL_EVERY))
         except BaseException:
@@ -454,15 +463,15 @@ class Presence:
         else:
             run.succeeded()
 
-    async def _connected_or_none(self, table_id: str) -> frozenset[str]:
-        """Who streams at the table, or nobody when the roster cannot be read: the arrival then wakes the others, which
-        costs a read and shows nothing wrong.
+    async def _attendance_or_nobody(self, table_id: str) -> Attendance:
+        """Who is present at the table, or nobody when the roster cannot be read: the arrival then wakes the others,
+        which costs a read and shows nothing wrong.
         """
         try:
-            return await self.connected(table_id)
+            return await self.attendance(table_id)
         except Exception as failure:
             log.warning("presence_roster_read.failed", error_type=type(failure).__name__)
-            return frozenset()
+            return NOBODY
 
     def unsubscribe(self, subscription: Subscription) -> bool:
         """Drop the stream's registration and its place in this process at once; true when it was still there.
@@ -508,11 +517,11 @@ class Presence:
         one; an unreadable roster says no, which stores the leave the freeing reads the roster against again.
         """
         try:
-            present = Present.of(await self._stream_leases.live(), apart_from=holder)
+            present = await self.roster(apart_from=holder)
         except Exception as failure:
             log.warning("presence_roster_read.failed", error_type=type(failure).__name__)
             return False
-        return holder.account_id in present.at(holder.table_id)
+        return holder.account_id in present.at(holder.table_id).streams
 
     async def _store_leave(self, table_id: str, account_id: str, *, lapsed: bool) -> None:
         """Store the account's leave, as a lapse where its lease lapsed; a failure is logged and the leave stored again
@@ -585,9 +594,11 @@ class Presence:
         (table_id,) = subject
         loop = asyncio.get_running_loop()
 
-        def connected_for(seated: frozenset[str]) -> AbstractContextManager[frozenset[str] | None]:
+        def connected_for(seated: frozenset[str]) -> AbstractContextManager[Attendance | None]:
             # The pause is dropped even when nothing is dealt, so an unsettled roster must list everyone seated.
-            return self._connected_while_writing(table_id, loop, vouches=(seated - self.live_leases()).issubset)
+            return self._connected_while_writing(
+                table_id, loop, vouches=lambda listed: seated <= listed.streams | listed.agents
+            )
 
         return await self._next_deal.after_pause(table_id, connected_for)
 
@@ -710,24 +721,24 @@ class Presence:
         neither frees anything. The exit runs on the worker after the commit, so `finish_writes` outlives its task.
         """
 
-        connected = self._connected_while_writing(table_id, loop, vouches=lambda listed: account_id in listed)
-        return _absent_from(connected, partial(self._is_here, account_id))
+        connected = self._connected_while_writing(table_id, loop, vouches=partial(_is_here, account_id))
+        return _absent_from(connected, partial(_is_here, account_id))
 
     def _connected_while_writing(
         self,
         table_id: str,
         loop: asyncio.AbstractEventLoop,
         *,
-        vouches: Callable[[frozenset[str]], bool] = bool,
-    ) -> AbstractContextManager[frozenset[str] | None]:
-        """Enter on a worker once it holds the table: yields who is connected then, and None once stopped.
+        vouches: Callable[[Attendance], bool] = _someone_streams,
+    ) -> AbstractContextManager[Attendance | None]:
+        """Enter on a worker once it holds the table: yields who is present then, and None once stopped.
 
         The roster is read before `_state` is taken. One that cannot be read raises `PresenceUnknownError`, an
         unsettled one whose listing `vouches` rejects (by default: nobody) `PresenceUnsettledError`.
         The exit runs on the worker after the commit, so `finish_writes` outlives a cancelled event-loop task.
         """
 
-        def connected_at_the_table() -> frozenset[str] | None:
+        def attendance_at_the_table() -> Attendance | None:
             present = self._present_from_worker(loop)
             if present is None:
                 return None
@@ -735,14 +746,14 @@ class Presence:
                 raise PresenceUnsettledError
             return present.at(table_id)
 
-        return self._guarded_write(loop, connected_at_the_table)
+        return self._guarded_write(loop, attendance_at_the_table)
 
     @contextmanager
     def _guarded_write(
         self,
         loop: asyncio.AbstractEventLoop,
-        read_connected: Callable[[], frozenset[str] | None],
-    ) -> Generator[frozenset[str] | None]:
+        read_connected: Callable[[], Attendance | None],
+    ) -> Generator[Attendance | None]:
         committing = asyncio.Event()
         connected_before = read_connected()
         with self._state:
@@ -791,7 +802,7 @@ class Presence:
 
 @contextmanager
 def _absent_from(
-    connected: AbstractContextManager[frozenset[str] | None], is_here: Callable[[frozenset[str]], bool]
+    connected: AbstractContextManager[Attendance | None], is_here: Callable[[Attendance], bool]
 ) -> Generator[bool | None]:
     with connected as accounts:
         yield None if accounts is None else not is_here(accounts)

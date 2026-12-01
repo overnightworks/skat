@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from skat.table.records import Actor
+    from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.views import CommandResult
     from skat.web.presence import Presence
@@ -86,7 +87,7 @@ class ReadyRequest(SeriesRequest):
 
 
 async def _answer_and_deal[Command](
-    run: Callable[[Actor, Command, frozenset[str]], CommandResult | None],
+    run: Callable[[Actor, Command, Attendance], CommandResult | None],
     command: Command,
     request: Request,
     presence: Presence,

@@ -69,15 +69,15 @@ def create_reacting_router(tables: TableService, presence: Presence) -> APIRoute
         """
         response.headers["Cache-Control"] = "no-store"
         actor = actor_of(request)
-        connected = await presence.connected(table_id)
-        view = await run_in_threadpool(tables.view, actor, table_id, connected)
+        attendance = await presence.attendance(table_id)
+        view = await run_in_threadpool(tables.view, actor, table_id, attendance)
         if view is None:
             raise HTTPException(status_code=404, detail="table not found")
         log = presence.reactions
         # The decision and the record follow each other on the event loop with no await between them.
         refusal = reaction_refusal(
             view,
-            watching=actor.account_id in connected,
+            watching=actor.account_id in attendance.streams,
             thrown_at=log.thrown_by(actor.account_id),
             now=log.now(),
         )
