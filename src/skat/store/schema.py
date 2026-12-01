@@ -540,8 +540,9 @@ hand_cards = Table(
 )
 
 
-# The step tables of the release before the hand log, which no release reads or writes any more; the release that
-# drops them and the hand columns of `tables` removes this block with them.
+# The step tables of the release before the hand log, which only that release still writes while it serves beside this
+# one, so a deleted table takes their rows with it; the release that drops them and the hand columns of `tables` removes
+# this block with them.
 class DeclaringStepAction(StrEnum):
     TAKE = "take"
     PUT_BACK = "put-back"
@@ -561,7 +562,7 @@ _MOST_PUSHING_STEPS: Final = 2 * len(Position)
 auction_actions = Table(
     "auction_actions",
     metadata,
-    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("table_id", Text, ForeignKey(tables.c.id, ondelete="CASCADE"), primary_key=True),
     Column("ordinal", SmallInteger, primary_key=True),
     Column("position", Text, nullable=False),
     Column("action", Text, nullable=False),
@@ -577,7 +578,7 @@ auction_actions = Table(
 declaring_steps = Table(
     "declaring_steps",
     metadata,
-    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("table_id", Text, ForeignKey(tables.c.id, ondelete="CASCADE"), primary_key=True),
     Column("ordinal", SmallInteger, primary_key=True),
     Column("action", Text, nullable=False),
     Column("first_suit", Text),
@@ -614,7 +615,7 @@ declaring_steps = Table(
 pushing_steps = Table(
     "pushing_steps",
     metadata,
-    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("table_id", Text, ForeignKey(tables.c.id, ondelete="CASCADE"), primary_key=True),
     Column("ordinal", SmallInteger, primary_key=True),
     Column("position", Text, nullable=False),
     Column("action", Text, nullable=False),
@@ -642,7 +643,7 @@ pushing_steps = Table(
 played_cards = Table(
     "played_cards",
     metadata,
-    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("table_id", Text, ForeignKey(tables.c.id, ondelete="CASCADE"), primary_key=True),
     Column("ordinal", SmallInteger, primary_key=True),
     Column("position", Text, nullable=False),
     Column("suit", Text, nullable=False),
@@ -657,7 +658,7 @@ played_cards = Table(
 kontra_words = Table(
     "kontra_words",
     metadata,
-    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("table_id", Text, ForeignKey(tables.c.id, ondelete="CASCADE"), primary_key=True),
     Column("ordinal", SmallInteger, primary_key=True),
     Column("position", Text, nullable=False),
     Column("word", Text, nullable=False),

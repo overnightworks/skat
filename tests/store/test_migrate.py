@@ -220,7 +220,7 @@ class TestFromAHandAtRevisionFour:
     def test_keeps_the_hand_and_the_auction(self, migrated):
         with migrated.connect() as connection:
             cards = connection.execute(text("SELECT count(*) FROM hand_cards")).scalar_one()
-            bids = connection.execute(text("SELECT count(*) FROM hand_steps WHERE kind = 'bid'")).scalar_one()
+            bids = connection.execute(text("SELECT count(*) FROM auction_actions")).scalar_one()
 
         assert (cards, bids) == (1, 1)
         assert table_names(migrated) == STORE_TABLES
@@ -329,8 +329,8 @@ class TestFromAHandAtRevisionFive:
     def test_keeps_the_hand_the_auction_and_the_declaring_steps(self, migrated):
         with migrated.connect() as connection:
             cards = connection.execute(text("SELECT count(*) FROM hand_cards")).scalar_one()
-            bids = connection.execute(text("SELECT count(*) FROM hand_steps WHERE kind = 'bid'")).scalar_one()
-            steps = connection.execute(text("SELECT count(*) FROM hand_steps WHERE kind = 'take-skat'")).scalar_one()
+            bids = connection.execute(text("SELECT count(*) FROM auction_actions")).scalar_one()
+            steps = connection.execute(text("SELECT count(*) FROM declaring_steps")).scalar_one()
 
         assert (cards, bids, steps) == (1, 1, 1)
         assert table_names(migrated) == STORE_TABLES
@@ -403,7 +403,7 @@ class TestFromAPlayedCardAtRevisionSix:
     def test_keeps_the_hand_and_the_played_card(self, migrated):
         with migrated.connect() as connection:
             cards = connection.execute(text("SELECT count(*) FROM hand_cards")).scalar_one()
-            plays = connection.execute(text("SELECT count(*) FROM hand_steps WHERE kind = 'card'")).scalar_one()
+            plays = connection.execute(text("SELECT count(*) FROM played_cards")).scalar_one()
 
         assert (cards, plays) == (1, 1)
         assert table_names(migrated) == STORE_TABLES

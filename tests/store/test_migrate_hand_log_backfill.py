@@ -3,7 +3,7 @@ before the hand log, and the database then serves the revisions the migration's 
 """
 
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 
 from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import declares_contraction, migrate
@@ -11,7 +11,7 @@ from skat.table.records import TableId
 from tests.support.hand_log_scenes import held, scene_on, scenes, stored_base_of
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
 from tests.support.seated_tables import ended_at, save, seated_table
-from tests.support.step_tables import STEP_TABLES, written_by_the_release_before
+from tests.support.step_tables import written_by_the_release_before
 
 pytestmark = pytest.mark.postgres
 
@@ -121,18 +121,6 @@ def test_an_ended_table_loses_the_rows_the_release_before_left(service, transact
     migrate(engine)
 
     assert row_counts(engine, table.id.value) == [0, 0]
-
-
-def test_the_step_tables_are_empty_after_the_backfill(service, transactions, stored, engine):
-    written_before(
-        service, transactions, stored, engine, SCENES["cards with words, a word after the last card"], "missing"
-    )
-
-    migrate(engine)
-
-    with engine.connect() as connection:
-        counts = [connection.execute(text(f"SELECT count(*) FROM {name}")).scalar_one() for name in STEP_TABLES]  # noqa: S608 - fixed names
-    assert counts == [0] * len(STEP_TABLES)
 
 
 def test_0065_declares_a_contraction():

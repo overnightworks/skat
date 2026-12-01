@@ -7,9 +7,9 @@ is rebuilt from them in the order the acts take (the deal, the auction, the push
 with each word before the card it was said ahead of), and its `hands` row copies the hand columns. A step takes the
 trace `act_traceparents` holds for the act's number, the hand's base number plus the step's ordinal, and the hand's end
 takes the trace of the last slots, where the ending acts stand. A table that never dealt gets no row and a table the
-log holds current keeps its rows. An ended table loses the rows an earlier release left, and every table that dealt or
-ended loses its step table rows: the log holds all they held, no release reads them, and the forgetting of a table
-must not meet them.
+log holds current keeps its rows. An ended table loses the rows an earlier release left. The step tables stay as they
+are, but a deleted table takes their rows with it (`ON DELETE CASCADE`): the release before the hand log may still
+write them while it serves beside this revision, and the forgetting of an ended table must not meet them.
 
 `CONTRACTS` ends what the release before the hand log reads: a run that skips the release which writes both stores
 serves this revision alone. The stale tables are locked in id order, as every command that locks several does.
@@ -48,7 +48,6 @@ OLD_STEP_TABLES = ("auction_actions", "declaring_steps", "pushing_steps", "playe
 HAS_STEPS = " OR ".join(
     f"EXISTS (SELECT 1 FROM {each} WHERE table_id = t.id)" for each in (*OLD_STEP_TABLES, "hand_cards")
 )
-HAS_DEALT = "dealer IS NOT NULL OR end_reason IS NOT NULL"
 STALE = (
     "t.end_reason IS NULL AND t.dealer IS NOT NULL"
     " AND NOT EXISTS (SELECT 1 FROM hands h WHERE h.table_id = t.id AND h.stamp_version = t.version)"
@@ -174,6 +173,7 @@ def upgrade() -> None:
         sa.text("DELETE FROM hands WHERE table_id IN (SELECT id FROM tables WHERE end_reason IS NOT NULL)")
     )
     for each in OLD_STEP_TABLES:
-        connection.execute(
-            sa.text(f"DELETE FROM {each} WHERE table_id IN (SELECT id FROM tables WHERE {HAS_DEALT})")  # noqa: S608 - fixed text
+        op.execute(
+            f"ALTER TABLE {each} DROP CONSTRAINT {each}_table_id_fkey,"
+            f" ADD CONSTRAINT {each}_table_id_fkey FOREIGN KEY (table_id) REFERENCES tables (id) ON DELETE CASCADE"
         )
