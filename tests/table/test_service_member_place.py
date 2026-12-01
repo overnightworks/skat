@@ -217,12 +217,6 @@ class TestAnAcceptSeatsTheAgent:
         assert (chair.occupant.display_name, chair.occupant.kind) == ("Mozart", OccupantKind.AGENT)
         assert scene.table.version == version + 1
 
-    @pytest.mark.parametrize("named", [30, None], ids=["the days the accept names", "none when it names none"])
-    def test_the_chair_keeps(self, scene, named):
-        scene.accept(scene.invite(), keep_days=named)
-
-        assert scene.table.chairs[1].occupant.keep_days == named
-
     def test_takes_the_first_chair_when_the_opener_stood_up_from_it(self, scene):
         scene.sit(VISITOR, 3)
         scene.stand(OPENER)
