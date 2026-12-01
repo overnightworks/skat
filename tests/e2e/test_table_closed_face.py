@@ -44,10 +44,10 @@ MENU = text(SOURCE_LANGUAGE, "table.menu")
 LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
 TOO_MANY_STREAMS = text(SOURCE_LANGUAGE, "table.tooManyStreams")
 UNKNOWN_ID = "0" * 32
-SERVER_ERROR = 500
 ALMOST_WHOLE = 0.95
 VERY_SHORT_SCREEN = {"viewport": {"width": 360, "height": 260}, "is_mobile": True, "has_touch": True}
 LOAD_FAILED = text(SOURCE_LANGUAGE, "table.loadFailed")
+LOAD_FAILED_HINT = text(SOURCE_LANGUAGE, "table.loadFailedHint")
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
 
 
@@ -168,7 +168,9 @@ def test_the_page_states_keep_their_sentence_and_the_way_on_in_reach_on_a_very_s
     person = record_page_errors(open_person(username="anna", **VERY_SHORT_SCREEN), page_errors, console=False)
     path = f"{TABLE_PAGE_PREFIX}{UNKNOWN_ID}" if state == "unknown table" else ended_table_path
     if state == "failed load":
-        person.route(f"**{TABLES_PATH}/*", lambda route: route.fulfill(status=SERVER_ERROR, body="{}"))
+        person.route(
+            f"**{TABLES_PATH}/*", lambda route: route.fulfill(status=HTTPStatus.INTERNAL_SERVER_ERROR, body="{}")
+        )
     sentence = {
         "unknown table": not_found_heading(person),
         "ended table": person.get_by_role("heading", name=CLOSED_HEADING),
@@ -178,7 +180,9 @@ def test_the_page_states_keep_their_sentence_and_the_way_on_in_reach_on_a_very_s
     person.goto(f"{e2e_server.base_url}{path}")
 
     reached = [sentence]
-    if state != "failed load":
+    if state == "failed load":
+        reached.append(person.get_by_text(LOAD_FAILED_HINT, exact=True))
+    else:
         reached.append(person.get_by_role("button", name=NEW_TABLE_BUTTON))
     for place in reached:
         place.scroll_into_view_if_needed()
