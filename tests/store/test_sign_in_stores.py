@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from sqlalchemy import select, text
 from webauth.ports import AccountEvent, AccountEventKind, AccountKind, StoreUnavailableError
 from webauth.postgres import SessionStoreError
-from webauth.store_contract import STORE_CHECKS, StoreAdapter
+from webauth_testing.store_contract import STORE_CHECKS, StoreAdapter
 
 from skat.store.accounts import PostgresAccounts
 from skat.store.migrate import SIGN_IN_LOCK_KEY, create_store_engine

@@ -10,7 +10,7 @@ dependencies = [
     "overnightworks-agents[mcp-server,mcp-client] @ git+https://github.com/overnightworks/agents@v0.86.0",
     "overnightworks-logline @ git+https://github.com/overnightworks/logline@v1.16.0",
     "overnightworks-tandem @ git+https://github.com/overnightworks/tandem@v0.17.0",
-    "overnightworks-webauth[redis,postgres] @ git+https://github.com/overnightworks/webauth@v0.47.0",
+    "overnightworks-webauth[redis,postgres] @ git+https://github.com/overnightworks/webauth@v0.48.0",
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
@@ -36,6 +36,7 @@ no-binary-package = [
     "overnightworks-logline",
     "overnightworks-tandem",
     "overnightworks-webauth",
+    "overnightworks-webauth-testing",
 ]
 # Their build backends run with these exact tools, as hatchling is pinned above.
 build-constraint-dependencies = ["setuptools==84.2.1", "wheel==0.48.0"]
@@ -230,6 +231,7 @@ dev = [
     "httpx2>=2.13.1",
     "import-linter>=2.3",
     "overnightworks-design[catalogs] @ git+https://github.com/overnightworks/design@v0.43.1",
+    "overnightworks-webauth-testing @ git+https://github.com/overnightworks/webauth@v0.48.0#subdirectory=packages/testing",
     "pyjwt>=2.15.1",
     "pyright>=1.1.414",
     "pytest>=9.0.2",
