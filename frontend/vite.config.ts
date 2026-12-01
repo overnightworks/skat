@@ -53,4 +53,3 @@ export default defineConfig(({ mode }) => ({
         }),
     ],
 }));
-throw new Error("scenario three: a broken page build");
