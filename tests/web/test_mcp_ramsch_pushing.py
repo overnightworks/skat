@@ -38,7 +38,6 @@ class TestAnAgentAtATableWithPushing:
         assert all(name in tools for name in PUSHING_TOOLS)
         assert all("readOnlyHint" not in tools[name].get("annotations", {}) for name in PUSHING_TOOLS)
         assert len({tools[name]["description"] for name in PUSHING_TOOLS}) == len(PUSHING_TOOLS)
-        assert "hand.pushing" in tools[RAMSCH_TAKE_SKAT_TOOL]["description"]
 
     def test_the_tool_that_opens_a_table_answers_the_pushing_rule(self, agent):
         agent.admitted()

@@ -85,13 +85,8 @@ def _add_take(router: APIRouter, take_step: StepTaker) -> None:
     async def take(
         table_id: TableIdInPath, body: _PushingRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Take the skat into your hand in the stage before a Ramsch, which then holds twelve cards.
-
-        Use it when your table's view asks for it, with its `version`, or `hand.pushing` in the answer of read_table is
-        set, `hand.pushing.turn_seat` is the seat of the caller's own chair and `hand.pushing.stage` is "choosing"; the
-        other choice then is ramsch_push_skat. Then the next ask names the cards to put back, and read_table holds all
-        twelve in `hand.own_cards`; next is ramsch_put_back_cards. Refused: for example stale-version, wrong-phase,
-        not-your-turn, out-of-order.
+        """Take the skat into your hand in the stage before a Ramsch, which then holds twelve cards;
+        ramsch_put_back_cards follows.
         """
         return await take_step(table_id, body, request, response, PushingKind.TAKE, ())
 
@@ -106,18 +101,8 @@ def _add_put_back(router: APIRouter, take_step: StepTaker) -> None:
     async def put_back(
         table_id: TableIdInPath, body: PutBackRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Put two cards back as the skat after taking it in the stage before a Ramsch, any two of the twelve that
-        `hand.pushing.put_back_cards` names.
-
-        Use it when your table's view asks for it, with its `version` and `put_back_cards`, or `hand.pushing` in the
-        answer of read_table is set, `hand.pushing.turn_seat` is the seat of the caller's own chair and
-        `hand.pushing.stage` is "discarding". `hand.pushing.put_back_cards` lists the cards the table's pushing rule
-        lets go back: a table whose rule is
-        "jacks-stay" or "no-doubling" leaves out the jacks and refuses one among the two (jack-put-back); "jacks-may-go"
-        lists all twelve. It is empty for every other viewer and while the stage is "choosing". The two cards leave your
-        hand and the next seat meets them as the skat; a seat that follows takes or pushes it, and after the last seat's
-        turn the Ramsch starts. Refused: for example stale-version, wrong-phase, not-your-turn, out-of-order,
-        not-two-of-the-twelve, jack-put-back.
+        """Put two cards back as the skat after taking it in the stage before a Ramsch, any two the ask names, sent as
+        `cards`; the next seat meets them as the skat.
         """
         cards = tuple(card_of(card) for card in body.cards)
         return await take_step(table_id, body, request, response, PushingKind.PUT_BACK, cards)
@@ -133,13 +118,8 @@ def _add_push(router: APIRouter, take_step: StepTaker) -> None:
     async def push(
         table_id: TableIdInPath, body: _PushingRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Push the skat on unseen to the next seat in the stage before a Ramsch, without looking at it.
-
-        Use it when your table's view asks for it, with its `version`, or `hand.pushing` in the answer of read_table is
-        set, `hand.pushing.turn_seat` is the seat of the caller's own chair and `hand.pushing.stage` is "choosing"; the
-        other choice then is ramsch_take_skat. Where the table's rule doubles, each push doubles the Ramsch's score
-        (`hand.pushing.factor`); `hand.pushes` counts the pushes through the Ramsch's play. Refused: for example
-        stale-version, wrong-phase, not-your-turn, out-of-order.
+        """Push the skat on unseen to the next seat in the stage before a Ramsch; where the table's rule doubles, each
+        push doubles the Ramsch's score.
         """
         return await take_step(table_id, body, request, response, PushingKind.PUSH, ())
 
@@ -154,16 +134,8 @@ def _add_declare_grand_hand(router: APIRouter, take_step: StepTaker) -> None:
     async def declare_grand_hand(
         table_id: TableIdInPath, body: _PushingRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Declare a Grand Hand instead of the Ramsch, before looking at the skat, in the stage before a Ramsch.
-
-        Use it only at a table whose `options.ramsch.pushing.grand_hand` is "allowed", when your table's view asks for
-        it, with its `version`, or `hand.pushing` in the answer of read_table is set, `hand.pushing.turn_seat` is the
-        seat of the caller's own chair and `hand.pushing.stage` is "choosing"; the other choices then are
-        ramsch_take_skat and ramsch_push_skat. The caller plays alone as declarer at the lowest bid and the Ramsch is
-        off: the skat stays unseen, the pushes so far count for nothing, the game is a Grand Hand played and scored as
-        any other, announces nothing and starts at once (`hand.declaring`, then `hand.playing`). Refused: for example
-        stale-version, wrong-phase, not-your-turn, out-of-order. At a table that does not allow it the reason is
-        wrong-phase.
+        """Declare a Grand Hand instead of the Ramsch, before looking at the skat, where the table allows it: you play
+        alone at the lowest bid and the Ramsch is off.
         """
         return await take_step(table_id, body, request, response, PushingKind.GRAND_HAND, ())
 

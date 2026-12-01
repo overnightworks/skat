@@ -167,13 +167,6 @@ class TestStartNewSeries:
         assert "series" in schema["properties"]
         assert "series" in schema["required"]
 
-    def test_the_description_says_the_finished_games_stay_stored(self, agent):
-        listed = agent.offered_every_tool().request("tools/list")
-        tools = {tool["name"]: tool for tool in listed.json()["result"]["tools"]}
-
-        assert "stay stored" in tools[START_NEW_SERIES_TOOL]["description"]
-        assert START_NEW_SERIES_TOOL in tools[CONTINUE_AFTER_RESULT_TOOL]["description"]
-
     def test_the_agent_is_offered_both_answers_at_the_series_end(self, agent, ended_series):
         offered = agent.listed_tools()
 
@@ -186,14 +179,6 @@ class TestStartNewSeries:
 
         assert not answer.is_error, answer.text
         assert agent.read(table.table_id).json()["ended"]["reason"] == EndReason.CLOSED
-
-    def test_the_descriptions_name_the_minute_after_which_a_silent_seat_ends_the_table(self, agent):
-        listed = agent.offered_every_tool().request("tools/list")
-        tools = {tool["name"]: tool for tool in listed.json()["result"]["tools"]}
-
-        assert STOP_PLAYING_TOOL in tools[START_NEW_SERIES_TOOL]["description"]
-        for tool in (START_NEW_SERIES_TOOL, STOP_PLAYING_TOOL):
-            assert "series.new_series_answer_by" in tools[tool]["description"]
 
 
 class TestChangeNextSeriesSettings:
@@ -262,11 +247,3 @@ class TestChangeNextSeriesSettings:
 
     def test_the_agent_is_offered_the_change_at_the_series_end(self, agent, ended_series):
         assert CHANGE_NEXT_SERIES_SETTINGS_TOOL in agent.listed_tools()
-
-    def test_the_description_names_the_settings_the_sheet_shows_and_what_a_save_takes_back(self, agent):
-        listed = agent.offered_every_tool().request("tools/list")
-        tools = {tool["name"]: tool for tool in listed.json()["result"]["tools"]}
-
-        description = tools[CHANGE_NEXT_SERIES_SETTINGS_TOOL]["description"]
-
-        assert all(word in description for word in ("series_length", "options", "series.next_settings", "„Neue Serie“"))

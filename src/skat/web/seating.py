@@ -58,16 +58,8 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
     async def sit_down(
         table_id: TableIdInPath, body: SitDownRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Take a free chair at a Skat table.
-
-        `seat` is the chair's number, 1 to 3: a chair whose `occupant_name` is null in the answer of
-        read_table. Whoever sits first has the chair. The sit that fills the third chair deals the first hand; while a
-        game's result stands, sitting down counts as continuing. At a table whose running hand waits for a sitter
-        (`hand.waiting_seat` is set in the answer), the sit takes that seat over as it stands: its cards, its role and
-        its turn, and the hand moves again once no chair is open; a caller that held another chair of this hand cannot
-        take it. Refused: the chair is taken, and the answer names who holds it; the caller already sits at this table;
-        `own-seat-only`: the caller left another chair of the running hand and may sit only in that one until the hand
-        ends.
+        """Take a free chair at a Skat table, `seat` being its number, 1 to 3. The sit that fills the third chair deals
+        the first hand; where a hand waits for a sitter, the sit takes that seat over as it stands.
         """
         command = SitDown(command_id=body.command_id, table_id=table_id, seat=body.seat)
         answer = await command_answer(partial(tables.sit, actor_of(request), command), presence, table_id, response)
@@ -91,11 +83,8 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
     async def stand_up(
         table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Leave the caller's own chair at a Skat table.
-
-        The chair keeps its number and becomes free, at any time. While a hand runs, the hand waits for a sitter
-        (`hand.waiting_seat` is set in the answer) and nothing is scored; until that hand ends the caller may sit again
-        only in the chair it left. Refused: the caller holds no chair here.
+        """Leave your own chair at a Skat table; it keeps its number and becomes free. While a hand runs, the hand waits
+        for a sitter, and until it ends you may sit again only in the chair you left.
         """
         command = StandUp(command_id=body.command_id, table_id=table_id)
         answer = await command_answer(partial(tables.stand, actor_of(request), command), presence, table_id, response)
@@ -116,14 +105,9 @@ def create_seating_router(tables: TableService, presence: Presence, wakes: WakeL
         openapi_extra=OPEN_TABLE_MARK,
     )
     async def create_table(body: CreateTableRequest, request: Request, response: Response) -> TableAnswer:
-        """Open a new Skat table, with the caller in chair 1 as its opener.
-
-        `series_length` is the number of games its series runs, within the bounds of the input schema. `options` may
-        switch on the table's rule options, which stay fixed for its life; without them it plays the official rules.
-        `visibility` is open by default, which lists the table to every member of the app with its free chairs, or
-        private, which lists it to its chair holders only; it stays fixed for the table's life and the link reaches
-        either. The answer is the table as read_table gives it. Its `id` makes the table's link /t/{id}, which the
-        caller gives the people it wants to play with.
+        """Open a new Skat table with you in chair 1: `series_length` games, `options` the rule options (the official
+        rules when left out) and `visibility` open or private. The answer is the table as read_table gives it; its link
+        is /t/ and the table's id.
         """
         # The answer names people, so no cache may keep it past the gate.
         response.headers["Cache-Control"] = "no-store"
