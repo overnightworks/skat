@@ -198,6 +198,17 @@ class TestTools:
         assert all(tool["inputSchema"]["properties"][shared_input].get("description") for tool in having)
         assert not [tool["name"] for tool in moves if rule_phrase in tool["description"]]
 
+    def test_a_version_argument_names_read_table_for_a_move_no_ask_offers(self, agent):
+        answer = agent.offered_every_tool().request("tools/list")
+
+        versions = [
+            tool["inputSchema"]["properties"]["version"]["description"]
+            for tool in answer.json()["result"]["tools"]
+            if {"command_id", "version"} <= tool["inputSchema"]["properties"].keys()
+        ]
+        assert versions
+        assert all(READ_TABLE_TOOL in description for description in versions)
+
     def test_the_resource_metadata_is_public(self, skat):
         answer = skat.client.get(METADATA_PATH)
 

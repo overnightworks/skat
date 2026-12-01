@@ -84,7 +84,7 @@ CommandId = Annotated[
         description="Resend to retry; a refused step needs a new id.",
     ),
 ]
-TableVersion = Annotated[int, Field(strict=True, description="The ask's version.")]
+TableVersion = Annotated[int, Field(strict=True, description="The table's version: the ask's, else read_table's.")]
 
 
 class CommandRequest(BaseModel):
