@@ -262,6 +262,13 @@
     bottom: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
 }
 
+/* On a desktop the panel stands lower, so the skat at the felt's centre lies clear above it. */
+@media (min-width: 960px) {
+    [data-look="lampe"]:has(.holding) .bid {
+        bottom: calc(var(--peek) + var(--lift) + 20 * var(--u) + env(safe-area-inset-bottom));
+    }
+}
+
 /* What the card led asks the player on turn to follow, on the felt above the hand. */
 [data-look="lampe"] .follow {
     position: absolute;

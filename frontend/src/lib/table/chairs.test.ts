@@ -289,6 +289,7 @@ describe("surfaceScene", () => {
             taken: null,
             note: null,
             hand: null,
+            skat: null,
             cardUnderWay: false,
             follow: null,
             summary: null,

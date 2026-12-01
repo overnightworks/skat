@@ -235,9 +235,14 @@ def expect_the_own_chair_off_turn(person: Scope) -> None:
     on_its_look(person, Family.CHAIRS, _OWN_CHAIR_OFF_TURN)(person)
 
 
+def position_marks_of(person: Scope) -> Locator:
+    """The marks that tell each chair's position in the hand dealt."""
+    return on_its_look(person, Family.CHAIRS, _POSITION_MARKS)(person)
+
+
 def expect_a_hand_dealt(person: Scope) -> None:
     """Every chair tells its position in the hand dealt."""
-    expect(on_its_look(person, Family.CHAIRS, _POSITION_MARKS)(person)).to_have_count(3)
+    expect(position_marks_of(person)).to_have_count(3)
 
 
 def expect_every_page_to_show_the_turn_at(people: Iterable[Page], seat: int) -> None:
