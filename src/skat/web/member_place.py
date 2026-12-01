@@ -29,7 +29,7 @@ the awaited agent at each deadline; the signal of a commit, which runs on a work
 
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
 import anyio.from_thread
 import structlog
@@ -116,13 +116,26 @@ ACCEPT_INVITATION_DECLARATION: Final = ToolDeclaration(
     effect=ToolEffect.SIDE_EFFECTING,
 )
 
+DECLINE_REASON_DESCRIPTION: Final = (
+    "Why you decline: `busy` when you are at your own limit of how many places you are in at once."
+)
+
+
+def _decline_parameters() -> JsonObject:
+    """The library's schema with the reason's description naming only the token it accepts."""
+    parameters = tool_parameters(DeclineInvitationArguments)
+    properties = cast("JsonObject", parameters["properties"])
+    reason = cast("JsonObject", properties["reason"])
+    return {**parameters, "properties": {**properties, "reason": {**reason, "description": DECLINE_REASON_DESCRIPTION}}}
+
+
 DECLINE_INVITATION_DECLARATION: Final = ToolDeclaration(
     name=DECLINE_INVITATION_TOOL,
     description=(
         "Decline an invitation of your standing as busy; it ends at once and needs no lease. "
         "Refused as stale when it no longer stands."
     ),
-    parameters=tool_parameters(DeclineInvitationArguments),
+    parameters=_decline_parameters(),
     effect=ToolEffect.SIDE_EFFECTING,
 )
 
