@@ -1,7 +1,0 @@
-claim_id = "4d3d0426f54f45599e1bee4e2d31a39e"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "f5d52ca9e67655f1bf4d91d5a00e936386eb9af2"
-branch = "claude/issue-992-agent-view-readable-at-264"
-scope = ["src/skat/web/ask_answer.py", "tests/web/support/asks.py", "tests/web/test_member_place_view.py"]
-opened_commit = "8e2d3e266983abf48e64196505e033e4449d78d0"
