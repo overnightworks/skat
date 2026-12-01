@@ -20,13 +20,11 @@ from skat.table.records import (
 from skat.table.rules import dealt_next, decide_sit, drawn_hand, new_series_ask_stands, with_occupant
 from skat.table.series_end import (
     END_ANSWER_SECONDS,
-    SeriesEndCommand,
     decide_agree_to_end,
     decide_end_answer_lapse,
     decide_refuse_to_end,
     decide_stop_playing,
     new_series_lapsed,
-    series_end_payload,
 )
 from tests.support.played_game import END_ASKED_AT, an_end_proposal, an_entry
 from tests.support.seated_tables import a_table, chairs_of
@@ -287,11 +285,6 @@ class TestRecords:
     @pytest.mark.parametrize("refusal", [Refusal.NO_GAME_YET, Refusal.NO_PROPOSAL, Refusal.END_REFUSED])
     def test_a_stored_token_reads_back_to_its_refusal(self, refusal):
         assert parsed_refusal(refusal.value) is refusal
-
-
-class TestPayload:
-    def test_a_proposal_has_no_number_so_the_table_alone_is_the_payload(self):
-        assert series_end_payload(SeriesEndCommand(command_id="command-end", table_id="0" * 32)) == "0" * 32
 
 
 def at_the_series_end(*ready_seats: int, asked_at=None, early: bool = False, silent_seats: tuple[int, ...] = ()):

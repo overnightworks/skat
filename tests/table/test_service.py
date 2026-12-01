@@ -11,7 +11,7 @@ from skat.engine.cards import DECK
 from skat.engine.deal import SEATS, Position, next_dealer, positions_from
 from skat.engine.tricks import CardPlayed
 from skat.table.hand_state import playing_of
-from skat.table.playing import PlayCardCommand
+from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import (
     Actor,
     CreateTable,
@@ -23,7 +23,7 @@ from skat.table.records import (
     TableId,
     Visibility,
 )
-from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
+from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS, STAND_UP
 from skat.table.service import CommandIdReusedError, TableService
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, numbered_service
@@ -262,7 +262,7 @@ class TestSit:
 
     def test_a_retry_of_a_refusal_returns_the_refusal_even_after_the_chair_frees_up(self, service, table_id):
         first = sit(service, VISITOR, table_id, 1)
-        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, OPENER, StandUp("command-stand", table_id), streaming())
 
         again = sit(service, VISITOR, table_id, 1)
 
@@ -285,7 +285,7 @@ class TestSit:
         reuse = StandUp("command-sit", table_id)
 
         with pytest.raises(CommandIdReusedError):
-            service.stand(VISITOR, reuse, streaming())
+            service.run(STAND_UP, VISITOR, reuse, streaming())
 
     @pytest.mark.parametrize("unknown", ["0" * 32, "", "not-an-id"])
     def test_an_unknown_or_malformed_table_is_no_table_and_writes_nothing(self, service, store, unknown):
@@ -318,7 +318,7 @@ class TestStand:
     def test_frees_the_own_chair_and_keeps_every_number(self, service, table_id):
         sit(service, VISITOR, table_id, 3)
 
-        result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        result = service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
 
         assert result.refusal is None
         chairs = [(chair.seat, chair.occupant_name) for chair in result.view.chairs]
@@ -329,25 +329,25 @@ class TestStand:
         ]
 
     def test_refuses_a_member_without_a_chair_and_changes_nothing(self, service, table_id):
-        result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        result = service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
 
         assert result.refusal is Refusal.NOT_SEATED
         assert occupants_of(service.view(OPENER, table_id, streaming())) == ["Anna", None, None]
 
     def test_a_retry_returns_the_first_outcome(self, service, store, table_id):
-        first = service.stand(OPENER, StandUp("command-stand", table_id), streaming())
+        first = service.run(STAND_UP, OPENER, StandUp("command-stand", table_id), streaming())
         written = dict(store.tables)
 
-        assert service.stand(OPENER, StandUp("command-stand", table_id), streaming()) == first
+        assert service.run(STAND_UP, OPENER, StandUp("command-stand", table_id), streaming()) == first
         assert store.tables == written
 
     def test_another_member_may_take_the_freed_chair(self, service, table_id):
-        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, OPENER, StandUp("command-stand", table_id), streaming())
 
         assert occupants_of(sit(service, VISITOR, table_id, 1).view) == ["Ben", None, None]
 
     def test_an_unknown_table_is_no_table(self, service):
-        assert service.stand(OPENER, StandUp("command-stand", "0" * 32), streaming()) is None
+        assert service.run(STAND_UP, OPENER, StandUp("command-stand", "0" * 32), streaming()) is None
 
 
 DORA = Actor("account-dora", "Dora")
@@ -386,7 +386,7 @@ class TestDeal:
         service = seeded_service(store, 1)
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
         sit(service, VISITOR, table_id, 2, "command-ben")
-        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, OPENER, StandUp("command-stand", table_id), streaming())
         sit(service, CLEO, table_id, 3, "command-cleo")
 
         assert store.tables[table_id].hand is None
@@ -416,7 +416,7 @@ class TestDeal:
         service = seeded_service(store, 1)
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
         sit(service, VISITOR, table_id, 2, "command-ben")
-        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
 
         assert (store.tables[table_id].dealer, store.tables[table_id].hand) == (None, None)
 
@@ -435,7 +435,7 @@ class TestDeal:
         table_id = seated_table(service).value
         dealt = store.tables[table_id]
 
-        result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        result = service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
 
         stored = store.tables[table_id]
         assert result.refusal is None
@@ -486,7 +486,7 @@ class TestFreeHeldChair:
 
     def test_changes_nothing_for_an_account_that_stood_up_before_and_drops_the_hold(self, service, store, table_id):
         sit(service, VISITOR, table_id, 3)
-        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
         due_hold(store, table_id, VISITOR.account_id)
         written = dict(store.tables)
 
@@ -578,7 +578,7 @@ class TestDealNext:
         assert store.tables == written
 
     def test_changes_nothing_when_a_chair_is_free(self, dealing, store, table_id):
-        dealing.stand(CLEO, StandUp("command-stand", table_id), streaming())
+        dealing.run(STAND_UP, CLEO, StandUp("command-stand", table_id), streaming())
         written = dict(store.tables)
 
         assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
@@ -643,7 +643,7 @@ class TestDealNextAfterAResult:
 
     def test_a_sit_in_the_free_chair_marks_the_sitter_and_deals_nothing(self, dealing, store, table_id):
         end_the_first_game(store, table_id, 1, 2)
-        dealing.stand(CLEO, StandUp("command-stand", table_id), streaming())
+        dealing.run(STAND_UP, CLEO, StandUp("command-stand", table_id), streaming())
 
         result = dealing.sit(DORA, SitDown("command-dora", table_id, 3), streaming(ALL_THREE))
 
@@ -675,7 +675,7 @@ class TestPlayCard:
         seat = {position: seat for seat, position in positions_from(store.tables[table_id].dealer).items()}
         actor = (OPENER, VISITOR, CLEO)[seat[played.position] - 1]
         command = PlayCardCommand("command-card", table_id, version, played.card)
-        return service.play_card(actor, command, streaming(frozenset({OPENER.account_id})))
+        return service.run(PLAY_CARD, actor, command, streaming(frozenset({OPENER.account_id})))
 
     def test_the_thirtieth_card_stores_the_pause_before_the_next_deal(self, service, store, table_id):
         last = at_the_last_card(store, table_id)

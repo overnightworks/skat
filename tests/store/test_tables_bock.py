@@ -8,7 +8,7 @@ from skat.engine.deal import Position
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.bock import BockView
-from skat.table.playing import GiveUpCommand
+from skat.table.playing import GIVE_UP, GiveUpCommand
 from skat.table.records import Actor, CreateTable, TableId, TableOptions
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -59,7 +59,7 @@ def test_a_bock_game_stores_its_multiplied_score_and_its_factor_and_the_games_le
     hold_pending_bock_games(transactions, game.table_id, 3)
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
 
-    result = game.service.give_up(game.actors[Position.MIDDLEHAND], command, streaming())
+    result = game.service.run(GIVE_UP, game.actors[Position.MIDDLEHAND], command, streaming())
 
     assert result.refusal is None
     with engine.connect() as connection:

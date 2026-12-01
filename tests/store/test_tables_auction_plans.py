@@ -11,7 +11,7 @@ from skat.engine.deal import Position, positions_from
 from skat.store.auction import auction_plans
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.auction_plans import AuctionPlanCommand
+from skat.table.auction_plans import AUCTION_PLAN, AUCTION_STEP, AuctionPlanCommand
 from skat.table.records import BidLimit, PassAhead, PlanMode, SeatPlan
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
 from tests.support.stored_game import ended_at
@@ -40,7 +40,7 @@ def forehand_seat(stored, transactions, table_id):
 
 def make_plan(service, table_id, seat, plan, command_id="plan-1"):
     command = AuctionPlanCommand(command_id, table_id.value, plan)
-    result = service.set_auction_plan(SEATED[seat - 1], command, NOBODY_CONNECTED)
+    result = service.run(AUCTION_PLAN, SEATED[seat - 1], command, NOBODY_CONNECTED)
     assert result.refusal is None
     return result
 
@@ -78,7 +78,8 @@ def test_a_later_command_keeps_the_plan_and_a_clear_removes_its_row(
 ):
     make_plan(service, table_id, forehand_seat, LIMIT)
     table = stored(transactions, table_id.value)
-    service.take_auction_step(
+    service.run(
+        AUCTION_STEP,
         SEATED[seat_in(stored, transactions, table_id, Position.MIDDLEHAND) - 1],
         AuctionCommand("pass-middlehand", table_id.value, table.version, AuctionAction.PASS, None),
         NOBODY_CONNECTED,
@@ -102,7 +103,8 @@ def test_a_passed_in_hand_keeps_no_plan(service, engine, transactions, stored, t
     make_plan(service, table_id, forehand_seat, PassAhead())
     for position in (Position.MIDDLEHAND, Position.REARHAND):
         seat = seat_in(stored, transactions, table_id, position)
-        service.take_auction_step(
+        service.run(
+            AUCTION_STEP,
             SEATED[seat - 1],
             AuctionCommand(
                 f"pass-{seat}",

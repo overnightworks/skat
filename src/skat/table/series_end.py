@@ -3,7 +3,15 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.deal import SEATS
-from skat.table.records import Decision, EndProposal, Refusal
+from skat.table.records import (
+    CommandKind,
+    Decision,
+    EndProposal,
+    Refusal,
+    clocked_command_kind,
+    command_kind,
+    table_payload,
+)
 from skat.table.rules import (
     bock_at_series_end,
     hand_runs,
@@ -33,11 +41,6 @@ class SeriesEndCommand:
 
     command_id: str
     table_id: str
-
-
-def series_end_payload(command: SeriesEndCommand) -> str:
-    """The receipt's payload: the table alone, because a proposal has no number a client could name."""
-    return command.table_id
 
 
 def decide_agree_to_end(table: TableRecord, actor: Actor, now: datetime) -> Decision:
@@ -83,6 +86,16 @@ def decide_refuse_to_end(table: TableRecord, actor: Actor) -> Decision:
     if table.series is None or table.series.end_proposal is None:
         return Decision(table, Refusal.NO_PROPOSAL)
     return _refused(table, table.series, frozenset({chair.seat}))
+
+
+AGREE_TO_END_SERIES: Final[CommandKind[SeriesEndCommand]] = clocked_command_kind(
+    AGREE_TO_END_SERIES_COMMAND,
+    table_payload,
+    lambda table, actor, _command, now: decide_agree_to_end(table, actor, now),
+)
+REFUSE_TO_END_SERIES: Final[CommandKind[SeriesEndCommand]] = command_kind(
+    REFUSE_TO_END_SERIES_COMMAND, table_payload, lambda table, actor, _command: decide_refuse_to_end(table, actor)
+)
 
 
 def answer_left(asked_at: datetime, now: datetime) -> timedelta:

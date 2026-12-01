@@ -10,9 +10,10 @@ from skat.engine.cards import Card, Rank, Suit
 from skat.engine.deal import Position
 from skat.engine.declaration import TakeSkat
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.declaring import DeclaringCommand
-from skat.table.playing import PlayCardCommand
-from skat.table.ready import ReadyCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.declaring import DECLARING_STEP, DeclaringCommand
+from skat.table.playing import PLAY_CARD, PlayCardCommand
+from skat.table.ready import MARK_READY, ReadyCommand
 from skat.table.records import (
     Actor,
     CreateTable,
@@ -30,7 +31,7 @@ from skat.table.records import (
     TableId,
     TableRecord,
 )
-from skat.table.rules import CREATE_TABLE_COMMAND, played_series_of, with_occupant
+from skat.table.rules import CREATE_TABLE_COMMAND, STAND_UP, played_series_of, with_occupant
 from skat.table.series_end import END_ANSWER_SECONDS, STOP_PLAYING_COMMAND
 from skat.table.service import CommandIdReusedError, TableService
 from skat.table.views import EndedView
@@ -210,29 +211,33 @@ class TestAtAnEndedTable:
                 lambda service, table_id: service.sit(VISITOR, SitDown("c-sit", table_id, 2), streaming()), id="sit"
             ),
             pytest.param(
-                lambda service, table_id: service.stand(OPENER, StandUp("c-stand", table_id), streaming()), id="stand"
+                lambda service, table_id: service.run(STAND_UP, OPENER, StandUp("c-stand", table_id), streaming()),
+                id="stand",
             ),
             pytest.param(
-                lambda service, table_id: service.take_auction_step(
-                    OPENER, AuctionCommand("c-auction", table_id, 1, AuctionAction.PASS, None), streaming()
+                lambda service, table_id: service.run(
+                    AUCTION_STEP,
+                    OPENER,
+                    AuctionCommand("c-auction", table_id, 1, AuctionAction.PASS, None),
+                    streaming(),
                 ),
                 id="auction",
             ),
             pytest.param(
-                lambda service, table_id: service.take_declaring_step(
-                    OPENER, DeclaringCommand("c-declaring", table_id, 1, TakeSkat()), streaming()
+                lambda service, table_id: service.run(
+                    DECLARING_STEP, OPENER, DeclaringCommand("c-declaring", table_id, 1, TakeSkat()), streaming()
                 ),
                 id="declaring",
             ),
             pytest.param(
-                lambda service, table_id: service.play_card(
-                    OPENER, PlayCardCommand("c-card", table_id, 1, Card(Suit.KREUZ, Rank.SEVEN)), streaming()
+                lambda service, table_id: service.run(
+                    PLAY_CARD, OPENER, PlayCardCommand("c-card", table_id, 1, Card(Suit.KREUZ, Rank.SEVEN)), streaming()
                 ),
                 id="card",
             ),
             pytest.param(
-                lambda service, table_id: service.mark_ready(
-                    OPENER, ReadyCommand("c-ready", table_id, 1, 1), streaming()
+                lambda service, table_id: service.run(
+                    MARK_READY, OPENER, ReadyCommand("c-ready", table_id, 1, 1), streaming()
                 ),
                 id="ready",
             ),

@@ -4,19 +4,8 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from skat.table import auction_plans
-from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, auction_payload, decide_step
 from skat.table.command_log import command_step, noted
-from skat.table.declaring import DECLARING_STEP_COMMAND, DeclaringCommand, decide_declaring_step, declaring_payload
 from skat.table.ending import end_unplayed_table, forget_ended_tables, stop_playing, unplayed_tables
-from skat.table.hand_abort import (
-    AGREE_TO_ABORT_COMMAND,
-    REFUSE_TO_ABORT_COMMAND,
-    AbortVoteCommand,
-    abort_vote_payload,
-    decide_agree_to_abort,
-    decide_refuse_to_abort,
-)
-from skat.table.kontra import KONTRA_COMMAND, KontraCommand, decide_kontra, kontra_payload
 from skat.table.lobby import LobbyReads
 from skat.table.member_place import (
     Acceptance,
@@ -39,79 +28,29 @@ from skat.table.member_view import (
     ViewSignal,
     view_recipients,
 )
-from skat.table.playing import (
-    AgreeToGiveUpCommand,
-    DeclineGiveUpCommand,
-    GiveUpCommand,
-    PlayCardCommand,
-    PlayOpenCommand,
-    ShortenCommand,
-    ThrowDownCommand,
-    agree_to_give_up_payload,
-    card_payload,
-    decide_agree_to_give_up,
-    decide_card,
-    decide_decline_give_up,
-    decide_give_up,
-    decide_play_open,
-    decide_shorten,
-    decide_throw_down,
-    decline_give_up_payload,
-    give_up_payload,
-    play_open_payload,
-    shorten_payload,
-    throw_down_payload,
-)
-from skat.table.pushing import PUSHING_STEP_COMMAND, PushingCommand, decide_pushing_step, pushing_payload
-from skat.table.ready import (
-    CONTINUES_COMMAND,
-    NEW_SERIES_COMMAND,
-    NEXT_SETTINGS_COMMAND,
-    READY_COMMAND,
-    ContinuesCommand,
-    NewSeriesCommand,
-    NextSettingsCommand,
-    ReadyCommand,
-    continues_payload,
-    decide_change_next_settings,
-    decide_continues,
-    decide_new_series,
-    decide_ready,
-    new_series_payload,
-    next_settings_payload,
-    ready_payload,
-)
 from skat.table.records import (
     Actor,
+    AddressedCommand,
+    CommandKind,
     CreateTable,
     Decision,
     EntryTraces,
     Refusal,
     SendAway,
     SitDown,
-    StandUp,
     StopPlaying,
     TableId,
     TableRecord,
 )
 from skat.table.rules import (
-    AGREE_TO_GIVE_UP_COMMAND,
     CREATE_TABLE_COMMAND,
-    DECLINE_GIVE_UP_COMMAND,
-    GIVE_UP_COMMAND,
     NEXT_DEAL_PAUSE_SECONDS,
-    PLAY_CARD_COMMAND,
-    PLAY_OPEN_COMMAND,
-    SHORTEN_COMMAND,
     SIT_DOWN_COMMAND,
-    STAND_UP_COMMAND,
-    THROW_DOWN_COMMAND,
     Attendance,
     CommandIdReusedError,
     command_receipt,
     create_receipt,
     decide_create,
-    decide_stand,
     drawn_hand,
     hand_ended,
     hand_was_dealt,
@@ -122,7 +61,6 @@ from skat.table.rules import (
     result_pending,
     sit_deals,
     sit_payload,
-    stand_payload,
 )
 from skat.table.send_away import (
     SEND_AWAY_COMMAND,
@@ -131,17 +69,8 @@ from skat.table.send_away import (
     save_book_after_send_away,
     send_away_payload,
 )
-from skat.table.series_end import (
-    AGREE_TO_END_SERIES_COMMAND,
-    REFUSE_TO_END_SERIES_COMMAND,
-    SeriesEndCommand,
-    decide_agree_to_end,
-    decide_refuse_to_end,
-    series_end_payload,
-)
 from skat.table.server_step_calls import ServerStepCalls
 from skat.table.server_steps import ServerSteps
-from skat.table.style import STYLE_COMMAND, StyleCommand, decide_style, style_payload
 from skat.table.table_reads import TableReads
 from skat.table.transactions import retried_on_duplicate_receipt, save_traced
 from skat.table.views import CommandResult, TableView, view_of
@@ -263,15 +192,18 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             ),
         )
 
-    def stand(self, actor: Actor, command: StandUp, attendance: Attendance) -> CommandResult | None:
+    def run[C: AddressedCommand](
+        self, kind: CommandKind[C], actor: Actor, command: C, attendance: Attendance
+    ) -> CommandResult | None:
+        """Run the command `kind` declares for `command`; the clock is read when the decision is made."""
         return self._run_command(
             actor,
             attendance,
             command.table_id,
             command.command_id,
-            STAND_UP_COMMAND,
-            stand_payload(command),
-            lambda table: decide_stand(table, actor),
+            kind.name,
+            kind.payload(command),
+            lambda table: kind.decide(table, actor, command, self._now),
         )
 
     def send_away(
@@ -299,257 +231,6 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     ) -> Decision | None:
         """The earlier outcome of this person's send-away under the command id; see `earlier_send_away`."""
         return earlier_send_away(self._transactions, actor, command_id, table_id, is_agent)
-
-    def take_auction_step(self, actor: Actor, command: AuctionCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            AUCTION_STEP_COMMAND,
-            auction_payload(command),
-            lambda table: auction_plans.run_plans(decide_step(table, actor, command)),
-        )
-
-    def set_auction_plan(
-        self, actor: Actor, command: auction_plans.AuctionPlanCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            auction_plans.AUCTION_PLAN_COMMAND,
-            auction_plans.plan_payload(command),
-            lambda table: auction_plans.decide_set_plan(table, actor, command),
-        )
-
-    def take_declaring_step(
-        self, actor: Actor, command: DeclaringCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            DECLARING_STEP_COMMAND,
-            declaring_payload(command),
-            lambda table: decide_declaring_step(table, actor, command),
-        )
-
-    def take_pushing_step(self, actor: Actor, command: PushingCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            PUSHING_STEP_COMMAND,
-            pushing_payload(command),
-            lambda table: decide_pushing_step(table, actor, command),
-        )
-
-    def play_card(self, actor: Actor, command: PlayCardCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            PLAY_CARD_COMMAND,
-            card_payload(command),
-            lambda table: decide_card(table, actor, command),
-        )
-
-    def say_kontra(self, actor: Actor, command: KontraCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            KONTRA_COMMAND,
-            kontra_payload(command),
-            lambda table: decide_kontra(table, actor, command),
-        )
-
-    def give_up(self, actor: Actor, command: GiveUpCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            GIVE_UP_COMMAND,
-            give_up_payload(command),
-            lambda table: decide_give_up(table, actor, command),
-        )
-
-    def shorten(self, actor: Actor, command: ShortenCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            SHORTEN_COMMAND,
-            shorten_payload(command),
-            lambda table: decide_shorten(table, actor, command),
-        )
-
-    def play_open(self, actor: Actor, command: PlayOpenCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            PLAY_OPEN_COMMAND,
-            play_open_payload(command),
-            lambda table: decide_play_open(table, actor, command),
-        )
-
-    def agree_to_give_up(
-        self, actor: Actor, command: AgreeToGiveUpCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            AGREE_TO_GIVE_UP_COMMAND,
-            agree_to_give_up_payload(command),
-            lambda table: decide_agree_to_give_up(table, actor, command),
-        )
-
-    def decline_give_up(
-        self, actor: Actor, command: DeclineGiveUpCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            DECLINE_GIVE_UP_COMMAND,
-            decline_give_up_payload(command),
-            lambda table: decide_decline_give_up(table, actor, command),
-        )
-
-    def throw_down(self, actor: Actor, command: ThrowDownCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            THROW_DOWN_COMMAND,
-            throw_down_payload(command),
-            lambda table: decide_throw_down(table, actor, command),
-        )
-
-    def mark_ready(self, actor: Actor, command: ReadyCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            READY_COMMAND,
-            ready_payload(command),
-            lambda table: decide_ready(table, actor, command),
-        )
-
-    def continue_after_results(
-        self, actor: Actor, command: ContinuesCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            CONTINUES_COMMAND,
-            continues_payload(command),
-            lambda table: decide_continues(table, actor),
-        )
-
-    def change_style(self, actor: Actor, command: StyleCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            STYLE_COMMAND,
-            style_payload(command),
-            lambda table: decide_style(table, actor, command),
-        )
-
-    def start_new_series(self, actor: Actor, command: NewSeriesCommand, attendance: Attendance) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            NEW_SERIES_COMMAND,
-            new_series_payload(command),
-            lambda table: decide_new_series(table, actor, command, self._now()),
-        )
-
-    def change_next_settings(
-        self, actor: Actor, command: NextSettingsCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            NEXT_SETTINGS_COMMAND,
-            next_settings_payload(command),
-            lambda table: decide_change_next_settings(table, actor, command, self._now()),
-        )
-
-    def agree_to_end_series(
-        self, actor: Actor, command: SeriesEndCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            AGREE_TO_END_SERIES_COMMAND,
-            series_end_payload(command),
-            lambda table: decide_agree_to_end(table, actor, self._now()),
-        )
-
-    def refuse_to_end_series(
-        self, actor: Actor, command: SeriesEndCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            REFUSE_TO_END_SERIES_COMMAND,
-            series_end_payload(command),
-            lambda table: decide_refuse_to_end(table, actor),
-        )
-
-    def agree_to_abort_hand(
-        self, actor: Actor, command: AbortVoteCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            AGREE_TO_ABORT_COMMAND,
-            abort_vote_payload(command),
-            lambda table: decide_agree_to_abort(table, actor),
-        )
-
-    def refuse_to_abort_hand(
-        self, actor: Actor, command: AbortVoteCommand, attendance: Attendance
-    ) -> CommandResult | None:
-        return self._run_command(
-            actor,
-            attendance,
-            command.table_id,
-            command.command_id,
-            REFUSE_TO_ABORT_COMMAND,
-            abort_vote_payload(command),
-            lambda table: decide_refuse_to_abort(table, actor),
-        )
 
     def set_turn_state(self, account_id: str, table_id: str, stopped: str | None, thinking: bool) -> bool:
         return keep_turn_state(self._transactions, account_id, table_id, stopped, thinking, self._now())
