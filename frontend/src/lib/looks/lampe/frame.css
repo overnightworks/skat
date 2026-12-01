@@ -73,8 +73,17 @@
     margin-top: calc(6 * var(--u));
 }
 
-/* The account hangs where the menu hung; the kit's menu is a surface of its own. */
+/* The account hangs where the menu hung; the kit's menu is a surface of its own, painted here in the room's colours. */
 [data-look="lampe"] .menu-panel.account-panel {
+    --surface: #1d130b;
+    --surface-hover: rgba(255, 240, 210, 0.1);
+    --text: var(--ink);
+    --text-muted: var(--ink-2);
+    --border: var(--hud-line);
+    --accent: var(--brass);
+    --fail: #ff9b8a;
+    --font-body: inherit;
+
     min-width: 0;
     padding: 0;
     background: none;
