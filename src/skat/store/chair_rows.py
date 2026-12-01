@@ -24,7 +24,7 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
             seat.display_name,
             OccupantKind(seat.occupant_kind),
             seat.owner_account,
-            seat.keep_days if seat.keep_account == seat.account_id else None,
+            _keep_days_of(seat),
         )
     )
     ready = mark_stands(seat.ready, seat.ready_settings, revision)
@@ -36,6 +36,11 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
         seated_at=seat.seated_at,
         continues=seat.continue_account is not None and seat.continue_account == seat.account_id,
     )
+
+
+def _keep_days_of(seat: Row[*tuple[Any, ...]]) -> int | None:
+    """The keep period of the chair, read only while the account that named it still sits there."""
+    return seat.keep_days if seat.keep_account == seat.account_id else None
 
 
 def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
