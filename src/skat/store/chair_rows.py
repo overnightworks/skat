@@ -1,0 +1,104 @@
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import select, update
+
+from skat.store.schema import chairs
+from skat.store.series import mark_revision_of, mark_stands
+from skat.table.records import Chair, Occupant, OccupantKind, TurnStatement
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from sqlalchemy import Row
+    from sqlalchemy.engine import Connection
+
+    from skat.table.records import TableRecord
+
+
+def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
+    occupant = (
+        None
+        if seat.account_id is None
+        else Occupant(seat.account_id, seat.display_name, OccupantKind(seat.occupant_kind), seat.owner_account)
+    )
+    ready = mark_stands(seat.ready, seat.ready_settings, revision)
+    return Chair(
+        seat.seat,
+        occupant,
+        ready=ready,
+        turn_state=_turn_state_of(seat),
+        seated_at=seat.seated_at,
+        continues=seat.continue_account is not None and seat.continue_account == seat.account_id,
+    )
+
+
+def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
+    """The statement of the chair, read only while the account that stated it still sits there."""
+    if seat.turn_state_account is None or seat.turn_state_account != seat.account_id:
+        return None
+    return TurnStatement(seat.turn_state_stopped, bool(seat.turn_state_thinking), seat.turn_state_at)
+
+
+def turn_state_values(chair: Chair) -> dict[str, Any]:
+    """The columns of the chair's statement; a chair without one, or without an occupant, clears them."""
+    statement = chair.turn_state
+    if statement is None or chair.occupant is None:
+        return {
+            "turn_state_account": None,
+            "turn_state_stopped": None,
+            "turn_state_thinking": None,
+            "turn_state_at": None,
+        }
+    return {
+        "turn_state_account": chair.occupant.account_id,
+        "turn_state_stopped": statement.stopped,
+        "turn_state_thinking": statement.thinking,
+        "turn_state_at": statement.stated_at,
+    }
+
+
+def read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[Any, ...]]]:
+    return connection.execute(
+        select(
+            chairs.c.seat,
+            chairs.c.account_id,
+            chairs.c.display_name,
+            chairs.c.occupant_kind,
+            chairs.c.owner_account,
+            chairs.c.seated_at,
+            chairs.c.ready,
+            chairs.c.ready_settings,
+            chairs.c.held_in_hand,
+            chairs.c.former_holder_name,
+            chairs.c.turn_state_account,
+            chairs.c.turn_state_stopped,
+            chairs.c.turn_state_thinking,
+            chairs.c.turn_state_at,
+            chairs.c.continue_account,
+        )
+        .where(chairs.c.table_id == table_id)
+        .order_by(chairs.c.seat)
+    ).all()
+
+
+def write_chairs(connection: Connection, table: TableRecord) -> None:
+    revision = mark_revision_of(table.series)
+    for chair in table.chairs:
+        occupant = chair.occupant
+        connection.execute(
+            update(chairs)
+            .where(chairs.c.table_id == table.id.value, chairs.c.seat == chair.seat)
+            .values(
+                account_id=None if occupant is None else occupant.account_id,
+                display_name=None if occupant is None else occupant.display_name,
+                occupant_kind=None if occupant is None else occupant.kind.value,
+                owner_account=None if occupant is None else occupant.owner_account,
+                seated_at=chair.seated_at,
+                ready=chair.ready,
+                ready_settings=revision if chair.ready else None,
+                held_in_hand=sorted(mark.account_id for mark in table.progress.seats_held if mark.seat == chair.seat),
+                former_holder_name=table.progress.former_holder_name(chair.seat),
+                continue_account=occupant.account_id if chair.continues and occupant is not None else None,
+                **turn_state_values(chair),
+            )
+        )
