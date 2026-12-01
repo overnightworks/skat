@@ -1,3 +1,4 @@
+import copy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -471,7 +472,7 @@ def _ended_declared(
 def _ended(table: TableRecord, entry: GameEntry, bock: BockRounds) -> TableRecord:
     """The hand ends: its cards and steps go, its entry joins the list and the chairs that continue are ready."""
     return ready_continuing(
-        replace(
+        copy.replace(
             table,
             version=table.version + 1,
             hand=None,

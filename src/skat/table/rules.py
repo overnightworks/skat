@@ -193,7 +193,7 @@ def with_occupant(table: TableRecord, seat: int, occupant: Occupant | None) -> T
     series = table.series
     if series is not None:
         series = replace(series, end_proposal=_proposal_without(series.end_proposal, seat))
-    changed = replace(
+    changed = copy.replace(
         table,
         version=table.version + 1,
         chairs=chairs,
@@ -279,7 +279,7 @@ def _abort_while_open(table: TableRecord) -> TableRecord:
     """The table with no proposal to abort once no chair of its hand is open, since the hand moves again."""
     if waiting_seat_of(table) is not None or not table.progress.abort_yes:
         return table
-    return replace(table, progress=replace(table.progress, abort_yes=frozenset()))
+    return copy.replace(table, progress=replace(table.progress, abort_yes=frozenset()))
 
 
 def _abort_if_agreed(table: TableRecord) -> TableRecord:
@@ -292,7 +292,7 @@ def aborted_hand(table: TableRecord) -> TableRecord:
     since it was no pass.
     """
     bock = bock_rounds_after(table, lambda _options: False)
-    return replace(table, hand=None, progress=HandProgress(aborted=True), bock=bock)
+    return copy.replace(table, hand=None, progress=HandProgress(aborted=True), bock=bock)
 
 
 def bock_at_series_end() -> BockRounds:
