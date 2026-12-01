@@ -11,11 +11,7 @@
 <div class="trick-area">
     {#if trick.sign !== null}
         <span class="trick-sign" data-sign={trick.sign} aria-hidden="true">
-            {#if trick.sign === "grand"}
-                G
-            {:else if trick.sign === "null"}
-                0
-            {:else}
+            {#if trick.sign !== "grand" && trick.sign !== "null"}
                 <svg viewBox="0 0 100 100" focusable="false"><use href={`#suit-${trick.sign}`} /></svg>
             {/if}
         </span>

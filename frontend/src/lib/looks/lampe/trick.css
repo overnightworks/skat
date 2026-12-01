@@ -40,6 +40,15 @@
     color: #ec7b6b;
 }
 
+/* Grand and Null have no suit to draw, so their sign is a letter and a number. */
+[data-look="lampe"] .trick-sign[data-sign="grand"]::before {
+    content: "G";
+}
+
+[data-look="lampe"] .trick-sign[data-sign="null"]::before {
+    content: "0";
+}
+
 [data-look="lampe"] .trick-sign svg {
     width: 100%;
     height: 100%;
