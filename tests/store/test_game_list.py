@@ -32,7 +32,7 @@ from tests.support.stored_game import StoredHand, person
 
 pytestmark = pytest.mark.postgres
 
-HAND_TABLES = ("hand_cards", "auction_actions", "declaring_steps", "played_cards")
+HAND_TABLES = ("hand_cards", "hand_steps")
 NOBODY_CONNECTED = frozenset[str]()
 LAST_CARD = "card-30"
 FINISHED_AT = datetime(2026, 11, 11, 20, 15, tzinfo=UTC)
@@ -199,7 +199,7 @@ def ended(game, last):
 class TestTheThirtiethCard:
     def test_writes_one_list_row_and_leaves_no_row_of_the_hand(self, ended, engine):
         assert len(stored_list_rows(engine, ended.table_id)) == 1
-        assert list(map(partial(rows_of, engine, ended.table_id), HAND_TABLES)) == [0, 0, 0, 0]
+        assert list(map(partial(rows_of, engine, ended.table_id), HAND_TABLES)) == [0, 0]
 
     def test_the_stored_table_has_no_hand_no_progress_and_one_entry(self, ended):
         record = ended.record

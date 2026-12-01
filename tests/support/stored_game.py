@@ -4,7 +4,7 @@ from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import Announcement, Declare
 from skat.engine.games import GameKind
 from skat.engine.play import legal_cards
-from skat.store.hand_log import hand_steps
+from skat.store.hand_log import StepKind, hand_steps
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.declaring import DeclaringCommand
 from skat.table.hand_state import playing_of
@@ -33,9 +33,22 @@ def a_step_appended(engine, table_id, kind, **columns):
         connection.execute(insert(hand_steps).values(table_id=table_id, ordinal=last + 1, kind=kind.value, **columns))
 
 
-def count_rows(engine, name="played_cards"):
+AUCTION_STEPS = (StepKind.BID, StepKind.HOLD, StepKind.PASS, StepKind.PLAY)
+PUSHING_STEPS = (StepKind.STAGE_TAKE, StepKind.STAGE_PUT, StepKind.STAGE_PUSH, StepKind.STAGE_GRAND_HAND)
+DECLARING_STEPS = (StepKind.TAKE_SKAT, StepKind.PUT_BACK, StepKind.DECLARE)
+
+
+def count_rows(engine, name):
     with engine.connect() as connection:
         return connection.execute(select(func.count()).select_from(table(name))).scalar_one()
+
+
+def count_steps_of_kind(engine, *kinds):
+    """The steps of the stored hand log that are of one of `kinds`."""
+    with engine.connect() as connection:
+        return connection.execute(
+            select(func.count()).select_from(hand_steps).where(hand_steps.c.kind.in_([kind.value for kind in kinds]))
+        ).scalar_one()
 
 
 def next_deals(engine):

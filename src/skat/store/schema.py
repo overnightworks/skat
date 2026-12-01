@@ -1,3 +1,4 @@
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Final
 
 from sqlalchemy import (
@@ -21,14 +22,17 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from webauth.ports import AccountKind
 
+from skat.engine.bidding import VALID_BIDS
 from skat.engine.bock import GAMES_IN_A_ROUND, BockOptions, BockOverlap, BockTrigger
 from skat.engine.cards import Rank, Suit
 from skat.engine.deal import Position
 from skat.engine.declaration import Announcement
 from skat.engine.games import GameKind
-from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
+from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschScoring
 from skat.engine.schieberamsch import GrandHandRule, PushingRule
+from skat.engine.tricks import CARDS_IN_A_GAME
+from skat.table.auction import AuctionAction
 from skat.table.records import (
     SERIES_LENGTH_MAX,
     SERIES_LENGTH_MIN,
@@ -533,6 +537,137 @@ hand_cards = Table(
     one_of("suit", SUIT_TEXT.values(), "hand_cards_suit_is_a_suit"),
     one_of("rank", RANK_TEXT.values(), "hand_cards_rank_is_a_rank"),
     one_of("holder", (*POSITION_TEXT.values(), SKAT_HOLDER), "hand_cards_holder_is_a_holder"),
+)
+
+
+# The step tables of the release before the hand log, which no release reads or writes any more; the release that
+# drops them and the hand columns of `tables` removes this block with them.
+class _DeclaringAction(StrEnum):
+    TAKE = "take"
+    PUT_BACK = "put-back"
+    DECLARE = "declare"
+
+
+class _PushingAction(StrEnum):
+    TAKE = "take"
+    PUT_BACK = "put-back"
+    PUSH = "push"
+    GRAND_HAND = "grand-hand"
+
+
+# A take and a put-back, or a push, for each seat; a declared Grand Hand ends the stage.
+_MOST_PUSHING_STEPS: Final = 2 * len(Position)
+
+auction_actions = Table(
+    "auction_actions",
+    metadata,
+    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("ordinal", SmallInteger, primary_key=True),
+    Column("position", Text, nullable=False),
+    Column("action", Text, nullable=False),
+    Column("value", SmallInteger),
+    one_of("position", POSITION_TEXT.values(), "auction_actions_position_is_a_position"),
+    one_of("action", (action.value for action in AuctionAction), "auction_actions_action_is_an_action"),
+    CheckConstraint(
+        f"(action = '{AuctionAction.BID.value}') = (value IS NOT NULL)", name="auction_actions_value_only_on_a_bid"
+    ),
+    CheckConstraint(f"value BETWEEN {VALID_BIDS[0]} AND {VALID_BIDS[-1]}", name="auction_actions_value_is_a_bid"),
+)
+
+declaring_steps = Table(
+    "declaring_steps",
+    metadata,
+    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("ordinal", SmallInteger, primary_key=True),
+    Column("action", Text, nullable=False),
+    Column("first_suit", Text),
+    Column("first_rank", Text),
+    Column("second_suit", Text),
+    Column("second_rank", Text),
+    Column("game", Text),
+    Column("hand", Boolean),
+    Column("ouvert", Boolean),
+    Column("announcement", Text),
+    CheckConstraint("ordinal BETWEEN 1 AND 3", name="declaring_steps_ordinal_is_a_step"),
+    one_of("action", (action.value for action in _DeclaringAction), "declaring_steps_action_is_an_action"),
+    one_of("first_suit", SUIT_TEXT.values(), "declaring_steps_first_suit_is_a_suit"),
+    one_of("first_rank", RANK_TEXT.values(), "declaring_steps_first_rank_is_a_rank"),
+    one_of("second_suit", SUIT_TEXT.values(), "declaring_steps_second_suit_is_a_suit"),
+    one_of("second_rank", RANK_TEXT.values(), "declaring_steps_second_rank_is_a_rank"),
+    one_of("game", GAME_TEXT.values(), "declaring_steps_game_is_a_game"),
+    one_of("announcement", ANNOUNCEMENT_TEXT.values(), "declaring_steps_announcement_is_an_announcement"),
+    CheckConstraint(
+        "num_nonnulls(first_suit, first_rank, second_suit, second_rank) "
+        f"= CASE WHEN action = '{_DeclaringAction.PUT_BACK.value}' THEN 4 ELSE 0 END",
+        name="declaring_steps_cards_only_on_a_put_back",
+    ),
+    CheckConstraint(
+        "(first_suit, first_rank) <> (second_suit, second_rank)", name="declaring_steps_the_two_cards_differ"
+    ),
+    CheckConstraint(
+        "num_nonnulls(game, hand, ouvert, announcement) "
+        f"= CASE WHEN action = '{_DeclaringAction.DECLARE.value}' THEN 4 ELSE 0 END",
+        name="declaring_steps_game_only_on_a_declare",
+    ),
+)
+
+pushing_steps = Table(
+    "pushing_steps",
+    metadata,
+    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("ordinal", SmallInteger, primary_key=True),
+    Column("position", Text, nullable=False),
+    Column("action", Text, nullable=False),
+    Column("first_suit", Text),
+    Column("first_rank", Text),
+    Column("second_suit", Text),
+    Column("second_rank", Text),
+    CheckConstraint(f"ordinal BETWEEN 1 AND {_MOST_PUSHING_STEPS}", name="pushing_steps_ordinal_is_a_step"),
+    one_of("position", POSITION_TEXT.values(), "pushing_steps_position_is_a_position"),
+    one_of("action", (action.value for action in _PushingAction), "pushing_steps_action_is_an_action"),
+    one_of("first_suit", SUIT_TEXT.values(), "pushing_steps_first_suit_is_a_suit"),
+    one_of("first_rank", RANK_TEXT.values(), "pushing_steps_first_rank_is_a_rank"),
+    one_of("second_suit", SUIT_TEXT.values(), "pushing_steps_second_suit_is_a_suit"),
+    one_of("second_rank", RANK_TEXT.values(), "pushing_steps_second_rank_is_a_rank"),
+    CheckConstraint(
+        "num_nonnulls(first_suit, first_rank, second_suit, second_rank) "
+        f"= CASE WHEN action = '{_PushingAction.PUT_BACK.value}' THEN 4 ELSE 0 END",
+        name="pushing_steps_cards_only_on_a_put_back",
+    ),
+    CheckConstraint(
+        "(first_suit, first_rank) <> (second_suit, second_rank)", name="pushing_steps_the_two_cards_differ"
+    ),
+)
+
+played_cards = Table(
+    "played_cards",
+    metadata,
+    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("ordinal", SmallInteger, primary_key=True),
+    Column("position", Text, nullable=False),
+    Column("suit", Text, nullable=False),
+    Column("rank", Text, nullable=False),
+    UniqueConstraint("table_id", "suit", "rank", name="played_cards_each_card_once"),
+    CheckConstraint(f"ordinal BETWEEN 1 AND {CARDS_IN_A_GAME}", name="played_cards_ordinal_is_a_card_of_the_game"),
+    one_of("position", POSITION_TEXT.values(), "played_cards_position_is_a_position"),
+    one_of("suit", SUIT_TEXT.values(), "played_cards_suit_is_a_suit"),
+    one_of("rank", RANK_TEXT.values(), "played_cards_rank_is_a_rank"),
+)
+
+kontra_words = Table(
+    "kontra_words",
+    metadata,
+    Column("table_id", Text, ForeignKey(tables.c.id), primary_key=True),
+    Column("ordinal", SmallInteger, primary_key=True),
+    Column("position", Text, nullable=False),
+    Column("word", Text, nullable=False),
+    Column("cards_before", SmallInteger, nullable=False),
+    CheckConstraint(f"ordinal BETWEEN 1 AND {len(Word)}", name="kontra_words_ordinal_is_a_word_of_the_hand"),
+    CheckConstraint(
+        f"cards_before BETWEEN 0 AND {CARDS_IN_A_GAME - 1}", name="kontra_words_cards_before_are_cards_of_the_game"
+    ),
+    one_of("position", POSITION_TEXT.values(), "kontra_words_position_is_a_position"),
+    one_of("word", (word.value for word in Word), "kontra_words_word_is_a_word"),
 )
 
 receipts = Table(

@@ -16,7 +16,7 @@ from skat.table.records import Actor, CreateTable, HandProgress, Refusal, SitDow
 from skat.table.service import TableService
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.seated_tables import save
-from tests.support.stored_game import a_step_appended
+from tests.support.stored_game import AUCTION_STEPS, DECLARING_STEPS, a_step_appended, count_steps_of_kind
 
 pytestmark = pytest.mark.postgres
 
@@ -35,7 +35,7 @@ def count_rows(engine, name):
 
 
 def count_steps(engine):
-    return count_rows(engine, "auction_actions")
+    return count_steps_of_kind(engine, *AUCTION_STEPS)
 
 
 def count_cards(engine):
@@ -187,7 +187,7 @@ def test_a_stand_up_between_hands_keeps_the_steps_and_the_filling_sit_replaces_t
     assert count_cards(engine) == CARDS_IN_A_HAND
     assert after.progress == HandProgress()
     assert count_steps(engine) == 0
-    assert count_rows(engine, "declaring_steps") == 0
+    assert count_steps_of_kind(engine, *DECLARING_STEPS) == 0
     assert answer.view.passed_in is None
     assert after.version == version + 1
 

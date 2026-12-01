@@ -19,10 +19,12 @@ from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put
 from skat.table.acts import acts_of
 from skat.table.hand_state import pushing_of
 from skat.table.member_view import traces_after, traces_of_acts
-from skat.table.records import GiveUpAsked, HandProgress, Series, TableOptions, TableRecord
+from skat.table.records import EntryTraces, GiveUpAsked, HandProgress, Series, TableOptions, TableRecord
 from skat.table.views import view_of
 from tests.support.open_chairs import ALL_PASS, PUSHING
 from tests.support.played_game import a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
+from tests.support.seated_tables import undealt_table
+from tests.support.stored_game import seated_table_id
 
 MIDDLEHAND, REARHAND, FOREHAND = Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND
 VERSION_TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -273,3 +275,14 @@ def stepped(before: TableRecord, step: NextStep) -> TableRecord:
 def a_dealt_table(options: TableOptions = TableOptions()) -> TableRecord:  # noqa: B008 - TableOptions is frozen
     """A dealt table in memory, at the first game of a series of 12."""
     return replace(table_in(HandProgress(), options), series=Series(12, 1))
+
+
+def stored_base_of(service, transactions, stored, scene: HandScene) -> TableRecord:
+    """The table the scene is built on, as the store holds it: seated and dealt, or seated short of a deal."""
+    table_id = seated_table_id(service, scene.options) if scene.dealt else undealt_table(service, "undealt").value
+    return stored(transactions, table_id)
+
+
+def held(table: TableRecord) -> tuple[HandProgress, EntryTraces]:
+    """What the stores of a hand hold of the table: its progress and the traces of its version, steps and end."""
+    return table.progress, table.traces

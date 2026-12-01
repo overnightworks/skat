@@ -2,6 +2,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from skat.engine.bidding import Pass
+from skat.engine.deal import Position
 from skat.store.migrate import migrate
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, SitDown
@@ -75,7 +77,7 @@ LATER_COLUMNS = (
     "keep_account",
     "keep_days",
 )
-RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards", "auction_actions")
+RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards")
 
 
 def rows_of(engine):
@@ -122,13 +124,12 @@ def test_the_hand_and_its_steps_read_as_before_and_again_after_the_migration_run
     engine, before = before_the_upgrade
 
     upgrade_to(engine, "head")
-    after_the_upgrade = rows_of(engine)
+    after_the_upgrade = rows_of(engine), stored_table(engine, TABLE).progress.auction
     migrate(engine)
 
     assert before["hand_cards"]
-    assert before["auction_actions"]
-    assert after_the_upgrade == before
-    assert rows_of(engine) == before
+    assert after_the_upgrade == (before, (Pass(Position.MIDDLEHAND),))
+    assert (rows_of(engine), stored_table(engine, TABLE).progress.auction) == after_the_upgrade
 
 
 def test_a_sit_into_any_open_chair_is_not_barred_for_an_account_that_held_one_before_the_upgrade(migrated):

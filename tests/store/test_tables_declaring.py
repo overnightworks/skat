@@ -2,7 +2,7 @@ import threading
 from dataclasses import replace
 
 import pytest
-from sqlalchemy import func, select, table, text
+from sqlalchemy import text
 
 from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import Announcement, DeclarationRefusal, Declare, PutBack, TakeSkat
@@ -17,7 +17,7 @@ from skat.table.records import Refusal
 from skat.table.service import TableService
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.played_game import HERZ_HAND
-from tests.support.stored_game import a_step_appended, person, seated_table_id
+from tests.support.stored_game import DECLARING_STEPS, a_step_appended, count_steps_of_kind, person, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
@@ -35,8 +35,7 @@ def herz_declaration(*, hand):
 
 
 def count_steps(engine):
-    with engine.connect() as connection:
-        return connection.execute(select(func.count()).select_from(table("declaring_steps"))).scalar_one()
+    return count_steps_of_kind(engine, *DECLARING_STEPS)
 
 
 class Hand:

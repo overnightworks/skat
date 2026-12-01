@@ -23,7 +23,15 @@ from skat.table.playing import PlayCardCommand
 from skat.table.pushing import PushingCommand, PushingKind
 from skat.table.records import RamschOccasion, RamschSetting, TableOptions
 from tests.support.seated_tables import restarted
-from tests.support.stored_game import StoredHand, a_step_appended, count_rows, nobody_connected, person, seated_table_id
+from tests.support.stored_game import (
+    PUSHING_STEPS,
+    StoredHand,
+    a_step_appended,
+    count_steps_of_kind,
+    nobody_connected,
+    person,
+    seated_table_id,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -129,7 +137,7 @@ def test_every_seat_reads_the_same_hand_after_a_restart_and_the_stage_goes_on(
     engine, again = restarted(database_url)
     try:
         after = table.views(again)
-        stored_steps = count_rows(engine, "pushing_steps")
+        stored_steps = count_steps_of_kind(engine, *PUSHING_STEPS)
     finally:
         engine.dispose()
 
@@ -179,7 +187,7 @@ def test_the_last_card_stores_the_pushes_and_forgets_the_log_and_the_entry_survi
         view = again.view(table.actors[FOREHAND], table.table_id, frozenset())
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, pushes FROM game_list")).one()
-        steps = count_rows(engine, "pushing_steps")
+        steps = count_steps_of_kind(engine, *PUSHING_STEPS)
     finally:
         engine.dispose()
 
@@ -247,7 +255,7 @@ def test_a_grand_hand_declared_in_the_stage_survives_a_restart_is_played_and_lis
             assert again.play_card(table.actors[state.turn], command, nobody_connected()).refusal is None
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, game, hand, announcement, pushes FROM game_list")).one()
-        steps = count_rows(engine, "pushing_steps")
+        steps = count_steps_of_kind(engine, *PUSHING_STEPS)
     finally:
         engine.dispose()
 

@@ -3,13 +3,14 @@ from sqlalchemy import text
 
 from skat.engine.deal import Position
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word, WordSaid
+from skat.store.hand_log import StepKind
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.kontra import KontraCommand
 from skat.table.playing import GiveUpCommand
 from skat.table.records import Actor, CreateTable, NoWordSaid, OccupantKind, SendAway, SitDown, TableOptions
 from skat.table.service import TableService
-from tests.support.stored_game import Game, count_rows, nobody_connected, person, seated_game
+from tests.support.stored_game import Game, count_rows, count_steps_of_kind, nobody_connected, person, seated_game
 
 pytestmark = pytest.mark.postgres
 
@@ -87,14 +88,14 @@ def test_a_retry_stores_no_second_word(game, engine):
     again = say(game, FOREHAND, KONTRA, command_id="kontra", version=version)
 
     assert again == first
-    assert count_rows(engine, "kontra_words") == 1
+    assert count_steps_of_kind(engine, StepKind.WORD) == 1
 
 
 def test_a_refused_word_stores_nothing(game, engine):
     refused = say(game, MIDDLEHAND, KONTRA, command_id="declarer-kontra")
 
     assert refused.refusal is not None
-    assert count_rows(engine, "kontra_words") == 0
+    assert count_steps_of_kind(engine, StepKind.WORD) == 0
 
 
 def test_the_words_go_with_the_hand_and_the_entry_keeps_the_last_word_and_the_doubled_score(game, engine):
@@ -104,7 +105,7 @@ def test_the_words_go_with_the_hand_and_the_entry_keeps_the_last_word_and_the_do
     result = game.service.give_up(game.actors[MIDDLEHAND], command, nobody_connected())
 
     assert result.refusal is None
-    assert count_rows(engine, "kontra_words") == 0
+    assert count_steps_of_kind(engine, StepKind.WORD) == 0
     (entry,) = game.record.game_list
     assert entry.kontra_word is HIRSCH
     with engine.connect() as connection:

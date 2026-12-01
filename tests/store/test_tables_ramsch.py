@@ -14,13 +14,21 @@ from skat.engine.ramsch import (
     RamschScoring,
     play_ramsch_card,
 )
+from skat.store.hand_log import StepKind
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.hand_state import game_of
 from skat.table.playing import PlayCardCommand
 from skat.table.records import RamschOccasion, RamschSetting, TableId, TableOptions
 from tests.support.seated_tables import restarted
-from tests.support.stored_game import StoredHand, count_rows, nobody_connected, person, seated_table_id
+from tests.support.stored_game import (
+    AUCTION_STEPS,
+    StoredHand,
+    count_steps_of_kind,
+    nobody_connected,
+    person,
+    seated_table_id,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -89,7 +97,7 @@ def test_a_running_ramsch_resumes_after_a_restart_with_the_same_turn_and_cards(
     engine, again = restarted(database_url)
     try:
         after = again.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
-        stored_cards = count_rows(engine)
+        stored_cards = count_steps_of_kind(engine, StepKind.CARD)
     finally:
         engine.dispose()
 
@@ -108,7 +116,7 @@ def test_the_thirtieth_card_stores_a_ramsch_entry_and_forgets_the_hand_and_the_r
         view = again.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, game, ordinal, ending, ended_by_seat FROM game_list")).one()
-            cards = connection.execute(text("SELECT count(*) FROM played_cards")).scalar_one()
+        cards = count_steps_of_kind(engine, StepKind.CARD)
     finally:
         engine.dispose()
 
@@ -129,7 +137,7 @@ def test_a_ramsch_round_game_stores_no_auction_step_and_its_end_uses_one_ramsch_
     table = RamschTable(service, transactions, stored, ROUND_OPTIONS, ramsch_games=3)
     table.play(3)
     with engine.connect() as connection:
-        auction_steps = connection.execute(text("SELECT count(*) FROM auction_actions")).scalar_one()
+        auction_steps = count_steps_of_kind(engine, *AUCTION_STEPS)
     table.play(27)
     with engine.connect() as connection:
         kind, factor = connection.execute(text("SELECT kind, bock_factor FROM game_list")).one()

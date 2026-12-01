@@ -1,7 +1,6 @@
-import copy
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 from sqlalchemy import Integer, and_, delete, exists, func, insert, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
@@ -12,20 +11,11 @@ from sqlalchemy.orm import aliased
 from skat.engine.bidding import PassedIn
 from skat.engine.cards import DECK, Card
 from skat.engine.deal import Deal, Position
-from skat.store.auction import append_steps, auction_actions, read_plans, read_steps, write_plans
+from skat.store.auction import read_plans, write_plans
 from skat.store.chair_rows import chair_of, read_seats, turn_state_values, write_chairs
-from skat.store.declaring import append_declaring_steps, declaring_steps, read_declaring_steps
 from skat.store.game_list import append_game_list, game_list, read_game_cards, read_game_list
-from skat.store.hand_log import (
-    decoded,
-    forget_hand_log,
-    read_log,
-    save_hand_log,
-    stamped_hand,
-    standing_of,
-    standing_values,
-)
-from skat.store.kontra import append_words, kontra_no_words, kontra_words, read_no_words, read_words, write_no_words
+from skat.store.hand_log import forget_hand_log, read_hand_log, save_hand_log
+from skat.store.kontra import kontra_no_words, read_no_words, write_no_words
 from skat.store.member_book import (
     accounts_at,
     forget_table,
@@ -35,8 +25,6 @@ from skat.store.member_book import (
     save_entry,
 )
 from skat.store.next_deals import delete_next_deal, due_next_deals, locked_next_deal_due, store_next_deal
-from skat.store.playing import append_plays, played_cards, read_plays
-from skat.store.pushing import append_pushing_steps, pushing_steps, read_pushing_steps
 from skat.store.schema import (
     POSITION_TEXT,
     RANK_TEXT,
@@ -61,13 +49,11 @@ from skat.store.series import (
     series_with_next_settings,
 )
 from skat.table.hand_state import auction_of
-from skat.table.member_view import act_traces, traces_of_acts
 from skat.table.records import (
     Chair,
     EndedTable,
     Ending,
     EndReason,
-    EntryTraces,
     FormerHolder,
     HandProgress,
     Receipt,
@@ -95,20 +81,13 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
     from datetime import datetime
 
-    from sqlalchemy import ColumnElement, Row, ScalarSelect
+    from sqlalchemy import ColumnElement, ScalarSelect
     from sqlalchemy.engine import Connection, Engine
 
     from skat.table.game_cards import GameCards
     from skat.table.member_place import BookEntry
 
-__all__ = [
-    "DealtHandRewrittenError",
-    "HandMoment",
-    "PostgresTableTransactions",
-    "metadata",
-    "save_shared",
-    "save_step_tables",
-]
+__all__ = ["DealtHandRewrittenError", "PostgresTableTransactions", "metadata"]
 
 UNIQUE_VIOLATION: Final = "23505"
 
@@ -148,10 +127,28 @@ def _read_hand(connection: Connection, table_id: str) -> Deal | None:
     )
 
 
+# The columns a table's read names. It lists them instead of selecting the table, so that a later release that drops the
+# hand columns of `tables` leaves this release's read working.
+_TABLE_COLUMNS: Final = (
+    tables.c.id,
+    tables.c.version,
+    tables.c.dealer,
+    tables.c.series_number,
+    tables.c.visibility,
+    tables.c.style,
+    tables.c.end_reason,
+    tables.c.empty_seconds,
+    tables.c.unplayed_days,
+    tables.c.closed_by_name,
+    tables.c.traceparent,
+    tables.c.traceparent_version,
+)
+
+
 def _table_record(
     connection: Connection, table_id: str, *, row_lock: Literal["update", "share"] | None = "share"
 ) -> TableRecord | EndedTable | None:
-    query = select(tables).where(tables.c.id == table_id)
+    query = select(*_TABLE_COLUMNS).where(tables.c.id == table_id)
     if row_lock is not None:
         query = query.with_for_update(read=row_lock == "share")
     table = connection.execute(query).one_or_none()
@@ -169,9 +166,8 @@ def _table_record(
     current = series_row(connection, table_id, table.series_number)
     played = series_with_next_settings(connection, table_id, current)
     revision = mark_revision_of(played)
-    standing = stamped_hand(connection, table_id)
     version_trace = table.traceparent if table.traceparent_version == table.version else None
-    logged, traces = _logged_progress(connection, table, standing, version_trace)
+    logged, step_traces = read_hand_log(connection, table_id)
     record = TableRecord(
         id=TableId(table_id),
         version=table.version,
@@ -195,50 +191,18 @@ def _table_record(
         bock=bock_of(current),
         visibility=Visibility(table.visibility),
         style=TableStyle(table.style),
-        traces=traces,
+        traces=replace(step_traces, version=version_trace),
     )
-    record = with_standing_ask(record)
-    if standing is not None:
-        return record
-    acts: dict[str, str] = table.act_traceparents or {}
-    return copy.replace(
-        record, traces=traces_of_acts(record, version_trace, {int(seq): each for seq, each in acts.items()})
-    )
-
-
-def _logged_progress(
-    connection: Connection, table: Row[Any], standing: Row[Any] | None, version_trace: str | None
-) -> tuple[HandProgress, EntryTraces]:
-    if standing is None:
-        return _step_tables_progress(connection, table), EntryTraces(version_trace)
-    hand_standing = standing_of(standing, aborted=standing.aborted)
-    logged, step_traces = decoded(read_log(connection, table.id), hand_standing, standing.end_traceparent)
-    return logged, replace(step_traces, version=version_trace)
-
-
-def _step_tables_progress(connection: Connection, table: Row[Any]) -> HandProgress:
-    """The hand's steps and standing state as the step tables and the table row hold them, which the release before
-    writes alone.
-    """
-    return copy.replace(
-        standing_of(table, aborted=table.hand_aborted),
-        auction=read_steps(connection, table.id),
-        declaring=read_declaring_steps(connection, table.id),
-        plays=read_plays(connection, table.id),
-        words=read_words(connection, table.id),
-        pushing=read_pushing_steps(connection, table.id),
-    )
-
-
-_STEP_TABLES: Final = (auction_actions, declaring_steps, pushing_steps, played_cards, kontra_words)
+    return with_standing_ask(record)
 
 
 def _forget_played_hand(connection: Connection, table_id: str) -> None:
-    """A played-out or aborted hand keeps nothing but its list entry, if it has one: its cards and every step it took
-    go.
+    """A played-out or aborted hand keeps nothing but its list entry, if it has one: its cards, its answers of no word
+    and its log go.
     """
-    for rows in (hand_cards, *_STEP_TABLES, kontra_no_words):
+    for rows in (hand_cards, kontra_no_words):
         connection.execute(delete(rows).where(rows.c.table_id == table_id))
+    forget_hand_log(connection, table_id)
 
 
 @dataclass(frozen=True)
@@ -286,8 +250,8 @@ def _write_table_row(connection: Connection, table: TableRecord, played_at: date
     )
 
 
-def save_shared(connection: Connection, table: TableRecord, played_at: datetime | None) -> HandMoment:
-    """Store what every release writes alike: the table row's own columns, the series, the deal, the game list, the
+def _save_beside_the_log(connection: Connection, table: TableRecord, played_at: datetime | None) -> HandMoment:
+    """Store all of the table but its hand's log: the table row's own columns, the series, the deal, the game list, the
     chairs, the plans and the answers of no word.
     """
     table_id = table.id.value
@@ -304,28 +268,6 @@ def save_shared(connection: Connection, table: TableRecord, played_at: datetime 
     write_chairs(connection, table)
     write_plans(connection, table)
     return moment
-
-
-def save_step_tables(connection: Connection, table: TableRecord, moment: HandMoment, *, rewrite: bool) -> None:
-    """Store the hand in the step tables and the table row's hand columns, the store the release before reads: append
-    the steps not yet stored, and stored steps that are no prefix of the hand's raise; `rewrite` deletes the stored
-    ones first, as a new hand and a hand whose end forgets its steps do.
-    """
-    table_id = table.id.value
-    if rewrite or moment.dealt or moment.forgot:
-        for rows in _STEP_TABLES:
-            connection.execute(delete(rows).where(rows.c.table_id == table_id))
-    append_steps(connection, table_id, table.progress.auction)
-    append_declaring_steps(connection, table_id, table.progress.declaring)
-    append_pushing_steps(connection, table_id, table.progress.pushing)
-    append_plays(connection, table_id, table.progress.plays)
-    append_words(connection, table_id, table.progress.words)
-    standing = standing_values(table.progress)
-    standing["hand_aborted"] = standing.pop("aborted")
-    by_number = {str(seq): each for seq, each in act_traces(table).items()}
-    connection.execute(
-        update(tables).where(tables.c.id == table_id).values(**standing, act_traceparents=by_number or None)
-    )
 
 
 def _turn_statement_times_of_table() -> ScalarSelect[list[datetime]]:
@@ -406,14 +348,8 @@ class _PostgresTableTransaction:
         return read_game_cards(self._connection, table_id.value, series_number, number)
 
     def save_table(self, table: TableRecord, *, played_at: datetime | None) -> None:
-        """Store the table in both stores of its hand: the one it was read from appends, and the other, which another
-        release may have moved on, is rewritten from the record.
-        """
-        log_read = stamped_hand(self._connection, table.id.value) is not None
-        moment = save_shared(self._connection, table, played_at)
-        # The log goes first: a rewritten step raises at its prefix check before the step tables' traces replay it.
-        save_hand_log(self._connection, table, rewrite=not log_read or moment.dealt or moment.forgot)
-        save_step_tables(self._connection, table, moment, rewrite=log_read)
+        moment = _save_beside_the_log(self._connection, table, played_at)
+        save_hand_log(self._connection, table, rewrite=moment.dealt or moment.forgot)
 
     def add_table(self, table: TableRecord, opener_name: str) -> None:
         self._connection.execute(
@@ -453,13 +389,6 @@ class _PostgresTableTransaction:
                 dealer=None,
                 last_played_at=None,
                 opener_name=None,
-                give_up_asked_by=None,
-                give_up_declined_by=None,
-                give_up_claim=None,
-                give_up_agreed_by=None,
-                give_up_open=False,
-                shortening_refused_by=None,
-                played_open=[],
                 ended_at=at,
                 end_reason=ending.reason.value,
                 empty_seconds=ending.empty_seconds,
@@ -468,7 +397,6 @@ class _PostgresTableTransaction:
             )
         )
         _forget_played_hand(self._connection, table_id.value)
-        forget_hand_log(self._connection, table_id.value)
         self._connection.execute(delete(chairs).where(chairs.c.table_id == table_id.value))
         self._connection.execute(delete(chair_holds).where(chair_holds.c.table_id == table_id.value))
         delete_next_deal(self._connection, table_id.value)

@@ -35,6 +35,7 @@ from tests.support.stored_game import (
     a_step_appended,
     card_id,
     count_rows,
+    count_steps_of_kind,
     next_deals,
     nobody_connected,
     person,
@@ -79,7 +80,7 @@ def test_a_card_after_the_thirtieth_is_refused_as_no_hand_and_leaves_no_row(game
     result = game.send(Position.FOREHAND, DECK[0], command_id="card-last")
 
     assert result.refusal == Refusal.NO_HAND
-    assert count_rows(engine) == 0
+    assert count_steps_of_kind(engine, StepKind.CARD) == 0
     assert game.record == before
 
 
@@ -91,7 +92,7 @@ def test_a_retry_stores_no_second_row_and_no_second_version(game, engine):
     again = game.send(position, card, command_id=card_id(1), version=version)
 
     assert again == first
-    assert count_rows(engine) == 1
+    assert count_steps_of_kind(engine, StepKind.CARD) == 1
     assert game.record.version == version + 1
 
 
@@ -136,7 +137,7 @@ def test_two_cards_at_once_store_exactly_one_row_and_name_the_loser_stale(game, 
     for thread in threads:
         thread.join()
 
-    assert count_rows(engine) == 1
+    assert count_steps_of_kind(engine, StepKind.CARD) == 1
     assert sorted(str(result.refusal) for result in results) == sorted([str(None), str(Refusal.STALE_VERSION)])
 
 
@@ -175,7 +176,7 @@ def test_an_early_end_stores_its_entry_drops_cards_and_a_new_service_replays_the
     assert first.refusal is None
     pause = next_deals(engine)
     assert len(pause) == 1
-    for hand_table in ("hand_cards", "auction_actions", "declaring_steps", "played_cards"):
+    for hand_table in ("hand_cards", "hand_steps"):
         assert count_rows(engine, hand_table) == 0
     assert game.record.hand is None
     assert len(game.record.game_list) == 1
@@ -200,7 +201,7 @@ def asked_with_eight_cards(game):
 
 def stored_request(engine):
     with engine.connect() as connection:
-        return tuple(connection.execute(text("SELECT give_up_asked_by, give_up_declined_by FROM tables")).one())
+        return tuple(connection.execute(text("SELECT give_up_asked_by, give_up_declined_by FROM hands")).one())
 
 
 def test_an_unanswered_request_and_a_no_are_read_back_by_a_new_service_and_a_yes_after_that_ends_the_game(
@@ -258,7 +259,7 @@ def stored_shortening(engine):
     with engine.connect() as connection:
         return tuple(
             connection.execute(
-                text("SELECT give_up_asked_by, give_up_claim, give_up_agreed_by, shortening_refused_by FROM tables")
+                text("SELECT give_up_asked_by, give_up_claim, give_up_agreed_by, shortening_refused_by FROM hands")
             ).one()
         )
 
@@ -319,7 +320,7 @@ def test_a_no_keeps_the_cards_open_across_a_restart_until_the_hand_ends(game, en
 
 def stored_open_play(engine):
     with engine.connect() as connection:
-        return tuple(connection.execute(text("SELECT give_up_asked_by, give_up_open FROM tables")).one())
+        return tuple(connection.execute(text("SELECT give_up_asked_by, give_up_open FROM hands")).one())
 
 
 def test_a_wrong_open_play_waits_for_the_declarer_across_a_restart_and_refuses_a_throw_down(
@@ -406,7 +407,7 @@ def test_the_declarers_no_keeps_the_opponents_cards_open_across_a_restart_until_
 
     assert result.refusal is None
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT played_open FROM tables")).scalar_one() == []
+        assert connection.execute(text("SELECT played_open FROM hands")).scalar_one() == []
 
 
 def test_a_game_the_check_ends_joins_the_list_as_played_open_by_the_opponent(game):
@@ -484,7 +485,7 @@ def test_a_card_and_a_give_up_at_once_commit_only_the_winner_and_its_ending_matc
         card_result.refusal,
         give_up_result.refusal,
         [(entry.ending, entry.ended_by_seat) for entry in game.record.game_list],
-        count_rows(engine),
+        count_steps_of_kind(engine, StepKind.CARD),
         game.record.version - version,
     )
     declarer_seat = seat_of(game, Position.MIDDLEHAND)
@@ -504,7 +505,7 @@ def test_a_failure_inside_the_command_stores_no_row_no_version_and_no_receipt(ga
         game.send(position, card, command_id=command_id, service=failing)
 
     assert game.record == before
-    assert count_rows(engine) == 0
+    assert count_steps_of_kind(engine, StepKind.CARD) == 0
     with engine.connect() as connection:
         receipts = connection.execute(
             text("SELECT count(*) FROM receipts WHERE command_id = :command_id"), {"command_id": card_id(1)}
