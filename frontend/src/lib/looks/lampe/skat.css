@@ -1,5 +1,5 @@
 /* Unter der Lampe: the skat lies face down on the felt, two cards slightly fanned, above the bid control and clear of
-   the value that stands. On a desktop it lies left of that value. */
+   the value that stands. On a desktop it lies at the felt's centre, under the value. */
 [data-look="lampe"] .skat {
     --skat-card-width: calc(46 * var(--u));
     position: absolute;
@@ -32,7 +32,6 @@
 @media (min-width: 960px) {
     [data-look="lampe"] .skat {
         --skat-card-width: calc(64 * var(--u));
-        left: calc(50% - 190 * var(--u));
-        top: calc(262 * var(--u));
+        top: calc(374 * var(--u));
     }
 }
