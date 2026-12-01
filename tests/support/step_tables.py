@@ -146,15 +146,17 @@ def step_tables_written(connection: Connection, table: TableRecord) -> None:
 def written_by_the_release_before(engine: Engine, table: TableRecord, *, stamp: str) -> None:
     """The hand of `table`, which a save wrote, as the release before the hand log leaves it: in the step tables and the
     table row, and in the hand log as that release leaves it, which is `stamp`: "missing" for a table the release
-    dealt on, "stale" for a log the release moved on.
+    dealt on, "stale" for a hand a later release dealt and logged and the release before then moved on, which keeps
+    the deal's log and a stamp below the table's version.
     """
     table_id = table.id.value
     with engine.begin() as connection:
         step_tables_written(connection, table)
-        connection.execute(delete(hand_steps).where(hand_steps.c.table_id == table_id))
         if stamp == "missing":
+            connection.execute(delete(hand_steps).where(hand_steps.c.table_id == table_id))
             connection.execute(delete(hands).where(hands.c.table_id == table_id))
         else:
+            connection.execute(delete(hand_steps).where(hand_steps.c.table_id == table_id, hand_steps.c.ordinal > 1))
             connection.execute(
                 update(hands).where(hands.c.table_id == table_id).values(stamp_version=hands.c.stamp_version - 1)
             )
