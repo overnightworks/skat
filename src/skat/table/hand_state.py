@@ -128,8 +128,8 @@ def game_of(table: TableRecord) -> Playing | RamschPlaying | None:
 
 def an_opponents_request_stands(state: Playing | RamschPlaying | None, asked: StandingRequest | None) -> bool:
     """True when an opponent's request stands: his give-up waiting for his partner's yes at a table whose special rule
-    wants it, or his wrong open play waiting for the declarer. No card, throw-down, Kontra word or give-up is taken
-    until it is answered. A Ramsch and a game not played have none.
+    wants it, his give-up offered to the declarer, or his wrong open play waiting for the declarer. No card,
+    throw-down, Kontra word or give-up is taken until it is answered. A Ramsch and a game not played have none.
     """
     return isinstance(state, Playing) and asked is not None and asked.asker is not state.declared.declarer
 

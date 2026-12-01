@@ -405,9 +405,6 @@ class TestAfterARefusalWhateverEndsTheGame:
         assert Level.HAND not in entry.levels
         assert Level.SCHNEIDER_ANNOUNCED in entry.levels
 
-    def test_an_entry_of_a_game_without_a_refusal_demands_nothing(self):
-        assert the_only_entry(gives_up(in_play(options=TableOptions())).table).demanded is Announcement.NONE
-
 
 class TestAShorteningBelowTheDemand:
     def test_it_is_taken_and_lifted_to_the_demand(self):

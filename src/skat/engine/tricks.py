@@ -148,7 +148,7 @@ class PlayedOut:
     an opponent conceded it or he shortened it:
     then the opponents keep only the tricks and points they completed.
     `claimed` is the level the declarer demanded with his shortening; no other ending reads it.
-    `demanded` is the level the opponents' refusals to take a give-up raised, beside the declaration's announcement.
+    `demanded` is the level the declarer's refusals of a give-up raised, beside the declaration's announcement.
     """
 
     declared: Declaring

@@ -120,7 +120,7 @@ def breakdown_of(
     announcement: Announcement,
 ) -> Breakdown:
     """The breakdown of what a list entry stores: the declaration, matadors, Schneider and Schwarz, and the level in
-    force, which the declaration's announcement or the opponents' demand makes.
+    force, which the declaration's announcement or the declarer's refusals of a give-up make.
     """
     levels = levels_of(declaration, schneider=schneider, schwarz=schwarz, announcement=announcement)
     return Breakdown(

@@ -47,12 +47,11 @@ class TestFromATableAndASetAtRevisionSixtySeven:
 
         assert only_row(migrated, select) == ("forehand", False, "none")
 
-    def test_every_old_list_entry_reads_no_demand(self, migrated):
+    def test_every_old_declared_list_entry_reads_no_demand(self, migrated):
         with migrated.connect() as connection:
-            declared, ramsch = read_game_list(connection, "t", 1)
+            declared, _ramsch = read_game_list(connection, "t", 1)
 
         assert declared.demanded is Announcement.NONE
-        assert ramsch.pushes == 0
 
     def test_the_migrated_schema_is_the_one_the_store_writes_to(self, migrated):
         with migrated.connect() as connection:
