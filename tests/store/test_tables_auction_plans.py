@@ -16,7 +16,7 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AuctionPlanCommand
 from skat.table.records import BidLimit, PassAhead, PlanMode, SeatPlan
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, ended_at, seated_table
-from tests.support.table_rows import rows_of
+from tests.support.table_rows import put_another_account_in_the_chair, rows_of
 
 pytestmark = pytest.mark.postgres
 
@@ -94,11 +94,7 @@ def test_a_later_command_keeps_the_plan_and_a_clear_removes_its_row(
 def test_a_plan_whose_account_left_its_seat_is_not_read(service, engine, transactions, stored, table_id, forehand_seat):
     make_plan(service, table_id, forehand_seat, LIMIT)
 
-    with engine.begin() as connection:
-        connection.execute(
-            text("UPDATE chairs SET account_id = 'account-other', display_name = 'Other' WHERE seat = :seat"),
-            {"seat": forehand_seat},
-        )
+    put_another_account_in_the_chair(engine, table_id.value, forehand_seat)
 
     assert plans_of(stored, transactions, table_id) == frozenset()
 
