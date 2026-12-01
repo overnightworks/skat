@@ -126,7 +126,7 @@ def a_game_the_declarer_wins_after_eight_tricks(**fields):
     points after eight tricks and ends below 90.
     """
     cards = list(DECK)
-    random.Random(48).shuffle(cards)
+    random.Random(48).shuffle(cards)  # noqa: S311 - a seeded shuffle builds one fixed deal
     deal = Deal(
         forehand=tuple(cards[0:10]),
         middlehand=tuple(cards[10:20]),
