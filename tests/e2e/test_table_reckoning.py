@@ -610,6 +610,14 @@ def viewers_of(table: DeclaringTable) -> list[tuple[str, Page]]:
     ]
 
 
+def the_watcher_arriving(table: DeclaringTable) -> Page:
+    """A fresh page on the watcher's table address, once the table is shown."""
+    arriving = table.watcher.context.new_page()
+    arriving.goto(table.watcher.url)
+    expect_the_table_shown(arriving)
+    return arriving
+
+
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_every_viewer_reads_the_reckoning_of_each_listed_game(
     deal_a_declared_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
@@ -637,9 +645,7 @@ def test_a_watcher_who_opens_the_table_while_the_result_stands_reads_the_same_ca
     table = deal_a_declared_table(form_factor)
     reckoning = next(each for each in RECKONINGS if each.id == "schneider-announced-and-missed")
     table.list_the_game(listed_at(table, reckoning))
-    arriving = table.watcher.context.new_page()
-    arriving.goto(table.watcher.url)
-    expect_the_table_shown(arriving)
+    arriving = the_watcher_arriving(table)
 
     expect_the_reckoning(arriving, "watcher", table.name_of_the_declarer(), table.declarer_seat, reckoning)
     for seat in table.sessions:
@@ -657,9 +663,7 @@ def test_a_watcher_who_opens_the_table_on_a_game_decided_early_reads_its_decidin
     table.list_the_game(
         replace(listed_at(table, lost_null), cards=replace(cards, tricks=cards.tricks[:EARLY_TRICKS_PLAYED]))
     )
-    arriving = table.watcher.context.new_page()
-    arriving.goto(table.watcher.url)
-    expect_the_table_shown(arriving)
+    arriving = the_watcher_arriving(table)
 
     expect(result_deciding_cards(arriving)).to_have_count(len(SEATS))
     expect(result_deciding_seals(arriving)).to_have_count(1)
