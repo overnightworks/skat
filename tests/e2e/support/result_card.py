@@ -117,11 +117,12 @@ def weiter_key(person: Scope) -> Locator:
     )
 
 
+_READY_MARKS = {Look.TODAY: old_surface.ready_marks, Look.LAMPE: lampe.ready_marks}
+
+
 def ready_marks(person: Page, seat: int | None = None) -> Locator:
     """The „Weiter getippt“ mark of the chair at `seat`, or of every chair."""
-    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.ready_marks, Look.LAMPE: lampe.ready_marks})(
-        person, seat
-    )
+    return on_its_look(person, Family.RESULT, _READY_MARKS)(person, seat)
 
 
 def card_faces(person: Page) -> Locator:
