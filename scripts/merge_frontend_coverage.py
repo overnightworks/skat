@@ -17,13 +17,29 @@ from pathlib import Path
 SOURCE_PREFIX = "frontend/src/"
 SOURCE_FILE = "SF:"
 END_OF_RECORD = "end_of_record"
-COUNTER_PAIRS = {"lines": ("LF", "LH"), "branches": ("BRF", "BRH"), "functions": ("FNF", "FNH")}
 PART_NAME = re.compile(r"browser-coverage-(\d+)-of-(\d+)")
 PART_REPORT = "lcov.info"
 PART_SOURCES = "sources-with-code.txt"
-HIT_KINDS = {"DA": "lines", "BRDA": "branches", "FNDA": "functions"}
-HIT_FIELD = {"DA": 1, "BRDA": 3, "FNDA": 0}
-HIT_COUNTER = {"DA": "LH", "BRDA": "BRH", "FNDA": "FNH"}
+MISSED_HITS = ("0", "-")
+
+
+@dataclass(frozen=True)
+class HitKind:
+    """What an lcov hit line counts: its name, the field holding the hits and the record's found and hit counters."""
+
+    name: str
+    hit_field: int
+    found_key: str
+    hit_key: str
+
+
+HIT_KINDS = {
+    "DA": HitKind("lines", 1, "LF", "LH"),
+    "BRDA": HitKind("branches", 3, "BRF", "BRH"),
+    "FNDA": HitKind("functions", 0, "FNF", "FNH"),
+}
+COUNTER_PAIRS = {kind.name: (kind.found_key, kind.hit_key) for kind in HIT_KINDS.values()}
+HIT_KEYS = frozenset(kind.hit_key for kind in HIT_KINDS.values())
 USAGE = "usage: merge_frontend_coverage.py <vitest lcov> <browser parts directory> <merged lcov>"
 
 type Records = dict[str, list[str]]
@@ -115,7 +131,8 @@ def slots(record: list[str]) -> dict[int, Slot]:
 
 def hits_by_slot(record: list[str]) -> dict[Slot, str]:
     return {
-        slot: record[index].partition(":")[2].split(",")[HIT_FIELD[slot[0]]] for index, slot in slots(record).items()
+        slot: record[index].partition(":")[2].split(",")[HIT_KINDS[slot[0]].hit_field]
+        for index, slot in slots(record).items()
     }
 
 
@@ -127,20 +144,17 @@ def sum_hits(hits: list[str]) -> str:
 def with_hits(line: str, total: str) -> str:
     kind, _, value = line.partition(":")
     fields = value.split(",")
-    fields[HIT_FIELD[kind]] = total
+    fields[HIT_KINDS[kind].hit_field] = total
     return f"{kind}:{','.join(fields)}"
 
 
 def recount(record: list[str]) -> list[str]:
     hit_lines = Counter(
-        HIT_COUNTER[kind]
+        HIT_KINDS[kind].hit_key
         for kind, _, value in (line.partition(":") for line in record)
-        if kind in HIT_FIELD and value.split(",")[HIT_FIELD[kind]] not in ("0", "-")
+        if kind in HIT_KINDS and value.split(",")[HIT_KINDS[kind].hit_field] not in MISSED_HITS
     )
-    return [
-        f"{key}:{hit_lines[key]}" if (key := line.partition(":")[0]) in HIT_COUNTER.values() else line
-        for line in record
-    ]
+    return [f"{key}:{hit_lines[key]}" if (key := line.partition(":")[0]) in HIT_KEYS else line for line in record]
 
 
 def sum_records(source: str, held: list[tuple[str, list[str]]]) -> list[str]:
@@ -148,10 +162,10 @@ def sum_records(source: str, held: list[tuple[str, list[str]]]) -> list[str]:
     (first_part, first), *others = held
     hits = [hits_by_slot(record) for _, record in held]
     for (part, _), other in zip(others, hits[1:], strict=True):
-        for kind, found in HIT_KINDS.items():
+        for kind, hit_kind in HIT_KINDS.items():
             if sorted(slot for slot in hits[0] if slot[0] == kind) != sorted(slot for slot in other if slot[0] == kind):
                 raise SystemExit(
-                    f"merge_frontend_coverage: {source}: {first_part} and {part} disagree on the {found} found"
+                    f"merge_frontend_coverage: {source}: {first_part} and {part} disagree on the {hit_kind.name} found"
                 )
     totals = {slot: sum_hits([part_hits[slot] for part_hits in hits]) for slot in hits[0]}
     identities = slots(first)
@@ -189,11 +203,13 @@ def misses(record: list[str]) -> list[str]:
     for line in record:
         kind, _, value = line.partition(":")
         fields = value.split(",")
-        if kind == "DA" and fields[1] == "0":
+        if kind not in HIT_KINDS or fields[HIT_KINDS[kind].hit_field] not in MISSED_HITS:
+            continue
+        if kind == "DA":
             missed.append(f"line {fields[0]}")
-        elif kind == "BRDA" and fields[3] in ("0", "-"):
+        elif kind == "BRDA":
             missed.append(f"branch {fields[0]}:{fields[1]}.{fields[2]}")
-        elif kind == "FNDA" and fields[0] == "0":
+        else:
             missed.append(f"function {fields[1]}")
     return missed
 
