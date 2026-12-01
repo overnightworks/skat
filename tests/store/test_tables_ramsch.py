@@ -20,15 +20,9 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.hand_state import game_of
 from skat.table.playing import PlayCardCommand
 from skat.table.records import RamschOccasion, RamschSetting, TableId, TableOptions
+from tests.support.attendance import streaming
 from tests.support.seated_tables import restarted
-from tests.support.stored_game import (
-    AUCTION_STEPS,
-    StoredHand,
-    count_steps_of_kind,
-    nobody_connected,
-    person,
-    seated_table_id,
-)
+from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
@@ -57,7 +51,7 @@ class RamschTable(StoredHand):
             command = AuctionCommand(
                 f"pass-{position.value}", self.table_id, self.record.version, AuctionAction.PASS, None
             )
-            service.take_auction_step(self.actors[position], command, nobody_connected())
+            service.take_auction_step(self.actors[position], command, streaming())
 
     # the Ramsch card loop of this file's table; the other file's stage table plays its own deal
     def play(self, number):
@@ -72,7 +66,7 @@ class RamschTable(StoredHand):
             command = PlayCardCommand(
                 f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
             )
-            assert self.service.play_card(self.actors[state.turn], command, nobody_connected()).refusal is None
+            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
 
 
 @pytest.mark.parametrize("occasion", list(RamschOccasion))
@@ -81,7 +75,7 @@ def test_a_table_reads_back_its_ramsch_options_after_a_restart(service, database
     table_id = seated_table_id(service, TableOptions(ramsch=setting))
     engine, again = restarted(database_url)
     try:
-        view = again.view(person("Anna"), table_id, frozenset())
+        view = again.view(person("Anna"), table_id, streaming())
     finally:
         engine.dispose()
 
@@ -93,10 +87,10 @@ def test_a_running_ramsch_resumes_after_a_restart_with_the_same_turn_and_cards(
 ):
     table = RamschTable(service, transactions, stored)
     table.play(7)
-    before = service.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
+    before = service.view(table.actors[Position.FOREHAND], table.table_id, streaming())
     engine, again = restarted(database_url)
     try:
-        after = again.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
+        after = again.view(table.actors[Position.FOREHAND], table.table_id, streaming())
         stored_cards = count_steps_of_kind(engine, StepKind.CARD)
     finally:
         engine.dispose()
@@ -110,10 +104,10 @@ def test_the_thirtieth_card_stores_a_ramsch_entry_and_forgets_the_hand_and_the_r
 ):
     table = RamschTable(service, transactions, stored)
     table.play(30)
-    before = service.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
+    before = service.view(table.actors[Position.FOREHAND], table.table_id, streaming())
     engine, again = restarted(database_url)
     try:
-        view = again.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
+        view = again.view(table.actors[Position.FOREHAND], table.table_id, streaming())
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, game, ordinal, ending, ended_by_seat FROM game_list")).one()
         cards = count_steps_of_kind(engine, StepKind.CARD)
@@ -153,7 +147,7 @@ def test_a_server_restart_inside_a_ramsch_round_keeps_the_hand_a_ramsch_and_the_
     table.play(5)
     engine, again = restarted(database_url)
     try:
-        resumed = again.view(table.actors[Position.FOREHAND], table.table_id, frozenset())
+        resumed = again.view(table.actors[Position.FOREHAND], table.table_id, streaming())
         after_restart = stored(PostgresTableTransactions(engine), table.table_id)
     finally:
         engine.dispose()

@@ -14,6 +14,7 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.hand_state import auction_of
 from skat.table.records import Actor, CreateTable, HandProgress, Refusal, SitDown, StandUp
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.seated_tables import save
 from tests.support.stored_game import AUCTION_STEPS, DECLARING_STEPS, a_step_appended, count_steps_of_kind
@@ -23,7 +24,7 @@ pytestmark = pytest.mark.postgres
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
-NOBODY_CONNECTED: frozenset[str] = frozenset()
+NOBODY_CONNECTED = streaming()
 DORA = Actor(account_id="account-dora", display_name="Dora")
 FIRST_STEP, SECOND_STEP, THIRD_STEP = "command-a", "command-b", "command-c"
 CARDS_IN_A_HAND = 32
@@ -118,7 +119,7 @@ def test_a_reload_and_a_restart_still_say_the_hand_was_passed_in(hand, database_
 
     restarted_engine = create_store_engine(database_url)
     try:
-        view = TableService(PostgresTableTransactions(restarted_engine)).view(ANNA, hand.table_id, NOBODY_CONNECTED)
+        view = TableService(PostgresTableTransactions(restarted_engine)).view(ANNA, hand.table_id, streaming())
     finally:
         restarted_engine.dispose()
 

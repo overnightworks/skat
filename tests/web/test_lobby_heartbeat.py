@@ -5,6 +5,7 @@ import pytest
 from skat.table.records import CreateTable, SitDown
 from skat.table.service import TableService
 from skat.web.streams import IDLE_HEARTBEAT, StreamEvent, stream_messages
+from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import FakeTableStore
 from tests.web.support.lobby_scene import ANNA, BEN, CLEO, Scene, ids_of, next_mine, next_open
@@ -64,7 +65,7 @@ class TestTheIdleHeartbeat:
         async def scenario():
             stream = scene.stream(BEN, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
             before = await next_mine(stream)
-            scene.service.sit(CLEO, SitDown("sit-cleo", table_id, 3), frozenset())
+            scene.service.sit(CLEO, SitDown("sit-cleo", table_id, 3), streaming())
             after = await next_mine(stream)
             await stream.aclose()
             return before, after
@@ -123,7 +124,7 @@ def open_list_of_cleo(scene):
 
 
 async def ben_sits(scene, table_id):
-    scene.service.sit(BEN, SitDown("sit-ben", table_id, 2), frozenset())
+    scene.service.sit(BEN, SitDown("sit-ben", table_id, 2), streaming())
 
 
 async def ben_watches(scene, table_id):

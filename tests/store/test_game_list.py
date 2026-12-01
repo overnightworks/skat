@@ -26,6 +26,7 @@ from skat.table.game_list import GameEnding, ListEntry, RamschEntry, standings_o
 from skat.table.playing import PlayCardCommand
 from skat.table.records import CreateTable, OccupantKind, SitDown
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.played_game import a_game_cards
 from tests.support.seated_tables import save
 from tests.support.stored_game import StoredHand, person
@@ -33,7 +34,7 @@ from tests.support.stored_game import StoredHand, person
 pytestmark = pytest.mark.postgres
 
 HAND_TABLES = ("hand_cards", "hand_steps")
-NOBODY_CONNECTED = frozenset[str]()
+NOBODY_CONNECTED = streaming()
 LAST_CARD = "card-30"
 FINISHED_AT = datetime(2026, 11, 11, 20, 15, tzinfo=UTC)
 

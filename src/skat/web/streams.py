@@ -17,6 +17,7 @@ from webauth.config import installed_web_auth_config
 from webauth.dependencies import ConnectionRefusal, admit_session, session_id_from_request
 
 from skat.table.records import TableId
+from skat.table.rules import NOBODY
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, actor_for, actor_of, answer_of
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
     from skat.table.nudging import NudgeState
     from skat.table.records import Actor
+    from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.transactions import TableVersion
     from skat.table.views import TableView
@@ -110,9 +112,9 @@ class TableSource:
     def __init__(
         self,
         presence: Presence,
-        read_view: Callable[[Actor, frozenset[str]], Awaitable[TableView | None]],
+        read_view: Callable[[Actor, Attendance], Awaitable[TableView | None]],
         read_version: Callable[[], Awaitable[TableVersion | None]],
-        read_leased: Callable[[], Awaitable[frozenset[str]]],
+        read_leased: Callable[[frozenset[str]], Awaitable[frozenset[str]]],
         table_id: str,
         account_id: str,
     ) -> None:
@@ -130,19 +132,19 @@ class TableSource:
         self._subscription = await self._presence.subscribe(self._table_id, self._account_id, wake)
 
     async def read(self, actor: Actor) -> SourceMessage:
-        leased = await self._read_leased()
+        attendance = await self._presence.attendance(self._table_id)
+        leased = await self._read_leased(attendance.agents)
         # Read before the view, so a statement made after it makes the next heartbeat read again.
         stamp = await self._read_version()
         stated = () if stamp is None else stamp.turn_statement_times
         with self._presence.waits.reading(self._table_id):
-            connected = await self._presence.connected(self._table_id)
-            view = await self._read_view(actor, connected)
+            view = await self._read_view(actor, attendance)
             if view is None:
                 message = f"table {self._table_id} vanished while a stream watched it"
                 raise RuntimeError(message)
             nudges = self._presence.waits.nudges_of(view)
             reactions = self._presence.reactions.shown(self._table_id)
-        self._read_standing = (view.version, stated, connected, leased)
+        self._read_standing = (view.version, stated, attendance.streams, leased)
         if self._first_read and view.ended is None:
             await self._ask_for_next_deal(view)
         self._first_read = False
@@ -152,11 +154,12 @@ class TableSource:
         current = await self._read_version()
         if current is None:
             return True
+        attendance = await self._presence.attendance(self._table_id)
         standing = (
             current.version,
             current.turn_statement_times,
-            await self._presence.connected(self._table_id),
-            await self._read_leased(),
+            attendance.streams,
+            await self._read_leased(attendance.agents),
         )
         return standing != self._read_standing
 
@@ -395,15 +398,15 @@ async def _read_version(tables: TableService, table_id: str) -> TableVersion | N
     return versions[0] if versions else None
 
 
-async def _read_leased(tables: TableService, table_id: str) -> frozenset[str]:
-    seats = await run_in_threadpool(tables.leased_seats, (TableId(table_id),))
+async def _read_leased(tables: TableService, table_id: str, agents: frozenset[str]) -> frozenset[str]:
+    seats = await run_in_threadpool(tables.leased_seats, (TableId(table_id),), agents)
     return frozenset(seat.account_id for seat in seats)
 
 
 async def _read_table_view(
-    tables: TableService, table_id: str, actor: Actor, connected: frozenset[str]
+    tables: TableService, table_id: str, actor: Actor, attendance: Attendance
 ) -> TableView | None:
-    return await run_in_threadpool(tables.view, actor, table_id, connected)
+    return await run_in_threadpool(tables.view, actor, table_id, attendance)
 
 
 def _table_sources(
@@ -477,7 +480,7 @@ def create_streams_router(
 
         # Nothing is registered or held open for an id that is no table, and a refusal gives the slot back.
         try:
-            first_view = await read_view(opened_as, frozenset())
+            first_view = await read_view(opened_as, NOBODY)
             if first_view is None:
                 raise HTTPException(status_code=404, detail="table not found")
         except BaseException:

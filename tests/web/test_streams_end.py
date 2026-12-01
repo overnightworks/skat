@@ -9,9 +9,11 @@ from skat.table.records import EndReason, TableId
 from skat.table.views import EndedView
 from skat.web.ended_answer import ended_answer_of
 from skat.web.lobby import LOBBY_EVENTS_PATH
-from skat.web.presence import EmptyTable, Presence
+from skat.web.presence import Presence
+from skat.web.presence_commands import EmptyTable
 from skat.web.streams import IDLE_HEARTBEAT, SourceMessage, StreamKind, StreamRefusal, messages_with_end_log
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.fake_tables import in_memory_tables
 from tests.support.idle_presence import (
     end_no_table,
@@ -39,7 +41,7 @@ from tests.web.support.streams import (
 
 
 def end_for_nobody(service, table_id):
-    return service.end_empty_table(TableId(table_id), nullcontext(frozenset()), 0)
+    return service.end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
 
 
 @pytest.fixture

@@ -18,6 +18,7 @@ from skat.web.paused import PAUSED_TABLES_PATH
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.secret_files import StartRefusedError
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.fake_issuer import FakeIssuer
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import FakeTableStore, in_memory_tables
@@ -122,7 +123,7 @@ class TestCreateApp:
         store = FakeTableStore(clock=time.moment)
         tables = FreeingSignal(store)
         table_id = tables.create(OPENER, CreateTable(command_id="command-open")).id
-        tables.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+        tables.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
         store.holds[table_id, VISITOR.account_id] = time.moment() - timedelta(seconds=1)
         app = create_app(
             sign_in_settings().settings,
@@ -186,7 +187,7 @@ class TestCreateApp:
             client.portal.call(time.advance, HOLD_SWEEP_EVERY_SECONDS)
             assert tables.table_ended.is_set()
 
-        assert tables.view(OPENER, opened.id, frozenset()).ended.empty_seconds == 1
+        assert tables.view(OPENER, opened.id, streaming()).ended.empty_seconds == 1
 
     def test_a_table_past_its_wait_while_no_server_ran_ends_at_the_first_sweep_once_the_server_starts(
         self, sign_in_settings
@@ -241,7 +242,7 @@ class TestCreateApp:
         member = seed_member(stores, installed_web_auth_config(app))
         opened = tables.create(Actor(member.account.id, "Anna"), CreateTable(command_id="command-open"))
         for seat, person in ((2, VISITOR), (3, THIRD)):
-            tables.sit(person, SitDown(f"command-{seat}", opened.id, seat), frozenset())
+            tables.sit(person, SitDown(f"command-{seat}", opened.id, seat), streaming())
         headers = {"cookie": cookie_header(member.set_cookie_headers), "accept": "application/json"}
 
         with TestClient(app, base_url=TEST_PUBLIC_ORIGIN, headers=headers) as client:
@@ -290,8 +291,8 @@ class TestCreateApp:
         tables = EndingSignal(store)
         tables.release_end.set()
         opened = tables.create(OPENER, CreateTable(command_id="command-open"))
-        tables.sit(VISITOR, SitDown("command-sit-ben", opened.id, 2), frozenset())
-        tables.sit(THIRD, SitDown("command-sit-cleo", opened.id, 3), frozenset())
+        tables.sit(VISITOR, SitDown("command-sit-ben", opened.id, 2), streaming())
+        tables.sit(THIRD, SitDown("command-sit-cleo", opened.id, 3), streaming())
         store.empty_since_by_table[opened.id] = time.moment() - timedelta(days=1)
         settings = sign_in_settings(empty_table_seconds=1).settings
         app = create_app(
@@ -309,7 +310,7 @@ class TestCreateApp:
             client.portal.call(time.advance, HOLD_SWEEP_EVERY_SECONDS)
 
         assert tables.end_checked.is_set() is False
-        assert tables.view(OPENER, opened.id, frozenset()).ended is None
+        assert tables.view(OPENER, opened.id, streaming()).ended is None
 
     def test_the_lifespan_returns_only_after_an_end_whose_check_passed_has_committed(self, sign_in_settings):
         time = FakeTime()
@@ -339,7 +340,7 @@ class TestCreateApp:
         tables.release_end.set()
         closing.join(timeout=10)
 
-        ended = tables.view(OPENER, opened.id, frozenset()).ended
+        ended = tables.view(OPENER, opened.id, streaming()).ended
         assert (waited_for_the_end, closing.is_alive(), ended is not None) == (True, False, True)
 
     def test_installs_the_web_auth_config_built_from_its_settings(self, sign_in_settings):

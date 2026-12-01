@@ -4,6 +4,7 @@ from sqlalchemy import select, text
 from skat.store.schema import tables
 from skat.table.records import Actor, CreateTable, SitDown
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.web.support.skat import FakeTime, Skat
 
 pytestmark = pytest.mark.postgres
@@ -22,7 +23,7 @@ def due_table(transactions, engine):
     service = TableService(transactions)
     table_id = service.create(SEATED[0], CreateTable(command_id="command-open")).id
     for seat, actor in enumerate(SEATED[1:], start=2):
-        service.sit(actor, SitDown(f"command-sit-{seat}", table_id, seat), frozenset())
+        service.sit(actor, SitDown(f"command-sit-{seat}", table_id, seat), streaming())
     with engine.begin() as connection:
         connection.execute(
             text("UPDATE tables SET last_played_at = now() - make_interval(days => :days, secs => 1)").bindparams(

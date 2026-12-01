@@ -27,6 +27,7 @@ from skat.table.rules import CREATE_TABLE_COMMAND
 from skat.table.series_end import END_ANSWER_SECONDS
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
+from tests.support.attendance import streaming
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, FaultyTableTransactions
 from tests.support.held_writes import HeldWrite, HoldingAfterSave
@@ -123,7 +124,7 @@ def test_an_end_whose_store_fails_after_it_writes_leaves_the_table_live_with_all
     lapse_the_empty_wait(engine, table_id.value)
     before = rows_of(engine, table_id.value)
     failing = TableService(FaultyTableTransactions(transactions, end_failure=ConnectionError("lost")))
-    nobody_connected = nullcontext(NOBODY_CONNECTED)
+    nobody_connected = nullcontext(streaming())
 
     with pytest.raises(ConnectionError):
         failing.end_empty_table(table_id, nobody_connected, POSTGRES_EMPTY_SECONDS)
@@ -178,7 +179,7 @@ def test_the_end_stores_the_time_the_reason_and_the_wait_and_bumps_the_version_o
 
     set_since(engine, table_id, datetime.now(UTC) - timedelta(seconds=42))
 
-    service.end_empty_table(table_id, nullcontext(NOBODY_CONNECTED), 42)
+    service.end_empty_table(table_id, nullcontext(streaming()), 42)
 
     with engine.connect() as connection:
         row = connection.execute(
@@ -264,7 +265,7 @@ def test_the_end_enters_the_presence_once_the_row_is_locked_and_leaves_it_after_
     assert seen["ended_at"] is not None
 
 
-SOMEBODY_CONNECTED = frozenset({OPENER.account_id})
+SOMEBODY_CONNECTED = streaming({OPENER.account_id})
 
 
 def stored_since(engine, table_id):
@@ -400,10 +401,7 @@ def test_the_unplayed_end_keeps_the_game_list_and_every_other_row_goes_and_store
     version = stored(transactions, table_id.value).version
     assert {row[1] for row in games} == {1, 2}
 
-    assert (
-        unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(NOBODY_CONNECTED))
-        is True
-    )
+    assert unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming())) is True
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts", "game_list"}
@@ -554,7 +552,7 @@ class SeriesEndRace:
     def third_seats_new_series(self):
         command = NewSeriesCommand("new-series-3", self.table_id.value, 2, 0)
         service = TableService(self.transactions, now=lambda: STOPPED_AT)
-        return WorkInAThread(lambda: service.start_new_series(SEATED[2], command, NOBODY_CONNECTED))
+        return WorkInAThread(lambda: service.start_new_series(SEATED[2], command, streaming()))
 
     def settle(self, ending, answer):
         ending.start()
@@ -603,7 +601,7 @@ def test_the_unplayed_end_deletes_the_rows_of_a_running_hand(service, transactio
     table_id = played_hand(service, transactions, stored, "one")
     played_at(transactions, table_id, PLAYED_AT)
 
-    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(NOBODY_CONNECTED))
+    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts"}
@@ -620,7 +618,7 @@ def test_the_unplayed_end_clears_an_outstanding_give_up_request(service, transac
     )
     played_at(transactions, table_id, PLAYED_AT)
 
-    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(NOBODY_CONNECTED))
+    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
 
     with engine.connect() as connection:
         row = connection.execute(
@@ -636,10 +634,7 @@ def test_a_table_played_at_after_the_unplayed_read_is_not_ended_by_it(service, t
     played_at(transactions, table_id, UNPLAYED_AT)
 
     assert candidates == (table_id,)
-    assert (
-        unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(NOBODY_CONNECTED))
-        is False
-    )
+    assert unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming())) is False
     assert isinstance(stored(transactions, table_id.value), TableRecord)
 
 
@@ -681,7 +676,7 @@ class Rivals:
 
     def expire(self, writing=None):
         return WorkInAThread(
-            lambda: self.service.end_unplayed_table(self.table_id, UNPLAYED_DAYS, writing or nullcontext(frozenset()))
+            lambda: self.service.end_unplayed_table(self.table_id, UNPLAYED_DAYS, writing or nullcontext(streaming()))
         )
 
     def play(self, holding=None):
@@ -690,7 +685,9 @@ class Rivals:
         """
         transactions = self.transactions if holding is None else HoldingAfterSave(self.transactions, holding)
         command = PlayCardCommand("card-rival", self.table_id.value, self.stored().version, self.next_card)
-        return WorkInAThread(lambda: unplayed_service(transactions).play_card(self.card_player, command, self.everyone))
+        return WorkInAThread(
+            lambda: unplayed_service(transactions).play_card(self.card_player, command, streaming(self.everyone))
+        )
 
     def settle(self, first, second):
         first.start()

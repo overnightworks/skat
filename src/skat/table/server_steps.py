@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
     from skat.table.member_view import ViewSignal
     from skat.table.records import TableId
-    from skat.table.rules import EmptyWait
+    from skat.table.rules import Attendance, EmptyWait
     from skat.table.transactions import HeldChair, TableTransaction, TableTransactions
 
 # The most due holds, pauses or waits one sweep acts on; the rest wait for the next.
@@ -63,16 +63,14 @@ def members_of(transaction: TableTransaction, table: TableRecord) -> frozenset[s
 
 
 class ServerSteps:
-    """The server's own steps over the table's transactions; `live_leases` is read under a table's row lock and has no
-    side effect, `tell` names the agents that sat down or left in a commit and `tell_view` the table and the agents
-    whose view it changed, each after the commit and on the thread the step ran on. `trace` is read on that thread when
-    a step saves a table, for the traces the save enters in.
+    """The server's own steps over the table's transactions; `tell` names the agents that sat down or left in a commit
+    and `tell_view` the table and the agents whose view it changed, each after the commit and on the thread the step
+    ran on. `trace` is read on that thread when a step saves a table, for the traces the save enters in.
     """
 
     def __init__(
         self,
         transactions: TableTransactions,
-        live_leases: Callable[[], frozenset[str]],
         now: Callable[[], datetime],
         random_source: random.Random,
         tell: Callable[[frozenset[str]], None],
@@ -80,7 +78,6 @@ class ServerSteps:
         trace: Callable[[], str | None],
     ) -> None:
         self._transactions = transactions
-        self._live_leases = live_leases
         self._now = now
         self._random_source = random_source
         self._tell = tell
@@ -159,12 +156,12 @@ class ServerSteps:
         self._tell_view(table_id, view_recipients(table, decision.table))
         return True
 
-    def deal_next(self, table_id: TableId, connected_accounts: AbstractContextManager[frozenset[str] | None]) -> bool:
+    def deal_next(self, table_id: TableId, attendance: AbstractContextManager[Attendance | None]) -> bool:
         """Deal the next hand at once, whether or not a pause is pending, on the server's own account, with no actor,
         command id or receipt; the pause of a table that dealt is dropped.
 
-        `connected_accounts` is entered once the row is locked and left after the commit; it yields who holds an open
-        stream then, or None once the presence cannot tell, which deals nothing; a live lease counts for its occupant.
+        `attendance` is entered once the row is locked and left after the commit; it yields who is
+        present then, or None once the presence cannot tell, which deals nothing; a live lease counts for its occupant.
         The decision re-reads the table under the row lock, so a repeat, or a table that changed meanwhile, changes
         nothing. True when it dealt.
         """
@@ -172,7 +169,7 @@ class ServerSteps:
             table = transaction.locked_table(table_id)
             if table is None:
                 return False
-            dealt = self._dealt_if_due(table, after_commit.enter_context(connected_accounts))
+            dealt = self._dealt_if_due(table, after_commit.enter_context(attendance))
             if dealt is None:
                 return False
             transaction.delete_next_deal(table_id)
@@ -200,14 +197,14 @@ class ServerSteps:
     def deal_after_pause(
         self,
         table_id: TableId,
-        connected_accounts: Callable[[frozenset[str]], AbstractContextManager[frozenset[str] | None]],
+        attendance: Callable[[frozenset[str]], AbstractContextManager[Attendance | None]],
     ) -> bool:
         """Deal the next hand of a table whose pause is over, on the server's own account, with no actor, command id
         or receipt, and drop the pause in the same transaction, so it deals once.
 
         The table's row is locked first, then the pause's. A pause not over, or gone, changes nothing. A pause that is
         over is dropped whether or not the table is dealt: its deal is due only while the three are connected, and a
-        player who comes back starts the next pause. `connected_accounts` is called with the accounts seated at the
+        player who comes back starts the next pause. `attendance` is called with the accounts seated at the
         table and its result entered then, as for `deal_next`; None keeps the pause for another pod, and a guard
         that raises, as for a roster that cannot say whether those seated are gone, rolls everything back and keeps
         it. The pause of an ended or forgotten table is dropped. True when it dealt.
@@ -219,7 +216,7 @@ class ServerSteps:
                 return False
             if not transaction.locked_next_deal_due(table_id):
                 return False
-            connected = after_commit.enter_context(connected_accounts(seated_accounts(table)))
+            connected = after_commit.enter_context(attendance(seated_accounts(table)))
             if connected is None:
                 return False
             transaction.delete_next_deal(table_id)
@@ -230,9 +227,9 @@ class ServerSteps:
         self._tell_view(table_id, view_recipients(table, dealt))
         return True
 
-    def _dealt_if_due(self, table: TableRecord, connected_accounts: frozenset[str] | None) -> TableRecord | None:
+    def _dealt_if_due(self, table: TableRecord, attendance: Attendance | None) -> TableRecord | None:
         """The table with its next hand when the rules make it due for those connected, else None."""
-        connected = present_at(table, connected_accounts, self._live_leases())
+        connected = present_at(table, attendance)
         if connected is None or not next_deal_due(table, connected):
             return None
         return dealt_next(table, drawn_hand(table, self._random_source))
@@ -254,39 +251,39 @@ class ServerSteps:
     def end_empty_table(
         self,
         table_id: TableId,
-        connected_accounts: AbstractContextManager[frozenset[str] | None],
+        attendance: AbstractContextManager[Attendance | None],
         empty_seconds: int,
     ) -> bool:
         """Settle a table whose wait for somebody looked up, on the server's own account, with no actor, command id or
         receipt: end it when nobody is connected and its wait is up on the store's clock, and clear the time since when
         nobody was there when somebody is, which never ends it.
 
-        `connected_accounts` is entered once the row is locked and left after the commit; it yields who holds an open
-        stream then, or None once the presence cannot tell. The decision reads who is present and the wait under the
+        `attendance` is entered once the row is locked and left after the commit; it yields who is present
+        then, or None once the presence cannot tell. The decision reads who is present and the wait under the
         row lock, so a repeat, a table that ended meanwhile, or a stream that opened since ends nothing twice.
         `empty_seconds` is the wait the answer will name. True when it ended the table.
         """
-        return self._settle_presence(table_id, connected_accounts, empty_seconds, empty_step)
+        return self._settle_presence(table_id, attendance, empty_seconds, empty_step)
 
     def note_presence(
         self,
         table_id: TableId,
-        connected_accounts: AbstractContextManager[frozenset[str] | None],
+        attendance: AbstractContextManager[Attendance | None],
         empty_seconds: int,
     ) -> bool:
         """Bring the time since when nobody has been at the table in line with who is present, on the server's own
         account, with no actor, command id, receipt or version change.
 
-        `connected_accounts` is entered once the row is locked and left after the commit, as for `end_empty_table`,
+        `attendance` is entered once the row is locked and left after the commit, as for `end_empty_table`,
         so the last write after any change reflects the latest truth. A table someone arrives at after its wait was
         up ends instead of reviving. True when it ended the table.
         """
-        return self._settle_presence(table_id, connected_accounts, empty_seconds, presence_step)
+        return self._settle_presence(table_id, attendance, empty_seconds, presence_step)
 
     def _settle_presence(
         self,
         table_id: TableId,
-        connected_accounts: AbstractContextManager[frozenset[str] | None],
+        attendance: AbstractContextManager[Attendance | None],
         empty_seconds: int,
         decide: Callable[[TableRecord, frozenset[str] | None, EmptyWait], PresenceStep],
     ) -> bool:
@@ -294,7 +291,7 @@ class ServerSteps:
             table = transaction.locked_table(table_id)
             if table is None:
                 return False
-            present = present_at(table, after_commit.enter_context(connected_accounts), self._live_leases())
+            present = present_at(table, after_commit.enter_context(attendance))
             step = decide(table, present, transaction.empty_wait(table_id, empty_seconds))
             members: frozenset[str] = members_of(transaction, table) if step is PresenceStep.END else frozenset()
             if step is PresenceStep.END:

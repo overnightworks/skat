@@ -35,6 +35,7 @@ from skat.table.records import (
 from skat.table.series_end import END_ANSWER_SECONDS, SeriesEndCommand
 from skat.table.service import TableService
 from skat.table.transactions import TableVersion
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.fake_tables import FakeTableStore, ServiceScene
 from tests.support.hand_log_scenes import traces_on
@@ -49,7 +50,6 @@ from tests.support.played_game import (
 from tests.support.seated_tables import actor_of
 
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
-NOBODY = frozenset[str]()
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
@@ -78,7 +78,7 @@ class Scene(ServiceScene):
         self.signals.append((table_id.value, accounts, shown))
 
     def view_of(self, account, table_id=None):
-        return self.service.member_view(account, table_id or self.table_id, NOBODY)
+        return self.service.member_view(account, table_id or self.table_id, streaming())
 
     def acts_of(self, account, table_id=None):
         return self.service.member_acts(account, table_id or self.table_id)
@@ -90,8 +90,8 @@ class Scene(ServiceScene):
         self.table_id = self.service.create(
             ANNA, CreateTable(command_id="command-open", series_length=series_length)
         ).id
-        self.service.sit(second, SitDown(self.command_id(), self.table_id, 2), NOBODY)
-        self.service.sit(third, SitDown(self.command_id(), self.table_id, 3), NOBODY)
+        self.service.sit(second, SitDown(self.command_id(), self.table_id, 2), streaming())
+        self.service.sit(third, SitDown(self.command_id(), self.table_id, 3), streaming())
         self.signals.clear()
         return self
 
@@ -139,8 +139,8 @@ class TestTheViewOfAMember:
     def test_an_ended_table_has_no_view(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
+        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert scene.view_of(MOZART.account_id) is None
 
@@ -177,8 +177,8 @@ class TestTheActsOfAMember:
     def test_an_ended_table_has_no_acts(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
+        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert scene.acts_of(MOZART.account_id) is None
 
@@ -220,7 +220,7 @@ class TestTheTracesAMemberReads:
         holder = actor_of(Position.FOREHAND)
         scene.trace = "trace-of-the-hold"
         scene.service.take_auction_step(
-            holder, AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None), NOBODY
+            holder, AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None), streaming()
         )
 
         assert self.traced_acts(scene)[1:] == [(ActKind.BID, "trace-of-the-bid"), (ActKind.HOLD, "trace-of-the-hold")]
@@ -231,7 +231,7 @@ class TestTheTracesAMemberReads:
         scene.trace = None
         holder = actor_of(Position.FOREHAND)
         scene.service.take_auction_step(
-            holder, AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None), NOBODY
+            holder, AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None), streaming()
         )
 
         assert self.traced_acts(scene)[1:] == [(ActKind.BID, "trace-of-the-bid"), (ActKind.HOLD, None)]
@@ -262,13 +262,13 @@ def _the_next_deal(scene):
     scene.put(between_games(1, 2, 3))
     viewer = _traced_as_committed_earlier(scene)
     everyone = frozenset(chair.occupant.account_id for chair in scene.table.chairs)
-    return viewer, lambda: scene.service.deal_next(TableId(scene.table_id), nullcontext(everyone))
+    return viewer, lambda: scene.service.deal_next(TableId(scene.table_id), nullcontext(streaming(everyone)))
 
 
 def _a_freed_chair_after_sits_in_the_earlier_trace(scene):
     scene.trace = EARLIER_TRACE
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
+    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
     scene.store.hold_due(scene.table_id, MOZART.account_id)
     return ANNA.account_id, lambda: scene.service.free_held_chair(
         TableId(scene.table_id), MOZART.account_id, nullcontext(True)
@@ -320,7 +320,7 @@ class TestTheAgentInAChair:
         assert scene.service.agent_in_chair(scene.table_id, seat) == account
 
     def test_is_nobody_at_a_free_chair(self, scene):
-        scene.service.stand(MOZART, StandUp("command-stand", scene.table_id), NOBODY)
+        scene.service.stand(MOZART, StandUp("command-stand", scene.table_id), streaming())
 
         assert scene.service.agent_in_chair(scene.table_id, 2) is None
 
@@ -331,36 +331,36 @@ class TestTheAgentInAChair:
     def test_is_nobody_at_a_table_that_ended(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
+        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert scene.service.agent_in_chair(scene.table_id, 2) is None
 
 
 def auction_bid(service, actor, table_id, version):
     command = AuctionCommand("act", table_id, version, AuctionAction.BID, 18)
-    return service.take_auction_step(actor, command, NOBODY)
+    return service.take_auction_step(actor, command, streaming())
 
 
 def auction_pass(service, actor, table_id, version):
     command = AuctionCommand("act", table_id, version, AuctionAction.PASS, None)
-    return service.take_auction_step(actor, command, NOBODY)
+    return service.take_auction_step(actor, command, streaming())
 
 
 def agree_to_give_up(service, actor, table_id, version):
-    return service.agree_to_give_up(actor, AgreeToGiveUpCommand("act", table_id, version), NOBODY)
+    return service.agree_to_give_up(actor, AgreeToGiveUpCommand("act", table_id, version), streaming())
 
 
 def give_up(service, actor, table_id, version):
-    return service.give_up(actor, GiveUpCommand("act", table_id, version), NOBODY)
+    return service.give_up(actor, GiveUpCommand("act", table_id, version), streaming())
 
 
 def continue_after_result(service, actor, table_id, version):
-    return service.mark_ready(actor, ReadyCommand("act", table_id, 1, 1), NOBODY)
+    return service.mark_ready(actor, ReadyCommand("act", table_id, 1, 1), streaming())
 
 
 def refuse_to_end(service, actor, table_id, version):
-    return service.refuse_to_end_series(actor, SeriesEndCommand("act", table_id), NOBODY)
+    return service.refuse_to_end_series(actor, SeriesEndCommand("act", table_id), streaming())
 
 
 class TestTheAcceptedActsNoFlowDrivesRaiseTheRevision:
@@ -448,10 +448,10 @@ class TestTheSignalOfACommit:
         scene.signals.clear()
 
         stale = scene.service.take_auction_step(
-            seat, AuctionCommand("stale", scene.table_id, 99, AuctionAction.BID, 18), NOBODY
+            seat, AuctionCommand("stale", scene.table_id, 99, AuctionAction.BID, 18), streaming()
         )
         replay = continue_after_result(scene.service, seat, scene.table_id, 0)
-        second_tap = scene.service.mark_ready(seat, ReadyCommand("another", scene.table_id, 1, 1), NOBODY)
+        second_tap = scene.service.mark_ready(seat, ReadyCommand("another", scene.table_id, 1, 1), streaming())
 
         assert (stale.refusal is not None, replay.refusal, second_tap.refusal) == (True, None, None)
         assert scene.signals == []
@@ -459,20 +459,20 @@ class TestTheSignalOfACommit:
     def test_a_sit_that_deals_tells_every_agent_seated_after_it_the_sitter_included(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
         scene.signals.clear()
 
-        scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), NOBODY)
+        scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), streaming())
 
         assert [accounts for _, accounts, _ in scene.signals] == [{MOZART.account_id, BACH.account_id}]
 
     def test_a_person_standing_up_tells_the_agents_still_seated(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
         scene.signals.clear()
 
-        scene.service.stand(ANNA, StandUp("command-stand", scene.table_id), NOBODY)
+        scene.service.stand(ANNA, StandUp("command-stand", scene.table_id), streaming())
 
         assert [accounts for _, accounts, _ in scene.signals] == [{MOZART.account_id}]
 
@@ -480,7 +480,7 @@ class TestTheSignalOfACommit:
         scene = Scene().put(with_agents(between_games(1, 2, 3), 2, 3))
         everyone = frozenset(chair.occupant.account_id for chair in scene.table.chairs)
 
-        dealt = scene.service.deal_next(TableId(scene.table_id), nullcontext(everyone))
+        dealt = scene.service.deal_next(TableId(scene.table_id), nullcontext(streaming(everyone)))
 
         assert dealt is True
         assert [
@@ -488,15 +488,15 @@ class TestTheSignalOfACommit:
         ] == [({"account-rearhand", "account-forehand"}, {scene.table.version})]
 
     def test_a_deal_that_dealt_nothing_tells_nobody(self, scene):
-        assert scene.service.deal_next(TableId(scene.table_id), nullcontext(NOBODY)) is False
+        assert scene.service.deal_next(TableId(scene.table_id), nullcontext(streaming())) is False
         assert scene.signals == []
 
     def test_a_freed_chair_tells_the_agents_still_seated_and_not_the_one_it_freed(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-        scene.service.stand(ANNA, StandUp("command-anna-stand", scene.table_id), NOBODY)
-        scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), NOBODY)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
+        scene.service.stand(ANNA, StandUp("command-anna-stand", scene.table_id), streaming())
+        scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), streaming())
         scene.signals.clear()
 
         scene.store.hold_due(scene.table_id, MOZART.account_id)
@@ -513,13 +513,16 @@ class TestTheSignalOfACommit:
     def test_an_accepted_invitation_tells_the_agents_seated_after_it(self):
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
+        scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
         facts = call_facts(BACH.account_id, ANNA.account_id)
         offer = scene.service.invite_agent(TableId(scene.table_id), facts)
         scene.signals.clear()
 
         scene.service.accept_invitation(
-            BACH, ANNA.account_id, Acceptance(scene.table_id, offer.id, offer.epoch), frozenset({ANNA.account_id})
+            BACH,
+            ANNA.account_id,
+            Acceptance(scene.table_id, offer.id, offer.epoch),
+            streaming(frozenset({ANNA.account_id})),
         )
 
         assert [accounts for _, accounts, _ in scene.signals] == [{MOZART.account_id, BACH.account_id}]
@@ -529,7 +532,7 @@ class TestTheSignalOfACommit:
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.signals.clear()
 
-        scene.service.accept_invitation(BACH, ANNA.account_id, Acceptance(scene.table_id, "no-offer", 0), NOBODY)
+        scene.service.accept_invitation(BACH, ANNA.account_id, Acceptance(scene.table_id, "no-offer", 0), streaming())
 
         assert scene.signals == []
 
@@ -586,23 +589,25 @@ class TestTheToolsSignal:
 
 def _a_sit_that_deals(scene):
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-    return lambda: scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), NOBODY)
+    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
+    return lambda: scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), streaming())
 
 
 def _an_accepted_invitation(scene):
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
+    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
     offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
     acceptance = Acceptance(scene.table_id, offer.id, offer.epoch)
-    return lambda: scene.service.accept_invitation(BACH, ANNA.account_id, acceptance, frozenset({ANNA.account_id}))
+    return lambda: scene.service.accept_invitation(
+        BACH, ANNA.account_id, acceptance, streaming(frozenset({ANNA.account_id}))
+    )
 
 
 def _a_freed_chair(scene):
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
-    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), NOBODY)
-    scene.service.stand(ANNA, StandUp("command-anna-stand", scene.table_id), NOBODY)
-    scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), NOBODY)
+    scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
+    scene.service.stand(ANNA, StandUp("command-anna-stand", scene.table_id), streaming())
+    scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), streaming())
     scene.store.hold_due(scene.table_id, MOZART.account_id)
     return lambda: scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))
 

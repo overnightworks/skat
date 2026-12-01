@@ -10,7 +10,8 @@ from skat.table.kontra import KontraCommand
 from skat.table.playing import GiveUpCommand
 from skat.table.records import Actor, CreateTable, NoWordSaid, OccupantKind, SendAway, SitDown, TableOptions
 from skat.table.service import TableService
-from tests.support.stored_game import Game, count_rows, count_steps_of_kind, nobody_connected, person, seated_game
+from tests.support.attendance import streaming
+from tests.support.stored_game import Game, count_rows, count_steps_of_kind, person, seated_game
 
 pytestmark = pytest.mark.postgres
 
@@ -26,7 +27,7 @@ def game(service, transactions, stored):
 
 def say(game, position, word, *, command_id, version=None, service=None):
     command = KontraCommand(command_id, game.table_id, game.record.version if version is None else version, word)
-    return (service or game.service).say_kontra(game.actors[position], command, nobody_connected())
+    return (service or game.service).say_kontra(game.actors[position], command, streaming())
 
 
 def all_four_words(game):
@@ -63,14 +64,14 @@ def test_the_words_read_back_in_order_each_with_the_cards_played_before_it(game)
 def test_a_restart_replays_the_words_of_the_hand_and_each_viewer_sees_the_same_doubling(game, database_url):
     all_four_words(game)
     before = {
-        name: game.service.view(game.actors[position], game.table_id, nobody_connected())
+        name: game.service.view(game.actors[position], game.table_id, streaming())
         for name, position in (("forehand", FOREHAND), ("middlehand", MIDDLEHAND))
     }
     restarted_engine = create_store_engine(database_url)
     try:
         restarted = TableService(PostgresTableTransactions(restarted_engine))
         after = {
-            name: restarted.view(game.actors[position], game.table_id, nobody_connected())
+            name: restarted.view(game.actors[position], game.table_id, streaming())
             for name, position in (("forehand", FOREHAND), ("middlehand", MIDDLEHAND))
         }
     finally:
@@ -102,7 +103,7 @@ def test_the_words_go_with_the_hand_and_the_entry_keeps_the_last_word_and_the_do
     all_four_words(game)
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
 
-    result = game.service.give_up(game.actors[MIDDLEHAND], command, nobody_connected())
+    result = game.service.give_up(game.actors[MIDDLEHAND], command, streaming())
 
     assert result.refusal is None
     assert count_steps_of_kind(engine, StepKind.WORD) == 0
@@ -126,11 +127,11 @@ def test_an_answer_of_no_word_reads_back(game, engine):
 
 def test_a_restart_reads_the_answer_back_and_the_seat_is_not_awaited_again(game, database_url):
     answer_no_word(game, FOREHAND, command_id="no-word")
-    before = game.service.view(game.actors[FOREHAND], game.table_id, nobody_connected())
+    before = game.service.view(game.actors[FOREHAND], game.table_id, streaming())
     restarted_engine = create_store_engine(database_url)
     try:
         restarted = TableService(PostgresTableTransactions(restarted_engine))
-        after = restarted.view(game.actors[FOREHAND], game.table_id, nobody_connected())
+        after = restarted.view(game.actors[FOREHAND], game.table_id, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -162,7 +163,7 @@ def test_the_answers_go_with_the_hand(game, engine):
     answer_no_word(game, FOREHAND, command_id="no-word")
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
 
-    game.service.give_up(game.actors[MIDDLEHAND], command, nobody_connected())
+    game.service.give_up(game.actors[MIDDLEHAND], command, streaming())
 
     assert count_rows(engine, "kontra_no_words") == 0
 
@@ -172,8 +173,8 @@ def test_a_chair_that_changes_hands_takes_its_answer_out_of_the_store(service, t
     table_id = service.create(
         person("Anna"), CreateTable(command_id="command-open", options=TableOptions(kontra=UP_TO_HIRSCH))
     ).id
-    service.sit(agent, SitDown("command-ben", table_id, 2), nobody_connected())
-    service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), nobody_connected())
+    service.sit(agent, SitDown("command-ben", table_id, 2), streaming())
+    service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), streaming())
     game = Game(service, transactions, stored, table_id)
     answer_no_word(game, FOREHAND, command_id="forehand-no-word")
     answer_no_word(game, REARHAND, command_id="rearhand-no-word")
@@ -182,7 +183,7 @@ def test_a_chair_that_changes_hands_takes_its_answer_out_of_the_store(service, t
     sent = service.send_away(
         sender,
         SendAway("send-away", table_id, game.actors[FOREHAND].account_id),
-        frozenset({sender.account_id}),
+        streaming(frozenset({sender.account_id})),
         is_member=True,
     )
 
