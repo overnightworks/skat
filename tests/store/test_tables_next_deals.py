@@ -8,18 +8,15 @@ from contextlib import nullcontext
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import func, insert, select
 
-from skat.engine.deal import Position, positions_from
 from skat.store.schema import next_deals, tables
-from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import Ending, EndReason
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS, dealt_next, drawn_hand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
-from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
+from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait, pass_in, pause_due_in
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table, undealt_table
 from tests.support.stored_game import ENDED_AT, ended_at
 from tests.support.stored_game import next_deals as stored_next_deals
@@ -33,21 +30,6 @@ STEP_SECONDS = 5
 FORGET_AFTER_DAYS = 7
 
 
-def pass_in(service, transactions, stored, table_id):
-    """The three passes the bid route takes, in turn, which end the hand."""
-    for position in (Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND):
-        record = stored(transactions, table_id.value)
-        seat = next(seat for seat, each in positions_from(record.dealer).items() if each is position)
-        command = AuctionCommand(
-            command_id=f"pass-{position.name}",
-            table_id=table_id.value,
-            version=record.version,
-            action=AuctionAction.PASS,
-            value=None,
-        )
-        assert service.run(AUCTION_STEP, SEATED[seat - 1], command, NOBODY_CONNECTED).refusal is None
-
-
 class RosterCannotSayError(Exception):
     """What the presence raises when its roster cannot yet vouch for who is gone."""
 
@@ -55,15 +37,6 @@ class RosterCannotSayError(Exception):
 def connected(accounts):
     """The roster read of a pause step, answering `accounts` whoever sits at the table."""
     return lambda _seated: nullcontext(streaming(accounts))
-
-
-def pause_due_in(engine, table_id, seconds):
-    with engine.begin() as connection:
-        connection.execute(
-            update(next_deals)
-            .where(next_deals.c.table_id == table_id.value)
-            .values(due_at=func.now() + timedelta(seconds=seconds))
-        )
 
 
 def pause_rows(engine):

@@ -3,6 +3,7 @@ service's clock, a nudge is decided under the table's row lock and leaves the ve
 outlive a restart.
 """
 
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -18,8 +19,15 @@ from skat.table.records import StandUp
 from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.seated_tables import OPENER, SEATED, seated_table
-from tests.support.table_rows import WorkInAThread, chair_columns, table_value, wait_until_a_session_waits_for_a_lock
+from tests.support.ended_tables import pass_in, pause_due_in
+from tests.support.seated_tables import OPENER, SEATED, seated_table, undealt_table
+from tests.support.table_rows import (
+    WorkInAThread,
+    chair_columns,
+    hold_due_in,
+    table_value,
+    wait_until_a_session_waits_for_a_lock,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -103,6 +111,26 @@ class TestTheWaitStart:
         timed_service.run(STAND_UP, OPENER, command, EVERYONE)
 
         assert waiting_since_of(engine, table_id) == stamped
+
+    def test_a_deal_after_the_pause_stamps_the_clock_of_the_deal(
+        self, clock, timed_service, engine, transactions, stored, table_id
+    ):
+        pass_in(timed_service, transactions, stored, table_id)
+        pause_due_in(engine, table_id, -1)
+        clock.append(OPENED_AT + timedelta(seconds=40))
+
+        assert timed_service.deal_after_pause(table_id, lambda _seated: nullcontext(EVERYONE)) is True
+
+        assert waiting_since_of(engine, table_id) == OPENED_AT + timedelta(seconds=40)
+
+    def test_a_freed_chair_stamps_the_clock_of_the_freeing(self, clock, timed_service, engine):
+        undealt = undealt_table(timed_service, "freed")
+        hold_due_in(engine, undealt, SEATED[1].account_id, -1)
+        clock.append(OPENED_AT + timedelta(seconds=23))
+
+        assert timed_service.free_held_chair(undealt, SEATED[1].account_id, nullcontext(True)) is True
+
+        assert waiting_since_of(engine, undealt) == OPENED_AT + timedelta(seconds=23)
 
     def test_a_restart_reads_the_start_it_stored(self, engine, timed_service, table_id):
         restarted = PostgresTableTransactions(engine)

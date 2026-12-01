@@ -1,11 +1,12 @@
 import threading
 import time
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, func, insert, select, text
 
-from skat.store.schema import accounts, chairs, metadata, rule_sets, serving_revisions, sessions, tables
+from skat.store.schema import accounts, chair_holds, chairs, metadata, rule_sets, serving_revisions, sessions, tables
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 
 if TYPE_CHECKING:
@@ -110,3 +111,16 @@ def wait_until_a_session_waits_for_a_lock(
     if isinstance(reader, WorkInAThread) and reader.failure is not None:
         raise reader.failure
     pytest.fail("the reader ended or hung without a session waiting for a lock")
+
+
+def hold_due_in(engine, table_id, account_id, seconds):
+    """A hold of the account's chair that the store finds due `seconds` from now; a negative count is overdue."""
+    with engine.begin() as connection:
+        connection.execute(delete(chair_holds).where(chair_holds.c.account_id == account_id))
+        connection.execute(
+            insert(chair_holds).values(
+                table_id=table_id.value,
+                account_id=account_id,
+                due_at=func.now() + timedelta(seconds=seconds),
+            )
+        )
