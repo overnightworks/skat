@@ -21,12 +21,12 @@ from skat.web.constants import (
     NO_ACCESS_PATH,
 )
 from skat.web.sign_in import SignInConfigurationError, build_sign_in_configs
-from tests.support.fake_issuer import FakeIssuer
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits, single_pod
 from tests.support.page_build import fixture_page_build
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
+from tests.support.skat_issuer import SkatIssuer
 from tests.support.skat_process import LOOPBACK, free_port
 
 if TYPE_CHECKING:
@@ -85,7 +85,7 @@ class ClockedRateLimitBackend:
 @dataclass
 class Deployment:
     app: object
-    issuer: FakeIssuer
+    issuer: SkatIssuer
     clock: LimiterClock
 
     def client(self, address: str = FIRST_ADDRESS, *, headers: dict[str, str] | None = None) -> TestClient:
@@ -102,7 +102,9 @@ class Deployment:
         """Callback queries carrying a valid code, from a start made by an address nobody else uses."""
         start = self.client("192.0.2.200").get(AUTH_START_PATH)
         return [
-            self.issuer.authorize(start.headers["location"], subject="anna", groups=[LOGIN_GROUP], username="anna")
+            self.issuer.authorize(
+                start.headers["location"], subject="anna", claims=self.issuer.sign_in_claims("anna", [LOGIN_GROUP])
+            )
             for _ in range(count)
         ]
 
@@ -110,7 +112,9 @@ class Deployment:
         browser = self.client(address)
         start = browser.get(AUTH_START_PATH)
         assert start.status_code == HTTPStatus.SEE_OTHER
-        query = self.issuer.authorize(start.headers["location"], subject="anna", groups=[LOGIN_GROUP], username="anna")
+        query = self.issuer.authorize(
+            start.headers["location"], subject="anna", claims=self.issuer.sign_in_claims("anna", [LOGIN_GROUP])
+        )
         callback = browser.get(f"{AUTH_CALLBACK_PATH}?{query}")
         assert callback.headers["location"] != NO_ACCESS_PATH
         account = browser.get(ACCOUNT_PATH)
@@ -134,13 +138,13 @@ def make_deployment(sign_in_settings: Callable[..., SignInSettings]) -> Callable
 
     def make(database_ready: Callable[[], Awaitable[bool]] | None = None, **overrides: str) -> Deployment:
         sign_in = sign_in_settings(**overrides)
-        issuer = FakeIssuer(sign_in)
+        issuer = SkatIssuer(sign_in)
         app = create_app(
             sign_in.settings,
             page_build=fixture_page_build(),
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
-            issuer_transports=issuer.transports,
+            issuer_calls=issuer.calls,
             database_ready=database_ready or readiness(ready=True),
             stores=in_memory_stores(),
             **single_pod(rate_limits=ClockedRateLimitBackend(clock)),
@@ -224,7 +228,7 @@ class TestARedisThatCannotAnswer:
             page_build=fixture_page_build(),
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
-            issuer_transports=FakeIssuer(sign_in).transports,
+            issuer_calls=SkatIssuer(sign_in).calls,
             stores=in_memory_stores(),
             **single_pod(rate_limits=shared_rate_limits(f"redis://{LOOPBACK}:{free_port()}/0")),
         )

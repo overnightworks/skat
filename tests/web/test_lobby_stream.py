@@ -37,7 +37,7 @@ skat = pytest.fixture(name="skat")(issuer_skat)
 )
 def tables_skat(request, hold, issuer):
     """The app over each store the tables can live in, with a heartbeat short enough to read between events."""
-    options = {"issuer_transports": issuer.transports, "heartbeat_seconds": SHORT_HEARTBEAT_SECONDS}
+    options = {"issuer_calls": issuer.calls, "heartbeat_seconds": SHORT_HEARTBEAT_SECONDS}
     if request.param == "in memory":
         with (skat := Skat(lambda: hold, **options)).client:
             yield skat
@@ -537,7 +537,7 @@ class TestTheRoute:
         assert "tables" not in answer.text
 
     def test_a_member_without_a_chair_gets_mine_with_an_empty_list_and_a_comment_line_per_heartbeat(self, hold, issuer):
-        skat = Skat(lambda: hold, issuer_transports=issuer.transports, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
+        skat = Skat(lambda: hold, issuer_calls=issuer.calls, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
         headers, _ = skat.member()
         skat.client.cookies.clear()
 
@@ -666,7 +666,7 @@ class TestTheRoute:
         assert ids_of(changed["tables"]) == [table_id]
 
     def test_a_session_ended_server_side_ends_the_stream_at_the_next_heartbeat(self, hold, issuer):
-        skat = Skat(lambda: hold, issuer_transports=issuer.transports, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
+        skat = Skat(lambda: hold, issuer_calls=issuer.calls, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
         headers, member = skat.member()
         skat.client.cookies.clear()
 

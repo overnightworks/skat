@@ -342,7 +342,7 @@ def running_skat(hold, issuer, time, **wiring):
     """A Skat with its client open, for a fixture to `yield from`; `wiring` is passed on to `Skat`."""
     skat = Skat(
         lambda: hold,
-        issuer_transports=issuer.transports,
+        issuer_calls=issuer.calls,
         chair_clock=time.clock,
         chair_scheduler=time,
         now=time.moment,
@@ -353,8 +353,8 @@ def running_skat(hold, issuer, time, **wiring):
 
 
 def issuer_skat(hold, issuer):
-    """A Skat whose issuer transports are the fake issuer's, with its client open, for a fixture named `skat`."""
-    skat = Skat(lambda: hold, issuer_transports=issuer.transports)
+    """A Skat whose issuer calls are the fake issuer's, with its client open, for a fixture named `skat`."""
+    skat = Skat(lambda: hold, issuer_calls=issuer.calls)
     with skat.client:
         yield skat
 

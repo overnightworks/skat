@@ -37,12 +37,13 @@ def person(skat, issuer, *, groups=(AGENT_ADDERS_GROUP,), refresh_token=True) ->
     account = new_account(skat.stores, skat.config)
     token = issuer.refresh_token_for(account.id) if refresh_token else None
     headers, account = skat.member(account, refresh_token=token)
-    issuer.grant_groups(account.id, groups)
+    issuer.subject_claims[account.id]["groups"] = list(groups)
     return Person(headers, account.id)
 
 
 def refresh_grants(issuer):
-    return len(issuer.access_tokens_issued("refresh_token"))
+    """Every refresh grant the issuer was asked for, the refused ones too."""
+    return len([request for request in issuer.requests if request.form["grant_type"] == "refresh_token"])
 
 
 def control_path(table_id):

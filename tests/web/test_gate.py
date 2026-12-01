@@ -26,7 +26,6 @@ from skat.web.constants import (
     NO_ACCESS_PATH,
 )
 from skat.web.words import SOURCE_LANGUAGE
-from tests.support.fake_issuer import FakeIssuer
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
@@ -44,6 +43,7 @@ from tests.support.page_build import (
 )
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER, TEST_PUBLIC_ORIGIN, SignInSettings
 from tests.support.signed_in import SeededMember, cookie_header, seed_member
+from tests.support.skat_issuer import SkatIssuer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -109,14 +109,14 @@ class Application:
 
     def __init__(self, sign_in: SignInSettings, **options) -> None:
         self.stores = in_memory_stores()
-        self.issuer = FakeIssuer(sign_in)
+        self.issuer = SkatIssuer(sign_in)
         self.app = create_app(
             sign_in.settings,
             page_build=fixture_page_build(),
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=self.stores,
-            issuer_transports=self.issuer.transports,
+            issuer_calls=self.issuer.calls,
             **options,
             **single_pod(),
         )
@@ -431,7 +431,7 @@ class TestRevalidation:
     def test_the_admitted_callback_that_sets_the_session_cookie_is_never_stored(self, application):
         start = application.get(AUTH_START_PATH, **BROWSER_ACCEPT)
         query = application.issuer.authorize(
-            start.headers["location"], subject="anna", groups=[LOGIN_GROUP], username="anna"
+            start.headers["location"], subject="anna", claims=application.issuer.sign_in_claims("anna", [LOGIN_GROUP])
         )
 
         callback = application.get(f"{AUTH_CALLBACK_PATH}?{query}", **BROWSER_ACCEPT)

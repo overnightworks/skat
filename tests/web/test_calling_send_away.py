@@ -191,7 +191,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
         with listening(skat, issuer, person(skat, issuer), "Nova", NOVA) as nova:
             nova.sit_down(table_id, 2)
             key = only_row(skat, felix, table_id)["key"]
-            issuer.grant_groups(felix.id, ())
+            issuer.subject_claims[felix.id]["groups"] = []
 
             answer = send_away(skat, felix, table_id, key)
             control = read_control(skat, felix, table_id).json()
@@ -205,8 +205,8 @@ class TestASendAwayThatChangesNothing(CallingTable):
     @pytest.mark.parametrize(
         "break_the_read",
         [
-            pytest.param(lambda issuer: setattr(issuer, "refuses_refresh_grants", True), id="refused"),
-            pytest.param(lambda issuer: setattr(issuer, "token_endpoint_is_down", True), id="unavailable"),
+            pytest.param(lambda issuer: issuer.end_sso_session(), id="refused"),
+            pytest.param(lambda issuer: setattr(issuer, "token_endpoint_down", True), id="unavailable"),
         ],
     )
     def test_an_issuer_that_refuses_the_fresh_read_means_try_again_and_keeps_the_chair_and_the_display(

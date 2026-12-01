@@ -21,7 +21,6 @@ from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.secret_files import StartRefusedError
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from tests.support.attendance import streaming
-from tests.support.fake_issuer import FakeIssuer
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import FakeTableStore, in_memory_tables
 from tests.support.idle_presence import IdleScheduler
@@ -37,6 +36,7 @@ from tests.support.page_build import (
 )
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import SkatIssuer
 from tests.web.support.skat import FakeTime
 
 if TYPE_CHECKING:
@@ -64,9 +64,11 @@ def signed_in_client(settings: ServerSettings) -> TestClient:
     return TestClient(app, base_url=TEST_PUBLIC_ORIGIN, headers=headers, follow_redirects=False)
 
 
-def sign_in_through_issuer(browser: TestClient, issuer: FakeIssuer) -> None:
+def sign_in_through_issuer(browser: TestClient, issuer: SkatIssuer) -> None:
     start = browser.get(AUTH_START_PATH)
-    query = issuer.authorize(start.headers["location"], subject="subject", groups=[LOGIN_GROUP], username="alice")
+    query = issuer.authorize(
+        start.headers["location"], subject="subject", claims=issuer.sign_in_claims("alice", [LOGIN_GROUP])
+    )
     browser.get(f"{AUTH_CALLBACK_PATH}?{query}")
 
 
@@ -442,13 +444,13 @@ class TestCreateApp:
 
     def test_account_route_reads_the_sessions_the_sign_in_wrote(self, sign_in_settings):
         sign_in = sign_in_settings()
-        issuer = FakeIssuer(sign_in)
+        issuer = SkatIssuer(sign_in)
         app = create_app(
             sign_in.settings,
             page_build=fixture_page_build(),
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
-            issuer_transports=issuer.transports,
+            issuer_calls=issuer.calls,
             stores=in_memory_stores(),
             **single_pod(),
         )
@@ -461,14 +463,14 @@ class TestCreateApp:
 
     def test_signs_members_in_to_the_stores_it_is_given(self, sign_in_settings):
         sign_in = sign_in_settings()
-        issuer = FakeIssuer(sign_in)
+        issuer = SkatIssuer(sign_in)
         stores = in_memory_stores()
         app = create_app(
             sign_in.settings,
             page_build=fixture_page_build(),
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
-            issuer_transports=issuer.transports,
+            issuer_calls=issuer.calls,
             stores=stores,
             **single_pod(),
         )

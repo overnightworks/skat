@@ -21,7 +21,6 @@ from skat.store.redis_clients import (
 from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
-from tests.support.fake_issuer import FakeIssuer
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores
@@ -30,6 +29,7 @@ from tests.support.redis import settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.skat_issuer import SkatIssuer
 from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
 
 if TYPE_CHECKING:
@@ -60,7 +60,7 @@ def pods(sign_in_settings, redis_url):
     """
     settled_leases(redis_url)
     settings = sign_in_settings(host=LOOPBACK, port=free_port(), redis_url=redis_url)
-    issuer = FakeIssuer(settings)
+    issuer = SkatIssuer(settings)
     stores, tables = in_memory_stores(), in_memory_tables()
     with ExitStack() as running:
         servers = []
@@ -72,7 +72,7 @@ def pods(sign_in_settings, redis_url):
                 tables=tables,
                 rule_sets=in_memory_rule_sets(),
                 stores=stores,
-                issuer_transports=issuer.transports,
+                issuer_calls=issuer.calls,
                 pods=pod_links(redis_url),
             )
             server, thread = started_server(app, pod_settings)
@@ -94,7 +94,7 @@ def felix_of(pod, issuer):
     account = new_account(pod.stores, pod.config)
     token = issuer.refresh_token_for(account.id)
     member = seed_member(pod.stores, pod.config, account=account, refresh_token=token)
-    issuer.grant_groups(account.id, (AGENT_ADDERS_GROUP,))
+    issuer.subject_claims[account.id]["groups"] = [AGENT_ADDERS_GROUP]
     return SimpleNamespace(id=account.id, cookie=cookie_header(member.set_cookie_headers))
 
 
