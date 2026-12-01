@@ -13,7 +13,7 @@ from agents.member import LEASE_SECONDS
 from agents.turn import Principal
 from logline import Outcome
 
-from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS, ROSTER_READ_FAILED_EVENT
 from skat.web.presence_line import EVENT, PresenceTimer
 from skat.web.presence_roster import SEEN_FOR_SECONDS, PresenceStoppedError, SeenGenerations
 from tests.support.idle_presence import AGENT_FACTS, AGENT_ISSUER
@@ -217,8 +217,10 @@ class TestAStart:
     def test_a_failed_renewal_raises_and_writes_nothing(self, presence, agent_record, time, holds, deals, notes):
         agent_record.renewing_fails = [PlaceStoreError("the store does not answer")]
 
+        hearing = presence.agent_heard(AGENT, AGENT_FACTS)
+
         with pytest.raises(PlaceStoreError):
-            run(presence.agent_heard(AGENT, AGENT_FACTS))
+            run(hearing)
         run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
 
         assert (holds.cleared, notes.calls, deals.paused) == ([], [], [])
@@ -243,7 +245,7 @@ class TestASeating:
             presence.chair_taken(TABLE)
             run(time.advance(0))
 
-        assert (notes.calls, len(lines_of(lines, "presence_roster_read.failed"))) == ([], 1)
+        assert (notes.calls, len(lines_of(lines, ROSTER_READ_FAILED_EVENT))) == ([], 1)
 
 
 class TestTheGenerationsAPodKeeps:

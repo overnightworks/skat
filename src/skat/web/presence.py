@@ -47,6 +47,7 @@ STREAM_RENEWAL_EVERY: Final = timedelta(seconds=10)
 LAPSE_SWEEP_EVERY: Final = timedelta(seconds=5)
 # A worker holding a table's row lock waits this long for the roster before the presence counts it as unknown.
 ROSTER_READ_TIMEOUT_SECONDS: Final = 3
+ROSTER_READ_FAILED_EVENT: Final = "presence_roster_read.failed"
 # Every pod looks for due chair holds and empty tables' ended waits this often, so a chair is freed and an empty table
 # ends at most this late.
 HOLD_SWEEP_EVERY_SECONDS: Final = 5
@@ -438,7 +439,7 @@ class Presence:
         try:
             return await self.attendance(table_id)
         except Exception as failure:
-            log.warning("presence_roster_read.failed", error_type=type(failure).__name__)
+            log.warning(ROSTER_READ_FAILED_EVENT, error_type=type(failure).__name__)
             return NOBODY
 
     def unsubscribe(self, subscription: Subscription) -> bool:
@@ -487,7 +488,7 @@ class Presence:
         try:
             present = await self.roster(apart_from=holder)
         except Exception as failure:
-            log.warning("presence_roster_read.failed", error_type=type(failure).__name__)
+            log.warning(ROSTER_READ_FAILED_EVENT, error_type=type(failure).__name__)
             return False
         return holder.account_id in present.at(holder.table_id).streams
 
@@ -620,7 +621,7 @@ class Presence:
         try:
             leases = await self._agent_holders()
         except Exception as failure:
-            log.warning("presence_roster_read.failed", error_type=type(failure).__name__)
+            log.warning(ROSTER_READ_FAILED_EVENT, error_type=type(failure).__name__)
             return
         if leases.accounts:
             await self._note_presence(table_id)
