@@ -1,4 +1,3 @@
-import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -17,11 +16,9 @@ from tests.e2e.support.tables import (
     bar_links_of,
     mark_page,
     open_new_table,
-    wait_for_table_end,
     watch,
 )
 from tests.e2e.support.waiting_tables import deal_a_table_that_waits_for
-from tests.support.signed_in import new_account, seed_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable

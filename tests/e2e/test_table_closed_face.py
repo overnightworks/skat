@@ -1,6 +1,5 @@
 """The face of a table that ended without a game or is gone, and the page's line while its stream is lost."""
 
-import json
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
@@ -15,7 +14,6 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page_errors
 from tests.e2e.support.page_states import not_found_heading
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS
 from tests.e2e.support.table_menu import ACCOUNT
 from tests.e2e.support.tables import (
@@ -27,7 +25,6 @@ from tests.e2e.support.tables import (
     wait_for_table_end,
     watchers_of,
 )
-from tests.support.signed_in import new_account, seed_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable

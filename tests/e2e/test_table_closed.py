@@ -22,7 +22,7 @@ from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.series import game_list
-from tests.e2e.support.server import skat_on_new_database
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
 from tests.e2e.support.tables import (
     assert_never_reloaded,
     click_new_table,
@@ -46,8 +46,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-EMPTY_TABLE_SECONDS = 2
-ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 UNPLAYED_DAYS = 2
 # How often the server looks for dealt tables nobody has played at for the days; the hour of a real run is no wait.
 UNPLAYED_SWEEP_SECONDS = 1
