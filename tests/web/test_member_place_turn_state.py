@@ -19,16 +19,16 @@ skat = pytest.fixture(name="skat")(issuer_skat)
 
 
 @pytest.fixture
-def table(skat):
+def opened_table(skat):
     """A table a person opened and sits at, with its headers and id."""
     headers, _ = skat.member()
     return headers, skat.opened_table(headers)
 
 
 @pytest.fixture
-def seated(agent, table):
+def seated(agent, opened_table):
     """The agent sits at chair 2 of the person's table."""
-    _, table_id = table
+    _, table_id = opened_table
     assert not agent.sit_down(table_id, AGENTS_SEAT).is_error
     return table_id
 
@@ -130,9 +130,9 @@ def test_the_agent_stands_up_and_its_statement_goes_with_its_chair(skat, agent, 
 
 
 def test_a_statement_reaches_every_stream_of_the_table_with_the_value_and_the_seconds_thinking_has_left(
-    skat, agent, table, seated
+    skat, agent, opened_table, seated
 ):
-    headers, table_id = table
+    headers, table_id = opened_table
     with streams_of(skat, table_id, [(headers, None)]) as [messages]:
         state(agent, table_id, thinking=True)
         thinking = next(messages)["chairs"][AGENTS_SEAT - 1]["turn_state"]
