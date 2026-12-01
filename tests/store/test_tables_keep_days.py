@@ -1,5 +1,5 @@
-"""The days an agent's runner keeps what it remembers are stored on its chair: they survive a restart and a hand, and go
-with the occupant, also when a release that does not know the columns changes the chair's hands.
+"""The days an agent's runner keeps what it remembers are stored on its chair: they survive a restart and go with
+the occupant, also when a release that does not know the columns changes the chair's hands.
 """
 
 from dataclasses import replace
