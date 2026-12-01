@@ -8,10 +8,11 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.lampe import table_menu
 from tests.e2e.support.looks import Look
 from tests.e2e.support.people import DESKTOP
 from tests.e2e.support.style import STYLE_KEY, STYLES, give_the_table_its_style
-from tests.e2e.support.table_menu import menu_button
+from tests.e2e.support.table_menu import menu_button, open_account_panel
 from tests.e2e.support.tables import open_new_table, watch
 
 if TYPE_CHECKING:
@@ -25,6 +26,8 @@ pytestmark = pytest.mark.e2e
 NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
+COPY_LINK = text(SOURCE_LANGUAGE, "table.copyLink")
+RULES = text(SOURCE_LANGUAGE, "rules.title")
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -63,11 +66,18 @@ def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_swi
     expect(anna.get_by_role("switch", name=NEW_LOOK)).not_to_be_checked()
 
 
+def open_the_new_looks_table(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> tuple[Page, str]:
+    """A person's page on a table shown in the new look, with the table's path."""
+    anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **DESKTOP), page_errors)
+    return anna, open_new_table(anna, e2e_server)
+
+
 def test_the_new_looks_menu_closes_on_escape(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
-    anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **DESKTOP), page_errors)
-    open_new_table(anna, e2e_server)
+    anna, _ = open_the_new_looks_table(open_person, e2e_server, page_errors)
     new_look = anna.get_by_role("switch", name=NEW_LOOK)
 
     anna.get_by_role("main", name=TABLE).get_by_role("button", name=MENU).click()
@@ -77,3 +87,41 @@ def test_the_new_looks_menu_closes_on_escape(
     anna.keyboard.press("Escape")
 
     expect(new_look).to_have_count(0)
+
+
+def test_the_new_looks_link_row_copies_the_absolute_link_of_the_table_and_closes_the_menu(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    anna, path = open_the_new_looks_table(open_person, e2e_server, page_errors)
+    anna.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=e2e_server.base_url)
+
+    menu_button(anna, COPY_LINK).click()
+
+    expect(table_menu(anna)).to_be_hidden()
+    assert anna.evaluate("navigator.clipboard.readText()") == f"{e2e_server.base_url}{path}"
+
+
+def test_the_new_looks_rules_row_opens_the_rules_sheet_and_closes_the_menu(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    anna, _ = open_the_new_looks_table(open_person, e2e_server, page_errors)
+
+    menu_button(anna, RULES).click()
+
+    expect(anna.get_by_role("dialog", name=RULES, exact=True)).to_be_visible()
+    expect(table_menu(anna)).to_be_hidden()
+
+    anna.keyboard.press("Escape")
+
+    expect(anna.get_by_role("dialog", name=RULES, exact=True)).to_be_hidden()
+
+
+def test_the_new_looks_account_panel_closes_on_escape(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    anna, _ = open_the_new_looks_table(open_person, e2e_server, page_errors)
+    panel = open_account_panel(anna)
+
+    anna.keyboard.press("Escape")
+
+    expect(panel).to_be_hidden()

@@ -9,7 +9,14 @@ import {
     type PlanKind,
     type Table,
 } from "../../routes/(start)/tables.ts";
-import { answerQuestion, chairTalk, dropQuestion, standFromTable, tapFreeChair } from "./chairTalk.svelte.ts";
+import {
+    answerQuestion,
+    chairTalk,
+    copyLinkAndSay,
+    dropQuestion,
+    standFromTable,
+    tapFreeChair,
+} from "./chairTalk.svelte.ts";
 
 /** What a person may do at the table through a look. */
 export interface TableIntents {
@@ -41,6 +48,8 @@ export interface SurfaceIntents extends TableIntents {
     decline: () => void;
     /** The person leaves her chair. */
     stand: () => void;
+    /** The table's link goes to the clipboard, and the table says whether it did. */
+    copyLink: () => void;
 }
 
 // A refused or failed throw changes nothing, so a tap waits on no answer.
@@ -87,6 +96,9 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         decline: dropQuestion,
         stand: () => {
             standFromTable(table);
+        },
+        copyLink: () => {
+            void copyLinkAndSay(table.id);
         },
     };
 }

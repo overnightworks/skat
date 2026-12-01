@@ -17,7 +17,6 @@ from skat.web.lobby import (
 from skat.web.table_options import GiveUpOptionsAnswer, KontraOptionsAnswer, OptionsAnswer
 from skat.web.tables import TABLE_SIT_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
 from tests.e2e.support.lobby_stream import EVENT_STREAM, open_table_answer, serve_stream, stream_of
 from tests.e2e.support.people import DESKTOP, WIDTHS
@@ -25,6 +24,7 @@ from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
     TABLE_URL,
     assert_never_reloaded,
+    expect_the_table_shown,
     mark_page,
     open_from_the_page,
     open_start_page,
@@ -111,9 +111,13 @@ def open_private_table(person: Page, server: RunningServer) -> str:
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_new_table_sheet_offers_open_checked_by_default_and_private_with_a_line_that_names_both(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
+    form_factor: dict[str, Any],
 ) -> None:
-    name = name_at("Ludwig", form_factor)
+    name = name_at(account_name("Ludwig"), form_factor)
     person = record_page_errors(open_person(username=name, **form_factor), page_errors)
     person.goto(f"{e2e_server.base_url}/")
 
@@ -141,12 +145,20 @@ def test_the_new_table_sheet_offers_open_checked_by_default_and_private_with_a_l
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_private_table_shows_its_lock_to_its_chair_holder_and_no_other_member_is_offered_it(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
+    form_factor: dict[str, Any],
 ) -> None:
-    owner_name = name_at("Mathilde", form_factor)
+    owner_name = name_at(account_name("Mathilde"), form_factor)
     owner = record_page_errors(open_person(username=owner_name, **form_factor), page_errors)
-    other = record_page_errors(open_person(username=name_at("Norbert", form_factor), **form_factor), page_errors)
-    host = record_page_errors(open_person(username=name_at("Quirin", form_factor), **form_factor), page_errors)
+    other = record_page_errors(
+        open_person(username=name_at(account_name("Norbert"), form_factor), **form_factor), page_errors
+    )
+    host = record_page_errors(
+        open_person(username=name_at(account_name("Quirin"), form_factor), **form_factor), page_errors
+    )
     path = open_private_table(owner, e2e_server)
     open_table(host, e2e_server, VISIBILITY_OPEN)
 
@@ -160,21 +172,26 @@ def test_a_private_table_shows_its_lock_to_its_chair_holder_and_no_other_member_
     expect(other.get_by_role("heading", name=title_of(owner_name))).to_have_count(0)
     # A navigation Playwright starts away from a page with app code is aborted by the browser coverage collector.
     open_from_the_page(other, e2e_server, path)
-    old_surface.expect_the_table_shown(other)
+    expect_the_table_shown(other)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_an_open_table_is_listed_to_another_member_and_one_tap_on_frei_seats_him_and_opens_the_table(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
+    form_factor: dict[str, Any],
 ) -> None:
-    owner_name, guest_name = name_at("Olivia", form_factor), name_at("Paul", form_factor)
+    owner_name = name_at(account_name("Olivia"), form_factor)
+    guest_name = name_at(account_name("Paul"), form_factor)
     owner = record_page_errors(open_person(username=owner_name, **form_factor), page_errors)
     guest = record_page_errors(open_person(username=guest_name, **form_factor), page_errors)
     owner.goto(f"{e2e_server.base_url}/")
     owner.get_by_role("button", name=NEW_TABLE_BUTTON).click()
     owner.get_by_role("button", name=OPEN_TABLE).click()
     expect(owner).to_have_url(TABLE_URL)
-    old_surface.expect_the_table_shown(owner)
+    expect_the_table_shown(owner)
 
     open_start_page(guest, e2e_server)
 
@@ -193,12 +210,16 @@ def test_an_open_table_is_listed_to_another_member_and_one_tap_on_frei_seats_him
 
 
 def test_the_list_follows_create_sit_stand_and_close_without_a_reload(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    owner_name = "Quirin"
-    watcher = record_page_errors(open_person(username="Rosa", **DESKTOP), page_errors)
+    owner_name = account_name("Quirin")
+    sitter_name = account_name("Sven")
+    watcher = record_page_errors(open_person(username=account_name("Rosa"), **DESKTOP), page_errors)
     owner = record_page_errors(open_person(username=owner_name, **DESKTOP), page_errors)
-    sitter = record_page_errors(open_person(username="Sven", **DESKTOP), page_errors)
+    sitter = record_page_errors(open_person(username=sitter_name, **DESKTOP), page_errors)
     open_start_page(watcher, e2e_server)
     mark_page(watcher)
 
@@ -212,20 +233,25 @@ def test_the_list_follows_create_sit_stand_and_close_without_a_reload(
     expect_the_chairs(card, sitting=(owner_name,), free=2)
     watch(sitter, e2e_server, path)
     sit_in(sitter, 2)
-    expect_the_chairs(card, sitting=(owner_name, "Sven"), free=1)
+    expect_the_chairs(card, sitting=(owner_name, sitter_name), free=1)
     expect(sit_buttons_of(card, owner_name)).to_have_count(1)
     menu_button(sitter, STAND_UP).click()
     expect_the_chairs(card, sitting=(owner_name,), free=2)
-    expect(card.get_by_text("Sven", exact=True)).to_have_count(0)
+    expect(card.get_by_text(sitter_name, exact=True)).to_have_count(0)
     assert_never_reloaded(watcher)
 
 
 def test_a_full_table_shows_its_three_names_and_no_free_chair(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    owner = record_page_errors(open_person(username="Theo", **DESKTOP), page_errors)
-    guests = [record_page_errors(open_person(username=name, **DESKTOP), page_errors) for name in ("Uwe", "Vera")]
-    onlooker = record_page_errors(open_person(username="Wanda", **DESKTOP), page_errors)
+    owner_name = account_name("Theo")
+    guest_names = (account_name("Uwe"), account_name("Vera"))
+    owner = record_page_errors(open_person(username=owner_name, **DESKTOP), page_errors)
+    guests = [record_page_errors(open_person(username=name, **DESKTOP), page_errors) for name in guest_names]
+    onlooker = record_page_errors(open_person(username=account_name("Wanda"), **DESKTOP), page_errors)
     owner.goto(f"{e2e_server.base_url}/")
     owner.get_by_role("button", name=NEW_TABLE_BUTTON).click()
     owner.get_by_role("button", name=OPEN_TABLE).click()
@@ -237,9 +263,9 @@ def test_a_full_table_shows_its_three_names_and_no_free_chair(
 
     open_start_page(onlooker, e2e_server)
 
-    card = open_card(onlooker, "Theo")
-    expect_the_chairs(card, sitting=("Theo", "Uwe", "Vera"), free=0)
-    expect(sit_buttons_of(card, "Theo")).to_have_count(0)
+    card = open_card(onlooker, owner_name)
+    expect_the_chairs(card, sitting=(owner_name, *guest_names), free=0)
+    expect(sit_buttons_of(card, owner_name)).to_have_count(0)
 
 
 def test_the_open_section_says_so_when_no_other_table_is_open(

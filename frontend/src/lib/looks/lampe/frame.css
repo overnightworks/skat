@@ -1,0 +1,250 @@
+/* Unter der Lampe: the frame around the table. The lobby key beside the badge, the rows of the menu that lead out of
+   the table, and the sheet of the table's rules. */
+
+/* The lobby key and the badge stand at the left edge, the tools at the right. */
+[data-look="lampe"] .lobby-key {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    min-width: max(44px, calc(50 * var(--u)));
+    min-height: max(44px, calc(50 * var(--u)));
+    padding: 0 calc(12 * var(--u)) 0 calc(6 * var(--u));
+    border-radius: calc(16 * var(--u));
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.4);
+}
+
+[data-look="lampe"] .lobby-key svg {
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* A table that waits for the person: the count rides the key's corner in brass. */
+[data-look="lampe"] .lobby-key b {
+    position: absolute;
+    top: calc(-6 * var(--u));
+    right: calc(-6 * var(--u));
+    display: grid;
+    place-items: center;
+    min-width: max(20px, calc(22 * var(--u)));
+    height: max(20px, calc(22 * var(--u)));
+    padding: 0 calc(5 * var(--u));
+    border-radius: 999px;
+    font-size: calc(13 * var(--u));
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 0 0 calc(2 * var(--u)) var(--ink-dark);
+}
+
+[data-look="lampe"] .lobby-key + .badge {
+    margin-right: auto;
+    margin-left: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .lobby-key:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
+/* The rows that lead out of the table carry their mark before the word. */
+[data-look="lampe"] .menu-panel .row:is(.link, .rules, .account) {
+    justify-content: flex-start;
+}
+
+[data-look="lampe"] .menu-panel .row svg {
+    flex: none;
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+}
+
+[data-look="lampe"] .menu-panel .row.account {
+    margin-top: calc(6 * var(--u));
+}
+
+/* The account hangs where the menu hung; the kit's menu is a surface of its own, painted here in the room's colours. */
+[data-look="lampe"] .menu-panel.account-panel {
+    --surface: #1d130b;
+    --surface-hover: rgba(255, 240, 210, 0.1);
+    --text: var(--ink);
+    --text-muted: var(--ink-2);
+    --border: var(--hud-line);
+    --accent: var(--brass);
+    --fail: #ff9b8a;
+    --font-body: inherit;
+
+    min-width: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* The rules lie on the table as a sheet of their own, over a dimmed room. */
+[data-look="lampe"] .rules-sheet {
+    box-sizing: border-box;
+    width: min(calc(380 * var(--u)), calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: calc(20 * var(--u));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: calc(20 * var(--u));
+    color: var(--ink);
+    background: #1d130b;
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(16 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+
+[data-look="lampe"] .rules-sheet[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(12 * var(--u));
+}
+
+[data-look="lampe"] .rules-sheet::backdrop {
+    background: rgba(8, 5, 3, 0.7);
+}
+
+[data-look="lampe"] .rules-sheet h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: calc(26 * var(--u));
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .lockbadge {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(7 * var(--u));
+    min-height: max(32px, calc(34 * var(--u)));
+    padding: 0 calc(4 * var(--u)) 0 calc(12 * var(--u));
+    border-radius: 999px;
+    font-size: calc(13 * var(--u));
+    font-weight: 600;
+    color: var(--ink-2);
+    background: rgba(255, 240, 210, 0.08);
+}
+
+[data-look="lampe"] .lockbadge svg {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+}
+
+[data-look="lampe"] .lockbadge .info {
+    display: grid;
+    place-items: center;
+    width: max(28px, calc(28 * var(--u)));
+    height: max(28px, calc(28 * var(--u)));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font: inherit;
+    font-style: italic;
+    font-weight: 700;
+    color: var(--ink);
+    background: rgba(255, 240, 210, 0.12);
+    cursor: pointer;
+}
+
+[data-look="lampe"] .rules-sheet .lockinfo {
+    margin: 0;
+    font-size: calc(14 * var(--u));
+    text-align: center;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .rrows {
+    display: flex;
+    flex-direction: column;
+    gap: calc(8 * var(--u));
+    width: 100%;
+}
+
+[data-look="lampe"] .rrow {
+    display: flex;
+    align-items: center;
+    gap: calc(12 * var(--u));
+    min-height: calc(56 * var(--u));
+    padding: calc(8 * var(--u)) calc(12 * var(--u));
+    border-radius: calc(14 * var(--u));
+    text-align: left;
+    background: rgba(255, 240, 210, 0.07);
+}
+
+[data-look="lampe"] .rrow .ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: calc(36 * var(--u));
+    height: calc(36 * var(--u));
+    border-radius: 50%;
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .rrow .ic svg {
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+}
+
+[data-look="lampe"] .rrow .txt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+[data-look="lampe"] .rrow b {
+    font-size: calc(16 * var(--u));
+    line-height: 1.2;
+}
+
+[data-look="lampe"] .rrow small {
+    font-size: calc(14 * var(--u));
+    line-height: 1.25;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .rrow small span + span::before {
+    content: "; ";
+}
+
+[data-look="lampe"] .rules-sheet .btns {
+    display: flex;
+    width: 100%;
+}
+
+[data-look="lampe"] .rules-sheet .btns button {
+    flex: 1;
+    min-height: max(44px, calc(50 * var(--u)));
+    border: 0;
+    border-radius: calc(14 * var(--u));
+    font: inherit;
+    font-size: calc(17 * var(--u));
+    font-weight: 700;
+    color: var(--ink-dark);
+    background: var(--brass);
+    cursor: pointer;
+}
+
+[data-look="lampe"] :is(.rules-sheet .btns button, .lockbadge .info):focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
