@@ -69,8 +69,7 @@ export function cuesBetween(previous: Table | undefined, next: Table): Cue[] {
     if (next.version === previous.version) return nudges;
     const cues: Cue[] = chairCuesBetween(previous, next);
     if (auctionJustEnded(previous, next)) cues.push({ kind: "auction-ended" });
-    cues.push(...cardCuesBetween(previous, next));
-    cues.push(...requestEndCuesBetween(previous, next));
+    cues.push(...cardCuesBetween(previous, next), ...requestEndCuesBetween(previous, next));
     for (const bid of bidsSaidBetween(previous, next)) cues.push({ kind: "bid-said", ...bid });
     const declared = next.hand?.declaring?.declaration ?? null;
     if (declared !== null && !sameJson(previous.hand?.declaring?.declaration, declared))
