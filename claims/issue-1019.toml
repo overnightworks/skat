@@ -1,8 +1,0 @@
-claim_id = "345bb2360803481e97315bc4b5500168"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "e5ec20d67fc1ce3682834b0c1bdbeaf81d4ff821"
-branch = "claude/issue-1019-health-live"
-scope = ["README.md", "docs/ARCHITECTURE.md", "src/skat/host/app.py", "src/skat/web/constants.py", "src/skat/web/gate.py", "src/skat/web/mcp.py", "src/skat/web/routes.py", "tests/host", "tests/support/skat_process.py", "tests/web"]
-opened_commit = "e67b42c1e08ad75d577e2a57a347f74f061b51f5"
-whole_reason = "One probe route, the guards that must let it through, its tests and its README line move together."
