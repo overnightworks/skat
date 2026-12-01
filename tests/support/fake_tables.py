@@ -8,9 +8,11 @@ from functools import cached_property
 from typing import TYPE_CHECKING
 
 from skat.table.records import (
+    Actor,
     Chair,
     EndedTable,
     Ending,
+    OccupantKind,
     Receipt,
     Replay,
     SitDown,
@@ -31,6 +33,8 @@ from skat.table.transactions import (
     TableVersion,
 )
 from tests.support.attendance import streaming
+
+MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -368,6 +372,9 @@ class ServiceScene:
     @property
     def table(self):
         return self.store.tables[self.table_id]
+
+    def standing(self, agent=MOZART):
+        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
 
     def sit(self, person, seat):
         return self.service.sit(person, SitDown(f"command-{next(self.commands)}", self.table_id, seat), streaming())

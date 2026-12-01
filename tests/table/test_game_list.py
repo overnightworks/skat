@@ -29,7 +29,7 @@ from skat.table.records import (
     OccupantKind,
     TableOptions,
 )
-from tests.support.played_game import list_rows_of
+from tests.support.played_game import list_rows_of, standing_rows
 from tests.support.seated_tables import a_table
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -341,11 +341,6 @@ def game_for(seat, *, won, score, accounts=(ANNA, BEN, CLEO), names=None):
         won=won,
         score=score,
     )
-
-
-# reads this file's own REACH
-def standing_rows(game_list):
-    return [(each.account_id, each.place, each.total, each.won, each.lost) for each in standings_of(game_list, REACH)]
 
 
 class TestTheStandings:

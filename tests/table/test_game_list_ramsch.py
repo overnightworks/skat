@@ -12,22 +12,16 @@ from skat.table.game_list import (
     RamschSeriesSeat,
     SeriesEntryView,
     result_view_of,
-    standings_of,
     total_of,
 )
 from skat.table.records import HandProgress, OccupantKind, RamschOccasion, RamschSetting, TableOptions
 from skat.table.rules import result_pending
-from tests.support.played_game import ANNA_BEN_CLEO, a_ramsch_entry, an_entry, list_rows_of, table_in
+from tests.support.played_game import ANNA_BEN_CLEO, a_ramsch_entry, an_entry, list_rows_of, standing_rows, table_in
 
 REACH = KontraReach.KONTRA_RE
 ANNA, BEN, CLEO = ANNA_BEN_CLEO
 # Anna declares and wins 36 and the list's 50 on seat 1; the Ramsch then costs Anna 47 as seat 1.
 DECLARED_THEN_RAMSCH = (an_entry(), a_ramsch_entry())
-
-
-# reads this file's own REACH
-def standing_rows(game_list):
-    return [(each.account_id, each.place, each.total, each.won, each.lost) for each in standings_of(game_list, REACH)]
 
 
 class TestARamschInTheList:

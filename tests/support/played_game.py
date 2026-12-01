@@ -6,10 +6,11 @@ from skat.engine.cards import DECK, Card
 from skat.engine.deal import Deal, Position, positions_from
 from skat.engine.declaration import Announcement, Declaration, Declare
 from skat.engine.games import GameKind
+from skat.engine.kontra import KontraReach
 from skat.engine.tricks import CardPlayed
 from skat.engine.value import Matadors
 from skat.table.game_cards import GameCards, SeatedCard
-from skat.table.game_list import GameEnding, ListEntry, RamschEntry, series_list_view_of
+from skat.table.game_list import GameEnding, ListEntry, RamschEntry, series_list_view_of, standings_of
 from skat.table.hand_state import game_of
 from skat.table.playing import card_played
 from skat.table.records import (
@@ -232,6 +233,11 @@ def a_game_cards(laid_skat: tuple[Card, ...] = ()) -> GameCards:
         tricks=tricks,
         laid_skat=laid_skat,
     )
+
+
+def standing_rows(game_list, reach=KontraReach.KONTRA_RE):
+    """Each standing of the list as its account, place, total, wins and losses, under `reach`."""
+    return [(each.account_id, each.place, each.total, each.won, each.lost) for each in standings_of(game_list, reach)]
 
 
 def list_rows_of(table: TableRecord):
