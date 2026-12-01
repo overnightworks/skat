@@ -10,12 +10,12 @@ from sqlalchemy import text
 from skat.engine.deal import Position, positions_from
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.hand_abort import AbortVoteCommand
-from skat.table.records import Actor, CreateTable, OccupantKind, SendAway, SitDown, StandUp
+from skat.table.records import Actor, OccupantKind, SendAway, SitDown, StandUp
 from tests.support.attendance import streaming
 from tests.support.open_chairs import RAMSCH
 from tests.support.played_game import an_entry
 from tests.support.postgres import service_on
-from tests.support.seated_tables import save
+from tests.support.seated_tables import save, table_with_sitters
 from tests.support.stored_game import count_rows, person, seated_table_id
 
 pytestmark = pytest.mark.postgres
@@ -31,10 +31,7 @@ MOZARTS_SEAT = 3
 @pytest.fixture
 def table_id(service):
     """A dealt table where Mozart, an agent, holds chair 3."""
-    table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-    service.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
-    service.sit(MOZART, SitDown("command-mozart", table_id, MOZARTS_SEAT), streaming())
-    return table_id
+    return table_with_sitters(service, OPENER, (VISITOR, 2), (MOZART, MOZARTS_SEAT))
 
 
 # this file's own opener and agent

@@ -25,6 +25,7 @@ from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.faulty_tables import BothReadBeforeEitherWrites
 from tests.support.postgres import stored_table
+from tests.support.seated_tables import table_with_sitters
 
 pytestmark = pytest.mark.postgres
 
@@ -39,10 +40,7 @@ MOZARTS_SEAT = 3
 @pytest.fixture
 def table_id(service):
     """A dealt table where Mozart, an agent, holds chair 3."""
-    table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-    service.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
-    service.sit(MOZART, SitDown("command-mozart", table_id, MOZARTS_SEAT), streaming())
-    return table_id
+    return table_with_sitters(service, OPENER, (VISITOR, 2), (MOZART, MOZARTS_SEAT))
 
 
 # this file's own opener and agent

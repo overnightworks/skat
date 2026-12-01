@@ -25,6 +25,16 @@ def seated_table(service, name, seats=3, series_length=None):
     return TableId(table_id)
 
 
+def table_with_sitters(service, opener, *sitters):
+    """The id of a table `opener` opened where each (actor, seat) of `sitters` sat down; a sitting's command id names
+    the actor.
+    """
+    table_id = service.create(opener, CreateTable(command_id="command-open")).id
+    for actor, seat in sitters:
+        service.sit(actor, SitDown(f"command-{actor.display_name.lower()}", table_id, seat), NOBODY_CONNECTED)
+    return table_id
+
+
 def undealt_table(service, name):
     return seated_table(service, name, seats=2)
 

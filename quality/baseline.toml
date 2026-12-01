@@ -176,9 +176,6 @@ step = [["tests/store/test_migrate_pushing.py", "step"]]
 [clones."tests/store/test_rule_sets.py"]
 "TestOwnership.test_an_account_deletes_only_its_own_set" = [["tests/table/test_rule_sets.py", "TestService.test_an_owner_deletes_a_set_once"], ["tests/table/test_rule_sets.py", "TestService.test_another_account_deletes_nothing"]]
 
-[clones."tests/store/test_tables_hand_abort.py"]
-table_id = [["tests/store/test_tables_send_away.py", "table_id"]]
-
 [clones."tests/store/test_tables_paused.py"]
 columns_of = [["tests/store/test_tables_unplayed_start.py", "stored_row"]]
 
@@ -187,9 +184,6 @@ table_in = [["tests/table/test_playing.py", "table_in"]]
 
 [clones."tests/table/test_rules_former_holder.py"]
 "TestTheFormerHolder.test_a_stand_up_between_hands_names_nobody" = [["tests/table/test_rules_open_chair.py", "TestAStandUpDuringAHand.test_a_stand_up_between_hands_writes_no_mark"]]
-
-[clones."tests/table/test_service.py"]
-"TestDealNext.test_changes_nothing_while_a_member_is_away" = [["tests/table/test_service_end.py", "TestEndUnplayedTable.test_a_table_with_no_hand_dealt_changes_nothing"]]
 
 [clones."tests/web/support/agent.py"]
 "Agent.take_step" = [["tests/web/test_mcp.py", "TestAnsweringAGiveUp.answer"], ["tests/web/test_mcp.py", "TestGiveUpGame.give_up"], ["tests/web/test_mcp.py", "TestThrowDownCards.throw_down"], ["tests/web/test_mcp_kontra.py", "TestSayNoWord.say_no_word"]]
