@@ -48,9 +48,10 @@ export function cardDrag(held: () => readonly Card[]) {
     }
 
     return {
-        /** The card that follows the pointer or was dropped and awaits its play. */
-        get raised(): Card | null {
-            return drag?.card ?? dropped;
+        /** Whether `card` follows the pointer or was dropped and awaits its play. */
+        isRaised: (card: Card): boolean => {
+            const raised = drag?.card ?? dropped;
+            return raised !== null && includesCard([raised], card);
         },
 
         press: (event: Press, card: Card): void => {

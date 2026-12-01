@@ -151,7 +151,7 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS}),
+    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND}),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a

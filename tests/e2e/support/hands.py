@@ -223,6 +223,10 @@ def tap(card: Locator) -> None:
     on_its_look(card.page, Family.HAND, {Look.TODAY: old_surface.tap_card})(card)
 
 
+def plaque_of(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.plaque})(scope)
+
+
 def own_hand(scope: Scope) -> Locator:
     return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand})(scope)
 

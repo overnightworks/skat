@@ -22,7 +22,6 @@
     const ordered = $derived(inDisplayOrder(cards, game));
 
     const dragged = cardDrag(() => cards);
-    const raised = $derived(dragged.raised);
 </script>
 
 <div class="own-hand" class:picking={picking !== undefined}>
@@ -34,7 +33,7 @@
             class:ok={look === "legal"}
             class:touch={look === "lifted"}
             class:no={look === "dimmed" || !pickable}
-            class:dragging={raised !== null && includesCard([raised], card)}
+            class:dragging={dragged.isRaised(card)}
         >
             {#if picking !== undefined}
                 <button

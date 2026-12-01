@@ -67,15 +67,15 @@ describe("the drag of a card", () => {
         drag.press(pointer({}), CARD);
         drag.move(pointer({ y: FAR_ABOVE }));
         expect(slot.style.getPropertyValue("--drag-y")).toBe(`${String(FAR_ABOVE)}px`);
-        expect(drag.raised).toEqual(CARD);
+        expect(drag.isRaised(CARD)).toBe(true);
 
         await drag.release(pointer({ y: FAR_ABOVE }), actions);
 
         expect(actions.plays).toEqual([CARD]);
-        expect(drag.raised).toEqual(CARD);
+        expect(drag.isRaised(CARD)).toBe(true);
         held = [];
         flushSync();
-        expect(drag.raised).toBeNull();
+        expect(drag.isRaised(CARD)).toBe(false);
     });
 
     it("puts a card back after a short move and plays nothing", async () => {
@@ -86,7 +86,7 @@ describe("the drag of a card", () => {
 
         expect(actions.plays).toEqual([]);
         expect(slot.style.getPropertyValue("--drag-y")).toBe("");
-        expect(drag.raised).toBeNull();
+        expect(drag.isRaised(CARD)).toBe(false);
     });
 
     it("puts a card back after a refused play", async () => {
@@ -97,7 +97,7 @@ describe("the drag of a card", () => {
         await drag.release(pointer({ y: FAR_ABOVE }), actions);
 
         expect(slot.style.getPropertyValue("--drag-y")).toBe("");
-        expect(drag.raised).toBeNull();
+        expect(drag.isRaised(CARD)).toBe(false);
     });
 
     it("puts a card back when the pointer is cancelled", () => {
@@ -107,7 +107,7 @@ describe("the drag of a card", () => {
         drag.cancel(pointer({ y: FAR_ABOVE }));
 
         expect(slot.style.getPropertyValue("--drag-y")).toBe("");
-        expect(drag.raised).toBeNull();
+        expect(drag.isRaised(CARD)).toBe(false);
     });
 
     it.each([
@@ -116,7 +116,7 @@ describe("the drag of a card", () => {
     ])("does not take hold of a card for %s", (_name, press) => {
         drag.press(pointer({ ...press }), CARD);
 
-        expect(drag.raised).toBeNull();
+        expect(drag.isRaised(CARD)).toBe(false);
     });
 
     it("ignores the move and the release of a pointer that is not the primary one", async () => {
@@ -127,7 +127,7 @@ describe("the drag of a card", () => {
 
         expect(slot.style.getPropertyValue("--drag-y")).toBe("");
         expect(actions.plays).toEqual([]);
-        expect(drag.raised).toEqual(CARD);
+        expect(drag.isRaised(CARD)).toBe(true);
     });
 
     it("lets a click after a mouse drag tap nothing, and the next click tap", async () => {

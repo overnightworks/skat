@@ -6,7 +6,9 @@
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
     import Chair from "./Chair.svelte";
+    import Hand from "./Hand.svelte";
     import Lamp from "./Lamp.svelte";
+    import Plaque from "./Plaque.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
@@ -58,6 +60,18 @@
                 }}
             />
         {/each}
+        {#if scene.summary !== null}
+            <Plaque summary={scene.summary} />
+        {/if}
+        {#if scene.hand !== null}
+            <Hand
+                hand={scene.hand}
+                follow={scene.follow}
+                busy={scene.cardUnderWay}
+                onlift={intents.lift}
+                onplay={intents.play}
+            />
+        {/if}
         {#if notice !== null}
             <p class="notice" aria-hidden="true">{notice}</p>
         {/if}

@@ -12,6 +12,8 @@ export type { Reaction } from "../../routes/(start)/reaction.ts";
 export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
+export type { Card } from "../../routes/(start)/tables.ts";
+export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
 export type { HandCard, HandScene } from "./hand.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 

@@ -13,7 +13,13 @@ from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import sign_in_at_issuer
-from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, PlayingTable, deal_playing_table
+from tests.e2e.support.hands import (
+    INSIDE_THE_VISIBLE_STRIP,
+    PlayingTable,
+    deal_playing_table,
+    faces_of,
+    plaque_of,
+)
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.server import server_of_its_own
 from tests.e2e.support.sessions import holds_a_session
@@ -23,6 +29,7 @@ if TYPE_CHECKING:
 
     from _pytest.logging import LogCaptureFixture
 
+    from tests.e2e.support.hands import WireCard
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -30,7 +37,6 @@ pytestmark = pytest.mark.e2e
 
 RECONNECTING = word_text(SOURCE_LANGUAGE, "table.reconnecting")
 CARDS_PLAYED_BEFORE = 4
-FACES = "(faces) => faces.map((face) => face.dataset.suit + face.dataset.rank).sort()"
 # What uvicorn logs when its graceful wait ends with a stream still running: a task cancelled, or its error.
 STREAM_CANCELLED = re.compile(r"Cancel [1-9]\d* running task|CancelledError|Exception in ASGI application")
 # The reloaded page signs in again and draws the table only after the answer; four workers' load stretches that.
@@ -41,7 +47,7 @@ BACK_AT_THE_TABLE_MILLISECONDS = 30_000
 class View:
     """What a page shows of the table: every card face drawn and the plaque with the marks."""
 
-    faces: list[str]
+    faces: set[WireCard]
     plaque: str
 
 
@@ -51,17 +57,17 @@ class Restart:
     views_before: dict[str, View]
     sign_in_starts: dict[str, list[str]]
     loads: dict[str, list[str]]
-    dimmed_views: dict[str, View]
+    views_while_reconnecting: dict[str, View]
 
 
 def view_of(page: Page) -> View:
-    return View(page.locator(".card-face").evaluate_all(FACES), page.locator(".plaque").inner_text())
+    return View(faces_of(page), plaque_of(page).inner_text())
 
 
 def restart_under_open_pages(table: PlayingTable, server: RunningServer, caplog: LogCaptureFixture) -> Restart:
     """Skat stops with every page open at the running hand and a new one starts; the sessions live in the database.
 
-    Every page shows the table dimmed within the graceful wait of the stop, so the server ended its streams.
+    Every page says it is reconnecting within the graceful wait of the stop, so the server ended its streams.
     """
     people = {table.names[seat]: page for seat, page in table.pages.items()} | {"dora": table.watcher}
     sign_in_starts: dict[str, list[str]] = {name: [] for name in people}
@@ -77,7 +83,7 @@ def restart_under_open_pages(table: PlayingTable, server: RunningServer, caplog:
         sign_in_at_issuer(page, server, username=name)
         page.evaluate("window.sameDocument = true")
     views_before = {name: view_of(page) for name, page in people.items()}
-    dimmed_views: dict[str, View] = {}
+    views_while_reconnecting: dict[str, View] = {}
 
     def look_while_stopping() -> None:
         deadline = time.monotonic() + GRACEFUL_SHUTDOWN_SECONDS
@@ -86,7 +92,7 @@ def restart_under_open_pages(table: PlayingTable, server: RunningServer, caplog:
             expect(page.get_by_role("status").filter(has_text=RECONNECTING)).to_be_visible(
                 timeout=remaining_milliseconds
             )
-            dimmed_views[name] = view_of(page)
+            views_while_reconnecting[name] = view_of(page)
 
     uvicorn_log = logging.getLogger("uvicorn.error")
     uvicorn_log.addHandler(caplog.handler)
@@ -96,7 +102,7 @@ def restart_under_open_pages(table: PlayingTable, server: RunningServer, caplog:
         uvicorn_log.removeHandler(caplog.handler)
     formatter = logging.Formatter()
     server_log = "\n".join(formatter.format(record) for record in caplog.records if record.name == "uvicorn.error")
-    return Restart(server_log, views_before, sign_in_starts, loads, dimmed_views)
+    return Restart(server_log, views_before, sign_in_starts, loads, views_while_reconnecting)
 
 
 def expect_back_at_the_table(table: PlayingTable, restart: Restart, names: list[str]) -> None:
@@ -106,9 +112,7 @@ def expect_back_at_the_table(table: PlayingTable, restart: Restart, names: list[
         expect(page.get_by_role("status").filter(has_text=RECONNECTING)).to_be_hidden(
             timeout=BACK_AT_THE_TABLE_MILLISECONDS
         )
-        expect(page.locator(".plaque")).to_have_text(
-            restart.views_before[name].plaque, timeout=BACK_AT_THE_TABLE_MILLISECONDS
-        )
+        expect(plaque_of(page)).to_have_text(restart.views_before[name].plaque, timeout=BACK_AT_THE_TABLE_MILLISECONDS)
         assert view_of(page) == restart.views_before[name]
         # The session outlived the restart, so the page stayed the same document and signed in nowhere.
         assert page.evaluate("window.sameDocument") is True
@@ -153,7 +157,7 @@ def test_open_pages_come_back_signed_in_without_a_click_after_skat_restarts(
     restart = restart_under_open_pages(table, e2e_server, caplog)
 
     assert STREAM_CANCELLED.search(restart.server_log) is None
-    assert restart.dimmed_views == restart.views_before
+    assert restart.views_while_reconnecting == restart.views_before
     expect_back_at_the_table(table, restart, names)
     assert all(holds_a_session(e2e_server, name) for name in names)
 
