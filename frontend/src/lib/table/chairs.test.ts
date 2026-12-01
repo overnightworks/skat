@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
-import type { Chair, Hand, Table } from "../../routes/(start)/tables.ts";
+import type { Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { words } from "#lib/words.ts";
@@ -203,7 +203,7 @@ describe("chairScenes", () => {
 });
 
 describe("surfaceScene", () => {
-    const SAID: Said = { notice: null, taken: null, note: "", asking: null };
+    const SAID: Said = { notice: null, taken: null, note: "", asking: null, waiting: 0 };
 
     it("names the table for its landmark and carries the chairs, the taps and the seat sentence", () => {
         const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
@@ -219,7 +219,32 @@ describe("surfaceScene", () => {
             notice: "Anna ist aufgestanden",
             taken: null,
             note: null,
+            lobby: expect.anything() as unknown,
+            rules: expect.any(Array) as unknown,
         });
+    });
+
+    it("names the lobby key for the tables that wait and lists the rows of the table's rules", () => {
+        const scene = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, waiting: 3 });
+
+        expect(scene.lobby).toEqual({ name: words["table.lobbyWaiting"](3), mark: "3" });
+    });
+
+    it("lists the rows of the table's rules, the official one for a table without house rules, none for unknown rules", () => {
+        const official: Options = {
+            show_running_points: false,
+            kontra: null,
+            bock: null,
+            ramsch: null,
+            give_up: { partner_agrees: false, any_time: false },
+        };
+        const withPoints = { ...BETWEEN_HANDS, options: { ...official, show_running_points: true } };
+
+        expect(surfaceScene({ ...BETWEEN_HANDS, options: official }, {}, SAID).rules.map((row) => row.id)).toEqual([
+            "official",
+        ]);
+        expect(surfaceScene(withPoints, {}, SAID).rules.map((row) => row.id)).toEqual(["points"]);
+        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).rules).toEqual([]);
     });
 
     it("tells a watcher from a sitter and a running hand from none", () => {

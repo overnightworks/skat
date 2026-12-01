@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { resolve } from "$app/paths";
+    import type { KitWords } from "overnightworks-design";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
     import { told, type SurfaceScene } from "#lib/table/scene.ts";
@@ -10,7 +12,12 @@
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
-    const { look, scene, intents }: { look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents } = $props();
+    const {
+        look,
+        scene,
+        intents,
+        kitWords,
+    }: { look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
 
     const notice = $derived(told(scene));
 </script>
@@ -29,6 +36,15 @@
             </div>
         </div>
         <header class="top">
+            <a class="lobby-key" href={resolve("/(start)")} aria-label={scene.lobby.name}>
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                    <path d="M14.5 5.5 8 12l6.5 6.5" />
+                </svg>
+                <span aria-hidden="true">{words["table.lobby"]}</span>
+                {#if scene.lobby.mark !== null}
+                    <b aria-hidden="true">{scene.lobby.mark}</b>
+                {/if}
+            </a>
             <div class="badge">
                 <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
                     <path d="M32 2v14" fill="none" stroke="currentColor" stroke-width="2" />
@@ -47,7 +63,14 @@
                     <b>{scene.watchers}</b>
                     <span class="reader">{words["table.watchers"]}</span>
                 </p>
-                <TableMenu seated={scene.seated} handRuns={scene.handRuns} onstand={intents.stand} />
+                <TableMenu
+                    seated={scene.seated}
+                    handRuns={scene.handRuns}
+                    rules={scene.rules}
+                    {kitWords}
+                    onstand={intents.stand}
+                    oncopy={intents.copyLink}
+                />
             </div>
         </header>
         {#each scene.chairs as chair (chair.seat)}

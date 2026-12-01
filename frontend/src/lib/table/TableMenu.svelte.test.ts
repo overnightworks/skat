@@ -1,21 +1,34 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
+import type { KitWords } from "overnightworks-design";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import TableMenu from "#lib/table/TableMenu.svelte";
+import { words } from "#lib/words.ts";
 
 describe("the menu of the lamp look", () => {
     let mounted: ReturnType<typeof mount> | undefined;
     let stood = 0;
+    let copied = 0;
 
     beforeEach(() => {
         stood = 0;
+        copied = 0;
+        // jsdom draws no modal dialog: the sheet only has to be told to open.
+        HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
+            this.setAttribute("open", "");
+        };
         mounted = mount(TableMenu, {
             target: document.body,
             props: {
                 seated: true,
                 handRuns: false,
+                rules: [{ id: "points", name: "Laufende Punkte", settings: ["aus den Stichen"] }],
+                kitWords: {} as KitWords,
                 onstand: () => {
                     stood += 1;
+                },
+                oncopy: () => {
+                    copied += 1;
                 },
             },
         });
@@ -42,5 +55,39 @@ describe("the menu of the lamp look", () => {
         flushSync();
 
         expect(document.querySelector(".menu-panel")).toBeNull();
+    });
+
+    it("copies the link and closes its panel on the tap of the link row", () => {
+        (document.querySelector(".row.link") as HTMLButtonElement).click();
+        flushSync();
+
+        expect([copied, document.querySelector(".menu-panel")]).toEqual([1, null]);
+    });
+
+    it("opens the rules on the tap of the rules row and hands the focus back to its key when they close", () => {
+        (document.querySelector(".row.rules") as HTMLButtonElement).click();
+        flushSync();
+        const sheet = document.querySelector("dialog.rules-sheet") as HTMLDialogElement;
+        expect([sheet.open, sheet.textContent]).toEqual([true, expect.stringContaining("Laufende Punkte") as string]);
+
+        sheet.dispatchEvent(new Event("close"));
+        flushSync();
+
+        expect(document.activeElement).toBe(document.querySelector("button.menu-key"));
+    });
+
+    it("opens the account in a panel of its own on the tap of the account row, and closes it on a press outside", () => {
+        (document.querySelector(".row.account") as HTMLButtonElement).click();
+        flushSync();
+        const panel = document.querySelector(".account-panel");
+        expect([panel?.getAttribute("aria-label"), document.querySelector(".menu-panel:not(.account-panel)")]).toEqual([
+            words["account.title"],
+            null,
+        ]);
+
+        document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        flushSync();
+
+        expect(document.querySelector(".account-panel")).toBeNull();
     });
 });

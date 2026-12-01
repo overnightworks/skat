@@ -1,18 +1,15 @@
 <script lang="ts">
     import { resolve } from "$app/paths";
     import { words } from "#lib/words.ts";
-    import { attentionMark } from "../../routes/(start)/tables.ts";
+    import { lobbyKey } from "#lib/table/lobbyKey.svelte.ts";
 
     /** The number of the person's other tables that wait for him. */
     const { attention }: { attention: number } = $props();
+
+    const key = $derived(lobbyKey(attention));
 </script>
 
-<a
-    class="lobby"
-    href={resolve("/(start)")}
-    title={words["table.lobby"]}
-    aria-label={attention === 0 ? words["table.lobby"] : words["table.lobbyWaiting"](attention)}
->
+<a class="lobby" href={resolve("/(start)")} title={words["table.lobby"]} aria-label={key.name}>
     <span class="lobby-face button-glass">
         <svg
             viewBox="0 0 24 24"
@@ -26,8 +23,8 @@
             <path d="M14.5 5.5 8 12l6.5 6.5" />
         </svg>
         <span class="lobby-word">{words["table.lobby"]}</span>
-        {#if attention > 0}
-            <span class="lobby-badge" aria-hidden="true">{attentionMark(attention)}</span>
+        {#if key.mark !== null}
+            <span class="lobby-badge" aria-hidden="true">{key.mark}</span>
         {/if}
     </span>
 </a>
