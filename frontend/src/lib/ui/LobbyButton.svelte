@@ -8,7 +8,7 @@
     const key = $derived(lobbyKey(attention));
 </script>
 
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the scene resolves the destination in lib/table/lobbyKey -->
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lobbyKey resolves the destination -->
 <a class="lobby" href={key.href} title={words["table.lobby"]} aria-label={key.name}>
     <span class="lobby-face button-glass">
         <svg
