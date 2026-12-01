@@ -10,6 +10,7 @@ from webauth.config import installed_web_auth_config
 from skat.host.app import UNPLAYED_SWEEP_SECONDS
 from skat.table.records import EndReason
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.ended_tables import OLD_CLOSER, end_as_an_opener_closed_it
 from tests.support.signed_in import seed_member
 from tests.support.unplayed_tables import (
@@ -193,7 +194,7 @@ class TestEndedTables:
         unplayed.play_on(ENDED_DAYS, seconds_past_the_days)
 
         with TestClient(unplayed.app()):
-            view = unplayed.tables.view(OPENER, closed.value, frozenset())
+            view = unplayed.tables.view(OPENER, closed.value, streaming())
 
         assert (view is None) is forgotten
 
@@ -204,10 +205,10 @@ class TestEndedTables:
             ((_, tick),) = unplayed.scheduler.sweeps()
             unplayed.play_on(ENDED_DAYS - 1)
             client.portal.call(tick)
-            before_the_days = unplayed.tables.view(OPENER, closed.value, frozenset())
+            before_the_days = unplayed.tables.view(OPENER, closed.value, streaming())
             unplayed.play_on(ENDED_DAYS)
             client.portal.call(tick)
-            after_the_days = unplayed.tables.view(OPENER, closed.value, frozenset())
+            after_the_days = unplayed.tables.view(OPENER, closed.value, streaming())
 
         assert before_the_days.ended.closed_by_name == OLD_CLOSER
         assert after_the_days is None
@@ -245,9 +246,9 @@ class TestEndedTables:
             with capture_logs() as logs:
                 client.portal.call(tick)
             ((_, tick_again),) = unplayed.scheduler.sweeps()[1:]
-            kept = unplayed.tables.view(OPENER, table_id.value, frozenset())
+            kept = unplayed.tables.view(OPENER, table_id.value, streaming())
             client.portal.call(tick_again)
-            forgotten = unplayed.tables.view(OPENER, table_id.value, frozenset())
+            forgotten = unplayed.tables.view(OPENER, table_id.value, streaming())
 
         assert (kept is None, forgotten is None) == (False, True)
         assert [entry["error_type"] for entry in logs] == ["ConnectionError"]

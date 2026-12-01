@@ -16,6 +16,7 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.records import Ending, EndReason
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS, dealt_next, drawn_hand
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.seated_tables import ENDED_AT, NOBODY_CONNECTED, SEATED, ended_at, seated_table, undealt_table
@@ -51,7 +52,7 @@ class RosterCannotSayError(Exception):
 
 def connected(accounts):
     """The roster read of a pause step, answering `accounts` whoever sits at the table."""
-    return lambda _seated: nullcontext(accounts)
+    return lambda _seated: nullcontext(streaming(accounts))
 
 
 def pause_due_in(engine, table_id, seconds):
@@ -229,7 +230,7 @@ class TestThePauseBesideTheReleaseBefore:
             (),
             False,
         )
-        assert service.deal_next(passed_in_table, nullcontext(ALL_THREE)) is True
+        assert service.deal_next(passed_in_table, nullcontext(streaming(ALL_THREE))) is True
 
         assert version_of(stored, transactions, passed_in_table) == version + 1
 

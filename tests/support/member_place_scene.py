@@ -10,6 +10,7 @@ from agents.member import PlaceRef, Standing, StandingState
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.table.records import Actor, CreateTable, OccupantKind, TableId
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.fake_tables import FakeTableStore, ServiceScene
 
@@ -63,7 +64,7 @@ class Scene(ServiceScene):
 
     def accept(self, offer, agent=MOZART, *, owner=OWNER, connected=frozenset({OWNER}), **changes):
         arguments = {"table_id": self.table_id, "invitation_id": offer.id, "epoch": offer.epoch, **changes}
-        return self.service.accept_invitation(agent, owner, Acceptance(**arguments), connected)
+        return self.service.accept_invitation(agent, owner, Acceptance(**arguments), streaming(connected))
 
     # reads this module's own MOZART
     def standing(self, agent=MOZART):

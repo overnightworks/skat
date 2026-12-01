@@ -7,7 +7,8 @@ from tandem.deadlines import Due
 
 from skat.table.server_steps import EndAnswerLapse
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
-from skat.web.presence import ChairHold, EmptyTable, NextDeal, Presence
+from skat.web.presence import ChairHold, Presence
+from skat.web.presence_commands import EmptyTable, NextDeal
 from skat.web.presence_line import EVENT
 from skat.web.stream_holder import StreamHolder
 from skat.web.tables import TABLES_PATH
@@ -54,6 +55,11 @@ class Wakes:
             self.counts[name] += 1
 
         return wake
+
+
+def streams_of(attendance):
+    """Who streams, from what a presence guard yields; None when the presence cannot tell."""
+    return None if attendance is None else attendance.streams
 
 
 async def on_a_worker(guard, work, within=None):
@@ -196,7 +202,7 @@ class Deals:
             raise self.failures.pop(0)
         if self.meanwhile is not None:
             await self.meanwhile()
-        await on_a_worker(connected_accounts, lambda connected: self.calls.append((table_id, connected)))
+        await on_a_worker(connected_accounts, lambda attendance: self.calls.append((table_id, streams_of(attendance))))
         return self.dealt
 
     async def after_pause(self, table_id, connected_accounts):
@@ -255,7 +261,7 @@ class Notes:
             await self.meanwhile()
         if self.failures:
             raise self.failures.pop(0)
-        await on_a_worker(connected_accounts, lambda connected: self.calls.append((table_id, connected)))
+        await on_a_worker(connected_accounts, lambda attendance: self.calls.append((table_id, streams_of(attendance))))
         return self.ended
 
 

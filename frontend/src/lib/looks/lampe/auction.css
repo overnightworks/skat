@@ -1,0 +1,486 @@
+/* Unter der Lampe: the auction. What each chair says in a bubble, the value that stands with its duel on the felt,
+   the plaque in its place, the badge at the top left, and the bid control in the lamp's colours. */
+
+/* A chair's word is a bubble beside its portrait; an out chair is greyed with a cross. */
+[data-look="lampe"] .bubble {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% - 10 * var(--u));
+    min-width: calc(44 * var(--u));
+    padding: calc(4 * var(--u)) calc(12 * var(--u));
+    border-radius: calc(14 * var(--u));
+    color: var(--ink-dark);
+    font-size: calc(18 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    background: var(--brass-hi);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+        0 calc(4 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .chair[data-place="left"] .bubble {
+    left: calc(34 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="right"] .bubble {
+    right: calc(34 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="near"] .bubble {
+    top: auto;
+    bottom: calc(100% + 4 * var(--u));
+    left: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-out="true"] .portrait,
+[data-look="lampe"] .chair[data-out="true"] .card {
+    opacity: 0.5;
+    filter: grayscale(0.85);
+}
+
+[data-look="lampe"] .pass-mark {
+    display: inline-flex;
+    align-items: center;
+    padding: calc(2 * var(--u)) calc(6 * var(--u));
+    color: var(--ink-2);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+[data-look="lampe"] .pass-mark svg {
+    width: calc(14 * var(--u));
+    height: calc(14 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+[data-look="lampe"] .waits {
+    color: var(--ink-dark);
+    background: var(--ink-2);
+}
+
+/* The badge tells the auction and who said its value, in place of the look's name. */
+[data-look="lampe"] .badge .says {
+    display: flex;
+    flex-direction: column;
+    padding-right: calc(9 * var(--u));
+}
+
+[data-look="lampe"] .badge .says b {
+    display: block;
+    padding: 0;
+    font-size: calc(17 * var(--u));
+}
+
+[data-look="lampe"] .badge .by {
+    color: var(--ink-2);
+    font-size: calc(12 * var(--u));
+    white-space: nowrap;
+}
+
+/* The value that stands, large on the felt, with who said it and the duel under it. */
+[data-look="lampe"] .standing,
+[data-look="lampe"] .plaque {
+    position: absolute;
+    left: 50%;
+    top: calc(206 * var(--u));
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    max-width: calc(100% - 140 * var(--u));
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+[data-look="lampe"] .standing .value {
+    min-height: calc(76 * var(--u));
+    color: var(--brass-hi);
+    font-family: var(--font-display);
+    font-size: calc(76 * var(--u));
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-shadow:
+        0 calc(2 * var(--u)) 0 rgba(120, 80, 20, 0.7),
+        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+[data-look="lampe"] .standing .by {
+    font-size: calc(17 * var(--u));
+    font-weight: 700;
+    color: var(--ink);
+    text-shadow: 0 1px calc(3 * var(--u)) rgba(0, 0, 0, 0.8);
+}
+
+[data-look="lampe"] .standing .duel {
+    margin: 0;
+    font-size: calc(14 * var(--u));
+    color: var(--ink-2);
+    text-shadow: 0 1px calc(3 * var(--u)) rgba(0, 0, 0, 0.8);
+}
+
+[data-look="lampe"] .plaque {
+    top: calc(222 * var(--u));
+    padding: calc(12 * var(--u)) calc(20 * var(--u));
+    border-radius: calc(16 * var(--u));
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .plaque .verdict {
+    font-family: var(--font-display);
+    font-size: calc(26 * var(--u));
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .plaque .line {
+    font-size: calc(16 * var(--u));
+    color: var(--ink-2);
+}
+
+@media (min-width: 960px) {
+    [data-look="lampe"] .standing,
+    [data-look="lampe"] .plaque {
+        top: calc(236 * var(--u));
+    }
+
+    [data-look="lampe"] .standing .value {
+        min-height: calc(96 * var(--u));
+        font-size: calc(96 * var(--u));
+    }
+
+    [data-look="lampe"] .chair[data-place="left"] .bubble,
+    [data-look="lampe"] .chair[data-place="right"] .bubble {
+        top: auto;
+        bottom: calc(100% - 4 * var(--u));
+        left: 50%;
+        right: auto;
+        translate: -50% 0;
+    }
+}
+
+/* The bid control: a panel above the viewer's chair, with the keys that say his word, the chips, the scale and his
+   limit. Brass is what he says now. */
+[data-look="lampe"] .bid {
+    position: absolute;
+    left: calc(8 * var(--u));
+    right: calc(8 * var(--u));
+    bottom: calc(100 * var(--u) + env(safe-area-inset-bottom));
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: calc(8 * var(--u));
+    padding: calc(12 * var(--u));
+    border-radius: calc(20 * var(--u));
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 960px) {
+    [data-look="lampe"] .bid {
+        left: 50%;
+        right: auto;
+        bottom: calc(70 * var(--u));
+        width: calc(640 * var(--u));
+        transform: translateX(-50%);
+    }
+}
+
+[data-look="lampe"] .bid :is(.bid-keys, .bid-chips, .bid-line) {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .bid button {
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+[data-look="lampe"] .bid button:focus-visible {
+    outline: calc(2 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(2 * var(--u));
+}
+
+[data-look="lampe"] .bid button:disabled {
+    cursor: default;
+}
+
+[data-look="lampe"] .bid .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(6 * var(--u));
+    min-height: max(44px, calc(50 * var(--u)));
+    padding: 0 calc(16 * var(--u));
+    border: 0;
+    border-radius: calc(16 * var(--u));
+    font-size: calc(18 * var(--u));
+    font-weight: 800;
+    white-space: nowrap;
+    background: rgba(255, 240, 210, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.3);
+}
+
+[data-look="lampe"] .bid .bid-keys .button {
+    flex: 1 1 0;
+}
+
+[data-look="lampe"] .bid .button svg,
+[data-look="lampe"] .bid .clear svg,
+[data-look="lampe"] .bid .mode svg {
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+}
+
+/* The key that says his next word is the loudest. */
+[data-look="lampe"] .bid .button-stage {
+    flex-grow: 2;
+    color: var(--ink-dark);
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, #a6823f);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 calc(6 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .bid .button-stage:disabled {
+    opacity: 0.55;
+}
+
+[data-look="lampe"] .bid .button-stage .sheen {
+    display: none;
+}
+
+[data-look="lampe"] .bid .button-brass {
+    color: var(--brass-hi);
+    box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--brass);
+}
+
+[data-look="lampe"] .bid .bid-chips {
+    flex-wrap: wrap;
+}
+
+[data-look="lampe"] .bid .bid-chips .button-glass {
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(14 * var(--u));
+    font-size: calc(16 * var(--u));
+}
+
+[data-look="lampe"] .bid .bid-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(4 * var(--u));
+    min-width: max(44px, calc(44 * var(--u)));
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(8 * var(--u));
+    border: 0;
+    border-radius: calc(14 * var(--u));
+    font-size: calc(16 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 240, 210, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.3);
+}
+
+[data-look="lampe"] .bid :is(.bid-chip, .button-glass).lit {
+    color: var(--ink-dark);
+    background: var(--brass-hi);
+}
+
+[data-look="lampe"] .bid .bid-chip.gone {
+    opacity: 0.35;
+}
+
+[data-look="lampe"] .bid .bid-chip.rest {
+    opacity: 0.6;
+}
+
+[data-look="lampe"] .bid .suit {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+    border-radius: 50%;
+    background: #f4ecda;
+}
+
+[data-look="lampe"] .bid .suit svg {
+    width: calc(13 * var(--u));
+    height: calc(13 * var(--u));
+}
+
+[data-look="lampe"] .bid .suit use {
+    fill: #1c1a17;
+}
+
+[data-look="lampe"] .bid :is(.suit.herz, .suit.karo) use {
+    fill: #c0252d;
+}
+
+/* His plan in a line under the chips; it keeps its height, so the chips never move. */
+[data-look="lampe"] .bid .bid-line {
+    min-height: calc(34 * var(--u));
+    flex-wrap: wrap;
+    font-size: calc(15 * var(--u));
+}
+
+[data-look="lampe"] .bid .bis {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(5 * var(--u));
+    padding: calc(3 * var(--u)) calc(11 * var(--u));
+    border-radius: 999px;
+    font-weight: 700;
+    color: var(--ink-dark);
+    background: var(--brass-hi);
+}
+
+[data-look="lampe"] .bid .mode {
+    display: inline-flex;
+    gap: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .bid .mode button,
+[data-look="lampe"] .bid .clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(4 * var(--u));
+    min-width: max(44px, calc(44 * var(--u)));
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(10 * var(--u));
+    border: 0;
+    border-radius: calc(12 * var(--u));
+    background: rgba(255, 240, 210, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.3);
+}
+
+[data-look="lampe"] .bid .mode button.on {
+    color: var(--ink-dark);
+    background: var(--brass-hi);
+}
+
+[data-look="lampe"] .bid .bid-line.dim {
+    opacity: 0.7;
+}
+
+[data-look="lampe"] .bid :is(.said, .asks) {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    margin: 0;
+    color: var(--ink-2);
+}
+
+/* The whole scale of values: a row to swipe or walk with the keyboard; what is bid is gone, what his cards reach
+   carries its game, and a value above them asks for a hold. */
+[data-look="lampe"] .bid .scale {
+    padding-top: calc(26 * var(--u));
+    border-radius: calc(14 * var(--u));
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+[data-look="lampe"] .bid .scale .view {
+    display: flex;
+    align-items: flex-end;
+    gap: calc(6 * var(--u));
+    padding: 0 calc(12 * var(--u)) calc(26 * var(--u));
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+[data-look="lampe"] .bid .scale .v {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: max(44px, calc(46 * var(--u)));
+    min-height: max(44px, calc(46 * var(--u)));
+    padding: 0;
+    border: 0;
+    border-radius: calc(12 * var(--u));
+    font-size: calc(17 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    -webkit-touch-callout: none;
+    background: rgba(255, 240, 210, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.25);
+}
+
+[data-look="lampe"] .bid .scale .v .suit {
+    position: absolute;
+    top: calc(-22 * var(--u));
+    left: 50%;
+    translate: -50% 0;
+}
+
+[data-look="lampe"] .bid .scale .v.gone {
+    opacity: 0.3;
+}
+
+[data-look="lampe"] .bid .scale .v.at {
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brass);
+}
+
+[data-look="lampe"] .bid .scale .v.mine {
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brass-hi);
+}
+
+[data-look="lampe"] .bid .scale .v.over {
+    background: rgba(255, 240, 210, 0.05);
+}
+
+[data-look="lampe"] .bid .scale .v.pick {
+    color: var(--ink-dark);
+    background: var(--brass-hi);
+}
+
+[data-look="lampe"] .bid .scale .hint {
+    position: absolute;
+    top: calc(100% + 4 * var(--u));
+    left: 50%;
+    translate: -50% 0;
+    font-size: calc(12 * var(--u));
+    font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* The ring fills in the time the hold takes. */
+[data-look="lampe"] .bid .scale .hold {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgba(255, 230, 166, 0.5);
+    transform-origin: bottom;
+    pointer-events: none;
+    animation: lampe-hold var(--hold-time) linear forwards;
+}
+
+@keyframes lampe-hold {
+    from {
+        transform: scaleY(0);
+    }
+
+    to {
+        transform: scaleY(1);
+    }
+}

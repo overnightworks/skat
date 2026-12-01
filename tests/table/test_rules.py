@@ -24,6 +24,7 @@ from skat.table.records import (
     Visibility,
 )
 from skat.table.rules import (
+    Attendance,
     EmptyWait,
     PresenceStep,
     dealt_next,
@@ -520,7 +521,9 @@ class TestSeries:
 def test_an_occupants_lease_counts_as_present_but_a_strangers_does_not(streams, leases, present):
     table = table_with((1, ANNA), (2, BEN))
 
-    assert present_at(table, streams, leases) == present
+    attendance = None if streams is None else Attendance(streams, leases)
+
+    assert present_at(table, attendance) == present
 
 
 def dealt(table: TableRecord) -> TableRecord:

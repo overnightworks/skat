@@ -6,6 +6,7 @@ from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, Kontr
 from skat.store.schema import series
 from skat.table.ready import NewSeriesCommand
 from skat.table.records import Actor, TableId, TableOptions
+from tests.support.attendance import streaming
 
 OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")
@@ -22,7 +23,7 @@ def read(transactions, table_id):
 def tap_all(service, table_id, round_name="new-series", series=1, settings=0):
     for seat, person in PEOPLE.items():
         command = NewSeriesCommand(f"{round_name}-{seat}", table_id, series, settings)
-        assert service.start_new_series(person, command, ALL_THREE).refusal is None
+        assert service.start_new_series(person, command, streaming(ALL_THREE)).refusal is None
 
 
 def race(first, second):

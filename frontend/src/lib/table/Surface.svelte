@@ -4,6 +4,7 @@
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import type { Table } from "../../routes/(start)/tables.ts";
     import Announcement from "./Announcement.svelte";
+    import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
     import { surfaceScene, told } from "./scene.ts";
@@ -17,7 +18,12 @@
     const look = lookUnderConstruction;
     const intents = $derived(surfaceIntents(table));
     const scene = $derived(
-        surfaceScene(table, tapCounts(), { notice: seatNote()?.text ?? null, ...chairTalk }, playTalk),
+        surfaceScene(
+            table,
+            tapCounts(),
+            { notice: seatNote()?.text ?? null, planTakenBack: bidSentence(), ...chairTalk },
+            playTalk,
+        ),
     );
 
     $effect(() => {

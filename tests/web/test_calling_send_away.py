@@ -8,6 +8,7 @@ from agents.member import LEASE_SECONDS
 
 from skat.table.records import Actor, SendAway
 from skat.web.calling import CallRefusal
+from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table_nobody_is_at
 from tests.web.support.agent import Agent
 from tests.web.support.calling import (
@@ -288,7 +289,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
             key = only_row(skat, felix, table_id)["key"]
             lost = SendAway("command-lost", table_id, skat.stores.accounts.get(NOVA).id)
             skat.tables.send_away(
-                Actor(account_id=felix.id, display_name="Felix"), lost, frozenset({felix.id}), is_member=True
+                Actor(account_id=felix.id, display_name="Felix"), lost, streaming(frozenset({felix.id})), is_member=True
             )
             nova.sit_down(table_id, 2)
 

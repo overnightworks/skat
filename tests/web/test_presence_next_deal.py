@@ -13,6 +13,7 @@ from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import PresenceTimer
 from skat.web.streams import IDLE_HEARTBEAT
 from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT, cards_in, seated_three, wire_cards
@@ -564,7 +565,7 @@ class TestNextDealTrigger:
     def table(self, store):
         service = TableService(store, new_table_id=lambda: TableId("1" * 32))
         table_id = service.create(OPENER, CreateTable(command_id="command-1")).id
-        service.sit(VISITOR, SitDown("command-2", table_id, 2), frozenset())
+        service.sit(VISITOR, SitDown("command-2", table_id, 2), streaming())
         return service, table_id
 
     def passed_in(self, store, table_id):
@@ -593,7 +594,7 @@ class TestNextDealTrigger:
         self, store, table, holding, time, deals
     ):
         service, table_id = table
-        service.sit(CLEO, SitDown("command-3", table_id, 3), frozenset())
+        service.sit(CLEO, SitDown("command-3", table_id, 3), streaming())
         end_the_first_game(store, table_id)
         deals.dealt = False
 

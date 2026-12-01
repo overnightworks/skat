@@ -14,6 +14,8 @@ from skat.table.awaiting import WaitingCase, waiting_case
 from skat.table.member_view import member_view_of
 from skat.table.records import OccupantKind, TableRecord, Visibility
 from skat.table.rules import (
+    NOBODY,
+    Attendance,
     hand_was_dealt,
     hold_frees_chair,
     present_at,
@@ -132,11 +134,10 @@ class LobbyEntryView:
 class LobbyReads:
     """The reads behind the lobby's lists; the table service is built on them.
 
-    A subclass sets the transactions, the live-lease read and the clock these reads use.
+    A subclass sets the transactions and the clock these reads use.
     """
 
     _transactions: TableTransactions
-    _live_leases: Callable[[], frozenset[str]]
     _now: Callable[[], datetime]
 
     def held_tables(self, account_id: str) -> tuple[TableVersion, ...]:
@@ -162,32 +163,30 @@ class LobbyReads:
         with self._transactions.begin() as transaction:
             return transaction.versions_of(table_ids)
 
-    def leased_seats(self, table_ids: Iterable[TableId]) -> frozenset[OccupiedChair]:
-        """The chairs at `table_ids` whose occupant is an agent with a running lease, who counts as present there
-        without a stream; an unlocked read, which is how a caller asks cheaply whether who is present at a table
+    def leased_seats(self, table_ids: Iterable[TableId], agents: frozenset[str]) -> frozenset[OccupiedChair]:
+        """The chairs at `table_ids` whose occupant is one of the `agents` with a running lease, who counts as present
+        there without a stream; an unlocked read, which is how a caller asks cheaply whether who is present at a table
         changed. Nothing is read while no lease runs.
         """
-        leased = self._live_leases()
-        if not leased:
+        if not agents:
             return frozenset()
         with self._transactions.begin() as transaction:
-            return transaction.chairs_taken_by(table_ids, leased)
+            return transaction.chairs_taken_by(table_ids, agents)
 
     def my_tables(
         self,
         account_id: str,
         held_ids: Iterable[TableId],
-        connected_by_table: Mapping[str, frozenset[str]],
+        attendance_by_table: Mapping[str, Attendance],
         days: int,
     ) -> tuple[LobbyEntryView, ...]:
         """The entries of the tables the account holds a chair at, in the lobby's order.
 
         `held_ids` is a candidate list from an unlocked read, so each table is read again in one transaction under its
         shared row lock: an ended table and a table whose chair the account left meanwhile are skipped. A table with
-        nobody in `connected_by_table` has nobody connected; the agents whose lease runs count as present. An away
+        nobody in `attendance_by_table` has nobody present; the agents whose lease runs count as present. An away
         member's chair shows the seconds its stored hold has left, read in the same transaction.
         """
-        live_leases = self._live_leases()
         now = self._now()
         entries: list[LobbyEntryView] = []
         with self._transactions.begin() as transaction:
@@ -195,7 +194,7 @@ class LobbyReads:
                 table = transaction.table(table_id)
                 if not isinstance(table, TableRecord):
                     continue
-                present = present_at(table, connected_by_table.get(table_id.value, frozenset()), live_leases)
+                present = present_at(table, attendance_by_table.get(table_id.value, NOBODY))
                 member = member_view_of(table, account_id, present, now)
                 if member is not None:
                     holds = transaction.hold_seconds_left(table_id)
@@ -206,7 +205,7 @@ class LobbyReads:
         self,
         account_id: str,
         listed_ids: Iterable[TableId],
-        connected_by_table: Mapping[str, frozenset[str]],
+        attendance_by_table: Mapping[str, Attendance],
         days: int,
     ) -> tuple[OpenEntryView, ...]:
         """The entries of the open tables the account holds no chair at, the fewest free chairs first, the full
@@ -216,7 +215,6 @@ class LobbyReads:
         its shared row lock: an ended table, a private one and a table whose chair the account took meanwhile are
         skipped. The other parameters are those of `my_tables`.
         """
-        live_leases = self._live_leases()
         now = self._now()
         entries: list[OpenEntryView] = []
         with self._transactions.begin() as transaction:
@@ -226,11 +224,11 @@ class LobbyReads:
                     continue
                 if seat_of(table, account_id) is not None:
                     continue
-                connected = connected_by_table.get(table_id.value, frozenset())
-                present = present_at(table, connected, live_leases)
+                attendance = attendance_by_table.get(table_id.value, NOBODY)
+                present = present_at(table, attendance)
                 holds = transaction.hold_seconds_left(table_id)
                 facts = transaction.paused_facts(table_id)
-                entries.append(_open_entry_of(table, connected, present, holds, facts, days, now))
+                entries.append(_open_entry_of(table, attendance.streams, present, holds, facts, days, now))
         return tuple(sorted(entries, key=_open_order_of))
 
     def paused_tables(self, actor: Actor, days: int) -> tuple[PausedEntryView, ...]:

@@ -13,8 +13,8 @@ SHORT_HEARTBEAT_SECONDS = 0.01
 
 
 def reader(service, table_id):
-    async def read_view(actor, connected):
-        return service.view(actor, table_id, connected)
+    async def read_view(actor, attendance):
+        return service.view(actor, table_id, attendance)
 
     return read_view
 
@@ -28,8 +28,8 @@ def version_reader(service, table_id):
 
 
 def leased_reader(service, table_id):
-    async def read_leased():
-        return frozenset(seat.account_id for seat in service.leased_seats([TableId(table_id)]))
+    async def read_leased(agents):
+        return frozenset(seat.account_id for seat in service.leased_seats([TableId(table_id)], agents))
 
     return read_leased
 

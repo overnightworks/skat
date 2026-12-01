@@ -14,6 +14,7 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.table.records import Actor, CreateTable, OccupantKind, Refusal, SendAway, StandUp, TableId
 from skat.table.service import CommandIdReusedError, TableService
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.fake_tables import FakeTableStore, ServiceScene
 
@@ -23,7 +24,6 @@ MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=Occupant
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 DORA = Actor(account_id="account-dora", display_name="Dora")
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
-NOBODY = frozenset[str]()
 MOZARTS_SEAT = 3
 
 
@@ -49,13 +49,13 @@ class Scene(ServiceScene):
 
     def send_away(self, agent=MOZART, *, by=ANNA, is_member=True, command_id=None):
         command = SendAway(command_id or f"command-{next(self.commands)}", self.table_id, agent.account_id)
-        return self.service.send_away(by, command, frozenset({by.account_id}), is_member=is_member)
+        return self.service.send_away(by, command, streaming(frozenset({by.account_id})), is_member=is_member)
 
     def step(self, person):
         command = AuctionCommand(
             f"command-{next(self.commands)}", self.table_id, self.table.version, AuctionAction.PASS, None
         )
-        return self.service.take_auction_step(person, command, NOBODY)
+        return self.service.take_auction_step(person, command, streaming())
 
     def book(self, agent=MOZART):
         return self.store.book.get((self.table_id, agent.account_id))
@@ -85,7 +85,7 @@ class TestTheChairOpensAtOnce:
 
     def test_outside_a_hand_and_the_next_sit_deals_when_it_fills_the_last_chair(self):
         scene = Scene(agent_seated=False)
-        scene.service.stand(BEN, StandUp("command-ben-up", scene.table_id), NOBODY)
+        scene.service.stand(BEN, StandUp("command-ben-up", scene.table_id), streaming())
         scene.sit(MOZART, 2)
         scene.send_away()
         assert scene.table.dealer is None
@@ -108,7 +108,7 @@ class TestTheChairOpensAtOnce:
     def test_the_agent_sits_only_in_its_old_chair_while_the_hand_runs_and_in_any_after_it(self):
         scene = Scene()
         scene.send_away()
-        scene.service.stand(BEN, StandUp(f"command-{next(scene.commands)}", scene.table_id), NOBODY)
+        scene.service.stand(BEN, StandUp(f"command-{next(scene.commands)}", scene.table_id), streaming())
 
         into_another = scene.sit(MOZART, 2)
         into_its_own = scene.sit(MOZART, MOZARTS_SEAT)
@@ -129,7 +129,7 @@ class TestTheChairOpensAtOnce:
         scene = Scene()
         scene.send_away()
 
-        ended = scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0)
+        ended = scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert (ended, scene.table.hand is not None) == (False, True)
 
@@ -158,7 +158,10 @@ class TestWhileTheChairIsOpen:
         offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
 
         result = scene.service.accept_invitation(
-            BACH, ANNA.account_id, Acceptance(scene.table_id, offer.id, offer.epoch), frozenset({ANNA.account_id})
+            BACH,
+            ANNA.account_id,
+            Acceptance(scene.table_id, offer.id, offer.epoch),
+            streaming(frozenset({ANNA.account_id})),
         )
 
         assert result.refusal is None
@@ -222,7 +225,7 @@ class TestTheOwnersRight:
         scene = Scene(agent_owner=BEN.account_id)
         command = SendAway("command-away", scene.table_id, MOZART.account_id)
 
-        result = scene.service.send_away(BEN, command, NOBODY, is_member=False)
+        result = scene.service.send_away(BEN, command, streaming(), is_member=False)
 
         assert result.refusal is None
         assert scene.table.chairs[MOZARTS_SEAT - 1].occupant is None
@@ -231,7 +234,7 @@ class TestTheOwnersRight:
         scene = Scene()
         command = SendAway("command-away", scene.table_id, MOZART.account_id)
 
-        result = scene.service.send_away(DORA, command, NOBODY, is_member=True)
+        result = scene.service.send_away(DORA, command, streaming(), is_member=True)
 
         assert result.refusal is Refusal.NOT_ALLOWED
 
@@ -254,7 +257,10 @@ class TestTheBook:
         scene.send_away()
 
         result = scene.service.accept_invitation(
-            MOZART, ANNA.account_id, Acceptance(scene.table_id, offer.id, offer.epoch), frozenset({ANNA.account_id})
+            MOZART,
+            ANNA.account_id,
+            Acceptance(scene.table_id, offer.id, offer.epoch),
+            streaming(frozenset({ANNA.account_id})),
         )
 
         assert result.refusal is AcceptInvitationRefusal.STALE_INVITATION
@@ -285,7 +291,7 @@ class TestTheStandingSignal:
 
 class TestTheStandingSignalOfAnAgentsOwnStandUp:
     def stand(self, scene, command_id="command-stand"):
-        return scene.service.stand(MOZART, StandUp(command_id, scene.table_id), NOBODY)
+        return scene.service.stand(MOZART, StandUp(command_id, scene.table_id), streaming())
 
     def test_the_agent_is_told_once_after_the_commit_and_no_book_row_is_written(self):
         scene = Scene()

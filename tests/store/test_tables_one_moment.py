@@ -10,6 +10,7 @@ from sqlalchemy import event, text
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, CreateTable, SitDown, TableId
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.faulty_tables import WAIT_DEADLINE_SECONDS
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 
@@ -32,8 +33,8 @@ class TestOneMomentRead:
     def dealt(self, engine):
         dealing = TableService(PostgresTableTransactions(engine), random_source=random.Random(8))  # noqa: S311 - seeded
         table_id = dealing.create(OPENER, CreateTable(command_id="command-dealt")).id
-        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), frozenset())
-        dealing.sit(CLEO, SitDown("command-cleo", table_id, 3), frozenset())
+        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
+        dealing.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
         return self.read(engine, table_id)
 
     # a class-level fixture on this file's own opener; a conftest fixture cannot be assigned into a class

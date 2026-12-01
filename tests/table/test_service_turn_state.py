@@ -13,6 +13,7 @@ from skat.table.records import Actor, CreateTable, OccupantKind, SendAway, Table
 from skat.table.service import TableService
 from skat.table.turn_state import THINKING_CAP_SECONDS, TurnStateView
 from skat.table.views import turn_seat_of
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, ServiceScene
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
@@ -20,7 +21,6 @@ BEN = Actor(account_id="account-ben", display_name="Ben")
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 DORA = Actor(account_id="account-dora", display_name="Dora")
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
-NOBODY = frozenset[str]()
 BENS_SEAT = 2
 MOZARTS_SEAT = 3
 
@@ -47,7 +47,7 @@ class Scene(ServiceScene):
 
     def send_away(self, agent):
         command = SendAway(f"command-{next(self.commands)}", self.table_id, agent.account_id)
-        return self.service.send_away(ANNA, command, frozenset({ANNA.account_id}), is_member=True)
+        return self.service.send_away(ANNA, command, streaming(frozenset({ANNA.account_id})), is_member=True)
 
     def hold_runs_out(self, person):
         self.store.hold_due(self.table_id, person.account_id)
@@ -118,13 +118,13 @@ def test_a_move_made_after_a_statement_keeps_it():
     scene.state(MOZART, "busy")
     version = scene.table.version
     on_turn = {1: ANNA, BENS_SEAT: BEN, MOZARTS_SEAT: MOZART}[
-        turn_seat_of(scene.service.view(ANNA, scene.table_id, NOBODY).hand)
+        turn_seat_of(scene.service.view(ANNA, scene.table_id, streaming()).hand)
     ]
 
     scene.service.take_auction_step(
         on_turn,
         AuctionCommand("command-move", scene.table_id, version, AuctionAction.PASS, None),
-        NOBODY,
+        streaming(),
     )
 
     assert scene.table.version > version
@@ -167,7 +167,7 @@ def test_whoever_sits_down_at_the_chair_next_starts_with_nothing_stated():
 
 
 def chair_views(scene, viewer):
-    return scene.service.view(viewer, scene.table_id, NOBODY).chairs
+    return scene.service.view(viewer, scene.table_id, streaming()).chairs
 
 
 def test_every_viewer_is_told_the_stated_outcome_of_a_chair():

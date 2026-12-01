@@ -5,6 +5,7 @@ from skat.engine.deal import Position, positions_from
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AuctionPlanCommand
 from skat.table.records import Actor, AuctionPlan, CreateTable, SitDown, TableRecord
+from tests.support.attendance import streaming
 
 if TYPE_CHECKING:
     from skat.table.service import TableService
@@ -14,7 +15,6 @@ ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 DORA = Actor(account_id="account-dora", display_name="Dora")
-NOBODY_CONNECTED: frozenset[str] = frozenset()
 FIRST_COMMAND = "command-step"
 
 
@@ -57,11 +57,11 @@ class Seated:
             action=action,
             value=value,
         )
-        return self.service.take_auction_step(actor, command, NOBODY_CONNECTED)
+        return self.service.take_auction_step(actor, command, streaming())
 
     def plan(self, actor: Actor, plan: AuctionPlan | None, *, command_id: str = FIRST_COMMAND):
         command = AuctionPlanCommand(command_id=command_id, table_id=self.table_id, plan=plan)
-        return self.service.set_auction_plan(actor, command, NOBODY_CONNECTED)
+        return self.service.set_auction_plan(actor, command, streaming())
 
 
 def open_table(service: TableService) -> str:
@@ -70,8 +70,8 @@ def open_table(service: TableService) -> str:
 
 def seat_three(service: TableService, store: FakeTableStore) -> Seated:
     table_id = open_table(service)
-    service.sit(BEN, SitDown("command-ben", table_id, 2), NOBODY_CONNECTED)
-    service.sit(CLEO, SitDown("command-cleo", table_id, 3), NOBODY_CONNECTED)
+    service.sit(BEN, SitDown("command-ben", table_id, 2), streaming())
+    service.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
     table = store.tables[table_id]
     assert isinstance(table, TableRecord)
     assert table.dealer is not None

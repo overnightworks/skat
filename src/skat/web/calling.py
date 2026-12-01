@@ -394,7 +394,7 @@ class _Calling:
 
     async def _at_the_table(self, table_id: TableId) -> frozenset[str]:
         return await run_in_threadpool(
-            self.tables.accounts_at_the_table, table_id, await self.presence.connected(table_id.value)
+            self.tables.accounts_at_the_table, table_id, await self.presence.attendance(table_id.value)
         )
 
     async def _offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> list[_Offered]:
@@ -504,9 +504,9 @@ class _Calling:
         if not isinstance(sendable, _Offered):
             return sendable
         command = SendAway(command_id, table_id.value, sendable.account)
-        connected = await self.presence.connected(table_id.value)
+        attendance = await self.presence.attendance(table_id.value)
         try:
-            sent = await run_in_threadpool(self.tables.send_away, actor_of(request), command, connected, is_member)
+            sent = await run_in_threadpool(self.tables.send_away, actor_of(request), command, attendance, is_member)
         except CommandIdReusedError:
             return CallRefusal.TRY_AGAIN
         if sent is None:

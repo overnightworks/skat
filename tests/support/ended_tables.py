@@ -5,6 +5,7 @@ from sqlalchemy import func, update
 
 from skat.store.schema import tables
 from skat.table.records import Ending, EndReason, HandProgress, Series, TableId
+from tests.support.attendance import streaming
 
 EMPTY_SECONDS = 0
 POSTGRES_EMPTY_SECONDS = 1
@@ -13,7 +14,7 @@ OLD_CLOSER = "Anna"
 
 def end_the_table(service, table_id, empty_seconds=EMPTY_SECONDS):
     """End the live table nobody was dealt a hand at, as the server ends one nobody came to."""
-    ended = service.end_empty_table(TableId(table_id), nullcontext(frozenset()), empty_seconds)
+    ended = service.end_empty_table(TableId(table_id), nullcontext(streaming()), empty_seconds)
     assert ended
 
 
