@@ -15,6 +15,7 @@ from agents.turn import Principal
 
 from skat.table.rules import NOBODY, Attendance
 from skat.web.end_answers import EndAnswers, EndAnswerWatch
+from skat.web.presence_commands import Sweep, table_subjects
 from skat.web.presence_line import PresenceTimer, TimerRuns
 from skat.web.presence_roster import (
     AgentHolders,
@@ -31,7 +32,7 @@ from skat.web.waits import AskClock
 from skat.web.wakes import Registration, TableTopic, WakeList
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Coroutine, Generator, Iterable
+    from collections.abc import Awaitable, Callable, Coroutine, Generator
     from concurrent.futures import Future
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
 
@@ -94,23 +95,6 @@ type StandingSignal = Callable[[str, str], Awaitable[None]]
 """Tells the agents seated at a table that their standing may have changed, given the table's id and the account whose
 stream arrived or ended; it raises when its read fails.
 """
-
-
-@dataclass(frozen=True)
-class _Sweep:
-    """One kind of stored deadline every pod sweeps: `due` reads the subjects (a table id first) that are due and
-    `step` decides one under the table's row lock, answering whether it changed the table, which `changed` tells.
-    """
-
-    sweep_timer: PresenceTimer
-    step_timer: PresenceTimer
-    due: Callable[[], Awaitable[Iterable[tuple[str, ...]]]]
-    step: Callable[[tuple[str, ...]], Awaitable[bool]]
-    changed: Callable[[str], None]
-
-
-async def _table_subjects(due: Callable[[], Awaitable[Iterable[str]]]) -> list[tuple[str, ...]]:
-    return [(table_id,) for table_id in await due()]
 
 
 def _is_here(account_id: str, attendance: Attendance) -> bool:
@@ -213,29 +197,29 @@ class Presence:
         self._writing: set[asyncio.Event] = set()
         self._reads: set[Future[Present]] = set()
 
-    def _sweeps_by_cadence(self) -> dict[int, tuple[_Sweep, ...]]:
+    def _sweeps_by_cadence(self) -> dict[int, tuple[Sweep, ...]]:
         return {
             PAUSE_SWEEP_EVERY_SECONDS: (
-                _Sweep(
+                Sweep(
                     PresenceTimer.PAUSE_SWEEP,
                     PresenceTimer.NEXT_DEAL,
-                    partial(_table_subjects, self._next_deal.due),
+                    partial(table_subjects, self._next_deal.due),
                     self._deal_after_pause,
                     self.wake_table,
                 ),
             ),
             HOLD_SWEEP_EVERY_SECONDS: (
-                _Sweep(
+                Sweep(
                     PresenceTimer.HOLD_SWEEP,
                     PresenceTimer.CHAIR_RELEASE,
                     self._hold.due,
                     self._free_chair,
                     self.wake_table,
                 ),
-                _Sweep(
+                Sweep(
                     PresenceTimer.EMPTY_SWEEP,
                     PresenceTimer.EMPTY_TABLE_END,
-                    partial(_table_subjects, self._empty_table.due),
+                    partial(table_subjects, self._empty_table.due),
                     self._end_empty,
                     self.table_ended,
                 ),
@@ -525,7 +509,7 @@ class Presence:
             if not self._stopped:
                 self._hold.scheduler.schedule(every, partial(self._sweep_every, every))
 
-    async def _sweep(self, sweep: _Sweep) -> None:
+    async def _sweep(self, sweep: Sweep) -> None:
         """Decide each due subject; an unreadable roster ends the sweep, an unsettled one skips just that subject."""
         run = self._timer_runs.start(sweep.sweep_timer)
         try:

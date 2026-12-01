@@ -1,5 +1,5 @@
-"""What the presence works through: the stored chair holds and the agents' leases, and the commands it gives the table
-layer for the next deal and for a table nobody is at.
+"""What the presence works through: the stored chair holds and the agents' leases, the commands it gives the table
+layer for the next deal and for a table nobody is at, and the sweeps of stored deadlines it runs on every pod.
 """
 
 from dataclasses import dataclass
@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from agents.mcp_server.place_store import LeaseRecord
 
     from skat.table.rules import Attendance
+    from skat.web.presence_line import PresenceTimer
     from skat.web.presence_scheduler import Scheduler
 
 
@@ -82,3 +83,20 @@ class EmptyTable:
     note: Callable[[str, AbstractContextManager[Attendance | None]], Awaitable[bool]]
     due: Callable[[], Awaitable[Iterable[str]]]
     unstamped: Callable[[], Awaitable[Iterable[str]]]
+
+
+@dataclass(frozen=True)
+class Sweep:
+    """One kind of stored deadline every pod sweeps: `due` reads the subjects (a table id first) that are due and
+    `step` decides one under the table's row lock, answering whether it changed the table, which `changed` tells.
+    """
+
+    sweep_timer: PresenceTimer
+    step_timer: PresenceTimer
+    due: Callable[[], Awaitable[Iterable[tuple[str, ...]]]]
+    step: Callable[[tuple[str, ...]], Awaitable[bool]]
+    changed: Callable[[str], None]
+
+
+async def table_subjects(due: Callable[[], Awaitable[Iterable[str]]]) -> list[tuple[str, ...]]:
+    return [(table_id,) for table_id in await due()]
