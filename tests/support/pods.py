@@ -18,7 +18,7 @@ from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.postgres import created_database
-from tests.support.redis import fresh_database_url, settle_agent_epoch, settle_wake_epoch
+from tests.support.redis import fresh_database_url, settle_agent_epoch, settle_lease_epochs
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
 from tests.support.skat_process import SkatProcess
@@ -167,7 +167,7 @@ class Pods:
         """End the restart grace of the leases: the roster then vouches that nobody is at a table that lists nobody,
         where it would answer unsettled until the lease's lifetime has passed since the Redis database was filled.
         """
-        asyncio.run(settle_wake_epoch(self.redis_url))
+        asyncio.run(settle_lease_epochs(self.redis_url))
 
     def stop_both(self) -> None:
         """Stop both processes with SIGTERM, as a rollout does."""
