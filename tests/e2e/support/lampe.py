@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
+ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 _SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
@@ -92,3 +93,7 @@ def menu_key(scope: Scope) -> Locator:
 
 def table_menu(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=MENU)
+
+
+def account_panel(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=ACCOUNT)
