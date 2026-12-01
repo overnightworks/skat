@@ -2,7 +2,7 @@ import pytest
 
 from skat.engine.deal import Position
 from tests.support.fake_issuer import FakeIssuer
-from tests.support.idle_presence import idle_agent_leases, idle_presence
+from tests.support.idle_presence import idle_agent_leases, idle_presence, seat_nowhere
 from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.agent import Agent
@@ -153,10 +153,27 @@ def standing_signals():
 
 
 @pytest.fixture
-def holding(time, holds, deals, ends, leases, agent_record, standing_signals):
-    return presence_on(
-        time, holds, deals, ends, leases=leases, agents=idle_agent_leases(agent_record), standing=standing_signals.tell
-    )
+def holding_with(time, holds, deals, ends, leases, agent_record, standing_signals):
+    """Builds `holding`, its agents seated where `seated_tables` answers and the rest of `wiring` given beside."""
+
+    def build(seated_tables=seat_nowhere, **wiring):
+        return presence_on(
+            time,
+            holds,
+            deals,
+            ends,
+            leases=leases,
+            agents=idle_agent_leases(agent_record, seated_tables),
+            standing=standing_signals.tell,
+            **wiring,
+        )
+
+    return build
+
+
+@pytest.fixture
+def holding(holding_with):
+    return holding_with()
 
 
 @pytest.fixture

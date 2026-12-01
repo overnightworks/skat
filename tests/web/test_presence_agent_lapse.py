@@ -16,7 +16,7 @@ from logline import Outcome
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import EVENT, PresenceTimer
 from skat.web.presence_roster import SEEN_FOR_SECONDS, PresenceStoppedError, SeenGenerations
-from tests.support.idle_presence import AGENT_FACTS, AGENT_ISSUER, idle_agent_leases
+from tests.support.idle_presence import AGENT_FACTS, AGENT_ISSUER
 from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import OTHER_TABLE, TABLE, Notes, presence_on, run
 
@@ -36,16 +36,8 @@ def notes():
 
 
 @pytest.fixture
-def presence(time, holds, deals, ends, leases, agent_record, notes):
-    return presence_on(
-        time,
-        holds,
-        deals,
-        ends,
-        note=notes.note,
-        leases=leases,
-        agents=idle_agent_leases(agent_record, seated_at_both),
-    )
+def presence(holding_with, notes):
+    return holding_with(seated_at_both, note=notes.note)
 
 
 @asynccontextmanager
