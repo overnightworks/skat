@@ -2,28 +2,20 @@ import pytest
 from sqlalchemy import select, text
 
 from skat.store.schema import tables
-from skat.table.records import Actor, CreateTable, SitDown
 from skat.table.service import TableService
-from tests.support.attendance import streaming
+from tests.support.seated_tables import seated_table
 from tests.web.support.skat import FakeTime, Skat
 
 pytestmark = pytest.mark.postgres
 
 UNPLAYED_DAYS = 90
-SEATED = (
-    Actor(account_id="account-anna", display_name="Anna"),
-    Actor(account_id="account-ben", display_name="Ben"),
-    Actor(account_id="account-cleo", display_name="Cleo"),
-)
 
 
 @pytest.fixture
 def due_table(transactions, engine):
     """A dealt table of a stopped server whose last deal lies one second more than the days back."""
     service = TableService(transactions)
-    table_id = service.create(SEATED[0], CreateTable(command_id="command-open")).id
-    for seat, actor in enumerate(SEATED[1:], start=2):
-        service.sit(actor, SitDown(f"command-sit-{seat}", table_id, seat), streaming())
+    table_id = seated_table(service).value
     with engine.begin() as connection:
         connection.execute(
             text("UPDATE tables SET last_played_at = now() - make_interval(days => :days, secs => 1)").bindparams(

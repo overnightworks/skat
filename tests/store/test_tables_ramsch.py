@@ -4,25 +4,19 @@ import pytest
 from sqlalchemy import text
 
 from skat.engine.bock import BockOptions, BockOverlap, BockRounds, BockTrigger
-from skat.engine.cards import DECK
 from skat.engine.deal import Position, positions_from
 from skat.engine.ramsch import (
     DurchmarschRule,
     JungfrauRule,
     RamschOptions,
-    RamschPlaying,
     RamschScoring,
-    play_ramsch_card,
 )
 from skat.store.hand_log import StepKind
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.hand_state import game_of
-from skat.table.playing import PlayCardCommand
 from skat.table.records import RamschOccasion, RamschSetting, TableId, TableOptions
 from tests.support.attendance import streaming
-from tests.support.seated_tables import restarted
-from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, seated_table_id
+from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, restarted, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
@@ -53,21 +47,6 @@ class RamschTable(StoredHand):
             )
             service.take_auction_step(self.actors[position], command, streaming())
 
-    # the Ramsch card loop of this file's table; the other file's stage table plays its own deal
-    def play(self, number):
-        for _ in range(number):
-            state = game_of(self.record)
-            assert isinstance(state, RamschPlaying)
-            card = next(
-                each
-                for each in DECK
-                if each in state.hands[state.turn] and play_ramsch_card(state, state.turn, each).refusal is None
-            )
-            command = PlayCardCommand(
-                f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
-            )
-            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
-
 
 @pytest.mark.parametrize("occasion", list(RamschOccasion))
 def test_a_table_reads_back_its_ramsch_options_after_a_restart(service, database_url, occasion):
@@ -86,7 +65,7 @@ def test_a_running_ramsch_resumes_after_a_restart_with_the_same_turn_and_cards(
     service, transactions, stored, database_url
 ):
     table = RamschTable(service, transactions, stored)
-    table.play(7)
+    table.play_ramsch(7)
     before = service.view(table.actors[Position.FOREHAND], table.table_id, streaming())
     engine, again = restarted(database_url)
     try:
@@ -103,7 +82,7 @@ def test_the_thirtieth_card_stores_a_ramsch_entry_and_forgets_the_hand_and_the_r
     service, transactions, stored, database_url
 ):
     table = RamschTable(service, transactions, stored)
-    table.play(30)
+    table.play_ramsch(30)
     before = service.view(table.actors[Position.FOREHAND], table.table_id, streaming())
     engine, again = restarted(database_url)
     try:
@@ -129,10 +108,10 @@ def test_a_ramsch_round_game_stores_no_auction_step_and_its_end_uses_one_ramsch_
     service, transactions, stored, engine
 ):
     table = RamschTable(service, transactions, stored, ROUND_OPTIONS, ramsch_games=3)
-    table.play(3)
+    table.play_ramsch(3)
     with engine.connect() as connection:
         auction_steps = count_steps_of_kind(engine, *AUCTION_STEPS)
-    table.play(27)
+    table.play_ramsch(27)
     with engine.connect() as connection:
         kind, factor = connection.execute(text("SELECT kind, bock_factor FROM game_list")).one()
 
@@ -144,14 +123,14 @@ def test_a_server_restart_inside_a_ramsch_round_keeps_the_hand_a_ramsch_and_the_
     service, transactions, stored, database_url
 ):
     table = RamschTable(service, transactions, stored, ROUND_OPTIONS, ramsch_games=3)
-    table.play(5)
+    table.play_ramsch(5)
     engine, again = restarted(database_url)
     try:
         resumed = again.view(table.actors[Position.FOREHAND], table.table_id, streaming())
         after_restart = stored(PostgresTableTransactions(engine), table.table_id)
     finally:
         engine.dispose()
-    table.play(25)
+    table.play_ramsch(25)
     engine, again = restarted(database_url)
     try:
         after_the_game = stored(PostgresTableTransactions(engine), table.table_id)

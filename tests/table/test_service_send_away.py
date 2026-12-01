@@ -12,15 +12,15 @@ from agents.member import AcceptInvitationRefusal, PlaceRef, Standing, StandingS
 
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
-from skat.table.records import Actor, CreateTable, OccupantKind, Refusal, SendAway, StandUp, TableId
+from skat.table.records import Actor, OccupantKind, Refusal, SendAway, StandUp, TableId
 from skat.table.service import CommandIdReusedError, TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
-from tests.support.fake_tables import FakeTableStore, ServiceScene
+from tests.support.fake_tables import MOZART, FakeTableStore, ServiceScene
+from tests.support.seated_tables import seated_table
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 DORA = Actor(account_id="account-dora", display_name="Dora")
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
@@ -41,10 +41,12 @@ class Scene(ServiceScene):
         )
         self.told = []
         self.service = self.service.with_standing_signal(self.told.append)
-        self.table_id = self.service.create(ANNA, CreateTable(command_id="command-open")).id
-        self.sit(BEN, 2)
-        if agent_seated:
-            self.sit(replace(MOZART, owner_account=agent_owner), MOZARTS_SEAT)
+        self.table_id = seated_table(
+            self.service,
+            seats=MOZARTS_SEAT if agent_seated else 2,
+            opener=ANNA,
+            people=(BEN, replace(MOZART, owner_account=agent_owner)),
+        ).value
         self.told.clear()
 
     def send_away(self, agent=MOZART, *, by=ANNA, is_member=True, command_id=None):
@@ -59,10 +61,6 @@ class Scene(ServiceScene):
 
     def book(self, agent=MOZART):
         return self.store.book.get((self.table_id, agent.account_id))
-
-    # reads this file's own MOZART
-    def standing(self, agent=MOZART):
-        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
 
 
 class TestTheChairOpensAtOnce:

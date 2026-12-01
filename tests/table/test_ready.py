@@ -23,13 +23,11 @@ from skat.table.ready import (
     ready_payload,
 )
 from skat.table.records import (
-    CreateTable,
     HandProgress,
     NextSettings,
     Occupant,
     Refusal,
     Series,
-    SitDown,
     TableId,
     TableOptions,
     TableRecord,
@@ -44,6 +42,7 @@ from tests.support.open_chairs import ready_seats
 from tests.support.pending_table import ANNA, BEN, CLEO, DORA, TABLE_VERSION, pending
 from tests.support.played_game import END_ASKED_AT as ASKED
 from tests.support.played_game import an_entry, with_agents
+from tests.support.seated_tables import seated_table
 
 
 def weiter(ordinal: int = 2, command_id: str = "command-weiter", series: int = 1) -> ReadyCommand:
@@ -538,9 +537,7 @@ class TestMarkReady:
     def table_id(self, store):
         numbers = itertools.count(1)
         service = TableService(store, new_table_id=lambda: TableId(f"{next(numbers):032x}"))
-        table_id = service.create(ANNA, CreateTable(command_id="command-open")).id
-        service.sit(BEN, SitDown("command-ben", table_id, 2), streaming())
-        service.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
+        table_id = seated_table(service).value
         record = store.tables[table_id]
         store.tables[table_id] = replace(record, hand=None, progress=HandProgress(), game_list=(an_entry(),))
         return table_id

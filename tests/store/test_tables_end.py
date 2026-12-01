@@ -38,16 +38,8 @@ from tests.support.played_game import (
     declared_herz_hand,
     with_agents,
 )
-from tests.support.seated_tables import (
-    NOBODY_CONNECTED,
-    OPENER,
-    SEATED,
-    ended_at,
-    listed_game,
-    save,
-    seated_table,
-    undealt_table,
-)
+from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table, undealt_table
+from tests.support.stored_game import ended_at, listed_game, save
 from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres

@@ -31,6 +31,7 @@ from skat.table.transactions import (
     TableVersion,
 )
 from tests.support.attendance import streaming
+from tests.support.seated_tables import MOZART
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -368,6 +369,9 @@ class ServiceScene:
     @property
     def table(self):
         return self.store.tables[self.table_id]
+
+    def standing(self, agent=MOZART):
+        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
 
     def sit(self, person, seat):
         return self.service.sit(person, SitDown(f"command-{next(self.commands)}", self.table_id, seat), streaming())

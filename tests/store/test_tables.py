@@ -39,15 +39,15 @@ from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, end_the_table, la
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.played_game import after_the_first_game
 from tests.support.postgres import service_on
+from tests.support.seated_tables import SEATED, seated_table
+from tests.support.series_store import read
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.stored_game import AUCTION_STEPS, count_steps_of_kind, next_deals
 from tests.web.support.skat import FakeTime, Skat, streams_of
 
 pytestmark = pytest.mark.postgres
 
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
-THIRD_PLAYER = Actor(account_id="account-third", display_name="Cleo")
+OPENER, VISITOR, THIRD_PLAYER = SEATED
 
 
 service = pytest.fixture(name="service")(service_on)
@@ -213,15 +213,7 @@ def test_table_ids_are_distinct_128_bit_hex_and_not_sequential(service):
     assert all(abs(later - earlier) > len(ids) for earlier, later in itertools.pairwise(numbers))
 
 
-CLEO = Actor(account_id="account-cleo", display_name="Cleo")
-
-
 class TestSeating:
-    # a class-level fixture on this file's own opener; a conftest fixture cannot be assigned into a class
-    @pytest.fixture
-    def table_id(self, service):
-        return service.create(OPENER, CreateTable(command_id="command-open")).id
-
     def test_a_seat_and_a_stand_read_back_after_a_reload(self, service, table_id):
         service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
         sitting = service.view(OPENER, table_id, streaming())
@@ -341,25 +333,16 @@ class TestHand:
             random_source=random.Random(8),  # noqa: S311 - a seeded source makes the deal reproducible
         )
 
-    def seat_three(self, service):
-        table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-        service.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
-        result = service.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
-        return table_id, result
-
     # a method of this class on its own engine
-    def stored(self, engine, table_id):
-        with PostgresTableTransactions(engine).begin() as transaction:
-            return transaction.table(TableId(table_id))
-
     def cards_by_holder(self, record):
         held = {position: set(cards) for position, cards in record.hand.hands.items()}
         return held, set(record.hand.skat)
 
     def test_the_third_sit_stores_the_dealer_and_all_thirty_two_cards_once(self, dealing, engine):
-        table_id, result = self.seat_three(dealing)
+        table_id = seated_table(dealing, seats=2).value
+        result = dealing.sit(THIRD_PLAYER, SitDown("command-cleo", table_id, 3), streaming())
 
-        record = self.stored(engine, table_id)
+        record = read(PostgresTableTransactions(engine), table_id)
         held, skat = self.cards_by_holder(record)
         assert result.refusal is None
         assert record.dealer in SEATS
@@ -369,25 +352,25 @@ class TestHand:
         assert (record.version, count(engine, "hand_cards"), count(engine, "receipts")) == (3, 32, 3)
 
     def test_a_hand_saved_after_a_dealer_without_a_hand_reads_back(self, dealing, engine):
-        dealt_id, _ = self.seat_three(dealing)
-        dealt = self.stored(engine, dealt_id)
+        dealt_id = seated_table(dealing).value
+        dealt = read(PostgresTableTransactions(engine), dealt_id)
         other_id = dealing.create(OPENER, CreateTable(command_id="command-other")).id
-        other = self.stored(engine, other_id)
+        other = read(PostgresTableTransactions(engine), other_id)
         with PostgresTableTransactions(engine).begin() as transaction:
             transaction.save_table(replace(other, dealer=dealt.dealer), played_at=datetime(2026, 11, 1, 12, tzinfo=UTC))
         with PostgresTableTransactions(engine).begin() as transaction:
             transaction.save_table(replace(other, dealer=dealt.dealer, hand=dealt.hand), played_at=None)
 
-        record = self.stored(engine, other_id)
+        record = read(PostgresTableTransactions(engine), other_id)
         assert (record.dealer, record.hand) == (dealt.dealer, dealt.hand)
 
     def test_a_fresh_store_reads_the_identical_hand_and_dealer(self, dealing, engine, database_url):
-        table_id, _ = self.seat_three(dealing)
-        before = self.stored(engine, table_id)
+        table_id = seated_table(dealing).value
+        before = read(PostgresTableTransactions(engine), table_id)
 
         restarted = create_store_engine(database_url)
         try:
-            after = self.stored(restarted, table_id)
+            after = read(PostgresTableTransactions(restarted), table_id)
         finally:
             restarted.dispose()
 
@@ -395,9 +378,9 @@ class TestHand:
         assert self.cards_by_holder(after) == self.cards_by_holder(before)
 
     def test_a_hand_reads_each_holders_cards_in_deck_order(self, dealing, engine):
-        table_id, _ = self.seat_three(dealing)
+        table_id = seated_table(dealing).value
 
-        record = self.stored(engine, table_id)
+        record = read(PostgresTableTransactions(engine), table_id)
 
         for cards in (*record.hand.hands.values(), record.hand.skat):
             assert list(cards) == sorted(cards, key=DECK.index)
@@ -407,31 +390,32 @@ class TestHand:
         table_id = dealing.create(OPENER, CreateTable(command_id="command-open")).id
         dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
 
-        record = self.stored(engine, table_id)
+        record = read(PostgresTableTransactions(engine), table_id)
 
         assert (record.dealer, record.hand, count(engine, "hand_cards")) == (None, None, 0)
 
     def test_a_retry_of_the_third_sit_and_a_fourth_sit_write_no_second_hand(self, dealing, engine):
-        table_id, first = self.seat_three(dealing)
-        dealt = self.stored(engine, table_id)
+        table_id = seated_table(dealing, seats=2).value
+        first = dealing.sit(THIRD_PLAYER, SitDown("command-cleo", table_id, 3), streaming())
+        dealt = read(PostgresTableTransactions(engine), table_id)
 
-        again = dealing.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
+        again = dealing.sit(THIRD_PLAYER, SitDown("command-cleo", table_id, 3), streaming())
         late = dealing.sit(Actor("account-dora", "Dora"), SitDown("command-dora", table_id, 2), streaming())
 
         assert again == first
         assert late.refusal is Refusal.SEAT_TAKEN
-        assert self.stored(engine, table_id) == dealt
+        assert read(PostgresTableTransactions(engine), table_id) == dealt
         assert count(engine, "hand_cards") == 32
 
     def test_standing_up_while_a_hand_runs_stores_the_open_chair_beside_the_hand_a_restart_reads_back(
         self, dealing, engine
     ):
-        table_id, _ = self.seat_three(dealing)
-        dealt = self.stored(engine, table_id)
+        table_id = seated_table(dealing).value
+        dealt = read(PostgresTableTransactions(engine), table_id)
 
         result = dealing.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
-        stored = self.stored(engine, table_id)
+        stored = read(PostgresTableTransactions(engine), table_id)
         assert result.refusal is None
         assert (stored.hand, stored.progress.auction, stored.version) == (
             dealt.hand,
@@ -452,9 +436,9 @@ class TestHand:
         sitting = SitDown("command-cleo", table_id, 3)
 
         with pytest.raises(ConnectionError):
-            failing.sit(CLEO, sitting, streaming())
+            failing.sit(THIRD_PLAYER, sitting, streaming())
 
-        record = self.stored(engine, table_id)
+        record = read(PostgresTableTransactions(engine), table_id)
         assert [chair.occupant is None for chair in record.chairs] == [False, False, True]
         assert (record.dealer, record.hand, record.version) == (None, None, 2)
         assert (count(engine, "hand_cards"), count(engine, "receipts")) == (0, 2)
@@ -463,12 +447,9 @@ class TestHand:
 class TestDealtHandStays:
     @pytest.fixture
     def dealt(self, service, engine):
-        table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
-        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
+        table_id = seated_table(service).value
         transactions = PostgresTableTransactions(engine)
-        with transactions.begin() as transaction:
-            return transactions, transaction.table(TableId(table_id))
+        return transactions, read(transactions, table_id)
 
     def other_hand(self, record):
         hand = record.hand
@@ -482,10 +463,6 @@ class TestDealtHandStays:
     def differing_hand(self, request, dealt):
         _, record = dealt
         return None if request.param else self.other_hand(record)
-
-    def read(self, transactions, record):
-        with transactions.begin() as transaction:
-            return transaction.table(record.id)
 
     def test_a_differing_hand_raises_while_the_hand_has_progress(self, dealt, differing_hand):
         transactions, record = dealt
@@ -503,7 +480,7 @@ class TestDealtHandStays:
         with pytest.raises(DealtHandRewrittenError):
             save()
 
-        assert self.read(transactions, record) == record
+        assert read(transactions, record.id.value) == record
 
     def test_a_differing_hand_without_progress_leaves_the_stored_hand_alone(self, dealt, differing_hand):
         transactions, record = dealt
@@ -512,7 +489,7 @@ class TestDealtHandStays:
         with transactions.begin() as transaction:
             transaction.save_table(changed, played_at=None)
 
-        assert self.read(transactions, record).hand == record.hand
+        assert read(transactions, record.id.value).hand == record.hand
 
 
 ALL_THREE = frozenset({OPENER.account_id, VISITOR.account_id, THIRD_PLAYER.account_id})
@@ -523,17 +500,10 @@ class TestDealNext:
     def transactions(self, engine):
         return PostgresTableTransactions(engine)
 
-    @staticmethod
-    def seated(service):
-        table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
-        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
-        return table_id
-
     @pytest.fixture
     def table_id(self, service, transactions):
-        table_id = self.seated(service)
-        record = self.read(transactions, table_id)
+        table_id = seated_table(service).value
+        record = read(transactions, table_id)
         by_position = {
             position: {1: OPENER, 2: VISITOR, 3: THIRD_PLAYER}[seat]
             for seat, position in positions_from(record.dealer).items()
@@ -543,19 +513,15 @@ class TestDealNext:
             service.take_auction_step(by_position[position], command, streaming())
         return table_id
 
-    def read(self, transactions, table_id):
-        with transactions.begin() as transaction:
-            return transaction.table(TableId(table_id))
-
     def test_the_deal_stores_the_next_dealers_hand_clears_the_steps_and_writes_no_receipt_in_one_bump(
         self, service, transactions, engine, table_id
     ):
-        before = self.read(transactions, table_id)
+        before = read(transactions, table_id)
         receipts_before = count(engine, "receipts")
 
         assert service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
-        after = self.read(transactions, table_id)
+        after = read(transactions, table_id)
         assert (after.version, after.dealer) == (before.version + 1, next_dealer(before.dealer))
         assert after.progress == HandProgress()
         assert count(engine, "hand_cards") == len(DECK)
@@ -563,13 +529,13 @@ class TestDealNext:
         assert count(engine, "receipts") == receipts_before
 
     def test_the_caller_stays_in_charge_until_the_deal_is_committed(self, service, transactions, table_id):
-        before = self.read(transactions, table_id)
+        before = read(transactions, table_id)
         versions_when_released = []
 
         @contextmanager
         def connected_until_released():
             yield streaming(ALL_THREE)
-            versions_when_released.append(self.read(transactions, table_id).version)
+            versions_when_released.append(read(transactions, table_id).version)
 
         service.deal_next(TableId(table_id), connected_until_released())
 
@@ -578,21 +544,21 @@ class TestDealNext:
     def test_a_stand_and_a_new_sit_during_the_pause_deal_and_the_ending_pause_then_changes_nothing(
         self, service, transactions, engine, table_id
     ):
-        before = self.read(transactions, table_id)
+        before = read(transactions, table_id)
         newcomer = Actor("account-new", "Nora")
         service.stand(THIRD_PLAYER, StandUp("command-stand", table_id), streaming())
         service.sit(newcomer, SitDown("command-new", table_id, 3), streaming())
-        dealt = self.read(transactions, table_id)
+        dealt = read(transactions, table_id)
 
         dealt_again = service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE | {newcomer.account_id})))
 
         assert dealt.dealer == next_dealer(before.dealer)
         assert dealt_again is False
-        assert self.read(transactions, table_id) == dealt
+        assert read(transactions, table_id) == dealt
         assert count(engine, "hand_cards") == len(DECK)
 
     def test_two_checks_at_once_deal_once_and_bump_the_version_once(self, transactions, engine, table_id):
-        before = self.read(transactions, table_id)
+        before = read(transactions, table_id)
         racing = TableService(BothReadBeforeEitherWrites(transactions, 2))
         answers = []
 
@@ -607,11 +573,11 @@ class TestDealNext:
             thread.join()
 
         assert sorted(answers) == [False, True]
-        assert self.read(transactions, table_id).version == before.version + 1
+        assert read(transactions, table_id).version == before.version + 1
         assert count(engine, "hand_cards") == len(DECK)
 
     def test_a_failure_in_the_deal_persists_nothing(self, transactions, engine, table_id):
-        before = self.read(transactions, table_id)
+        before = read(transactions, table_id)
         failing = TableService(FaultyTableTransactions(transactions, save_failure=ConnectionError("lost")))
         identifier = TableId(table_id)
         everyone = nullcontext(streaming(ALL_THREE))
@@ -619,7 +585,7 @@ class TestDealNext:
         with pytest.raises(ConnectionError):
             failing.deal_next(identifier, everyone)
 
-        assert self.read(transactions, table_id) == before
+        assert read(transactions, table_id) == before
         assert count(engine, "hand_cards") == 0
 
 
@@ -627,7 +593,7 @@ class TestReadyMarks:
     @pytest.fixture
     def table_id(self, service, transactions, stored):
         """Three seated after their first game, its result pending."""
-        table_id = TestDealNext.seated(service)
+        table_id = seated_table(service).value
         with transactions.begin() as transaction:
             transaction.save_table(after_the_first_game(stored(transactions, table_id)), played_at=None)
         return table_id

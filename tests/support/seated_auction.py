@@ -4,8 +4,9 @@ from typing import TYPE_CHECKING
 from skat.engine.deal import Position, positions_from
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AuctionPlanCommand
-from skat.table.records import Actor, AuctionPlan, CreateTable, SitDown, TableRecord
+from skat.table.records import Actor, AuctionPlan, TableRecord
 from tests.support.attendance import streaming
+from tests.support.seated_tables import seated_table
 
 if TYPE_CHECKING:
     from skat.table.service import TableService
@@ -65,13 +66,11 @@ class Seated:
 
 
 def open_table(service: TableService) -> str:
-    return service.create(ANNA, CreateTable(command_id="command-open")).id
+    return seated_table(service, seats=1).value
 
 
 def seat_three(service: TableService, store: FakeTableStore) -> Seated:
-    table_id = open_table(service)
-    service.sit(BEN, SitDown("command-ben", table_id, 2), streaming())
-    service.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
+    table_id = seated_table(service).value
     table = store.tables[table_id]
     assert isinstance(table, TableRecord)
     assert table.dealer is not None

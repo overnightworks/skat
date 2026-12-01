@@ -8,7 +8,6 @@ from sqlalchemy import select, update
 from skat.store.schema import chairs, options_of, series, tables
 from skat.table.ready import NewSeriesCommand, NextSettingsCommand
 from skat.table.records import (
-    CreateTable,
     NextSettings,
     Refusal,
     Series,
@@ -20,6 +19,7 @@ from skat.table.records import (
 )
 from tests.support.attendance import streaming
 from tests.support.played_game import after_the_first_game
+from tests.support.seated_tables import seated_table
 from tests.support.series_store import (
     ALL_THREE,
     FIRST_SERIES_OPTIONS,
@@ -27,7 +27,6 @@ from tests.support.series_store import (
     PEOPLE,
     SECOND_SERIES_OPTIONS,
     THIRD_PLAYER,
-    VISITOR,
     race,
     read,
     series_rows,
@@ -46,11 +45,7 @@ class TestTheNextSeriesSettings:
 
     @pytest.fixture
     def first_series(self, service, transactions):
-        table_id = service.create(
-            OPENER, CreateTable(command_id="command-open", series_length=3, options=FIRST_SERIES_OPTIONS)
-        ).id
-        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
-        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
+        table_id = seated_table(service, series_length=3, options=FIRST_SERIES_OPTIONS).value
         record = read(transactions, table_id)
         with transactions.begin() as transaction:
             transaction.save_table(

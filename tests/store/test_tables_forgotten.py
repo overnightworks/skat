@@ -8,8 +8,9 @@ from skat.table.records import CreateTable, Ending, EndReason
 from skat.table.service import TableService
 from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.hand_log_scenes import scene_on, scenes, stored_base_of
-from tests.support.seated_tables import ENDED_AT, OPENER, ended_at, listed_game, save, undealt_table
+from tests.support.seated_tables import OPENER, undealt_table
 from tests.support.step_tables import step_tables_written
+from tests.support.stored_game import ENDED_AT, ended_at, listed_game, save
 from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres

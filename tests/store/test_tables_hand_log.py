@@ -18,8 +18,8 @@ from tests.support.hand_log_scenes import (
     stepped,
     stored_base_of,
 )
-from tests.support.seated_tables import ended_at, save
 from tests.support.step_tables import dropped
+from tests.support.stored_game import ended_at, save
 
 pytestmark = pytest.mark.postgres
 

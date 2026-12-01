@@ -12,12 +12,11 @@ from skat.table.records import Actor, CreateTable, OccupantKind, TableId
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
-from tests.support.fake_tables import FakeTableStore, ServiceScene
+from tests.support.fake_tables import MOZART, FakeTableStore, ServiceScene
 
 OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 OWNER = OPENER.account_id
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
@@ -65,10 +64,6 @@ class Scene(ServiceScene):
     def accept(self, offer, agent=MOZART, *, owner=OWNER, connected=frozenset({OWNER}), **changes):
         arguments = {"table_id": self.table_id, "invitation_id": offer.id, "epoch": offer.epoch, **changes}
         return self.service.accept_invitation(agent, owner, Acceptance(**arguments), streaming(connected))
-
-    # reads this module's own MOZART
-    def standing(self, agent=MOZART):
-        return self.service.standings_of(agent.account_id, serves_view=False, streaming=None)
 
     def book(self, agent=MOZART):
         with self.store.begin() as transaction:

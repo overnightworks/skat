@@ -24,12 +24,12 @@ from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.declaring import DeclaringCommand
 from skat.table.game_list import GameEnding, ListEntry, RamschEntry, standings_of
 from skat.table.playing import PlayCardCommand
-from skat.table.records import CreateTable, OccupantKind, SitDown
+from skat.table.records import CreateTable, OccupantKind
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.played_game import a_game_cards
-from tests.support.seated_tables import save
-from tests.support.stored_game import StoredHand, person
+from tests.support.seated_tables import SEATED, seated_table
+from tests.support.stored_game import StoredHand, save
 
 pytestmark = pytest.mark.postgres
 
@@ -39,18 +39,11 @@ LAST_CARD = "card-30"
 FINISHED_AT = datetime(2026, 11, 11, 20, 15, tzinfo=UTC)
 
 
-SEATED = (person("Anna"), person("Ben"), person("Cleo"))
-
-
 class Game(StoredHand):
     """A seated table whose middlehand won at 18 and declared a Herz Hand game, played card by card."""
 
     def __init__(self, service, transactions, stored):
-        super().__init__(
-            service, transactions, stored, service.create(SEATED[0], CreateTable(command_id="command-open")).id
-        )
-        for seat, actor in enumerate(SEATED[1:], start=2):
-            service.sit(actor, SitDown(f"command-sit-{seat}", self.table_id, seat), NOBODY_CONNECTED)
+        super().__init__(service, transactions, stored, seated_table(service).value)
         self.actors = {position: SEATED[seat - 1] for seat, position in positions_from(self.record.dealer).items()}
 
     def bid(self, position, action, command_id, value=None):

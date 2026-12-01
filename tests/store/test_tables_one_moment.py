@@ -8,17 +8,16 @@ import pytest
 from sqlalchemy import event, text
 
 from skat.store.tables import PostgresTableTransactions
-from skat.table.records import Actor, CreateTable, SitDown, TableId
+from skat.table.records import TableId
 from skat.table.service import TableService
-from tests.support.attendance import streaming
 from tests.support.faulty_tables import WAIT_DEADLINE_SECONDS
+from tests.support.seated_tables import SEATED, seated_table
+from tests.support.series_store import read
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres
 
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
-CLEO = Actor(account_id="account-cleo", display_name="Cleo")
+OPENER, VISITOR, CLEO = SEATED
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
 
@@ -32,26 +31,14 @@ class TestOneMomentRead:
     @pytest.fixture
     def dealt(self, engine):
         dealing = TableService(PostgresTableTransactions(engine), random_source=random.Random(8))  # noqa: S311 - seeded
-        table_id = dealing.create(OPENER, CreateTable(command_id="command-dealt")).id
-        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
-        dealing.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
-        return self.read(engine, table_id)
-
-    # a class-level fixture on this file's own opener; a conftest fixture cannot be assigned into a class
-    @pytest.fixture
-    def table_id(self, service):
-        return service.create(OPENER, CreateTable(command_id="command-open")).id
-
-    # a method of this class on its own engine
-    def read(self, engine, table_id):
-        with PostgresTableTransactions(engine).begin() as transaction:
-            return transaction.table(TableId(table_id))
+        table_id = seated_table(dealing, "dealt").value
+        return read(PostgresTableTransactions(engine), table_id)
 
     def test_a_read_during_the_deal_waits_and_returns_the_dealer_and_every_card_together(self, engine, table_id, dealt):
         with PostgresTableTransactions(engine).begin() as writer:
             empty = writer.locked_table(TableId(table_id))
             writer.save_table(replace(empty, version=2, dealer=dealt.dealer, hand=dealt.hand), played_at=DEALT_AT)
-            reader, outcome = run_in_thread(lambda: self.read(engine, table_id))
+            reader, outcome = run_in_thread(lambda: read(PostgresTableTransactions(engine), table_id))
 
             wait_until_a_session_waits_for_a_lock(engine, reader)
 
@@ -62,7 +49,7 @@ class TestOneMomentRead:
         with suppress(RuntimeError), PostgresTableTransactions(engine).begin() as writer:
             empty = writer.locked_table(TableId(table_id))
             writer.save_table(replace(empty, version=2, dealer=dealt.dealer, hand=dealt.hand), played_at=DEALT_AT)
-            reader, outcome = run_in_thread(lambda: self.read(engine, table_id))
+            reader, outcome = run_in_thread(lambda: read(PostgresTableTransactions(engine), table_id))
             wait_until_a_session_waits_for_a_lock(engine, reader)
             raise RuntimeError("rolled back")
 
@@ -99,7 +86,7 @@ class TestOneMomentRead:
             wait_until_a_session_waits_for_a_lock(engine, writer)
 
         writer.join()
-        assert self.read(engine, table_id).version == 2
+        assert read(PostgresTableTransactions(engine), table_id).version == 2
 
     def test_the_wait_for_a_lock_raises_the_failure_of_a_reader_that_stopped_before_waiting(self, engine):
         def fail():
@@ -140,7 +127,7 @@ class TestOneMomentRead:
     def test_two_reads_at_once_do_not_wait_for_each_other(self, engine, table_id):
         with PostgresTableTransactions(engine).begin() as first:
             first.table(TableId(table_id))
-            second, outcome = run_in_thread(lambda: self.read(engine, table_id))
+            second, outcome = run_in_thread(lambda: read(PostgresTableTransactions(engine), table_id))
 
             second.join(timeout=WAIT_DEADLINE_SECONDS)
 
@@ -148,4 +135,4 @@ class TestOneMomentRead:
         assert outcome[0].version == 1
 
     def test_a_read_of_a_table_that_does_not_exist_returns_nothing(self, engine):
-        assert self.read(engine, "0" * 32) is None
+        assert read(PostgresTableTransactions(engine), "0" * 32) is None

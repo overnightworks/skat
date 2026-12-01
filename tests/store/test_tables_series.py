@@ -19,7 +19,6 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.ready import NewSeriesCommand
 from skat.table.records import (
-    CreateTable,
     Ending,
     EndReason,
     HandProgress,
@@ -37,7 +36,7 @@ from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableT
 from tests.support.migrations import run_in_transaction
 from tests.support.played_game import after_a_game, after_the_first_game, an_entry
 from tests.support.postgres import row_count
-from tests.support.seated_tables import save
+from tests.support.seated_tables import seated_table
 from tests.support.series_store import (
     ALL_THREE,
     FIRST_SERIES_OPTIONS,
@@ -51,6 +50,7 @@ from tests.support.series_store import (
     series_rows,
     tap_all,
 )
+from tests.support.stored_game import save
 
 pytestmark = pytest.mark.postgres
 
@@ -72,10 +72,7 @@ def pass_the_hand_in(service, transactions, table_id):
 @pytest.fixture
 def table_id(service):
     """A series of three games, its first game dealt by the last sit."""
-    table_id = service.create(OPENER, CreateTable(command_id="command-open", series_length=3)).id
-    service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
-    service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
-    return table_id
+    return seated_table(service, series_length=3).value
 
 
 def test_a_restart_between_deals_keeps_the_count_and_after_the_last_game_deals_no_more(
@@ -333,9 +330,7 @@ def between_games(service, transactions, table_id):
 
 def a_table_between_games(service, transactions):
     """Another table of three games, its first game played, seated by the same three people."""
-    table_id = service.create(OPENER, CreateTable(command_id=f"open-{uuid4().hex}", series_length=3)).id
-    service.sit(VISITOR, SitDown(f"visitor-{uuid4().hex}", table_id, 2), streaming())
-    service.sit(THIRD_PLAYER, SitDown(f"third-{uuid4().hex}", table_id, 3), streaming())
+    table_id = seated_table(service, uuid4().hex, series_length=3).value
     record = read(transactions, table_id)
     with transactions.begin() as transaction:
         transaction.save_table(replace(after_the_first_game(record), version=record.version + 1), played_at=None)
@@ -600,11 +595,7 @@ class TestTheSeriesRow:
         """A table of three games opened with `FIRST_SERIES_OPTIONS`, seated, its first game played and its last
         game over: one list row with a Kontra word, no hand.
         """
-        table_id = service.create(
-            OPENER, CreateTable(command_id="command-open", series_length=3, options=FIRST_SERIES_OPTIONS)
-        ).id
-        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
-        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
+        table_id = seated_table(service, series_length=3, options=FIRST_SERIES_OPTIONS).value
         record = read(transactions, table_id)
         played = after_a_game(replace(record, game_list=()), replace(an_entry(), kontra_word=Word.KONTRA))
         with transactions.begin() as transaction:
