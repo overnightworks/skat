@@ -644,7 +644,9 @@ def decide_decline(
     """
     read = _core_entry(entry)
     decided = core.check_decline(read, decline, now=now)
-    if isinstance(decided, DeclineInvitationRefusal) or read.invitation is None:
+    if isinstance(decided, DeclineInvitationRefusal):
+        return decided
+    if read.invitation is None:
         return DeclineInvitationRefusal.STALE_INVITATION
     return _kept_row(entry, read.invitation, decided)
 
