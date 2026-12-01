@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
 import type { KitWords } from "overnightworks-design";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TableMenu from "#lib/table/TableMenu.svelte";
 import { words } from "#lib/words.ts";
 
@@ -38,6 +38,7 @@ describe("the menu of the lamp look", () => {
     });
 
     afterEach(async () => {
+        vi.unstubAllGlobals();
         Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
         if (mounted !== undefined) await unmount(mounted);
         mounted = undefined;
@@ -78,6 +79,7 @@ describe("the menu of the lamp look", () => {
     });
 
     it("opens the account in a panel of its own on the tap of the account row, and closes it on a press outside", () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
         (document.querySelector(".row.account") as HTMLButtonElement).click();
         flushSync();
         const panel = document.querySelector(".account-panel");
