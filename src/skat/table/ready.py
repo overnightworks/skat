@@ -175,7 +175,7 @@ def decide_new_series(table: TableRecord, actor: Actor, command: NewSeriesComman
     if asked_at is not None and answer_left(asked_at, now) <= timedelta(0):
         return Decision(table, Refusal.ANSWER_TIME_OVER)
     marked = _marked(table, chair).table
-    return Decision(replace(marked, series=replace(table.series, new_series_asked_at=asked_at or now)))
+    return Decision(copy.replace(marked, series=replace(table.series, new_series_asked_at=asked_at or now)))
 
 
 def decide_change_next_settings(
@@ -207,11 +207,11 @@ def decide_change_next_settings(
     saved = NextSettings(command.length, command.options, current.revision + 1)
     series = replace(table.series, next_settings=saved, new_series_asked_at=None)
     chairs = tuple(replace(each, ready=False) for each in table.chairs)
-    return Decision(replace(table, version=table.version + 1, chairs=chairs, series=series))
+    return Decision(copy.replace(table, version=table.version + 1, chairs=chairs, series=series))
 
 
 def _marked(table: TableRecord, chair: Chair) -> Decision:
     if chair.ready:
         return Decision(table)
     chairs = tuple(replace(each, ready=True) if each.seat == chair.seat else each for each in table.chairs)
-    return Decision(replace(table, version=table.version + 1, chairs=chairs))
+    return Decision(copy.replace(table, version=table.version + 1, chairs=chairs))
