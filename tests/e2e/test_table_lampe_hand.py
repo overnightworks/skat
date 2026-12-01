@@ -31,7 +31,7 @@ from tests.e2e.support.hands import (
     tap,
 )
 from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
-from tests.e2e.support.lampe import expect_the_own_chair_in_view
+from tests.e2e.support.lampe import expect_the_header_and_the_own_chair_in_the_viewport, expect_the_own_chair_in_view
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import deal, factor, pushes
 from tests.e2e.support.tables import expect_the_turn_at
@@ -271,6 +271,26 @@ def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
     for person in playing.pages.values():
         expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
         expect_the_own_chair_in_view(person)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_room_stays_put_when_a_card_gets_the_focus_or_a_tap(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
+    forehand, _ = leading_pages(table)
+    first, second = playable_cards(forehand).nth(0), playable_cards(forehand).nth(1)
+
+    first.focus()
+    expect_the_header_and_the_own_chair_in_the_viewport(forehand)
+    tap(second)
+    expect(second).to_have_attribute("aria-pressed", "true")
+    expect_the_header_and_the_own_chair_in_the_viewport(forehand)
     assert page_errors == []
 
 

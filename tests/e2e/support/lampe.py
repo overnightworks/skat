@@ -96,6 +96,12 @@ def expect_the_own_chair_in_view(scope: Scope) -> None:
         assert covering is None, f"the own chair is covered by {covering}"
 
 
+def expect_the_header_and_the_own_chair_in_the_viewport(scope: Scope) -> None:
+    """The header's lobby key and the own chair lie inside the screen, so the room stands where it was drawn."""
+    expect(scope.locator(".lobby-key")).to_be_in_viewport()
+    expect(own_chair(scope)).to_be_in_viewport()
+
+
 def position_marks(scope: Scope) -> Locator:
     """The chairs whose name tells their position in the hand dealt."""
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)
