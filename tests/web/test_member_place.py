@@ -176,6 +176,20 @@ class TestAnInvitationIsAcceptedAtOnce:
         assert not answer.is_error, answer.text
         assert keep_days_of(skat, table_id) == [None, kept, None]
 
+    @pytest.mark.parametrize("days", [2**31, 10**12], ids=["just above the store's integer", "far above it"])
+    def test_an_accept_naming_more_days_than_a_chair_keeps_is_refused_naming_the_argument(
+        self, invite, skat, agent, owner, table_id, days
+    ):
+        offer = invite(agent, table_id, owner)
+
+        with at_the_table(skat, table_id, owner):
+            answer = agent.accept(table_id, offer, keep_days=days)
+
+        assert answer.is_error
+        assert "keep_days" in answer.text
+        assert keep_days_of(skat, table_id) == [None, None, None]
+        assert [standing["state"] for standing in standing_of(agent)] == ["invited"]
+
     def test_an_agent_that_sits_by_sit_down_names_no_days(self, skat, agent, table_id):
         agent.sit_down(table_id, 2)
 

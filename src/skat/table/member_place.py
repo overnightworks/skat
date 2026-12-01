@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ENDED_CALL_KEPT",
+    "MOST_KEEP_DAYS",
     "TABLE_PLACE_KIND",
     "AcceptDecision",
     "AcceptResult",
@@ -79,6 +80,9 @@ __all__ = [
 ENDED_CALL_KEPT: Final = timedelta(seconds=30)
 
 TABLE_PLACE_KIND: Final = "table"
+
+# The most days a chair keeps for its agent: the largest value of the store's integer column.
+MOST_KEEP_DAYS: Final = 2**31 - 1
 
 # The id core is asked about when a read only shows what a call comes to: a call is never stored under it.
 _DISPLAY_INVITATION_ID: Final = "display"

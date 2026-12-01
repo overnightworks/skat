@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Final
 import anyio.from_thread
 import structlog
 from agents.mcp_server import PersonRequest, PersonTool, ResourceChanges
+from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.member import (
     ACCEPT_INVITATION_TOOL,
     SET_TURN_STATE_TOOL,
@@ -68,7 +69,7 @@ from skat.engine.kontra import Word
 from skat.table.acts import Act, ActKind, Dealt, Played
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, asks_due, revision_of
 from skat.table.game_list import RamschResultView, ResultView
-from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
+from skat.table.member_place import MOST_KEEP_DAYS, TABLE_PLACE_KIND, Acceptance
 from skat.table.nudging import own_nudges
 from skat.web.ask_answer import ACT_KIND_OF_TOOL, AfterActAnswer, AskAnswer, after_act_answer, ask_answer_of
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS
@@ -413,11 +414,14 @@ class MemberStandings:
 
 def accept_invitation_tool(tables: TableService, presence: Presence) -> PersonTool:
     """The accept as a tool of the front: the arguments are the library's, checked by the front before the handler
-    runs, not a route's body, and the owner is read from the token's agent facts, never from an argument.
+    runs, not a route's body, and the owner is read from the token's agent facts, never from an argument. The days
+    the agent keeps are also bounded by what a chair stores, which the library's check does not know.
     """
 
     async def handler(request: PersonRequest, arguments: JsonObject) -> ToolOutcome:
         accepted = member_arguments(AcceptInvitationArguments, arguments)
+        if accepted.keep_days is not None and accepted.keep_days > MOST_KEEP_DAYS:
+            return ToolOutcome(f"{ARGUMENTS_REFUSED_TEXT}: keep_days (less_than_equal)", is_error=True)
         if accepted.place.kind != TABLE_PLACE_KIND:
             return _refused(AcceptInvitationRefusal.STALE_INVITATION)
         table_id = accepted.place.id
