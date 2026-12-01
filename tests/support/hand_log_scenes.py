@@ -5,7 +5,7 @@ A scene's record raises its base's version and carries traces: the version's, an
 scene holds traced acts and an untraced one.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import Enum, auto
 
@@ -16,9 +16,9 @@ from skat.engine.declaration import Announcement, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.engine.kontra import Word, WordSaid
 from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put, Take
-from skat.table.acts import acts_of
+from skat.table.acts import Act, acts_of, step_slot_of
 from skat.table.hand_state import pushing_of
-from skat.table.member_view import traces_after, traces_of_acts
+from skat.table.member_view import traces_after
 from skat.table.records import EntryTraces, GiveUpAsked, HandProgress, Series, TableOptions, TableRecord
 from skat.table.views import view_of
 from tests.support.open_chairs import ALL_PASS, PUSHING
@@ -254,11 +254,20 @@ def scenes() -> tuple[HandScene, ...]:
     return (*_auction_scenes(), *_stage_and_declaring_scenes(), *_playing_scenes(), *_standing_scenes())
 
 
+def traces_on(version: str | None, acts: Iterable[Act], trace: str) -> EntryTraces:
+    """The traces of a version entered in `version` and of `acts` entered in `trace`: each step's in its slot, and the
+    hand's end's when one of the acts ends the hand.
+    """
+    slots = [step_slot_of(act) for act in acts]
+    return EntryTraces(
+        version, tuple((slot, trace) for slot in slots if slot is not None), trace if None in slots else None
+    )
+
+
 def traced(table: TableRecord) -> TableRecord:
     """The table with the version's trace and every other act's, the first act's among them."""
     acts = acts_of(table, view_of(table, "", frozenset()), None)
-    by_number = {act.seq: STEP_TRACE for index, act in enumerate(acts) if index % 2 == 0}
-    return replace(table, traces=traces_of_acts(table, VERSION_TRACE, by_number))
+    return replace(table, traces=traces_on(VERSION_TRACE, acts[::2], STEP_TRACE))
 
 
 def scene_on(scene: HandScene, base: TableRecord) -> TableRecord:
