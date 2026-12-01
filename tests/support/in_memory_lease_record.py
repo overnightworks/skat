@@ -27,7 +27,8 @@ class InMemoryLeaseRecord:
     `settled` is what the roster answers and `lost_its_data` makes a lease that does not run read as holding with no
     generation, as a store that lost its data does.
 
-    The failures to come are listed in `renewing_fails`, which a renewal raises from, and `reading_fails`, which a read does.
+    The failures to come are listed in `renewing_fails`, which a renewal raises from, and in `reading_fails`, which a
+    read does.
     """
 
     def __init__(

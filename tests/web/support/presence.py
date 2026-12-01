@@ -168,6 +168,7 @@ def presence_on(
     ends,
     *,
     note=note_nothing,
+    unstamped=nothing_due,
     agents=None,
     leases=None,
     end_answers=None,
@@ -177,7 +178,7 @@ def presence_on(
     return Presence(
         chair_hold(time, holds),
         deals.port(),
-        EmptyTable(ends.end, note, ends.due, nothing_due),
+        EmptyTable(ends.end, note, ends.due, unstamped),
         agents or idle_agent_leases(InMemoryLeaseRecord(time.clock, time.store_timer)),
         idle_wakes(),
         leases or InMemoryLeases(),

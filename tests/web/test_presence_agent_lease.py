@@ -3,6 +3,7 @@ a stream, and „Weiter“ is a tool.
 """
 
 import pytest
+from agents.mcp_server import PlaceStoreError
 from agents.member import LEASE_SECONDS
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
@@ -10,12 +11,13 @@ from webauth.ports import AccountKind
 from skat.engine.deal import Position, seats_from
 from skat.table.records import EndedTable, Refusal
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
-from skat.web.mcp import AUCTION_PASS_TOOL, CONTINUE_AFTER_RESULT_TOOL
+from skat.web.mcp import AUCTION_PASS_TOOL, CONTINUE_AFTER_RESULT_TOOL, OPEN_TABLE_TOOL
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import PresenceTimer
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.idle_presence import AGENT_FACTS
+from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
@@ -640,6 +642,26 @@ class TestWhenTheTablesCannotBeRead:
         stay_connected(skat, time, agent, hold_seconds + CHAIR_RELEASE_RETRY_SECONDS)
 
         assert AGENT_SEAT in occupied_seats(skat, result_table.table_id)
+
+
+class TestAFailedRenewal:
+    @pytest.fixture
+    def place(self, time):
+        return InMemoryAgentPlace(time.clock, time.store_timer)
+
+    @pytest.fixture
+    def skat(self, hold, issuer, time, place):
+        yield from running_skat(hold, issuer, time, pod={"place_store": place})
+
+    def test_answers_503_and_the_call_does_not_run(self, skat, agent, place):
+        agent.admitted()
+        place.renewing_fails = [PlaceStoreError("the store does not answer")]
+
+        refused = agent.request(
+            "tools/call", {"name": OPEN_TABLE_TOOL, "arguments": {"command_id": "agent-open", "series_length": 3}}
+        )
+
+        assert (refused.status_code, skat.store.tables) == (503, {})
 
 
 class TestAStoppedPresence:
