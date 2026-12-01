@@ -18,6 +18,11 @@ class Announcement(Enum):
     SCHNEIDER = "schneider"
     SCHWARZ = "schwarz"
 
+    @property
+    def rank(self) -> int:
+        """The place in the order none, Schneider, Schwarz; the one rank of the announcements."""
+        return tuple(Announcement).index(self)
+
 
 class DeclarationRefusal(StrEnum):
     """Why an action changed nothing, in the order the reasons are checked."""

@@ -60,7 +60,7 @@ class Level(StrEnum):
     OUVERT = "ouvert"
 
 
-def _suffered(declaration: Declaration, played: PlayedOut) -> tuple[bool, bool]:
+def _suffered(played: PlayedOut) -> tuple[bool, bool]:
     """Schneider and Schwarz as the losing side suffered them or the declarer announced them.
 
     A given-up game counts only the announced ones: no cards were played to reach more.
@@ -72,22 +72,31 @@ def _suffered(declaration: Declaration, played: PlayedOut) -> tuple[bool, bool]:
     else:
         schneider, schwarz = played.declarer_schneider, played.declarer_schwarz
     return (
-        schneider or declaration.announcement is not Announcement.NONE,
-        schwarz or declaration.announcement is Announcement.SCHWARZ,
+        schneider or played.announcement is not Announcement.NONE,
+        schwarz or played.announcement is Announcement.SCHWARZ,
     )
 
 
-def levels_of(declaration: Declaration, *, schneider: bool, schwarz: bool) -> tuple[Level, ...]:
-    """The levels a suit or Grand game counts; Null has none."""
+def levels_of(
+    declaration: Declaration,
+    *,
+    schneider: bool,
+    schwarz: bool,
+    announcement: Announcement | None = None,
+) -> tuple[Level, ...]:
+    """The levels a suit or Grand game counts, the announcement being the declaration's unless the level in force is
+    given; Null has none.
+    """
     if declaration.null_levels is not None:
         return ()
+    announced = declaration.announcement if announcement is None else announcement
     counted = (
         (Level.SPIEL, True),
         (Level.HAND, declaration.hand),
         (Level.SCHNEIDER, schneider),
-        (Level.SCHNEIDER_ANNOUNCED, declaration.announcement is not Announcement.NONE),
+        (Level.SCHNEIDER_ANNOUNCED, announced is not Announcement.NONE),
         (Level.SCHWARZ, schwarz),
-        (Level.SCHWARZ_ANNOUNCED, declaration.announcement is Announcement.SCHWARZ),
+        (Level.SCHWARZ_ANNOUNCED, announced is Announcement.SCHWARZ),
         (Level.OUVERT, declaration.ouvert),
     )
     return tuple(level for level, reached in counted if reached)
@@ -102,7 +111,13 @@ class Breakdown:
     multiplier: int | None
 
 
-def breakdown_of(declaration: Declaration, held: Matadors | None, *, schneider: bool, schwarz: bool) -> Breakdown:
+def breakdown_of(
+    declaration: Declaration,
+    held: Matadors | None,
+    *,
+    schneider: bool,
+    schwarz: bool,
+) -> Breakdown:
     """The breakdown of what a list entry stores: the declaration, matadors, Schneider and Schwarz."""
     levels = levels_of(declaration, schneider=schneider, schwarz=schwarz)
     return Breakdown(
@@ -145,11 +160,10 @@ def suit_values(hand: Collection[Card]) -> tuple[HandValue, ...]:
 
 
 _LEVEL_STEPS: Final = ((False, False), (True, False), (True, True))  # schneider, schwarz
-_FIRST_STEP_OF: Final = {Announcement.NONE: 0, Announcement.SCHNEIDER: 1, Announcement.SCHWARZ: 2}
 
 
 def _steps_from(*announcements: Announcement) -> tuple[tuple[bool, bool], ...]:
-    return _LEVEL_STEPS[max(_FIRST_STEP_OF[each] for each in announcements) :]
+    return _LEVEL_STEPS[max(each.rank for each in announcements) :]
 
 
 def announcement_reached(announcement: Announcement, played: PlayedOut) -> bool:
@@ -172,14 +186,14 @@ def _matadors_and_base(played: PlayedOut, declaration: Declaration) -> tuple[Mat
 def _won_at(played: PlayedOut, declaration: Declaration, step: tuple[bool, bool]) -> Valuation:
     held, base = _matadors_and_base(played, declaration)
     schneider, schwarz = step
-    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz)
+    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz, announcement=played.announcement)
     value = value_reached_by_levels(held.count, levels, base)
     return Valuation(won=True, matadors=held, value=value, schneider=schneider, schwarz=schwarz)
 
 
 def _conceded_valuation(played: PlayedOut, bid: int, declaration: Declaration) -> Valuation:
     """The declared game with the cheapest levels that meet the bid: declared, then Schneider, then Schwarz too."""
-    *cheaper, dearest = _steps_from(declaration.announcement)
+    *cheaper, dearest = _steps_from(played.announcement)
     for step in cheaper:
         valuation = _won_at(played, declaration, step)
         if valuation.value >= bid:
@@ -204,12 +218,12 @@ def value_of(played: PlayedOut, bid: int | None = None) -> Valuation:
         assert bid is not None  # noqa: S101 - narrows the type; a conceded game is valued against its bid
         return _conceded_valuation(played, bid, declaration)
     if played.ending is Ending.SHORTENED:
-        return _won_at(played, declaration, _steps_from(declaration.announcement, played.claimed)[0])
+        return _won_at(played, declaration, _steps_from(played.announcement, played.claimed)[0])
     held, base = _matadors_and_base(played, declaration)
-    schneider, schwarz = _suffered(declaration, played)
-    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz)
+    schneider, schwarz = _suffered(played)
+    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz, announcement=played.announcement)
     return Valuation(
-        won=played.won_by_play and announcement_reached(declaration.announcement, played),
+        won=played.won_by_play and announcement_reached(played.announcement, played),
         matadors=held,
         value=value_reached_by_levels(held.count, levels, base),
         schneider=schneider,

@@ -10,6 +10,7 @@ from skat.engine.tricks import (
     PlayOutcome,
     PlayRefusal,
     declarer_takes_no_further_trick,
+    next_announcement,
 )
 from skat.engine.value import announcement_reached
 
@@ -20,7 +21,7 @@ _CARDS_HELD_AT_THE_SECOND_TRICK_START = 9
 
 
 def _ended(state: Playing, ending: Ending) -> PlayedOut:
-    return PlayedOut(state.declared, state.tricks, ending)
+    return PlayedOut(state.declared, state.tricks, ending, demanded=state.demanded)
 
 
 def _already_won(state: Playing) -> bool:
@@ -54,6 +55,38 @@ def give_up(state: Playing, *, consented: bool = False, any_time: bool = False) 
     if _already_won(state):
         return PlayOutcome(replace(state, result=_ended(state, Ending.DECIDED_WON)))
     return PlayOutcome(replace(state, result=_ended(state, Ending.GIVEN_UP)))
+
+
+def _next_level_to_demand(state: Playing, *, refusing_costs_schneider: bool) -> Announcement | None:
+    """The level a refusal would demand, one step above the one in force; none when the give-up is no offer."""
+    level = next_announcement(state.announcement)
+    if not refusing_costs_schneider or level is None or _already_lost(state) or _out_of_reach(state, level):
+        return None
+    return level
+
+
+def give_up_is_an_offer(state: Playing, *, refusing_costs_schneider: bool = False) -> bool:
+    """Whether the opponents' give-up is an offer, which a refusal answers with the next level, or ends the game.
+
+    At a table whose special rule `refusing_costs_schneider` says so, it is one in a suit or Grand game not yet lost,
+    whose next level the opponents' tricks and points still allow, the game already won included.
+    """
+    if state.result is not None:
+        return False
+    return _next_level_to_demand(state, refusing_costs_schneider=refusing_costs_schneider) is not None
+
+
+def refuse_give_up(state: Playing, *, refusing_costs_schneider: bool = False) -> PlayOutcome:
+    """The opponents refuse an offered give-up: the game goes on, and is won only at the next level.
+
+    Where the give-up is no offer there is nothing to refuse, and the level is reported as out of reach.
+    """
+    if state.result is not None:
+        return PlayOutcome(state, PlayRefusal.OVER)
+    level = _next_level_to_demand(state, refusing_costs_schneider=refusing_costs_schneider)
+    if level is None:
+        return PlayOutcome(state, PlayRefusal.CLAIM_OUT_OF_REACH)
+    return PlayOutcome(replace(state, demanded=level))
 
 
 def throw_down(state: Playing, position: Position) -> PlayOutcome:
@@ -110,4 +143,6 @@ def shorten(state: Playing, *, all_agreed: bool = False, claim: Announcement = A
         return PlayOutcome(replace(state, result=_ended(state, Ending.DECIDED)))
     if claim is Announcement.NONE and _already_won(state):
         return PlayOutcome(replace(state, result=_ended(state, Ending.DECIDED_WON)))
-    return PlayOutcome(replace(state, result=PlayedOut(state.declared, state.tricks, Ending.SHORTENED, claim)))
+    return PlayOutcome(
+        replace(state, result=PlayedOut(state.declared, state.tricks, Ending.SHORTENED, claim, state.demanded))
+    )
