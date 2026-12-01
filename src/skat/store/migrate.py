@@ -139,12 +139,13 @@ def contraction_order_defect(scripts: ScriptDirectory, released: Collection[str]
         return None
     if len(contractions) > 1:
         return (
-            f"Migrations {', '.join(contractions)} each declare CONTRACTS = True, but a release holds one contraction."
+            f"Migrations {', '.join(contractions)} each declare CONTRACTS = True, but a release holds one contraction;"
+            " keep one and leave the others for the next release."
         )
     if unreleased[0].revision != contractions[0]:
         return (
             f"Migration {contractions[0]} declares CONTRACTS = True but is not the first of its release;"
-            f" {unreleased[0].revision} comes before it."
+            f" {unreleased[0].revision} comes before it, so the contraction waits for the next release or lands first."
         )
     return None
 
@@ -214,7 +215,7 @@ class ServingWindow:
 
 def require_served_revision(engine: Engine) -> None:
     head = _head_revision()
-    served = _run_within_deadline(engine)
+    served = _run_within_deadline(engine, HEALTH_DEADLINE_SECONDS)
     if head not in served:
         raise RevisionNotServedError(
             f"The database serves {', '.join(sorted(served)) or 'no revision'} but Skat is at {head}; run skat migrate"
@@ -232,7 +233,7 @@ def _hang_up(connection: psycopg.AsyncConnection) -> None:
         duplicate.shutdown(socket.SHUT_RDWR)
 
 
-async def _read_served_revisions(engine: Engine) -> frozenset[str]:
+async def _read_served_revisions(engine: Engine, deadline_seconds: float) -> frozenset[str]:
     """The revisions the database lists as served, none while it is unmigrated, within the health deadline.
 
     The connection is closed, not rolled back, because a rollback would wait on the server again; closing ends the
@@ -240,7 +241,7 @@ async def _read_served_revisions(engine: Engine) -> frozenset[str]:
     """
     _, parameters = engine.dialect.create_connect_args(engine.url)
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + HEALTH_DEADLINE_SECONDS
+    deadline = loop.time() + deadline_seconds
     async with asyncio.timeout_at(deadline):
         connection = await psycopg.AsyncConnection.connect(
             **parameters,
@@ -258,7 +259,7 @@ async def _read_served_revisions(engine: Engine) -> frozenset[str]:
         await connection.close()
 
 
-def _run_within_deadline(engine: Engine) -> frozenset[str]:
+def _run_within_deadline(engine: Engine, deadline_seconds: float) -> frozenset[str]:
     """Runs the probe on a loop of its own and closes the loop without waiting for the resolver thread.
 
     A hostname lookup runs in the loop's executor, and no cancellation reaches a lookup already running; the
@@ -267,7 +268,7 @@ def _run_within_deadline(engine: Engine) -> frozenset[str]:
     """
     loop = asyncio.new_event_loop()
     try:
-        return loop.run_until_complete(_read_served_revisions(engine))
+        return loop.run_until_complete(_read_served_revisions(engine, deadline_seconds))
     finally:
         loop.close()
 
@@ -285,9 +286,9 @@ def _release_cancelled_connect(deadline_error: TimeoutError) -> None:
         error = error.__cause__ or error.__context__
 
 
-def database_health(engine: Engine) -> DatabaseHealth:
+def database_health(engine: Engine, deadline_seconds: float | None = None) -> DatabaseHealth:
     """Whether the database serves a query and lists this process's revision as served; it raises on neither and
-    returns within the health deadline.
+    returns within the deadline, the health deadline unless the caller gives another.
 
     The probe opens a connection of its own, so that neither the engine's pool (its pre-ping, a checkout waiting for
     a free connection) nor a hung server can hold it past the deadline. The revisions served are read on every
@@ -295,7 +296,7 @@ def database_health(engine: Engine) -> DatabaseHealth:
     cannot change in the process.
     """
     try:
-        served = _run_within_deadline(engine)
+        served = _run_within_deadline(engine, HEALTH_DEADLINE_SECONDS if deadline_seconds is None else deadline_seconds)
     except psycopg.Error:
         served = None
     except TimeoutError as deadline_error:

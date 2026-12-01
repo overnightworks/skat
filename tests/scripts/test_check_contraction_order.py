@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from scripts import check_contraction_order
-from tests.support.migrations import FixtureRevision, revisions_with, write_revisions
+from tests.support.migrations import FixtureRevision, released_revisions, scripts_with, write_revisions
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,8 +36,7 @@ def check_after(tmp_path: Path, *revisions: FixtureRevision) -> int:
     versions = tmp_path / "unreleased"
     versions.mkdir()
     write_revisions(versions, *revisions)
-    scripts, _ = revisions_with(versions)
-    return check_contraction_order.check(tmp_path / "repository", scripts)
+    return check_contraction_order.check(tmp_path / "repository", scripts_with(versions))
 
 
 def new_repository(tmp_path: Path) -> Path:
@@ -51,32 +50,25 @@ def new_repository(tmp_path: Path) -> Path:
 def released_repository(tmp_path: Path) -> Path:
     """A repository whose tag v2026.1.1 holds Skat's own revisions."""
     repository = new_repository(tmp_path)
-    _, released = revisions_with(tmp_path)
-    release(repository, "v2026.1.1", released)
+    release(repository, "v2026.1.1", released_revisions())
     return repository
 
 
-@pytest.mark.parametrize(
-    ("revisions", "exit_code"),
-    [
-        pytest.param((EXPANDING, CONTRACTING), 1, id="a contraction after an expansion is red"),
-        pytest.param((CONTRACTING, EXPANDING), 0, id="a contraction first is green"),
-    ],
-)
-def test_the_exit_code_follows_the_order_of_contraction_and_expansion(
-    tmp_path: Path,
-    released_repository: Path,
-    capsys: pytest.CaptureFixture[str],
-    revisions: tuple[FixtureRevision, ...],
-    exit_code: int,
+def test_a_contraction_after_an_expansion_is_red_naming_the_release_and_the_revisions(
+    tmp_path: Path, released_repository: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert check_after(tmp_path, *revisions) == exit_code
+    assert check_after(tmp_path, EXPANDING, CONTRACTING) == 1
 
     printed = capsys.readouterr().out
-    if exit_code:
-        assert all(name in printed for name in ("v2026.1.1", "contract_one", "expand_one"))
-    else:
-        assert printed == ""
+    assert all(name in printed for name in ("v2026.1.1", "contract_one", "expand_one"))
+
+
+def test_a_contraction_first_is_green_and_prints_nothing(
+    tmp_path: Path, released_repository: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert check_after(tmp_path, CONTRACTING, EXPANDING) == 0
+
+    assert capsys.readouterr().out == ""
 
 
 def test_a_checkout_without_a_release_tag_exits_red_asking_to_fetch_the_tags(
@@ -93,8 +85,7 @@ def test_the_newest_tag_by_version_order_is_the_last_release(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repository = new_repository(tmp_path)
-    _, released = revisions_with(tmp_path)
-    release(repository, "v2026.1.10", released)
+    release(repository, "v2026.1.10", released_revisions())
     release(repository, "v2026.1.9", frozenset())
 
     assert check_after(tmp_path, EXPANDING, CONTRACTING) == 1

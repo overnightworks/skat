@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
@@ -114,6 +114,23 @@ def test_the_console_error_of_a_failed_request_names_the_path_it_asked(
         failure_record.render(),
         re.MULTILINE,
     )
+
+
+def test_a_page_whose_route_handler_raised_is_recorded_as_unreadable(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    failure_record: FailureRecord,
+) -> None:
+    anna, _, path = watching_with_a_second_viewer(open_person, e2e_server, member_of)
+
+    def refuse_to_answer(_route: Route) -> None:
+        raise AssertionError("a request this test did not expect")
+
+    anna.route(f"**{path}-unexpected", refuse_to_answer)
+    anna.evaluate("path => { fetch(path); }", f"{path}-unexpected")
+
+    assert re.search(r"^state now: unreadable \(AssertionError\)$", failure_record.render(), re.MULTILINE)
 
 
 TIMELINE = "the timeline of the pages"
