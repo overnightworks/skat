@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 type AfterAnswer = Callable[[Presence, TableAnswer], Awaitable[None]]
 
 
-class RouteAdder(Protocol):
+class RouteAdder(Protocol):  # pragma: no cover - a port's method bodies are signatures; the routes run
     """A route that registers itself on a router; it hides the route's command and request types, so a module lists
     routes of different kinds side by side."""
 

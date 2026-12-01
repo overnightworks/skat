@@ -122,7 +122,7 @@ class DeclineGiveUpCommand:
     version: int
 
 
-class VersionedCommand(Protocol):
+class VersionedCommand(Protocol):  # pragma: no cover - a port's method bodies are signatures; the commands run
     """A request that names the table and the version of it that the client saw."""
 
     @property
