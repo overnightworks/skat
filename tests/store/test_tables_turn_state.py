@@ -2,7 +2,6 @@
 version alone, outlives a move saved beside it, goes with the seat and is read only while its account sits there.
 """
 
-import random
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -11,7 +10,6 @@ from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import StandUp
 from skat.table.rules import STAND_UP, with_occupant
-from skat.table.service import TableService
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table
 from tests.support.table_rows import (
     WorkInAThread,
@@ -33,11 +31,6 @@ STATED_AT = datetime(2026, 11, 19, 12, tzinfo=UTC)
 def clock():
     """The times the service stamps, newest last; a test appends the next time it wants stamped."""
     return [STATED_AT]
-
-
-@pytest.fixture
-def timed_service(transactions, clock):
-    return TableService(transactions, random_source=random.Random(8), now=lambda: clock[-1])  # noqa: S311 - a seeded source makes the deal reproducible
 
 
 @pytest.fixture

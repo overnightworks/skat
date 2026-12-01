@@ -1,8 +1,9 @@
 """A seated player's nudge of the seat the table waits for.
 
-The nudge changes nothing stored and moves no table version; the table's streams are woken so that every page reads
-the chair's new state, and an agent in the nudged seat is told on its view's URI at once. The nudges live in the
-`AskClock` of the presence; the rules are `skat.table.nudging`.
+The nudge is stored on the nudged chair, decided by `TableService.nudge` under the table's row lock, and moves no table
+version; the table's streams are woken so that every page reads the chair's new state, and an agent in the nudged seat
+is told on its view's URI at once. Every pod reads the same nudges from the store; the rules are
+`skat.table.nudging`.
 """
 
 from typing import TYPE_CHECKING, Annotated, Final
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from skat.table.nudging import NUDGES_PER_VERSION, NudgeRefusal, NudgeRequest, is_retry, nudge_refusal
+from skat.table.nudging import NUDGES_PER_VERSION, NudgeRefusal, NudgeRequest
 from skat.table.rules import CHAIRS_PER_TABLE
 from skat.web.mcp import NUDGE_SEAT_MARK
 from skat.web.tables import TABLES_PATH, RefusalAnswer, TableAnswer, actor_of, answer_of
@@ -62,33 +63,20 @@ def create_nudging_router(
         table began to wait at that version, at most twice per chair.
         """
         response.headers["Cache-Control"] = "no-store"
-        waits = presence.waits
-        # The standing, the decision and the record follow each other on the event loop with no await between them.
-        with waits.reading(table_id):
-            view = await run_in_threadpool(
-                tables.view, actor_of(request), table_id, await presence.attendance(table_id)
-            )
-            if view is None:
-                raise HTTPException(status_code=404, detail="table not found")
-            standing = waits.standing(view)
-            asked = NudgeRequest(version=body.version, seat=body.seat, nudges=body.nudges)
-            if standing is None:
-                return _refused(NudgeRefusal.STALE_VERSION)
-            waited, nudged = standing
-            refusal = nudge_refusal(view, asked, waited, nudged)
-            if refusal is not None:
-                return _refused(refusal)
-            made = not is_retry(view, asked, nudged)
-            if made:
-                nudger = next(chair.seat for chair in view.chairs if chair.is_mine)
-                waits.nudge(table_id, body.seat, nudger, waited)
-                presence.wake_table(table_id)
-            answer = answer_of(view, waits.nudges_of(view))
-        if made:
+        asked = NudgeRequest(version=body.version, seat=body.seat, nudges=body.nudges)
+        result = await run_in_threadpool(
+            tables.nudge, actor_of(request), table_id, asked, await presence.attendance(table_id)
+        )
+        if result is None:
+            raise HTTPException(status_code=404, detail="table not found")
+        if result.refusal is not None:
+            return _refused(result.refusal)
+        if result.made:
+            presence.wake_table(table_id)
             agent = await run_in_threadpool(tables.agent_in_chair, table_id, body.seat)
             if agent is not None:
                 await tell_agent(table_id, agent)
-        return answer
+        return answer_of(result.view)
 
     return router
 

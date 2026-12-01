@@ -4,7 +4,7 @@ from sqlalchemy import select, update
 
 from skat.store.schema import chairs
 from skat.store.series import mark_revision_of, mark_stands
-from skat.table.records import Chair, Occupant, OccupantKind, TurnStatement
+from skat.table.records import Chair, Nudges, Occupant, OccupantKind, TurnStatement
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -35,7 +35,22 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
         turn_state=_turn_state_of(seat),
         seated_at=seat.seated_at,
         continues=seat.continue_account is not None and seat.continue_account == seat.account_id,
+        nudges=_nudges_of(seat),
     )
+
+
+def _nudges_of(seat: Row[*tuple[Any, ...]]) -> Nudges | None:
+    """The chair's nudges, None unless all three columns are set; whether they belong to the table's version is the
+    view's to judge.
+    """
+    if seat.nudge_version is None or seat.nudge_seats is None or seat.nudged_at is None:
+        return None
+    return Nudges(seat.nudge_version, tuple(seat.nudge_seats), seat.nudged_at)
+
+
+def nudge_values(nudges: Nudges) -> dict[str, Any]:
+    """The columns of the chair's nudges."""
+    return {"nudge_version": nudges.version, "nudge_seats": list(nudges.nudgers), "nudged_at": nudges.last_at}
 
 
 def _keep_days_of(seat: Row[*tuple[Any, ...]]) -> int | None:
@@ -95,6 +110,9 @@ def read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[Any
             chairs.c.continue_account,
             chairs.c.keep_account,
             chairs.c.keep_days,
+            chairs.c.nudge_version,
+            chairs.c.nudge_seats,
+            chairs.c.nudged_at,
         )
         .where(chairs.c.table_id == table_id)
         .order_by(chairs.c.seat)
@@ -102,6 +120,7 @@ def read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[Any
 
 
 def write_chairs(connection: Connection, table: TableRecord) -> None:
+    """Write each chair; the nudge columns are never named, so a save keeps the nudges."""
     revision = mark_revision_of(table.series)
     for chair in table.chairs:
         occupant = chair.occupant

@@ -1,8 +1,9 @@
 """A seated member's view of its table: what the member reads and when the members seated there are told it changed.
 
 The view is the member's own `TableView` with the decision whether the table waits for it, both from one record, so
-the seat check and the view cannot drift. `skat.web.member_place` builds the revision of a seat's view from
-the table's version and the asks due. Its acts are the lines of the window beside the view, from the same record.
+the seat check and the view cannot drift. The revision of a seat's view is the table's version with the asks due and
+the nudges the seat has had, both derived from what the table stores, so every pod reads one revision; the seconds
+until each ask still to come are told too. Its acts are the lines of the window beside the view, from the same record.
 The record keeps the traces its version and its hand's steps and ending entered in; `traces_after` carries them over a
 change, and `act_traces` maps them to the acts' numbers.
 """
@@ -12,8 +13,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from skat.table.acts import Act, acts_of, next_seq_of, step_slot_of
+from skat.table.asking import RESTING_REVISION, ask_delays, asks_due, revision_of
 from skat.table.awaiting import awaits_you
 from skat.table.member_place import agents_seated_at
+from skat.table.nudging import own_nudges
 from skat.table.records import EntryTraces, TableId, TableRecord
 from skat.table.rules import seat_of
 from skat.table.views import TableView, view_of
@@ -44,6 +47,12 @@ class MemberView:
     awaits_you: bool
     traceparent: str | None
     """The trace of the request that moved the table to the view's version; None where none is stored."""
+    revision: int
+    """The revision of the view: the version with the asks due and the nudges of the chair, and the resting revision
+    while the table waits for nothing from the account.
+    """
+    ask_delays: tuple[float, ...]
+    """The seconds until each ask that is not due yet, while the table waits for the account; none otherwise."""
 
 
 @dataclass(frozen=True)
@@ -68,7 +77,15 @@ def member_view_of(table: TableRecord, account_id: str, present: frozenset[str],
     if account_id not in {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}:
         return None
     view = view_of(table, account_id, present, now=now)
-    return MemberView(view, awaits_you(view), table.traces.version)
+    if not awaits_you(view):
+        return MemberView(
+            view, awaits_you=False, traceparent=table.traces.version, revision=RESTING_REVISION, ask_delays=()
+        )
+    since = table.waiting_since
+    revision = revision_of(view.version, asks_due(since, now) + own_nudges(view))
+    return MemberView(
+        view, awaits_you=True, traceparent=table.traces.version, revision=revision, ask_delays=ask_delays(since, now)
+    )
 
 
 def member_acts_of(table: TableRecord, account_id: str) -> MemberActs | None:

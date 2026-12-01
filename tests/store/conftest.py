@@ -39,6 +39,12 @@ def service(transactions):
 
 
 @pytest.fixture
+def timed_service(transactions, clock):
+    """A service stamping the last time of the module's `clock` list."""
+    return TableService(transactions, random_source=random.Random(8), now=lambda: clock[-1])  # noqa: S311 - a seeded source makes the deal reproducible
+
+
+@pytest.fixture
 def stored():
     """The reader of a table as a transactions port holds it; a restart test hands it the port it restarted."""
     return read

@@ -39,7 +39,7 @@ from tests.support.played_game import (
 )
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table, undealt_table
 from tests.support.stored_game import ended_at, listed_game, save
-from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import WorkInAThread, rows_of, table_value, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres
 
@@ -260,8 +260,7 @@ SOMEBODY_CONNECTED = streaming({OPENER.account_id})
 
 
 def stored_since(engine, table_id):
-    with engine.connect() as connection:
-        return connection.execute(select(tables.c.empty_since).where(tables.c.id == table_id.value)).scalar_one()
+    return table_value(engine, tables.c.empty_since, table_id.value)
 
 
 def set_since(engine, table_id, since):

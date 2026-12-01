@@ -23,8 +23,10 @@ from skat.store.schema import (
     POSITION_TEXT,
     RANK_TEXT,
     SUIT_TEXT,
+    chairs,
     rule_sets,
     series,
+    tables,
 )
 from skat.table.auction import action_of
 from skat.table.member_view import act_traces
@@ -136,31 +138,35 @@ def allow_saves_without_a_stamp(engine: Engine) -> None:
         connection.execute(text("ALTER TABLE hands ALTER COLUMN stamp_version DROP NOT NULL"))
 
 
-GIVE_UP_REFUSAL_COLUMNS = (
+NEWER_COLUMNS = (
     series.c.give_up_refusing_costs_schneider,
     rule_sets.c.give_up_refusing_costs_schneider,
     hands.c.give_up_offer,
     hands.c.give_up_demanded,
     game_list.c.demanded,
+    tables.c.waiting_since,
+    chairs.c.nudge_version,
+    chairs.c.nudge_seats,
+    chairs.c.nudged_at,
 )
 
 
-def allow_saves_of_the_give_up_refusal(engine: Engine) -> None:
-    """The tables of an old revision made to take the saves of this release, which write the columns migration 0068
-    adds; `migrate_after_saves` takes them away again before that migration adds them.
+def allow_saves_of_a_newer_store(engine: Engine) -> None:
+    """The tables of an old revision made to take the saves of this release, which write the columns the migrations
+    after the old revision add; `migrate_after_saves` takes them away again before those migrations add them.
     """
     with engine.begin() as connection:
-        for column in GIVE_UP_REFUSAL_COLUMNS:
+        for column in NEWER_COLUMNS:
             definition = CreateColumn(column).compile(dialect=engine.dialect)
             connection.execute(text(f"ALTER TABLE {column.table.name} ADD COLUMN {definition}"))  # noqa: S608 - the schema's columns
 
 
 def migrate_after_saves(engine: Engine) -> None:
-    """The migrate of a database that `allow_saves_of_the_give_up_refusal` made take saves: the extra columns go, so
+    """The migrate of a database that `allow_saves_of_a_newer_store` made take saves: the extra columns go, so
     the migrations add them as the release before would find them missing.
     """
     with engine.begin() as connection:
-        for column in GIVE_UP_REFUSAL_COLUMNS:
+        for column in NEWER_COLUMNS:
             connection.execute(text(f"ALTER TABLE {column.table.name} DROP COLUMN {column.name}"))  # noqa: S608 - the schema's columns
     migrate(engine)
 
