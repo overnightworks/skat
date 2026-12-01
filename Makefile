@@ -40,7 +40,7 @@ test:
 	scripts/test_stores.sh uv run pytest -m "not e2e"
 
 e2e: frontend
-	scripts/test_stores.sh probe-run uv run pytest -m e2e --no-cov --output test-results
+	scripts/test_stores.sh probe-run uv run pytest -m e2e --output test-results
 
 dead:
 	uv run vulture src/skat

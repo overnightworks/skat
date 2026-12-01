@@ -131,8 +131,6 @@ addopts = [
     "--import-mode=importlib",
     "--strict-markers",
     "--strict-config",
-    "--cov",
-    "--cov-report=term-missing",
     "--durations=0",
     "--durations-min=1",
 ]
@@ -145,10 +143,11 @@ markers = [
 # --- Coverage ---
 
 [tool.coverage.run]
-# The measured set has one owner, here: `--cov` in addopts turns measurement
-# on and takes its sources from this key, so every way of running the suite
-# measures the same files.
+# The measured set has one owner, here: `coverage run` takes its sources from
+# this key, so every shard measures the same files. The patch carries the
+# measurement into the processes pytest-xdist starts.
 source = ["src"]
+patch = ["subprocess"]
 branch = true
 # The unit and end-to-end runs happen on different runners; relative paths
 # let their data combine.
@@ -165,6 +164,8 @@ exclude_lines = [
     "if __name__ == .__main__.",
 ]
 show_missing = true
+# The one floor; the Coverage job judges it over the joined data of every shard.
+fail_under = 100
 
 # --- Vulture ---
 
@@ -224,6 +225,7 @@ layers = ["main", "app"]
 
 [dependency-groups]
 dev = [
+    "coverage>=7.10.0",
     "cryptography>=50.0.2",
     "httpx2>=2.13.1",
     "import-linter>=2.3",
@@ -231,7 +233,6 @@ dev = [
     "pyjwt>=2.15.1",
     "pyright>=1.1.414",
     "pytest>=9.0.2",
-    "pytest-cov>=7.0.0",
     "pytest-randomly>=5.1.0",
     "pytest-playwright>=0.10.0",
     "pytest-xdist>=3.8.0",
