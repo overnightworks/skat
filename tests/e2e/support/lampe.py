@@ -110,10 +110,6 @@ def standing_bid_read_aloud(scope: Scope) -> Locator:
     return scope.locator(".standing .value")
 
 
-def bid_chip_row(scope: Scope) -> Locator:
-    return scope.locator(".bid-chips")
-
-
 def bid_scale(scope: Scope) -> Locator:
     return scope.locator(".scale")
 

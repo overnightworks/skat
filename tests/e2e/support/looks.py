@@ -83,3 +83,8 @@ def on_its_look[Reader](scope: Scope | Locator, region: Family, readers: Mapping
         message = f"the look {look} does not draw the region {region.value!r} yet"
         raise RegionNotDrawnError(message)
     return readers[look]
+
+
+def bid_chip_row(scope: Scope) -> Locator:
+    """The row of bid chips, which both looks draw under one class."""
+    return scope.locator(".bid-chips")
