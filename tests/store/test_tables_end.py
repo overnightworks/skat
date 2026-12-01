@@ -30,6 +30,7 @@ from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, FaultyTableTransactions
+from tests.support.hand_log_scenes import log_row_counts
 from tests.support.held_writes import HeldWrite, HoldingAfterSave
 from tests.support.played_game import (
     a_whole_game,
@@ -599,7 +600,7 @@ def test_the_unplayed_end_deletes_the_rows_of_a_running_hand(service, transactio
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts"}
 
 
-def test_the_unplayed_end_clears_an_outstanding_give_up_request(service, transactions, stored, engine):
+def test_the_unplayed_end_forgets_an_outstanding_give_up_request_with_the_hand(service, transactions, stored, engine):
     table_id = played_hand(service, transactions, stored, "one")
     running = stored(transactions, table_id.value)
     save(
@@ -612,11 +613,7 @@ def test_the_unplayed_end_clears_an_outstanding_give_up_request(service, transac
 
     unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
 
-    with engine.connect() as connection:
-        row = connection.execute(
-            select(tables.c.give_up_asked_by, tables.c.give_up_declined_by).where(tables.c.id == table_id.value)
-        ).one()
-    assert tuple(row) == (None, None)
+    assert log_row_counts(engine, table_id.value) == [0, 0]
 
 
 def test_a_table_played_at_after_the_unplayed_read_is_not_ended_by_it(service, transactions, stored):

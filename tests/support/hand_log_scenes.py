@@ -1,4 +1,4 @@
-"""The scenes of a hand that both stores of a hand must hold alike, each built on a dealt table, and the next steps a
+"""The scenes of a hand that the hand log must hold, each built on a dealt table, and the next steps a
 command can take from each.
 
 A scene's record raises its base's version and carries traces: the version's, and one on every other act it adds to
@@ -36,7 +36,6 @@ from tests.support.open_chairs import ALL_PASS, PUSHING
 from tests.support.played_game import a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
 from tests.support.seated_tables import undealt_table
 from tests.support.stored_game import seated_table_id
-from tests.support.table_rows import stored_value
 
 MIDDLEHAND, REARHAND, FOREHAND = Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND
 VERSION_TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -319,19 +318,6 @@ def stored_base_of(service, transactions, stored, scene: HandScene) -> TableReco
 def held(table: TableRecord) -> tuple[HandProgress, EntryTraces]:
     """What the stores of a hand hold of the table: its progress and the traces of its version, steps and end."""
     return table.progress, table.traces
-
-
-def stamp_of(engine, table_id: str) -> int | None:
-    """The version the table's `hands` row was written for; None for a table with no row."""
-    return stored_value(engine, hands.c.stamp_version, table_id)
-
-
-def assert_hand_and_stamp_current(transactions, stored, engine, table: TableRecord) -> None:
-    """The store reads the table's hand back as it is and holds its log stamped with the table's version."""
-    assert (held(stored(transactions, table.id.value)), stamp_of(engine, table.id.value)) == (
-        held(table),
-        table.version,
-    )
 
 
 def log_row_counts(engine, table_id: str) -> list[int]:
