@@ -1,7 +1,0 @@
-claim_id = "e8fe01eae22542a88e131f41acff4a5b"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "b278e9349202d9fc00661aa10c09989508e1038e"
-branch = "fix/give-up-test-runs-through-run"
-scope = ["tests/store/test_tables_playing.py"]
-opened_commit = "e15a26f234c7cc1957a5ad2a6e14bfdbb36bc778"
