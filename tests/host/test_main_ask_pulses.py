@@ -21,13 +21,14 @@ from skat.store.redis_clients import WAKE_KEY_PREFIX
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN
 from skat.table.member_place import TABLE_PLACE_KIND
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
-from tests.support.pods import Pods, running_pods
 from tests.support.sign_in_settings import TEST_ISSUER
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from agents.mcp_server.place_store import ListeningTurn, PlaceSignal
+
+    from tests.support.pods import Pods
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
@@ -39,12 +40,6 @@ PULSED_WITHIN_SECONDS = PAUSE_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
 # Long enough for every pod to sweep a few times, which a second pulse of the same ask would need.
 SETTLED_FOR_SECONDS = 3 * PAUSE_SWEEP_EVERY_SECONDS + 2
 FOLLOWING_WITHIN_SECONDS = 30
-
-
-@pytest.fixture
-def pods(postgres_template, tmp_path) -> Iterator[Pods]:
-    with running_pods(postgres_template, tmp_path) as running:
-        yield running
 
 
 class AgentPulses:
@@ -127,8 +122,8 @@ class AgentAtATable:
 
 
 class TestBothProcessesRun:
-    def test_one_pulse_is_sent_per_due_ask_up_to_the_cap_to_an_agent_that_never_read_the_version(self, pods):
-        table = AgentAtATable(pods)
+    def test_one_pulse_is_sent_per_due_ask_up_to_the_cap_to_an_agent_that_never_read_the_version(self, fresh_pods):
+        table = AgentAtATable(fresh_pods)
 
         with table.pulses().listening() as pulses:
             told = []
@@ -140,15 +135,15 @@ class TestBothProcessesRun:
                 told.append(pulses.told)
 
         assert told == [1, 2, 2]
-        assert pods.ask_claim(table.table_id) is None
+        assert fresh_pods.ask_claim(table.table_id) is None
 
 
 class TestAPodIsKilled:
-    def test_the_other_process_sends_the_pulse_of_an_ask_that_falls_due_after_the_kill_once(self, pods):
-        table = AgentAtATable(pods)
+    def test_the_other_process_sends_the_pulse_of_an_ask_that_falls_due_after_the_kill_once(self, fresh_pods):
+        table = AgentAtATable(fresh_pods)
 
         with table.pulses().listening() as pulses:
-            pods.first.kill()
+            fresh_pods.first.kill()
             table.one_more_ask_falls_due()
 
             wait_settled(pulses, 1)
