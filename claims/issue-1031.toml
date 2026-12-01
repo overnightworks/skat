@@ -1,8 +1,0 @@
-claim_id = "d292c3756aa84f01a51ec87d64f5a129"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "9ee28be98460db96f9ab660733bda71331c3f50e"
-branch = "claude/issue-1031-e2e-shards-build-and-convert"
-scope = [".github/workflows/ci.yml", "frontend/scripts/browser-coverage-report.js", "quality/baseline.toml", "scripts/merge_frontend_coverage.py", "tests/e2e/conftest.py", "tests/scripts/test_merge_frontend_coverage.py"]
-opened_commit = "a25c396b98de5335584dc5918b5cd6be1c6a634b"
-whole_reason = "The shard's conversion, the merge of its parts and the workflow that wires them change one contract, the browser-coverage part, and work only together: a merge that expects parts fails on today's single report, and the reverse."
