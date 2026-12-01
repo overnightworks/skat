@@ -248,6 +248,7 @@ export type Words = {
     readonly "play.sideUs": string;
     readonly "play.sideThem": string;
     readonly "play.trick": string;
+    readonly "play.trickForYou": string;
     readonly "play.lastTrick": string;
     readonly "play.sideYou": string;
     readonly "kontra.kontra": string;
@@ -922,6 +923,7 @@ export const words: Words = {
     "play.sideUs": "Wir",
     "play.sideThem": "Gegner",
     "play.trick": "Stich",
+    "play.trickForYou": "Stich für dich",
     "play.lastTrick": "Letzter Stich",
     "play.sideYou": "Du",
     "kontra.kontra": "Kontra",

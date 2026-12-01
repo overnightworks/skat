@@ -5,6 +5,7 @@ of its region, one per look that draws it, to `on_its_look`, which picks the pag
 `open_person` recorded for its browser context, never the look a test runs on, so a test may hold pages of both.
 """
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from weakref import WeakKeyDictionary
@@ -39,6 +40,7 @@ class Family(StrEnum):
     DECLARING = "declaring"
     HAND = "hand"
     TRICK = "trick"
+    LAST_TRICK = "last trick"
     CARD_AHEAD = "card ahead"
     KONTRA = "Kontra and early ends"
     RESULT = "result"
@@ -80,6 +82,35 @@ class ResultLine(StrEnum):
     GONE = "gone note"
 
 
+@dataclass(frozen=True)
+class Reader:
+    """A part of the own hand or of the trick a test reads, in the region `family` that draws it.
+
+    Each look names where the part stands as data, in `old_surface.READERS` and `lampe.READERS`, and `hands.read`
+    picks the page's own.
+    """
+
+    family: Family
+    part: str
+
+
+PLAQUE = Reader(Family.HAND, "plaque")
+OWN_HAND = Reader(Family.HAND, "own hand")
+OWN_CARDS = Reader(Family.HAND, "own cards")
+STRIP_POINT = Reader(Family.HAND, "the point inside a card's visible strip")
+PLAYABLE_CARDS = Reader(Family.HAND, "playable cards")
+CARD_IN_HAND = Reader(Family.HAND, "a card of the own hand by suit and rank")
+CARDS_DRAWN = Reader(Family.HAND, "the suit and rank of each face drawn")
+CARD_FACES = Reader(Family.HAND, "card faces")
+OPEN_HANDS = Reader(Family.HAND, "open hands")
+OPEN_HAND_CARDS = Reader(Family.HAND, "open cards")
+FELT_CARDS = Reader(Family.TRICK, "cards of the trick")
+FELT_FACES = Reader(Family.TRICK, "faces of the trick")
+PILES = Reader(Family.TRICK, "pile")
+PILE_TRICKS = Reader(Family.TRICK, "tricks of a pile")
+ROOM_IN_MOTION = Reader(Family.TRICK, "room in motion")
+
+
 class RegionNotDrawnError(AssertionError):
     """A helper read a page whose look does not draw the helper's region yet."""
 
@@ -103,7 +134,7 @@ def look_of(scope: Scope | Locator) -> Look:
     return _look_of_context.get(page.context, Look.TODAY)
 
 
-def on_its_look[Reader](scope: Scope | Locator, region: Family, readers: Mapping[Look, Reader]) -> Reader:
+def on_its_look[Side](scope: Scope | Locator, region: Family, readers: Mapping[Look, Side]) -> Side:
     """The reader of `scope`'s own look among `readers`, which read a part of `region`.
 
     A look without a reader there does not draw the region yet, and the read fails naming it.
@@ -118,3 +149,11 @@ def on_its_look[Reader](scope: Scope | Locator, region: Family, readers: Mapping
 def bid_chip_row(scope: Scope) -> Locator:
     """The row of bid chips, which both looks draw under one class."""
     return scope.locator(".bid-chips")
+
+
+def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
+    """The suit and rank each face in `scope` shows, in the order the page draws them; both looks draw `CardFace`."""
+    drawn = scope.locator(".card-face").evaluate_all(
+        "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
+    )
+    return [(suit, rank) for suit, rank in drawn]

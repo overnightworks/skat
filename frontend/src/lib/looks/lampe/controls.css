@@ -124,18 +124,20 @@
     background: var(--ink-dark);
     opacity: 0.55;
     transform-origin: left;
+}
+
+/* The time runs out along the foot only while the page runs a motion set; without one the bar is not drawn. */
+[data-look="lampe"]:not([data-motion]) .menu-panel .run-out {
+    display: none;
+}
+
+[data-look="lampe"][data-motion] .menu-panel .run-out {
     animation: lampe-run-out 3s linear both;
 }
 
 @keyframes lampe-run-out {
     to {
         transform: scaleX(0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    [data-look="lampe"] .menu-panel .run-out {
-        animation: none;
     }
 }
 

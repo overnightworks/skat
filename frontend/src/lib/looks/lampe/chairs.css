@@ -28,13 +28,13 @@
 [data-look="lampe"] .chair[data-place="left"] {
     left: calc(10 * var(--u));
     grid-template-columns: auto 1fr;
-    grid-template-areas: "portrait plate" "backs backs";
+    grid-template-areas: "portrait plate" "backs backs" "pile pile";
 }
 
 [data-look="lampe"] .chair[data-place="right"] {
     right: calc(10 * var(--u));
     grid-template-columns: 1fr auto;
-    grid-template-areas: "plate portrait" "backs backs";
+    grid-template-areas: "plate portrait" "backs backs" "pile pile";
     justify-items: end;
     text-align: right;
 }
@@ -44,8 +44,8 @@
     left: calc(10 * var(--u));
     bottom: calc(16 * var(--u) + env(safe-area-inset-bottom));
     max-width: calc(100% - 20 * var(--u));
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: "portrait plate backs";
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: "portrait plate backs pile";
     padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
     border-radius: calc(28 * var(--u));
     background: var(--plate);
@@ -319,13 +319,68 @@
     color: var(--ink-2);
 }
 
+/* The tricks a sitter has taken, one back each in a row, with their number; the one that holds the last trick wears a brass rim. */
+[data-look="lampe"] .pile {
+    grid-area: pile;
+    display: flex;
+    align-items: center;
+    height: calc(34 * var(--u));
+    padding-left: calc(14 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="right"] .pile {
+    flex-direction: row-reverse;
+    padding: 0 calc(14 * var(--u)) 0 0;
+}
+
+[data-look="lampe"] .chair[data-place="near"] .pile {
+    padding: 0 0 0 calc(6 * var(--u));
+}
+
+[data-look="lampe"] .pile i {
+    width: calc(18 * var(--u));
+    height: calc(26 * var(--u));
+    margin-left: calc(-12 * var(--u));
+    border-radius: calc(3 * var(--u));
+    background: linear-gradient(135deg, #1f5a8c, #10294f);
+    box-shadow:
+        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .pile i:first-child {
+    margin-left: 0;
+}
+
+[data-look="lampe"] .chair[data-place="right"] .pile i {
+    margin-left: 0;
+    margin-right: calc(-12 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="right"] .pile i:first-child {
+    margin-right: 0;
+}
+
+[data-look="lampe"] .pile i.rimmed {
+    box-shadow:
+        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        0 0 0 calc(2 * var(--u)) var(--brass-hi),
+        0 0 calc(8 * var(--u)) rgba(255, 210, 120, 0.7);
+}
+
+[data-look="lampe"] .pile b {
+    margin: 0 calc(8 * var(--u));
+    font-size: calc(14 * var(--u));
+    color: var(--ink-2);
+}
+
 @media (min-width: 960px) {
     [data-look="lampe"] .chair[data-place="left"],
     [data-look="lampe"] .chair[data-place="right"] {
         top: calc(300 * var(--u));
         width: calc(190 * var(--u));
         grid-template-columns: 1fr;
-        grid-template-areas: "portrait" "plate" "backs";
+        grid-template-areas: "portrait" "plate" "backs" "pile";
         justify-items: center;
         row-gap: calc(8 * var(--u));
         text-align: center;
@@ -375,6 +430,22 @@
         flex-direction: row;
         height: calc(40 * var(--u));
         padding: 0 0 0 calc(15 * var(--u));
+    }
+
+    [data-look="lampe"] .chair:not([data-place="near"]) .pile,
+    [data-look="lampe"] .chair[data-place="right"] .pile {
+        flex-direction: row;
+        padding: 0 0 0 calc(15 * var(--u));
+    }
+
+    [data-look="lampe"] .chair:not([data-place="near"]) .pile i,
+    [data-look="lampe"] .chair[data-place="right"] .pile i {
+        margin: 0 0 0 calc(-12 * var(--u));
+    }
+
+    [data-look="lampe"] .chair:not([data-place="near"]) .pile i:first-child,
+    [data-look="lampe"] .chair[data-place="right"] .pile i:first-child {
+        margin-left: 0;
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .backs i,
