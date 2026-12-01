@@ -26,6 +26,7 @@ from skat.web.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from skat.table.records import Actor
     from skat.table.service import TableService
     from skat.table.views import CommandResult
     from skat.web.presence import Presence
@@ -84,10 +85,16 @@ class ReadyRequest(SeriesRequest):
     ordinal: Annotated[int, Field(strict=True, ge=1)]
 
 
-async def _answer_and_deal(
-    command: Callable[[frozenset[str]], CommandResult | None], presence: Presence, table_id: str, response: Response
+async def _answer_and_deal[Command](
+    run: Callable[[Actor, Command, frozenset[str]], CommandResult | None],
+    command: Command,
+    request: Request,
+    presence: Presence,
+    table_id: str,
+    response: Response,
 ) -> Response | TableAnswer:
-    answer = await command_answer(command, presence, table_id, response)
+    """`command_answer` for a command the request's session actor gives, then the ask for the table's next deal."""
+    answer = await command_answer(partial(run, actor_of(request), command), presence, table_id, response)
     # A replay asks again, so a deal lost after the first commit follows the retry.
     if isinstance(answer, TableAnswer):
         await presence.deal_now(table_id)
@@ -119,9 +126,7 @@ def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
         stands (`series.end_proposal`).
         """
         command = ReadyCommand(command_id=body.command_id, table_id=table_id, ordinal=body.ordinal, series=body.series)
-        return await _answer_and_deal(
-            partial(tables.mark_ready, actor_of(request), command), presence, table_id, response
-        )
+        return await _answer_and_deal(tables.mark_ready, command, request, presence, table_id, response)
 
     _add_continue_after_every_result(router, tables, presence)
     _add_start_new_series(router, tables, presence)
@@ -147,9 +152,7 @@ def _add_continue_after_every_result(router: APIRouter, tables: TableService, pr
         series and goes when you stand up or are sent away. Refused: not seated, not an agent.
         """
         command = ContinuesCommand(command_id=body.command_id, table_id=table_id)
-        return await _answer_and_deal(
-            partial(tables.continue_after_results, actor_of(request), command), presence, table_id, response
-        )
+        return await _answer_and_deal(tables.continue_after_results, command, request, presence, table_id, response)
 
 
 def _add_change_next_series_settings(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -212,9 +215,7 @@ def _add_start_new_series(router: APIRouter, tables: TableService, presence: Pre
         command = NewSeriesCommand(
             command_id=body.command_id, table_id=table_id, series=body.series, settings=body.settings
         )
-        answer = await _answer_and_deal(
-            partial(tables.start_new_series, actor_of(request), command), presence, table_id, response
-        )
+        answer = await _answer_and_deal(tables.start_new_series, command, request, presence, table_id, response)
         # Another timer for the same minute finds it not over yet, or the series dealt.
         if isinstance(answer, TableAnswer) and answer.series is not None and answer.series.new_series_answer_by:
             presence.end_answer_watch.watch(table_id, END_ANSWER_SECONDS)
