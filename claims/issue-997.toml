@@ -1,5 +1,5 @@
 claim_id = "5a8564acaa744dca8d8d050e17ba565d"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
 role = "builder"
 base = "482675a0bc301ab4e573385e405269e00cf4ffe1"
 branch = "claude/issue-997-one-table-builder-and-seater"
