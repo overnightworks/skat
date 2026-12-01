@@ -114,6 +114,7 @@
     import { connection } from "#lib/table/connection.svelte.ts";
     import { lobbyWaiting } from "#lib/table/lobbyKey.svelte.ts";
     import { tableIntents } from "#lib/table/intents.ts";
+    import { faceOf } from "#lib/table/pageState.ts";
     import {
         resetResultMoment,
         resultAppeared,
@@ -163,6 +164,7 @@
     const intents = $derived(tableIntents(id));
     const look = $derived(lookOf(tableStyle()));
     let outcome = $state<Outcome | null>(null);
+    const face = $derived(faceOf(outcome));
     // The newest table the stream brought, shown or not: the call follows who sits there, not the paced table.
     let newestTable = $state<Table | null>(null);
     let rulesOpen = $state(false);
@@ -352,8 +354,8 @@
     {/if}
 {/snippet}
 
-{#if outcome?.kind === "table" && outcome.table.ended === null && currentSettings().newLook}
-    <Surface table={outcome.table} kitWords={data.kitWords} />
+{#if currentSettings().newLook && face !== null}
+    <Surface {face} kitWords={data.kitWords} />
 {:else}
     <div
         class="room"

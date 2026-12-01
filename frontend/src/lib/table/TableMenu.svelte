@@ -1,3 +1,14 @@
+<script module lang="ts">
+    /** What a running table adds to the menu: standing, its link and its rules. */
+    export interface TableRows {
+        seated: boolean;
+        handRuns: boolean;
+        rules: readonly RuleRow[];
+        onstand: () => void;
+        oncopy: () => void;
+    }
+</script>
+
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
     import { closeOnEscape } from "#lib/closeOnEscape.ts";
@@ -13,22 +24,9 @@
 
     // The shell of the table's menu on a look that draws the whole surface: its key, and the panel with the rows every
     // table has: standing, while the viewer sits, the switch back to today's surface, the table's link and rules, and
-    // at its foot the account with the legal links. The class names are the look's hooks.
-    const {
-        seated,
-        handRuns,
-        rules,
-        kitWords,
-        onstand,
-        oncopy,
-    }: {
-        seated: boolean;
-        handRuns: boolean;
-        rules: readonly RuleRow[];
-        kitWords: KitWords;
-        onstand: () => void;
-        oncopy: () => void;
-    } = $props();
+    // at its foot the account with the legal links. A page without a running table has no table's rows. The class names
+    // are the look's hooks.
+    const { table, kitWords }: { table: TableRows | null; kitWords: KitWords } = $props();
 
     let open = $state(false);
     let rulesOpen = $state(false);
@@ -72,47 +70,49 @@
             aria-label={words["table.menu"]}
             {@attach closeOnEscape(() => (open = false))}
         >
-            {#if seated}
+            {#if table?.seated}
                 <TwoTapKey
                     class="row stand"
                     idle={words["table.standUp"]}
                     armedWord={words["table.standUpArmed"]}
-                    arms={handRuns}
+                    arms={table.handRuns}
                     onconfirm={() => {
                         open = false;
-                        onstand();
+                        table.onstand();
                     }}
                 />
             {/if}
             <LookSwitch rowClass="row look-switch" />
-            <CopyLinkKey
-                oncopy={() => {
-                    open = false;
-                    oncopy();
-                }}
-            />
-            <button
-                type="button"
-                class="row rules"
-                onclick={() => {
-                    open = false;
-                    rulesOpen = true;
-                }}
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
+            {#if table !== null}
+                <CopyLinkKey
+                    oncopy={() => {
+                        open = false;
+                        table.oncopy();
+                    }}
+                />
+                <button
+                    type="button"
+                    class="row rules"
+                    onclick={() => {
+                        open = false;
+                        rulesOpen = true;
+                    }}
                 >
-                    <path d="M9 6.5h11M9 12h11M9 17.5h11" />
-                    <path d="M4 6.5h.01M4 12h.01M4 17.5h.01" />
-                </svg>
-                <span class="label">{words["rules.title"]}</span>
-            </button>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M9 6.5h11M9 12h11M9 17.5h11" />
+                        <path d="M4 6.5h.01M4 12h.01M4 17.5h.01" />
+                    </svg>
+                    <span class="label">{words["rules.title"]}</span>
+                </button>
+            {/if}
             <button
                 type="button"
                 class="row account"
@@ -142,5 +142,7 @@
             />
         </div>
     {/if}
-    <RulesSheet rows={rules} bind:open={rulesOpen} opener={() => key} />
+    {#if table !== null}
+        <RulesSheet rows={table.rules} bind:open={rulesOpen} opener={() => key} />
+    {/if}
 </div>

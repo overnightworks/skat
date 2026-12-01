@@ -7,8 +7,10 @@ import "./faces.css";
 import "./auction.css";
 import "./hand.css";
 import "./result.css";
+import "./pages.css";
+import Page from "./Page.svelte";
 import Table from "./Table.svelte";
 
-const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table };
+const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table, pages: Page };
 
 export default lampe;
