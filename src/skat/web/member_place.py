@@ -455,7 +455,7 @@ def accept_invitation_tool(tables: TableService, presence: Presence) -> PersonTo
         if accepted.keep_days is not None and accepted.keep_days > MOST_KEEP_DAYS:
             return ToolOutcome(f"{ARGUMENTS_REFUSED_TEXT}: keep_days (less_than_equal)", is_error=True)
         if accepted.place.kind != TABLE_PLACE_KIND:
-            return _refused(AcceptInvitationRefusal.STALE_INVITATION)
+            return _refused(tables.accept_at_no_table(accepted))
         table_id = accepted.place.id
         user = resource_person(HTTPConnection(request.scope))
         acceptance = Acceptance(table_id, accepted.invitation, accepted.epoch, accepted.keep_days)
@@ -487,8 +487,6 @@ def decline_invitation_tool(tables: TableService) -> PersonTool:
 
     async def handler(request: PersonRequest, arguments: JsonObject) -> ToolOutcome:
         declined = member_arguments(DeclineInvitationArguments, arguments)
-        if declined.place.kind != TABLE_PLACE_KIND:
-            return _decline_refused(DeclineInvitationRefusal.STALE_INVITATION)
         agent = actor_for(resource_person(HTTPConnection(request.scope)))
         refusal = await run_in_threadpool(partial(tables.decline_invitation, agent.account_id, declined))
         if refusal is not None:
