@@ -30,5 +30,5 @@
 - `README.md`: read when changing a setting, the release or how to run Skat.
 - `docs/VISION.md`: read when judging what Skat should do or look like.
 - `docs/ARCHITECTURE.md`: read when changing a part, a boundary, the trust model or a runtime flow; it holds the layer rule and its reasons.
-- `docs/mockups/`: read when building a surface; the frozen pictures, one file per surface.
+- `docs/mockups/`: read when building a surface; the frozen pictures: `table.html`, `start.html` and `sounds.html` for today's surface, and one file per look, `lampe.html` and `lampenlicht.html`, each holding all of its look's scenes.
 - `legal/`: read when the app processes new data; hal reads these two pages from each release at exactly these paths.
