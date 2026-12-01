@@ -481,9 +481,10 @@ class TestFromALiveTableAndAGameAtRevisionThirteen:
         )
         run_in_transaction(migrated, text("UPDATE game_list SET kontra_word = 'hirsch'"))
 
-        with migrated.connect() as connection:
-            word = connection.execute(text("SELECT kontra_word FROM game_list")).scalar_one()
-        assert word == "hirsch"
+        row = only_row(
+            migrated, text("SELECT kontra_sayer, kontra_reach, kontra_deadline, kontra_word FROM series, game_list")
+        )
+        assert row == ("bidders-only", "up-to-hirsch", "own-card", "hirsch")
 
     @pytest.mark.parametrize(
         "statement",

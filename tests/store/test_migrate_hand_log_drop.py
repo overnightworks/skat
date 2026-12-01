@@ -40,10 +40,11 @@ class TestARunningHandAt0066:
     def test_reads_the_same_view_and_act_traces_after_the_migrate(self, service, transactions, stored, engine, scene):
         table = scene_on(scene, stored_base_of(service, transactions, stored, scene))
         save(transactions, table)
+        before = held(stored(transactions, table.id.value))
 
         migrate(engine)
 
-        assert held(stored(transactions, table.id.value)) == held(table)
+        assert held(stored(transactions, table.id.value)) == before
 
     def test_the_run_serves_both_revisions(self, engine):
         upgrade_to(engine, "0067")

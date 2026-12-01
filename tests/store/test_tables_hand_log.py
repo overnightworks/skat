@@ -7,6 +7,7 @@ import pytest
 from skat.store.schema import StepLogRewrittenError
 from skat.table.records import EndedTable, HandProgress, TableId
 from tests.support.hand_log_scenes import (
+    assert_hand_read_back,
     held,
     log_row_counts,
     scene_on,
@@ -51,7 +52,7 @@ def test_the_next_save_reads_back_the_hand(service, transactions, stored, scene,
 
     save(transactions, after)
 
-    assert held(stored(transactions, after.id.value)) == held(after)
+    assert_hand_read_back(transactions, stored, after)
 
 
 def test_a_save_that_empties_a_passed_in_hands_log_raises_and_the_log_keeps_the_hand(service, transactions, stored):

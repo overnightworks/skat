@@ -10,6 +10,7 @@ from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import declares_contraction, migrate
 from skat.table.records import TableId
 from tests.support.hand_log_scenes import (
+    assert_hand_read_back,
     held,
     log_row_counts,
     scene_on,
@@ -62,7 +63,7 @@ def test_a_live_table_that_dealt_reads_the_same_hand_and_traces_after_the_backfi
 
     migrate(engine)
 
-    assert held(stored(transactions, table.id.value)) == held(table)
+    assert_hand_read_back(transactions, stored, table)
 
 
 def test_a_live_table_that_never_dealt_gets_no_rows(service, transactions, stored, engine):

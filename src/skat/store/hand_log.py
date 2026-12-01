@@ -377,7 +377,7 @@ def _standing_values(progress: HandProgress) -> dict[str, object]:
     }
 
 
-def _give_up_of(row: Row[Any]) -> StandingRequest | None:
+def _give_up_of(row: Row[*tuple[Any, ...]]) -> StandingRequest | None:
     if row.give_up_asked_by is None:
         return None
     asker = POSITION_OF_TEXT[row.give_up_asked_by]
@@ -386,7 +386,7 @@ def _give_up_of(row: Row[Any]) -> StandingRequest | None:
     return GiveUpAsked(asker, _position_or_none(row.give_up_declined_by), row.give_up_open)
 
 
-def _standing_of(row: Row[Any]) -> HandProgress:
+def _standing_of(row: Row[*tuple[Any, ...]]) -> HandProgress:
     """The hand's standing state, on a hand with no step, from its `hands` row."""
     return HandProgress(
         give_up=_give_up_of(row),

@@ -320,6 +320,11 @@ def held(table: TableRecord) -> tuple[HandProgress, EntryTraces]:
     return table.progress, table.traces
 
 
+def assert_hand_read_back(transactions, stored, table: TableRecord) -> None:
+    """The store reads the table's hand back as it is, with its traces."""
+    assert held(stored(transactions, table.id.value)) == held(table)
+
+
 def log_row_counts(engine, table_id: str) -> list[int]:
     """How many rows of `hand_steps` and of `hands` the table holds."""
     with engine.connect() as connection:
