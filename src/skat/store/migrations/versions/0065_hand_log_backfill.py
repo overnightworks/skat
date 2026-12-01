@@ -47,7 +47,8 @@ COLUMNS = {
 }
 OLD_STEP_TABLES = ("auction_actions", "declaring_steps", "pushing_steps", "played_cards", "kontra_words")
 HAS_STEPS = " OR ".join(
-    f"EXISTS (SELECT 1 FROM {each} WHERE table_id = t.id)" for each in (*OLD_STEP_TABLES, "hand_cards")
+    f"EXISTS (SELECT 1 FROM {each} WHERE table_id = t.id)"  # noqa: S608 - only this revision's fixed table names reach it
+    for each in (*OLD_STEP_TABLES, "hand_cards")
 )
 STALE = (
     "t.end_reason IS NULL AND t.dealer IS NOT NULL"
@@ -63,7 +64,7 @@ def _arm(source: str, *, phase: int, kind: str, order: str = "0", then: str = "0
         f"{values.get(column, 'NULL')}::{sql_type} AS {column}" for column, sql_type in COLUMNS.items()
     )
     return (
-        f"SELECT table_id, {phase} AS phase, {order} AS first_key, {then} AS second_key, {kind} AS kind, {selected}"
+        f"SELECT table_id, {phase} AS phase, {order} AS first_key, {then} AS second_key, {kind} AS kind, {selected}"  # noqa: S608 - only this revision's fixed text reaches it
         f" FROM {source} WHERE table_id IN :ids"
     )
 
@@ -71,7 +72,11 @@ def _arm(source: str, *, phase: int, kind: str, order: str = "0", then: str = "0
 def _steps_of_stale_tables() -> str:
     """The steps of the stale tables in the order of the acts, each with the keys that order them."""
     arms = (
-        _arm(f"(SELECT id AS table_id FROM tables t WHERE {HAS_STEPS}) AS dealt", phase=0, kind="'deal'"),
+        _arm(
+            f"(SELECT id AS table_id FROM tables t WHERE {HAS_STEPS}) AS dealt",  # noqa: S608 - only this revision's fixed text reaches it
+            phase=0,
+            kind="'deal'",
+        ),
         _arm("auction_actions", phase=1, kind="action", order="ordinal", position="position", value="value"),
         _arm(
             "pushing_steps",
@@ -136,7 +141,7 @@ def _statements() -> tuple[str, ...]:
         FROM ordered o
         JOIN tables t ON t.id = o.table_id
         JOIN series s ON s.table_id = t.id AND s.number = t.series_number
-        """,
+        """,  # noqa: S608 - only this revision's fixed text reaches it
         f"""
         INSERT INTO hands (table_id, give_up_asked_by, give_up_declined_by, give_up_claim, give_up_agreed_by,
             give_up_open, shortening_refused_by, played_open, abort_yes_seats, aborted, end_traceparent, stamp_version)
@@ -151,7 +156,7 @@ def _statements() -> tuple[str, ...]:
         FROM tables t
         JOIN series s ON s.table_id = t.id AND s.number = t.series_number
         WHERE t.id IN :ids
-        """,
+        """,  # noqa: S608 - only this revision's fixed text reaches it
     )
 
 
