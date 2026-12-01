@@ -1,7 +1,7 @@
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
-from skat.table.records import Decision, Refusal
+from skat.table.records import CommandKind, Decision, Refusal, command_kind
 from skat.table.rules import seat_of
 
 if TYPE_CHECKING:
@@ -34,3 +34,6 @@ def decide_style(table: TableRecord, actor: Actor, command: StyleCommand) -> Dec
     if command.style is table.style:
         return Decision(table)
     return Decision(replace(table, version=table.version + 1, style=command.style))
+
+
+CHANGE_STYLE: Final[CommandKind[StyleCommand]] = command_kind(STYLE_COMMAND, style_payload, decide_style)

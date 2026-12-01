@@ -7,7 +7,7 @@ import pytest
 from skat.engine.bidding import Bid
 from skat.engine.bock import BockOptions, BockOverlap, BockRounds, BockTrigger
 from skat.engine.deal import Position
-from skat.table.hand_abort import AbortVoteCommand, abort_vote_payload, decide_agree_to_abort, decide_refuse_to_abort
+from skat.table.hand_abort import decide_agree_to_abort, decide_refuse_to_abort
 from skat.table.records import HandProgress, NewHand, OccupantKind, Refusal, Series, TableOptions
 from skat.table.rules import (
     abort_agreed,
@@ -277,7 +277,3 @@ class TestTheViews:
         hand = view_of(standing(), "account-middlehand", NOBODY).hand
 
         assert (hand.abort, hand.abortable) == (None, False)
-
-
-def test_the_payload_names_the_table_alone():
-    assert abort_vote_payload(AbortVoteCommand("command-1", "table-1")) == "table-1"

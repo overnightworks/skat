@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Final
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Hold, Pass
 from skat.engine.deal import seats_from
-from skat.table.auction import apply_step
+from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, apply_step, auction_payload, decide_step
 from skat.table.hand_state import auction_of
-from skat.table.records import BidLimit, Decision, PassAhead, PlanMode, Refusal, SeatPlan
+from skat.table.records import BidLimit, CommandKind, Decision, PassAhead, PlanMode, Refusal, SeatPlan, command_kind
 from skat.table.rules import acting_position, decide_sit, hand_runs, seat_of, waiting_seat_of
 
 if TYPE_CHECKING:
@@ -146,3 +146,11 @@ def sit_with_plans(
     sitter: the one sit both a person's sit and an agent's accept go through.
     """
     return run_plans(decide_sit(table, actor, seat, new_hand, now, keep_days=keep_days))
+
+
+AUCTION_STEP: Final[CommandKind[AuctionCommand]] = command_kind(
+    AUCTION_STEP_COMMAND,
+    auction_payload,
+    lambda table, actor, command: run_plans(decide_step(table, actor, command)),
+)
+AUCTION_PLAN: Final[CommandKind[AuctionPlanCommand]] = command_kind(AUCTION_PLAN_COMMAND, plan_payload, decide_set_plan)

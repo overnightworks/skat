@@ -19,7 +19,7 @@ from skat.table.records import (
     TableRecord,
     Visibility,
 )
-from skat.table.rules import CREATE_TABLE_COMMAND, EmptyWait, played_series_of
+from skat.table.rules import CREATE_TABLE_COMMAND, STAND_UP, EmptyWait, played_series_of
 from skat.table.series_end import series_asked_at
 from skat.table.service import TableService
 from skat.table.transactions import (
@@ -377,7 +377,7 @@ class ServiceScene:
         return self.service.sit(person, SitDown(f"command-{next(self.commands)}", self.table_id, seat), streaming())
 
     def stand(self, person):
-        return self.service.stand(person, StandUp(f"command-{next(self.commands)}", self.table_id), streaming())
+        return self.service.run(STAND_UP, person, StandUp(f"command-{next(self.commands)}", self.table_id), streaming())
 
     def at(self, moment: datetime):
         self.now = moment

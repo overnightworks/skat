@@ -6,9 +6,10 @@ from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
 from skat.table.records import CreateTable, SitDown, StandUp, Visibility
-from skat.table.rules import CHAIRS_PER_TABLE
+from skat.table.rules import CHAIRS_PER_TABLE, STAND_UP
 from skat.table.series_end import END_ANSWER_SECONDS
 from skat.table.service import CommandIdReusedError
+from skat.web.command_routes import command_route
 from skat.web.mcp import OPEN_TABLE_MARK, SIT_DOWN_MARK, STAND_UP_MARK
 from skat.web.table_options import OptionsRequest, SeriesLengthRequest, table_options_of
 from skat.web.tables import (
@@ -54,6 +55,18 @@ class SitDownRequest(CommandRequest):
     seat: Annotated[int, Field(strict=True, ge=1, le=CHAIRS_PER_TABLE)]
 
 
+async def _free_chair(presence: Presence, answer: TableAnswer) -> None:  # NOSONAR(S7503) AfterAnswer is awaited
+    presence.chair_freed(answer.id)
+
+
+@command_route(TABLE_STAND_SUFFIX, STAND_UP, STAND_UP_MARK, then=_free_chair)
+def stand_up(table_id: TableIdInPath, body: CommandRequest) -> StandUp:
+    """Leave your own chair at a Skat table; it keeps its number and becomes free. While a hand runs, the hand waits
+    for a sitter, and until it ends you may sit again only in the chair you left.
+    """
+    return StandUp(command_id=body.command_id, table_id=table_id)
+
+
 def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeList) -> APIRouter:
     router = APIRouter()
 
@@ -82,24 +95,7 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
                 presence.end_answer_watch.watch(table_id, END_ANSWER_SECONDS)
         return answer
 
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_STAND_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=STAND_UP_MARK,
-    )
-    async def stand_up(
-        table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Leave your own chair at a Skat table; it keeps its number and becomes free. While a hand runs, the hand waits
-        for a sitter, and until it ends you may sit again only in the chair you left.
-        """
-        command = StandUp(command_id=body.command_id, table_id=table_id)
-        answer = await command_answer(partial(tables.stand, actor_of(request), command), presence, table_id, response)
-        if isinstance(answer, TableAnswer):
-            presence.chair_freed(table_id)
-        return answer
-
+    stand_up.add_to(router, tables, presence)
     return router
 
 

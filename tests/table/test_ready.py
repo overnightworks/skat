@@ -9,11 +9,10 @@ from skat.engine.bidding import Pass
 from skat.engine.deal import Position, deal
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.table.ready import (
-    ContinuesCommand,
+    MARK_READY,
     NewSeriesCommand,
     NextSettingsCommand,
     ReadyCommand,
-    continues_payload,
     decide_change_next_settings,
     decide_continues,
     decide_new_series,
@@ -209,11 +208,6 @@ class TestDecideContinues:
         table = decide_continues(agents_pending(1, 2, 3), BEN).table
 
         assert chairs_that_continue(dealt_next(table, drawn_hand(table, random.Random(2)))) == [2]  # noqa: S311 - a seeded source makes the deal reproducible
-
-
-class TestContinuesPayload:
-    def test_the_table_alone_is_the_request(self):
-        assert continues_payload(ContinuesCommand("command-continues", "0" * 32)) == "0" * 32
 
 
 def new_series(series: int = 1, settings: int = 0) -> NewSeriesCommand:
@@ -547,7 +541,7 @@ class TestMarkReady:
         return TableService(store)
 
     def mark(self, service, table_id, actor=ANNA, ordinal=1, command_id="command-weiter", series=1):
-        return service.mark_ready(actor, ReadyCommand(command_id, table_id, ordinal, series), streaming())
+        return service.run(MARK_READY, actor, ReadyCommand(command_id, table_id, ordinal, series), streaming())
 
     def test_the_mark_shows_on_the_actors_chair_for_every_viewer(self, service, store, table_id):
         self.mark(service, table_id)
