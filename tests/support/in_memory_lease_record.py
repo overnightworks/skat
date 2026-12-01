@@ -27,7 +27,8 @@ class InMemoryLeaseRecord:
     `settled` is what the roster answers and `lost_its_data` makes a lease that does not run read as holding with no
     generation, as a store that lost its data does.
 
-    The failures to come are listed in `renewing_fails`, which a renewal raises from.
+    The failures to come are listed in `renewing_fails`, which a renewal raises from, and `reading_fails`, which a read
+    of the facts or of the roster raises from.
     """
 
     def __init__(
@@ -47,10 +48,15 @@ class InMemoryLeaseRecord:
         self.lapses: list[tuple[Principal, str]] = []
         self.handler_failures: list[Exception] = []
         self.renewing_fails: list[Exception] = []
+        self.reading_fails: list[Exception] = []
 
     def _running(self, principal: Principal) -> tuple[str, float] | None:
         lease = self._leases.get(principal)
         return lease if lease is not None and self._clock() < lease[1] else None
+
+    def _read(self) -> None:
+        if self.reading_fails:
+            raise self.reading_fails.pop(0)
 
     async def renew(self, principal: Principal, facts: MemberFacts) -> LeaseRenewal:
         if self.renewing_fails:
@@ -69,6 +75,7 @@ class InMemoryLeaseRecord:
         self._facts.clear()
 
     async def facts(self, principals: Collection[Principal]) -> Mapping[Principal, MemberFacts]:
+        self._read()
         return {principal: self._facts[principal] for principal in principals if self._running(principal)}
 
     async def state(self, principal: Principal) -> LeaseStanding:
@@ -78,6 +85,7 @@ class InMemoryLeaseRecord:
         return LeaseStanding(holds=True, generation=running[0])
 
     async def live(self) -> LeaseRoster:
+        self._read()
         return LeaseRoster(frozenset(each for each in self._leases if self._running(each)), self.settled)
 
     async def serve_lapses(self, handle: Callable[[Principal, str], Awaitable[None]]) -> None:
