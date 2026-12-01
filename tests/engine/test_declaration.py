@@ -338,21 +338,28 @@ def test_a_declaring_step_gives_the_outcome_of_the_direct_function_and_a_refusal
         assert outcome.state == state
 
 
-LEVELS = list(itertools.product(GameKind, (True, False), (True, False), Announcement))
-LEVEL_REFUSALS = {AFTER_PICK_UP, OUT_OF_ORDER}
+LEVELS = [
+    pytest.param(
+        stage, kind, hand, ouvert, announcement, id=f"{stage.name}-{kind.name}-{hand=}-{ouvert=}-{announcement.name}"
+    )
+    for stage in (Stage.CHOOSING, Stage.DISCARDING, Stage.PICKED, Stage.DECLARED)
+    for kind, hand, ouvert, announcement in itertools.product(GameKind, (True, False), (True, False), Announcement)
+]
 
 
-@pytest.mark.parametrize("stage", [Stage.CHOOSING, Stage.DISCARDING, Stage.PICKED, Stage.DECLARED])
-def test_a_declaration_is_refused_for_its_level_exactly_when_the_stage_does_not_allow_it(stage: Stage) -> None:
-    state = replace(fresh(), stage=stage)
+@pytest.mark.parametrize(("stage", "kind", "hand", "ouvert", "announcement"), LEVELS)
+def test_a_declaration_is_accepted_exactly_when_the_choices_of_its_stage_allow_it(
+    stage: Stage, kind: GameKind, hand: bool, ouvert: bool, announcement: Announcement
+) -> None:
     choices = declaring_choices(stage)
+    allowed = (
+        choices is not None
+        and hand == choices.hand
+        and announcement in choices.announcements
+        and (announcement is NONE or kind in choices.announcement_games)
+        and (not ouvert or kind in choices.ouvert_games)
+    )
 
-    for kind, hand, ouvert, announcement in LEVELS:
-        allowed = (
-            choices is not None
-            and hand == choices.hand
-            and announcement in choices.announcements
-            and (not ouvert or kind in choices.ouvert_games)
-        )
-        refusal = declare(state, kind, hand=hand, ouvert=ouvert, announcement=announcement).refusal
-        assert (refusal not in LEVEL_REFUSALS | {ALREADY}) == allowed, (kind, hand, ouvert, announcement)
+    refusal = declare(replace(fresh(), stage=stage), kind, hand=hand, ouvert=ouvert, announcement=announcement).refusal
+
+    assert (refusal is None) == allowed

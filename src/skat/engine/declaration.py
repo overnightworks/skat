@@ -118,21 +118,28 @@ def put_back(state: Declaring, cards: tuple[Card, ...]) -> DeclarationOutcome:
 
 @dataclass(frozen=True)
 class DeclaringChoices:
-    """What a declaration may say at a stage: whether it is a Hand game, the announcements of a suit or Grand game
-    (a Null game takes none), and the games it may be open in.
+    """What a declaration may say at a stage: whether it is a Hand game, the announcements, the games that take
+    an announcement other than none (a Null game takes none) and the games it may be open in.
     """
 
     hand: bool
     announcements: frozenset[Announcement]
+    announcement_games: frozenset[GameKind]
     ouvert_games: frozenset[GameKind]
 
 
 _DECLARING_CHOICES: Final = {
     Stage.CHOOSING: DeclaringChoices(
-        hand=True, announcements=frozenset(Announcement), ouvert_games=frozenset(GameKind)
+        hand=True,
+        announcements=frozenset(Announcement),
+        announcement_games=frozenset(GameKind) - {GameKind.NULL},
+        ouvert_games=frozenset(GameKind),
     ),
     Stage.PICKED: DeclaringChoices(
-        hand=False, announcements=frozenset({Announcement.NONE}), ouvert_games=frozenset({GameKind.NULL})
+        hand=False,
+        announcements=frozenset({Announcement.NONE}),
+        announcement_games=frozenset(),
+        ouvert_games=frozenset({GameKind.NULL}),
     ),
 }
 
@@ -154,7 +161,7 @@ def _declare_refusal(
         return DeclarationRefusal.OUT_OF_ORDER if choices.hand else DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP
     if announcement not in choices.announcements or (ouvert and kind not in choices.ouvert_games):
         return DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP
-    if kind is GameKind.NULL and announcement is not Announcement.NONE:
+    if announcement is not Announcement.NONE and kind not in choices.announcement_games:
         return DeclarationRefusal.ANNOUNCEMENT_IN_NULL
     return None
 

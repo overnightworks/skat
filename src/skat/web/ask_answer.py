@@ -89,12 +89,13 @@ class RequestAnswer(BaseModel):
 
 
 class DeclaringChoiceAnswer(BaseModel):
-    """What `declare_game` accepts now: `hand` the value it must take, `announcements` those of a suit or Grand game
-    (a Null game takes only `none`) and `ouvert_games` the games it may be open in.
+    """What `declare_game` accepts now: `hand` the value it must take, `announcements` the ones it may name, only for
+    the `announcement_games` (any other game takes `none`), and `ouvert_games` the games it may be open in.
     """
 
     hand: bool
     announcements: list[AnnouncementToken]
+    announcement_games: list[GameToken]
     ouvert_games: list[GameToken]
 
 
@@ -266,6 +267,7 @@ def _declaring_choice(stage: Stage) -> DeclaringChoiceAnswer | None:
     return DeclaringChoiceAnswer(
         hand=choices.hand,
         announcements=[ANNOUNCEMENT_TOKENS[each] for each in Announcement if each in choices.announcements],
+        announcement_games=[GAME_TOKENS[each] for each in GameKind if each in choices.announcement_games],
         ouvert_games=[GAME_TOKENS[each] for each in GameKind if each in choices.ouvert_games],
     )
 

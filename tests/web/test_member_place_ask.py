@@ -140,12 +140,17 @@ class TestTheViewRestsWhileTheTableWaitsForNothingFromTheAgent:
 DECLARING_CHOICES = [
     pytest.param(
         asks.the_skat_is_chosen,
-        {"hand": True, "announcements": ["none", "schneider", "schwarz"], "ouvert_games": GAMES},
+        {
+            "hand": True,
+            "announcements": ["none", "schneider", "schwarz"],
+            "announcement_games": [game for game in GAMES if game != "null"],
+            "ouvert_games": GAMES,
+        },
         id="before-taking-the-skat",
     ),
     pytest.param(
         asks.the_game_is_declared,
-        {"hand": False, "announcements": ["none"], "ouvert_games": ["null"]},
+        {"hand": False, "announcements": ["none"], "announcement_games": [], "ouvert_games": ["null"]},
         id="after-putting-it-back",
     ),
 ]
