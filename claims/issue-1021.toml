@@ -1,5 +1,5 @@
 claim_id = "7fd8b49e428e45f6977bf91f99cd6e13"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
 role = "builder"
 base = "a5d692ea7d1fcfc9bae1f5a18379d00f8ea9b8de"
 branch = "claude/issue-1021-core-decides-missing-invitation-row"
