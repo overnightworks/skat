@@ -219,6 +219,10 @@ describe("surfaceScene", () => {
             notice: "Anna ist aufgestanden",
             taken: null,
             note: null,
+            hand: null,
+            cardUnderWay: false,
+            follow: null,
+            summary: null,
         });
     });
 
