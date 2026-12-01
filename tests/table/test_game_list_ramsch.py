@@ -115,7 +115,7 @@ class TestTheSeriesRows:
                 RamschSeriesSeat("Cleo", OccupantKind.PERSON, 0),
             ),
             loser_seats=(1,),
-            durchmarsch=False,
+            durchmarsch_seat=None,
             jungfrau=False,
             bock_factor=1,
             pushes=0,
@@ -123,10 +123,10 @@ class TestTheSeriesRows:
         )
 
     @pytest.mark.parametrize(("durchmarsch_seat", "jungfrau"), [(None, True), (2, False)])
-    def test_a_row_says_whether_a_durchmarsch_or_a_jungfrau_made_it(self, durchmarsch_seat, jungfrau):
+    def test_a_row_names_the_seat_a_durchmarsch_made_it_and_whether_a_jungfrau_did(self, durchmarsch_seat, jungfrau):
         entry = replace(a_ramsch_entry(), durchmarsch_seat=durchmarsch_seat, jungfrau=jungfrau)
         table = replace(table_in(HandProgress()), hand=None, game_list=(entry,))
 
         (row,) = list_rows_of(table)
 
-        assert (row.durchmarsch, row.jungfrau) == (durchmarsch_seat is not None, jungfrau)
+        assert (row.durchmarsch_seat, row.jungfrau) == (durchmarsch_seat, jungfrau)

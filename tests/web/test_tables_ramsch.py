@@ -286,11 +286,11 @@ class TestTheEndOfARamsch:
         totals = {chair["seat"]: chair["total"] for chair in read(table)["chairs"]}
         assert totals == scores
         row = list_rows(table)[0]
-        assert (row["kind"], row["number"], row["jungfrau"], row["durchmarsch"]) == (
+        assert (row["kind"], row["number"], row["jungfrau"], row["durchmarsch_seat"]) == (
             "ramsch",
             1,
             result["jungfrau"],
-            result["durchmarsch_seat"] is not None,
+            result["durchmarsch_seat"],
         )
         assert [seat["score"] for seat in row["seats"]] == [scores[1], scores[2], scores[3]]
         assert row["loser_seats"] == result["loser_seats"]

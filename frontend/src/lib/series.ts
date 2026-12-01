@@ -298,10 +298,7 @@ function declaredRow(entry: Extract<SeriesEntry, { kind: "declared" }>): GameRow
 
 // A Ramsch has no declarer: its row names the seats the answer says lost, or whoever swept it, and what it cost or gained.
 function ramschRow(entry: Extract<SeriesEntry, { kind: "ramsch" }>): GameRow {
-    const sweeperScore = Math.max(...entry.seats.map((seat) => seat.score));
-    const subjectSeats = entry.durchmarsch
-        ? entry.seats.flatMap((seat, index) => (seat.score === sweeperScore ? [index + 1] : []))
-        : entry.loser_seats;
+    const subjectSeats = entry.durchmarsch_seat === null ? entry.loser_seats : [entry.durchmarsch_seat];
     const score = (entry.seats[(subjectSeats[0] as number) - 1] as { score: number }).score;
     const subjects = subjectSeats.map((seat) => nameOrNobody(entry.seats[seat - 1]?.name ?? null));
     return {

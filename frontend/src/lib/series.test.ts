@@ -592,12 +592,12 @@ describe("gameRows", () => {
         const sweep = {
             ...RAMSCH_ENTRY,
             loser_seats: [],
-            durchmarsch: true,
+            durchmarsch_seat: 3,
             pushes: 0,
             seats: [
-                { name: "player 3", kind: "person" as const, score: 120 },
                 { name: "player 1", kind: "person" as const, score: 0 },
                 { name: "player 2", kind: "person" as const, score: 0 },
+                { name: "player 3", kind: "person" as const, score: 120 },
             ],
         };
         const [row] = gameRows([sweep]);

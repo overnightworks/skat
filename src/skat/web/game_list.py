@@ -52,7 +52,7 @@ class RamschSeriesEntryAnswer(BaseModel):
     number: int
     seats: list[RamschSeriesSeatAnswer]
     loser_seats: list[int]
-    durchmarsch: bool
+    durchmarsch_seat: int | None
     jungfrau: bool
     bock_factor: int
     pushes: int
@@ -70,7 +70,7 @@ def _entry_answer_of(entry: SeriesEntryView | RamschSeriesEntryView) -> SeriesEn
             number=entry.number,
             seats=[RamschSeriesSeatAnswer(name=seat.name, kind=seat.kind, score=seat.score) for seat in entry.seats],
             loser_seats=list(entry.loser_seats),
-            durchmarsch=entry.durchmarsch,
+            durchmarsch_seat=entry.durchmarsch_seat,
             jungfrau=entry.jungfrau,
             bock_factor=entry.bock_factor,
             pushes=entry.pushes,

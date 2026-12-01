@@ -95,7 +95,7 @@ export const RAMSCH_ENTRY: SeriesEntry = {
         { name: null, kind: null, score: 0 },
     ],
     loser_seats: [2],
-    durchmarsch: false,
+    durchmarsch_seat: null,
     jungfrau: false,
     bock_factor: 1,
     pushes: 2,

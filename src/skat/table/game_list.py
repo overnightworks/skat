@@ -510,7 +510,7 @@ class RamschSeriesSeat:
 @dataclass(frozen=True)
 class RamschSeriesEntryView:
     """One finished Ramsch in the table's list, the same for every viewer: its place, each seat's stored name and
-    score, the seats that lost, whether a seat took all ten tricks and won by it, whether a Jungfrau doubled the
+    score, the seats that lost, the seat that took all ten tricks and won by it, whether a Jungfrau doubled the
     loser's score, and how often the skat was pushed on unseen with the factor that made of the scores. It names no
     account and no card.
     """
@@ -518,7 +518,7 @@ class RamschSeriesEntryView:
     number: int
     seats: tuple[RamschSeriesSeat, ...]
     loser_seats: tuple[int, ...]
-    durchmarsch: bool
+    durchmarsch_seat: int | None
     jungfrau: bool
     bock_factor: int
     pushes: int

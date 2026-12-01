@@ -690,7 +690,7 @@ export type RamschSeriesEntryAnswer = {
     number: number;
     seats: RamschSeriesSeatAnswer[];
     loser_seats: number[];
-    durchmarsch: boolean;
+    durchmarsch_seat: number | null;
     jungfrau: boolean;
     bock_factor: number;
     pushes: number;
