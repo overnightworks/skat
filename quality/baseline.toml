@@ -225,7 +225,7 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/table/test_service_send_away.py" = { helpers = 1 }
 "tests/web/conftest.py" = { helpers = 2 }
 "tests/web/support/playing.py" = { helpers = 1 }
-"tests/web/support/presence.py" = { helpers = 2 }
+"tests/web/support/presence.py" = { helpers = 1 }
 "tests/web/support/skat.py" = { helpers = 2 }
 "tests/web/test_auction.py" = { helpers = 1 }
 "tests/web/test_call_person_keys.py" = { helpers = 2 }
