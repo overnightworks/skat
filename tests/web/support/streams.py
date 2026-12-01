@@ -1,12 +1,11 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
-from skat.table.records import Actor, CreateTable, TableId
+from skat.table.records import TableId
 from skat.web.streams import SourceMessage, TableSource, stream_messages
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, TableAnswer
+from tests.support.seated_tables import OPENER, seated_table
 
-OPENER = Actor(account_id="opener", display_name="Anna")
-VISITOR = Actor(account_id="visitor", display_name="Ben")
 ALLOWED_SECONDS = 2
 NO_HEARTBEAT_SECONDS = 3600
 SHORT_HEARTBEAT_SECONDS = 0.01
@@ -103,7 +102,7 @@ class Admission:
 
 
 def opened_table_id(service):
-    return service.create(OPENER, CreateTable(command_id="command-1")).id
+    return seated_table(service, seats=1).value
 
 
 class EventsRoute:

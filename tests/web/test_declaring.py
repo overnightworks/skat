@@ -16,7 +16,8 @@ from skat.web.declaring import (
     TABLE_DECLARING_PUT_BACK_SUFFIX,
     TABLE_DECLARING_TAKE_SUFFIX,
 )
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLE_EVENTS_SUFFIX, TABLES_PATH
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.payload_cards import (
     FOREHAND_CARDS,
     KNOWN_DEAL,

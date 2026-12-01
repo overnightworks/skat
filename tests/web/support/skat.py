@@ -324,7 +324,7 @@ def restarted(skat, hold, **options):
     return Skat(lambda: hold, store=skat.store, stores=skat.stores, **options)
 
 
-def seated_table(server):
+def three_seated_and_a_watcher(server):
     """Anna, Ben and Cleo in seats 1 to 3, the fourth member Dora watching; returns the id and all four."""
     table_id, people = seated_three(server)
     server.client.cookies.clear()

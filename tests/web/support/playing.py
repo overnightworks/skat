@@ -15,7 +15,8 @@ from skat.web.declaring import (
 )
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.playing import TABLE_CARD_SUFFIX
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLES_PATH
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
+from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import DEALER_SEAT, seated_three
 from tests.support.played_game import a_ramsch_entry
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN

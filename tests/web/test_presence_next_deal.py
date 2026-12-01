@@ -5,19 +5,21 @@ import pytest
 
 from skat.engine.bidding import Pass
 from skat.engine.deal import Position, next_dealer, positions_from
-from skat.table.records import Actor, CreateTable, HandProgress, SitDown, TableId
+from skat.table.records import HandProgress, SitDown, TableId
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.table.service import TableService
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import PresenceTimer
 from skat.web.streams import IDLE_HEARTBEAT
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLES_PATH
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
+from skat.web.tables import TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT, cards_in, seated_three, wire_cards
 from tests.support.played_game import before_the_last_card
+from tests.support.seated_tables import CLEO, OPENER, seated_table
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.presence import (
     FAILURE_NAMING_AN_ACCOUNT,
@@ -37,16 +39,12 @@ from tests.web.support.presence import (
 from tests.web.support.series import agree_to_end, refuse_to_end
 from tests.web.support.skat import Skat, advance, streams_of
 from tests.web.support.streams import (
-    OPENER,
     SHORT_HEARTBEAT_SECONDS,
-    VISITOR,
     next_item,
     next_view,
     run_on_a_loop_of_its_own,
     stream_of,
 )
-
-CLEO = Actor(account_id="cleo", display_name="Cleo")
 
 
 class TestPauseSweep:
@@ -562,20 +560,18 @@ class TestNextDealTrigger:
         return FakeTableStore()
 
     @pytest.fixture
-    def table(self, store):
+    def anna_and_ben(self, store):
         service = TableService(store, new_table_id=lambda: TableId("1" * 32))
-        table_id = service.create(OPENER, CreateTable(command_id="command-1")).id
-        service.sit(VISITOR, SitDown("command-2", table_id, 2), streaming())
-        return service, table_id
+        return service, seated_table(service, seats=2).value
 
     def passed_in(self, store, table_id):
         steps = (Pass(Position.MIDDLEHAND), Pass(Position.REARHAND), Pass(Position.FOREHAND))
         store.tables[table_id] = replace(store.tables[table_id], dealer=1, hand=None, progress=HandProgress(steps))
 
     def test_the_first_view_of_a_passed_in_table_asks_for_one_pause_and_a_later_view_asks_for_none(
-        self, store, table, holding, deals
+        self, store, anna_and_ben, holding, deals
     ):
-        service, table_id = table
+        service, table_id = anna_and_ben
         self.passed_in(store, table_id)
 
         async def scenario():
@@ -591,9 +587,9 @@ class TestNextDealTrigger:
         assert deals.paused == [table_id]
 
     def test_the_first_view_of_a_pending_result_asks_for_the_deal_at_once_and_a_later_view_does_not(
-        self, store, table, holding, time, deals
+        self, store, anna_and_ben, holding, time, deals
     ):
-        service, table_id = table
+        service, table_id = anna_and_ben
         service.sit(CLEO, SitDown("command-3", table_id, 3), streaming())
         end_the_first_game(store, table_id)
         deals.dealt = False
