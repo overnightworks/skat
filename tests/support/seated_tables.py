@@ -76,14 +76,12 @@ def seated_table(
     attending=NOBODY_CONNECTED,
 ):
     """A table `opener` opened with the first `seats - 1` of `people` seated in seats 2 and 3; the third sitting deals
-    the first hand. `name` keeps the command ids of two tables of one service apart.
+    the first hand. A `name` makes the command ids its own, so two tables of one service stay apart.
     """
-    suffix = f"-{name}" if name else ""
-    table_id = service.create(
-        opener, CreateTable(command_id=f"command-open{suffix}", options=options, series_length=series_length)
-    ).id
+    open_id = f"open-{name}" if name else "command-open"
+    table_id = service.create(opener, CreateTable(command_id=open_id, options=options, series_length=series_length)).id
     for seat, person in enumerate(people[: seats - 1], start=2):
-        command_id = f"command-{person.display_name.lower()}{suffix}"
+        command_id = f"sit-{name}-{seat}" if name else f"command-{person.display_name.lower()}"
         service.sit(person, SitDown(command_id, table_id, seat), attending)
     return TableId(table_id)
 

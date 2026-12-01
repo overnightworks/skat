@@ -6,6 +6,7 @@ import pytest
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.service import TableService
+from tests.support.seated_tables import seated_table
 from tests.support.series_store import read
 
 
@@ -42,3 +43,9 @@ def service(transactions):
 def stored():
     """The reader of a table as a transactions port holds it; a restart test hands it the port it restarted."""
     return read
+
+
+@pytest.fixture
+def table_id(service):
+    """The id of a table its opener opened and nobody else sat at."""
+    return seated_table(service, seats=1).value
