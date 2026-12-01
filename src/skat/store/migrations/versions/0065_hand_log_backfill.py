@@ -27,6 +27,8 @@ CONTRACTS = True
 # of the thousand.
 HAND_BASE = "(((t.series_number - 1) * 100 + s.deals) * 1000)"
 FIRST_ENDING_SLOT = 990
+# The release before writes a JSON null, not an SQL one, for a table with no traced act.
+ACT_TRACES = "coalesce(nullif(t.act_traceparents, 'null'::jsonb), '{}'::jsonb)"
 LAST_SLOT = 999
 
 COLUMNS = {
@@ -141,7 +143,7 @@ def _statements() -> tuple[str, ...]:
         SELECT t.id, t.give_up_asked_by, t.give_up_declined_by, t.give_up_claim, t.give_up_agreed_by, t.give_up_open,
             t.shortening_refused_by, t.played_open, t.abort_yes_seats, t.hand_aborted,
             (
-                SELECT trace.value FROM jsonb_each_text(coalesce(t.act_traceparents, '{{}}'::jsonb)) AS trace
+                SELECT trace.value FROM jsonb_each_text({ACT_TRACES}) AS trace
                 WHERE trace.key::bigint BETWEEN {HAND_BASE} + {FIRST_ENDING_SLOT} AND {HAND_BASE} + {LAST_SLOT}
                 ORDER BY trace.key::bigint DESC LIMIT 1
             ),

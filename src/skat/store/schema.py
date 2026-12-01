@@ -542,13 +542,13 @@ hand_cards = Table(
 
 # The step tables of the release before the hand log, which no release reads or writes any more; the release that
 # drops them and the hand columns of `tables` removes this block with them.
-class _DeclaringAction(StrEnum):
+class DeclaringStepAction(StrEnum):
     TAKE = "take"
     PUT_BACK = "put-back"
     DECLARE = "declare"
 
 
-class _PushingAction(StrEnum):
+class PushingStepAction(StrEnum):
     TAKE = "take"
     PUT_BACK = "put-back"
     PUSH = "push"
@@ -589,7 +589,7 @@ declaring_steps = Table(
     Column("ouvert", Boolean),
     Column("announcement", Text),
     CheckConstraint("ordinal BETWEEN 1 AND 3", name="declaring_steps_ordinal_is_a_step"),
-    one_of("action", (action.value for action in _DeclaringAction), "declaring_steps_action_is_an_action"),
+    one_of("action", (action.value for action in DeclaringStepAction), "declaring_steps_action_is_an_action"),
     one_of("first_suit", SUIT_TEXT.values(), "declaring_steps_first_suit_is_a_suit"),
     one_of("first_rank", RANK_TEXT.values(), "declaring_steps_first_rank_is_a_rank"),
     one_of("second_suit", SUIT_TEXT.values(), "declaring_steps_second_suit_is_a_suit"),
@@ -598,7 +598,7 @@ declaring_steps = Table(
     one_of("announcement", ANNOUNCEMENT_TEXT.values(), "declaring_steps_announcement_is_an_announcement"),
     CheckConstraint(
         "num_nonnulls(first_suit, first_rank, second_suit, second_rank) "
-        f"= CASE WHEN action = '{_DeclaringAction.PUT_BACK.value}' THEN 4 ELSE 0 END",
+        f"= CASE WHEN action = '{DeclaringStepAction.PUT_BACK.value}' THEN 4 ELSE 0 END",
         name="declaring_steps_cards_only_on_a_put_back",
     ),
     CheckConstraint(
@@ -606,7 +606,7 @@ declaring_steps = Table(
     ),
     CheckConstraint(
         "num_nonnulls(game, hand, ouvert, announcement) "
-        f"= CASE WHEN action = '{_DeclaringAction.DECLARE.value}' THEN 4 ELSE 0 END",
+        f"= CASE WHEN action = '{DeclaringStepAction.DECLARE.value}' THEN 4 ELSE 0 END",
         name="declaring_steps_game_only_on_a_declare",
     ),
 )
@@ -624,14 +624,14 @@ pushing_steps = Table(
     Column("second_rank", Text),
     CheckConstraint(f"ordinal BETWEEN 1 AND {_MOST_PUSHING_STEPS}", name="pushing_steps_ordinal_is_a_step"),
     one_of("position", POSITION_TEXT.values(), "pushing_steps_position_is_a_position"),
-    one_of("action", (action.value for action in _PushingAction), "pushing_steps_action_is_an_action"),
+    one_of("action", (action.value for action in PushingStepAction), "pushing_steps_action_is_an_action"),
     one_of("first_suit", SUIT_TEXT.values(), "pushing_steps_first_suit_is_a_suit"),
     one_of("first_rank", RANK_TEXT.values(), "pushing_steps_first_rank_is_a_rank"),
     one_of("second_suit", SUIT_TEXT.values(), "pushing_steps_second_suit_is_a_suit"),
     one_of("second_rank", RANK_TEXT.values(), "pushing_steps_second_rank_is_a_rank"),
     CheckConstraint(
         "num_nonnulls(first_suit, first_rank, second_suit, second_rank) "
-        f"= CASE WHEN action = '{_PushingAction.PUT_BACK.value}' THEN 4 ELSE 0 END",
+        f"= CASE WHEN action = '{PushingStepAction.PUT_BACK.value}' THEN 4 ELSE 0 END",
         name="pushing_steps_cards_only_on_a_put_back",
     ),
     CheckConstraint(

@@ -345,7 +345,7 @@ def _position_or_none(text: str | None) -> Position | None:
     return None if text is None else POSITION_OF_TEXT[text]
 
 
-def _standing_values(progress: HandProgress) -> dict[str, object]:
+def standing_values(progress: HandProgress) -> dict[str, object]:
     """The columns of the hand's standing state, named as `hands` names them."""
     asked = progress.give_up
     return {
@@ -441,7 +441,7 @@ def save_hand_log(connection: Connection, table: TableRecord, *, rewrite: bool) 
     if table.dealer is None:
         return
     values = {
-        **_standing_values(table.progress),
+        **standing_values(table.progress),
         "end_traceparent": table.traces.ending,
         "stamp_version": table.version,
     }
