@@ -8,10 +8,10 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table, own_hand
+from tests.e2e.support.hands import deal_playing_table, own_hand
 from tests.e2e.support.people import FORM_FACTORS
 from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import SIT_DOWN, chair_of, plate_of
+from tests.e2e.support.tables import SIT_DOWN, chair_of, plate_of, turn_chair_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -51,7 +51,7 @@ def test_the_second_tap_stands_up_and_the_others_read_it_once_while_the_person_w
     for other in (*others, table.watcher):
         expect(other.get_by_text(notice)).to_have_count(1)
         expect(plate_of(other, seat)).to_have_text(SEAT_FREE)
-        expect(other.locator(TURN_CHAIR)).to_have_count(0)
+        expect(turn_chair_of(other)).to_have_count(0)
     expect(plate_of(person, seat)).to_have_text(SEAT_FREE)
     expect(own_hand(person)).to_have_count(0)
     expect(person.get_by_text(notice)).to_have_count(0)

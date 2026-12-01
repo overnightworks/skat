@@ -7,15 +7,14 @@ from logline import current_traceparent, unit_trace
 from skat.web.presence import (
     HOLD_SWEEP_EVERY_SECONDS,
     PAUSE_SWEEP_EVERY_SECONDS,
-    ChairHold,
     Presence,
 )
-from skat.web.presence_commands import EmptyTable, NextDeal
+from skat.web.presence_commands import ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.idle_presence import (
     clear_no_hold,
-    idle_agent_lease,
+    idle_agent_leases,
     idle_end_answers,
     idle_presence,
     idle_wakes,
@@ -165,7 +164,7 @@ def presence_whose_only_due_row_is(swept, worker, time):
         ),
         NextDeal(on_worker, on_worker_for_the_pause, pause_no_table, pause_no_table, due_when_swept("pause", [TABLE])),
         EmptyTable(on_worker, note_nothing, due_when_swept("wait", [TABLE]), nothing_due),
-        idle_agent_lease(),
+        idle_agent_leases(),
         idle_wakes(),
         InMemoryLeases(),
         idle_end_answers(),

@@ -241,6 +241,9 @@ export type Words = {
     readonly "declare.levelOuvert": string;
     readonly "play.commandFailed": string;
     readonly "play.swipeHint": string;
+    readonly "play.handName": string;
+    readonly "play.followSuit": (gaps: { readonly suit: string }) => string;
+    readonly "play.followTrump": string;
     readonly "play.sideUs": string;
     readonly "play.sideThem": string;
     readonly "play.trick": string;
@@ -911,6 +914,9 @@ export const words: Words = {
     "declare.levelOuvert": "Ouvert",
     "play.commandFailed": "Das hat nicht geklappt",
     "play.swipeHint": "Nochmal tippen oder hochwischen spielt die Karte",
+    "play.handName": "Deine Hand",
+    "play.followSuit": (gaps: { readonly suit: string }) => gaps.suit + " bedienen",
+    "play.followTrump": "Trumpf bedienen",
     "play.sideUs": "Wir",
     "play.sideThem": "Gegner",
     "play.trick": "Stich",

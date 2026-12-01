@@ -32,7 +32,7 @@
     --u: clamp(var(--unit-floor), min(100vw / var(--sheet-width), 100dvh / var(--sheet-height)), 1.75px);
     position: fixed;
     inset: 0;
-    overflow: hidden;
+    overflow: clip;
     color: var(--ink);
     background: var(--room-0);
     font-family: var(--font-body);

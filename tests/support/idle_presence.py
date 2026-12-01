@@ -1,9 +1,10 @@
-from agents.member import LEASE_SECONDS
+from webauth.ports import AgentFacts
 
 from skat.web.end_answers import EndAnswers
-from skat.web.presence import AgentLease, ChairHold, Presence
-from skat.web.presence_commands import EmptyTable, NextDeal
+from skat.web.presence import Presence
+from skat.web.presence_commands import AgentLeases, ChairHold, EmptyTable, NextDeal
 from skat.web.wakes import Topic, WakeList
+from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
 
 
@@ -80,8 +81,15 @@ def idle_hold(clock=lambda: 0.0, scheduler=None) -> ChairHold:
     )
 
 
-def idle_agent_lease() -> AgentLease:
-    return AgentLease(LEASE_SECONDS, seat_nowhere)
+AGENT_ISSUER = "https://issuer.test.invalid/realms/skat"
+AGENT_FACTS = AgentFacts(owner="owner-subject", name="Nova")
+
+
+def idle_agent_leases(record: InMemoryLeaseRecord | None = None, seated_tables=seat_nowhere) -> AgentLeases:
+    """The agents' leases over `record`, which keeps none by default, of agents who sit at the tables `seated_tables`
+    answers.
+    """
+    return AgentLeases(record or InMemoryLeaseRecord(), AGENT_ISSUER, seated_tables)
 
 
 def publish_nowhere(_topic: Topic) -> None:
@@ -93,12 +101,14 @@ def idle_wakes() -> WakeList:
     return WakeList(publish_nowhere)
 
 
-def idle_presence(wakes: WakeList | None = None, leases: InMemoryLeases | None = None) -> Presence:
+def idle_presence(
+    wakes: WakeList | None = None, leases: InMemoryLeases | None = None, agents: AgentLeases | None = None
+) -> Presence:
     return Presence(
         idle_hold(),
         idle_next_deal(),
         idle_empty_table(),
-        idle_agent_lease(),
+        agents or idle_agent_leases(),
         wakes or idle_wakes(),
         leases or InMemoryLeases(),
         idle_end_answers(),

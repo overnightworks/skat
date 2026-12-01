@@ -10,7 +10,10 @@ from pydantic import BaseModel, Field, RootModel
 
 from scripts import generate_wire
 from skat.engine.bidding import VALID_BIDS
+from skat.engine.cards import DECK, Card, Suit
+from skat.engine.games import GameKind, Trump
 from skat.engine.kontra import Word
+from skat.engine.ramsch import RAMSCH_PLAYS_AS
 from skat.engine.tricks import ALL_POINTS
 from skat.engine.value import Level
 from skat.table.asking import ASK_AGAIN_AFTER
@@ -47,7 +50,7 @@ from skat.web.constants import (
     NO_ACCESS_PATH,
     VERSION_FILE_PATH,
 )
-from skat.web.declaration_tokens import AnnouncementToken, GameToken
+from skat.web.declaration_tokens import GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.declaring import (
     TABLE_DECLARING_DECLARE_SUFFIX,
     TABLE_DECLARING_PUT_BACK_SUFFIX,
@@ -67,6 +70,8 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.table_options import options_answer_of
 from skat.web.table_tokens import (
+    RANK_TOKENS,
+    SUIT_TOKENS,
     AwaitingToken,
     PositionToken,
     RankToken,
@@ -184,6 +189,45 @@ def test_render_names_the_bounds_step_and_default_of_a_series_length() -> None:
     assert f"export const SERIES_LENGTH_MAX = {SERIES_LENGTH_MAX};" in lines
     assert f"export const SERIES_LENGTH_STEP = {SERIES_LENGTH_STEP};" in lines
     assert f"export const SERIES_LENGTH_DEFAULT = {SERIES_LENGTH_DEFAULT};" in lines
+
+
+def listed_trumps(game: str) -> list[Card]:
+    """The cards the rendered module lists as the trumps of `game`, in the order it lists them."""
+    block = generate_wire.render().partition("export const TRUMPS = {")[2].partition("} as const;")[0]
+    body = re.search(rf"^    {game}: \[(?:\n(.*?)^    )?\],$", block, flags=re.DOTALL | re.MULTILINE)
+    assert body is not None
+    suit_of = {token: suit for suit, token in SUIT_TOKENS.items()}
+    rank_of = {token: rank for rank, token in RANK_TOKENS.items()}
+    return [
+        Card(suit_of[suit], rank_of[rank]) for suit, rank in re.findall(r'\["(\w+)", "(\w+)"\]', body.group(1) or "")
+    ]
+
+
+@pytest.mark.parametrize("kind", GameKind, ids=lambda kind: kind.name.lower())
+def test_render_lists_the_trumps_of_a_game_highest_first_as_the_engine_plays_them(kind: GameKind) -> None:
+    listed = listed_trumps(GAME_TOKENS[kind])
+
+    assert set(listed) == {card for card in DECK if kind.playing_suit(card) is Trump.TRUMP}
+    strengths = [kind.strength(card) for card in listed]
+    assert strengths == sorted(strengths, reverse=True)
+
+
+@pytest.mark.parametrize("kind", GameKind, ids=lambda kind: kind.name.lower())
+def test_render_lists_the_ranks_outside_the_trumps_of_a_game_highest_first(kind: GameKind) -> None:
+    block = generate_wire.render().partition("export const RANKS_OUTSIDE_TRUMP = {")[2].partition("} as const;")[0]
+    line = next(line for line in block.splitlines() if line.strip().startswith(f"{GAME_TOKENS[kind]}:"))
+    rank_of = {token: rank for rank, token in RANK_TOKENS.items()}
+    ranks = [rank_of[token] for token in re.findall(r'"(\w+)"', line)]
+    suit = next(suit for suit in Suit if suit is not kind.suit)
+    plain = {card.rank for card in DECK if card.suit is suit and kind.playing_suit(card) is suit}
+    strengths = [kind.strength(Card(suit, rank)) for rank in ranks]
+
+    assert set(ranks) == plain
+    assert strengths == sorted(strengths, reverse=True)
+
+
+def test_render_names_the_game_a_ramsch_plays_as() -> None:
+    assert f'export const RAMSCH_PLAYS_AS = "{GAME_TOKENS[RAMSCH_PLAYS_AS]}";' in generate_wire.render().splitlines()
 
 
 def test_main_writes_the_module_and_a_following_check_passes(tmp_path: Path) -> None:

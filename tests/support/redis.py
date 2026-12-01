@@ -9,6 +9,8 @@ from tandem.testing import settle_epoch
 from skat.store.redis_clients import WAKE_KEY_PREFIX
 
 URL_ENVIRONMENT_VARIABLE = "SKAT_TEST_REDIS_URL"
+# agents keeps its keys under the app's key prefix and this suffix.
+AGENT_KEY_PREFIX = f"{WAKE_KEY_PREFIX}-agents"
 UNDISTRIBUTED_WORKER = "master"
 WORKER_PREFIX = "gw"
 
@@ -49,10 +51,22 @@ def end_subscriptions(url: str) -> None:
                 redis.client_kill_filter(_id=client["id"])
 
 
-async def settle_wake_epoch(url: str) -> None:
-    """Ends the restart grace of the wake channel on the Redis at `url`."""
+async def _settle_epochs(url: str, *key_prefixes: str) -> None:
     client = AsyncRedis.from_url(url)  # pyright: ignore[reportUnknownMemberType]
     try:
-        await settle_epoch(client, key_prefix=WAKE_KEY_PREFIX)
+        for key_prefix in key_prefixes:
+            await settle_epoch(client, key_prefix=key_prefix)
     finally:
         await client.aclose()
+
+
+async def settle_agent_epoch(url: str) -> None:
+    """Ends the restart grace of the agents' leases on the Redis at `url`: the roster then vouches that no agent is
+    present where it lists none.
+    """
+    await _settle_epochs(url, AGENT_KEY_PREFIX)
+
+
+async def settle_lease_epochs(url: str) -> None:
+    """Ends the restart grace of every lease the pods keep on the Redis at `url`: the streams' and the agents'."""
+    await _settle_epochs(url, WAKE_KEY_PREFIX, AGENT_KEY_PREFIX)

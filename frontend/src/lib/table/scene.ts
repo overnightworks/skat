@@ -1,11 +1,13 @@
 import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
-import type { Position, Table } from "../../routes/(start)/tables.ts";
+import type { Card, Position, Table } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { auctionOf, type AuctionScene, type ChairAuction } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
+import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
+import { summaryScene, type SummaryScene } from "./summary.ts";
 import { tableRules, type RuleRow } from "../tableRules.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
@@ -13,6 +15,10 @@ export type { Reaction } from "../../routes/(start)/reaction.ts";
 export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
+export type { Card } from "../../routes/(start)/tables.ts";
+export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
+export type { HandCard, HandScene } from "./hand.ts";
+export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, Standing } from "./auction.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
@@ -99,6 +105,14 @@ export interface SurfaceScene extends TableScene {
     readonly taken: string | null;
     /** The sentence that says a command could not be sent, while it stands. */
     readonly note: string | null;
+    /** The viewer's own hand; none for a watcher and between hands. */
+    readonly hand: HandScene | null;
+    /** The viewer plays a card that is on its way, so no other card takes a tap. */
+    readonly cardUnderWay: boolean;
+    /** What the card led asks the viewer to follow, on the viewer's turn. */
+    readonly follow: string | null;
+    /** The running game or Ramsch as every viewer reads it. */
+    readonly summary: SummaryScene | null;
     /** The key that takes the viewer to the lobby, with the count of her other tables that wait. */
     readonly lobby: LobbyKey;
     /** The rules the table plays by, one row each; a table on the official rules has the one row of them, and a table whose rules are not known none. */
@@ -114,8 +128,21 @@ function questionOf(table: Table, asking: number | null): SitQuestion | null {
     return chair === undefined ? null : { seat: chair.seat, line: sitQuestionLine(chair.former_holder_name) };
 }
 
+/** What the viewer has done with her hand on turn: the card a first tap lifted, and the version a card was sent at. */
+export interface Played {
+    readonly lifted: Card | null;
+    readonly sentAtVersion: number | null;
+}
+
+const NOTHING_PLAYED: Played = { lifted: null, sentAtVersion: null };
+
 /** The scene of a running table as the page shows it. */
-export function surfaceScene(table: Table, taps: TableScene["taps"], said: Said): SurfaceScene {
+export function surfaceScene(
+    table: Table,
+    taps: TableScene["taps"],
+    said: Said,
+    played: Played = NOTHING_PLAYED,
+): SurfaceScene {
     return {
         name: words["table.landmark"],
         chairs: chairScenes(table),
@@ -127,6 +154,10 @@ export function surfaceScene(table: Table, taps: TableScene["taps"], said: Said)
         notice: said.notice,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
+        hand: handScene(table, played.lifted),
+        cardUnderWay: played.sentAtVersion === table.version,
+        follow: followLine(table),
+        summary: summaryScene(table),
         lobby: lobbyKey(said.waiting),
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),

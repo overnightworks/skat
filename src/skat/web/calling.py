@@ -22,7 +22,7 @@ import hmac
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal
 
 import structlog
 from agents.member import STANDING_URI
@@ -50,9 +50,9 @@ from skat.web.tables import TABLES_PATH, CommandRequest, actor_of
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Mapping
 
+    from agents.mcp_server import MemberLeases
     from agents.tools import Principal
     from webauth.config import WebAuthConfig
-    from webauth.ports import AgentFacts
     from webauth.session_groups import SessionGroups
 
     from skat.table.member_place import CallOffer
@@ -74,7 +74,6 @@ ROW_KEY_BYTES: Final = 16
 NO_TABLE_DETAIL: Final = "table not found"
 
 LISTENING_READ_FAILED_EVENT: Final = "agent_listening_read.failed"
-AGENT_RECORD_WRITE_FAILED_EVENT: Final = "agent_record_write.failed"
 
 logger = structlog.get_logger()
 
@@ -174,20 +173,6 @@ class SendAwayRequest(CommandRequest):
     """The body of a send-away: only its retry key."""
 
 
-class AgentRecords(Protocol):  # pragma: no cover - a port's method bodies are signatures; `RedisAgentRecords` runs
-    """One short-lived record per agent account, which every pod writes and reads: what the agent's signed token said
-    of its name and its owner. A call that fails raises, whatever the store raises.
-    """
-
-    async def write(self, account_id: str, facts: AgentFacts) -> None:
-        """Keeps the facts for the account from now on, in place of any earlier record."""
-        ...
-
-    async def read(self, account_ids: Collection[str]) -> Mapping[str, AgentFacts]:
-        """The record of each account that has a readable one; an account without one is left out."""
-        ...
-
-
 @dataclass(frozen=True)
 class RosterEntry:
     """A listening agent as its record states it, and the key the page holds for it."""
@@ -198,44 +183,39 @@ class RosterEntry:
 
 
 class AgentRoster:
-    """The agents that listen on their standing right now, by account, read from the place store and the record store
-    every pod shares; nothing of it is kept in this process.
+    """The agents that listen on their standing right now, by account, read from the place store and the agents'
+    leases every pod shares; nothing of it is kept in this process.
     """
 
     def __init__(
         self,
         listeners: Callable[[str], Awaitable[frozenset[Principal]]],
         issuer: str,
-        records: AgentRecords,
+        leases: MemberLeases,
         signing_key: bytes,
     ) -> None:
         self._listeners = listeners
         self._issuer = issuer
-        self._records = records
+        self._leases = leases
         self._signing_key = signing_key
 
-    async def heard(self, account_id: str, facts: AgentFacts) -> None:
-        """An admitted call of the agent: its record follows its token. A write that fails is logged and the call goes
-        on. An agent without a record stays unlisted until a write succeeds, and an earlier record stands until its
-        `LEASE_SECONDS` life ends, so a changed name or owner can show stale for at most that long.
-        """
-        try:
-            await self._records.write(account_id, facts)
-        except Exception as failure:
-            logger.warning(AGENT_RECORD_WRITE_FAILED_EVENT, error_type=type(failure).__name__)
-
     async def entries(self) -> dict[str, RosterEntry]:
-        """One entry per listening agent that has a record; none while a store cannot answer."""
+        """One entry per listening agent whose lease keeps its name and owner; none while a store cannot answer."""
         try:
             listening = await self._listeners(STANDING_URI)
-            accounts = sorted(principal.sub for principal in listening if principal.iss == self._issuer)
-            records = await self._records.read(accounts)
+            agents = sorted(
+                (principal for principal in listening if principal.iss == self._issuer),
+                key=lambda principal: principal.sub,
+            )
+            facts = await self._leases.facts(agents)
         except Exception as failure:
-            # An agent whose listen or record cannot be read is not offered, and the next control read asks again.
+            # An agent whose listen or facts cannot be read is not offered, and the next control read asks again.
             logger.warning(LISTENING_READ_FAILED_EVENT, error_type=type(failure).__name__)
             return {}
         return {
-            account: RosterEntry(self.key_of(account), facts.name, facts.owner) for account, facts in records.items()
+            principal.sub: RosterEntry(self.key_of(principal.sub), facts[principal].name, facts[principal].owner)
+            for principal in agents
+            if principal in facts
         }
 
     def key_of(self, account_id: str) -> str:

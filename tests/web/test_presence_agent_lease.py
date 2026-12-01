@@ -3,6 +3,7 @@ a stream, and „Weiter“ is a tool.
 """
 
 import pytest
+from agents.mcp_server import PlaceStoreError
 from agents.member import LEASE_SECONDS
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
@@ -10,11 +11,13 @@ from webauth.ports import AccountKind
 from skat.engine.deal import Position, seats_from
 from skat.table.records import EndedTable, Refusal
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
-from skat.web.mcp import AUCTION_PASS_TOOL, CONTINUE_AFTER_RESULT_TOOL
+from skat.web.mcp import AUCTION_PASS_TOOL, CONTINUE_AFTER_RESULT_TOOL, OPEN_TABLE_TOOL
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import PresenceTimer
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
+from tests.support.idle_presence import AGENT_FACTS
+from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
@@ -24,6 +27,7 @@ from tests.web.support.presence import (
     end_the_first_game,
     failed_timers,
     occupied_seats,
+    run,
 )
 from tests.web.support.skat import FETCH, UNKNOWN_ID, FakeTime, Skat, advance, running_skat, streams_of
 
@@ -612,7 +616,7 @@ class TestWhenTheTablesCannotBeRead:
 
             advance(skat, time, hold_seconds)
 
-        assert failed_timers(lines) == [(PresenceTimer.LEASE_SETTLE, "warning")]
+        assert failed_timers(lines) == [(PresenceTimer.LEASE_LAPSE, "warning")]
         assert woken["chairs"][UNDEALT_AGENT_SEAT - 1]["is_away"] is True
         assert UNDEALT_AGENT_SEAT not in occupied_seats(skat, table_id)
 
@@ -640,10 +644,30 @@ class TestWhenTheTablesCannotBeRead:
         assert AGENT_SEAT in occupied_seats(skat, result_table.table_id)
 
 
+class TestAFailedRenewal:
+    @pytest.fixture
+    def place(self, time):
+        return InMemoryAgentPlace(time.clock, time.store_timer)
+
+    @pytest.fixture
+    def skat(self, hold, issuer, time, place):
+        yield from running_skat(hold, issuer, time, pod={"place_store": place})
+
+    def test_answers_503_and_the_call_does_not_run(self, skat, agent, place):
+        agent.admitted()
+        place.renewing_fails = [PlaceStoreError("the store does not answer")]
+
+        refused = agent.request(
+            "tools/call", {"name": OPEN_TABLE_TOOL, "arguments": {"command_id": "agent-open", "series_length": 3}}
+        )
+
+        assert (refused.status_code, skat.store.tables) == (503, {})
+
+
 class TestAStoppedPresence:
-    def test_a_lease_renewed_after_the_presence_stopped_counts_for_nothing(self, holding):
+    def test_a_lease_renewed_after_the_presence_stopped_counts_for_nothing(self, holding, agent_record):
         holding.stop()
 
-        holding.renew_lease("agent")
+        run(holding.agent_heard("agent", AGENT_FACTS))
 
-        assert holding.live_leases() == frozenset()
+        assert run(agent_record.live()).holders == frozenset()

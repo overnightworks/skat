@@ -112,6 +112,8 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_first": frozenset({Family.DEAL, Family.HAND, Family.KONTRA}),
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
+    # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
+    "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
@@ -145,7 +147,7 @@ FAMILY_OF_MODULE = {
     ),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME, Family.SETTINGS}),
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
-    "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
+    "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.PAGE_STATES}),
     "test_table_stream_alive": frozenset({Family.PAGE_STATES}),
     "test_table_style": frozenset({Family.HAND, Family.FRAME, Family.SETTINGS}),
     "test_table_turn_cue": frozenset({Family.HAND}),
@@ -157,7 +159,7 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.FRAME, Family.AUCTION}),
+    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION}),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a

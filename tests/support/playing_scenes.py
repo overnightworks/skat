@@ -59,6 +59,18 @@ def scenario(kind: GameKind, bid: int, taken: tuple[tuple[Position, int], ...] =
     return replace(state, declared=declared, tricks=tricks, hands={**state.hands, FOREHAND: declarer_hand})
 
 
+def demanding(state: Playing, level: Announcement) -> Playing:
+    """The game after the opponents' refusals raised the demanded level to `level`."""
+    return replace(state, demanded=level)
+
+
+def holding(
+    state: Playing, declarer: tuple[Card, ...], shortener: tuple[Card, ...], partner: tuple[Card, ...], leader: Position
+) -> Playing:
+    """The game with the given cards in the hands and `leader` to lead a new trick."""
+    return replace(state, hands={FOREHAND: declarer, MIDDLEHAND: shortener, REARHAND: partner}, leader=leader)
+
+
 CARD_POINTS = (0, 2, 3, 4, 10, 11)
 RANKS_BY_POINTS = {0: Rank.SEVEN, 2: Rank.JACK, 3: Rank.QUEEN, 4: Rank.KING, 10: Rank.TEN, 11: Rank.ACE}
 

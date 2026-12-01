@@ -10,6 +10,7 @@ import pytest
 from skat.web import presence as presence_module
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import PresenceTimer
+from tests.support.idle_presence import AGENT_FACTS
 from tests.support.log_lines import logged
 from tests.web.support.presence import OTHER_TABLE, TABLE, connect, failed_timers, run, stop_during_a_hanging_read
 
@@ -123,7 +124,7 @@ class TestTheNextDeal:
         deals.seated = frozenset({"agent"})
         deals.due_now = [TABLE]
         holding.start_sweeps()
-        holding.renew_lease("agent")
+        run(holding.agent_heard("agent", AGENT_FACTS))
         leases.settled = False
 
         run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))

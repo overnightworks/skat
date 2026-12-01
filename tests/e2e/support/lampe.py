@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
+HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 _SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
@@ -78,6 +79,29 @@ def expect_the_own_chair_off_turn(scope: Scope) -> None:
     expect(own_chair(scope)).not_to_have_accessible_name(_ON_TURN)
 
 
+def expect_the_own_chair_in_view(scope: Scope) -> None:
+    """The own chair's name and position mark are visible, and at each one's centre the topmost thing is the chair's."""
+    chair_at_hand = own_chair(scope)
+    for part in (chair_at_hand.locator(".name"), chair_at_hand.locator(".pos")):
+        expect(part).to_be_visible()
+        part.scroll_into_view_if_needed()
+        covering = part.evaluate(
+            """(part, chair) => {
+                const box = part.getBoundingClientRect();
+                const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                return top !== null && chair.contains(top) ? null : top?.outerHTML.slice(0, 120) ?? "nothing";
+            }""",
+            chair_at_hand.element_handle(),
+        )
+        assert covering is None, f"the own chair is covered by {covering}"
+
+
+def expect_the_header_and_the_own_chair_in_the_viewport(scope: Scope) -> None:
+    """The header's lobby key and the own chair lie inside the screen, so the room stands where it was drawn."""
+    expect(scope.locator(".lobby-key")).to_be_in_viewport()
+    expect(own_chair(scope)).to_be_in_viewport()
+
+
 def position_marks(scope: Scope) -> Locator:
     """The chairs whose name tells their position in the hand dealt."""
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)
@@ -130,3 +154,21 @@ AUCTION_AS_SHOWN = """() => JSON.stringify({
         { says: chair.querySelector('.bubble .said')?.textContent ?? null, out: chair.dataset.out === 'true' },
     ])),
 })"""
+
+
+def plaque(scope: Scope) -> Locator:
+    """The plaque with the game and what is said of it."""
+    return scope.get_by_role("main", name=TABLE).locator(".summary")
+
+
+def own_hand(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("list", name=HAND)
+
+
+def own_cards(scope: Scope) -> Locator:
+    return own_hand(scope).get_by_role("listitem")
+
+
+def playable_cards(scope: Scope) -> Locator:
+    """The cards of the own hand that take a tap: only these are keys."""
+    return own_hand(scope).get_by_role("button")
