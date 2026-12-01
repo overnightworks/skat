@@ -4,9 +4,9 @@ A route becomes a tool only by carrying `agent_tool` as its `openapi_extra`; eve
 with its reason, and an undecided route stops the build. A tool calls its route in-process through the whole app, so
 every middleware and every check of the route applies to it as to a browser; the actor is the account the bearer
 gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
-that follows it, and not with the table. The tools that are no route are `accept_invitation` and `set_turn_state`,
-whose arguments are the agents library's and not a route's body; the front also serves the agent's standing as a
-resource, and the rules of Skat as its one skill.
+that follows it, and not with the table. The tools that are no route are `accept_invitation`,
+`decline_invitation` and `set_turn_state`, whose arguments are the agents library's and not a route's body; the
+front also serves the agent's standing as a resource, and the rules of Skat as its one skill.
 """
 
 import json
@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Final
 
 from agents.mcp_server import McpPersonFront, OfferedTools, PersonTool, route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
-from agents.member import ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL
+from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from agents.skills import SkillFile, load_skill
 from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_agent_tool
 from logline import set_route
@@ -207,6 +207,7 @@ TABLE_COMMAND_TOOLS: Final = frozenset(
 _READ_TOOLS: Final = frozenset({READ_TABLE_TOOL, READ_SERIES_LIST_TOOL, READ_PAUSED_TABLES_TOOL, READ_RULE_SETS_TOOL})
 LOBBY_TOOLS: Final = _READ_TOOLS | {
     ACCEPT_INVITATION_TOOL,
+    DECLINE_INVITATION_TOOL,
     SET_TURN_STATE_TOOL,
     OPEN_TABLE_TOOL,
     SIT_DOWN_TOOL,
@@ -215,7 +216,7 @@ LOBBY_TOOLS: Final = _READ_TOOLS | {
 SEATED_TOOLS: Final = (
     _READ_TOOLS
     | TABLE_COMMAND_TOOLS
-    | {STAND_UP_TOOL, THROW_REACTION_TOOL, ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL}
+    | {STAND_UP_TOOL, THROW_REACTION_TOOL, ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL}
 )
 
 
