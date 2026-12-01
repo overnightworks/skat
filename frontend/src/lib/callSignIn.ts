@@ -73,106 +73,128 @@ function addressOf(popup: SignInWindow): string | null {
     }
 }
 
+const RECHECK_ASKS = RECHECK_DURATION_MILLISECONDS / RECHECK_INTERVAL_MILLISECONDS;
+
+// One sign-in's collaborators and what it remembers: the rounds that make an earlier watch or re-check stale, the
+// timers to cancel and the window that is open.
+type SignInSession = {
+    tableId: string;
+    host: CallSignInHost;
+    show: (view: CallSignInView) => void;
+    round: number;
+    recheckRound: number;
+    cancelTimers: (() => void)[];
+    cancelRecheck: () => void;
+    openWindow: SignInWindow | null;
+};
+
+function endRound(session: SignInSession): number {
+    for (const cancel of session.cancelTimers) {
+        cancel();
+    }
+    session.cancelTimers = [];
+    session.cancelRecheck();
+    session.openWindow = null;
+    session.round += 1;
+    session.recheckRound += 1;
+    return session.round;
+}
+
+async function isSignedIn(host: CallSignInHost): Promise<boolean> {
+    try {
+        return (await host.fetchStatus(ACCOUNT_PATH)) === SIGNED_IN_STATUS;
+    } catch {
+        return false;
+    }
+}
+
+/** Ends only an earlier re-check; a live window's watch keeps running beside it. */
+function recheck(session: SignInSession): void {
+    session.cancelRecheck();
+    session.recheckRound += 1;
+    const own = session.recheckRound;
+    let asked = 0;
+    const cancel = session.host.every(async () => {
+        asked += 1;
+        if (asked >= RECHECK_ASKS) {
+            cancel();
+        }
+        if ((await isSignedIn(session.host)) && own === session.recheckRound) {
+            session.openWindow?.close();
+            endRound(session);
+            session.host.replace(callTableAddress(session.tableId));
+        }
+    }, RECHECK_INTERVAL_MILLISECONDS);
+    session.cancelRecheck = cancel;
+}
+
+async function popupClosed(session: SignInSession, own: number): Promise<void> {
+    const signedIn = await isSignedIn(session.host);
+    if (own !== session.round) {
+        return;
+    }
+    if (signedIn) {
+        session.host.replace(callTableAddress(session.tableId));
+        return;
+    }
+    session.show("unfinished");
+    recheck(session);
+}
+
+function watch(session: SignInSession, popup: SignInWindow): () => void | Promise<void> {
+    return () => {
+        if (popup.closed) {
+            return popupClosed(session, endRound(session));
+        }
+        const address = addressOf(popup);
+        if (address === tablePath(session.tableId)) {
+            popup.close();
+            endRound(session);
+            session.host.replace(callTableAddress(session.tableId));
+        } else if (address === NO_ACCESS_PATH) {
+            popup.close();
+            endRound(session);
+            session.show("no-access");
+        }
+    };
+}
+
+function logIn(session: SignInSession): void {
+    endRound(session);
+    const popup = session.host.open(signInAddress(session.tableId), WINDOW_NAME, WINDOW_FEATURES);
+    if (popup === null) {
+        session.show("window-blocked");
+        return;
+    }
+    session.show("signing-in");
+    session.openWindow = popup;
+    session.cancelTimers.push(session.host.every(watch(session, popup), WATCH_INTERVAL_MILLISECONDS));
+}
+
 export function createCallSignIn(
     tableId: string,
     host: CallSignInHost,
     show: (view: CallSignInView) => void,
 ): CallSignIn {
-    const recheckAsks = RECHECK_DURATION_MILLISECONDS / RECHECK_INTERVAL_MILLISECONDS;
-    let round = 0;
-    let recheckRound = 0;
-    let cancelTimers: (() => void)[] = [];
-    let cancelRecheck: () => void = () => undefined;
-    let openWindow: SignInWindow | null = null;
-
-    function endRound(): number {
-        for (const cancel of cancelTimers) {
-            cancel();
-        }
-        cancelTimers = [];
-        cancelRecheck();
-        openWindow = null;
-        round += 1;
-        recheckRound += 1;
-        return round;
-    }
-
-    async function isSignedIn(): Promise<boolean> {
-        try {
-            return (await host.fetchStatus(ACCOUNT_PATH)) === SIGNED_IN_STATUS;
-        } catch {
-            return false;
-        }
-    }
-
-    /** Ends only an earlier re-check; a live window's watch keeps running beside it. */
-    function recheck(): void {
-        cancelRecheck();
-        recheckRound += 1;
-        const own = recheckRound;
-        let asked = 0;
-        const cancel = host.every(async () => {
-            asked += 1;
-            if (asked >= recheckAsks) {
-                cancel();
-            }
-            if ((await isSignedIn()) && own === recheckRound) {
-                openWindow?.close();
-                endRound();
-                host.replace(callTableAddress(tableId));
-            }
-        }, RECHECK_INTERVAL_MILLISECONDS);
-        cancelRecheck = cancel;
-    }
-
-    async function popupClosed(own: number): Promise<void> {
-        const signedIn = await isSignedIn();
-        if (own !== round) {
-            return;
-        }
-        if (signedIn) {
-            host.replace(callTableAddress(tableId));
-            return;
-        }
-        show("unfinished");
-        recheck();
-    }
-
-    function watch(popup: SignInWindow): () => void | Promise<void> {
-        return () => {
-            if (popup.closed) {
-                return popupClosed(endRound());
-            }
-            const address = addressOf(popup);
-            if (address === tablePath(tableId)) {
-                popup.close();
-                endRound();
-                host.replace(callTableAddress(tableId));
-            } else if (address === NO_ACCESS_PATH) {
-                popup.close();
-                endRound();
-                show("no-access");
-            }
-        };
-    }
-
-    function logIn(): void {
-        endRound();
-        const popup = host.open(signInAddress(tableId), WINDOW_NAME, WINDOW_FEATURES);
-        if (popup === null) {
-            show("window-blocked");
-            return;
-        }
-        show("signing-in");
-        openWindow = popup;
-        cancelTimers.push(host.every(watch(popup), WATCH_INTERVAL_MILLISECONDS));
-    }
-
+    const session: SignInSession = {
+        tableId,
+        host,
+        show,
+        round: 0,
+        recheckRound: 0,
+        cancelTimers: [],
+        cancelRecheck: () => undefined,
+        openWindow: null,
+    };
     return {
-        logIn,
-        recheck,
+        logIn: () => {
+            logIn(session);
+        },
+        recheck: () => {
+            recheck(session);
+        },
         stop: () => {
-            endRound();
+            endRound(session);
         },
     };
 }
