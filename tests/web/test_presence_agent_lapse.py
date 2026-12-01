@@ -295,8 +295,13 @@ class TestTheReconcile:
             def __init__(self):
                 self.tables = [TABLE]
                 self.failures = []
+                self.reads = 0
+                self.during_read = None
 
             async def __call__(self):
+                self.reads += 1
+                if self.during_read is not None:
+                    self.during_read()
                 if self.failures:
                     raise self.failures.pop(0)
                 return list(self.tables)
@@ -324,3 +329,13 @@ class TestTheReconcile:
         run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
 
         assert (failed, noted_tables(notes)) == ([], [TABLE])
+
+    def test_reads_nothing_again_after_a_read_that_failed_as_the_presence_stopped(self, reconciling, time, unstamped):
+        unstamped.failures = [UNREACHABLE]
+        unstamped.during_read = reconciling.stop
+
+        reconciling.note_unstamped_tables_soon()
+        run(time.advance(0))
+        run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
+
+        assert unstamped.reads == 1
