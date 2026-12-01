@@ -31,6 +31,7 @@ from tests.e2e.support.looks import (
     STRIP_POINT,
     Reader,
     ResultLine,
+    cards_drawn,
 )
 
 if TYPE_CHECKING:
@@ -222,12 +223,6 @@ def playable_cards(scope: Scope) -> Locator:
 
 def card_faces(scope: Scope | Locator) -> Locator:
     return scope.locator(".card-face")
-
-
-def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
-    """The suit and rank each face in `scope` shows, in the order the page draws them."""
-    drawn = card_faces(scope).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
-    return [(suit, rank) for suit, rank in drawn]
 
 
 def card_in_hand(scope: Scope, card: tuple[str, str]) -> Locator:
