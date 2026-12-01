@@ -7,6 +7,7 @@ from playwright.sync_api import Locator, Page, Route, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.call_frame import assert_page_fits_its_width
+from tests.e2e.support.deal import count_tags_of
 from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
@@ -34,8 +35,7 @@ def expect_the_page_to_show_every_card_played(person: Page, played: int) -> None
     """
     cards_left = 10 - played // 3
     expect(on_its_look(person, Family.HAND, {Look.TODAY: old_surface.own_cards})(person)).to_have_count(cards_left)
-    count_tags = on_its_look(person, Family.HAND, {Look.TODAY: old_surface.count_tags})
-    expect(count_tags(person)).to_have_text([str(cards_left)] * 2)
+    expect(count_tags_of(person)).to_have_text([str(cards_left)] * 2)
 
 
 def mark_on(person: Page, seat: int, selector: str) -> Locator:
