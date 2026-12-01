@@ -120,7 +120,7 @@
         resultMoment,
         stillTrickShown,
     } from "#lib/table/resultMoment.svelte.ts";
-    import { stepIsUnderWay, sendStep } from "#lib/table/stepSent.svelte.ts";
+    import { resetStepSent, stepIsUnderWay, sendStep } from "#lib/table/stepSent.svelte.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import { bidsSaid, resetBidsSaid, tellBidsSaid } from "#lib/table/bidsSaid.svelte.ts";
     import Surface from "#lib/table/Surface.svelte";
@@ -237,6 +237,7 @@
         lobbyWaiting.count = 0;
         justWon = false;
         resetResultMoment();
+        resetStepSent();
         streamedVersion = null;
         resetSeatNote();
         resetChairTalk();
