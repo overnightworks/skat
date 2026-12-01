@@ -1,0 +1,8 @@
+claim_id = "0665d151383e4ea09d00bcf525090e0b"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
+role = "builder"
+base = "6d701d3a7c48100ae94246ddb09022827b6eb1ff"
+branch = "claude/issue-1050-trick-and-piles-on-the-new-look"
+scope = ["frontend/src/lib/catalogs", "frontend/src/lib/looks/lampe", "frontend/src/lib/playView.ts", "frontend/src/lib/stage.svelte.ts", "frontend/src/lib/table", "frontend/src/lib/ui/TrickStage.svelte", "frontend/src/lib/words", "frontend/src/routes/(start)/t/[id]/+page.svelte", "quality/baseline.toml", "src/skat/web/words.py"]
+opened_commit = "eb49e62b540c291d783e2738c6ae5718282069b7"
+whole_reason = "The trick and the piles are one region the three play modules read together, and the stage hook, the motion set and the header summary must land with it for those modules to pass on the new look."
