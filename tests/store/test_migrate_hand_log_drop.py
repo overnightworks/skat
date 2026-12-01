@@ -6,10 +6,14 @@ empty.
 import pytest
 
 from skat.store.hand_log import hands
-from skat.store.migrate import declares_contraction, migrate
+from skat.store.migrate import declares_contraction
 from tests.support.hand_log_scenes import held, log_row_counts, scene_on, scenes, stored_base_of
 from tests.support.migrations import revisions_from, served_revisions, upgrade_to
-from tests.support.step_tables import allow_saves_without_a_stamp
+from tests.support.step_tables import (
+    allow_saves_of_the_give_up_refusal,
+    allow_saves_without_a_stamp,
+    migrate_after_saves,
+)
 from tests.support.stored_game import save
 from tests.support.table_rows import stored_value
 
@@ -34,6 +38,7 @@ class TestARunningHandAt0066:
     def engine(self, unmigrated_engine):
         upgrade_to(unmigrated_engine, "0066")
         allow_saves_without_a_stamp(unmigrated_engine)
+        allow_saves_of_the_give_up_refusal(unmigrated_engine)
         return unmigrated_engine
 
     @pytest.mark.parametrize("scene", RUNNING_HANDS.values(), ids=RUNNING_HANDS.keys())
@@ -42,7 +47,7 @@ class TestARunningHandAt0066:
         save(transactions, table)
         before = held(stored(transactions, table.id.value))
 
-        migrate(engine)
+        migrate_after_saves(engine)
 
         assert held(stored(transactions, table.id.value)) == before
 

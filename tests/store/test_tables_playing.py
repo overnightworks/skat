@@ -32,6 +32,7 @@ from tests.support.faulty_tables import (
     FaultyTableTransactions,
     HoldsTheRowLock,
 )
+from tests.support.played_game import OFFERS
 from tests.support.stored_game import (
     a_step_appended,
     card_id,
@@ -564,3 +565,39 @@ def test_a_stored_log_the_engine_refuses_raises_at_the_next_command(game, engine
 
     with pytest.raises(ValueError, match="impossible card log"):
         game.send(position, card, command_id=command_id)
+
+
+@pytest.fixture
+def offering_game(service, transactions, stored):
+    return seated_game(service, transactions, stored, OFFERS)
+
+
+def stored_offer(engine):
+    with engine.connect() as connection:
+        return tuple(
+            connection.execute(text("SELECT give_up_asked_by, give_up_offer, give_up_demanded FROM hands")).one()
+        )
+
+
+def test_an_offer_waits_for_the_declarer_across_a_restart_and_his_refusal_demands_schneider_for_the_rest_of_the_game(
+    offering_game, engine, database_url, stored
+):
+    game = offering_game
+    command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
+    assert game.service.give_up(game.actors[Position.FOREHAND], command, streaming()).refusal is None
+    assert stored_offer(engine) == ("forehand", True, "none")
+
+    restarted_engine = create_store_engine(database_url)
+    try:
+        restarted = PostgresTableTransactions(restarted_engine)
+        assert stored(restarted, game.table_id).progress.give_up == GiveUpAsked(Position.FOREHAND, offer=True)
+        no = DeclineGiveUpCommand(command_id="no", table_id=game.table_id, version=game.record.version)
+        refused = TableService(restarted).decline_give_up(game.actors[Position.MIDDLEHAND], no, streaming())
+    finally:
+        restarted_engine.dispose()
+
+    assert refused.refusal is None
+    assert stored_offer(engine) == (None, False, "schneider")
+    game.play_legally(1)
+    assert playing_of(game.record).announcement is Announcement.SCHNEIDER
+    assert stored_offer(engine) == (None, False, "schneider")

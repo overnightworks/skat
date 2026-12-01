@@ -94,9 +94,10 @@ def next_announcement(announcement: Announcement) -> Announcement | None:
     return rising[above] if above < len(rising) else None
 
 
-def announcement_in_force(declared: Declaring, demanded: Announcement) -> Announcement:
-    """The level every decision of the game reads: the declared announcement or the opponents' demand, the higher."""
-    return max(_declaration_of(declared).announcement, demanded, key=lambda each: each.rank)
+def announcement_in_force(announced: Announcement, demanded: Announcement) -> Announcement:
+    """The level every decision of the game reads: the declared announcement or the level
+    the declarer's refusals of a give-up raised, the higher."""
+    return max(announced, demanded, key=lambda each: each.rank)
 
 
 @dataclass(frozen=True)
@@ -148,7 +149,7 @@ class PlayedOut:
     an opponent conceded it or he shortened it:
     then the opponents keep only the tricks and points they completed.
     `claimed` is the level the declarer demanded with his shortening; no other ending reads it.
-    `demanded` is the level the opponents' refusals to take a give-up raised, beside the declaration's announcement.
+    `demanded` is the level the declarer's refusals of a give-up raised, beside the declaration's announcement.
     """
 
     declared: Declaring
@@ -159,7 +160,7 @@ class PlayedOut:
 
     @property
     def announcement(self) -> Announcement:
-        return announcement_in_force(self.declared, self.demanded)
+        return announcement_in_force(_declaration_of(self.declared).announcement, self.demanded)
 
     @property
     def tally(self) -> Tally:
@@ -268,7 +269,7 @@ class Playing(TenTricks):
 
     @property
     def announcement(self) -> Announcement:
-        return announcement_in_force(self.declared, self.demanded)
+        return announcement_in_force(_declaration_of(self.declared).announcement, self.demanded)
 
     @property
     def tally(self) -> Tally:
@@ -288,7 +289,7 @@ class PlayOutcome[GameState: TenTricks = Playing]:
     refusal: PlayRefusal | None = None
 
 
-def start_play(declared: Declaring, deal: Deal) -> Playing:
+def start_play(declared: Declaring, deal: Deal, demanded: Announcement = Announcement.NONE) -> Playing:
     _kind_of(declared)
     hands = {**deal.hands, declared.declarer: declared.hand}
     return Playing(
@@ -298,6 +299,7 @@ def start_play(declared: Declaring, deal: Deal) -> Playing:
         current=(),
         tricks=(),
         result=None,
+        demanded=demanded,
     )
 
 

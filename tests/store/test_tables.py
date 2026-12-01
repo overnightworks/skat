@@ -71,6 +71,9 @@ def test_a_created_table_reads_back_the_same_after_a_reload(service):
         pytest.param(TableOptions(show_running_points=True), id="running-points"),
         pytest.param(TableOptions(give_up=GiveUpOptions(partner_agrees=True)), id="partner-agrees"),
         pytest.param(TableOptions(give_up=GiveUpOptions(any_time=True)), id="give-up-any-time"),
+        pytest.param(
+            TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True)), id="give-up-refusing-costs-schneider"
+        ),
     ],
 )
 def test_a_table_opened_with_a_switch_on_reads_it_back_after_a_reload(service, options):

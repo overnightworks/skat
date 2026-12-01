@@ -21,7 +21,7 @@ from sqlalchemy import (
 from skat.engine.bidding import VALID_BIDS
 from skat.engine.cards import Card
 from skat.engine.deal import SEATS, Position
-from skat.engine.declaration import Declaration
+from skat.engine.declaration import Announcement, Declaration
 from skat.engine.games import GameKind
 from skat.engine.kontra import Word
 from skat.engine.tricks import ALL_POINTS, TRICKS_IN_A_GAME
@@ -128,6 +128,7 @@ game_list = Table(
     Column("jungfrau", Boolean),
     Column("ending", Text, nullable=False, server_default=text(f"'{GameEnding.PLAYED_OUT.value}'")),
     Column("ended_by_seat", SmallInteger),
+    Column("demanded", Text, nullable=False, server_default=ANNOUNCEMENT_TEXT[Announcement.NONE]),
     Column("pushes", SmallInteger, nullable=False, server_default=text("0")),
     ForeignKeyConstraint(["table_id", "series_number"], [series.c.table_id, series.c.number]),
     CheckConstraint("series_number >= 1", name="game_list_series_number_counts_from_one"),
@@ -142,6 +143,7 @@ game_list = Table(
     CheckConstraint(f"declarer_seat BETWEEN 1 AND {CHAIRS_PER_TABLE}", name="game_list_declarer_seat_is_a_seat"),
     one_of("game", GAME_TEXT.values(), "game_list_game_is_a_game"),
     one_of("announcement", ANNOUNCEMENT_TEXT.values(), "game_list_announcement_is_an_announcement"),
+    one_of("demanded", ANNOUNCEMENT_TEXT.values(), "game_list_demanded_is_an_announcement"),
     one_of("kind", (DECLARED_KIND, RAMSCH_KIND), "game_list_kind_is_a_kind"),
     CheckConstraint(
         f"CASE kind WHEN '{DECLARED_KIND}' THEN num_nonnulls({_DECLARED_COLUMN_LIST}) = {len(_DECLARED_COLUMNS)}"
@@ -340,6 +342,7 @@ def _declared_entry_of(row: Row[tuple[object, ...]]) -> ListEntry:
         bock_factor=row.bock_factor,
         ending=GameEnding(row.ending),
         ended_by_seat=row.ended_by_seat,
+        demanded=ANNOUNCEMENT_OF_TEXT[row.demanded],
     )
 
 
@@ -399,6 +402,7 @@ def _columns_of(entry: GameEntry) -> dict[str, object]:
         "bock_factor": entry.bock_factor,
         "ending": entry.ending.value,
         "ended_by_seat": entry.ended_by_seat,
+        "demanded": ANNOUNCEMENT_TEXT[entry.demanded],
     }
 
 
