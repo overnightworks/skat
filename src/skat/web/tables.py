@@ -76,15 +76,15 @@ COMMAND_ID_PATTERN: Final = r"^[A-Za-z0-9_-]{8,64}$"
 
 # The inputs every move of a table shares. A tool's schema carries these descriptions with it, so they are the one
 # place the command id, the table id and the version are explained, and they stay short.
-TableIdInPath = Annotated[str, Path(description="From read_table, or the link /t/{id}.")]
+TableIdInPath = Annotated[str, Path(description="The table's id.")]
 CommandId = Annotated[
     str,
     Field(
         pattern=COMMAND_ID_PATTERN,
-        description="Names this step: resend it to retry, take a new one after a refusal.",
+        description="Resend to retry; a refused step needs a new id.",
     ),
 ]
-TableVersion = Annotated[int, Field(strict=True, description="From read_table or your table's view.")]
+TableVersion = Annotated[int, Field(strict=True, description="The ask's version.")]
 
 
 class CommandRequest(BaseModel):
@@ -391,7 +391,7 @@ class TableAnswer(BaseModel):
 
 
 class CardChoice(CardAnswer):
-    """A card a client names; a field it should not send is refused."""
+    """A card."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -682,31 +682,10 @@ def create_tables_router(
     async def read_table(table_id: TableIdInPath, request: Request, response: Response) -> TableAnswer:
         """Read one Skat table by its id: what the caller's own chair may see.
 
-        The answer holds the table's version, its chairs, and the caller's own cards and the cards it may play when
-        it is its turn. The ids and the version that the caller's moves need come from this answer. A table the
-        caller sits at is also a resource of its standing, whose state is only the ask while the table waits for the
-        caller, never this answer. A result of a declared
-        game says how it ended (played-out, given-up or thrown-down) and, for a give-up or a throw-down, the seat that
-        did it. `hand.pushes` counts the pushes of a Ramsch's skat and `hand.push_factor` is what they multiply the
-        Ramsch's score by, 1 without a push and where the table's pushes do not double; both stay through the Ramsch's
-        play. `hand.waiting_seat` is the open seat a running hand waits for, the same for every viewer, or null: while
-        it is set every hand command is refused with seat-open, and no card, bid value or word is offered; the hand
-        moves again once someone sits in the chair. A chair's `former_holder_name` is the name of whoever held it in
-        the running hand and left it, the same for every viewer, or null; it is set only while the chair is open.
-        `nudge` on a chair is set for a chair the table waits for: `nudges` is how often it was nudged at this
-        version and `may_nudge` whether the caller may nudge it at all, the cap not reached; whether the minute has
-        passed is judged by nudge_seat. For the chair's own occupant it also names the latest nudger. `ended` is null
-        while the table lives; once it ended it says why: `reason` is `empty` (nobody was there while no hand was
-        dealt; `empty_seconds` is the wait), `unplayed` (no hand was dealt or played at for `unplayed_days` days),
-        or `closed`: a seat that chose „Aufhören“ at the series' end, or one that stayed silent for the minute after
-        the first „Neue Serie“, ends the table as `closed` with `closed_by_name` null; `closed` with a name is an
-        opener's close, which only older tables carry, and `closed_by_name` is the opener's name, which the sweep at
-        the start and every hour clears once `SKAT_ENDED_TABLE_DAYS` days have passed, so it stays until that next
-        sweep. A table that finished a game, of
-        whichever reason, carries `game_count` and the `standings` of its last series with that series' own rules, and
-        names nobody in `closed_by_name`; one that finished none carries both as null.
-        A game can also end shortened or played-open, each with the seat that did it.
-        A 404 means no table has this id.
+        The answer holds the table's `version`, its `chairs` (`occupant_name`, `is_mine`, `ready`, `nudge`), `options`,
+        `series` with its `standings`, `result` and `ended`, and the caller's `hand`: `own_cards`, and while it runs
+        `auction`, `declaring`, `pushing` and `playing` (with `legal_cards`). `hand.waiting_seat` is the open chair a
+        running hand waits for, `hand.abort` the proposal to abort it. A 404 means no table has this id.
         """
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.
