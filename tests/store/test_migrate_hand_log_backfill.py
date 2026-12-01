@@ -19,13 +19,22 @@ from tests.support.hand_log_scenes import (
 )
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
 from tests.support.seated_tables import seated_table
-from tests.support.step_tables import allow_saves_without_a_stamp, stamped, written_by_the_release_before
+from tests.support.step_tables import (
+    allow_saves_of_the_give_up_refusal,
+    allow_saves_without_a_stamp,
+    migrate_after_saves,
+    stamped,
+    written_by_the_release_before,
+)
 from tests.support.stored_game import ended_at, save
 
 pytestmark = pytest.mark.postgres
 
 SCENES = {scene.name: scene for scene in scenes()}
-DEALT_SCENES = {name: scene for name, scene in SCENES.items() if scene.dealt}
+# A table of the release before the hand log cannot hold the refusal of a give-up.
+DEALT_SCENES = {
+    name: scene for name, scene in SCENES.items() if scene.dealt and not scene.options.give_up.refusing_costs_schneider
+}
 STAMPS = ("missing", "stale")
 
 
@@ -33,6 +42,7 @@ STAMPS = ("missing", "stale")
 def engine(unmigrated_engine):
     upgrade_to(unmigrated_engine, "0064")
     allow_saves_without_a_stamp(unmigrated_engine)
+    allow_saves_of_the_give_up_refusal(unmigrated_engine)
     return unmigrated_engine
 
 
@@ -61,7 +71,7 @@ def test_a_live_table_that_dealt_reads_the_same_hand_and_traces_after_the_backfi
 ):
     table = written_before(service, transactions, stored, engine, scene, stamp)
 
-    migrate(engine)
+    migrate_after_saves(engine)
 
     assert_hand_read_back(transactions, stored, table)
 
@@ -69,7 +79,7 @@ def test_a_live_table_that_dealt_reads_the_same_hand_and_traces_after_the_backfi
 def test_a_live_table_that_never_dealt_gets_no_rows(service, transactions, stored, engine):
     table = written_before(service, transactions, stored, engine, SCENES["a table with no deal"], "missing")
 
-    migrate(engine)
+    migrate_after_saves(engine)
 
     assert (log_row_counts(engine, table.id.value), held(stored(transactions, table.id.value))) == ([0, 0], held(table))
 
@@ -84,7 +94,7 @@ def test_every_table_among_several_reads_its_own_hand_after_the_backfill(service
         save(transactions, table)
         written_by_the_release_before(engine, table, stamp=stamp)
 
-    migrate(engine)
+    migrate_after_saves(engine)
 
     assert [held(stored(transactions, table.id.value)) for table in tables] == [held(table) for table in tables]
 
@@ -95,7 +105,7 @@ def test_a_table_the_hand_log_holds_current_keeps_its_rows(service, transactions
     stamped(engine, table, "current")
     before = log_rows_of(engine, table.id.value)
 
-    migrate(engine)
+    migrate_after_saves(engine)
 
     assert (log_rows_of(engine, table.id.value), held(stored(transactions, table.id.value))) == (before, held(table))
 
@@ -111,7 +121,7 @@ def test_an_ended_table_loses_the_rows_the_release_before_left(service, transact
             connection.execute(each.insert(), [row._asdict() for row in rows])
     assert log_row_counts(engine, table.id.value) == [len(kept[0]), 1]
 
-    migrate(engine)
+    migrate_after_saves(engine)
 
     assert log_row_counts(engine, table.id.value) == [0, 0]
 

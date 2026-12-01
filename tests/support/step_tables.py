@@ -14,6 +14,7 @@ from skat.engine.bidding import Bid
 from skat.engine.declaration import PutBack, TakeSkat
 from skat.engine.schieberamsch import DeclareGrandHand, Push, Take
 from skat.store.hand_log import hand_steps, hands
+from skat.store.migrate import migrate
 from skat.store.schema import ANNOUNCEMENT_TEXT, GAME_TEXT, POSITION_TEXT, RANK_TEXT, SUIT_TEXT
 from skat.table.auction import action_of
 from skat.table.member_view import act_traces
@@ -123,6 +124,33 @@ def allow_saves_without_a_stamp(engine: Engine) -> None:
     """The `hands` column of an old revision made to take the hand log of this release, which writes no stamp."""
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE hands ALTER COLUMN stamp_version DROP NOT NULL"))
+
+
+GIVE_UP_REFUSAL_COLUMNS = (
+    ("series", "give_up_refusing_costs_schneider", "boolean NOT NULL DEFAULT false"),
+    ("hands", "give_up_offer", "boolean NOT NULL DEFAULT false"),
+    ("hands", "give_up_demanded", "text NOT NULL DEFAULT 'none'"),
+    ("game_list", "demanded", "text NOT NULL DEFAULT 'none'"),
+)
+
+
+def allow_saves_of_the_give_up_refusal(engine: Engine) -> None:
+    """The tables of an old revision made to take the saves of this release, which write the columns migration 0068
+    adds; `migrate_after_saves` takes them away again before that migration adds them.
+    """
+    with engine.begin() as connection:
+        for table, column, definition in GIVE_UP_REFUSAL_COLUMNS:
+            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))  # noqa: S608 - fixed literals
+
+
+def migrate_after_saves(engine: Engine) -> None:
+    """The migrate of a database that `allow_saves_of_the_give_up_refusal` made take saves: the extra columns go, so
+    the migrations add them as the release before would find them missing.
+    """
+    with engine.begin() as connection:
+        for table, column, _ in GIVE_UP_REFUSAL_COLUMNS:
+            connection.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))  # noqa: S608 - fixed literals
+    migrate(engine)
 
 
 def stamped(engine: Engine, table: TableRecord, stamp: str) -> None:
