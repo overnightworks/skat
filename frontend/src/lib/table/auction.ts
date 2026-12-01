@@ -1,0 +1,122 @@
+import { awayOnTurn, chairMarks, duelOf, passedInScene, standingSaidBy, type Bubble } from "#lib/auctionMarks.ts";
+import { bidBar, passedLimit, type BidBar, type BidLimit } from "#lib/bidBar.ts";
+import { handWaits } from "#lib/openChair.ts";
+import { resultOnStage } from "#lib/series.ts";
+import { words } from "#lib/words.ts";
+import type { Chair, Table } from "../../routes/(start)/tables.ts";
+
+/** What a chair says of the auction: its last word, whether it is out, whether it waits for the viewer, whether it gives next. */
+export interface ChairAuction {
+    /** „18“, „Ja“, or „Weg“ while it is the table's latest word. */
+    readonly word: string | null;
+    readonly out: boolean;
+    /** The chair waits for the viewer's word. */
+    readonly waits: boolean;
+    /** The chair gives next after a hand passed in. */
+    readonly gives: boolean;
+}
+
+/** The value that stands and who said it: „von Ben“, or „von dir“ for the viewer. */
+export interface Standing {
+    readonly value: number;
+    readonly by: string | null;
+}
+
+/** What stands in place of the running auction: the verdict of a hand passed in, or what the table waits for. */
+export interface AuctionPlaque {
+    readonly kind: "passed-in" | "waiting";
+    readonly text: string;
+    /** Who gives next after a hand passed in, or what a wait for a sitter waits for. */
+    readonly line: string | null;
+}
+
+/** The viewer's part in the auction: his bar, his limit once passed, and the version the table stands at. */
+export interface BidPart {
+    readonly bar: BidBar | null;
+    readonly passed: BidLimit | null;
+    readonly version: number;
+}
+
+/** The auction of the table as every viewer sees it. */
+export interface AuctionScene {
+    /** The auction runs: its value and its duel stand on the felt. */
+    readonly running: boolean;
+    /** None before the first bid. */
+    readonly standing: Standing | null;
+    /** Who bids and who hears, as a sentence. */
+    readonly duel: string | null;
+    readonly plaque: AuctionPlaque | null;
+    readonly bid: BidPart;
+}
+
+const QUIET: ChairAuction = { word: null, out: false, waits: false, gives: false };
+
+function wordOf(bubble: Bubble | null): string | null {
+    if (bubble === null) return null;
+    if (bubble.kind === "bid") return String(bubble.value);
+    return words[bubble.kind === "hold" ? "bid.hold" : "bid.pass"];
+}
+
+/** The viewer's part in the auction of `table`. */
+export function bidPartOf(table: Table): BidPart {
+    return { bar: bidBar(table), passed: passedLimit(table), version: table.version };
+}
+
+/** What the chair at `seat` says of the auction: nothing once the auction is over, and every chair is out when the hand passed in. */
+export function chairAuction(table: Table, seat: number): ChairAuction {
+    const passedIn = passedInScene(table.passed_in, table.chairs);
+    if (passedIn !== null) return { word: null, out: true, waits: false, gives: passedIn.dealerSeat === seat };
+    const { hand } = table;
+    if (hand?.declaring) return QUIET;
+    const viewer = table.chairs.find((chair) => chair.is_mine)?.seat;
+    const marks = chairMarks(hand?.auction, seat, viewer, handWaits(hand));
+    return { word: wordOf(marks.bubble), out: marks.passed, waits: marks.waits, gives: false };
+}
+
+function nameIn(chair: Chair): string {
+    return chair.is_mine ? words["table.sideYou"] : String(chair.occupant_name);
+}
+
+function standingOf(table: Table): Standing | null {
+    const auction = table.hand?.auction;
+    if (auction?.standing == null) return null;
+    const said = table.chairs.find((chair) => chair.seat === standingSaidBy(auction));
+    if (said === undefined) return { value: auction.standing, by: null };
+    const by = said.is_mine ? words["table.standingByYou"] : words["table.standingBy"]({ name: nameIn(said) });
+    return { value: auction.standing, by };
+}
+
+function plaqueOf(table: Table, away: string | null): AuctionPlaque | null {
+    const passedIn = passedInScene(table.passed_in, table.chairs);
+    if (passedIn !== null) return { kind: "passed-in", text: words["table.passedIn"], line: passedIn.dealerLine };
+    if (table.hand === null) return { kind: "waiting", text: words["table.waitingForPlayers"], line: null };
+    if (handWaits(table.hand)) {
+        return { kind: "waiting", text: words["table.bidding"], line: words["table.waitingForPlayers"] };
+    }
+    if (away !== null) return { kind: "waiting", text: words["table.waitingFor"]({ names: away }), line: null };
+    return null;
+}
+
+/** The auction of `table`: what runs, what stands in its place, and the viewer's bid control. */
+export function auctionOf(table: Table): AuctionScene {
+    const { hand } = table;
+    const bid = bidPartOf(table);
+    const over = resultOnStage(table) || table.aborted !== null || Boolean(hand?.declaring);
+    if (over || (hand !== null && hand.auction.awaiting === null)) {
+        return { running: false, standing: null, duel: null, plaque: null, bid };
+    }
+    const away = hand === null ? null : awayOnTurn(hand.auction, table.chairs);
+    const plaque = plaqueOf(table, away);
+    const duel = hand === null ? null : duelOf(hand.auction, table.chairs);
+    const running = plaque === null;
+    return {
+        running,
+        standing: running ? standingOf(table) : null,
+        duel:
+            running && duel !== null
+                ? words["table.duel"]({ bidder: nameIn(duel.bidder), listener: nameIn(duel.listener) })
+                : null,
+        plaque,
+        bid,
+    };
+}

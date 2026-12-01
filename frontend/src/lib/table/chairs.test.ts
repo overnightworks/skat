@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
 import type { Chair, Hand, Table } from "../../routes/(start)/tables.ts";
+import { auctionOf } from "./auction.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { words } from "#lib/words.ts";
@@ -25,6 +26,8 @@ const BETWEEN_HANDS: Table = {
     hand: null,
     chairs: inHand().chairs.map((chair) => ({ ...chair, hand: null })),
 };
+
+const SAYS_NOTHING = { word: null, out: false, waits: false, gives: false };
 
 const PHASES: readonly { phase: string; hand: Partial<Hand>; seat: number | null }[] = [
     {
@@ -112,6 +115,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                auction: SAYS_NOTHING,
                 free: null,
                 name: "Anna",
             },
@@ -123,6 +127,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                auction: SAYS_NOTHING,
                 free: null,
                 name: "Karl, KI",
             },
@@ -134,6 +139,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                auction: SAYS_NOTHING,
                 free: "take",
                 name: "Freier Platz",
             },
@@ -203,7 +209,7 @@ describe("chairScenes", () => {
 });
 
 describe("surfaceScene", () => {
-    const SAID: Said = { notice: null, taken: null, note: "", asking: null };
+    const SAID: Said = { notice: null, taken: null, note: "", asking: null, planTakenBack: "" };
 
     it("names the table for its landmark and carries the chairs, the taps and the seat sentence", () => {
         const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
@@ -219,6 +225,8 @@ describe("surfaceScene", () => {
             notice: "Anna ist aufgestanden",
             taken: null,
             note: null,
+            auction: auctionOf(BETWEEN_HANDS),
+            planTakenBack: null,
         });
     });
 

@@ -101,6 +101,10 @@ export type Words = {
     readonly "table.passedIn": string;
     readonly "table.gives": (gaps: { readonly name: string }) => string;
     readonly "table.waitsForYou": string;
+    readonly "table.standingBy": (gaps: { readonly name: string }) => string;
+    readonly "table.standingByYou": string;
+    readonly "table.chairSays": (gaps: { readonly name: string; readonly word: string }) => string;
+    readonly "table.chairSaysYou": (gaps: { readonly word: string }) => string;
     readonly "table.bidValue": (gaps: { readonly value: string }) => string;
     readonly "table.plays": string;
     readonly "table.playsValue": (gaps: { readonly name: string; readonly value: string }) => string;
@@ -724,6 +728,10 @@ export const words: Words = {
     "table.passedIn": "Eingepasst",
     "table.gives": (gaps: { readonly name: string }) => gaps.name + " gibt",
     "table.waitsForYou": "wartet auf dich",
+    "table.standingBy": (gaps: { readonly name: string }) => "von " + gaps.name,
+    "table.standingByYou": "von dir",
+    "table.chairSays": (gaps: { readonly name: string; readonly word: string }) => gaps.name + " sagt " + gaps.word,
+    "table.chairSaysYou": (gaps: { readonly word: string }) => "du sagst " + gaps.word,
     "table.bidValue": (gaps: { readonly value: string }) => "Reizwert " + gaps.value,
     "table.plays": "spielt",
     "table.playsValue": (gaps: { readonly name: string; readonly value: string }) => gaps.name + " spielt, " + gaps.value,

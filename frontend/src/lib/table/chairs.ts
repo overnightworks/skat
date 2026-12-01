@@ -2,8 +2,9 @@ import { turnOf } from "#lib/cues.ts";
 import { firstCardWait } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
+import { chairAuction } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
-import type { ChairHand, ChairPlace, ChairScene, Sitter } from "./scene.ts";
+import type { ChairAuction, ChairHand, ChairPlace, ChairScene, Sitter } from "./scene.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
 const PLACES: readonly ChairPlace[] = ["left", "right", "near"];
@@ -39,15 +40,34 @@ function whoOf(sitter: Sitter, mine: boolean): string {
     return mine ? words["table.sideYou"] : sitter.name;
 }
 
+// What the chair says in the auction: its word, else that it is out.
+function auctionFact(sitter: Sitter, auction: ChairAuction, mine: boolean): string | null {
+    if (auction.word !== null) {
+        return mine
+            ? words["table.chairSaysYou"]({ word: auction.word })
+            : words["table.chairSays"]({ name: sitter.kind === "free" ? "" : sitter.name, word: auction.word });
+    }
+    return auction.out ? words["table.pass"] : null;
+}
+
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
-function nameOf(sitter: Sitter, who: string, hand: ChairHand | null, onTurn: boolean): string {
+function nameOf(
+    sitter: Sitter,
+    who: string,
+    hand: ChairHand | null,
+    auction: ChairAuction,
+    mine: boolean,
+    onTurn: boolean,
+): string {
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
         sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
         hand === null ? null : positionWord(hand.position),
-        hand?.dealer === true ? words["table.dealer"] : null,
+        hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
+        auctionFact(sitter, auction, mine),
+        auction.waits ? words["table.waitsForYou"] : null,
         onTurn ? words["table.chairOnTurn"] : null,
     ];
     return facts.filter((fact) => fact !== null).join(", ");
@@ -61,6 +81,7 @@ export function chairScenes(table: Table): ChairScene[] {
         const who = whoOf(sitter, chair.is_mine);
         const hand = handOf(chair, table);
         const onTurn = chair.seat === turn;
+        const auction = chairAuction(table, chair.seat);
         return {
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
@@ -69,8 +90,9 @@ export function chairScenes(table: Table): ChairScene[] {
             mine: chair.is_mine,
             hand,
             onTurn,
+            auction,
             free: freeChairAt(table, chair.seat),
-            name: nameOf(sitter, who, hand, onTurn),
+            name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn),
         };
     });
 }

@@ -419,6 +419,22 @@ msgctxt "table.waitsForYou"
 msgid "wartet auf dich"
 msgstr "waiting for you"
 
+msgctxt "table.standingBy"
+msgid "von {name}"
+msgstr "by {name}"
+
+msgctxt "table.standingByYou"
+msgid "von dir"
+msgstr "by you"
+
+msgctxt "table.chairSays"
+msgid "{name} sagt {word}"
+msgstr "{name} says {word}"
+
+msgctxt "table.chairSaysYou"
+msgid "du sagst {word}"
+msgstr "you say {word}"
+
 msgctxt "table.bidValue"
 msgid "Reizwert {value}"
 msgstr "Bid {value}"

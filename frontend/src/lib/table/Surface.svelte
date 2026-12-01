@@ -3,6 +3,7 @@
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import type { Table } from "../../routes/(start)/tables.ts";
     import Announcement from "./Announcement.svelte";
+    import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
     import { surfaceScene, told } from "./scene.ts";
@@ -14,7 +15,13 @@
 
     const look = lookUnderConstruction;
     const intents = $derived(surfaceIntents(table));
-    const scene = $derived(surfaceScene(table, tapCounts(), { notice: seatNote()?.text ?? null, ...chairTalk }));
+    const scene = $derived(
+        surfaceScene(table, tapCounts(), {
+            notice: seatNote()?.text ?? null,
+            planTakenBack: bidSentence(),
+            ...chairTalk,
+        }),
+    );
 </script>
 
 <look.renderer {look} {scene} {intents} />

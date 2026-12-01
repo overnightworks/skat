@@ -702,7 +702,7 @@
                 <DeclareControls {id} table={outcome.table} bind:picking={declarePicking} bind:note={chairTalk.note} />
                 <PushControls {id} table={outcome.table} bind:picking={pushPicking} bind:note={chairTalk.note} />
                 <PlayControls {id} table={outcome.table} bind:playing bind:note={chairTalk.note} />
-                <BidControls {id} table={outcome.table} bind:note={chairTalk.note} />
+                <BidControls table={outcome.table} />
                 <div class="controls" class:held={giveUp?.cardsHeld === true || wait?.held(ownChair?.seat)}>
                     {#if ownCards.length > 0}
                         <OwnHand cards={ownCards} game={declaredGame} {picking} {playing} />
