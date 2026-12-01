@@ -94,6 +94,7 @@ export const RAMSCH_ENTRY: SeriesEntry = {
         { name: "player 2", kind: "agent", score: -40 },
         { name: null, kind: null, score: 0 },
     ],
+    loser_seats: [2],
     durchmarsch: false,
     jungfrau: false,
     bock_factor: 1,
@@ -179,7 +180,7 @@ export const GIVEN_UP_SHEET: GameSheet = {
 export const RAMSCH_SHEET: GameSheet = {
     number: 5,
     seat_names: ["Anna", null, "Cleo"],
-    count: { kind: "ramsch", seat_points: [12, 20, 88], durchmarsch_seat: null },
+    count: { kind: "ramsch", seat_points: [12, 20, 88], loser_seats: [3], durchmarsch_seat: null },
     cards: {
         hands: [
             { seat: 1, cards: [{ card: PIK_SEVEN, state: "played" }] },

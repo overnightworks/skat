@@ -16,6 +16,7 @@ from skat.engine.giving_up import (
 from skat.engine.kontra import KontraRefusal
 from skat.engine.ramsch import RamschPlayedOut, RamschPlaying, play_ramsch_card
 from skat.engine.tricks import CardPlayed, Ending, Playing, PlayRefusal, play_card, tricks_taken_by
+from skat.table.awaiting import answerer_seats
 from skat.table.bock import bock_after
 from skat.table.game_cards import SeatedCard, game_cards_of
 from skat.table.game_list import GameEnding, list_entry_of, ramsch_entry_of
@@ -198,7 +199,8 @@ class OpenHand:
 class PlayingView:
     """The game in play as one viewer may see it; the turn is the seat that plays next. `shortening_refused_seat` is
     the opponent whose no to the declarer's shortening left his cards open, `open_play_seat` the opponent whose open
-    play waits for the declarer's answer, and `open_hands` the opponents' cards that stay open after it. `taken` is
+    play waits for the declarer's answer, `answerer_seats` the seats that answer the request that stands, none while
+    no request stands, and `open_hands` the opponents' cards that stay open after it. `taken` is
     the completed tricks of each of the three seats in seat order, the same for every viewer.
     """
 
@@ -212,6 +214,7 @@ class PlayingView:
     shortening: ShorteningView | None
     shortening_refused_seat: int | None
     open_play_seat: int | None
+    answerer_seats: tuple[int, ...]
     open_hands: tuple[OpenHand, ...]
     kontra: KontraView | None
 
@@ -407,17 +410,24 @@ def _answerer(
     asked = table.progress.give_up
     if asked is None:
         return Refusal.NO_REQUEST
-    if (
-        isinstance(asked, GiveUpAsked)
-        and (asked.open_play or asked.offer)
-        and an_opponents_request_stands(state, asked)
+    assert table.dealer is not None  # noqa: S101 - a running hand has its dealer
+    seats = seats_from(table.dealer)
+    declarer = state.declared.declarer
+    declarer_answers = _declarer_answers(asked)
+    if seats[position] in answerer_seats(
+        asking_seat=seats[asked.asker], declarer_seat=seats[declarer], declarer_answers=declarer_answers
     ):
-        return (state, asked, position) if position is state.declared.declarer else Refusal.NOT_DECLARER
-    if position is state.declared.declarer:
+        return state, asked, position
+    if declarer_answers:
+        return Refusal.NOT_DECLARER
+    if position is declarer:
         return PlayRefusal.NOT_AN_OPPONENT
-    if position is asked.asker:
-        return Refusal.ALREADY_ANSWERED
-    return state, asked, position
+    return Refusal.ALREADY_ANSWERED
+
+
+def _declarer_answers(asked: StandingRequest) -> bool:
+    """True for an opponent's wrong open play and for his give-up offered to the declarer."""
+    return isinstance(asked, GiveUpAsked) and (asked.open_play or asked.offer)
 
 
 def decide_agree_to_give_up(table: TableRecord, actor: Actor, command: AgreeToGiveUpCommand) -> Decision:
@@ -592,6 +602,7 @@ def playing_view_of(
         shortening=_shortening_view_of(asked, seats),
         shortening_refused_seat=None if shortening_refused_by is None else seats[shortening_refused_by],
         open_play_seat=_open_play_seat_of(asked, seats),
+        answerer_seats=_answerer_seats_of(state, asked, seats),
         open_hands=_open_hands_of(state, played_open, seats),
         kontra=kontra,
     )
@@ -613,6 +624,18 @@ def _shortening_view_of(asked: StandingRequest | None, seats: dict[Position, int
 
 def _open_play_seat_of(asked: StandingRequest | None, seats: dict[Position, int]) -> int | None:
     return seats[asked.asker] if isinstance(asked, GiveUpAsked) and asked.open_play else None
+
+
+def _answerer_seats_of(
+    state: Playing | RamschPlaying, asked: StandingRequest | None, seats: dict[Position, int]
+) -> tuple[int, ...]:
+    if asked is None or not isinstance(state, Playing):
+        return ()
+    return answerer_seats(
+        asking_seat=seats[asked.asker],
+        declarer_seat=seats[state.declared.declarer],
+        declarer_answers=_declarer_answers(asked),
+    )
 
 
 def _open_hands_of(

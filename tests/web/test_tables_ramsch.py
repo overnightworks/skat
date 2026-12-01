@@ -54,11 +54,12 @@ def seat_results(*points_and_scores):
     return [{"seat": seat, "points": p, "score": s} for seat, (p, s) in enumerate(points_and_scores, 1)]
 
 
-def ramsch_result(seats, *, durchmarsch_seat=None, jungfrau=False, divided_by_ten=False):
+def ramsch_result(seats, losers, *, durchmarsch_seat=None, jungfrau=False, divided_by_ten=False):
     return {
         "kind": "ramsch",
         "ordinal": 1,
         "seats": seats,
+        "loser_seats": losers,
         "durchmarsch_seat": durchmarsch_seat,
         "jungfrau": jungfrau,
         "bock_factor": 1,
@@ -179,63 +180,63 @@ ENDED = [
         PLAIN_DEAL,
         PLAIN_HAND,
         {},
-        ramsch_result(seat_results((22, 0), (86, -86), (12, 0))),
+        ramsch_result(seat_results((22, 0), (86, -86), (12, 0)), [2]),
         id="the-loser-holds-the-skat-as-the-last-tricks-taker",
     ),
     pytest.param(
         PLAIN_DEAL,
         PLAIN_HAND,
         {"scoring": "points-by-ten"},
-        ramsch_result(seat_results((22, 0), (86, -8), (12, 0)), divided_by_ten=True),
+        ramsch_result(seat_results((22, 0), (86, -8), (12, 0)), [2], divided_by_ten=True),
         id="points-divided-by-ten",
     ),
     pytest.param(
         PLAIN_DEAL,
         PLAIN_HAND,
         {"scoring": "skat-to-loser"},
-        ramsch_result(seat_results((22, 0), (86, -86), (12, 0))),
+        ramsch_result(seat_results((22, 0), (86, -86), (12, 0)), [2]),
         id="skat-to-the-seat-with-the-most-trick-points",
     ),
     pytest.param(
         TIE_DEAL,
         TIE_HAND,
         {},
-        ramsch_result(seat_results((41, -41), (41, -41), (38, 0))),
+        ramsch_result(seat_results((41, -41), (41, -41), (38, 0)), [1, 2]),
         id="tied-seats-both-lose",
     ),
     pytest.param(
         TIE_DEAL,
         TIE_HAND,
         {"scoring": "skat-to-loser"},
-        ramsch_result(seat_results((45, -45), (45, -45), (34, 0))),
+        ramsch_result(seat_results((45, -45), (45, -45), (34, 0)), [1, 2]),
         id="each-tied-seat-adds-the-skat-under-skat-to-loser",
     ),
     pytest.param(
         JUNGFRAU_DEAL,
         JUNGFRAU_HAND,
         {},
-        ramsch_result(seat_results((101, -202), (19, 0), (0, 0)), jungfrau=True),
+        ramsch_result(seat_results((101, -202), (19, 0), (0, 0)), [1], jungfrau=True),
         id="a-seat-with-no-trick-doubles-the-loss",
     ),
     pytest.param(
         JUNGFRAU_DEAL,
         JUNGFRAU_HAND,
         {"scoring": "points-by-ten"},
-        ramsch_result(seat_results((101, -20), (19, 0), (0, 0)), jungfrau=True, divided_by_ten=True),
+        ramsch_result(seat_results((101, -20), (19, 0), (0, 0)), [1], jungfrau=True, divided_by_ten=True),
         id="points-divided-by-ten-before-the-doubling",
     ),
     pytest.param(
         JUNGFRAU_DEAL,
         JUNGFRAU_HAND,
         {"jungfrau": "off"},
-        ramsch_result(seat_results((101, -101), (19, 0), (0, 0))),
+        ramsch_result(seat_results((101, -101), (19, 0), (0, 0)), [1]),
         id="no-doubling-with-jungfrau-off",
     ),
     pytest.param(
         SWEEP_DEAL,
         SWEEP_HAND,
         {},
-        ramsch_result(seat_results((0, 0), (0, 0), (120, 120)), durchmarsch_seat=FOREHAND_SEAT),
+        ramsch_result(seat_results((0, 0), (0, 0), (120, 120)), [], durchmarsch_seat=FOREHAND_SEAT),
         id="a-sweep-wins-120",
     ),
     *[
@@ -243,7 +244,7 @@ ENDED = [
             SWEEP_DEAL,
             SWEEP_HAND,
             changed,
-            ramsch_result(seat_results((0, 0), (0, 0), (120, 120)), durchmarsch_seat=FOREHAND_SEAT),
+            ramsch_result(seat_results((0, 0), (0, 0), (120, 120)), [], durchmarsch_seat=FOREHAND_SEAT),
             id=f"a-sweep-wins-120-at-{next(iter(changed.values()))}",
         )
         for changed in ({"scoring": "points-by-ten"}, {"scoring": "skat-to-loser"}, {"durchmarsch": "wins-120-flat"})
@@ -252,14 +253,14 @@ ENDED = [
         SWEEP_DEAL,
         SWEEP_HAND,
         {"durchmarsch": "off"},
-        ramsch_result(seat_results((0, 0), (0, 0), (120, -240)), jungfrau=True),
+        ramsch_result(seat_results((0, 0), (0, 0), (120, -240)), [3], jungfrau=True),
         id="a-sweep-loses-doubled-with-durchmarsch-off",
     ),
     pytest.param(
         SWEEP_DEAL,
         SWEEP_HAND,
         {"durchmarsch": "off", "jungfrau": "off"},
-        ramsch_result(seat_results((0, 0), (0, 0), (120, -120))),
+        ramsch_result(seat_results((0, 0), (0, 0), (120, -120)), [3]),
         id="a-sweep-loses-single-with-durchmarsch-and-jungfrau-off",
     ),
 ]
@@ -292,6 +293,7 @@ class TestTheEndOfARamsch:
             result["durchmarsch_seat"] is not None,
         )
         assert [seat["score"] for seat in row["seats"]] == [scores[1], scores[2], scores[3]]
+        assert row["loser_seats"] == result["loser_seats"]
         assert not cards_in_text(table.read_as(table.watcher).text)
 
     def test_all_three_taps_of_weiter_deal_the_next_hand(self, server):

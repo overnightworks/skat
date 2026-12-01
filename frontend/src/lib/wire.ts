@@ -635,6 +635,7 @@ export type PlayingAnswer = {
     shortening: ShorteningAnswer | null;
     shortening_refused_seat: number | null;
     open_play_seat: number | null;
+    answerer_seats: number[];
     open_hands: OpenHandAnswer[];
     kontra: KontraAnswer | null;
 };
@@ -656,6 +657,7 @@ export type PushingOptionsAnswer = {
 export type RamschCountAnswer = {
     kind: "ramsch";
     seat_points: number[];
+    loser_seats: number[];
     durchmarsch_seat: number | null;
 };
 export type RamschOptionsAnswer = {
@@ -670,6 +672,7 @@ export type RamschResultAnswer = {
     ordinal: number;
     seat_names: (string | null)[];
     seats: RamschSeatAnswer[];
+    loser_seats: number[];
     durchmarsch_seat: number | null;
     jungfrau: boolean;
     bock_factor: number;
@@ -686,6 +689,7 @@ export type RamschSeriesEntryAnswer = {
     kind: "ramsch";
     number: number;
     seats: RamschSeriesSeatAnswer[];
+    loser_seats: number[];
     durchmarsch: boolean;
     jungfrau: boolean;
     bock_factor: number;

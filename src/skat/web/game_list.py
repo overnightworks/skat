@@ -51,6 +51,7 @@ class RamschSeriesEntryAnswer(BaseModel):
     kind: Literal["ramsch"]
     number: int
     seats: list[RamschSeriesSeatAnswer]
+    loser_seats: list[int]
     durchmarsch: bool
     jungfrau: bool
     bock_factor: int
@@ -68,6 +69,7 @@ def _entry_answer_of(entry: SeriesEntryView | RamschSeriesEntryView) -> SeriesEn
             kind="ramsch",
             number=entry.number,
             seats=[RamschSeriesSeatAnswer(name=seat.name, kind=seat.kind, score=seat.score) for seat in entry.seats],
+            loser_seats=list(entry.loser_seats),
             durchmarsch=entry.durchmarsch,
             jungfrau=entry.jungfrau,
             bock_factor=entry.bock_factor,
@@ -132,6 +134,7 @@ class DeclaredCountAnswer(BaseModel):
 class RamschCountAnswer(BaseModel):
     kind: Literal["ramsch"]
     seat_points: list[int]
+    loser_seats: list[int]
     durchmarsch_seat: int | None
 
 
@@ -187,7 +190,10 @@ def _sheet_answer_of(sheet: GameSheetView) -> GameSheetAnswer:
         )
     else:
         counted = RamschCountAnswer(
-            kind="ramsch", seat_points=list(count.seat_points), durchmarsch_seat=count.durchmarsch_seat
+            kind="ramsch",
+            seat_points=list(count.seat_points),
+            loser_seats=list(count.loser_seats),
+            durchmarsch_seat=count.durchmarsch_seat,
         )
     return GameSheetAnswer(
         number=sheet.number,

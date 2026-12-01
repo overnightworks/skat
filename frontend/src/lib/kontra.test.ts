@@ -76,6 +76,7 @@ function table(version: number, playingKontra: Kontra | null | "no hand"): Table
             shortening: null,
             shortening_refused_seat: null,
             open_play_seat: null,
+            answerer_seats: [],
             open_hands: [],
             kontra: playingKontra === "no hand" ? null : playingKontra,
         },

@@ -11,7 +11,7 @@ from skat.engine.declaration import Announcement, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word, WordSaid
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschScoring
-from skat.table.awaiting import WaitingCase, awaited_seats, awaits_you, waiting_case
+from skat.table.awaiting import WaitingCase, answerer_seats, awaited_seats, awaits_you, waiting_case
 from skat.table.kontra import KontraCommand, decide_kontra
 from skat.table.records import (
     Actor,
@@ -228,6 +228,22 @@ class TestAShorteningQuestion:
     )
     def test_the_opponents_who_have_not_agreed_are_awaited(self, agreed_by, waiting):
         assert waiting_for(asked_to_shorten(agreed_by)) == waiting
+
+
+class TestWhoAnswersARequest:
+    @pytest.mark.parametrize(
+        ("asking_seat", "declarer_seat", "declarer_answers", "answering"),
+        [
+            pytest.param(2, 2, False, (1, 3), id="both-opponents-answer-the-declarers-request"),
+            pytest.param(1, 2, False, (3,), id="the-partner-answers-an-opponents-give-up"),
+            pytest.param(3, 2, True, (2,), id="the-declarer-answers-a-wrong-open-play-or-an-offer"),
+        ],
+    )
+    def test_the_seats_that_answer_a_request(self, asking_seat, declarer_seat, declarer_answers, answering):
+        assert (
+            answerer_seats(asking_seat=asking_seat, declarer_seat=declarer_seat, declarer_answers=declarer_answers)
+            == answering
+        )
 
 
 class TestAnOpponentsGiveUp:

@@ -364,13 +364,14 @@ function ramschHead(
     };
 }
 
-// The card reads the answer's counts and never reckons a score: the sweeper's or the losers' score is the value.
+// The card reads the answer's counts and never reckons a loser or a score: the sweeper's or the losers' score is the value.
 export function ramschResultView(table: Table): RamschView | null {
     const result = table.result;
     if (result?.kind !== "ramsch") return null;
     const chairs = chairsAsPlayed(table.chairs, result.seat_names);
     const sweeper = result.seats.find((one) => one.seat === result.durchmarsch_seat);
-    const strong = sweeper === undefined ? result.seats.filter((one) => one.score < 0) : [sweeper];
+    const strong =
+        sweeper === undefined ? result.seats.filter((one) => result.loser_seats.includes(one.seat)) : [sweeper];
     const lead = strong[0] as RamschSeat;
     return {
         ...ramschHead(result, chairs, strong),

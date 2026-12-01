@@ -7,6 +7,7 @@ from skat.engine.deal import next_dealer, positions_from
 from skat.engine.ramsch import RamschPlaying
 from skat.engine.tricks import Playing
 from skat.table.auction import AuctionView, auction_view_of
+from skat.table.awaiting import turn_seat_of
 from skat.table.bock import BockView, bock_view_of
 from skat.table.declaring import DeclaringView, declaring_view_of
 from skat.table.game_list import (
@@ -481,21 +482,6 @@ class PausedEntryView:
     result_waits: bool
     ends_at: datetime
     opener_name: str | None
-
-
-def turn_seat_of(hand: HandView | None) -> int | None:
-    """The seat on turn: the playing turn while a game is played, the declarer while he declares, the seat of a
-    Ramsch's stage, else the auction's.
-    """
-    if hand is None:
-        return None
-    if hand.playing is not None:
-        return hand.playing.turn_seat
-    if hand.declaring is not None:
-        return hand.declaring.declarer_seat
-    if hand.pushing is not None:
-        return hand.pushing.turn_seat
-    return hand.auction.turn_seat
 
 
 def paused_entry_of(

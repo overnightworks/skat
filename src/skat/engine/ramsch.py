@@ -125,6 +125,12 @@ def _counted_points(played: RamschPlayedOut, scoring: RamschScoring) -> dict[Pos
     }
 
 
+def ramsch_losers[Seat](counted_points: Mapping[Seat, int]) -> frozenset[Seat]:
+    """The players with the most counted points lose a Ramsch together, whichever way the table names its players."""
+    most = max(counted_points.values())
+    return frozenset(player for player, points in counted_points.items() if points == most)
+
+
 def reckon_ramsch(played: RamschPlayedOut, options: RamschOptions, *, multiplier: int) -> RamschReckoning:
     """The Ramsch's gains per player; `multiplier` is the pushes and Bock as one number."""
     counted = _counted_points(played, options.scoring)
@@ -137,8 +143,8 @@ def reckon_ramsch(played: RamschPlayedOut, options: RamschOptions, *, multiplier
         return RamschReckoning(
             MappingProxyType(counted), frozenset(), sweeper, jungfrau=False, gains=MappingProxyType(gains)
         )
-    most = max(counted.values())
-    losers = frozenset(position for position, points in counted.items() if points == most)
+    losers = ramsch_losers(counted)
+    most = counted[next(iter(losers))]
     jungfrau = options.jungfrau is JungfrauRule.DOUBLES_LOSER and any(
         played.tricks_of(position) == 0 for position in _ALL_POSITIONS
     )

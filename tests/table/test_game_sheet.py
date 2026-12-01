@@ -131,7 +131,7 @@ class TestARamsch:
 
         sheet = sheet_of(entry, cards_of(put_away=()), options)
 
-        assert sheet.count == RamschCount(seat_points=(47, 40, 33), durchmarsch_seat=None)
+        assert sheet.count == RamschCount(seat_points=(47, 40, 33), loser_seats=(1,), durchmarsch_seat=None)
         assert sheet.cards.skat_takers == (1,)
 
     @pytest.mark.parametrize(

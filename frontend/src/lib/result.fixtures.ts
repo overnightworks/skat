@@ -110,7 +110,7 @@ export function table(
     };
 }
 
-// A Ramsch's end as the server counted it: the seats' eyes and what each adds, the factors on the losers' score.
+// A Ramsch's end as the server counted it: the seats' eyes and what each adds, the factors on the losers' score; the losers are the seats that pay.
 export function ramschResult(
     eyes: [number, number, number],
     scores: [number, number, number],
@@ -121,6 +121,7 @@ export function ramschResult(
         ordinal: 4,
         seat_names: [null, null, null],
         seats: eyes.map((points, index) => ({ seat: index + 1, points, score: scores[index] as number })),
+        loser_seats: scores.flatMap((score, index) => (score < 0 ? [index + 1] : [])),
         durchmarsch_seat: null,
         jungfrau: false,
         bock_factor: 1,

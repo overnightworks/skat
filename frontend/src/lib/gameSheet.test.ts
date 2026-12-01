@@ -127,7 +127,10 @@ describe("gameSheetView of a Ramsch", () => {
     });
 
     it("has no end line without a Durchmarsch and names the seat that swept as the end", () => {
-        const sweep = { ...RAMSCH_SHEET, count: { kind: "ramsch", seat_points: [120, 0, 0], durchmarsch_seat: 1 } };
+        const sweep = {
+            ...RAMSCH_SHEET,
+            count: { kind: "ramsch", seat_points: [120, 0, 0], loser_seats: [], durchmarsch_seat: 1 },
+        };
 
         expect(view.end).toBeNull();
         expect(gameSheetView(sweep as typeof RAMSCH_SHEET, null).end).toMatchObject({
@@ -151,7 +154,7 @@ describe("gameSheetView hand order", () => {
 
 describe("hasEleventhRow", () => {
     const trick = RAMSCH_SHEET.cards?.tricks[0] as NonNullable<typeof RAMSCH_SHEET.cards>["tricks"][number];
-    const sweep = { kind: "ramsch", seat_points: [120, 0, 0], durchmarsch_seat: 1 };
+    const sweep = { kind: "ramsch", seat_points: [120, 0, 0], loser_seats: [], durchmarsch_seat: 1 };
     const withTricks = (count: number, ended: boolean) =>
         gameSheetView(
             {

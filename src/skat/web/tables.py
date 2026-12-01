@@ -257,7 +257,8 @@ class PlayingAnswer(BaseModel):
     """`legal_cards` is told only to the seated player on turn; `running_points` is null unless the table shows them,
     and in a Null game and a Ramsch; `shortening_refused_seat` is the opponent whose no left the declarer's cards open
     and stays beside a new request; `open_play_seat` is the opponent whose wrong open play waits for the declarer's
-    answer; `kontra` is null at a table without Kontra.
+    answer; `answerer_seats` are the seats that answer the standing request, empty while none stands; `kontra` is null
+    at a table without Kontra.
     """
 
     turn_seat: int
@@ -270,6 +271,7 @@ class PlayingAnswer(BaseModel):
     shortening: ShorteningAnswer | None
     shortening_refused_seat: int | None
     open_play_seat: int | None
+    answerer_seats: list[int]
     open_hands: list[OpenHandAnswer]
     kontra: KontraAnswer | None
 
@@ -523,6 +525,7 @@ def playing_answer_of(playing: PlayingView | None) -> PlayingAnswer | None:
         ),
         shortening_refused_seat=playing.shortening_refused_seat,
         open_play_seat=playing.open_play_seat,
+        answerer_seats=list(playing.answerer_seats),
         open_hands=[
             OpenHandAnswer(seat=each.seat, cards=[card_answer_of(card) for card in each.cards])
             for each in playing.open_hands

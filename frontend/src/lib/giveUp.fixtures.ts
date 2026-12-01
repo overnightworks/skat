@@ -36,6 +36,15 @@ type TableChanges = {
     openHands?: OpenHand[];
 };
 
+// The seats the server names as answering the standing request: the opponents answer the declarer's, the partner an
+// opponent's give-up and the declarer an opponent's wrong open play.
+function answerersOf(request: GiveUp | null, changes: TableChanges): number[] {
+    if (changes.openPlayBy !== undefined) return [DECLARER];
+    const askingSeat = request?.asking_seat ?? changes.shortening?.asking_seat;
+    if (askingSeat === undefined) return [];
+    return [1, 2, 3].filter((seat) => seat !== DECLARER && (askingSeat === DECLARER || seat !== askingSeat));
+}
+
 function playingWith(request: GiveUp | null, changes: TableChanges): Playing {
     return {
         turn_seat: 1,
@@ -52,6 +61,7 @@ function playingWith(request: GiveUp | null, changes: TableChanges): Playing {
         shortening: changes.shortening ?? null,
         shortening_refused_seat: changes.refusedBy ?? null,
         open_play_seat: changes.openPlayBy ?? null,
+        answerer_seats: answerersOf(request, changes),
         open_hands: changes.openHands ?? [],
         kontra: changes.kontraWord
             ? {

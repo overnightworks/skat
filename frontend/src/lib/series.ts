@@ -296,11 +296,13 @@ function declaredRow(entry: Extract<SeriesEntry, { kind: "declared" }>): GameRow
     };
 }
 
-// A Ramsch has no declarer: its row names whoever it cost the most, or whoever swept it, and what it cost or gained.
+// A Ramsch has no declarer: its row names the seats the answer says lost, or whoever swept it, and what it cost or gained.
 function ramschRow(entry: Extract<SeriesEntry, { kind: "ramsch" }>): GameRow {
-    const scores = entry.seats.map((seat) => seat.score);
-    const score = entry.durchmarsch ? Math.max(...scores) : Math.min(...scores);
-    const subjectSeats = entry.seats.flatMap((seat, index) => (seat.score === score ? [index + 1] : []));
+    const sweeperScore = Math.max(...entry.seats.map((seat) => seat.score));
+    const subjectSeats = entry.durchmarsch
+        ? entry.seats.flatMap((seat, index) => (seat.score === sweeperScore ? [index + 1] : []))
+        : entry.loser_seats;
+    const score = (entry.seats[(subjectSeats[0] as number) - 1] as { score: number }).score;
     const subjects = subjectSeats.map((seat) => nameOrNobody(entry.seats[seat - 1]?.name ?? null));
     return {
         number: entry.number,
