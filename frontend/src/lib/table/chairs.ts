@@ -2,7 +2,7 @@ import { turnOf } from "#lib/cues.ts";
 import { firstCardWait } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
-import { chairAuction } from "./auction.ts";
+import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
 import type { ChairAuction, ChairHand, ChairPlace, ChairScene, Sitter } from "./scene.ts";
 
@@ -34,17 +34,16 @@ function handOf(chair: Chair, table: Table): ChairHand | null {
     };
 }
 
-function whoOf(sitter: Sitter, mine: boolean): string {
-    if (sitter.kind === "free") return words["table.seatFree"];
-    return mine ? words["table.sideYou"] : sitter.name;
+function whoOf(sitter: Sitter, chair: Chair): string {
+    return sitter.kind === "free" ? words["table.seatFree"] : nameIn(chair);
 }
 
 // What the chair says in the auction: its word, else that it is out.
-function auctionFact(sitter: Sitter, auction: ChairAuction, mine: boolean): string | null {
+function auctionFact(who: string, auction: ChairAuction, mine: boolean): string | null {
     if (auction.word !== null) {
         return mine
             ? words["table.chairSaysYou"]({ word: auction.word })
-            : words["table.chairSays"]({ name: sitter.kind === "free" ? "" : sitter.name, word: auction.word });
+            : words["table.chairSays"]({ name: who, word: auction.word });
     }
     return auction.out ? words["table.pass"] : null;
 }
@@ -66,7 +65,7 @@ function nameOf(
         hand === null ? null : positionWord(hand.position),
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
-        auctionFact(sitter, auction, mine),
+        auctionFact(who, auction, mine),
         auction.waits ? words["table.waitsForYou"] : null,
         onTurn ? words["table.chairOnTurn"] : null,
     ];
@@ -78,7 +77,7 @@ export function chairScenes(table: Table): ChairScene[] {
     const turn = seatOnTurn(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);
-        const who = whoOf(sitter, chair.is_mine);
+        const who = whoOf(sitter, chair);
         const hand = handOf(chair, table);
         const onTurn = chair.seat === turn;
         const auction = chairAuction(table, chair.seat);

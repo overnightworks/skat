@@ -19,7 +19,7 @@ export interface ChairAuction {
 /** The value that stands and who said it: „von Ben“, or „von dir“ for the viewer. */
 export interface Standing {
     readonly value: number;
-    readonly by: string | null;
+    readonly by: string;
 }
 
 /** What stands in place of the running auction: the verdict of a hand passed in, or what the table waits for. */
@@ -73,15 +73,15 @@ export function chairAuction(table: Table, seat: number): ChairAuction {
     return { word: wordOf(marks.bubble), out: marks.passed, waits: marks.waits, gives: false };
 }
 
-function nameIn(chair: Chair): string {
+/** How the table names the chair: „Du“ for the viewer's own, else who sits there. */
+export function nameIn(chair: Chair): string {
     return chair.is_mine ? words["table.sideYou"] : String(chair.occupant_name);
 }
 
 function standingOf(table: Table): Standing | null {
     const auction = table.hand?.auction;
     if (auction?.standing == null) return null;
-    const said = table.chairs.find((chair) => chair.seat === standingSaidBy(auction));
-    if (said === undefined) return { value: auction.standing, by: null };
+    const said = table.chairs.find((chair) => chair.seat === standingSaidBy(auction)) as Chair;
     const by = said.is_mine ? words["table.standingByYou"] : words["table.standingBy"]({ name: nameIn(said) });
     return { value: auction.standing, by };
 }

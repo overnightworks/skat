@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
-import type { Chair, Hand, Table } from "../../routes/(start)/tables.ts";
+import type { AuctionWord, Chair, Hand, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf } from "./auction.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -211,6 +211,21 @@ describe("chairScenes", () => {
             hand: { position: "rearhand", dealer: true, cardsLeft: 10 },
             name: "Freier Platz, Hinterhand, Geber, 10 Karten",
         });
+    });
+
+    it("tells the word of a chair freed after it bid without a name", () => {
+        const bid: AuctionWord = { seat: REARHAND, action: "bid", value: 18 };
+        const freed = withChair(
+            inHand({
+                auction: auctionWith({ awaiting: "bid", turn_seat: FOREHAND, facing_seat: MIDDLEHAND, steps: [bid] }),
+            }),
+            REARHAND,
+            { occupant_name: null, occupant_kind: null },
+        );
+
+        const scene = chairScenes(freed).find((chair) => chair.seat === REARHAND);
+
+        expect(scene?.name).toContain(words["table.chairSays"]({ name: words["table.seatFree"], word: "18" }));
     });
 
     it("stands the viewer's own chair near and the two others left and right in playing order", () => {

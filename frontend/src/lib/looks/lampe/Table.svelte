@@ -41,7 +41,7 @@
                 {#if scene.auction.running}
                     <span class="says">
                         <b>{words["table.bidding"]}</b>
-                        {#if scene.auction.standing?.by != null}
+                        {#if scene.auction.standing !== null}
                             <span class="by">{scene.auction.standing.by}</span>
                         {/if}
                     </span>

@@ -9,7 +9,7 @@
 {#if auction.running}
     <div class="standing">
         <b class="value">{auction.standing?.value ?? ""}</b>
-        {#if auction.standing?.by != null}
+        {#if auction.standing !== null}
             <span class="by">{auction.standing.by}</span>
         {/if}
         {#if auction.duel !== null}
