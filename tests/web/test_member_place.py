@@ -56,9 +56,7 @@ def agent(skat, issuer, owner):
 @pytest.fixture
 def table_id(skat, owner):
     """A table the owner opened and sits at, with no stream open."""
-    created = skat.create(owner[0])
-    skat.client.cookies.clear()
-    return created.json()["id"]
+    return skat.opened_table(owner[0])
 
 
 @pytest.fixture

@@ -43,9 +43,7 @@ def felix(skat):
 @pytest.fixture
 def table_id(skat, felix):
     """A table Felix opened and sits at, chair 1."""
-    created = skat.create(felix[0])
-    skat.client.cookies.clear()
-    return created.json()["id"]
+    return skat.opened_table(felix[0])
 
 
 class TestThePersonKey:

@@ -174,6 +174,12 @@ class Skat:
             headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
         )
 
+    def opened_table(self, headers):
+        """The id of a table a person opened and sits at, chair 1, with no session left on the client."""
+        table_id = self.create(headers).json()["id"]
+        self.client.cookies.clear()
+        return table_id
+
     def sit(self, headers, table_id, seat, command_id="command-sit", **extra):
         return self.client.post(
             f"{TABLES_PATH}/{table_id}{TABLE_SIT_SUFFIX}",

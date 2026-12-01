@@ -37,10 +37,9 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.support.payload_cards import with_known_deal
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.agent import SUBJECT, Agent, person_posts, view_uri_of
+from tests.web.support.agent import SUBJECT, Agent, person_posts, table_of_two_agents_and_a_person, view_uri_of
 from tests.web.support.calling import inviting
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import FakeTime, Skat, account_of, advance, changing_skat, stored
@@ -290,11 +289,7 @@ class TestTwoAgentsAtOneTable:
 
     @pytest.fixture
     def table_id(self, skat, awaited, other):
-        table_id = awaited.open_table().json()["id"]
-        skat.sit(skat.member()[0], table_id, 2)
-        other.sit_down(table_id, 3)
-        with_known_deal(skat, table_id)
-        return table_id
+        return table_of_two_agents_and_a_person(skat, awaited, skat.member()[0], other)
 
     def test_the_agent_that_the_table_does_not_wait_for_gets_no_new_revision_and_no_pulse(
         self, skat, time, awaited, other, table_id, pulses

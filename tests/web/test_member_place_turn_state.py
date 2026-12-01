@@ -22,9 +22,7 @@ skat = pytest.fixture(name="skat")(issuer_skat)
 def table(skat):
     """A table a person opened and sits at, with its headers and id."""
     headers, _ = skat.member()
-    table_id = skat.create(headers).json()["id"]
-    skat.client.cookies.clear()
-    return headers, table_id
+    return headers, skat.opened_table(headers)
 
 
 @pytest.fixture

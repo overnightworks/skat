@@ -11,9 +11,8 @@ from skat.table.nudging import NUDGES_PER_VERSION
 from skat.web.mcp import AUCTION_HOLD_TOOL, NUDGE_SEAT_TOOL
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLES_PATH
-from tests.support.payload_cards import with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.agent import Agent, view_uri_of
+from tests.web.support.agent import Agent, table_of_two_agents_and_a_person, view_uri_of
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import account_of, advance, changing_skat
 
@@ -151,11 +150,7 @@ class TestTwoAgentsAtOneTable:
 
     @pytest.fixture
     def table_id(self, skat, awaited, other, person):
-        table_id = awaited.open_table().json()["id"]
-        skat.sit(person, table_id, 2)
-        other.sit_down(table_id, 3)
-        with_known_deal(skat, table_id)
-        return table_id
+        return table_of_two_agents_and_a_person(skat, awaited, person, other)
 
     def test_the_agent_the_table_does_not_wait_for_keeps_its_resting_view_and_sees_the_chair_nudged_in_the_table(
         self, skat, time, awaited, other, person, table_id
