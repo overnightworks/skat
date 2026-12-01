@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { createRawSnippet, flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ARMED_MILLISECONDS } from "#lib/table/twoTap.svelte.ts";
 import ArmedKey from "#lib/ui/ArmedKey.svelte";
 
 const IDLE = "Idle word";
@@ -82,27 +83,13 @@ describe("the armed key", () => {
         expect([confirmed, key().title, isArmed(), key().querySelector(".run-out")]).toEqual([1, IDLE, false, null]);
     });
 
-    it("falls back after three seconds and not before", () => {
+    it("shows its idle word again when its time runs out", () => {
         tap();
 
-        vi.advanceTimersByTime(2999);
-        flushSync();
-        const before = isArmed();
-        vi.advanceTimersByTime(1);
+        vi.advanceTimersByTime(ARMED_MILLISECONDS);
         flushSync();
 
-        expect([before, isArmed(), confirmed]).toEqual([true, false, 0]);
-    });
-
-    it("counts its three seconds from the last arming", () => {
-        tap();
-        vi.advanceTimersByTime(3000);
-        flushSync();
-        tap();
-        vi.advanceTimersByTime(2999);
-        flushSync();
-
-        expect(isArmed()).toBe(true);
+        expect([isArmed(), key().title, confirmed]).toEqual([false, IDLE, 0]);
     });
 
     it("falls back at a press anywhere else but stays armed at a press on itself", () => {

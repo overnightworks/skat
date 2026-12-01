@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from tests.e2e.support.looks import Scope
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
+MENU = text(SOURCE_LANGUAGE, "table.menu")
 _SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
@@ -74,3 +75,16 @@ def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
 def position_marks(scope: Scope) -> Locator:
     """The chairs whose name tells their position in the hand dealt."""
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)
+
+
+def watchers(scope: Scope) -> Locator:
+    """The count of people who watch, beside the table's menu key."""
+    return scope.get_by_role("main", name=TABLE).locator(".watchers b")
+
+
+def menu_key(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("button", name=MENU)
+
+
+def table_menu(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=MENU)

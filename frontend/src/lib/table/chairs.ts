@@ -2,6 +2,7 @@ import { turnOf } from "#lib/cues.ts";
 import { firstCardWait } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
+import { freeChairAt } from "./choice.ts";
 import type { ChairHand, ChairPlace, ChairScene, Sitter } from "./scene.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
@@ -68,6 +69,7 @@ export function chairScenes(table: Table): ChairScene[] {
             mine: chair.is_mine,
             hand,
             onTurn,
+            free: freeChairAt(table, chair.seat),
             name: nameOf(sitter, who, hand, onTurn),
         };
     });

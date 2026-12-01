@@ -1,6 +1,8 @@
 <script lang="ts">
-    import LookSwitch from "#lib/table/LookSwitch.svelte";
-    import type { SurfaceScene } from "#lib/table/scene.ts";
+    import TableMenu from "#lib/table/TableMenu.svelte";
+    import SitQuestion from "#lib/table/SitQuestion.svelte";
+    import { told, type SurfaceScene } from "#lib/table/scene.ts";
+    import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
     import Chair from "./Chair.svelte";
@@ -8,7 +10,9 @@
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
-    const { look, scene }: { look: SurfaceLook; scene: SurfaceScene } = $props();
+    const { look, scene, intents }: { look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents } = $props();
+
+    const notice = $derived(told(scene));
 </script>
 
 <main class="lampe" data-look="lampe" aria-label={scene.name}>
@@ -34,13 +38,38 @@
                 </svg>
                 <b>{words[look.name]}</b>
             </div>
-            <LookSwitch />
+            <div class="tools">
+                <p class="watchers">
+                    <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                        <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <b>{scene.watchers}</b>
+                    <span class="reader">{words["table.watchers"]}</span>
+                </p>
+                <TableMenu seated={scene.seated} handRuns={scene.handRuns} onstand={intents.stand} />
+            </div>
         </header>
         {#each scene.chairs as chair (chair.seat)}
-            <Chair {chair} />
+            <Chair
+                {chair}
+                onsit={() => {
+                    intents.sit(chair.seat);
+                }}
+            />
         {/each}
-        {#if scene.notice !== null}
-            <p class="notice" aria-hidden="true">{scene.notice}</p>
+        {#if notice !== null}
+            <p class="notice" aria-hidden="true">{notice}</p>
+        {/if}
+        {#if scene.question !== null}
+            {@const asked = scene.question}
+            <SitQuestion
+                question={asked}
+                onsit={() => {
+                    intents.answer(asked.seat);
+                }}
+                ondecline={intents.decline}
+            />
         {/if}
     </div>
 </main>

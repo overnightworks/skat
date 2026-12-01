@@ -99,6 +99,17 @@
         trickIsMoving,
     } from "#lib/stage.svelte.ts";
     import { lookOf } from "#lib/looks/registry.ts";
+    import {
+        answerQuestion,
+        chairTalk,
+        dropQuestion,
+        resetChairTalk,
+        sendSeatCommand,
+        settleQuestion,
+        standFromTable,
+        tapFreeChair,
+    } from "#lib/table/chairTalk.svelte.ts";
+    import { askedChair } from "#lib/table/choice.ts";
     import { tableIntents } from "#lib/table/intents.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import Surface from "#lib/table/Surface.svelte";
@@ -119,8 +130,6 @@
         readGameSheet,
         readTable,
         seatedAgentsKey,
-        sitDown,
-        standUp,
         stopPlaying,
         watchTable,
         type AbortAnswer,
@@ -135,7 +144,6 @@
     import { weiter } from "../../seriesCommands.ts";
     import { reactionName, reactionsBetween } from "../../reaction.ts";
 
-    const TAKEN_NOTICE_MILLISECONDS = 4000;
     const WON_MOMENT_MILLISECONDS = 2500;
 
     const { data }: PageProps = $props();
@@ -146,10 +154,8 @@
     let outcome = $state<Outcome | null>(null);
     // The newest table the stream brought, shown or not: the call follows who sits there, not the paced table.
     let newestTable = $state<Table | null>(null);
-    let note = $state("");
     let rulesOpen = $state(false);
     let seriesOpen = $state(false);
-    let taken: string | null = $state(null);
     let connected = $state(true);
     let streamsFull = $state(false);
     // The number of the person's other tables that wait for him; a lost stream sets it back to none, so a count is never stale.
@@ -179,8 +185,6 @@
     const seatNote = $derived(standingSeatNote());
     // Which agents sit where, so a wake that folds one leaving and another sitting still changes it.
     let seatedAgents = $state("");
-    // The free chair whose tap asks the question before a sit, while a hand runs.
-    let asking = $state<number | null>(null);
 
     const presentTable: Presenter = (previous, table, cues, closing, saidWithinSeconds) => {
         streamedVersion = table.version;
@@ -188,7 +192,7 @@
         seatedAgents = seatedAgentsKey(previous, table);
         const nudged = previous === undefined ? null : nudgedNote(previous, table);
         tellSeats(requestEndedNotice(cues, table.chairs) ?? seatNotice(cues, table) ?? nudged, table);
-        if (!handWaits(table.hand)) asking = null;
+        settleQuestion(table);
         if (previous === undefined || cues.some((cue) => cue.kind === "dealt")) playedThisHand = [];
         stamp = stampBetween(previous, table) ?? stamp;
         soundForCues(cues, table, saidWithinSeconds);
@@ -235,7 +239,7 @@
         stillTrick = null;
         streamedVersion = null;
         resetSeatNote();
-        asking = null;
+        resetChairTalk();
         playedThisHand = [];
         stamp = null;
         bidsSaid = [];
@@ -310,39 +314,14 @@
         });
     });
 
-    // While a hand runs the sit asks first, because the sitter takes over the open chair's cards; a person returns to
-    // her own chair without the question.
-    function tapFreeChair(chairSeat: number, handRuns: boolean, returning: boolean): void {
-        if (handRuns && !returning) asking = chairSeat;
-        else void seat(sitDown(id, chairSeat, crypto.randomUUID()));
-    }
-
     async function copy(): Promise<void> {
-        note = (await copyTableLink(id)) ? words["table.linkCopied"] : words["table.linkCopyFailed"];
-    }
-
-    // A seated or freed chair reaches this page through its stream like every other page's: the answer's table
-    // is not the streamed view, so it never replaces it.
-    let takenTimer: ReturnType<typeof setTimeout> | undefined;
-
-    async function seat(command: Promise<Outcome>): Promise<Outcome> {
-        note = "";
-        taken = null;
-        const answer = await command;
-        if (answer.kind === "taken") {
-            taken = answer.holder;
-            clearTimeout(takenTimer);
-            takenTimer = setTimeout(() => (taken = null), TAKEN_NOTICE_MILLISECONDS);
-        } else if (answer.kind !== "table") {
-            note = words["table.commandFailed"];
-        }
-        return answer;
+        chairTalk.note = (await copyTableLink(id)) ? words["table.linkCopied"] : words["table.linkCopyFailed"];
     }
 
     // A step is under way from the tap until the stream brings a newer version; only a refusal ends it sooner.
     async function send(table: Table, command: Promise<Outcome>): Promise<void> {
         sentFromVersion = table.version;
-        if ((await seat(command)).kind !== "table") sentFromVersion = null;
+        if ((await sendSeatCommand(command)).kind !== "table") sentFromVersion = null;
     }
 
     const tapWeiter = (table: Table): Promise<void> => send(table, weiter(id, table));
@@ -361,7 +340,7 @@
         <TableMenu
             {id}
             {table}
-            bind:note
+            bind:note={chairTalk.note}
             {place}
             {callMode}
             {seated}
@@ -375,7 +354,7 @@
             }}
             count={greeted ? seriesCountText(table) : null}
             onstand={() => {
-                void seat(standUp(id, crypto.randomUUID()));
+                standFromTable(table);
             }}
             {streamedVersion}
             {seatedAgents}
@@ -437,7 +416,7 @@
                 {@const ownInitial = String(ownChair?.occupant_name).slice(0, 1)}
                 {@const bidLine = bidLineWhileDeclaring(outcome.table)}
                 {@const inPlay = gameInPlay(outcome.table)}
-                {@const ramschTable = outcome.table}
+                {@const openTable = outcome.table}
                 {@const ramsch = ramschPlaque(outcome.table)}
                 {@const trick = inPlay?.playing ?? ramschTrick(outcome.table)}
                 {@const waits = handWaits(outcome.table.hand)}
@@ -553,7 +532,7 @@
                     <ThrownEmotes chairs={outcome.table.chairs} />
                 </div>
                 {#if standing !== null}
-                    <SeriesEnd {id} table={outcome.table} view={standing} {seat} />
+                    <SeriesEnd {id} table={outcome.table} view={standing} seat={sendSeatCommand} />
                 {:else if view !== null}
                     <ResultCard
                         {view}
@@ -584,7 +563,7 @@
                                 : declaring
                                   ? decidingMarks(declaring, chair.seat, justWon, waits)
                                   : chairMarks(auction, chair.seat, ownChair?.seat, waits)}
-                        {@const ramschMark = ramschMarks(ramschTable, chair.seat)}
+                        {@const ramschMark = ramschMarks(openTable, chair.seat)}
                         {@const onTurn =
                             marks.turn || chair.seat === turnSeat || ramschMark.turn || wait?.owes(chair.seat)}
                         {@const openCards = openCardsOf(current, chair.seat)}
@@ -676,7 +655,7 @@
                             {:else}
                                 <FreeChairTile
                                     ontap={() => {
-                                        tapFreeChair(chair.seat, waits, chair.is_mine_to_return);
+                                        tapFreeChair(openTable, chair.seat);
                                     }}
                                 />
                             {/if}
@@ -722,16 +701,16 @@
                         </li>
                     {/each}
                 </ul>
-                <DeclareControls {id} table={outcome.table} bind:picking={declarePicking} bind:note />
-                <PushControls {id} table={outcome.table} bind:picking={pushPicking} bind:note />
-                <PlayControls {id} table={outcome.table} bind:playing bind:note />
-                <BidControls {id} table={outcome.table} bind:note />
+                <DeclareControls {id} table={outcome.table} bind:picking={declarePicking} bind:note={chairTalk.note} />
+                <PushControls {id} table={outcome.table} bind:picking={pushPicking} bind:note={chairTalk.note} />
+                <PlayControls {id} table={outcome.table} bind:playing bind:note={chairTalk.note} />
+                <BidControls {id} table={outcome.table} bind:note={chairTalk.note} />
                 <div class="controls" class:held={giveUp?.cardsHeld === true || wait?.held(ownChair?.seat)}>
                     {#if ownCards.length > 0}
                         <OwnHand cards={ownCards} game={declaredGame} {picking} {playing} />
                     {/if}
                     <div class="actions" class:on-result={onResult}>
-                        <KontraKey {id} table={outcome.table} bind:note />
+                        <KontraKey {id} table={outcome.table} bind:note={chairTalk.note} />
                         <WeiterKey
                             {bar}
                             watching={standing !== null}
@@ -750,30 +729,25 @@
                             <CallKey address={callAddress} />
                         {/if}
                     </div>
-                    <p class="note" role="status">{note}</p>
+                    <p class="note" role="status">{chairTalk.note}</p>
                 </div>
                 {#if seatNote !== null}
                     <SeatNoticeLine notice={seatNote} />
                 {:else if seriesEnd.refusal !== null}
                     <SeatNoticeLine notice={seriesEnd.refusal} below />
                 {/if}
-                {@const asked = waits
-                    ? outcome.table.chairs.find((chair) => chair.seat === asking && chair.occupant_name === null)
-                    : undefined}
+                {@const asked = askedChair(openTable, chairTalk.asking)}
                 {#if asked !== undefined}
                     <SitQuestion
                         formerHolder={asked.former_holder_name}
                         onsit={() => {
-                            void seat(sitDown(id, asked.seat, crypto.randomUUID()));
-                            asking = null;
+                            answerQuestion(openTable, asked.seat);
                         }}
-                        oncancel={() => {
-                            asking = null;
-                        }}
+                        oncancel={dropQuestion}
                     />
                 {/if}
-                {#if taken !== null}
-                    <TakenNotice name={taken} />
+                {#if chairTalk.taken !== null}
+                    <TakenNotice name={chairTalk.taken} />
                 {/if}
             {:else if outcome?.kind === "missing"}
                 <TableClosed ended={null} />

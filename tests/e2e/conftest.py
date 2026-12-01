@@ -110,6 +110,7 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.RESULT}),
+    "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.FRAME}),
     "test_table_nudge": frozenset({Family.REACTIONS}),
     "test_table_open_chair": frozenset({Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME}),
@@ -130,13 +131,14 @@ FAMILY_OF_MODULE = {
     ),
     "test_table_result_count": frozenset({Family.RESULT, Family.REACTIONS}),
     "test_table_rules": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
-    "test_table_seats": frozenset({Family.SEATS, Family.FRAME}),
+    "test_table_seats": frozenset({Family.SEATS}),
     "test_table_series": frozenset({Family.SEATS, Family.RESULT, Family.SERIES, Family.FRAME}),
     "test_table_series_settings": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_shorten": frozenset(
         {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME}),
+    "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
     "test_table_stream_alive": frozenset({Family.PAGE_STATES}),
     "test_table_style": frozenset({Family.HAND, Family.FRAME}),
@@ -149,7 +151,7 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS}),
+    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS}),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a

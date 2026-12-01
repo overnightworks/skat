@@ -3,7 +3,9 @@ import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#li
 import { auctionWith } from "#lib/table.fixtures.ts";
 import type { Chair, Hand, Table } from "../../routes/(start)/tables.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
-import { surfaceScene } from "./scene.ts";
+import { sitQuestionLine } from "#lib/openChair.ts";
+import { words } from "#lib/words.ts";
+import { surfaceScene, told, type Said } from "./scene.ts";
 
 // A hand in its auction with every card still held; `changes` are what a case is about.
 function inHand(changes: Partial<Hand> = {}): Table {
@@ -110,6 +112,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                free: null,
                 name: "Anna",
             },
             {
@@ -120,6 +123,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                free: null,
                 name: "Karl, KI",
             },
             {
@@ -130,6 +134,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                free: "take",
                 name: "Freier Platz",
             },
         ]);
@@ -198,14 +203,61 @@ describe("chairScenes", () => {
 });
 
 describe("surfaceScene", () => {
+    const SAID: Said = { notice: null, taken: null, note: "", asking: null };
+
     it("names the table for its landmark and carries the chairs, the taps and the seat sentence", () => {
-        const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, "Anna ist aufgestanden");
+        const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
 
         expect(scene).toEqual({
             name: "Skattisch",
             chairs: chairScenes(BETWEEN_HANDS),
             taps: { lamp: 2 },
+            watchers: BETWEEN_HANDS.watchers,
+            seated: false,
+            handRuns: false,
+            question: null,
             notice: "Anna ist aufgestanden",
+            taken: null,
+            note: null,
         });
+    });
+
+    it("tells a watcher from a sitter and a running hand from none", () => {
+        const sitting = withChair(inHand(), FOREHAND, { is_mine: true });
+
+        expect(surfaceScene(BETWEEN_HANDS, {}, SAID)).toMatchObject({ seated: false, handRuns: false });
+        expect(surfaceScene(sitting, {}, SAID)).toMatchObject({ seated: true, handRuns: true });
+    });
+
+    it("asks about the open chair a tap named while the hand waits, naming whose cards the sitter takes over", () => {
+        const open = withChair(inHand({ waiting_seat: 2 }), 2, { occupant_name: null, former_holder_name: "Nova" });
+
+        const scene = surfaceScene(open, {}, { ...SAID, asking: 2 });
+
+        expect(scene.question).toEqual({ seat: 2, line: sitQuestionLine("Nova") });
+    });
+
+    it.each([
+        { case: "no chair was tapped", asking: null, hand: inHand({ waiting_seat: 2 }) },
+        { case: "the tapped chair was taken meanwhile", asking: 1, hand: inHand({ waiting_seat: 2 }) },
+        {
+            case: "the hand no longer waits",
+            asking: 2,
+            hand: withChair(inHand(), 2, { occupant_name: null }),
+        },
+    ])("asks nothing when $case", ({ asking, hand }) => {
+        expect(surfaceScene(hand, {}, { ...SAID, asking }).question).toBeNull();
+    });
+
+    it("says who got the chair and what could not be sent as sentences, and the first of the notices aloud", () => {
+        const taken = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt", taken: "Cleo", note: "Nein" });
+        const failed = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt", note: "Nein" });
+        const seated = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt" });
+
+        expect(taken.taken).toBe(`${words["table.seatTaken"]} Cleo`);
+        expect(told(taken)).toBe(taken.taken);
+        expect(told(failed)).toBe("Nein");
+        expect(told(seated)).toBe("Anna sitzt");
+        expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID))).toBeNull();
     });
 });
