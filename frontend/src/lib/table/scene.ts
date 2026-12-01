@@ -18,9 +18,14 @@ export interface TableScene {
     readonly taps: Readonly<Partial<Record<Reaction, number>>>;
 }
 
-/** Who sits on a chair: nobody, or a person or an agent under the name the table knows. */
+/**
+ * Who sits on a chair: nobody, or a person or an agent under the name the table knows. An agent's `keepDays` are the
+ * days its runner keeps what it remembers of its stay, none when its accept named none.
+ */
 export type Sitter =
-    { readonly kind: "free" } | { readonly kind: "person" | "agent"; readonly name: string; readonly away: boolean };
+    | { readonly kind: "free" }
+    | { readonly kind: "person"; readonly name: string; readonly away: boolean }
+    | { readonly kind: "agent"; readonly name: string; readonly away: boolean; readonly keepDays: number | null };
 
 /** What a chair holds of the running hand. */
 export interface ChairHand {

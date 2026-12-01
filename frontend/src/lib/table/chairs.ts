@@ -18,11 +18,10 @@ export function seatOnTurn(table: Table): number | null {
 
 function sitterOf(chair: Chair): Sitter {
     if (chair.occupant_name === null) return { kind: "free" };
-    return {
-        kind: chair.occupant_kind === "agent" ? "agent" : "person",
-        name: chair.occupant_name,
-        away: chair.is_away,
-    };
+    if (chair.occupant_kind === "agent") {
+        return { kind: "agent", name: chair.occupant_name, away: chair.is_away, keepDays: chair.keep_days };
+    }
+    return { kind: "person", name: chair.occupant_name, away: chair.is_away };
 }
 
 function handOf(chair: Chair, table: Table): ChairHand | null {
@@ -44,6 +43,7 @@ function nameOf(sitter: Sitter, who: string, hand: ChairHand | null, onTurn: boo
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
+        sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
         sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
         hand === null ? null : positionWord(hand.position),
         hand?.dealer === true ? words["table.dealer"] : null,

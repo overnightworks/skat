@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ENDED_CALL_KEPT",
+    "MOST_KEEP_DAYS",
     "TABLE_PLACE_KIND",
     "AcceptDecision",
     "AcceptResult",
@@ -79,6 +80,9 @@ __all__ = [
 ENDED_CALL_KEPT: Final = timedelta(seconds=30)
 
 TABLE_PLACE_KIND: Final = "table"
+
+# The most days a chair keeps for its agent: the largest value of the store's integer column.
+MOST_KEEP_DAYS: Final = 2**31 - 1
 
 # The id core is asked about when a read only shows what a call comes to: a call is never stored under it.
 _DISPLAY_INVITATION_ID: Final = "display"
@@ -200,11 +204,14 @@ class TableOffers:
 
 @dataclass(frozen=True)
 class Acceptance:
-    """What an agent's accept names: the place's id as the agent wrote it, and the invitation's id and epoch."""
+    """What an agent's accept names: the place's id as the agent wrote it, the invitation's id and epoch, and the days
+    its runner keeps what it remembers of its stay, None when it names none.
+    """
 
     table_id: str
     invitation_id: str
     epoch: int
+    keep_days: int | None = None
 
 
 @dataclass(frozen=True)
@@ -622,7 +629,7 @@ def decide_accept(
             return AcceptDecision(table, entry, decided.refusal)
         return AcceptDecision(table, _kept_row(entry, read.invitation, decided.ended), decided.refusal)
     # Core accepts only where a chair is free for the agent.
-    sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now).table
+    sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now, keep_days=acceptance.keep_days).table
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
 
 

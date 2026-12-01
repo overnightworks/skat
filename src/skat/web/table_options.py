@@ -64,7 +64,15 @@ class RamschOptionsRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    occasion: RamschOccasion
+    occasion: Annotated[
+        RamschOccasion,
+        Field(
+            description=(
+                "When a Ramsch is played: `passed-in` when all three pass, `bock-rounds` in a round after each Bock "
+                "round, `passed-in-and-bock-rounds` both."
+            )
+        ),
+    ]
     scoring: RamschScoring
     jungfrau: JungfrauRule
     durchmarsch: DurchmarschRule

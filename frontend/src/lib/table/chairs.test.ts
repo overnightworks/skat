@@ -118,7 +118,7 @@ describe("chairScenes", () => {
             {
                 seat: MIDDLEHAND,
                 place: "right",
-                sitter: { kind: "agent", name: "Karl", away: false },
+                sitter: { kind: "agent", name: "Karl", away: false, keepDays: null },
                 who: "Karl",
                 mine: false,
                 hand: null,
@@ -138,6 +138,22 @@ describe("chairScenes", () => {
                 name: "Freier Platz",
             },
         ]);
+    });
+
+    it.each([
+        { case: "30 days", days: 30, name: "Karl, KI, merkt sich 30 Tage" },
+        { case: "a single day", days: 1, name: "Karl, KI, merkt sich 1 Tag" },
+        { case: "no period", days: null, name: "Karl, KI" },
+    ])("tells an agent's keep period in its sitter and its name: $case", ({ days, name }) => {
+        const seats = withChair(BETWEEN_HANDS, MIDDLEHAND, {
+            occupant_name: "Karl",
+            occupant_kind: "agent",
+            keep_days: days,
+        });
+
+        const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
+
+        expect(chair).toMatchObject({ sitter: { kind: "agent", keepDays: days }, name });
     });
 
     it("tells each chair's position, the dealer, the cards left and the turn in a hand", () => {
