@@ -7,17 +7,23 @@
     pointer-events: none;
 }
 
+/* The plate stands over the felt without a transform or a stacking context of its own, so the sheet that "Neuer Tisch"
+   opens is placed against the screen and lies over the header; the felt lies under it in the order of the page. */
+[data-look="lampe"].page .plane-wrap {
+    z-index: 0;
+}
+
 [data-look="lampe"] .page-plate {
     position: absolute;
-    left: 50%;
-    top: calc(330 * var(--u));
-    z-index: 2;
+    left: 0;
+    right: 0;
+    top: calc(212 * var(--u));
     display: grid;
     justify-items: center;
     gap: calc(14 * var(--u));
-    width: min(calc(320 * var(--u)), calc(100% - 32 * var(--u)));
-    padding: calc(24 * var(--u)) calc(20 * var(--u));
-    transform: translate(-50%, -50%);
+    width: min(calc(290 * var(--u)), calc(100% - 72 * var(--u)));
+    margin-inline: auto;
+    padding: calc(24 * var(--u)) calc(18 * var(--u));
     border-radius: calc(22 * var(--u));
     text-align: center;
     background: var(--hud);
@@ -54,7 +60,7 @@
 [data-look="lampe"] .page-plate h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: calc(26 * var(--u));
+    font-size: calc(24 * var(--u));
     font-weight: 700;
     line-height: 1.15;
     color: var(--brass-hi);
@@ -62,8 +68,8 @@
 
 [data-look="lampe"] .page-plate p {
     margin: 0;
-    font-family: var(--font-hand);
-    font-size: calc(19 * var(--u));
+    font-size: calc(16 * var(--u));
+    line-height: 1.35;
     color: var(--ink-2);
 }
 
@@ -84,6 +90,6 @@
 
 @media (min-width: 960px) {
     [data-look="lampe"] .page-plate {
-        top: calc(380 * var(--u));
+        top: calc(250 * var(--u));
     }
 }
