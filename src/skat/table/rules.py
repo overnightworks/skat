@@ -30,7 +30,9 @@ from skat.table.records import (
     Replay,
     SeatHeld,
     Series,
+    ShorteningAsked,
     SitDown,
+    StandingRequest,
     StandUp,
     TableId,
     TableRecord,
@@ -191,12 +193,10 @@ def with_occupant(table: TableRecord, seat: int, occupant: Occupant | None) -> T
     series = table.series
     if series is not None:
         series = replace(series, end_proposal=_proposal_without(series.end_proposal, seat))
-    changed = TableRecord(
-        id=table.id,
+    changed = copy.replace(
+        table,
         version=table.version + 1,
         chairs=chairs,
-        dealer=table.dealer,
-        hand=table.hand,
         progress=replace(
             table.progress,
             give_up=_give_up_without(table, seat),
@@ -206,12 +206,7 @@ def with_occupant(table: TableRecord, seat: int, occupant: Occupant | None) -> T
             abort_yes=table.progress.abort_yes - {seat},
             plans=frozenset(each for each in table.progress.plans if each.seat != seat),
         ),
-        game_list=table.game_list,
         series=series,
-        options=table.options,
-        bock=table.bock,
-        visibility=table.visibility,
-        style=table.style,
     )
     return with_standing_ask(_abort_if_agreed(_abort_while_open(changed)))
 
@@ -244,7 +239,7 @@ def _proposal_without(proposal: EndProposal | None, seat: int) -> EndProposal | 
     return EndProposal(proposal.proposer, proposal.agreed - {seat}, proposal.asked_at)
 
 
-def _give_up_without(table: TableRecord, seat: int) -> GiveUpAsked | None:
+def _give_up_without(table: TableRecord, seat: int) -> StandingRequest | None:
     """A chair's change takes its holder's part of the standing request: the asker's goes with the request, an
     opponent's no to a give-up or yes to a shortening alone, anyone else's changes nothing.
     """
@@ -254,10 +249,10 @@ def _give_up_without(table: TableRecord, seat: int) -> GiveUpAsked | None:
     position = positions_from(table.dealer)[seat]
     if asked.asker is position:
         return None
-    if asked.declined_by is position:
+    if isinstance(asked, GiveUpAsked) and asked.declined_by is position:
         return GiveUpAsked(asked.asker)
-    if asked.agreed_by is position:
-        return GiveUpAsked(asked.asker, claim=asked.claim)
+    if isinstance(asked, ShorteningAsked) and asked.agreed_by is position:
+        return ShorteningAsked(asked.asker, asked.claim)
     return asked
 
 
@@ -284,20 +279,7 @@ def _abort_while_open(table: TableRecord) -> TableRecord:
     """The table with no proposal to abort once no chair of its hand is open, since the hand moves again."""
     if waiting_seat_of(table) is not None or not table.progress.abort_yes:
         return table
-    return TableRecord(
-        id=table.id,
-        version=table.version,
-        chairs=table.chairs,
-        dealer=table.dealer,
-        hand=table.hand,
-        progress=replace(table.progress, abort_yes=frozenset()),
-        game_list=table.game_list,
-        series=table.series,
-        options=table.options,
-        bock=table.bock,
-        visibility=table.visibility,
-        style=table.style,
-    )
+    return copy.replace(table, progress=replace(table.progress, abort_yes=frozenset()))
 
 
 def _abort_if_agreed(table: TableRecord) -> TableRecord:
@@ -310,20 +292,7 @@ def aborted_hand(table: TableRecord) -> TableRecord:
     since it was no pass.
     """
     bock = bock_rounds_after(table, lambda _options: False)
-    return TableRecord(
-        id=table.id,
-        version=table.version,
-        chairs=table.chairs,
-        dealer=table.dealer,
-        hand=None,
-        progress=HandProgress(aborted=True),
-        game_list=table.game_list,
-        series=table.series,
-        options=table.options,
-        bock=bock,
-        visibility=table.visibility,
-        style=table.style,
-    )
+    return copy.replace(table, hand=None, progress=HandProgress(aborted=True), bock=bock)
 
 
 def bock_at_series_end() -> BockRounds:

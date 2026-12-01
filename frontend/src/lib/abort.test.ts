@@ -35,6 +35,7 @@ function tableWith(mine: number, open: number | null, yes: number[] | null): Tab
         result: null,
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         options: null,
         style: null,

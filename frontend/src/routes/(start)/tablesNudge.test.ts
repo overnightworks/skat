@@ -33,6 +33,7 @@ const tableAt = (version: number, ownNudge: Nudge | null): Table => ({
     result: null,
     passed_in: null,
     series: null,
+    series_number: 1,
     aborted: null,
     options: null,
     style: null,
