@@ -249,9 +249,7 @@ def playable_cards(scope: Scope) -> Locator:
 
 def card_in_hand(person: Page, card: WireCard) -> Locator:
     suit, rank = card
-    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand, Look.LAMPE: lampe.card_in_hand})(
-        person, suit, rank
-    )
+    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand})(person, suit, rank)
 
 
 def drawn_cards_of(scope: Scope | Locator) -> list[WireCard]:

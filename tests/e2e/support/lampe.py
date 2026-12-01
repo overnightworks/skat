@@ -156,9 +156,3 @@ def own_cards(scope: Scope) -> Locator:
 def playable_cards(scope: Scope) -> Locator:
     """The cards of the own hand that take a tap: only these are keys."""
     return own_hand(scope).get_by_role("button")
-
-
-def card_in_hand(scope: Scope, suit: str, rank: str) -> Locator:
-    """The card of the own hand that shows `suit` and `rank`; its name says neither."""
-    named = scope.locator(f".card-face[data-suit='{suit}'][data-rank='{rank}']")
-    return own_cards(scope).filter(has=named)
