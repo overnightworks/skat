@@ -400,7 +400,11 @@ def _answerer(
     asked = table.progress.give_up
     if asked is None:
         return Refusal.NO_REQUEST
-    if isinstance(asked, GiveUpAsked) and (asked.open_play or asked.offer) and an_opponents_request_stands(state, asked):
+    if (
+        isinstance(asked, GiveUpAsked)
+        and (asked.open_play or asked.offer)
+        and an_opponents_request_stands(state, asked)
+    ):
         return (state, asked, position) if position is state.declared.declarer else Refusal.NOT_DECLARER
     if position is state.declared.declarer:
         return PlayRefusal.NOT_AN_OPPONENT

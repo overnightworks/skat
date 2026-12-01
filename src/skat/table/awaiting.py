@@ -3,8 +3,9 @@ decision cannot disagree. A running hand waits for the seat on turn, unless the 
 seats alone, and, while the declarer's give-up or shortening is asked, for the opponent who has not answered, and for
 each seat with a Kontra word open that it has not answered with no word, play never waiting for it, unless a chair of
 the hand is open: then it waits for a sitter and for no seat. While an opponent's give-up is asked it waits for his
-partner alone, and while his wrong open play or an offer of it is asked for the declarer alone. Between hands it waits for each seat that
-has not continued, and for each that has not answered a proposal to end the series early.
+partner alone, and while his wrong open play or his give-up as an offer is asked it waits for the declarer alone.
+Between hands it waits for each seat that has not continued, and for each that has not answered a proposal to end
+the series early.
 
 `awaited_seats` names those seats for any viewer; `awaits_you` adds the viewer's own open Kontra word, which no other
 viewer's view holds.

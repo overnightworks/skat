@@ -47,8 +47,9 @@ class ListEntry:
     is the list score with the Bock factor and the doubling applied; `bock_factor` is 1 outside a Bock game and
     `kontra_word` the last word said, None for a game without one. `ended_by_seat` is the seat whose give-up or
     throw-down ended the game, None exactly when the game was played out. `demanded` is the level the declarer's
-    refusals of a give-up raised, beside the declaration's announcement, and none is no demand. `cards` are the game's cards while the entry
-    waits to be saved and None once read back; they stay out of the comparison, so a stored entry equals its record.
+    refusals of a give-up raised, beside the declaration's announcement, and none is no demand. `cards` are the
+    game's cards while the entry waits to be saved and None once read back; they stay out of the comparison, so a
+    stored entry equals its record.
     """
 
     seat_accounts: tuple[str, str, str]

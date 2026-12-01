@@ -17,6 +17,7 @@ from skat.table.records import (
     Chair,
     EndProposal,
     GiveUpAsked,
+    GiveUpOptions,
     HandProgress,
     Occupant,
     OccupantKind,
@@ -31,6 +32,7 @@ from tests.support.seated_tables import a_table
 
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
 ANNA_BEN_CLEO = ("account-anna", "account-ben", "account-cleo")
+OFFERS = TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True))
 # How the window tells the deal that `table_in` seats and, alike, the known deal of `with_known_deal` in
 # `tests/support/payload_cards.py`: seat 2 deals, each position reads its own ten cards
 # and SKAT_TEXT is the skat the taker reads.

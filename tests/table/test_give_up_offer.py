@@ -35,14 +35,13 @@ from skat.table.playing import (
 )
 from skat.table.records import GiveUpAsked, GiveUpOptions, HandProgress, Refusal, ShorteningAsked, TableOptions
 from skat.table.views import view_of
-from tests.support.played_game import a_whole_game, asked_by_an_opponent, table_in
+from tests.support.played_game import OFFERS, a_whole_game, asked_by_an_opponent, table_in
 from tests.support.seated_tables import actor_of
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 DECLARER = MIDDLEHAND
 # The dealer sits in seat 2, so the middlehand sits in seat 1 and the forehand in seat 3.
 DECLARER_SEAT = 1
-OFFERS = TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True))
 PARTNER_MUST_AGREE = TableOptions(give_up=GiveUpOptions(partner_agrees=True, refusing_costs_schneider=True))
 WON_AT_18 = (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Pass(REARHAND))
 NOBODY = frozenset[str]()
@@ -129,7 +128,10 @@ def a_game_the_declarer_wins_after_eight_tricks(**fields):
     cards = list(DECK)
     random.Random(48).shuffle(cards)
     deal = Deal(
-        forehand=tuple(cards[0:10]), middlehand=tuple(cards[10:20]), rearhand=tuple(cards[20:30]), skat=tuple(cards[30:32])
+        forehand=tuple(cards[0:10]),
+        middlehand=tuple(cards[10:20]),
+        rearhand=tuple(cards[20:30]),
+        skat=tuple(cards[30:32]),
     )
     return in_play(GameKind.GRAND, cards=24, deal=deal, **fields)
 
@@ -222,7 +224,9 @@ class TestNoOffer:
 
         decision = agrees(asked, REARHAND)
 
-        today = agrees(gives_up(replace(table, options=TableOptions(give_up=GiveUpOptions(partner_agrees=True)))).table, REARHAND)
+        today = agrees(
+            gives_up(replace(table, options=TableOptions(give_up=GiveUpOptions(partner_agrees=True)))).table, REARHAND
+        )
         assert the_only_entry(decision.table) == the_only_entry(today.table)
 
 
