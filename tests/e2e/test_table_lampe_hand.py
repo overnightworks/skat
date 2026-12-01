@@ -15,6 +15,7 @@ from playwright.sync_api import Page, Route, expect
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_GRAND_HAND_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.bock import BockTable
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import (
@@ -29,11 +30,10 @@ from tests.e2e.support.hands import (
     strip_of,
     tap,
 )
-from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
 from tests.e2e.support.lampe import expect_the_own_chair_in_view
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.ramsch_stage import deal
+from tests.e2e.support.ramsch_stage import deal, factor, pushes
 from tests.e2e.support.tables import expect_the_turn_at
 
 if TYPE_CHECKING:
@@ -61,14 +61,6 @@ ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", c
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
 SHORT_MOVE_PIXELS = 20
 PAST_THE_THRESHOLD = 0.8
-
-
-def pushes(count: int) -> str:
-    return text(SOURCE_LANGUAGE, "table.pushCount", count=count)
-
-
-def factor(value: int) -> str:
-    return text(SOURCE_LANGUAGE, "table.pushFactor", factor=str(value))
 
 
 def leading_pages(table: PlayingTable) -> tuple[Page, Page]:

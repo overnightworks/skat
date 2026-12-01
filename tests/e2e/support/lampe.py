@@ -150,14 +150,6 @@ AUCTION_AS_SHOWN = """() => JSON.stringify({
 })"""
 
 
-# The fan shows each card's left strip and the next card covers the rest, so a tap or a drag aims at the strip.
-INSIDE_THE_VISIBLE_STRIP = {"x": 15, "y": 40}
-
-
-def tap_card(card: Locator) -> None:
-    card.click(position=INSIDE_THE_VISIBLE_STRIP)
-
-
 def plaque(scope: Scope) -> Locator:
     """The plaque with the game and what is said of it."""
     return scope.get_by_role("main", name=TABLE).locator(".summary")

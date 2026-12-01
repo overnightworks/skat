@@ -43,6 +43,14 @@ AGENT_SEAT = 3
 TWO_LINES = 2
 
 
+def pushes(count: int) -> str:
+    return text(SOURCE_LANGUAGE, "table.pushCount", count=count)
+
+
+def factor(value: int) -> str:
+    return text(SOURCE_LANGUAGE, "table.pushFactor", factor=str(value))
+
+
 def ramsch_plaque_of(person: Page) -> Locator:
     """The plaque of the Ramsch's pushing and play."""
     return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.plaque})(
