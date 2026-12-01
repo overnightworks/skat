@@ -26,10 +26,10 @@ from skat.table.service import TableService
 from skat.web.constants import STREAM_HEARTBEAT_SECONDS
 from skat.web.page_build import BUILD_DIRECTORY, PageBuild
 from skat.web.sign_in import LoggingAuditSink
-from tests.support.fake_issuer import FakeIssuer
 from tests.support.in_memory_stores import single_pod
 from tests.support.postgres import created_database, migrated_template
 from tests.support.sign_in_settings import build_sign_in_settings
+from tests.support.skat_issuer import SkatIssuer
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, MutableSequence
@@ -105,7 +105,7 @@ class LoopbackSignIn:
     port: int
     listener: socket.socket
     sign_in: SignInSettings
-    issuer: FakeIssuer
+    issuer: SkatIssuer
 
 
 def loopback_sign_in(
@@ -124,7 +124,7 @@ def loopback_sign_in(
             **overrides,
         },
     )
-    return LoopbackSignIn(host, port, listener, sign_in, FakeIssuer(sign_in))
+    return LoopbackSignIn(host, port, listener, sign_in, SkatIssuer(sign_in))
 
 
 class AlwaysTheSameDeal(random.Random):
@@ -194,7 +194,7 @@ class RunningServer:
                 ),
                 rule_sets=RuleSetService(PostgresRuleSets(self.engine)),
                 stores=self.stores,
-                issuer_transports=self.issuer.transports,
+                issuer_calls=self.issuer.calls,
                 heartbeat_seconds=self._heartbeat_seconds,
                 rounds=ServerRounds(unplayed_sweep_seconds=self._unplayed_sweep_seconds),
                 clocks=Clocks(chair=self._chair_clock),

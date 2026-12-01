@@ -10,16 +10,11 @@ from webauth.oidc_login import AccessTokenRefusal, AccessTokenRefusalReason
 
 from skat.web.calling import AGENT_ADDERS_GROUP, DISPLAY_REFUSAL_HOLD, CallerMembership
 from tests.support.signed_in import cookie_header, new_account, seed_member
-from tests.web.support.calling import call, listening, only_row, person, read_control
+from tests.web.support.calling import call, listening, only_row, person, read_control, refresh_grants
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import Skat, streams_of
 
 NOVA = "agent-nova"
-
-
-def refresh_requests(issuer):
-    """Every refresh grant the issuer was asked for, the refused ones too."""
-    return len([request for request, _ in issuer.exchanges if request.form["grant_type"] == "refresh_token"])
 
 
 @pytest.fixture
@@ -29,10 +24,10 @@ def changes():
 
 @pytest.fixture
 def skat(hold, issuer, time, changes):
-    issuer.reuses_refresh_tokens = True
+    issuer.revoke_refresh_tokens = False
     skat = Skat(
         lambda: hold,
-        issuer_transports=issuer.transports,
+        issuer_calls=issuer.calls,
         chair_clock=time.clock,
         chair_scheduler=time,
         now=time.moment,
@@ -65,7 +60,7 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
     ):
         reads = [read_control(skat, felix, table_id).json()["shown"] for _ in range(3)]
 
-        assert (reads, refresh_requests(issuer)) == ([True] * 3, 1)
+        assert (reads, refresh_grants(issuer)) == ([True] * 3, 1)
 
     def test_every_session_of_a_person_has_its_own_answer(self, skat, issuer, felix, table_id):
         second_device = person(skat, issuer)
@@ -73,32 +68,33 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
             read_control(skat, felix, table_id)
             read_control(skat, second_device, table_id)
 
-        assert refresh_requests(issuer) == 2
+        assert refresh_grants(issuer) == 2
 
     def test_a_refused_first_read_shows_no_control_and_is_held_for_five_minutes_then_read_again(
         self, skat, issuer, time, felix, table_id
     ):
-        issuer.refuses_refresh_grants = True
+        honoured = dict(issuer.refresh_tokens)
+        issuer.end_sso_session()
         refused = read_control(skat, felix, table_id).json()["shown"]
-        issuer.refuses_refresh_grants = False
+        issuer.refresh_tokens.update(honoured)
         time.now += DISPLAY_REFUSAL_HOLD.total_seconds() - 1
         held = read_control(skat, felix, table_id).json()["shown"]
-        requests_while_held = refresh_requests(issuer)
+        requests_while_held = refresh_grants(issuer)
         time.now += 1
         read_again = read_control(skat, felix, table_id).json()["shown"]
 
         assert (refused, held, requests_while_held) == (False, False, 1)
-        assert (read_again, refresh_requests(issuer)) == (True, 2)
+        assert (read_again, refresh_grants(issuer)) == (True, 2)
 
     def test_a_call_reads_afresh_and_its_answer_replaces_the_held_one(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA):
             key = only_row(skat, felix, table_id)["key"]
-            issuer.grant_groups(felix.id, ())
+            issuer.subject_claims[felix.id]["groups"] = []
 
             call(skat, felix, table_id, key)
             shown = read_control(skat, felix, table_id).json()["shown"]
 
-        assert (shown, refresh_requests(issuer)) == (False, 2)
+        assert (shown, refresh_grants(issuer)) == (False, 2)
 
     def test_a_restarted_app_holds_no_answer_and_lists_an_agent_after_its_next_listen(
         self, skat, issuer, hold, felix, table_id
@@ -109,7 +105,7 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
             lambda: hold,
             store=skat.store,
             stores=skat.stores,
-            issuer_transports=issuer.transports,
+            issuer_calls=issuer.calls,
             resource_changes=RecordedChanges().wired,
         )
 
@@ -122,7 +118,7 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
             {"shown": True, "full": False, "rows": []},
             ["Nova"],
         )
-        assert refresh_requests(issuer) == 2
+        assert refresh_grants(issuer) == 2
 
 
 class FakeGroups:

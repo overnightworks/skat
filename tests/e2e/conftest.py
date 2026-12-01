@@ -378,17 +378,17 @@ def browser_coverage() -> BrowserCoverage:
 @pytest.fixture
 def framing_issuer_reusing_refresh_tokens(framing_server: RunningServer) -> Iterator[None]:
     # The realm lets a refresh token be used again, so overlapping reads of one session both succeed.
-    framing_server.issuer.reuses_refresh_tokens = True
+    framing_server.issuer.revoke_refresh_tokens = False
     yield
-    framing_server.issuer.reuses_refresh_tokens = False
+    framing_server.issuer.revoke_refresh_tokens = True
 
 
 @pytest.fixture
 def realm_reusing_refresh_tokens(e2e_server: RunningServer) -> Iterator[None]:
     # The realm lets a refresh token be used again, so overlapping reads of one session both succeed.
-    e2e_server.issuer.reuses_refresh_tokens = True
+    e2e_server.issuer.revoke_refresh_tokens = False
     yield
-    e2e_server.issuer.reuses_refresh_tokens = False
+    e2e_server.issuer.revoke_refresh_tokens = True
 
 
 def sign_in(
@@ -405,7 +405,7 @@ def sign_in(
     # With `groups` the session holds a refresh token and the issuer reports them as the person's groups.
     refresh_token = None if groups is None else server.issuer.refresh_token_for(account.id)
     if groups is not None:
-        server.issuer.grant_groups(account.id, groups)
+        server.issuer.subject_claims[account.id]["groups"] = list(groups)
     member = seed_member(server.stores, server.config, account=account, refresh_token=refresh_token)
     context.add_cookies([playwright_cookie(header, server.config, server.host) for header in member.set_cookie_headers])
     return member

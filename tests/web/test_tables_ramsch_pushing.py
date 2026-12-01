@@ -765,7 +765,7 @@ class TestThePausedList:
 
     @pytest.fixture
     def skat(self, hold, issuer, clock):
-        skat = Skat(lambda: hold, issuer_transports=issuer.transports, now=lambda: clock[0])
+        skat = Skat(lambda: hold, issuer_calls=issuer.calls, now=lambda: clock[0])
         with skat.client:
             yield skat
 

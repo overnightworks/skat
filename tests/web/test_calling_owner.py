@@ -105,7 +105,7 @@ class TestAnOwnerOutsideTheGroupSendsHisAgentAway(CallingTable):
         self, skat, issuer, table_id, owner
     ):
         key = only_row(skat, owner, table_id)["key"]
-        issuer.refuses_refresh_grants = True
+        issuer.end_sso_session()
 
         answer = send_away(skat, owner, table_id, key)
 

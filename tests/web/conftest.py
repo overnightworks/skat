@@ -1,10 +1,10 @@
 import pytest
 
 from skat.engine.deal import Position
-from tests.support.fake_issuer import FakeIssuer
 from tests.support.idle_presence import idle_agent_leases, idle_presence, seat_nowhere
 from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
+from tests.support.skat_issuer import SkatIssuer
 from tests.web.support.agent import Agent
 from tests.web.support.member_client import MemberClient
 from tests.web.support.playing import EIGHT_CARDS, Table
@@ -31,7 +31,7 @@ def skat(sign_in_settings):
 
 @pytest.fixture
 def issuer(hold):
-    return FakeIssuer(hold)
+    return SkatIssuer(hold)
 
 
 @pytest.fixture

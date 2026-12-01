@@ -22,7 +22,7 @@ KEY_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 @pytest.fixture
 def skat(hold, issuer):
-    skat = Skat(lambda: hold, issuer_transports=issuer.transports)
+    skat = Skat(lambda: hold, issuer_calls=issuer.calls)
     with skat.client:
         yield skat
 

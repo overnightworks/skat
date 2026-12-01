@@ -1,7 +1,7 @@
 import logging
 import time
 from contextlib import nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Protocol
@@ -12,9 +12,7 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from logline import StepTimer
 from webauth.config import SessionLifetime, WebAuthConfig
-from webauth.https_client import fetch_key_set_over_https
 from webauth.oidc import OidcClientConfig, TokenRequestPost
-from webauth.oidc_transport import post_token_request_over_https
 from webauth.policies import CsrfPolicy
 from webauth.ports import SessionRecordStore
 from webauth.proxies import TrustedProxies
@@ -104,23 +102,13 @@ class SignInConfigs:
     login_group: GroupPath
 
 
-@dataclass(frozen=True)
-class IssuerTransports:
-    """The two network calls to the issuer, the only seam a test replaces."""
-
-    post_token_request: TokenRequestPost
-    fetch_key_set: KeySetFetch
-
-
 class IssuerRefusal(StrEnum):
     """Why a call to the issuer ended refused: the one set of `reason`s of its log lines."""
 
     ERROR_STATUS = "error_status"
 
 
-ISSUER_OVER_HTTPS = IssuerTransports(
-    post_token_request=post_token_request_over_https, fetch_key_set=fetch_key_set_over_https
-)
+ISSUER_OVER_HTTPS = IssuerCalls()
 
 
 def build_sign_in_configs(
@@ -209,17 +197,18 @@ def _timed_key_set_fetch(fetch: KeySetFetch) -> KeySetFetch:
     return timed
 
 
-def timed_issuer_calls(transports: IssuerTransports) -> IssuerTransports:
+def timed_issuer_calls(calls: IssuerCalls) -> IssuerCalls:
     """The two calls to the issuer, each written as one log line."""
-    return IssuerTransports(
-        post_token_request=_timed_token_request(transports.post_token_request),
-        fetch_key_set=_timed_key_set_fetch(transports.fetch_key_set),
+    return replace(
+        calls,
+        post_token_request=_timed_token_request(calls.post_token_request),
+        fetch_key_set=_timed_key_set_fetch(calls.fetch_key_set),
     )
 
 
 def build_web_auth(
     configs: SignInConfigs,
-    issuer_transports: IssuerTransports,
+    issuer_calls: IssuerCalls,
     stores: SignInPorts,
     page_build: PageBuild,
     *,
@@ -230,7 +219,6 @@ def build_web_auth(
     """The auth of the app, built before its routes: webauth serves the start, callback, logout and back-channel
     routes and the gates, and the pages stay Skat's.
     """
-    timed = timed_issuer_calls(issuer_transports)
     return WebAuth.build(
         WebAuthSettings(
             config=configs.web_auth,
@@ -245,7 +233,7 @@ def build_web_auth(
             keeps_id_token=True,
             groups=admission_for(configs.oidc_client.issuer, configs.login_group),
             pages=_web_auth_pages(page_build, stores.sessions, configs.web_auth),
-            issuer_calls=IssuerCalls(post_token_request=timed.post_token_request, fetch_key_set=timed.fetch_key_set),
+            issuer_calls=timed_issuer_calls(issuer_calls),
         ),
         stores=WebAuthStores(sign_in=stores.transaction, sessions=sessions_entry(stores)),
         front=configs.trusted_proxies,
