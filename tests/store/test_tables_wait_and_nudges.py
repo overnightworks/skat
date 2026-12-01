@@ -181,6 +181,12 @@ class TestTheNudges:
         assert nudge_columns(engine, table_id)[seat][2] == OPENED_AT + timedelta(seconds=ASK_AGAIN_AFTER)
         assert waiting_since_of(engine, table_id) == OPENED_AT
 
+    def test_a_nudge_of_an_identifier_that_names_no_table_finds_no_table(self, timed_service, table_id):
+        seat, nudger = seat_the_table_waits_for(timed_service, table_id)
+        request = NudgeRequest(1, seat, 0)
+
+        assert timed_service.nudge(nudger, "not-a-table", request, EVERYONE) is None
+
     def test_a_nudge_before_the_minute_is_refused_and_stores_nothing(self, clock, timed_service, engine, table_id):
         clock.append(OPENED_AT + timedelta(seconds=ASK_AGAIN_AFTER - 1))
 
