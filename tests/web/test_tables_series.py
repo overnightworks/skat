@@ -69,18 +69,21 @@ class TestOpening:
         play_through(skat, table_id, people, 2)
         assert series_of(read(skat, people[0][0], table_id)) is None
 
-    def test_a_table_with_no_series_answers_series_number_one(self, skat):
-        table_id, people = open_series(skat)
-        skat.store.tables[table_id] = replace(skat.store.tables[table_id], series=None)
-
-        assert read(skat, people[0][0], table_id).json()["series_number"] == 1
-
-    def test_a_table_in_its_second_series_answers_series_number_two(self, skat):
+    @pytest.mark.parametrize(
+        ("series_of_record", "series_number"),
+        [
+            pytest.param(lambda series: None, 1, id="a seriesless table reads as series 1"),
+            pytest.param(
+                lambda series: replace(series, number=2), 2, id="a table in its second series reads as series 2"
+            ),
+        ],
+    )
+    def test_a_table_answers_the_number_of_its_series(self, skat, series_of_record, series_number):
         table_id, people = open_series(skat)
         record = skat.store.tables[table_id]
-        skat.store.tables[table_id] = replace(record, series=replace(record.series, number=2))
+        skat.store.tables[table_id] = replace(record, series=series_of_record(record.series))
 
-        assert read(skat, people[0][0], table_id).json()["series_number"] == 2
+        assert read(skat, people[0][0], table_id).json()["series_number"] == series_number
 
     def test_refuses_a_create_request_with_no_length_and_stores_nothing(self, skat):
         headers, _ = skat.member()
