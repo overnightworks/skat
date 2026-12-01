@@ -1,6 +1,9 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
+    import { onMount } from "svelte";
     import { lookUnderConstruction } from "#lib/looks/registry.ts";
+    import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
+    import { currentStage, jumpStageWhenHidden } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import type { Table } from "../../routes/(start)/tables.ts";
@@ -33,8 +36,11 @@
             },
             playTalk,
             { ...resultMoment, sentFrom: stepSent.fromVersion },
+            { stage: currentStage(), mode: currentSettings().lastTrick, motion: motionInForce() },
         ),
     );
+
+    onMount(jumpStageWhenHidden);
 
     $effect(() => {
         settleLift(table);

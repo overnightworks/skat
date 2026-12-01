@@ -1,4 +1,5 @@
 import { firstCardWait } from "#lib/kontra.ts";
+import { ramschTrick } from "#lib/ramschView.ts";
 import type { LastTrickMode, StageState } from "#lib/stage.ts";
 import { seatsInTurnFrom } from "#lib/turnOrder.ts";
 import { words } from "#lib/words.ts";
@@ -38,7 +39,7 @@ function lastTrickBySeat(chairs: readonly Chair[], last: LastTrick): SeatedCard[
 
 // The finished trick that lies on the felt: the one the stage holds or sweeps, or with „liegen lassen“ the last one
 // until the next card is led, which a reload shows too.
-function finishedTrickOnTheFelt(playing: Playing, stage: StageState, mode: LastTrickMode): LastTrick | null {
+export function finishedTrickOnTheFelt(playing: Playing, stage: StageState, mode: LastTrickMode): LastTrick | null {
     if (stage.trick !== null) return stage.trick;
     return mode === "stay" && playing.current_trick.length === 0 ? playing.last_trick : null;
 }
@@ -132,6 +133,11 @@ export function gameInPlay(table: Table): GameInPlay | null {
         declarerSeat: declaring.declarer_seat,
         playing: hand.playing,
     };
+}
+
+// The play the table's trick lies in: a declared game's, or a Ramsch's.
+export function playingOf(table: Table): Playing | null {
+    return gameInPlay(table)?.playing ?? ramschTrick(table);
 }
 
 // The cards a chair holds open to every viewer: the declarer's after an ouvert game or a no to his shortening, an

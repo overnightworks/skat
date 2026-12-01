@@ -24,10 +24,11 @@
         bidLineOfGameDeclaredInTheStage,
         gameInPlay,
         openCardsOf,
+        playingOf,
         sideNames,
         type PlayingHand,
     } from "#lib/playView.ts";
-    import { ramschMarks, ramschPlaque, ramschTrick } from "#lib/ramschView.ts";
+    import { ramschMarks, ramschPlaque } from "#lib/ramschView.ts";
     import {
         resultOnStage,
         returnsToLobby,
@@ -405,9 +406,8 @@
                 {@const ownInitial = String(ownChair?.occupant_name).slice(0, 1)}
                 {@const bidLine = bidLineWhileDeclaring(outcome.table)}
                 {@const inPlay = gameInPlay(outcome.table)}
-                {@const openTable = outcome.table}
                 {@const ramsch = ramschPlaque(outcome.table)}
-                {@const trick = inPlay?.playing ?? ramschTrick(outcome.table)}
+                {@const trick = playingOf(outcome.table)}
                 {@const waits = handWaits(outcome.table.hand)}
                 {@const locked = lockedChairs(outcome.table)}
                 {@const wait = firstCardWait(outcome.table)}
@@ -552,7 +552,7 @@
                                 : declaring
                                   ? decidingMarks(declaring, chair.seat, justWon, waits)
                                   : chairMarks(auction, chair.seat, ownChair?.seat, waits)}
-                        {@const ramschMark = ramschMarks(openTable, chair.seat)}
+                        {@const ramschMark = ramschMarks(current, chair.seat)}
                         {@const onTurn =
                             marks.turn || chair.seat === turnSeat || ramschMark.turn || wait?.owes(chair.seat)}
                         {@const openCards = openCardsOf(current, chair.seat)}
@@ -644,7 +644,7 @@
                             {:else}
                                 <FreeChairTile
                                     ontap={() => {
-                                        tapFreeChair(openTable, chair.seat);
+                                        tapFreeChair(current, chair.seat);
                                     }}
                                 />
                             {/if}
@@ -725,12 +725,12 @@
                 {:else if seriesEnd.refusal !== null}
                     <SeatNoticeLine notice={seriesEnd.refusal} below />
                 {/if}
-                {@const asked = askedChair(openTable, chairTalk.asking)}
+                {@const asked = askedChair(current, chairTalk.asking)}
                 {#if asked !== undefined}
                     <SitQuestion
                         formerHolder={asked.former_holder_name}
                         onsit={() => {
-                            answerQuestion(openTable, asked.seat);
+                            answerQuestion(current, asked.seat);
                         }}
                         oncancel={dropQuestion}
                     />

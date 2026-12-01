@@ -161,6 +161,26 @@ describe("a finished trick on the page's stage", () => {
         expect(sweeps()).toBeGreaterThan(0);
     });
 
+    it("settles at once when the window turns hidden, and no more once the hook has ended", async () => {
+        const { stage } = await stageOnAPage(MOVING);
+        const listeners = new Map<string, () => void>();
+        Object.assign(document, {
+            addEventListener: (type: string, handler: () => void) => listeners.set(type, handler),
+            removeEventListener: (type: string) => listeners.delete(type),
+        });
+        stage.receiveOnStage(TABLE_IN_PLAY, [CARD_PLAYED, TAKEN]);
+        const end = stage.jumpStageWhenHidden();
+
+        listeners.get("visibilitychange")?.();
+        expect(stage.trickIsMoving()).toBe(true);
+        Object.assign(document, { hidden: true });
+        listeners.get("visibilitychange")?.();
+        expect(stage.trickIsMoving()).toBe(false);
+
+        end();
+        expect(listeners.has("visibilitychange")).toBe(false);
+    });
+
     it("settles at once with the first table of a page and ends the wait", async () => {
         const { stage, sweeps } = await stageOnAPage(MOVING);
         stage.receiveOnStage(TABLE_IN_PLAY, [CARD_PLAYED, TAKEN]);

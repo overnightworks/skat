@@ -9,7 +9,9 @@ import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
+import { NO_TRICK_INPUT, trickScene, type TrickInput, type TrickScene } from "./trick.ts";
 import { tableRules, type RuleRow } from "../tableRules.ts";
+import type { MotionSetId } from "../motionSets.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
@@ -24,6 +26,8 @@ export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
 export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, Standing } from "./auction.ts";
+export type { Pile } from "#lib/playView.ts";
+export type { TrickInput, TrickScene } from "./trick.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
 export interface TableScene {
@@ -119,8 +123,12 @@ export interface SurfaceScene extends TableScene {
     readonly follow: string | null;
     /** The running game or Ramsch as every viewer reads it. */
     readonly summary: SummaryScene | null;
+    /** The trick on the felt and each chair's pile; none while no game or Ramsch is played. */
+    readonly trick: TrickScene | null;
     /** The card of the game's end with the „Weiter“ key; none while the standings or the series' end stand. */
     readonly result: ResultScene | null;
+    /** The motion set in force; none while the app or the device asks for no motion, so no movement of a look runs. */
+    readonly motion: MotionSetId | undefined;
     /** The key that takes the viewer to the lobby, with the count of her other tables that wait. */
     readonly lobby: LobbyKey;
     /** The rules the table plays by, one row each; a table on the official rules has the one row of them, and a table whose rules are not known none. */
@@ -151,6 +159,7 @@ export function surfaceScene(
     said: Said,
     played: Played = NOTHING_PLAYED,
     result: ResultInput = NO_RESULT_INPUT,
+    trick: TrickInput = NO_TRICK_INPUT,
 ): SurfaceScene {
     return {
         name: words["table.landmark"],
@@ -167,7 +176,9 @@ export function surfaceScene(
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),
         summary: summaryScene(table),
+        trick: trickScene(table, trick),
         result: resultScene(table, result),
+        motion: trick.motion,
         lobby: lobbyKey(said.waiting),
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),
