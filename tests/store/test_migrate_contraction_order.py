@@ -37,3 +37,17 @@ def test_contraction_order_defect_names_the_revisions_that_break_the_order(tmp_p
     else:
         assert defect is not None
         assert all(revision in defect for revision in named)
+
+
+DEFECTS = {case: revisions for case, (revisions, named) in ORDERS.items() if named}
+
+
+@pytest.mark.parametrize("revisions", DEFECTS.values(), ids=DEFECTS)
+def test_contraction_order_defect_names_the_release_the_contraction_waits_for(tmp_path, revisions):
+    write_revisions(tmp_path, *revisions)
+    scripts, released = revisions_with(tmp_path)
+
+    defect = contraction_order_defect(scripts, released)
+
+    assert defect is not None
+    assert "next release" in defect
