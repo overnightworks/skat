@@ -217,3 +217,56 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 
 [clones."tests/web/test_tables_bock.py"]
 "TestOpeningATable.test_a_request_that_is_no_valid_bock_option_opens_no_table" = [["tests/web/test_tables_ramsch.py", "TestOpeningARamschTable.test_refuses_an_option_that_is_no_ramsch_with_422_and_opens_no_table"]]
+
+[test_twins]
+"tests/e2e/support/lampe.py" = { helpers = 4 }
+"tests/e2e/support/old_surface.py" = { helpers = 4 }
+"tests/e2e/support/ramsch.py" = { helpers = 1 }
+"tests/e2e/support/ramsch_stage.py" = { helpers = 1 }
+"tests/e2e/test_chair_hold.py" = { helpers = 1 }
+"tests/e2e/test_chair_hold_between_games.py" = { helpers = 1 }
+"tests/e2e/test_lobby_during_outage.py" = { helpers = 2 }
+"tests/e2e/test_table_declaring.py" = { helpers = 1 }
+"tests/e2e/test_table_end.py" = { helpers = 1 }
+"tests/e2e/test_table_give_up.py" = { helpers = 4 }
+"tests/e2e/test_table_home.py" = { helpers = 1 }
+"tests/e2e/test_table_open_play.py" = { helpers = 1 }
+"tests/e2e/test_table_playing.py" = { helpers = 1 }
+"tests/e2e/test_table_ramsch_push.py" = { helpers = 1 }
+"tests/e2e/test_table_shorten.py" = { helpers = 2 }
+"tests/e2e/test_table_stream_alive.py" = { helpers = 2 }
+"tests/store/conftest.py" = { helpers = 1 }
+"tests/store/test_migrate.py" = { twins = 10, helpers = 1 }
+"tests/store/test_migrate_felix_pushing.py" = { helpers = 1 }
+"tests/store/test_migrate_game_ending.py" = { helpers = 1 }
+"tests/store/test_migrate_ramsch.py" = { helpers = 1 }
+"tests/store/test_migrate_readiness.py" = { helpers = 1 }
+"tests/store/test_redis_clients_agent_records.py" = { helpers = 1 }
+"tests/store/test_tables.py" = { helpers = 3 }
+"tests/store/test_tables_hand_abort.py" = { helpers = 1 }
+"tests/store/test_tables_hand_log.py" = { helpers = 1 }
+"tests/store/test_tables_one_moment.py" = { helpers = 2 }
+"tests/store/test_tables_send_away.py" = { helpers = 1 }
+"tests/store/test_tables_series.py" = { helpers = 1 }
+"tests/support/fake_tables.py" = { helpers = 1 }
+"tests/support/faulty_tables.py" = { helpers = 1 }
+"tests/support/held_writes.py" = { helpers = 1 }
+"tests/support/member_place_scene.py" = { helpers = 1 }
+"tests/table/test_command_log.py" = { helpers = 1 }
+"tests/table/test_game_list.py" = { helpers = 1 }
+"tests/table/test_game_list_ramsch.py" = { helpers = 1 }
+"tests/table/test_service.py" = { helpers = 1 }
+"tests/table/test_service_send_away.py" = { helpers = 1 }
+"tests/web/conftest.py" = { helpers = 2 }
+"tests/web/support/playing.py" = { helpers = 1 }
+"tests/web/support/presence.py" = { helpers = 2 }
+"tests/web/support/skat.py" = { helpers = 2 }
+"tests/web/test_auction.py" = { helpers = 1 }
+"tests/web/test_call_person_keys.py" = { helpers = 2 }
+"tests/web/test_declaring.py" = { helpers = 1 }
+"tests/web/test_member_place.py" = { helpers = 3 }
+"tests/web/test_member_place_asking.py" = { helpers = 2 }
+"tests/web/test_member_place_standing.py" = { helpers = 3 }
+"tests/web/test_nudging_agent.py" = { helpers = 1 }
+"tests/web/test_playing_early_end.py" = { helpers = 1 }
+"tests/web/test_sign_in_rate_limit.py" = { helpers = 1 }
