@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.people import PHONE, WIDTHS, McpAgent
-from tests.e2e.support.ramsch_stage import AGENT_SEAT, BIDDING, RamschStageTable, deal, factor, pushes
+from tests.e2e.support.ramsch_stage import BIDDING, RamschStageTable, deal, factor, pushes
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 
 if TYPE_CHECKING:
@@ -27,9 +27,6 @@ PUSH_WORD = text(SOURCE_LANGUAGE, "table.push")
 WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 THINKS = text(SOURCE_LANGUAGE, "table.thinks")
 CARDS_AFTER_A_TAKE = 12
-POSITIONS = ("forehand", "middlehand", "rearhand")
-
-
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
 
 
@@ -191,9 +188,7 @@ def test_an_agent_on_turn_shows_denkt_at_its_chair_for_everyone(
         rule="jacks-stay",
         agent=McpAgent(e2e_server, f"agent-subject-ramsch-thinker-{form_factor['viewport']['width']}"),
     )
-    agent_position = next(position for position in POSITIONS if table.seat_of(position) == AGENT_SEAT)
-    for position in POSITIONS[: POSITIONS.index(agent_position)]:
-        table.push(position)
+    agent_position = table.push_until_the_agent_is_on_turn()
 
     table.expect_the_turn_at(agent_position)
     for person in table.everyone:
