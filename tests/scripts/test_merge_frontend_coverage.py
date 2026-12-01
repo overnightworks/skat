@@ -254,15 +254,22 @@ def test_main_parts_that_are_no_complete_set_exit(tmp_path: Path, present: list[
         merge_parts(tmp_path, "", parts)
 
 
-@pytest.mark.parametrize(
-    "stray", ["notes.txt", "browser-coverage-raw-0", "browser-coverage-00-of-1", "frontend-coverage"]
-)
+@pytest.mark.parametrize("stray", ["notes.txt", "browser-coverage-raw-0", "frontend-coverage"])
 def test_main_an_entry_that_is_no_part_exits_naming_it(tmp_path: Path, stray: str) -> None:
     parts = tmp_path / "parts"
     write_part(parts, 0, 1, record(A_TS), [A_TS])
     (parts / stray).write_text("")
 
     with pytest.raises(SystemExit, match=rf"{stray} is no part"):
+        merge_parts(tmp_path, "", parts)
+
+
+def test_main_a_zero_padded_part_directory_beside_the_real_part_exits_naming_it(tmp_path: Path) -> None:
+    parts = tmp_path / "parts"
+    write_part(parts, 0, 1, record(A_TS), [A_TS])
+    (parts / "browser-coverage-00-of-1").mkdir()
+
+    with pytest.raises(SystemExit, match=r"browser-coverage-00-of-1 is no part"):
         merge_parts(tmp_path, "", parts)
 
 
