@@ -102,6 +102,7 @@
     import {
         answerQuestion,
         chairTalk,
+        copyLinkAndSay,
         dropQuestion,
         resetChairTalk,
         sendSeatCommand,
@@ -110,6 +111,7 @@
         tapFreeChair,
     } from "#lib/table/chairTalk.svelte.ts";
     import { askedChair } from "#lib/table/choice.ts";
+    import { lobbyWaiting } from "#lib/table/lobbyKey.svelte.ts";
     import { tableIntents } from "#lib/table/intents.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import { bidsSaid, resetBidsSaid, tellBidsSaid } from "#lib/table/bidsSaid.svelte.ts";
@@ -123,7 +125,6 @@
         answerAbort,
         answerSeriesEnd,
         bidLineWhileDeclaring,
-        copyTableLink,
         drawingOrder,
         gameLabel,
         isSuitGame,
@@ -159,8 +160,6 @@
     let seriesOpen = $state(false);
     let connected = $state(true);
     let streamsFull = $state(false);
-    // The number of the person's other tables that wait for him; a lost stream sets it back to none, so a count is never stale.
-    let attention = $state(0);
     // The declarer's put-back and the Ramsch's stage each pick two cards; a table has only one of them at a time.
     let declarePicking = $state<Picking | undefined>();
     let pushPicking = $state<Picking | undefined>();
@@ -231,7 +230,7 @@
         newestTable = null;
         connected = true;
         streamsFull = false;
-        attention = 0;
+        lobbyWaiting.count = 0;
         justWon = false;
         countedOrdinal = null;
         stillTrick = null;
@@ -259,14 +258,14 @@
                         tables.show(table);
                     },
                     (count) => {
-                        attention = count;
+                        lobbyWaiting.count = count;
                     },
                     (isConnected) => {
                         connected = isConnected;
                         if (isConnected) streamsFull = false;
                         else {
                             tables.forget();
-                            attention = 0;
+                            lobbyWaiting.count = 0;
                         }
                     },
                     (refusal) => {
@@ -312,10 +311,6 @@
         });
     });
 
-    async function copy(): Promise<void> {
-        chairTalk.note = (await copyTableLink(id)) ? words["table.linkCopied"] : words["table.linkCopyFailed"];
-    }
-
     // A step is under way from the tap until the stream brings a newer version; only a refusal ends it sooner.
     async function send(table: Table, command: Promise<Outcome>): Promise<void> {
         sentFromVersion = table.version;
@@ -343,7 +338,7 @@
             {callMode}
             {seated}
             styleOffered={seated && !resultOnStage(table) && keyWord(table) === null}
-            oncopy={copy}
+            oncopy={() => void copyLinkAndSay(id)}
             onrules={() => {
                 rulesOpen = true;
             }}
@@ -365,7 +360,7 @@
 {/snippet}
 
 {#if outcome?.kind === "table" && outcome.table.ended === null && currentSettings().newLook}
-    <Surface table={outcome.table} />
+    <Surface table={outcome.table} kitWords={data.kitWords} />
 {:else}
     <div
         class="room"
@@ -384,7 +379,7 @@
         <TableBar
             {callMode}
             {greeted}
-            {attention}
+            attention={lobbyWaiting.count}
             {connected}
             bind:rulesOpen
             bind:seriesOpen

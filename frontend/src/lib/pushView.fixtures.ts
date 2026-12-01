@@ -27,6 +27,18 @@ function chairs(mine: number): Chair[] {
     }));
 }
 
+function ramschWith(grandHand: GrandHand | null): Options["ramsch"] {
+    return grandHand === null
+        ? null
+        : {
+              occasion: "passed-in",
+              scoring: "points",
+              jungfrau: "doubles-loser",
+              durchmarsch: "wins-120",
+              pushing: { rule: "jacks-stay", grand_hand: grandHand },
+          };
+}
+
 export function table(
     mine: number,
     stage: Stage,
@@ -51,16 +63,7 @@ export function table(
             show_running_points: false,
             kontra: null,
             bock: null,
-            ramsch:
-                grandHand === null
-                    ? null
-                    : {
-                          occasion: "passed-in",
-                          scoring: "points",
-                          jungfrau: "doubles-loser",
-                          durchmarsch: "wins-120",
-                          pushing: { rule: "jacks-stay", grand_hand: grandHand },
-                      },
+            ramsch: ramschWith(grandHand),
             give_up: { partner_agrees: false, any_time: false },
         },
         hand: {

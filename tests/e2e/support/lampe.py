@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
+ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 _SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
@@ -95,6 +96,10 @@ def table_menu(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=MENU)
 
 
+def account_panel(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=ACCOUNT)
+
+
 def chairs_out(scope: Scope) -> Locator:
     """The chairs that are out of the auction."""
     return chairs(scope).and_(scope.locator("[data-out='true']"))
@@ -108,10 +113,6 @@ def pass_marks(scope: Scope, seat: int | None = None) -> Locator:
 def standing_bid_read_aloud(scope: Scope) -> Locator:
     """The value that stands, large on the felt."""
     return scope.locator(".standing .value")
-
-
-def bid_chip_row(scope: Scope) -> Locator:
-    return scope.locator(".bid-chips")
 
 
 def bid_scale(scope: Scope) -> Locator:

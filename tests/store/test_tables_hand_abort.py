@@ -10,13 +10,13 @@ from sqlalchemy import text
 from skat.engine.deal import Position, positions_from
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.hand_abort import AbortVoteCommand
-from skat.table.records import Actor, OccupantKind, SendAway, SitDown, StandUp
+from skat.table.records import Actor, OccupantKind, SitDown, StandUp
 from tests.support.attendance import streaming
 from tests.support.open_chairs import RAMSCH
 from tests.support.played_game import an_entry
 from tests.support.postgres import service_on
-from tests.support.seated_tables import save, table_with_sitters
-from tests.support.stored_game import count_rows, person, seated_table_id
+from tests.support.seated_tables import save, send_away_by_opener, table_with_sitters
+from tests.support.stored_game import AUCTION_STEPS, count_rows, count_steps_of_kind, person, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
@@ -34,16 +34,6 @@ def table_id(service):
     return table_with_sitters(service, OPENER, (VISITOR, 2), (MOZART, MOZARTS_SEAT))
 
 
-# this file's own opener and agent
-def send_mozart_away(service, table_id):
-    return service.send_away(
-        OPENER,
-        SendAway("command-away", table_id, MOZART.account_id),
-        streaming(frozenset({OPENER.account_id})),
-        is_member=True,
-    )
-
-
 def agree(service, voter, table_id):
     return service.agree_to_abort_hand(
         voter, AbortVoteCommand(f"command-agree-{voter.display_name}", table_id), streaming()
@@ -54,7 +44,7 @@ class TestARestartInEachState:
     def test_the_open_chair_the_standing_proposal_and_the_aborted_end_read_back_the_same(
         self, service, engine, table_id
     ):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         read = {"open": service_on(engine).view(OPENER, table_id, streaming())}
         assert read["open"] == service.view(OPENER, table_id, streaming())
 
@@ -73,7 +63,7 @@ class TestARestartInEachState:
         )
 
     def test_a_restarted_service_takes_the_second_yes_and_ends_the_hand(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         agree(service, OPENER, table_id)
 
         ended = agree(service_on(engine), VISITOR, table_id)
@@ -99,19 +89,19 @@ class TestARestartInEachState:
 
 class TestTheAbortedHand:
     def test_it_forgets_its_cards_and_steps_and_the_next_sit_deals_and_clears_the_end(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         agree(service, OPENER, table_id)
         agree(service, VISITOR, table_id)
 
         with engine.connect() as connection:
-            flags = connection.execute(text("SELECT hand_aborted, abort_yes_seats FROM tables")).one()
+            flags = connection.execute(text("SELECT aborted, abort_yes_seats FROM hands")).one()
         assert (flags, count_rows(engine, "hand_cards")) == ((True, []), 0)
 
         sat = service.sit(BACH, SitDown("command-bach", table_id, MOZARTS_SEAT), streaming())
 
         assert (sat.view.aborted, sat.view.hand is not None) == (None, True)
         with engine.connect() as connection:
-            flag = connection.execute(text("SELECT hand_aborted FROM tables")).scalar_one()
+            flag = connection.execute(text("SELECT aborted FROM hands")).scalar_one()
         assert (flag, count_rows(engine, "hand_cards")) == (False, 32)
 
     def test_an_aborted_ramsch_forgets_every_row_and_reads_as_aborted_never_as_passed_in(
@@ -125,7 +115,7 @@ class TestTheAbortedHand:
         for position in (Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND):
             command = AuctionCommand(f"pass-{position.value}", table_id, version, AuctionAction.PASS, None)
             version = service.take_auction_step(by_position[position], command, streaming()).view.version
-        assert count_rows(engine, "auction_actions") == 3
+        assert count_steps_of_kind(engine, *AUCTION_STEPS) == 3
         service.stand(person("Cleo"), StandUp("command-stand", table_id), streaming())
 
         agree(service, person("Anna"), table_id)
@@ -133,4 +123,4 @@ class TestTheAbortedHand:
 
         view = service_on(engine).view(person("Anna"), table_id, streaming())
         assert (view.passed_in, view.aborted is not None, view.hand) == (None, True, None)
-        assert [count_rows(engine, name) for name in ("hand_cards", "auction_actions", "played_cards")] == [0, 0, 0]
+        assert [count_rows(engine, name) for name in ("hand_cards", "hand_steps")] == [0, 0]

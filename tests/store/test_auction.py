@@ -2,7 +2,7 @@ import threading
 from dataclasses import replace
 
 import pytest
-from sqlalchemy import func, select, table, text
+from sqlalchemy import text
 
 from skat.engine.bidding import Bid, Hold, Pass, PassedIn
 from skat.engine.deal import Position, next_dealer, positions_from
@@ -17,7 +17,7 @@ from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.seated_tables import save
-from tests.support.stored_game import a_step_appended
+from tests.support.stored_game import AUCTION_STEPS, DECLARING_STEPS, a_step_appended, count_rows, count_steps_of_kind
 
 pytestmark = pytest.mark.postgres
 
@@ -30,13 +30,8 @@ FIRST_STEP, SECOND_STEP, THIRD_STEP = "command-a", "command-b", "command-c"
 CARDS_IN_A_HAND = 32
 
 
-def count_rows(engine, name):
-    with engine.connect() as connection:
-        return connection.execute(select(func.count()).select_from(table(name))).scalar_one()
-
-
 def count_steps(engine):
-    return count_rows(engine, "auction_actions")
+    return count_steps_of_kind(engine, *AUCTION_STEPS)
 
 
 def count_cards(engine):
@@ -188,7 +183,7 @@ def test_a_stand_up_between_hands_keeps_the_steps_and_the_filling_sit_replaces_t
     assert count_cards(engine) == CARDS_IN_A_HAND
     assert after.progress == HandProgress()
     assert count_steps(engine) == 0
-    assert count_rows(engine, "declaring_steps") == 0
+    assert count_steps_of_kind(engine, *DECLARING_STEPS) == 0
     assert answer.view.passed_in is None
     assert after.version == version + 1
 

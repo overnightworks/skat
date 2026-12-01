@@ -3,7 +3,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from agents.mcp_wire import MCP_ENDPOINT_PATH
-from agents.member import ACCEPT_INVITATION_TOOL, STANDING_URI, PlaceRef, place_view_uri, place_window_uri
+from agents.member import (
+    ACCEPT_INVITATION_TOOL,
+    DECLINE_INVITATION_TOOL,
+    STANDING_URI,
+    PlaceRef,
+    place_view_uri,
+    place_window_uri,
+)
 from starlette.concurrency import run_in_threadpool
 
 from skat.table.records import TableId
@@ -163,6 +170,17 @@ class Agent:
             **changes,
         }
         return self.call(ACCEPT_INVITATION_TOOL, **arguments)
+
+    def decline(self, table_id, offer, **changes):
+        """`decline_invitation` as busy for the offer's id and epoch; a change replaces one argument."""
+        arguments = {
+            "place": {"kind": "table", "id": table_id},
+            "invitation": offer.id,
+            "epoch": offer.epoch,
+            "reason": "busy",
+            **changes,
+        }
+        return self.call(DECLINE_INVITATION_TOOL, **arguments)
 
     def open_table(self, *, command_id="agent-open-0001", series_length=36, **changes):
         return self.call(OPEN_TABLE_TOOL, command_id=command_id, series_length=series_length, **changes)

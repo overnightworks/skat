@@ -59,21 +59,26 @@ function amendPushing(
     }));
 }
 
+// The values a rule starts with when it is switched on: the picked set's where it holds them, else the start values.
+function startedRule<Value>(on: boolean, picked: Value | null | undefined, start: Value): Value | null {
+    return on ? (picked ?? start) : null;
+}
+
 // Switching a rule on starts it with the values of the picked set where the set holds it, with the start values else.
 export function switchRule(sheet: Options, row: RuleRow, on: boolean, picked: Options): Options {
     switch (row) {
         case "points":
             return { ...sheet, show_running_points: on };
         case "kontra":
-            return { ...sheet, kontra: on ? (picked.kontra ?? START.kontra) : null };
+            return { ...sheet, kontra: startedRule(on, picked.kontra, START.kontra) };
         case "bock":
-            return { ...sheet, bock: on ? (picked.bock ?? START.bock) : null };
+            return { ...sheet, bock: startedRule(on, picked.bock, START.bock) };
         case "ramsch":
-            return { ...sheet, ramsch: on ? (picked.ramsch ?? START_RAMSCH) : null };
+            return { ...sheet, ramsch: startedRule(on, picked.ramsch, START_RAMSCH) };
         case "pushing":
             return amend(sheet, "ramsch", (ramsch) => ({
                 ...ramsch,
-                pushing: on ? (picked.ramsch?.pushing ?? START.ramsch.pushing) : null,
+                pushing: startedRule(on, picked.ramsch?.pushing, START.ramsch.pushing),
             }));
         case "giveUpPartner":
             return { ...sheet, give_up: { ...sheet.give_up, partner_agrees: on } };

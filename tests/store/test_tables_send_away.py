@@ -15,7 +15,6 @@ from skat.table.records import (
     OccupantKind,
     Refusal,
     SeatHeld,
-    SendAway,
     SitDown,
     StandUp,
     TableId,
@@ -25,7 +24,7 @@ from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.faulty_tables import BothReadBeforeEitherWrites
 from tests.support.postgres import stored_table
-from tests.support.seated_tables import table_with_sitters
+from tests.support.seated_tables import send_away_by_opener, table_with_sitters
 
 pytestmark = pytest.mark.postgres
 
@@ -41,16 +40,6 @@ MOZARTS_SEAT = 3
 def table_id(service):
     """A dealt table where Mozart, an agent, holds chair 3."""
     return table_with_sitters(service, OPENER, (VISITOR, 2), (MOZART, MOZARTS_SEAT))
-
-
-# this file's own opener and agent
-def send_mozart_away(service, table_id):
-    return service.send_away(
-        OPENER,
-        SendAway("command-away", table_id, MOZART.account_id),
-        streaming(frozenset({OPENER.account_id})),
-        is_member=True,
-    )
 
 
 def book_row(engine):
@@ -76,7 +65,7 @@ class TestAnOpenChairBesideAStoredHand:
     def test_the_chair_is_free_and_the_stored_hand_is_as_it_was(self, service, engine, table_id):
         before = service.view(OPENER, table_id, streaming())
 
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
 
         after = service.view(OPENER, table_id, streaming())
         assert [chair.occupant_name for chair in after.chairs] == ["Anna", "Ben", None]
@@ -89,7 +78,7 @@ class TestAnOpenChairBesideAStoredHand:
     def test_a_restart_reads_the_same_table_with_the_same_turn_and_the_hand_still_waits(
         self, service, engine, table_id
     ):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         before = service.view(OPENER, table_id, streaming())
 
         restarted = TableService(PostgresTableTransactions(engine))
@@ -99,7 +88,7 @@ class TestAnOpenChairBesideAStoredHand:
         assert pass_as(restarted, OPENER, table_id).refusal is Refusal.SEAT_OPEN
 
     def test_a_sitter_after_a_restart_takes_the_seat_and_the_hand_moves_again(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         restarted = TableService(PostgresTableTransactions(engine))
 
         sat = restarted.sit(BACH, SitDown("command-bach", table_id, MOZARTS_SEAT), streaming())
@@ -116,7 +105,7 @@ class TestTheSeatMarkAcrossTheStore:
     def test_a_stand_up_mid_hand_is_read_back_equal_by_a_restarted_service_and_keeps_its_leaver_to_his_chair(
         self, service, engine, table_id
     ):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         stand_up(service, VISITOR, table_id)
         marks = {SeatHeld(VISITOR.account_id, 2), SeatHeld(MOZART.account_id, MOZARTS_SEAT)}
         restarted = TableService(PostgresTableTransactions(engine))
@@ -135,7 +124,7 @@ class TestTheSeatMarkAcrossTheStore:
         assert (crossed, own) == ([Refusal.OWN_SEAT_ONLY] * 2, [None, None])
 
     def test_the_refusal_of_a_sit_replays_from_its_receipt_after_a_restart(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         stand_up(service, VISITOR, table_id)
         sit = SitDown("command-ben-3", table_id, MOZARTS_SEAT)
         first = service.sit(VISITOR, sit, streaming())
@@ -147,7 +136,7 @@ class TestTheSeatMarkAcrossTheStore:
     def test_the_leavers_name_is_stored_with_the_open_chair_a_restart_reads_and_a_sit_clears_it(
         self, service, engine, table_id
     ):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         restarted = TableService(PostgresTableTransactions(engine))
 
         named = restarted.view(OPENER, table_id, streaming())
@@ -158,7 +147,7 @@ class TestTheSeatMarkAcrossTheStore:
         assert [chair.former_holder_name for chair in cleared.chairs] == [None, None, None]
 
     def test_a_hand_passed_in_leaves_no_mark_in_any_chair(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         stand_up(service, VISITOR, table_id)
         service.sit(VISITOR, SitDown("command-ben-2", table_id, 2), streaming())
         service.sit(MOZART, SitDown("command-mozart-3", table_id, MOZARTS_SEAT), streaming())
@@ -176,7 +165,7 @@ class TestTheSeatMarkAcrossTheStore:
 
 class TestTwoSitsForTheOpenChair:
     def test_seat_exactly_one_and_refuse_the_other_as_taken(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
         rivals = [Actor("account-cem", "Cem"), Actor("account-dora", "Dora")]
         racing = TableService(BothReadBeforeEitherWrites(PostgresTableTransactions(engine), len(rivals)))
         results = {}
@@ -200,7 +189,7 @@ class TestTwoSitsForTheOpenChair:
 
 class TestTheBookRow:
     def test_a_row_is_created_at_epoch_one_when_the_book_held_none(self, service, engine, table_id):
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
 
         assert tuple(book_row(engine)) == (1, None, None, None)
 
@@ -212,7 +201,7 @@ class TestTheBookRow:
         service.invite_agent(TableId(table_id), call_facts(MOZART.account_id, OPENER.account_id))
         service.sit(MOZART, SitDown("command-mozart", table_id, MOZARTS_SEAT), streaming())
 
-        send_mozart_away(service, table_id)
+        send_away_by_opener(service, table_id, OPENER, MOZART)
 
         assert tuple(book_row(engine)) == (1, None, None, None)
         assert service.standings_of(MOZART.account_id, serves_view=False, streaming=None) == ()

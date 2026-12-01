@@ -20,7 +20,7 @@ from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.looks import Family, Look, bid_chip_row, on_its_look
 from tests.e2e.support.style import give_the_table_its_style
 from tests.e2e.support.tables import (
     RESET_RETRIES,
@@ -178,10 +178,7 @@ def first_bid_above(value: int) -> int:
 
 
 def chip(person: Page, value: int) -> Locator:
-    chip_row = on_its_look(
-        person, Family.AUCTION, {Look.TODAY: old_surface.bid_chip_row, Look.LAMPE: lampe.bid_chip_row}
-    )
-    return chip_row(person).get_by_role("button", name=f"{UP_TO} {value}", exact=True)
+    return bid_chip_row(person).get_by_role("button", name=f"{UP_TO} {value}", exact=True)
 
 
 def on_the_scale(person: Page, value: int) -> Locator:

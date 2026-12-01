@@ -80,12 +80,49 @@ export function rereadAfterSeconds(control: AgentsControl): number | null {
     return waits.length === 0 ? null : Math.max(MINIMUM_REREAD_SECONDS, Math.min(INVITING_REREAD_SECONDS, ...waits));
 }
 
+function rereadMillisecondsOf(control: AgentsControl): number | null {
+    const seconds = rereadAfterSeconds(control);
+    return seconds === null ? null : seconds * 1000;
+}
+
+// The one pending read of the control: it is due while a row is `inviting`, and a new schedule replaces it.
+function createRereadTimer(reread: () => void): {
+    schedule: (milliseconds: number | null) => void;
+    inviting: () => boolean;
+    cancel: () => void;
+} {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let inviting = false;
+    return {
+        schedule: (milliseconds) => {
+            clearTimeout(timer);
+            inviting = milliseconds !== null;
+            if (milliseconds !== null) timer = setTimeout(reread, milliseconds);
+        },
+        inviting: () => inviting,
+        cancel: () => {
+            clearTimeout(timer);
+        },
+    };
+}
+
 export type AgentsFollower = {
     read: () => Promise<void>;
     call: (key: string) => Promise<void>;
     sendAway: (key: string) => Promise<void>;
     stop: () => void;
 };
+
+// One request at a time, its answer shown before the next request goes out: the server answers in the order the page
+// asked, so an older answer never replaces a newer one or restarts the timer of a row that has ended.
+function createInOrder(): <T>(request: () => Promise<T>) => Promise<T> {
+    let requests: Promise<unknown> = Promise.resolve();
+    return (request) => {
+        const answered = requests.then(request);
+        requests = answered.catch(() => undefined);
+        return answered;
+    };
+}
 
 // Reads the control and follows it, and says when a read failed so the rows of an earlier read are not offered:
 // while a row is `inviting`, it reads again soon, until no row is. The server's clock decides when an invitation
@@ -96,33 +133,17 @@ export function followAgents(
     onRefusal: (reason: AgentControlRefusal | null) => void,
     onFailed: () => void,
 ): AgentsFollower {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
-    let inviting = false;
-    let requests: Promise<unknown> = Promise.resolve();
-
-    // One request at a time, its answer shown before the next request goes out: the server answers in the order the
-    // page asked, so an older answer never replaces a newer one or restarts the timer of a row that has ended.
-    function inOrder<T>(request: () => Promise<T>): Promise<T> {
-        const answered = requests.then(request);
-        requests = answered.catch(() => undefined);
-        return answered;
-    }
-
-    function schedule(milliseconds: number | null): void {
-        clearTimeout(timer);
-        inviting = milliseconds !== null;
-        if (milliseconds !== null) timer = setTimeout(() => void read(), milliseconds);
-    }
+    const rereads = createRereadTimer(() => void read());
+    const inOrder = createInOrder();
 
     function show(answer: AgentsAnswer): void {
         if (answer.kind === "control") {
             onControl(answer.control);
-            const seconds = rereadAfterSeconds(answer.control);
-            schedule(seconds === null ? null : seconds * 1000);
+            rereads.schedule(rereadMillisecondsOf(answer.control));
         } else if (answer.kind === "failed") {
             onFailed();
-            if (inviting) schedule(FAILED_REREAD_MILLISECONDS);
+            if (rereads.inviting()) rereads.schedule(FAILED_REREAD_MILLISECONDS);
         }
     }
 
@@ -155,7 +176,7 @@ export function followAgents(
         sendAway: (key) => act(() => sendAgentAway(id, key, crypto.randomUUID())),
         stop: () => {
             stopped = true;
-            clearTimeout(timer);
+            rereads.cancel();
         },
     };
 }
