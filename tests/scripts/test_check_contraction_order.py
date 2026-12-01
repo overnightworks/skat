@@ -3,13 +3,13 @@
 import subprocess
 from typing import TYPE_CHECKING
 
+import pytest
+
 from scripts import check_contraction_order
 from tests.support.migrations import FixtureRevision, revisions_with, write_revisions
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 EXPANDING = FixtureRevision("expand_one")
 CONTRACTING = FixtureRevision("contract_one", contracts=True)
@@ -47,26 +47,36 @@ def new_repository(tmp_path: Path) -> Path:
     return repository
 
 
-def test_a_contraction_after_an_expansion_exits_red_naming_the_tag_and_the_revisions(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+@pytest.fixture
+def released_repository(tmp_path: Path) -> Path:
+    """A repository whose tag v2026.1.1 holds Skat's own revisions."""
     repository = new_repository(tmp_path)
     _, released = revisions_with(tmp_path)
     release(repository, "v2026.1.1", released)
+    return repository
 
-    assert check_after(tmp_path, EXPANDING, CONTRACTING) == 1
+
+@pytest.mark.parametrize(
+    ("revisions", "exit_code"),
+    [
+        pytest.param((EXPANDING, CONTRACTING), 1, id="a contraction after an expansion is red"),
+        pytest.param((CONTRACTING, EXPANDING), 0, id="a contraction first is green"),
+    ],
+)
+def test_the_exit_code_follows_the_order_of_contraction_and_expansion(
+    tmp_path: Path,
+    released_repository: Path,
+    capsys: pytest.CaptureFixture[str],
+    revisions: tuple[FixtureRevision, ...],
+    exit_code: int,
+) -> None:
+    assert check_after(tmp_path, *revisions) == exit_code
 
     printed = capsys.readouterr().out
-    assert all(name in printed for name in ("v2026.1.1", "contract_one", "expand_one"))
-
-
-def test_a_contraction_first_exits_green(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    repository = new_repository(tmp_path)
-    _, released = revisions_with(tmp_path)
-    release(repository, "v2026.1.1", released)
-
-    assert check_after(tmp_path, CONTRACTING, EXPANDING) == 0
-    assert capsys.readouterr().out == ""
+    if exit_code:
+        assert all(name in printed for name in ("v2026.1.1", "contract_one", "expand_one"))
+    else:
+        assert printed == ""
 
 
 def test_a_checkout_without_a_release_tag_exits_red_asking_to_fetch_the_tags(
