@@ -57,9 +57,13 @@ def next_deals(engine):
         return connection.execute(text("SELECT table_id, due_at FROM next_deals ORDER BY table_id")).all()
 
 
-def seated_table_id(service, options=TableOptions()):  # noqa: B008 - TableOptions is frozen
-    """A table Anna opened with Ben and Cleo seated, ready for the auction."""
-    table_id = service.create(person("Anna"), CreateTable(command_id="command-open", options=options)).id
+def seated_table_id(service, options=TableOptions(), series_length=None):  # noqa: B008 - TableOptions is frozen
+    """A table Anna opened with Ben and Cleo seated, ready for the auction; a series of `series_length` games when
+    given.
+    """
+    table_id = service.create(
+        person("Anna"), CreateTable(command_id="command-open", options=options, series_length=series_length)
+    ).id
     service.sit(person("Ben"), SitDown("command-ben", table_id, 2), nobody_connected())
     service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), nobody_connected())
     return table_id

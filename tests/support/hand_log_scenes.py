@@ -1,8 +1,8 @@
 """The scenes of a hand that both stores of a hand must hold alike, each built on a dealt table, and the next steps a
 command can take from each.
 
-A scene's record raises its base's version and carries traces: the version's, and one on every other act, so every
-scene holds traced acts and an untraced one.
+A scene's record raises its base's version and carries traces: the version's, and one on every other act it adds to
+its base, so a scene holds traced acts and untraced ones.
 """
 
 from collections.abc import Callable, Iterable
@@ -35,6 +35,7 @@ STEP_TRACE = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 NEXT_TRACE = "00-0af7651916cd43dd8448eb211c80319c-b9c7c989f97918e1-01"
 GRAND_HAND = replace(PUSHING, ramsch=replace(PUSHING.ramsch, grand_hand=GrandHandRule.ALLOWED))
 WON_AT_18 = (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Pass(REARHAND))
+SERIES_LENGTH = 12
 
 type Build = Callable[[TableRecord], TableRecord]
 
@@ -267,15 +268,22 @@ def traces_on(version: str | None, acts: Iterable[Act], trace: str) -> EntryTrac
     )
 
 
-def traced(table: TableRecord) -> TableRecord:
-    """The table with the version's trace and every other act's, the first act's among them."""
-    acts = acts_of(table, view_of(table, "", frozenset()), None)
-    return replace(table, traces=traces_on(VERSION_TRACE, acts[::2], STEP_TRACE))
+def _acts(table: TableRecord) -> tuple[Act, ...]:
+    return acts_of(table, view_of(table, "", frozenset()), None)
+
+
+def traced(table: TableRecord, base: TableRecord) -> TableRecord:
+    """The table with the version's trace and every other act's that `base` does not hold, the first such act's among
+    them; an act `base` holds stays untraced, as a base written outside a trace holds it.
+    """
+    held_numbers = {act.seq for act in _acts(base)}
+    new_acts = [act for act in _acts(table) if act.seq not in held_numbers]
+    return replace(table, traces=traces_on(VERSION_TRACE, new_acts[::2], STEP_TRACE))
 
 
 def scene_on(scene: HandScene, base: TableRecord) -> TableRecord:
     """The scene built on `base`, one version above it, with its traces."""
-    return traced(replace(scene.build(base), version=base.version + 1))
+    return traced(replace(scene.build(base), version=base.version + 1), base)
 
 
 def stepped(before: TableRecord, step: NextStep) -> TableRecord:
@@ -285,13 +293,19 @@ def stepped(before: TableRecord, step: NextStep) -> TableRecord:
 
 
 def a_dealt_table(options: TableOptions = TableOptions()) -> TableRecord:  # noqa: B008 - TableOptions is frozen
-    """A dealt table in memory, at the first game of a series of 12."""
-    return replace(table_in(HandProgress(), options), series=Series(12, 1))
+    """A dealt table in memory, at the first game of its series."""
+    return replace(table_in(HandProgress(), options), series=Series(SERIES_LENGTH, 1))
 
 
 def stored_base_of(service, transactions, stored, scene: HandScene) -> TableRecord:
-    """The table the scene is built on, as the store holds it: seated and dealt, or seated short of a deal."""
-    table_id = seated_table_id(service, scene.options) if scene.dealt else undealt_table(service, "undealt").value
+    """The table the scene is built on, as the store holds it: seated and dealt in a series, so that its acts carry
+    numbers and traces, or seated short of a deal.
+    """
+    table_id = (
+        seated_table_id(service, scene.options, SERIES_LENGTH)
+        if scene.dealt
+        else undealt_table(service, "undealt").value
+    )
     return stored(transactions, table_id)
 
 
