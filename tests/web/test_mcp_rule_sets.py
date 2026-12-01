@@ -23,7 +23,7 @@ class TestRuleSets:
             "kontra": None,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
         }
         assert skat.client.get(RULE_SETS_PATH, headers=owner).json() == {"sets": []}
         assert [each.owner_account for each in skat.rule_set_store.rule_sets.values()] == [

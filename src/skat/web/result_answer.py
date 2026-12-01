@@ -40,6 +40,7 @@ class ResultAnswer(BaseModel):
     hand: bool
     ouvert: bool
     announcement: AnnouncementToken
+    demanded: AnnouncementToken
     schneider: bool
     schwarz: bool
     matadors: MatadorsAnswer | None
@@ -111,6 +112,7 @@ def result_answer_of(result: ResultView | RamschResultView | None) -> ResultAnsw
         hand=declaration.hand,
         ouvert=declaration.ouvert,
         announcement=ANNOUNCEMENT_TOKENS[declaration.announcement],
+        demanded=ANNOUNCEMENT_TOKENS[result.demanded],
         schneider=result.schneider,
         schwarz=result.schwarz,
         matadors=None if matadors is None else MatadorsAnswer(mit=matadors.mit, count=matadors.count),

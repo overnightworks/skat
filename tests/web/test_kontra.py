@@ -517,7 +517,7 @@ class TestOpeningATable:
             "show_running_points": False,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
             **options,
         }
 

@@ -217,11 +217,13 @@ class OpenHandAnswer(BaseModel):
 
 class GiveUpAnswer(BaseModel):
     """A give-up the table was asked and has not settled: who asked and which opponent already said no, the same for
-    every viewer.
+    every viewer. `refusal_demands` is the level the declarer's refusal would demand from now on when the give-up is an
+    offer he alone answers, null for every other give-up.
     """
 
     asking_seat: int
     declined_seat: int | None
+    refusal_demands: AnnouncementToken | None
 
 
 class ShorteningAnswer(BaseModel):
@@ -258,7 +260,8 @@ class PlayingAnswer(BaseModel):
     and in a Null game and a Ramsch; `shortening_refused_seat` is the opponent whose no left the declarer's cards open
     and stays beside a new request; `open_play_seat` is the opponent whose wrong open play waits for the declarer's
     answer; `answerer_seats` are the seats that answer the standing request, empty while none stands; `kontra` is null
-    at a table without Kontra.
+    at a table without Kontra; `demanded` is the level the declarer's refusals of give-ups raised beside the declared
+    announcement, none until one and in a Ramsch.
     """
 
     turn_seat: int
@@ -274,6 +277,7 @@ class PlayingAnswer(BaseModel):
     answerer_seats: list[int]
     open_hands: list[OpenHandAnswer]
     kontra: KontraAnswer | None
+    demanded: AnnouncementToken
 
 
 class PushingMoveAnswer(BaseModel):
@@ -515,7 +519,13 @@ def playing_answer_of(playing: PlayingView | None) -> PlayingAnswer | None:
         else SidesAnswer(declarer=playing.running_points.declarer, opponents=playing.running_points.opponents),
         give_up=None
         if playing.give_up is None
-        else GiveUpAnswer(asking_seat=playing.give_up.asking_seat, declined_seat=playing.give_up.declined_seat),
+        else GiveUpAnswer(
+            asking_seat=playing.give_up.asking_seat,
+            declined_seat=playing.give_up.declined_seat,
+            refusal_demands=None
+            if playing.give_up.refusal_demands is None
+            else ANNOUNCEMENT_TOKENS[playing.give_up.refusal_demands],
+        ),
         shortening=None
         if playing.shortening is None
         else ShorteningAnswer(
@@ -531,6 +541,7 @@ def playing_answer_of(playing: PlayingView | None) -> PlayingAnswer | None:
             for each in playing.open_hands
         ],
         kontra=kontra_answer_of(playing.kontra),
+        demanded=ANNOUNCEMENT_TOKENS[playing.demanded],
     )
 
 

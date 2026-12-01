@@ -96,7 +96,7 @@ def partner_kontra_table(skat):
 
 
 def asked_by(position):
-    return {"asking_seat": SEAT[position], "declined_seat": None}
+    return {"asking_seat": SEAT[position], "declined_seat": None, "refusal_demands": None}
 
 
 def partner_of(position):
@@ -656,7 +656,7 @@ class TestThroughTheMcpTools(IssuerSkat):
 
         assert not answer.is_error, answer.text
         playing = agent.read(table.table_id).json()["hand"]["playing"]
-        assert playing["give_up"] == {"asking_seat": 3, "declined_seat": None}
+        assert playing["give_up"] == {"asking_seat": 3, "declined_seat": None, "refusal_demands": None}
         assert playing["legal_cards"] == []
         assert table.act(TABLE_GIVE_UP_AGREE_SUFFIX, table.at[REARHAND]).status_code == 200
         assert ending_of(agent.read(table.table_id).json()["result"]) == ("given-up", 3)

@@ -75,17 +75,21 @@ class RequestKind(StrEnum):
     """What another seat asks of the agent: the value is the name clients read."""
 
     GIVE_UP = "give_up"
+    GIVE_UP_OFFER = "give_up_offer"
     SHORTENING = "shortening"
     OPEN_PLAY = "open_play"
     END_SERIES = "end_series"
 
 
 class RequestAnswer(BaseModel):
-    """A request the agent answers: the seat that made it and, for a shortening, the level it demands."""
+    """A request the agent answers: the seat that made it, for a shortening the level it demands, and for an offer, the
+    give-up only the declarer answers, `refusal_demands`, the level that declining it demands from now on.
+    """
 
     kind: RequestKind
     seat: int
     claim: AnnouncementToken | None = None
+    refusal_demands: AnnouncementToken | None = None
 
 
 class DeclaringChoiceAnswer(BaseModel):
@@ -309,13 +313,16 @@ def _turn_ask(asking: _Asking, hand: HandView) -> AskAnswer:
 
 
 def _request_of(playing: PlayingView) -> RequestAnswer:
-    """The give-up, shortening or open play of the running game that waits for the agent's answer."""
+    """The give-up, its offer, shortening or open play of the running game that waits for the agent's answer."""
     if playing.open_play_seat is not None:
         return RequestAnswer(kind=RequestKind.OPEN_PLAY, seat=playing.open_play_seat)
     if playing.shortening is not None:
         claim = ANNOUNCEMENT_TOKENS[playing.shortening.claim]
         return RequestAnswer(kind=RequestKind.SHORTENING, seat=playing.shortening.asking_seat, claim=claim)
     assert playing.give_up is not None  # noqa: S101 - narrows the type; a request that waits is one of the three
+    if playing.give_up.refusal_demands is not None:
+        demands = ANNOUNCEMENT_TOKENS[playing.give_up.refusal_demands]
+        return RequestAnswer(kind=RequestKind.GIVE_UP_OFFER, seat=playing.give_up.asking_seat, refusal_demands=demands)
     return RequestAnswer(kind=RequestKind.GIVE_UP, seat=playing.give_up.asking_seat)
 
 

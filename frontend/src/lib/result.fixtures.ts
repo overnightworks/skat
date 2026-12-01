@@ -32,6 +32,7 @@ export const WON_GAME: Result = {
     hand: false,
     ouvert: false,
     announcement: "none",
+    demanded: "none",
     schneider: false,
     schwarz: false,
     matadors: { mit: true, count: 2 },

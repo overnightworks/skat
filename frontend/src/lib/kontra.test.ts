@@ -79,6 +79,7 @@ function table(version: number, playingKontra: Kontra | null | "no hand"): Table
             answerer_seats: [],
             open_hands: [],
             kontra: playingKontra === "no hand" ? null : playingKontra,
+            demanded: "none",
         },
     };
     return {

@@ -68,6 +68,7 @@ export const DECLARED_ENTRY: Extract<SeriesEntry, { kind: "declared" }> = {
     hand: true,
     ouvert: false,
     announcement: "none",
+    demanded: "none",
     levels: ["spiel", "hand", "schneider"],
     settled_value: 48,
     score: 98,

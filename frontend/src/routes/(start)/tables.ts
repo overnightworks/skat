@@ -124,8 +124,11 @@ export type StopOutcome = (typeof STOP_OUTCOME_TOKENS)[number];
 export type PlanChoice = { kind: "limit"; value: number; mode: PlanMode } | { kind: "pass" } | null;
 export type EndReason = (typeof END_REASON_TOKENS)[number];
 export type Ended = NonNullable<TableAnswer["ended"]>;
-// What an opener sends: a rule that is off is left out, the running points and the give-up rules only when on.
-export type OptionsRequest = { show_running_points?: true; give_up?: OptionsAnswer["give_up"] } & {
+// What an opener sends: a rule that is off is left out, the running points and each give-up rule only when on.
+export type OptionsRequest = {
+    show_running_points?: true;
+    give_up?: { [Switch in keyof OptionsAnswer["give_up"]]?: true };
+} & {
     [Rule in "kontra" | "bock" | "ramsch"]?: NonNullable<OptionsAnswer[Rule]>;
 };
 export type TableStyle = (typeof TABLE_STYLE_TOKENS)[number];

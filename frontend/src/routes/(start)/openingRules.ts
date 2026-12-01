@@ -12,7 +12,7 @@ export const OFFICIAL: Options = {
     kontra: null,
     bock: null,
     ramsch: null,
-    give_up: { partner_agrees: false, any_time: false },
+    give_up: { partner_agrees: false, any_time: false, refusing_costs_schneider: false },
 };
 
 // The values a rule starts with where the picked set does not hold it, from the one owner in Python.
@@ -228,14 +228,20 @@ export function toggleTrigger(sheet: Options, trigger: Trigger): Options {
     });
 }
 
+// Only the switches that are on: a pod of the release before refuses a member it does not know, even one that is off.
+function giveUpSwitchesOn(giveUp: Options["give_up"]): NonNullable<OptionsRequest["give_up"]> {
+    return Object.fromEntries(Object.entries(giveUp).filter(([, on]) => on));
+}
+
 // Nothing when the sheet equals the official rules: a table opened without options plays them.
 export function requestOf(sheet: Options): OptionsRequest | undefined {
+    const giveUp = giveUpSwitchesOn(sheet.give_up);
     const request: OptionsRequest = {
         ...(sheet.show_running_points ? { show_running_points: true as const } : {}),
         ...(sheet.kontra === null ? {} : { kontra: sheet.kontra }),
         ...(sheet.bock === null ? {} : { bock: sheet.bock }),
         ...(sheet.ramsch === null ? {} : { ramsch: sheet.ramsch }),
-        ...(sheet.give_up.partner_agrees || sheet.give_up.any_time ? { give_up: sheet.give_up } : {}),
+        ...(Object.keys(giveUp).length === 0 ? {} : { give_up: giveUp }),
     };
     return Object.keys(request).length === 0 ? undefined : request;
 }

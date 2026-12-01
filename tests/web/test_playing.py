@@ -372,6 +372,7 @@ class Moment:
             "answerer_seats": [],
             "open_hands": [],
             "kontra": None,
+            "demanded": "none",
         }
 
     def own_cards_of(self, viewer):
@@ -593,6 +594,7 @@ HERZ_RESULT = {
     "hand": True,
     "ouvert": False,
     "announcement": "none",
+    "demanded": "none",
     "schneider": False,
     "schwarz": False,
     "matadors": {"mit": False, "count": 1},
@@ -737,7 +739,7 @@ class TestRunningPoints:
 
         assert without_seat_names(results[0]["result"]) == without_seat_names(results[1]["result"])
         hidden: dict[str, object] = {"show_running_points": False, "kontra": None, "bock": None, "ramsch": None}
-        hidden["give_up"] = {"partner_agrees": False, "any_time": False}
+        hidden["give_up"] = {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False}
         assert [body["options"] for body in results] == [hidden, {**hidden, "show_running_points": True}]
 
 

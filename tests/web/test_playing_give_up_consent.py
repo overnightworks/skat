@@ -23,7 +23,7 @@ from tests.web.support.skat import Skat, streams_of
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 # Seats: the declarer (middlehand) sits in seat 1, rearhand in seat 2, forehand in seat 3.
-ASKED_BY_THE_DECLARER = {"asking_seat": 1, "declined_seat": None}
+ASKED_BY_THE_DECLARER = {"asking_seat": 1, "declined_seat": None, "refusal_demands": None}
 HERZ_GAME = game_of(
     "S7 S9 D7 / H7 DJ CJ / S8 ST D8 / SQ D9 C7 / SK DT C8",
     "SA DQ C9 / SJ HJ CT / H8 HQ CQ / HK CK H9 / HA CA HT",
@@ -203,7 +203,7 @@ class TestTheDeclarerAsks:
             decline(table, FOREHAND)
             reads.append(everyone_reads(table))
 
-        assert reads[0] == reads[1] == [{"asking_seat": 1, "declined_seat": 3}] * 4
+        assert reads[0] == reads[1] == [{"asking_seat": 1, "declined_seat": 3, "refusal_demands": None}] * 4
 
 
 class TestAnOpponentSaysYes:
@@ -325,7 +325,7 @@ class TestAnOpponentSaysNo:
 
         assert answer.status_code == 200, answer.text
         assert asked.record.version == before + 1
-        assert everyone_reads(asked) == [{"asking_seat": 1, "declined_seat": 3}] * 4
+        assert everyone_reads(asked) == [{"asking_seat": 1, "declined_seat": 3, "refusal_demands": None}] * 4
 
     def test_both_noes_end_the_request_and_the_game_goes_on(self, asked):
         before = asked.record.version
@@ -507,7 +507,11 @@ class TestWhatViewersSee:
             assert next(watcher)["hand"]["playing"]["give_up"] == ASKED_BY_THE_DECLARER
 
             decline(herz_hand, REARHAND)
-            assert next(watcher)["hand"]["playing"]["give_up"] == {"asking_seat": 1, "declined_seat": 2}
+            assert next(watcher)["hand"]["playing"]["give_up"] == {
+                "asking_seat": 1,
+                "declined_seat": 2,
+                "refusal_demands": None,
+            }
 
     def test_after_the_yes_every_viewer_reads_one_result_and_no_card_of_an_ouvert_hand(self, table):
         table.declared_grand_ouvert()

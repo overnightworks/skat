@@ -61,7 +61,7 @@ def open_table_answer(
             kontra=None,
             bock=None,
             ramsch=None,
-            give_up=GiveUpOptionsAnswer(partner_agrees=False, any_time=False),
+            give_up=GiveUpOptionsAnswer(partner_agrees=False, any_time=False, refusing_costs_schneider=False),
         ),
         watchers=0,
         free_chairs=sum(name is None for name in names),

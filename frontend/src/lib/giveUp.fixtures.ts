@@ -75,6 +75,7 @@ function playingWith(request: GiveUp | null, changes: TableChanges): Playing {
                   my_word_answered: false,
               }
             : null,
+        demanded: "none",
     };
 }
 

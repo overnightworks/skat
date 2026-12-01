@@ -240,7 +240,7 @@ describe("the moment the auction ended", () => {
 
 describe("the moment both opponents refused a give-up", () => {
     // The declarer at MIDDLEHAND asked and FOREHAND said no; REARHAND's no clears the request.
-    const firstNo: GiveUp = { asking_seat: MIDDLEHAND, declined_seat: FOREHAND };
+    const firstNo: GiveUp = { asking_seat: MIDDLEHAND, declined_seat: FOREHAND, refusal_demands: null };
     const standing = table(5, [8, 8, 8], { current: [], giveUp: firstNo });
     const refused: Cue = { kind: "give-up-refused", seats: [FOREHAND, REARHAND] };
 
@@ -251,7 +251,10 @@ describe("the moment both opponents refused a give-up", () => {
     it.each([
         {
             name: "the first no, which keeps the request",
-            previous: table(4, [8, 8, 8], { current: [], giveUp: { asking_seat: MIDDLEHAND, declined_seat: null } }),
+            previous: table(4, [8, 8, 8], {
+                current: [],
+                giveUp: { asking_seat: MIDDLEHAND, declined_seat: null, refusal_demands: null },
+            }),
             next: standing,
         },
         {
@@ -276,7 +279,10 @@ describe("the moment both opponents refused a give-up", () => {
         },
         {
             name: "the declarer's no to an opponent's request",
-            previous: table(4, [8, 8, 8], { current: [], giveUp: { asking_seat: FOREHAND, declined_seat: null } }),
+            previous: table(4, [8, 8, 8], {
+                current: [],
+                giveUp: { asking_seat: FOREHAND, declined_seat: null, refusal_demands: null },
+            }),
             next: table(5, [8, 8, 8], { current: [] }),
         },
         {

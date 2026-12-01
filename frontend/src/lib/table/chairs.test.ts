@@ -313,7 +313,7 @@ describe("surfaceScene", () => {
             kontra: null,
             bock: null,
             ramsch: null,
-            give_up: { partner_agrees: false, any_time: false },
+            give_up: { partner_agrees: false, any_time: false, refusing_costs_schneider: false },
         };
         const withPoints = { ...BETWEEN_HANDS, options: { ...official, show_running_points: true } };
 
