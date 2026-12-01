@@ -1,5 +1,5 @@
 claim_id = "783971a833f847f489b7ab8cba702e2e"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
 role = "builder"
 base = "e5ec20d67fc1ce3682834b0c1bdbeaf81d4ff821"
 branch = "claude/issue-771-drop-0057-overlap-triggers"
