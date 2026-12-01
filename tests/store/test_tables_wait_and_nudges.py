@@ -17,6 +17,7 @@ from skat.table.awaiting import awaited_seats
 from skat.table.nudging import NudgeRefusal, NudgeRequest
 from skat.table.records import StandUp
 from skat.table.rules import STAND_UP
+from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.ended_tables import pass_in, pause_due_in
@@ -122,6 +123,29 @@ class TestTheWaitStart:
         assert timed_service.deal_after_pause(table_id, lambda _seated: nullcontext(EVERYONE)) is True
 
         assert waiting_since_of(engine, table_id) == OPENED_AT + timedelta(seconds=40)
+
+    def test_a_deal_at_once_stamps_the_clock_of_the_deal(
+        self, clock, timed_service, engine, transactions, stored, table_id
+    ):
+        pass_in(timed_service, transactions, stored, table_id)
+        clock.append(OPENED_AT + timedelta(seconds=31))
+
+        assert timed_service.deal_next(table_id, nullcontext(EVERYONE)) is True
+
+        assert waiting_since_of(engine, table_id) == OPENED_AT + timedelta(seconds=31)
+
+    def test_a_lapsed_end_answer_stamps_the_clock_of_the_lapse(
+        self, clock, timed_service, engine, transactions, stored
+    ):
+        series = seated_table(timed_service, "series", series_length=3)
+        pass_in(timed_service, transactions, stored, series)
+        proposal = SeriesEndCommand("propose-end", series.value)
+        assert timed_service.run(AGREE_TO_END_SERIES, OPENER, proposal, EVERYONE).refusal is None
+        clock.append(OPENED_AT + timedelta(seconds=END_ANSWER_SECONDS + 7))
+
+        timed_service.lapse_end_answers(series)
+
+        assert waiting_since_of(engine, series) == OPENED_AT + timedelta(seconds=END_ANSWER_SECONDS + 7)
 
     def test_a_freed_chair_stamps_the_clock_of_the_freeing(self, clock, timed_service, engine):
         undealt = undealt_table(timed_service, "freed")
