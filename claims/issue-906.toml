@@ -1,0 +1,7 @@
+claim_id = "b746756108fc4c5395f0d2b065b6226d"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
+role = "builder"
+base = "afc05edac1ca98bee9a0ace10be0d714f6c1c00e"
+branch = "claude/issue-906-mockups-of-the-two-flat-looks"
+scope = ["AGENTS.md", "docs/mockups/lampe.html", "docs/mockups/lampenlicht.html"]
+opened_commit = "df94bb6042d7d5dbf52d3fd2a426b170048a4f21"
