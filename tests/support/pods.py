@@ -3,6 +3,7 @@
 import asyncio
 import secrets
 from contextlib import contextmanager
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import httpx2
@@ -12,6 +13,8 @@ from sqlalchemy.engine import make_url
 from skat.store.migrate import create_store_engine
 from skat.store.schema import chair_holds, chairs, next_deals, tables
 from skat.store.sign_in import PostgresSignInStores
+from skat.table.asking import ASK_AGAIN_AFTER
+from skat.table.records import OccupantKind
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
@@ -23,15 +26,18 @@ from tests.support.redis import fresh_database_url, settle_agent_epoch, settle_l
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
 from tests.support.skat_process import SkatProcess
-from tests.support.table_rows import stored_value
+from tests.support.table_rows import stored_value, table_value
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from datetime import datetime, timedelta
+    from datetime import datetime
     from pathlib import Path
 
 FETCH = {"accept": "application/json"}
 SAME_ORIGIN = {"origin": TEST_PUBLIC_ORIGIN}
+
+
+SEEDED_AGENT_OWNER = "owner-of-the-seeded-agent"
 
 
 def new_command_id() -> str:
@@ -139,13 +145,42 @@ class Pods:
         with self.engine.begin() as connection:
             connection.execute(update(tables).where(tables.c.id == table_id).values(empty_since=since))
 
+    def seat_agent(self, table_id: str, seat: int) -> str:
+        """Seat an agent at the chair, whoever sits there, and answer its account id. The table's next ask falls due one
+        pause after the wait began, as the commit of the agent's sitting would store it.
+        """
+        account_id = f"agent-{secrets.token_hex(8)}"
+        with self.engine.begin() as connection:
+            connection.execute(
+                update(chairs)
+                .where(chairs.c.table_id == table_id, chairs.c.seat == seat)
+                .values(
+                    account_id=account_id,
+                    display_name="Nova",
+                    occupant_kind=OccupantKind.AGENT.value,
+                    owner_account=SEEDED_AGENT_OWNER,
+                )
+            )
+            connection.execute(
+                update(tables)
+                .where(tables.c.id == table_id)
+                .values(ask_due_at=tables.c.waiting_since + timedelta(seconds=ASK_AGAIN_AFTER))
+            )
+        return account_id
+
+    def ask_claim(self, table_id: str) -> datetime | None:
+        """The time the table's next ask's pulse falls due, or None where it has none."""
+        return table_value(self.engine, tables.c.ask_due_at, table_id)
+
     def back_date_the_wait(self, table_id: str, by: timedelta) -> None:
-        """Store the table's wait start and the time of each chair's last nudge `by` earlier, as a minute that passed
-        while no process was looking, so a test waits no minute.
+        """Store the table's wait start, the time its next ask falls due and the time of each chair's last nudge `by`
+        earlier, as a minute that passed while no process was looking, so a test waits no minute.
         """
         with self.engine.begin() as connection:
             connection.execute(
-                update(tables).where(tables.c.id == table_id).values(waiting_since=tables.c.waiting_since - by)
+                update(tables)
+                .where(tables.c.id == table_id)
+                .values(waiting_since=tables.c.waiting_since - by, ask_due_at=tables.c.ask_due_at - by)
             )
             connection.execute(
                 update(chairs).where(chairs.c.table_id == table_id).values(nudged_at=chairs.c.nudged_at - by)

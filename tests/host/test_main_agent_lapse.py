@@ -90,8 +90,9 @@ def wait_until(condition, what: str, within: float = OUTCOME_WITHIN_SECONDS) -> 
 
 
 def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_chair_on_exactly_one_pod(pods):
-    cookie, account_id = pods.member()
+    cookie, _person = pods.member()
     table_id = pods.table_opened_by(pods.first, cookie)
+    account_id = pods.seat_agent(table_id, AGENT_SEAT)
     pods.set_empty_since(table_id, None)
 
     asyncio.run(_renewed_then_ended(pods.redis_url, account_id))
