@@ -6,7 +6,6 @@ from playwright.sync_api import Locator, Page, expect
 from skat.engine.bidding import VALID_BIDS
 from skat.table.auction import AuctionAction
 from skat.table.records import PlanMode
-from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.auction_told import auction_shown, shown, watch_the_auction, words_heard
 from tests.e2e.support.audio import RECORDING_COUNT, tap, wait_for_recordings_decoded
@@ -16,11 +15,11 @@ from tests.e2e.support.bidding import (
     PASS,
     STEP_KEY,
     UP_TO,
-    YOU,
     BiddingTable,
     answer_of,
     chip,
     dealt_table,
+    duel_as_read_by,
     first_bid_above,
     limit_at,
     on_the_scale,
@@ -29,12 +28,9 @@ from tests.e2e.support.bidding import (
     own_word,
     pass_marks_of,
     plan_ahead,
-    standing_bid_read_aloud,
     step,
 )
-from tests.e2e.support.browser import abort_request
-from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
-from tests.e2e.support.tables import RECONNECT_MILLISECONDS
+from tests.e2e.support.people import FORM_FACTORS, WIDTHS
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
@@ -48,7 +44,6 @@ HOLD = text(SOURCE_LANGUAGE, "bid.hold")
 PRESS_AND_HOLD = text(SOURCE_LANGUAGE, "bid.pressAndHold")
 ALL_VALUES = text(SOURCE_LANGUAGE, "bid.allValues")
 LOWEST_BID, SECOND_BID, THIRD_BID, *_, TOP_BID = VALID_BIDS
-RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 # The recordings a hearing seat has started with each thing it shows: a recording lasts longer than the table waits
 # between two words, so the voice leaves every word unsaid but the last and holds no word back.
 HEARD_WITH_EACH_SHOWN = [0, 0, 0, 0, 0, 1]
@@ -68,16 +63,6 @@ def scale(person: Page) -> Locator:
 def hold_key(person: Page) -> Locator:
     """The key that answers a bid with „Ja“."""
     return person.get_by_role("button", name=HOLD, exact=True)
-
-
-def duel_as_read_by(table: BiddingTable, page: Page, bidder: str, listener: str) -> str:
-    """The line `page` reads out for who bids against whom, by position; a seat reads its own name as „Du“."""
-    seated = {"forehand": table.forehand, "middlehand": table.middlehand, "rearhand": table.rearhand}
-    names = {
-        chair["hand"]["position"]: YOU if seated[chair["hand"]["position"]] is page else chair["occupant_name"]
-        for chair in answer_of(page, table)["chairs"]
-    }
-    return text(SOURCE_LANGUAGE, "table.duel", bidder=names[bidder], listener=names[listener])
 
 
 def expect_everyone_to_read_the_duel(table: BiddingTable, bidder: str, listener: str) -> None:
@@ -249,34 +234,4 @@ def test_two_plans_words_show_one_by_one_alike_on_two_seats_the_voice_never_slow
     assert words_heard(hearing) == HEARD_WITH_EACH_SHOWN
     assert auction_shown(still) == [word_by_word[0], word_by_word[-1]]
     expect_everyone_to_read_the_duel(table, "rearhand", "middlehand")
-    assert page_errors == []
-
-
-def test_a_seat_whose_stream_dropped_shows_the_auction_as_it_stands_and_follows_what_is_said_after(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    expected_request_failures: list[str],
-) -> None:
-    # The stream the test refuses is the console error the browser logs, so only script errors are recorded.
-    expected_request_failures.append(f"{e2e_server.base_url}{TABLES_PATH}/")
-    table = dealt_table(open_person, e2e_server, page_errors, DESKTOP, console=False)
-    away = table.rearhand
-    events = f"**{TABLES_PATH}/*{TABLE_EVENTS_SUFFIX}"
-
-    away.route(events, abort_request)
-    let_it_move(away)
-    expect(away.get_by_role("status").filter(has_text=RECONNECTING)).to_be_visible()
-    expect(away.get_by_text(duel_as_read_by(table, away, "middlehand", "forehand"), exact=True)).to_have_count(1)
-    step(table.middlehand, table, AuctionAction.BID, LOWEST_BID)
-    step(table.forehand, table, AuctionAction.PASS)
-
-    away.unroute(events, abort_request)
-
-    expect(standing_bid_read_aloud(away)).to_have_text(str(LOWEST_BID), timeout=RECONNECT_MILLISECONDS)
-    expect(away.get_by_text(duel_as_read_by(table, away, "rearhand", "middlehand"), exact=True)).to_have_count(1)
-
-    step(table.rearhand, table, AuctionAction.BID, SECOND_BID)
-
-    expect(standing_bid_read_aloud(away)).to_have_text(str(SECOND_BID))
     assert page_errors == []
