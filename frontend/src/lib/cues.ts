@@ -70,12 +70,7 @@ export function cuesBetween(previous: Table | undefined, next: Table): Cue[] {
     const cues: Cue[] = chairCuesBetween(previous, next);
     if (auctionJustEnded(previous, next)) cues.push({ kind: "auction-ended" });
     cues.push(...cardCuesBetween(previous, next));
-    const refusers = giveUpRefusedBetween(previous, next);
-    if (refusers !== null) cues.push({ kind: "give-up-refused", seats: refusers });
-    const shorteningRefuser = shorteningRefusedBetween(previous, next);
-    if (shorteningRefuser !== null) cues.push({ kind: "shortening-refused", seat: shorteningRefuser });
-    const openPlayer = openPlayPlayedOnBetween(previous, next);
-    if (openPlayer !== null) cues.push({ kind: "open-play-on", seat: openPlayer });
+    cues.push(...requestEndCuesBetween(previous, next));
     for (const bid of bidsSaidBetween(previous, next)) cues.push({ kind: "bid-said", ...bid });
     const declared = next.hand?.declaring?.declaration ?? null;
     if (declared !== null && !sameJson(previous.hand?.declaring?.declaration, declared))
@@ -110,6 +105,18 @@ function cardCuesBetween(previous: Table, next: Table): Cue[] {
             ? [played, { kind: "trick-taken", trick: completed }]
             : [played];
     });
+}
+
+// Each request that the update ended with a refusal, in the order of the requests.
+function requestEndCuesBetween(previous: Table, next: Table): Cue[] {
+    const cues: Cue[] = [];
+    const refusers = giveUpRefusedBetween(previous, next);
+    if (refusers !== null) cues.push({ kind: "give-up-refused", seats: refusers });
+    const shorteningRefuser = shorteningRefusedBetween(previous, next);
+    if (shorteningRefuser !== null) cues.push({ kind: "shortening-refused", seat: shorteningRefuser });
+    const openPlayer = openPlayPlayedOnBetween(previous, next);
+    if (openPlayer !== null) cues.push({ kind: "open-play-on", seat: openPlayer });
+    return cues;
 }
 
 function nudgedCuesBetween(previous: Table, next: Table): Cue[] {

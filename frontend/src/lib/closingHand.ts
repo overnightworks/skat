@@ -59,6 +59,148 @@ export type TableShowing = {
 
 type Held = { queued: [Table, Table][] };
 
+/** What the page lends a showing: how it shows a table, reads a sheet, asks the stage and tells a run. */
+type ShowingPorts = {
+    present: Presenter;
+    readSheet: (ordinal: number) => Promise<GameSheet | null>;
+    stageMoves: () => boolean;
+    showStillTrick: StillTrick;
+    tellRun: RunTeller;
+};
+
+// What a showing remembers between tables: the tables held back behind a closing or a run, and how often the page ended,
+// so a sheet read before an end shows nothing after it.
+type ShowingState = { holding: Held | null; ends: number };
+
+type Showing = { ports: ShowingPorts; state: ShowingState };
+
+function showAfter(showing: Showing, previous: Table | undefined, table: Table): void {
+    const { ports, state } = showing;
+    if (state.holding !== null && previous !== undefined) {
+        state.holding.queued.push([previous, table]);
+        return;
+    }
+    state.holding = null;
+    if (previous === undefined) {
+        presentAtOnce(showing, previous, table);
+        return;
+    }
+    const ordinal = closedHandOrdinal(previous, table);
+    if (ordinal === null) showAtItsPace(showing, previous, table);
+    else if (ports.stageMoves()) closeAtItsLastTrick(showing, previous, table, ordinal);
+    else presentAtOnce(showing, previous, table);
+}
+
+function presentAtOnce(showing: Showing, previous: Table | undefined, table: Table): void {
+    showing.ports.present(previous, table, cuesBetween(previous, table));
+    showResultStill(showing, table);
+}
+
+// The result of a played-out hand that shows at once, with no closing on the stage before it.
+function showResultStill(showing: Showing, table: Table): void {
+    const ordinal = playedOutResultOrdinal(table);
+    if (ordinal !== null) showEarlyTrickOnceRead(showing, showing.ports.readSheet(ordinal), table, ordinal);
+}
+
+// A result shown with no closing before it carries the trick that decided its game early, once the sheet has come.
+function showEarlyTrickOnceRead(
+    { ports, state }: Showing,
+    reading: Promise<GameSheet | null>,
+    table: Table,
+    ordinal: number,
+): void {
+    const readAt = state.ends;
+    void reading.then((sheet) => {
+        const trick = earlyDecidingTrick(sheet);
+        if (trick !== null && readAt === state.ends)
+            ports.showStillTrick({ ordinal, trick, declarerWon: declarerWonOf(table) });
+    });
+}
+
+function showQueued(showing: Showing, queued: readonly [Table, Table][]): void {
+    for (const [previous, table] of queued) showAfter(showing, previous, table);
+}
+
+// The words of a run are told one by one, each on the table as it stood after it; the last word brings the table
+// the update brought, with every other cue of the update. What arrived meanwhile follows when the run moves on,
+// so the last word is shown on its own.
+function showAtItsPace(showing: Showing, previous: Table, table: Table): void {
+    const { ports, state } = showing;
+    const cues = cuesBetween(previous, table);
+    const said = cues.filter((cue) => cue.kind === "bid-said");
+    const run = ports.stageMoves() ? bidRunBetween(previous, table, said) : null;
+    if (run === null) {
+        ports.present(previous, table, cues);
+        return;
+    }
+    const hold: Held = { queued: [] };
+    state.holding = hold;
+    const last = said.length - 1;
+    let told = previous;
+    ports.tellRun(run, {
+        tell: (word, saidWithinSeconds) => {
+            if (state.holding !== hold) return;
+            const before = told;
+            told = word < last ? (run.tables[word] as Table) : table;
+            const brought =
+                word < last ? [said[word] as Cue] : cues.filter((cue) => cue.kind !== "bid-said" || cue === said[last]);
+            ports.present(before, told, brought, undefined, saidWithinSeconds);
+        },
+        moveOn: () => {
+            if (state.holding !== hold) return;
+            state.holding = null;
+            showQueued(showing, hold.queued);
+        },
+    });
+}
+
+function closeAtItsLastTrick(showing: Showing, previous: Table, table: Table, ordinal: number): void {
+    const { ports, state } = showing;
+    const hold: Held = { queued: [] };
+    state.holding = hold;
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
+    const slow = new Promise<null>((resolve) => {
+        slowTimer = setTimeout(resolve, SHEET_WAIT_MILLISECONDS, null);
+    });
+    const reading = ports.readSheet(ordinal);
+    void Promise.race([reading, slow]).then((sheet) => {
+        clearTimeout(slowTimer);
+        if (state.holding === hold) closeWithSheet(showing, hold, { previous, table, ordinal, reading }, sheet);
+    });
+}
+
+// The closing once its sheet has come, or its wait has run out: the last trick is drawn when the stage moves and the
+// sheet holds one, else the result shows at once.
+function closeWithSheet(
+    showing: Showing,
+    hold: Held,
+    closing: { previous: Table; table: Table; ordinal: number; reading: Promise<GameSheet | null> },
+    sheet: GameSheet | null,
+): void {
+    const { ports, state } = showing;
+    const { previous, table, ordinal, reading } = closing;
+    const cues = cuesBetween(previous, table);
+    const held = ports.stageMoves() ? closeHand(previous, table, sheet) : null;
+    const trickCues = held === null ? [] : cuesBetween(previous, held);
+    if (held === null || !trickCues.some((cue) => cue.kind === "trick-taken")) {
+        state.holding = null;
+        ports.present(previous, table, cues);
+        showEarlyTrickOnceRead(showing, reading, table, ordinal);
+        showQueued(showing, hold.queued);
+        return;
+    }
+    const isResult = (cue: Cue): boolean => cue.kind === "result-appeared";
+    ports.present(previous, held, [...trickCues, ...cues.filter((cue) => !isResult(cue))], {
+        declarerWon: declarerWonOf(table),
+        whenResultShown: () => {
+            if (state.holding !== hold) return;
+            state.holding = null;
+            ports.present(held, table, cues.filter(isResult));
+            showQueued(showing, hold.queued);
+        },
+    });
+}
+
 /**
  * Shows each table the stream brings. The table that follows the last card has no hand, so the last trick is drawn from
  * the game's sheet, rests and sweeps as any trick, and the result of the game appears when the stage has settled; the
@@ -77,133 +219,25 @@ export function tableShowing(
     tellRun: RunTeller,
 ): TableShowing {
     let shown: Table | undefined;
-    let holding: Held | null = null;
-    // Counts the ends of the page, so a sheet read before one shows nothing after it.
-    let ends = 0;
-
-    function showAfter(previous: Table | undefined, table: Table): void {
-        if (holding !== null && previous !== undefined) {
-            holding.queued.push([previous, table]);
-            return;
-        }
-        holding = null;
-        if (previous === undefined) {
-            present(previous, table, cuesBetween(previous, table));
-            showResultStill(table);
-            return;
-        }
-        const ordinal = closedHandOrdinal(previous, table);
-        if (ordinal === null) showAtItsPace(previous, table);
-        else if (stageMoves()) closeAtItsLastTrick(previous, table, ordinal);
-        else {
-            present(previous, table, cuesBetween(previous, table));
-            showResultStill(table);
-        }
-    }
-
-    // The result of a played-out hand that shows at once, with no closing on the stage before it.
-    function showResultStill(table: Table): void {
-        const ordinal = playedOutResultOrdinal(table);
-        if (ordinal !== null) showEarlyTrickOnceRead(readSheet(ordinal), table, ordinal);
-    }
-
-    // A result shown with no closing before it carries the trick that decided its game early, once the sheet has come.
-    function showEarlyTrickOnceRead(reading: Promise<GameSheet | null>, table: Table, ordinal: number): void {
-        const readAt = ends;
-        void reading.then((sheet) => {
-            const trick = earlyDecidingTrick(sheet);
-            if (trick !== null && readAt === ends)
-                showStillTrick({ ordinal, trick, declarerWon: declarerWonOf(table) });
-        });
-    }
-
-    function showQueued(queued: readonly [Table, Table][]): void {
-        for (const [previous, table] of queued) showAfter(previous, table);
-    }
-
-    // The words of a run are told one by one, each on the table as it stood after it; the last word brings the table
-    // the update brought, with every other cue of the update. What arrived meanwhile follows when the run moves on,
-    // so the last word is shown on its own.
-    function showAtItsPace(previous: Table, table: Table): void {
-        const cues = cuesBetween(previous, table);
-        const said = cues.filter((cue) => cue.kind === "bid-said");
-        const run = stageMoves() ? bidRunBetween(previous, table, said) : null;
-        if (run === null) {
-            present(previous, table, cues);
-            return;
-        }
-        const hold: Held = { queued: [] };
-        holding = hold;
-        const last = said.length - 1;
-        let told = previous;
-        tellRun(run, {
-            tell: (word, saidWithinSeconds) => {
-                if (holding !== hold) return;
-                const before = told;
-                told = word < last ? (run.tables[word] as Table) : table;
-                const brought =
-                    word < last
-                        ? [said[word] as Cue]
-                        : cues.filter((cue) => cue.kind !== "bid-said" || cue === said[last]);
-                present(before, told, brought, undefined, saidWithinSeconds);
-            },
-            moveOn: () => {
-                if (holding !== hold) return;
-                holding = null;
-                showQueued(hold.queued);
-            },
-        });
-    }
-
-    function closeAtItsLastTrick(previous: Table, table: Table, ordinal: number): void {
-        const hold: Held = { queued: [] };
-        holding = hold;
-        let slowTimer: ReturnType<typeof setTimeout> | undefined;
-        const slow = new Promise<null>((resolve) => {
-            slowTimer = setTimeout(resolve, SHEET_WAIT_MILLISECONDS, null);
-        });
-        const reading = readSheet(ordinal);
-        void Promise.race([reading, slow]).then((sheet) => {
-            clearTimeout(slowTimer);
-            if (holding !== hold) return;
-            const cues = cuesBetween(previous, table);
-            const held = stageMoves() ? closeHand(previous, table, sheet) : null;
-            const trickCues = held === null ? [] : cuesBetween(previous, held);
-            if (held === null || !trickCues.some((cue) => cue.kind === "trick-taken")) {
-                holding = null;
-                present(previous, table, cues);
-                showEarlyTrickOnceRead(reading, table, ordinal);
-                showQueued(hold.queued);
-                return;
-            }
-            const isResult = (cue: Cue): boolean => cue.kind === "result-appeared";
-            present(previous, held, [...trickCues, ...cues.filter((cue) => !isResult(cue))], {
-                declarerWon: declarerWonOf(table),
-                whenResultShown: () => {
-                    if (holding !== hold) return;
-                    holding = null;
-                    present(held, table, cues.filter(isResult));
-                    showQueued(hold.queued);
-                },
-            });
-        });
-    }
-
+    const showing: Showing = {
+        ports: { present, readSheet, stageMoves, showStillTrick, tellRun },
+        state: { holding: null, ends: 0 },
+    };
     return {
         begin: (table) => {
             shown = table;
-            showResultStill(table);
+            showResultStill(showing, table);
         },
         show: (table) => {
-            showAfter(shown, table);
+            showAfter(showing, shown, table);
             shown = table;
         },
         forget: () => {
             shown = undefined;
         },
         end: () => {
-            holding = null;
-            ends += 1;
+            showing.state.holding = null;
+            showing.state.ends += 1;
         },
     };
 }
