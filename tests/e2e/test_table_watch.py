@@ -251,3 +251,15 @@ def test_stopping_the_server_ends_every_open_stream_within_its_stop_time(tmp_pat
 
     assert ended.wait(timeout=GRACEFUL_SHUTDOWN_SECONDS)
     connection.close()
+
+
+def test_zz_scenario_one_plain_assertion(open_person: Callable[..., Page]) -> None:
+    open_person(username="scenario-one")
+    assert 1 == 2  # noqa: PLR0133
+
+
+def test_zz_scenario_two_fails_only_with_the_shard_setting(open_person: Callable[..., Page]) -> None:
+    import os
+
+    open_person(username="scenario-two")
+    assert "SKAT_SHARD" not in os.environ
