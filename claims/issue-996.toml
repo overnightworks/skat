@@ -1,8 +1,0 @@
-claim_id = "b2fb5b3944734324879a6c4f54085ddf"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "7bca383fea5370fec35e77f4fdf15397c35fe37a"
-branch = "claude/issue-996-attendance-record"
-scope = ["quality/baseline.toml", "src/skat/host/app.py", "src/skat/table/ending.py", "src/skat/table/lobby.py", "src/skat/table/member_place.py", "src/skat/table/rules.py", "src/skat/table/send_away.py", "src/skat/table/server_step_calls.py", "src/skat/table/server_steps.py", "src/skat/table/service.py", "src/skat/table/table_reads.py", "src/skat/web/calling.py", "src/skat/web/lobby.py", "src/skat/web/member_place.py", "src/skat/web/nudging.py", "src/skat/web/playing.py", "src/skat/web/presence.py", "src/skat/web/presence_commands.py", "src/skat/web/presence_roster.py", "src/skat/web/reacting.py", "src/skat/web/ready.py", "src/skat/web/seating.py", "src/skat/web/streams.py", "src/skat/web/tables.py", "tests"]
-opened_commit = "813759f4a8210c2ae42d8c733b1ac14187cb6897"
-whole_reason = "One type replaces the bare set at every place the table layer learns who is present. Split, the commands and the guards would carry two shapes of the same fact for a release."
