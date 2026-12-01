@@ -24,11 +24,12 @@ RUNNING_HAND = (
     " WHEN number <= 20 THEN 'middlehand' WHEN number <= 30 THEN 'rearhand' ELSE 'skat' END"
     f" FROM (SELECT suit, rank, row_number() OVER () AS number FROM unnest({SUITS}) AS suit,"
     f" unnest({RANKS}) AS rank) AS deck",
-    "INSERT INTO auction_actions VALUES (:table, 1, 'middlehand', 'pass', NULL)",
 )
 
 
-LATER_COLUMNS = (
+CHANGED_COLUMNS = (
+    "give_up_asked_by",
+    "give_up_declined_by",
     "held_in_hand",
     "former_holder_name",
     "ramsch_grand_hand",
@@ -75,16 +76,16 @@ LATER_COLUMNS = (
     "keep_account",
     "keep_days",
 )
-RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards", "auction_actions")
+RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards")
 
 
 def rows_of(engine):
-    """Every row of the tables a running hand lives in, without the columns the later upgrades add."""
+    """Every row of the tables a running hand lives in, without the columns the later upgrades add or drop."""
     with engine.connect() as connection:
         return {
             name: sorted(
                 (
-                    {column: value for column, value in row.items() if column not in LATER_COLUMNS}
+                    {column: value for column, value in row.items() if column not in CHANGED_COLUMNS}
                     for row in connection.execute(text(f"SELECT * FROM {name}")).mappings()  # noqa: S608 - fixed table names
                 ),
                 key=str,
@@ -95,7 +96,7 @@ def rows_of(engine):
 
 @pytest.fixture
 def before_the_upgrade(unmigrated_engine):
-    """A database at 0030 holding a dealt table with a running hand (chairs occupied, cards stored, a step logged)."""
+    """A database at 0030 holding a dealt table with a running hand (chairs occupied, cards stored)."""
     upgrade_to(unmigrated_engine, "0030")
     with unmigrated_engine.begin() as connection:
         for statement in RUNNING_HAND:
@@ -118,7 +119,7 @@ def test_every_chair_keeps_its_occupant_and_reads_with_no_mark(migrated):
     assert (record.version, record.dealer) == (9, 2)
 
 
-def test_the_hand_and_its_steps_read_as_before_and_again_after_the_migration_runs_twice(before_the_upgrade):
+def test_the_hand_reads_as_before_and_again_after_the_migration_runs_twice(before_the_upgrade):
     engine, before = before_the_upgrade
 
     upgrade_to(engine, "head")
@@ -126,7 +127,6 @@ def test_the_hand_and_its_steps_read_as_before_and_again_after_the_migration_run
     migrate(engine)
 
     assert before["hand_cards"]
-    assert before["auction_actions"]
     assert after_the_upgrade == before
     assert rows_of(engine) == before
 

@@ -17,12 +17,6 @@ RAMSCH_OPTIONS = (
 )
 
 
-def step(**changed):
-    columns = {"table_id": "'t'", "ordinal": 1, "position": "'forehand'", "action": "'grand-hand'", **changed}
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return text(f"INSERT INTO pushing_steps ({names}) VALUES ({values})")  # noqa: S608 - only a test's fixed literals reach this text
-
-
 class TestFromATableWithPushingAtRevisionThirtyTwo:
     @pytest.fixture
     def migrated(self, unmigrated_engine):
@@ -33,12 +27,6 @@ class TestFromATableWithPushingAtRevisionThirtyTwo:
             connection.execute(text(f"UPDATE tables SET {RAMSCH_OPTIONS}, ramsch_pushing = 'jacks-stay'"))  # noqa: S608 - a fixed literal
             connection.execute(text("INSERT INTO rule_sets (id, owner_account, name) VALUES ('1', 'a', 'x')"))
             connection.execute(text(f"UPDATE rule_sets SET {RAMSCH_OPTIONS}, ramsch_pushing = 'jacks-stay'"))  # noqa: S608 - a fixed literal
-            connection.execute(
-                text(
-                    "INSERT INTO pushing_steps (table_id, ordinal, position, action)"
-                    " VALUES ('t', 1, 'forehand', 'push')"
-                )
-            )
         migrate(unmigrated_engine)
         return unmigrated_engine
 
@@ -73,20 +61,6 @@ class TestFromATableWithPushingAtRevisionThirtyTwo:
     )
     def test_refuses_a_grand_hand_choice_that_is_none(self, migrated, statement):
         refused = text(statement)
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, refused)
-
-    def test_keeps_the_stored_steps_and_accepts_the_new_one_after_them(self, migrated):
-        run_in_transaction(migrated, step(ordinal=2, position="'middlehand'"))
-
-        with migrated.connect() as connection:
-            actions = connection.execute(text("SELECT action FROM pushing_steps ORDER BY ordinal")).scalars().all()
-
-        assert actions == ["push", "grand-hand"]
-
-    def test_refuses_a_grand_hand_step_with_cards(self, migrated):
-        refused = step(ordinal=2, first_suit="'hearts'", first_rank="'ace'")
 
         with pytest.raises(IntegrityError):
             run_in_transaction(migrated, refused)

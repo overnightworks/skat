@@ -36,12 +36,6 @@ def ramsch_entry(**changed):
     return text(f"INSERT INTO game_list ({names}) VALUES ({values})")  # noqa: S608 - only a test's fixed literals reach this text
 
 
-def step(**changed):
-    columns = {"table_id": "'t'", "ordinal": 1, "position": "'forehand'", "action": "'take'", **changed}
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return text(f"INSERT INTO pushing_steps ({names}) VALUES ({values})")  # noqa: S608 - only a test's fixed literals reach this text
-
-
 class TestFromARamschTableAndItsListAtRevisionTwentySix:
     @pytest.fixture
     def migrated(self, unmigrated_engine):
@@ -96,36 +90,3 @@ class TestFromARamschTableAndItsListAtRevisionTwentySix:
     def test_refuses_a_pushing_fact_that_is_none(self, migrated, statement):
         with pytest.raises(IntegrityError):
             run_in_transaction(migrated, text(statement))
-
-    def test_accepts_the_steps_of_a_stage_and_refuses_a_position_outside_the_vocabulary(self, migrated):
-        run_in_transaction(migrated, step())
-
-        outside_the_vocabulary = step(ordinal=2, position="'dealer'", action="'push'")
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, outside_the_vocabulary)
-
-    @pytest.mark.parametrize(
-        "changed",
-        [
-            pytest.param({"action": "'declare'"}, id="an-action-outside-the-three"),
-            pytest.param({"ordinal": 7}, id="a-seventh-step"),
-            pytest.param({"first_suit": "'hearts'", "first_rank": "'ace'"}, id="cards-on-a-take"),
-            pytest.param({"action": "'put-back'"}, id="a-put-back-without-cards"),
-            pytest.param(
-                {
-                    "action": "'put-back'",
-                    "first_suit": "'hearts'",
-                    "first_rank": "'ace'",
-                    "second_suit": "'hearts'",
-                    "second_rank": "'ace'",
-                },
-                id="a-put-back-of-one-card-twice",
-            ),
-        ],
-    )
-    def test_refuses_a_step_that_is_none(self, migrated, changed):
-        refused_step = step(**changed)
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, refused_step)
