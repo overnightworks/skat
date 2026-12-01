@@ -1,0 +1,8 @@
+claim_id = "e626aba431694ef79cf4899f89b24591"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
+role = "builder"
+base = "afc05edac1ca98bee9a0ace10be0d714f6c1c00e"
+branch = "claude/issue-1037-give-up-variant-read-honoured-and-stored"
+scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/engine/giving_up.py", "src/skat/engine/value.py", "src/skat/store/game_list.py", "src/skat/store/hand_log.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/table/awaiting.py", "src/skat/table/game_list.py", "src/skat/table/hand_state.py", "src/skat/table/playing.py", "src/skat/table/records.py"]
+opened_commit = "26fb681230bfa3b3437afd213a4ccac7824c869a"
+whole_reason = "The variant's option, the declarer's stage, the stored demand and the list entry's level are one change of what a table stores and replays; a part of it would store a level the table cannot replay or score."
