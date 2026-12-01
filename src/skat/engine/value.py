@@ -117,10 +117,9 @@ def breakdown_of(
     *,
     schneider: bool,
     schwarz: bool,
-    announcement: Announcement | None = None,
 ) -> Breakdown:
     """The breakdown of what a list entry stores: the declaration, matadors, Schneider and Schwarz."""
-    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz, announcement=announcement)
+    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz)
     return Breakdown(
         base_value=declaration.kind.base_value,
         levels=levels,
@@ -161,11 +160,10 @@ def suit_values(hand: Collection[Card]) -> tuple[HandValue, ...]:
 
 
 _LEVEL_STEPS: Final = ((False, False), (True, False), (True, True))  # schneider, schwarz
-_FIRST_STEP_OF: Final = {Announcement.NONE: 0, Announcement.SCHNEIDER: 1, Announcement.SCHWARZ: 2}
 
 
 def _steps_from(*announcements: Announcement) -> tuple[tuple[bool, bool], ...]:
-    return _LEVEL_STEPS[max(_FIRST_STEP_OF[each] for each in announcements) :]
+    return _LEVEL_STEPS[max(each.rank for each in announcements) :]
 
 
 def announcement_reached(announcement: Announcement, played: PlayedOut) -> bool:

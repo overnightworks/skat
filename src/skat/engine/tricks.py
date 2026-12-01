@@ -87,18 +87,16 @@ def _kind_of(declared: Declaring) -> GameKind:
     return _declaration_of(declared).kind
 
 
-_ANNOUNCEMENTS_RISING: Final = tuple(Announcement)
-
-
 def next_announcement(announcement: Announcement) -> Announcement | None:
     """The level one step above, in the order none, Schneider, Schwarz; Schwarz has none above it."""
-    rank = _ANNOUNCEMENTS_RISING.index(announcement) + 1
-    return _ANNOUNCEMENTS_RISING[rank] if rank < len(_ANNOUNCEMENTS_RISING) else None
+    rising = tuple(Announcement)
+    above = announcement.rank + 1
+    return rising[above] if above < len(rising) else None
 
 
 def announcement_in_force(declared: Declaring, demanded: Announcement) -> Announcement:
     """The level every decision of the game reads: the declared announcement or the opponents' demand, the higher."""
-    return max(_declaration_of(declared).announcement, demanded, key=_ANNOUNCEMENTS_RISING.index)
+    return max(_declaration_of(declared).announcement, demanded, key=lambda each: each.rank)
 
 
 @dataclass(frozen=True)

@@ -197,6 +197,22 @@ def test_a_demanded_level_is_valued_as_an_announced_one_less_the_hand_level_outs
     assert from_demand.value == from_announcement.value - KARO.base_value
 
 
+@pytest.mark.parametrize("claim", [NONE, SCHNEIDER, SCHWARZ])
+@pytest.mark.parametrize("demanded", [NONE, SCHNEIDER, SCHWARZ])
+def test_a_shortened_game_is_valued_with_the_demand_as_announced_and_the_claim_less_the_hand_level(
+    demanded: Announcement, claim: Announcement
+) -> None:
+    taken = ((FOREHAND, 10),)
+    announced = scenario(**KARO_18, hand=True, announcement=demanded, taken=taken)
+    refused = demanding(scenario(**KARO_18, taken=taken), demanded)
+    shortened = shorten(refused, all_agreed=True, claim=claim).state.result
+    assert shortened is not None
+    assert shortened.ending is Ending.SHORTENED
+    from_announcement = value_of(shorten(announced, all_agreed=True, claim=claim).state.result)
+    assert value_of(shortened).won
+    assert value_of(shortened).value == from_announcement.value - KARO.base_value
+
+
 @pytest.mark.parametrize("demanded", [SCHNEIDER, SCHWARZ])
 def test_a_demanded_level_in_a_hand_game_is_valued_exactly_as_the_announced_one(demanded: Announcement) -> None:
     taken = ((MIDDLEHAND, 24),) * 3 + ((FOREHAND, 10),)
