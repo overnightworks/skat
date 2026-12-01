@@ -3,26 +3,18 @@ from dataclasses import replace
 import pytest
 
 from skat.engine.bidding import Bid, Pass
-from skat.engine.bock import BockRounds
 from skat.engine.cards import DECK
-from skat.engine.deal import Deal, Position, positions_from
+from skat.engine.deal import Position
 from skat.engine.declaration import Announcement, DeclarationRefusal, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.table.declaring import DeclaringCommand, decide_declaring_step, declaring_payload
 from skat.table.hand_state import declaring_of
 from skat.table.records import (
-    Chair,
     HandProgress,
-    Occupant,
-    OccupantKind,
     Refusal,
-    TableId,
-    TableOptions,
-    TableRecord,
-    TableStyle,
-    Visibility,
     parsed_refusal,
 )
+from tests.support.played_game import table_in
 from tests.support.seated_tables import actor
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -38,30 +30,6 @@ def herz_declaration():
 
 def won():
     return (Bid(MIDDLEHAND, 20), Pass(FOREHAND), Pass(REARHAND))
-
-
-def table_in(progress):
-    dealer = 2
-    seats = {position: seat for seat, position in positions_from(dealer).items()}
-    chairs = tuple(
-        Chair(seats[position], Occupant(f"account-{position.name.lower()}", position.name, OccupantKind.PERSON))
-        for position in (MIDDLEHAND, REARHAND, FOREHAND)
-    )
-    deal = Deal(forehand=DECK[0:10], middlehand=DECK[10:20], rearhand=DECK[20:30], skat=DECK[30:32])
-    return TableRecord(
-        id=TableId(table_id()),
-        version=7,
-        chairs=chairs,
-        dealer=dealer,
-        hand=deal,
-        progress=progress,
-        game_list=(),
-        series=None,
-        options=TableOptions(),
-        bock=BockRounds.start(),
-        visibility=Visibility.OPEN,
-        style=TableStyle.KLASSIK,
-    )
 
 
 class TestDeclaringOf:

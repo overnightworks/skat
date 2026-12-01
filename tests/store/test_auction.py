@@ -12,12 +12,19 @@ from skat.store.schema import StepLogRewrittenError
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.hand_state import auction_of
-from skat.table.records import Actor, CreateTable, HandProgress, Refusal, SitDown, StandUp
+from skat.table.records import Actor, HandProgress, Refusal, SitDown, StandUp
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
-from tests.support.seated_tables import save
-from tests.support.stored_game import AUCTION_STEPS, DECLARING_STEPS, a_step_appended, count_rows, count_steps_of_kind
+from tests.support.seated_tables import seated_table
+from tests.support.stored_game import (
+    AUCTION_STEPS,
+    DECLARING_STEPS,
+    a_step_appended,
+    count_rows,
+    count_steps_of_kind,
+    save,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -67,10 +74,7 @@ class Hand:
 
 @pytest.fixture
 def hand(service, transactions, stored):
-    table_id = service.create(ANNA, CreateTable(command_id="command-open")).id
-    service.sit(BEN, SitDown("command-ben", table_id, 2), NOBODY_CONNECTED)
-    service.sit(CLEO, SitDown("command-cleo", table_id, 3), NOBODY_CONNECTED)
-    return Hand(service, transactions, stored, table_id)
+    return Hand(service, transactions, stored, seated_table(service).value)
 
 
 def test_the_steps_read_back_in_the_order_they_were_taken(hand):

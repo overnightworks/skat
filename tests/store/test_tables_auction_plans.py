@@ -13,7 +13,8 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AuctionPlanCommand
 from skat.table.records import BidLimit, PassAhead, PlanMode, SeatPlan
-from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, ended_at, seated_table
+from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
+from tests.support.stored_game import ended_at
 from tests.support.table_rows import put_another_account_in_the_chair, rows_of
 
 pytestmark = pytest.mark.postgres

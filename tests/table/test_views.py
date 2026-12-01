@@ -3,7 +3,6 @@ from dataclasses import replace
 import pytest
 
 from skat.engine.bidding import Awaiting, Bid, Pass
-from skat.engine.bock import BockRounds
 from skat.engine.cards import DECK, Card, Rank, Suit
 from skat.engine.deal import Deal, Position
 from skat.engine.declaration import Announcement, Declaration, Declare, Stage, TakeSkat
@@ -23,11 +22,10 @@ from skat.table.records import (
     TableId,
     TableOptions,
     TableRecord,
-    TableStyle,
-    Visibility,
 )
 from skat.table.views import view_of
 from tests.support.played_game import an_end_proposal
+from tests.support.seated_tables import a_table
 
 ANNA, BEN, CLEO, DORA = "account-anna", "account-ben", "account-cleo", "account-dora"
 NOBODY_CONNECTED = frozenset[str]()
@@ -44,22 +42,7 @@ THREE_PASSES = (Pass(Position.MIDDLEHAND), Pass(Position.REARHAND), Pass(Positio
 def seated_table(
     dealer: int | None = None, hand: Deal | None = None, steps: tuple[Pass | Bid, ...] = ()
 ) -> TableRecord:
-    people = ((1, ANNA, "Anna"), (2, BEN, "Ben"), (3, CLEO, "Cleo"))
-    chairs = tuple(Chair(seat, Occupant(account_id, name, OccupantKind.PERSON)) for seat, account_id, name in people)
-    return TableRecord(
-        TableId("0" * 32),
-        5,
-        chairs,
-        dealer,
-        hand,
-        HandProgress(steps),
-        (),
-        None,
-        TableOptions(),
-        BockRounds.start(),
-        Visibility.OPEN,
-        TableStyle.KLASSIK,
-    )
+    return a_table(version=5, dealer=dealer, hand=hand, progress=HandProgress(steps))
 
 
 class TestChairPositions:
