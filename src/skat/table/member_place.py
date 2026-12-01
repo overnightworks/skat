@@ -680,8 +680,10 @@ def decline_invitation(
     not; a decline seats nobody.
     """
     table_id = TableId.parse(decline.place.id) if decline.place.kind == TABLE_PLACE_KIND else None
+    if table_id is None:
+        return decline_without_row(decline, now)
     with transactions.begin() as transaction:
-        entry = None if table_id is None else transaction.locked_book_entry(table_id, agent_account)
+        entry = transaction.locked_book_entry(table_id, agent_account)
         if entry is None:
             return decline_without_row(decline, now)
         decided = _decided_decline(entry, decline, now)
