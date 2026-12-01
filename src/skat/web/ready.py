@@ -115,7 +115,8 @@ def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
         shows `series.over: true` no next hand follows; call start_new_series for the next series,
         also after a passed-in last game (`passed_in`), or stop_playing to end the table. After any other passed-in hand
         the next hand follows once all three are there. The result still stands in read_table; the next hand appears
-        in a later read, once all three chairs are ready and the series is not over.
+        in a later read, once all three chairs are ready, the series is not over and no proposal to end the series
+        stands (`series.end_proposal`).
         """
         command = ReadyCommand(command_id=body.command_id, table_id=table_id, ordinal=body.ordinal, series=body.series)
         return await _answer_and_deal(
