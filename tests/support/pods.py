@@ -18,7 +18,7 @@ from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.postgres import created_database
-from tests.support.redis import fresh_database_url, settle_wake_epoch
+from tests.support.redis import fresh_database_url, settle_agent_epoch, settle_wake_epoch
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
 from tests.support.skat_process import SkatProcess
@@ -200,6 +200,8 @@ def running_pods(postgres_template: str, directory: Path, **settings: str | int)
     """
     with created_database(postgres_template) as database_url:
         redis_url = fresh_database_url()
+        # A new Redis keeps agents' roster unsettled for a lease span, and an unsettled roster frees and ends nothing.
+        asyncio.run(settle_agent_epoch(redis_url))
         sign_in = build_sign_in_settings(
             directory, database_url=without_password(database_url), redis_url=redis_url, **settings
         )
