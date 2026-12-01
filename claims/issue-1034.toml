@@ -1,8 +1,0 @@
-claim_id = "09694305371c4fbc93a50c2b84ef0ca7"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "87a348a412a78bd4edde33f1846a79795b491602"
-branch = "claude/issue-1034-contraction-order-check"
-scope = [".github/workflows/ci.yml", "AGENTS.md", "Makefile", "docs/ARCHITECTURE.md", "quality/baseline.toml", "scripts/check_contraction_order.py", "src/skat/store/migrate.py", "tests/scripts/test_check_contraction_order.py", "tests/store/test_migrate_contraction_order.py", "tests/support/migrations.py"]
-opened_commit = "6121efd4a38ee6e0a2616329681a9ea4de900b68"
-whole_reason = "One rule, its script, its two tests and the three places that run or state it; none stands without the others."
