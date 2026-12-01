@@ -19,10 +19,7 @@
 "tableShowing" = 138
 
 [function_lines."frontend/src/lib/giveUp.fixtures.ts"]
-"tableWith" = 80
-
-[function_lines."frontend/src/lib/pushView.fixtures.ts"]
-"table" = 60
+"tableWith" = 73
 
 [function_lines."frontend/src/lib/stream.ts"]
 "openStream" = 70

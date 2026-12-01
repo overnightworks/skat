@@ -849,6 +849,7 @@ export type TableAnswer = {
     aborted: NextDealerAnswer | null;
     result: ResultAnswer | RamschResultAnswer | null;
     series: SeriesAnswer | null;
+    series_number: number | null;
     options: OptionsAnswer | null;
     style: (typeof TABLE_STYLE_TOKENS)[number] | null;
     bock: BockAnswer | null;

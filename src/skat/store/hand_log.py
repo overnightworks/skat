@@ -56,7 +56,7 @@ from skat.store.schema import (
 )
 from skat.table.acts import said_in_order
 from skat.table.auction import AuctionAction, action_of, step_of
-from skat.table.records import EntryTraces, GiveUpAsked, HandProgress
+from skat.table.records import EntryTraces, GiveUpAsked, HandProgress, ShorteningAsked, StandingRequest
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -349,12 +349,14 @@ def _position_or_none(text: str | None) -> Position | None:
 def standing_values(progress: HandProgress) -> dict[str, object]:
     """The columns of the hand's standing state, named as `hands` names them."""
     asked = progress.give_up
+    give_up = asked if isinstance(asked, GiveUpAsked) else None
+    shortening = asked if isinstance(asked, ShorteningAsked) else None
     return {
         "give_up_asked_by": None if asked is None else POSITION_TEXT[asked.asker],
-        "give_up_declined_by": None if asked is None else _text_of(asked.declined_by),
-        "give_up_claim": None if asked is None or asked.claim is None else ANNOUNCEMENT_TEXT[asked.claim],
-        "give_up_agreed_by": None if asked is None else _text_of(asked.agreed_by),
-        "give_up_open": asked is not None and asked.open_play,
+        "give_up_declined_by": None if give_up is None else _text_of(give_up.declined_by),
+        "give_up_claim": None if shortening is None else ANNOUNCEMENT_TEXT[shortening.claim],
+        "give_up_agreed_by": None if shortening is None else _text_of(shortening.agreed_by),
+        "give_up_open": give_up is not None and give_up.open_play,
         "shortening_refused_by": _text_of(progress.shortening_refused_by),
         "played_open": sorted(POSITION_TEXT[each] for each in progress.played_open),
         "abort_yes_seats": sorted(progress.abort_yes),
@@ -362,17 +364,13 @@ def standing_values(progress: HandProgress) -> dict[str, object]:
     }
 
 
-def _give_up_of(row: Row[Any]) -> GiveUpAsked | None:
+def _give_up_of(row: Row[Any]) -> StandingRequest | None:
     if row.give_up_asked_by is None:
         return None
-    claim = row.give_up_claim
-    return GiveUpAsked(
-        POSITION_OF_TEXT[row.give_up_asked_by],
-        _position_or_none(row.give_up_declined_by),
-        None if claim is None else ANNOUNCEMENT_OF_TEXT[claim],
-        _position_or_none(row.give_up_agreed_by),
-        row.give_up_open,
-    )
+    asker = POSITION_OF_TEXT[row.give_up_asked_by]
+    if row.give_up_claim is not None:
+        return ShorteningAsked(asker, ANNOUNCEMENT_OF_TEXT[row.give_up_claim], _position_or_none(row.give_up_agreed_by))
+    return GiveUpAsked(asker, _position_or_none(row.give_up_declined_by), row.give_up_open)
 
 
 def standing_of(row: Row[Any], *, aborted: bool) -> HandProgress:
