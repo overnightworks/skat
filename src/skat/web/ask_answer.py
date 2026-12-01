@@ -235,6 +235,8 @@ class _Asking:
 def _auction_ask(asking: _Asking, auction: AuctionView) -> AskAnswer:
     match auction.awaiting:
         case Awaiting.BID:
+            if not auction.values:
+                return asking.ask([AUCTION_PASS_TOOL])
             return asking.ask([AUCTION_BID_TOOL, AUCTION_PASS_TOOL], next_bid=auction.values[0])
         case Awaiting.ANSWER:
             return asking.ask([AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL], standing_bid=auction.standing)
