@@ -235,7 +235,8 @@ def _hand_moment(connection: Connection, table: TableRecord, series_number: int)
 
 def _write_table_row(connection: Connection, table: TableRecord, played_at: datetime | None) -> None:
     """The row's own columns: the visibility and the opener's name are written by `add_table` and never here; no time
-    leaves the last played time as it is.
+    leaves the last played time as it is. The wait start is the record's own, which the service stamps where it moves
+    the version, so a save that leaves the version writes back the start the record was read with.
     """
     played = {} if played_at is None else {"last_played_at": played_at}
     connection.execute(
