@@ -1,5 +1,5 @@
 claim_id = "e9a20c2f96134d73a52953ed5ce1930f"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
+agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
 role = "builder"
 base = "b278e9349202d9fc00661aa10c09989508e1038e"
 branch = "claude/issue-1039-wait-clock-and-nudges-stored"
