@@ -13,6 +13,7 @@ from skat.engine.bidding import PassedIn
 from skat.engine.cards import DECK, Card
 from skat.engine.deal import Deal, Position
 from skat.store.auction import append_steps, auction_actions, read_plans, read_steps, write_plans
+from skat.store.chair_rows import chair_of, read_seats, turn_state_values, write_chairs
 from skat.store.declaring import append_declaring_steps, declaring_steps, read_declaring_steps
 from skat.store.game_list import append_game_list, game_list, read_game_cards, read_game_list
 from skat.store.hand_log import (
@@ -55,7 +56,6 @@ from skat.store.series import (
     insert_series,
     last_played_series,
     mark_revision_of,
-    mark_stands,
     save_series,
     series_row,
     series_with_next_settings,
@@ -70,15 +70,12 @@ from skat.table.records import (
     EntryTraces,
     FormerHolder,
     HandProgress,
-    Occupant,
-    OccupantKind,
     Receipt,
     Replay,
     SeatHeld,
     TableId,
     TableRecord,
     TableStyle,
-    TurnStatement,
     Visibility,
     parsed_refusal,
 )
@@ -95,7 +92,7 @@ from skat.table.transactions import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable, Sequence
+    from collections.abc import Generator, Iterable
     from datetime import datetime
 
     from sqlalchemy import ColumnElement, Row, ScalarSelect
@@ -151,64 +148,6 @@ def _read_hand(connection: Connection, table_id: str) -> Deal | None:
     )
 
 
-def _chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
-    occupant = (
-        None
-        if seat.account_id is None
-        else Occupant(seat.account_id, seat.display_name, OccupantKind(seat.occupant_kind), seat.owner_account)
-    )
-    ready = mark_stands(seat.ready, seat.ready_settings, revision)
-    return Chair(seat.seat, occupant, ready=ready, turn_state=_turn_state_of(seat), seated_at=seat.seated_at)
-
-
-def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
-    """The statement of the chair, read only while the account that stated it still sits there."""
-    if seat.turn_state_account is None or seat.turn_state_account != seat.account_id:
-        return None
-    return TurnStatement(seat.turn_state_stopped, bool(seat.turn_state_thinking), seat.turn_state_at)
-
-
-def _turn_state_values(chair: Chair) -> dict[str, Any]:
-    """The columns of the chair's statement; a chair without one, or without an occupant, clears them."""
-    statement = chair.turn_state
-    if statement is None or chair.occupant is None:
-        return {
-            "turn_state_account": None,
-            "turn_state_stopped": None,
-            "turn_state_thinking": None,
-            "turn_state_at": None,
-        }
-    return {
-        "turn_state_account": chair.occupant.account_id,
-        "turn_state_stopped": statement.stopped,
-        "turn_state_thinking": statement.thinking,
-        "turn_state_at": statement.stated_at,
-    }
-
-
-def _read_seats(connection: Connection, table_id: str) -> Sequence[Row[*tuple[Any, ...]]]:
-    return connection.execute(
-        select(
-            chairs.c.seat,
-            chairs.c.account_id,
-            chairs.c.display_name,
-            chairs.c.occupant_kind,
-            chairs.c.owner_account,
-            chairs.c.seated_at,
-            chairs.c.ready,
-            chairs.c.ready_settings,
-            chairs.c.held_in_hand,
-            chairs.c.former_holder_name,
-            chairs.c.turn_state_account,
-            chairs.c.turn_state_stopped,
-            chairs.c.turn_state_thinking,
-            chairs.c.turn_state_at,
-        )
-        .where(chairs.c.table_id == table_id)
-        .order_by(chairs.c.seat)
-    ).all()
-
-
 def _table_record(
     connection: Connection, table_id: str, *, row_lock: Literal["update", "share"] | None = "share"
 ) -> TableRecord | EndedTable | None:
@@ -225,7 +164,7 @@ def _table_record(
             Ending(EndReason(table.end_reason), table.empty_seconds, table.unplayed_days, table.closed_by_name),
             last_played_series(connection, table_id),
         )
-    seats = _read_seats(connection, table_id)
+    seats = read_seats(connection, table_id)
     hand = _read_hand(connection, table_id)
     current = series_row(connection, table_id, table.series_number)
     played = series_with_next_settings(connection, table_id, current)
@@ -236,7 +175,7 @@ def _table_record(
     record = TableRecord(
         id=TableId(table_id),
         version=table.version,
-        chairs=tuple(_chair_of(seat, revision) for seat in seats),
+        chairs=tuple(chair_of(seat, revision) for seat in seats),
         dealer=table.dealer,
         hand=hand,
         progress=replace(
@@ -362,7 +301,7 @@ def save_shared(connection: Connection, table: TableRecord, played_at: datetime 
     if moment.dealt and table.hand is not None:
         connection.execute(insert(hand_cards), _hand_rows(table_id, table.hand))
     write_no_words(connection, table_id, table.progress.no_words)
-    _write_chairs(connection, table)
+    write_chairs(connection, table)
     write_plans(connection, table)
     return moment
 
@@ -387,28 +326,6 @@ def save_step_tables(connection: Connection, table: TableRecord, moment: HandMom
     connection.execute(
         update(tables).where(tables.c.id == table_id).values(**standing, act_traceparents=by_number or None)
     )
-
-
-def _write_chairs(connection: Connection, table: TableRecord) -> None:
-    revision = mark_revision_of(table.series)
-    for chair in table.chairs:
-        occupant = chair.occupant
-        connection.execute(
-            update(chairs)
-            .where(chairs.c.table_id == table.id.value, chairs.c.seat == chair.seat)
-            .values(
-                account_id=None if occupant is None else occupant.account_id,
-                display_name=None if occupant is None else occupant.display_name,
-                occupant_kind=None if occupant is None else occupant.kind.value,
-                owner_account=None if occupant is None else occupant.owner_account,
-                seated_at=chair.seated_at,
-                ready=chair.ready,
-                ready_settings=revision if chair.ready else None,
-                held_in_hand=sorted(mark.account_id for mark in table.progress.seats_held if mark.seat == chair.seat),
-                former_holder_name=table.progress.former_holder_name(chair.seat),
-                **_turn_state_values(chair),
-            )
-        )
 
 
 def _turn_statement_times_of_table() -> ScalarSelect[list[datetime]]:
@@ -482,7 +399,7 @@ class _PostgresTableTransaction:
         self._connection.execute(
             update(chairs)
             .where(chairs.c.table_id == table_id.value, chairs.c.seat == chair.seat)
-            .values(**_turn_state_values(chair))
+            .values(**turn_state_values(chair))
         )
 
     def game_cards(self, table_id: TableId, series_number: int, number: int) -> GameCards | None:

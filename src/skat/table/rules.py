@@ -606,13 +606,14 @@ def empty_step(table: TableRecord, connected_accounts: frozenset[str] | None, wa
 
 
 def next_deal_due(table: TableRecord, connected_accounts: frozenset[str]) -> bool:
-    """The next hand is due when no hand runs, the table has a dealer and all three occupants are connected; while a
-    result is pending or at a series' end, all three chairs must be ready too.
+    """The next hand is due when no hand runs, the table has a dealer, no proposal to end the series stands and all
+    three occupants are connected; while a result is pending or at a series' end, all three chairs must be ready too.
     """
     occupants = seated_accounts(table)
     return (
         not hand_runs(table)
         and hand_was_dealt(table)
+        and (table.series is None or table.series.end_proposal is None)
         and len(occupants) == CHAIRS_PER_TABLE
         and connected_accounts.issuperset(occupants)
         and (not (result_pending(table) or series_over(table)) or all(chair.ready for chair in table.chairs))

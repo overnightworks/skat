@@ -92,27 +92,18 @@ upgrade = [["src/skat/store/migrations/versions/0039_closed_end.py", "upgrade"]]
 
 [clones."src/skat/web/abort.py"]
 create_abort_router = [["src/skat/web/kontra.py", "create_kontra_router"]]
-"create_abort_router.agree_to_abort_hand" = [["src/skat/web/declaring.py", "_step_taker.take_step"], ["src/skat/web/kontra.py", "create_kontra_router.say_kontra"], ["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"], ["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-"create_abort_router.refuse_to_abort_hand" = [["src/skat/web/declaring.py", "_step_taker.take_step"], ["src/skat/web/kontra.py", "create_kontra_router.say_kontra"], ["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"], ["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
+"create_abort_router.agree_to_abort_hand" = [["src/skat/web/declaring.py", "_step_taker.take_step"], ["src/skat/web/kontra.py", "create_kontra_router.say_kontra"], ["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"]]
+"create_abort_router.refuse_to_abort_hand" = [["src/skat/web/declaring.py", "_step_taker.take_step"], ["src/skat/web/kontra.py", "create_kontra_router.say_kontra"], ["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"]]
 
 [clones."src/skat/web/auction.py"]
 create_auction_router = [["src/skat/web/declaring.py", "create_declaring_router"], ["src/skat/web/pushing.py", "create_pushing_router"]]
 
 [clones."src/skat/web/declaring.py"]
-"_step_taker.take_step" = [["src/skat/web/kontra.py", "create_kontra_router.say_kontra"], ["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"], ["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
+"_step_taker.take_step" = [["src/skat/web/kontra.py", "create_kontra_router.say_kontra"], ["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"]]
 create_declaring_router = [["src/skat/web/pushing.py", "create_pushing_router"]]
 
 [clones."src/skat/web/kontra.py"]
-"create_kontra_router.say_kontra" = [["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"], ["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-
-[clones."src/skat/web/playing.py"]
-"_add_agree_to_give_up.agree_to_give_up" = [["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-"_add_decline_give_up.decline_give_up" = [["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-"_add_give_up.give_up_game" = [["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-"_add_throw_down.throw_down_cards" = [["src/skat/web/ready.py", "create_ready_router.tap_weiter"], ["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
-
-[clones."src/skat/web/ready.py"]
-"create_ready_router.tap_weiter" = [["src/skat/web/series_end.py", "create_series_end_router.refuse_to_end_series"]]
+"create_kontra_router.say_kontra" = [["src/skat/web/playing.py", "_add_agree_to_give_up.agree_to_give_up"], ["src/skat/web/playing.py", "_add_decline_give_up.decline_give_up"], ["src/skat/web/playing.py", "_add_give_up.give_up_game"], ["src/skat/web/playing.py", "_add_throw_down.throw_down_cards"]]
 
 [clones."tests/e2e/test_rule_set_choice.py"]
 "test_a_rule_switched_off_after_a_lost_answer_opens_a_table_without_it_under_another_command.lose_the_first_answer" = [["tests/e2e/test_tables.py", "lose_the_first_answer_of_opening_a_table.lose_the_first_answer"]]

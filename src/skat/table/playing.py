@@ -17,6 +17,7 @@ from skat.table.hand_state import (
     playing_of,
     positions_the_first_card_waits_on,
 )
+from skat.table.ready import ready_continuing
 from skat.table.records import Decision, GiveUpAsked, HandProgress, Refusal, TableRecord
 from skat.table.rules import acting_position, card_text
 
@@ -457,20 +458,22 @@ def _ended_declared(
 
 
 def _ended(table: TableRecord, entry: GameEntry, bock: BockRounds) -> TableRecord:
-    """The hand ends: its cards and steps go, and its entry joins the list."""
-    return TableRecord(
-        id=table.id,
-        version=table.version + 1,
-        chairs=table.chairs,
-        dealer=table.dealer,
-        hand=None,
-        progress=HandProgress(),
-        game_list=(*table.game_list, entry),
-        series=table.series,
-        options=table.options,
-        bock=bock,
-        visibility=table.visibility,
-        style=table.style,
+    """The hand ends: its cards and steps go, its entry joins the list and the chairs that continue are ready."""
+    return ready_continuing(
+        TableRecord(
+            id=table.id,
+            version=table.version + 1,
+            chairs=table.chairs,
+            dealer=table.dealer,
+            hand=None,
+            progress=HandProgress(),
+            game_list=(*table.game_list, entry),
+            series=table.series,
+            options=table.options,
+            bock=bock,
+            visibility=table.visibility,
+            style=table.style,
+        )
     )
 
 

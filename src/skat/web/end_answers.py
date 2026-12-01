@@ -32,9 +32,9 @@ class EndAnswerWatch:
     """The timers of the proposals to end a series and of the first „Neue Serie“, one waiting per table at most.
 
     `schedule(delay, action)` runs `action` once after `delay` seconds, `wake(table_id)` tells the table's streams that
-    its view changed, `ended(table_id)` that the table ended, and `stopped()` says whether the presence has stopped,
-    which starts no timer. A step the store
-    refuses is asked again after `retry_seconds`.
+    its view changed, `ended(table_id)` that the table ended, `deal(table_id)` asks for the table's next deal, which
+    the proposal held back, and `stopped()` says whether the presence has stopped, which starts no timer. A step the
+    store refuses is asked again after `retry_seconds`.
     """
 
     def __init__(
@@ -45,6 +45,7 @@ class EndAnswerWatch:
         runs: TimerRuns,
         wake: Callable[[str], None],
         ended: Callable[[str], None],
+        deal: Callable[[str], Awaitable[None]],
         stopped: Callable[[], bool],
         retry_seconds: float,
     ) -> None:
@@ -54,6 +55,7 @@ class EndAnswerWatch:
         self._runs = runs
         self._wake = wake
         self._ended = ended
+        self._deal = deal
         self._stopped = stopped
         self._retry_seconds = retry_seconds
         self._dues: dict[str, float] = {}
@@ -94,3 +96,5 @@ class EndAnswerWatch:
             self._wake(table_id)
         if left.seconds_left is not None:
             self.watch(table_id, left.seconds_left)
+        elif not left.table_stopped:
+            await self._deal(table_id)

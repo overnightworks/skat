@@ -15,6 +15,7 @@ from skat.web.mcp import (
     AUCTION_HOLD_TOOL,
     AUCTION_PASS_TOOL,
     AUCTION_PLAY_TOOL,
+    CONTINUE_AFTER_EVERY_RESULT_TOOL,
     CONTINUE_AFTER_RESULT_TOOL,
     DECLARE_GAME_TOOL,
     DECLINE_GIVE_UP_TOOL,
@@ -33,7 +34,7 @@ from skat.web.mcp import (
 )
 from tests.support.stored_game import legal_card_of
 from tests.web.support import asks
-from tests.web.support.agent import person_steps
+from tests.web.support.agent import agent_account_id, person_steps
 from tests.web.support.giving_up import SEAT
 from tests.web.support.skat import AgentTable, issuer_skat
 
@@ -234,6 +235,72 @@ class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
 
         assert (named[0], cards_played) == (AUCTION_BID_TOOL, 10)
         assert asked_in[-1] == "result"
+
+
+def says_continue_after_every_result(agent, table):
+    answered = agent.call(CONTINUE_AFTER_EVERY_RESULT_TOOL, table_id=table.table_id, command_id=asks.fresh_command_id())
+    assert answered.is_error is False, answered.text
+    return answered.json()
+
+
+def plays_the_hand_out(agent, table):
+    """The agent answers each ask with the first tool it names, the people pass or play, until the hand has ended."""
+    while table.record.hand is not None:
+        view = agent.view(table.table_id)
+        if view["awaits_you"]:
+            assert asks.answers(agent, table.table_id, view).is_error is False
+        else:
+            other_seat_acts(table)
+
+
+class TestTheWordToContinueAfterEveryResult:
+    def test_the_ask_names_the_word_from_the_moment_it_is_said_and_not_before(self, agent, middlehand_auction):
+        table = middlehand_auction
+        before = agent.view(table.table_id)["state"]
+
+        told = says_continue_after_every_result(agent, table)
+
+        assert "continues" not in before
+        assert told["ask"]["continues"] is True
+        assert agent.view(table.table_id)["state"]["continues"] is True
+
+    @pytest.mark.parametrize(
+        ("scene", "case"),
+        [
+            pytest.param(asks.the_series_is_over, "series_end", id="a-series-end"),
+            pytest.param(asks.an_early_end_is_proposed, "end_proposal", id="an-end-proposal"),
+        ],
+    )
+    def test_a_series_end_and_an_end_proposal_still_wait_for_the_agent(self, skat, agent, scene, case):
+        table = scene(skat, agent)
+
+        says_continue_after_every_result(agent, table)
+
+        view = agent.view(table.table_id)
+        assert (view["awaits_you"], view["state"]["case"], view["state"]["continues"]) == (True, case, True)
+
+    @pytest.mark.parametrize(
+        ("with_the_word", "awaits_you", "case"),
+        [
+            pytest.param(False, True, "result", id="without-the-word-the-view-waits-at-the-result"),
+            pytest.param(True, False, None, id="with-the-word-the-chair-is-ready-and-the-view-rests"),
+        ],
+    )
+    def test_the_view_waits_at_a_result_only_without_the_word(
+        self, skat, agent, middlehand_auction, with_the_word, awaits_you, case
+    ):
+        table = middlehand_auction
+        if with_the_word:
+            says_continue_after_every_result(agent, table)
+
+        plays_the_hand_out(agent, table)
+
+        view = agent.view(table.table_id)
+        chairs = {chair.occupant.account_id: chair.ready for chair in table.record.chairs}
+        assert view["awaits_you"] is awaits_you
+        assert view["state"].get("case") == case
+        assert chairs.pop(agent_account_id(skat)) is with_the_word
+        assert not any(chairs.values())
 
 
 def other_seat_acts(table):

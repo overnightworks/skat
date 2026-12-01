@@ -64,13 +64,17 @@ from skat.table.playing import (
 )
 from skat.table.pushing import PUSHING_STEP_COMMAND, PushingCommand, decide_pushing_step, pushing_payload
 from skat.table.ready import (
+    CONTINUES_COMMAND,
     NEW_SERIES_COMMAND,
     NEXT_SETTINGS_COMMAND,
     READY_COMMAND,
+    ContinuesCommand,
     NewSeriesCommand,
     NextSettingsCommand,
     ReadyCommand,
+    continues_payload,
     decide_change_next_settings,
+    decide_continues,
     decide_new_series,
     decide_ready,
     new_series_payload,
@@ -463,6 +467,19 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             READY_COMMAND,
             ready_payload(command),
             lambda table: decide_ready(table, actor, command),
+        )
+
+    def continue_after_results(
+        self, actor: Actor, command: ContinuesCommand, connected_accounts: frozenset[str]
+    ) -> CommandResult | None:
+        return self._run_command(
+            actor,
+            connected_accounts,
+            command.table_id,
+            command.command_id,
+            CONTINUES_COMMAND,
+            continues_payload(command),
+            lambda table: decide_continues(table, actor),
         )
 
     def change_style(
