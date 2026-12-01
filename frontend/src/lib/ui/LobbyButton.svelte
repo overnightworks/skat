@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { resolve } from "$app/paths";
     import { words } from "#lib/words.ts";
     import { lobbyKey } from "#lib/table/lobbyKey.svelte.ts";
 
@@ -9,7 +8,7 @@
     const key = $derived(lobbyKey(attention));
 </script>
 
-<a class="lobby" href={resolve("/(start)")} title={words["table.lobby"]} aria-label={key.name}>
+<a class="lobby" href={key.href} title={words["table.lobby"]} aria-label={key.name}>
     <span class="lobby-face button-glass">
         <svg
             viewBox="0 0 24 24"

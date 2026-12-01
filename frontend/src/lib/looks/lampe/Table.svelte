@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { resolve } from "$app/paths";
     import type { KitWords } from "overnightworks-design";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
@@ -36,7 +35,7 @@
             </div>
         </div>
         <header class="top">
-            <a class="lobby-key" href={resolve("/(start)")} aria-label={scene.lobby.name}>
+            <a class="lobby-key" href={scene.lobby.href} aria-label={scene.lobby.name}>
                 <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                     <path d="M14.5 5.5 8 12l6.5 6.5" />
                 </svg>

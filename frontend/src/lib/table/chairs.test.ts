@@ -4,6 +4,7 @@ import { auctionWith } from "#lib/table.fixtures.ts";
 import type { Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
+import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { surfaceScene, told, type Said } from "./scene.ts";
 
@@ -243,7 +244,7 @@ describe("surfaceScene", () => {
     it("names the lobby key and marks it with the count of the tables that wait", () => {
         const scene = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, waiting: 3 });
 
-        expect(scene.lobby).toEqual({ name: words["table.lobbyWaiting"](3), mark: "3" });
+        expect(scene.lobby).toEqual({ name: words["table.lobbyWaiting"](3), href: resolve("/(start)"), mark: "3" });
     });
 
     it("lists the rows of the table's rules, the official one for a table without house rules, none for unknown rules", () => {
