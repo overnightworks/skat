@@ -296,9 +296,7 @@ def database_health(engine: Engine, deadline_seconds: float | None = None) -> Da
     cannot change in the process.
     """
     try:
-        served = _run_within_deadline(
-            engine, HEALTH_DEADLINE_SECONDS if deadline_seconds is None else deadline_seconds
-        )
+        served = _run_within_deadline(engine, HEALTH_DEADLINE_SECONDS if deadline_seconds is None else deadline_seconds)
     except psycopg.Error:
         served = None
     except TimeoutError as deadline_error:
