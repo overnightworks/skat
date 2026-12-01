@@ -28,8 +28,7 @@ from skat.table.records import CreateTable, OccupantKind, SitDown
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.played_game import a_game_cards
-from tests.support.seated_tables import save
-from tests.support.stored_game import StoredHand, person
+from tests.support.stored_game import StoredHand, person, save
 
 pytestmark = pytest.mark.postgres
 

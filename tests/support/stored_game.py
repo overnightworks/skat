@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import func, insert, select, table, text
 
 from skat.engine.deal import Position, positions_from
@@ -5,12 +7,18 @@ from skat.engine.declaration import Announcement, Declare
 from skat.engine.games import GameKind
 from skat.engine.play import legal_cards
 from skat.store.hand_log import StepKind, hand_steps
+from skat.store.migrate import create_store_engine
+from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.declaring import DeclaringCommand
 from skat.table.hand_state import playing_of
 from skat.table.playing import PlayCardCommand
-from skat.table.records import Actor, CreateTable, SitDown, TableOptions
+from skat.table.records import Actor, Ending, TableOptions
+from skat.table.service import TableService
+from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
+from tests.support.played_game import after_the_first_game
+from tests.support.seated_tables import seated_table
 
 
 def person(name):
@@ -62,12 +70,7 @@ def seated_table_id(service, options=TableOptions(), series_length=None):  # noq
     """A table Anna opened with Ben and Cleo seated, ready for the auction; a series of `series_length` games when
     given.
     """
-    table_id = service.create(
-        person("Anna"), CreateTable(command_id="command-open", options=options, series_length=series_length)
-    ).id
-    service.sit(person("Ben"), SitDown("command-ben", table_id, 2), streaming())
-    service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), streaming())
-    return table_id
+    return seated_table(service, options=options, series_length=series_length).value
 
 
 def seated_game(service, transactions, stored, options=TableOptions()):  # noqa: B008 - TableOptions is frozen
@@ -142,3 +145,28 @@ class Game(StoredHand):
         for offset in range(number):
             position, card = self.legal_card()
             assert self.send(position, card, command_id=card_id(start + offset)).refusal is None
+
+
+def save(transactions, record):
+    with transactions.begin() as transaction:
+        transaction.save_table(record, played_at=None)
+
+
+def listed_game(service, transactions, stored, name):
+    table_id = seated_table(service, name)
+    save(transactions, after_the_first_game(stored(transactions, table_id.value)))
+    return table_id
+
+
+ENDED_AT = datetime(2026, 11, 3, 12, 0, tzinfo=UTC)
+
+
+def ended_at(transactions, table_id, ending=None):
+    with transactions.begin() as transaction:
+        assert transaction.locked_table(table_id) is not None
+        transaction.end_table(table_id, ENDED_AT, ending or Ending.empty(DEFAULT_EMPTY_TABLE_SECONDS))
+
+
+def restarted(database_url):
+    engine = create_store_engine(database_url)
+    return engine, TableService(PostgresTableTransactions(engine))

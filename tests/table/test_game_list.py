@@ -5,7 +5,6 @@ from operator import attrgetter
 import pytest
 
 from skat.engine.bidding import Declared, Pass
-from skat.engine.bock import BockRounds
 from skat.engine.cards import DECK, Card, Rank, Suit
 from skat.engine.deal import Deal, Position
 from skat.engine.declaration import Announcement, Declaration, Declaring, declare, put_back, take_skat
@@ -28,13 +27,10 @@ from skat.table.records import (
     HandProgress,
     Occupant,
     OccupantKind,
-    TableId,
     TableOptions,
-    TableRecord,
-    TableStyle,
-    Visibility,
 )
 from tests.support.played_game import list_rows_of
+from tests.support.seated_tables import a_table
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 KARO, KREUZ, NULL = GameKind.KARO, GameKind.KREUZ, GameKind.NULL
@@ -88,20 +84,7 @@ def seated_table():
         Chair(seat, Occupant(account, account.title(), OccupantKind.PERSON))
         for seat, account in enumerate(SEAT_ACCOUNTS, 1)
     )
-    return TableRecord(
-        id=TableId("0" * 32),
-        version=9,
-        chairs=chairs,
-        dealer=DEALER,
-        hand=None,
-        progress=HandProgress(),
-        game_list=(),
-        series=None,
-        options=TableOptions(),
-        bock=BockRounds.start(),
-        visibility=Visibility.OPEN,
-        style=TableStyle.KLASSIK,
-    )
+    return a_table(version=9, chairs=chairs, dealer=DEALER)
 
 
 def entry_of(game):

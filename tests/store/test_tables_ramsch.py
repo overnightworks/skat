@@ -21,8 +21,7 @@ from skat.table.hand_state import game_of
 from skat.table.playing import PlayCardCommand
 from skat.table.records import RamschOccasion, RamschSetting, TableId, TableOptions
 from tests.support.attendance import streaming
-from tests.support.seated_tables import restarted
-from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, seated_table_id
+from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, restarted, seated_table_id
 
 pytestmark = pytest.mark.postgres
 

@@ -16,8 +16,14 @@ from skat.table.records import Actor, CreateTable, HandProgress, Refusal, SitDow
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
-from tests.support.seated_tables import save
-from tests.support.stored_game import AUCTION_STEPS, DECLARING_STEPS, a_step_appended, count_rows, count_steps_of_kind
+from tests.support.stored_game import (
+    AUCTION_STEPS,
+    DECLARING_STEPS,
+    a_step_appended,
+    count_rows,
+    count_steps_of_kind,
+    save,
+)
 
 pytestmark = pytest.mark.postgres
 

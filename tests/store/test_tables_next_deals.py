@@ -19,7 +19,8 @@ from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
-from tests.support.seated_tables import ENDED_AT, NOBODY_CONNECTED, SEATED, ended_at, seated_table, undealt_table
+from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table, undealt_table
+from tests.support.stored_game import ENDED_AT, ended_at
 from tests.support.stored_game import next_deals as stored_next_deals
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 

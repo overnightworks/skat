@@ -23,13 +23,13 @@ from skat.table.playing import PlayCardCommand
 from skat.table.pushing import PushingCommand, PushingKind
 from skat.table.records import RamschOccasion, RamschSetting, TableOptions
 from tests.support.attendance import streaming
-from tests.support.seated_tables import restarted
 from tests.support.stored_game import (
     PUSHING_STEPS,
     StoredHand,
     a_step_appended,
     count_steps_of_kind,
     person,
+    restarted,
     seated_table_id,
 )
 

@@ -15,8 +15,8 @@ from tests.support.attendance import streaming
 from tests.support.open_chairs import RAMSCH
 from tests.support.played_game import an_entry
 from tests.support.postgres import service_on
-from tests.support.seated_tables import save, send_away_by_opener, table_with_sitters
-from tests.support.stored_game import AUCTION_STEPS, count_rows, count_steps_of_kind, person, seated_table_id
+from tests.support.seated_tables import send_away_by_opener, table_with_sitters
+from tests.support.stored_game import AUCTION_STEPS, count_rows, count_steps_of_kind, person, save, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
