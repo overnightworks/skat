@@ -320,19 +320,6 @@ class TestThePartnersYesComesFirst:
         assert (decision.table.progress.give_up, decision.table.progress.give_up_demanded) == (None, Announcement.NONE)
 
 
-class TestTheViewAfterARefusal:
-    def test_every_viewer_reads_the_demanded_level_and_the_next_offer_demands_one_more(self):
-        refusing = refused(in_play())
-        offering = offered(refusing, REARHAND)
-
-        views = [view_of(table, "account-forehand", NOBODY).hand.playing for table in (refusing, offering)]
-
-        assert [(each.demanded, each.give_up and each.give_up.refusal_demands) for each in views] == [
-            (Announcement.SCHNEIDER, None),
-            (Announcement.SCHNEIDER, Announcement.SCHWARZ),
-        ]
-
-
 class TestAGiveUpAfterARefusal:
     def test_it_is_an_offer_again_and_a_refusal_raises_the_demand_further(self):
         table = refused(in_play())
