@@ -5,12 +5,10 @@ tables and hand columns of the release before are still in the database or a lat
 from dataclasses import replace
 
 import pytest
-from sqlalchemy import func, select
 
-from skat.store.hand_log import hand_steps, hands
 from skat.store.schema import StepLogRewrittenError
 from skat.table.records import EndedTable, HandProgress, TableId
-from tests.support.hand_log_scenes import held, scene_on, scenes, stepped, stored_base_of
+from tests.support.hand_log_scenes import held, log_row_counts, scene_on, scenes, stamp_of, stepped, stored_base_of
 from tests.support.seated_tables import ended_at, save
 from tests.support.step_tables import dropped
 
@@ -38,13 +36,6 @@ def scene(request):
 @pytest.fixture(params=DEALT_SCENES.values(), ids=DEALT_SCENES.keys())
 def dealt_scene(request):
     return request.param
-
-
-def stamp_of(engine, table_id):
-    with engine.connect() as connection:
-        return connection.execute(
-            select(hands.c.stamp_version).where(hands.c.table_id == table_id)
-        ).scalar_one_or_none()
 
 
 def test_a_save_reads_back_the_hand_with_its_traces(service, transactions, stored, scene):
@@ -97,11 +88,4 @@ def test_the_end_of_a_table_forgets_its_hand_log(service, transactions, stored, 
 
     ended_at(transactions, TableId(table.id.value))
 
-    with engine.connect() as connection:
-        counts = [
-            connection.execute(
-                select(func.count()).select_from(each).where(each.c.table_id == table.id.value)
-            ).scalar_one()
-            for each in (hand_steps, hands)
-        ]
-    assert (counts, type(stored(transactions, table.id.value))) == ([0, 0], EndedTable)
+    assert (log_row_counts(engine, table.id.value), type(stored(transactions, table.id.value))) == ([0, 0], EndedTable)

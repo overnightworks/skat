@@ -9,6 +9,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import Enum, auto
 
+from sqlalchemy import func, select
+
 from skat.engine.bidding import Bid, Hold, Pass
 from skat.engine.cards import Rank
 from skat.engine.deal import Position
@@ -16,6 +18,7 @@ from skat.engine.declaration import Announcement, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.engine.kontra import Word, WordSaid
 from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put, Take
+from skat.store.hand_log import hand_steps, hands
 from skat.table.acts import Act, acts_of, step_slot_of
 from skat.table.hand_state import pushing_of
 from skat.table.member_view import traces_after
@@ -295,3 +298,20 @@ def stored_base_of(service, transactions, stored, scene: HandScene) -> TableReco
 def held(table: TableRecord) -> tuple[HandProgress, EntryTraces]:
     """What the stores of a hand hold of the table: its progress and the traces of its version, steps and end."""
     return table.progress, table.traces
+
+
+def stamp_of(engine, table_id: str) -> int | None:
+    """The version the table's `hands` row was written for; None for a table with no row."""
+    with engine.connect() as connection:
+        return connection.execute(
+            select(hands.c.stamp_version).where(hands.c.table_id == table_id)
+        ).scalar_one_or_none()
+
+
+def log_row_counts(engine, table_id: str) -> list[int]:
+    """How many rows of `hand_steps` and of `hands` the table holds."""
+    with engine.connect() as connection:
+        return [
+            connection.execute(select(func.count()).select_from(each).where(each.c.table_id == table_id)).scalar_one()
+            for each in (hand_steps, hands)
+        ]

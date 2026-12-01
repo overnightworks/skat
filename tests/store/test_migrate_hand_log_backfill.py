@@ -3,12 +3,12 @@ before the hand log, and the database then serves the revisions the migration's 
 """
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import declares_contraction, migrate
 from skat.table.records import TableId
-from tests.support.hand_log_scenes import held, scene_on, scenes, stored_base_of
+from tests.support.hand_log_scenes import held, log_row_counts, scene_on, scenes, stamp_of, stored_base_of
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
 from tests.support.seated_tables import ended_at, save, seated_table
 from tests.support.step_tables import written_by_the_release_before
@@ -24,21 +24,6 @@ STAMPS = ("missing", "stale")
 def engine(unmigrated_engine):
     upgrade_to(unmigrated_engine, "0064")
     return unmigrated_engine
-
-
-def row_counts(engine, table_id):
-    with engine.connect() as connection:
-        return [
-            connection.execute(select(func.count()).select_from(each).where(each.c.table_id == table_id)).scalar_one()
-            for each in (hand_steps, hands)
-        ]
-
-
-def stamp_of(engine, table_id):
-    with engine.connect() as connection:
-        return connection.execute(
-            select(hands.c.stamp_version).where(hands.c.table_id == table_id)
-        ).scalar_one_or_none()
 
 
 def log_rows_of(engine, table_id):
@@ -79,7 +64,7 @@ def test_a_live_table_that_never_dealt_gets_no_rows(service, transactions, store
 
     migrate(engine)
 
-    assert (row_counts(engine, table.id.value), held(stored(transactions, table.id.value))) == ([0, 0], held(table))
+    assert (log_row_counts(engine, table.id.value), held(stored(transactions, table.id.value))) == ([0, 0], held(table))
 
 
 def test_every_table_among_several_reads_its_own_hand_after_the_backfill(service, transactions, stored, engine):
@@ -116,11 +101,11 @@ def test_an_ended_table_loses_the_rows_the_release_before_left(service, transact
     with engine.begin() as connection:
         for each, rows in zip((hand_steps, hands), kept, strict=True):
             connection.execute(each.insert(), [row._asdict() for row in rows])
-    assert row_counts(engine, table.id.value) == [len(kept[0]), 1]
+    assert log_row_counts(engine, table.id.value) == [len(kept[0]), 1]
 
     migrate(engine)
 
-    assert row_counts(engine, table.id.value) == [0, 0]
+    assert log_row_counts(engine, table.id.value) == [0, 0]
 
 
 def test_0065_declares_a_contraction():
