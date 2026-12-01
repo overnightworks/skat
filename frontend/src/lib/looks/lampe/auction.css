@@ -150,7 +150,7 @@
 @media (min-width: 960px) {
     [data-look="lampe"] .standing,
     [data-look="lampe"] .plaque {
-        top: calc(236 * var(--u));
+        top: calc(226 * var(--u));
     }
 
     [data-look="lampe"] .standing .value {
