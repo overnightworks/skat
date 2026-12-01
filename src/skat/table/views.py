@@ -24,7 +24,14 @@ from skat.table.kontra import kontra_view_of
 from skat.table.playing import PlayingView, playing_view_of
 from skat.table.pushing import PushingView, pushing_view_of
 from skat.table.records import CommandRefusal, EndedTable, EndReason, OccupantKind
-from skat.table.rules import hand_runs, next_settings_of, seat_held_in_hand, series_over, waiting_seat_of
+from skat.table.rules import (
+    hand_runs,
+    next_settings_of,
+    seat_held_in_hand,
+    series_number_of,
+    series_over,
+    waiting_seat_of,
+)
 from skat.table.turn_state import TurnStateView, turn_state_view_of
 
 if TYPE_CHECKING:
@@ -170,7 +177,7 @@ class SeriesView:
 @dataclass(frozen=True)
 class TableView:
     """A live table has no `ended`; an ended one has no chairs, watchers, hand, result, passed-in fact, series,
-    options, style or Bock games. A live table without Bock has no `bock`.
+    series number, options, style or Bock games. A live table without Bock has no `bock`.
     """
 
     id: str
@@ -182,6 +189,7 @@ class TableView:
     aborted: AbortedView | None
     result: ResultView | RamschResultView | None
     series: SeriesView | None
+    series_number: int | None
     options: TableOptions | None
     style: TableStyle | None
     bock: BockView | None
@@ -350,6 +358,7 @@ def _ended_view_of(table: EndedTable) -> TableView:
         aborted=None,
         result=None,
         series=None,
+        series_number=None,
         options=None,
         style=None,
         bock=None,
@@ -361,6 +370,36 @@ def _ended_view_of(table: EndedTable) -> TableView:
             None if played is None else standings_of(played.game_list, reach_of(played.options)),
             None if played is None else len(played.game_list),
         ),
+    )
+
+
+def _chair_views(
+    table: TableRecord,
+    viewer_account_id: str,
+    connected_accounts: frozenset[str],
+    chair_hands: dict[int, ChairHand],
+    now: datetime | None,
+) -> tuple[ChairView, ...]:
+    seat_to_return_to = seat_held_in_hand(table, viewer_account_id)
+    return tuple(
+        ChairView(
+            seat=chair.seat,
+            occupant_name=None if chair.occupant is None else chair.occupant.display_name,
+            occupant_kind=None if chair.occupant is None else chair.occupant.kind,
+            is_mine=_is_occupied_by(chair, viewer_account_id),
+            is_away=chair.occupant is not None
+            and chair.occupant.account_id != viewer_account_id
+            and chair.occupant.account_id not in connected_accounts,
+            ready=chair.ready,
+            hand=chair_hands.get(chair.seat),
+            total=_total_shown(table, chair),
+            former_holder_name=table.progress.former_holder_name(chair.seat),
+            is_mine_to_return=chair.seat == seat_to_return_to,
+            turn_state=turn_state_view_of(chair.turn_state, now),
+            continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
+            keep_days=None if chair.occupant is None else chair.occupant.keep_days,
+        )
+        for chair in table.chairs
     )
 
 
@@ -383,42 +422,24 @@ def view_of(
     after a played game it carries the result, the same for every viewer. A table with a series says which game of how
     many runs and whether the series is over, and carries the standings once it is. A table with Bock says how many Bock
     games are still to come and by what the running or next game's list score is multiplied.
-    An ended table holds nothing of a hand; it names who closed it only when it finished no game.
+    `series_number` counts a table with no series as in its first. An ended table holds nothing of a hand; it names who
+    closed it only when it finished no game.
     """
     if isinstance(table, EndedTable):
         return _ended_view_of(table)
     seated = {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}
     hand_view, chair_hands = _hand_views(table, viewer_account_id)
-    seat_to_return_to = seat_held_in_hand(table, viewer_account_id)
     return TableView(
         id=table.id.value,
         version=table.version,
         watchers=len(connected_accounts - seated),
-        chairs=tuple(
-            ChairView(
-                seat=chair.seat,
-                occupant_name=None if chair.occupant is None else chair.occupant.display_name,
-                occupant_kind=None if chair.occupant is None else chair.occupant.kind,
-                is_mine=_is_occupied_by(chair, viewer_account_id),
-                is_away=chair.occupant is not None
-                and chair.occupant.account_id != viewer_account_id
-                and chair.occupant.account_id not in connected_accounts,
-                ready=chair.ready,
-                hand=chair_hands.get(chair.seat),
-                total=_total_shown(table, chair),
-                former_holder_name=table.progress.former_holder_name(chair.seat),
-                is_mine_to_return=chair.seat == seat_to_return_to,
-                turn_state=turn_state_view_of(chair.turn_state, now),
-                continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
-                keep_days=None if chair.occupant is None else chair.occupant.keep_days,
-            )
-            for chair in table.chairs
-        ),
+        chairs=_chair_views(table, viewer_account_id, connected_accounts, chair_hands, now),
         hand=hand_view,
         passed_in=_passed_in_view(table),
         aborted=_aborted_view(table),
         result=result_view_of(table),
         series=_series_view(table),
+        series_number=series_number_of(table),
         options=table.options,
         style=table.style,
         bock=bock_view_of(table),

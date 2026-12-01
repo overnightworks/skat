@@ -353,7 +353,8 @@ def _end_proposal(asking: _Asking) -> AskAnswer:
 def _result(asking: _Asking) -> AskAnswer:
     result = asking.view.result
     assert result is not None  # noqa: S101 - narrows the type; the case is the result's
-    series = 1 if asking.view.series is None else asking.view.series.number
+    series = asking.view.series_number
+    assert series is not None  # noqa: S101 - narrows the type; a live table has a series number
     return asking.ask([CONTINUE_AFTER_RESULT_TOOL], series=series, ordinal=result.ordinal)
 
 
