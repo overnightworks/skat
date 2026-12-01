@@ -218,3 +218,8 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
 def card_faces(scope: Scope) -> Locator:
     """The card faces on the table, which a game's end leaves none of unless its deciding trick is drawn."""
     return scope.get_by_role("main", name=TABLE).locator(".card-face")
+
+
+def announcement(scope: Scope) -> Locator:
+    """What the table says aloud: the page's one live region."""
+    return scope.get_by_role("status")

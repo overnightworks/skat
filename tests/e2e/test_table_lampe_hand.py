@@ -1,5 +1,6 @@
 """What the new look „Unter der Lampe“ draws of the own hand and of the game's plaque before its family's other
-regions turn on: the plaque of a game, of a Ramsch and of the waits, and the hand by tap, drag and a play on its way.
+regions turn on: the plaque of a game, of a Ramsch and of the waits, and the hand by tap, drag and a play on its way,
+and where the result sheet stands and how the table says the result.
 
 The module runs on `lampe` alone. When `lampe` draws the regions of the modules that prove these on today's surface
 (`test_table_playing`, `test_table_declaring`, `test_table_kontra_first`, `test_table_bock`, `test_table_ramsch_stage`,
@@ -12,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, Route, expect
 
+from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_GRAND_HAND_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -31,9 +33,14 @@ from tests.e2e.support.hands import (
     tap,
 )
 from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
-from tests.e2e.support.lampe import expect_the_header_and_the_own_chair_in_the_viewport, expect_the_own_chair_in_view
+from tests.e2e.support.lampe import (
+    announcement,
+    expect_the_header_and_the_own_chair_in_the_viewport,
+    expect_the_own_chair_in_view,
+)
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import deal, factor, pushes
+from tests.e2e.support.result_card import result_card, result_heading, weiter_key
 from tests.e2e.support.tables import expect_the_turn_at
 
 if TYPE_CHECKING:
@@ -422,4 +429,43 @@ def test_a_card_on_its_way_takes_no_tap_until_the_table_answers(
     held[0].continue_()
 
     expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND - 1)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_result_sheet_leaves_the_header_and_the_own_chair_in_view_and_its_key_within_reach(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
+    table.play_out(CARDS_IN_A_GAME)
+
+    for person in table.pages.values():
+        expect(result_card(person)).to_be_visible()
+        expect(weiter_key(person)).to_be_in_viewport()
+        expect_the_header_and_the_own_chair_in_the_viewport(person)
+    assert page_errors == []
+
+
+def test_a_page_that_watched_the_result_appear_says_it_once_and_a_page_that_opens_on_it_says_nothing(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
+    table.play_out(CARDS_IN_A_GAME)
+
+    for person in table.everyone:
+        expect(result_card(person)).to_be_visible()
+        expect(announcement(person)).to_contain_text(result_heading(person).inner_text())
+    for person in table.everyone:
+        expect(announcement(person)).to_have_text("")
+    arriving = table.watcher.context.new_page()
+    arriving.goto(table.watcher.url)
+    expect(result_card(arriving)).to_be_visible()
+    expect(announcement(arriving)).to_have_text("")
     assert page_errors == []
