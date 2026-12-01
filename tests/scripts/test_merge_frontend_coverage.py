@@ -219,14 +219,19 @@ def test_main_parts_disagreeing_on_what_a_source_holds_exit_naming_it(
         merge_reports(tmp_path, "", first, second)
 
 
-def test_main_a_listed_source_with_no_record_in_any_part_exits_naming_it(tmp_path: Path) -> None:
-    with pytest.raises(SystemExit, match=rf"(?s)no browser coverage record.*{B_TS}"):
-        merge_reports(tmp_path, "", record(A_TS), listed=[A_TS, B_TS])
-
-
-def test_main_a_listed_source_vitest_reports_still_needs_a_browser_record(tmp_path: Path) -> None:
-    with pytest.raises(SystemExit, match=rf"(?s)no browser coverage record.*{A_TS}"):
-        merge_reports(tmp_path, record(A_TS), record(B_TS), listed=[A_TS, B_TS])
+@pytest.mark.parametrize(
+    ("vitest", "browser", "unrecorded"),
+    [
+        ("", record(A_TS), B_TS),
+        (record(A_TS), record(B_TS), A_TS),
+    ],
+    ids=["listed-source-no-part-holds", "listed-source-only-vitest-holds"],
+)
+def test_main_a_listed_source_with_no_browser_record_exits_naming_it(
+    tmp_path: Path, vitest: str, browser: str, unrecorded: str
+) -> None:
+    with pytest.raises(SystemExit, match=rf"(?s)no browser coverage record.*{unrecorded}"):
+        merge_reports(tmp_path, vitest, browser, listed=[A_TS, B_TS])
 
 
 @pytest.mark.parametrize(
