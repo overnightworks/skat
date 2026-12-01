@@ -18,14 +18,9 @@ STORE_TABLES = {
     "chairs",
     "receipts",
     "hand_cards",
-    "auction_actions",
     "auction_plans",
-    "declaring_steps",
-    "pushing_steps",
-    "played_cards",
     "game_list",
     "game_cards",
-    "kontra_words",
     "kontra_no_words",
     "hand_steps",
     "hands",
@@ -37,29 +32,6 @@ STORE_TABLES = {
     "sessions",
     "serving_revisions",
 }
-
-
-_PUT_BACK = "'put-back'"
-_DECLARE = "'declare'"
-
-
-def _declaring_row(
-    *,
-    table_id="'t'",
-    ordinal=1,
-    action="'take'",
-    first="NULL, NULL",
-    second="NULL, NULL",
-    game="NULL",
-    hand="NULL",
-    ouvert="NULL",
-    announcement="NULL",
-):
-    values = f"{table_id}, {ordinal}, {action}, {first}, {second}, {game}, {hand}, {ouvert}, {announcement}"
-    return f"INSERT INTO declaring_steps VALUES ({values})"  # noqa: S608 - only a test's fixed literals reach this text
-
-
-TAKE_ROW = _declaring_row()
 
 
 def table_names(engine):
@@ -171,242 +143,18 @@ class TestFromAHandAtRevisionThree:
         assert (dealer, cards) == (2, 1)
         assert table_names(migrated) == STORE_TABLES
 
-    def test_accepts_a_bid_with_its_value(self, migrated):
-        run_in_transaction(migrated, text("INSERT INTO auction_actions VALUES ('t', 1, 'middlehand', 'bid', 18)"))
 
-        with migrated.connect() as connection:
-            assert connection.execute(text("SELECT count(*) FROM auction_actions")).scalar_one() == 1
-
-    @pytest.mark.parametrize(
-        "statement",
-        [
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'dealer', 'bid', 18)", id="unknown-position"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'raise', 18)", id="unknown-action"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'bid', NULL)", id="bid-no-value"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'hold', 18)", id="hold-with-value"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'pass', 18)", id="pass-with-value"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'play', 18)", id="play-with-value"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'bid', 17)", id="below-the-lowest"),
-            pytest.param("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'bid', 265)", id="above-the-highest"),
-            pytest.param("INSERT INTO auction_actions VALUES ('gone', 1, 'forehand', 'bid', 18)", id="unknown-table"),
-        ],
-    )
-    def test_the_checks_refuse_a_row_that_is_no_auction_step(self, migrated, statement):
-        refused = text(statement)
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, refused)
-
-    def test_the_schema_holds_each_ordinal_once_per_table(self, migrated):
-        run_in_transaction(migrated, text("INSERT INTO auction_actions VALUES ('t', 1, 'middlehand', 'bid', 18)"))
-        duplicate = text("INSERT INTO auction_actions VALUES ('t', 1, 'forehand', 'hold', NULL)")
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, duplicate)
-
-
-class TestFromAHandAtRevisionFour:
-    @pytest.fixture
-    def migrated(self, unmigrated_engine):
-        """A database at 0004 holding a hand in its auction, then taken to head."""
-        upgrade_to(unmigrated_engine, "0004")
-        with unmigrated_engine.begin() as connection:
-            connection.execute(text("INSERT INTO tables (id, version, dealer) VALUES ('t', 4, 2)"))
-            connection.execute(text("INSERT INTO hand_cards VALUES ('t', 'hearts', 'ace', 'skat')"))
-            connection.execute(text("INSERT INTO auction_actions VALUES ('t', 1, 'middlehand', 'bid', 18)"))
-        migrate(unmigrated_engine)
-        return unmigrated_engine
-
-    def test_keeps_the_hand_and_the_auction(self, migrated):
-        with migrated.connect() as connection:
-            cards = connection.execute(text("SELECT count(*) FROM hand_cards")).scalar_one()
-            bids = connection.execute(text("SELECT count(*) FROM auction_actions")).scalar_one()
-
-        assert (cards, bids) == (1, 1)
-        assert table_names(migrated) == STORE_TABLES
-
-    @pytest.mark.parametrize(
-        "statement",
-        [
-            pytest.param(TAKE_ROW, id="a-take"),
-            pytest.param(
-                "INSERT INTO declaring_steps VALUES "
-                "('t', 2, 'put-back', 'hearts', 'ace', 'spades', 'ace', NULL, NULL, NULL, NULL)",
-                id="a-put-back",
-            ),
-            pytest.param(
-                "INSERT INTO declaring_steps VALUES ('t', 3, 'declare', "
-                "NULL, NULL, NULL, NULL, 'null', true, false, 'none')",
-                id="a-declaration",
-            ),
-        ],
-    )
-    def test_accepts_each_kind_of_step(self, migrated, statement):
-        run_in_transaction(migrated, text(statement))
-
-        with migrated.connect() as connection:
-            assert connection.execute(text("SELECT count(*) FROM declaring_steps")).scalar_one() == 1
-
-    @pytest.mark.parametrize(
-        "statement",
-        [
-            pytest.param(_declaring_row(ordinal=0), id="ordinal-below-the-first"),
-            pytest.param(_declaring_row(ordinal=4), id="ordinal-above-the-last"),
-            pytest.param(_declaring_row(action="'reject'"), id="unknown-action"),
-            pytest.param(_declaring_row(first="'hearts', 'ace'"), id="take-with-a-card"),
-            pytest.param(_declaring_row(game="'herz'"), id="take-with-a-game"),
-            pytest.param(_declaring_row(action=_PUT_BACK, second="'hearts', 'ace'"), id="put-back-missing-a-card"),
-            pytest.param(
-                _declaring_row(action=_PUT_BACK, first="'hearts', 'ace'", second="'hearts', 'ace'"),
-                id="put-back-the-same-card-twice",
-            ),
-            pytest.param(
-                _declaring_row(action=_PUT_BACK, first="'hearts', 'ace'", second="'spades', 'ace'", game="'herz'"),
-                id="put-back-with-a-game",
-            ),
-            pytest.param(
-                _declaring_row(action=_PUT_BACK, first="'lila', 'ace'", second="'spades', 'ace'"), id="unknown-suit"
-            ),
-            pytest.param(
-                _declaring_row(action=_PUT_BACK, first="'hearts', 'one'", second="'spades', 'ace'"), id="unknown-rank"
-            ),
-            pytest.param(
-                _declaring_row(action=_DECLARE, game="'herz'", hand="true", ouvert="false"), id="declare-partly-set"
-            ),
-            pytest.param(
-                _declaring_row(action=_DECLARE, game="'ramsch'", hand="false", ouvert="false", announcement="'none'"),
-                id="unknown-game",
-            ),
-            pytest.param(
-                _declaring_row(action=_DECLARE, game="'herz'", hand="false", ouvert="false", announcement="'kontra'"),
-                id="unknown-announcement",
-            ),
-            pytest.param(
-                _declaring_row(
-                    action=_DECLARE,
-                    first="'hearts', 'ace'",
-                    game="'herz'",
-                    hand="false",
-                    ouvert="false",
-                    announcement="'none'",
-                ),
-                id="declare-with-a-card",
-            ),
-            pytest.param(_declaring_row(table_id="'gone'"), id="unknown-table"),
-        ],
-    )
-    def test_the_checks_refuse_a_row_that_is_no_declaring_step(self, migrated, statement):
-        refused = text(statement)
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, refused)
-
-    def test_the_schema_holds_each_ordinal_once_per_table(self, migrated):
-        run_in_transaction(migrated, text(TAKE_ROW))
-        duplicate = text(TAKE_ROW)
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, duplicate)
-
-
-def _played_row(*, table_id="'t'", ordinal=1, position="'forehand'", suit="'hearts'", rank="'ace'"):
-    return f"INSERT INTO played_cards VALUES ({table_id}, {ordinal}, {position}, {suit}, {rank})"  # noqa: S608 - only a test's fixed literals reach this text
-
-
-class TestFromAHandAtRevisionFive:
-    @pytest.fixture
-    def migrated(self, unmigrated_engine):
-        """A database at 0005 holding a declared hand, then taken to head."""
-        upgrade_to(unmigrated_engine, "0005")
-        with unmigrated_engine.begin() as connection:
-            connection.execute(text("INSERT INTO tables (id, version, dealer) VALUES ('t', 5, 2)"))
-            connection.execute(text("INSERT INTO hand_cards VALUES ('t', 'hearts', 'ace', 'skat')"))
-            connection.execute(text("INSERT INTO auction_actions VALUES ('t', 1, 'middlehand', 'bid', 18)"))
-            connection.execute(text(TAKE_ROW))
-        migrate(unmigrated_engine)
-        return unmigrated_engine
-
-    def test_keeps_the_hand_the_auction_and_the_declaring_steps(self, migrated):
-        with migrated.connect() as connection:
-            cards = connection.execute(text("SELECT count(*) FROM hand_cards")).scalar_one()
-            bids = connection.execute(text("SELECT count(*) FROM auction_actions")).scalar_one()
-            steps = connection.execute(text("SELECT count(*) FROM declaring_steps")).scalar_one()
-
-        assert (cards, bids, steps) == (1, 1, 1)
-        assert table_names(migrated) == STORE_TABLES
-
-    @pytest.mark.parametrize(
-        "statement",
-        [
-            pytest.param(_played_row(), id="the-first"),
-            pytest.param(_played_row(ordinal=30, position="'rearhand'", suit="'spades'", rank="'jack'"), id="the-last"),
-        ],
-    )
-    def test_accepts_a_played_card(self, migrated, statement):
-        run_in_transaction(migrated, text(statement))
-
-        with migrated.connect() as connection:
-            assert connection.execute(text("SELECT count(*) FROM played_cards")).scalar_one() == 1
-
-    @pytest.mark.parametrize(
-        "statement",
-        [
-            pytest.param(_played_row(ordinal=0), id="ordinal-below-the-first"),
-            pytest.param(_played_row(ordinal=31), id="ordinal-above-the-last"),
-            pytest.param(_played_row(position="'skat'"), id="no-position"),
-            pytest.param(_played_row(suit="'lila'"), id="unknown-suit"),
-            pytest.param(_played_row(rank="'one'"), id="unknown-rank"),
-            pytest.param(_played_row(table_id="'gone'"), id="unknown-table"),
-        ],
-    )
-    def test_the_checks_refuse_a_row_that_is_no_played_card(self, migrated, statement):
-        refused = text(statement)
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, refused)
-
-    def test_the_schema_holds_each_ordinal_once_per_table(self, migrated):
-        run_in_transaction(migrated, text(_played_row()))
-        duplicate = text(_played_row(position="'middlehand'", suit="'spades'", rank="'seven'"))
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, duplicate)
-
-    def test_the_schema_holds_each_card_once_per_table(self, migrated):
-        run_in_transaction(migrated, text(_played_row()))
-        duplicate = text(_played_row(ordinal=2, position="'middlehand'"))
-
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, duplicate)
-
-
-class TestFromAPlayedCardAtRevisionSix:
+class TestFromATableAtRevisionSix:
     @pytest.fixture
     def at_revision(self, unmigrated_engine):
-        """A database at 0006 holding a hand with one played card, then taken to its successor 0007, the revision that
-        creates the list: its checks and key stand.
+        """A database at 0006 holding a table, then taken to its successor 0007, the revision that creates the list: its
+        checks and key stand.
         """
         upgrade_to(unmigrated_engine, "0006")
         with unmigrated_engine.begin() as connection:
             connection.execute(text("INSERT INTO tables (id, version, dealer) VALUES ('t', 6, 2)"))
-            connection.execute(text("INSERT INTO hand_cards VALUES ('t', 'hearts', 'ace', 'skat')"))
-            connection.execute(text(_played_row()))
         upgrade_to(unmigrated_engine, "0007")
         return unmigrated_engine
-
-    # each class migrates its own revision, so its check cannot share one fixture
-    @pytest.fixture
-    def migrated(self, at_revision):
-        migrate(at_revision)
-        return at_revision
-
-    def test_keeps_the_hand_and_the_played_card(self, migrated):
-        with migrated.connect() as connection:
-            cards = connection.execute(text("SELECT count(*) FROM hand_cards")).scalar_one()
-            plays = connection.execute(text("SELECT count(*) FROM played_cards")).scalar_one()
-
-        assert (cards, plays) == (1, 1)
-        assert table_names(migrated) == STORE_TABLES
 
     @pytest.mark.parametrize(
         "statement",
@@ -723,7 +471,7 @@ class TestFromALiveTableAndAGameAtRevisionThirteen:
         with migrated.connect() as connection:
             assert compare_metadata(MigrationContext.configure(connection), metadata) == []
 
-    def test_accepts_the_three_options_and_a_word_of_the_hand(self, migrated):
+    def test_accepts_the_three_options_and_a_word_of_the_list_row(self, migrated):
         run_in_transaction(
             migrated,
             text(
@@ -731,11 +479,12 @@ class TestFromALiveTableAndAGameAtRevisionThirteen:
                 " kontra_deadline = 'own-card'"
             ),
         )
-        run_in_transaction(migrated, text("INSERT INTO kontra_words VALUES ('t', 1, 'forehand', 'kontra', 0)"))
         run_in_transaction(migrated, text("UPDATE game_list SET kontra_word = 'hirsch'"))
 
-        with migrated.connect() as connection:
-            assert connection.execute(text("SELECT count(*) FROM kontra_words")).scalar_one() == 1
+        row = only_row(
+            migrated, text("SELECT kontra_sayer, kontra_reach, kontra_deadline, kontra_word FROM series, game_list")
+        )
+        assert row == ("bidders-only", "up-to-hirsch", "own-card", "hirsch")
 
     @pytest.mark.parametrize(
         "statement",
@@ -758,20 +507,9 @@ class TestFromALiveTableAndAGameAtRevisionThirteen:
                 id="unknown-deadline",
             ),
             pytest.param("UPDATE game_list SET kontra_word = 'bock'", id="unknown-list-word"),
-            pytest.param("INSERT INTO kontra_words VALUES ('t', 1, 'dealer', 'kontra', 0)", id="unknown-position"),
-            pytest.param("INSERT INTO kontra_words VALUES ('t', 1, 'forehand', 'bock', 0)", id="unknown-word"),
-            pytest.param("INSERT INTO kontra_words VALUES ('t', 0, 'forehand', 'kontra', 0)", id="ordinal-below-one"),
-            pytest.param("INSERT INTO kontra_words VALUES ('t', 5, 'forehand', 'kontra', 0)", id="ordinal-above-four"),
-            pytest.param(
-                "INSERT INTO kontra_words VALUES ('t', 1, 'forehand', 'kontra', 30)", id="after-the-last-card"
-            ),
-            pytest.param(
-                "INSERT INTO kontra_words VALUES ('t', 1, 'forehand', 'kontra', -1)", id="before-the-first-card"
-            ),
-            pytest.param("INSERT INTO kontra_words VALUES ('gone', 1, 'forehand', 'kontra', 0)", id="unknown-table"),
         ],
     )
-    def test_the_checks_refuse_what_is_no_kontra_option_or_word(self, migrated, statement):
+    def test_the_checks_refuse_what_is_no_kontra_option_or_list_word(self, migrated, statement):
         refused = text(statement)
 
         with pytest.raises(IntegrityError):

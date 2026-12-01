@@ -20,11 +20,9 @@ class TestFromATableTheRevisionBeforeWrote:
 
     def test_the_table_keeps_its_version_and_has_no_trace_stored(self, migrated):
         with migrated.connect() as connection:
-            row = connection.execute(
-                text("SELECT version, traceparent, traceparent_version, act_traceparents FROM tables")
-            ).one()
+            row = connection.execute(text("SELECT version, traceparent, traceparent_version FROM tables")).one()
 
-        assert tuple(row) == (8, None, None, None)
+        assert tuple(row) == (8, None, None)
 
     def test_the_table_reads_with_no_trace(self, migrated):
 

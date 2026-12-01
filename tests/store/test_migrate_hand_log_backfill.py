@@ -1,5 +1,6 @@
 """Migration 0065 moves every live table that has dealt into the hand log, whatever it was written as by the release
-before the hand log, and the database then serves the revisions the migration's contraction allows.
+before the hand log, and the migrations after it, which drop the old store, leave each hand as read; the database then
+serves the revisions the contractions allow.
 """
 
 import pytest
@@ -9,7 +10,7 @@ from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import declares_contraction, migrate
 from skat.table.records import TableId
 from tests.support.hand_log_scenes import (
-    assert_hand_and_stamp_current,
+    assert_hand_read_back,
     held,
     log_row_counts,
     scene_on,
@@ -18,7 +19,7 @@ from tests.support.hand_log_scenes import (
 )
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
 from tests.support.seated_tables import seated_table
-from tests.support.step_tables import written_by_the_release_before
+from tests.support.step_tables import allow_saves_without_a_stamp, stamped, written_by_the_release_before
 from tests.support.stored_game import ended_at, save
 
 pytestmark = pytest.mark.postgres
@@ -31,6 +32,7 @@ STAMPS = ("missing", "stale")
 @pytest.fixture
 def engine(unmigrated_engine):
     upgrade_to(unmigrated_engine, "0064")
+    allow_saves_without_a_stamp(unmigrated_engine)
     return unmigrated_engine
 
 
@@ -61,7 +63,7 @@ def test_a_live_table_that_dealt_reads_the_same_hand_and_traces_after_the_backfi
 
     migrate(engine)
 
-    assert_hand_and_stamp_current(transactions, stored, engine, table)
+    assert_hand_read_back(transactions, stored, table)
 
 
 def test_a_live_table_that_never_dealt_gets_no_rows(service, transactions, stored, engine):
@@ -90,6 +92,7 @@ def test_every_table_among_several_reads_its_own_hand_after_the_backfill(service
 def test_a_table_the_hand_log_holds_current_keeps_its_rows(service, transactions, stored, engine):
     table = scene_on(SCENES["mid-auction"], stored_base_of(service, transactions, stored, SCENES["mid-auction"]))
     save(transactions, table)
+    stamped(engine, table, "current")
     before = log_rows_of(engine, table.id.value)
 
     migrate(engine)
