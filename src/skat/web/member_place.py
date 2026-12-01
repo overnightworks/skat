@@ -422,7 +422,7 @@ def accept_invitation_tool(tables: TableService, presence: Presence) -> PersonTo
             return _refused(AcceptInvitationRefusal.STALE_INVITATION)
         table_id = accepted.place.id
         user = resource_person(HTTPConnection(request.scope))
-        acceptance = Acceptance(table_id, accepted.invitation, accepted.epoch)
+        acceptance = Acceptance(table_id, accepted.invitation, accepted.epoch, accepted.keep_days)
         owner_account = None if user.agent is None else user.agent.owner
         agent = actor_for(user)
         present = await presence.roster()

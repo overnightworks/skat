@@ -200,11 +200,14 @@ class TableOffers:
 
 @dataclass(frozen=True)
 class Acceptance:
-    """What an agent's accept names: the place's id as the agent wrote it, and the invitation's id and epoch."""
+    """What an agent's accept names: the place's id as the agent wrote it, the invitation's id and epoch, and the days
+    its runner keeps what it remembers of its stay, None when it names none.
+    """
 
     table_id: str
     invitation_id: str
     epoch: int
+    keep_days: int | None = None
 
 
 @dataclass(frozen=True)
@@ -622,7 +625,7 @@ def decide_accept(
             return AcceptDecision(table, entry, decided.refusal)
         return AcceptDecision(table, _kept_row(entry, read.invitation, decided.ended), decided.refusal)
     # Core accepts only where a chair is free for the agent.
-    sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now).table
+    sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now, keep_days=acceptance.keep_days).table
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
 
 
