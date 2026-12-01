@@ -39,7 +39,15 @@ class CreateTableRequest(CommandRequest):
 
     series_length: SeriesLengthRequest
     options: OptionsRequest | None = None
-    visibility: Visibility = Visibility.OPEN
+    visibility: Annotated[
+        Visibility,
+        Field(
+            description=(
+                "Who the lobby lists the table to, fixed at opening: `open` to every member, `private` only to its "
+                "chair holders. Both stay reachable by link."
+            )
+        ),
+    ] = Visibility.OPEN
 
 
 class SitDownRequest(CommandRequest):

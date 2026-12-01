@@ -109,7 +109,7 @@ def _add_declare(router: APIRouter, take_step: StepTaker) -> None:
         table_id: TableIdInPath, body: DeclareRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
         """Declare the game the declarer plays, and with it start the play of the hand. `hand` true plays without the
-        skat; `announcement` and `ouvert` only where the game allows them.
+        skat and holds only before `take_skat`; `announcement` and `ouvert` only where the game allows them.
         """
         step = Declare(
             _GAME_KINDS[body.game],
