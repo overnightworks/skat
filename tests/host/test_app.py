@@ -17,7 +17,7 @@ from skat.table.records import Actor, CreateTable, EndReason, SitDown, TableId
 from skat.table.service import TableService
 from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, HOME_PATH
 from skat.web.paused import PAUSED_TABLES_PATH
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, Presence
+from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.secret_files import StartRefusedError
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from tests.support.attendance import streaming
@@ -290,9 +290,7 @@ class TestCreateApp:
 
         assert [line["error_type"] for line in lines_of(lines, "stream_lapses.stopped")] == ["RuntimeError"]
 
-    def test_the_lapses_of_agents_leases_stop_being_served_before_the_presence_stops(
-        self, sign_in_settings, monkeypatch
-    ):
+    def test_the_lapses_of_agents_leases_stop_being_served_before_the_presence_stops(self, sign_in_settings):
         order = []
 
         class ServingPlace(InMemoryAgentPlace):
@@ -302,19 +300,19 @@ class TestCreateApp:
                 finally:
                     order.append("the lapses stopped")
 
-        stop = Presence.stop
+        class StoppingScheduler(IdleScheduler):
+            """The presence's scheduler, whose timers the presence cancels as it stops."""
 
-        def stop_noting_the_order(presence):
-            order.append("the presence stopped")
-            stop(presence)
+            def cancel_all(self):
+                order.append("the presence stopped")
 
-        monkeypatch.setattr(Presence, "stop", stop_noting_the_order)
         app = create_app(
             sign_in_settings().settings,
             page_build=fixture_page_build(),
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
+            chair_scheduler=StoppingScheduler(),
             **single_pod(place_store=ServingPlace()),
         )
 
