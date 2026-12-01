@@ -1,12 +1,11 @@
-from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
-from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_PLAN, AUCTION_STEP, AuctionPlanCommand
 from skat.table.records import AuctionPlan, BidLimit, PassAhead, PlanMode
+from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import (
     AUCTION_BID_MARK,
     AUCTION_HOLD_MARK,
@@ -14,18 +13,11 @@ from skat.web.mcp import (
     AUCTION_PLAN_MARK,
     AUCTION_PLAY_MARK,
 )
-from skat.web.tables import (
-    COMMAND_RESPONSES,
-    TABLES_PATH,
-    CommandRequest,
-    PlanKind,
-    TableAnswer,
-    TableIdInPath,
-    TableVersion,
-    run_answer,
-)
+from skat.web.tables import CommandRequest, PlanKind, TableIdInPath, TableVersion
 
 if TYPE_CHECKING:
+    from fastapi import APIRouter
+
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -42,6 +34,11 @@ class _AuctionStepRequest(CommandRequest):
     """A client names only the step and the version it saw: its seat and position come from the session."""
 
     version: TableVersion
+
+    def command_of(self, table_id: str, action: AuctionAction, value: int | None = None) -> AuctionCommand:
+        return AuctionCommand(
+            command_id=self.command_id, table_id=table_id, version=self.version, action=action, value=value
+        )
 
 
 class BidRequest(_AuctionStepRequest):
@@ -74,9 +71,6 @@ class AuctionPlanRequest(CommandRequest):
 
     plan: _PlanBody | None
 
-    def command_of(self, table_id: str) -> AuctionPlanCommand:
-        return AuctionPlanCommand(command_id=self.command_id, table_id=table_id, plan=_plan_of(self.plan))
-
 
 def _plan_of(body: _LimitBody | _PassAheadBody | None) -> AuctionPlan | None:
     if body is None:
@@ -84,109 +78,40 @@ def _plan_of(body: _LimitBody | _PassAheadBody | None) -> AuctionPlan | None:
     return BidLimit(body.value, body.mode) if isinstance(body, _LimitBody) else PassAhead()
 
 
-type StepTaker = Callable[
-    [str, _AuctionStepRequest, Request, Response, AuctionAction], Awaitable[Response | TableAnswer]
-]
+@command_route(TABLE_AUCTION_BID_SUFFIX, AUCTION_STEP, AUCTION_BID_MARK)
+def bid(table_id: TableIdInPath, body: BidRequest) -> AuctionCommand:
+    """Bid a value in the auction, on your turn as the bidder: the ask's `next_bid` or higher."""
+    return body.command_of(table_id, AuctionAction.BID, body.value)
 
 
-def _step_taker(tables: TableService, presence: Presence) -> StepTaker:
-    async def take_step(
-        table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response, action: AuctionAction
-    ) -> Response | TableAnswer:
-        command = AuctionCommand(
-            command_id=body.command_id,
-            table_id=table_id,
-            version=body.version,
-            action=action,
-            value=body.value if isinstance(body, BidRequest) else None,
-        )
-        return await run_answer(tables, AUCTION_STEP, command, request, presence, response)
-
-    return take_step
+@command_route(TABLE_AUCTION_HOLD_SUFFIX, AUCTION_STEP, AUCTION_HOLD_MARK)
+def hold(table_id: TableIdInPath, body: _AuctionStepRequest) -> AuctionCommand:
+    """Hold the bid that stands in the auction, on your turn as the responder."""
+    return body.command_of(table_id, AuctionAction.HOLD)
 
 
-def _add_bid(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_AUCTION_BID_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AUCTION_BID_MARK,
-    )
-    async def bid(
-        table_id: TableIdInPath, body: BidRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Bid a value in the auction, on your turn as the bidder: the ask's `next_bid` or higher."""
-        return await take_step(table_id, body, request, response, AuctionAction.BID)
+@command_route(TABLE_AUCTION_PASS_SUFFIX, AUCTION_STEP, AUCTION_PASS_MARK)
+def pass_(table_id: TableIdInPath, body: _AuctionStepRequest) -> AuctionCommand:
+    """Pass in the auction: you are out and take no further step of it."""
+    return body.command_of(table_id, AuctionAction.PASS)
 
 
-def _add_hold(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_AUCTION_HOLD_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AUCTION_HOLD_MARK,
-    )
-    async def hold(
-        table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Hold the bid that stands in the auction, on your turn as the responder."""
-        return await take_step(table_id, body, request, response, AuctionAction.HOLD)
+@command_route(TABLE_AUCTION_PLAY_SUFFIX, AUCTION_STEP, AUCTION_PLAY_MARK)
+def play(table_id: TableIdInPath, body: _AuctionStepRequest) -> AuctionCommand:
+    """Say „Spielen“ as the forehand, once both others passed, to play the lowest game value. It is no card: a card
+    goes through play_card.
+    """
+    return body.command_of(table_id, AuctionAction.PLAY)
 
 
-def _add_pass(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_AUCTION_PASS_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AUCTION_PASS_MARK,
-    )
-    async def pass_(
-        table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Pass in the auction: you are out and take no further step of it."""
-        return await take_step(table_id, body, request, response, AuctionAction.PASS)
-
-
-def _add_play(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_AUCTION_PLAY_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AUCTION_PLAY_MARK,
-    )
-    async def play(
-        table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Say „Spielen“ as the forehand, once both others passed, to play the lowest game value. It is no card: a card
-        goes through play_card.
-        """
-        return await take_step(table_id, body, request, response, AuctionAction.PLAY)
-
-
-def _add_plan(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_AUCTION_PLAN_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AUCTION_PLAN_MARK,
-    )
-    async def plan(
-        table_id: TableIdInPath, body: AuctionPlanRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Set, change or clear your private auction plan: „halten bis“ a limit, fixed or ask, or „Weg“ ahead as a pass;
-        null clears it. The table steps for you as the plan says: a fixed limit passes above it, an ask limit waits for
-        you there.
-        """
-        command = body.command_of(table_id)
-        return await run_answer(tables, AUCTION_PLAN, command, request, presence, response)
+@command_route(TABLE_AUCTION_PLAN_SUFFIX, AUCTION_PLAN, AUCTION_PLAN_MARK)
+def plan(table_id: TableIdInPath, body: AuctionPlanRequest) -> AuctionPlanCommand:
+    """Set, change or clear your private auction plan: „halten bis“ a limit, fixed or ask, or „Weg“ ahead as a pass;
+    null clears it. The table steps for you as the plan says: a fixed limit passes above it, an ask limit waits for
+    you there.
+    """
+    return AuctionPlanCommand(command_id=body.command_id, table_id=table_id, plan=_plan_of(body.plan))
 
 
 def create_auction_router(tables: TableService, presence: Presence) -> APIRouter:
-    router = APIRouter()
-    take_step = _step_taker(tables, presence)
-    _add_bid(router, take_step)
-    _add_hold(router, take_step)
-    _add_pass(router, take_step)
-    _add_play(router, take_step)
-    _add_plan(router, tables, presence)
-    return router
+    return command_router(tables, presence, bid, hold, pass_, play, plan)

@@ -1,21 +1,14 @@
 from typing import TYPE_CHECKING, Final
 
-from fastapi import APIRouter, Request, Response
-
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.kontra import SAY_KONTRA, KontraCommand
+from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import SAY_KONTRA_MARK, SAY_NO_WORD_MARK
-from skat.web.tables import (
-    COMMAND_RESPONSES,
-    TABLES_PATH,
-    CommandRequest,
-    TableAnswer,
-    TableIdInPath,
-    TableVersion,
-    run_answer,
-)
+from skat.web.tables import CommandRequest, TableIdInPath, TableVersion
 
 if TYPE_CHECKING:
+    from fastapi import APIRouter
+
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -38,37 +31,21 @@ class NoWordRequest(CommandRequest):
     version: TableVersion
 
 
+@command_route(TABLE_KONTRA_SUFFIX, SAY_KONTRA, SAY_KONTRA_MARK)
+def say_kontra(table_id: TableIdInPath, body: KontraRequest) -> KontraCommand:
+    """Say Kontra, Re, Supra or Hirsch at a table that plays Kontra; each word doubles the list score once more.
+    Send the `word` your ask names.
+    """
+    return KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=body.word)
+
+
+@command_route(TABLE_NO_WORD_SUFFIX, SAY_KONTRA, SAY_NO_WORD_MARK)
+def say_no_word(table_id: TableIdInPath, body: NoWordRequest) -> KontraCommand:
+    """Answer the word your ask names with no word now, so that the table stops asking for it. The word stays open
+    until you play your next card, unless the table's Kontra deadline is the first card: then it is given up.
+    """
+    return KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=None)
+
+
 def create_kontra_router(tables: TableService, presence: Presence) -> APIRouter:
-    router = APIRouter()
-
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_KONTRA_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=SAY_KONTRA_MARK,
-    )
-    async def say_kontra(
-        table_id: TableIdInPath, body: KontraRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Say Kontra, Re, Supra or Hirsch at a table that plays Kontra; each word doubles the list score once more.
-        Send the `word` your ask names.
-        """
-        command = KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=body.word)
-        return await run_answer(tables, SAY_KONTRA, command, request, presence, response)
-
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_NO_WORD_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=SAY_NO_WORD_MARK,
-    )
-    async def say_no_word(
-        table_id: TableIdInPath, body: NoWordRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Answer the word your ask names with no word now, so that the table stops asking for it. The word stays open
-        until you play your next card, unless the table's Kontra deadline is the first card: then it is given up.
-        """
-        command = KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=None)
-        return await run_answer(tables, SAY_KONTRA, command, request, presence, response)
-
-    return router
+    return command_router(tables, presence, say_kontra, say_no_word)

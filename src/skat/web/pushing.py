@@ -1,31 +1,22 @@
-from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Annotated, Final
 
-from fastapi import APIRouter, Request, Response
 from pydantic import Field
 
 from skat.engine.declaration import SKAT_SIZE
 from skat.engine.tricks import TRICKS_IN_A_GAME
 from skat.table.pushing import PUSHING_STEP, PushingCommand, PushingKind
+from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import (
     RAMSCH_DECLARE_GRAND_HAND_MARK,
     RAMSCH_PUSH_SKAT_MARK,
     RAMSCH_PUT_BACK_CARDS_MARK,
     RAMSCH_TAKE_SKAT_MARK,
 )
-from skat.web.tables import (
-    COMMAND_RESPONSES,
-    TABLES_PATH,
-    CardChoice,
-    CommandRequest,
-    TableAnswer,
-    TableIdInPath,
-    TableVersion,
-    card_of,
-    run_answer,
-)
+from skat.web.tables import CardChoice, CommandRequest, TableIdInPath, TableVersion, card_of
 
 if TYPE_CHECKING:
+    from fastapi import APIRouter
+
     from skat.engine.cards import Card
     from skat.table.service import TableService
     from skat.web.presence import Presence
@@ -42,6 +33,11 @@ class _PushingRequest(CommandRequest):
 
     version: TableVersion
 
+    def command_of(self, table_id: str, kind: PushingKind, cards: tuple[Card, ...] = ()) -> PushingCommand:
+        return PushingCommand(
+            command_id=self.command_id, table_id=table_id, version=self.version, kind=kind, cards=cards
+        )
+
 
 class PutBackRequest(_PushingRequest):
     """The engine refuses a wrong count; the cap is the most a seat can hold after the take, so a body stays small."""
@@ -49,98 +45,37 @@ class PutBackRequest(_PushingRequest):
     cards: Annotated[list[CardChoice], Field(max_length=TRICKS_IN_A_GAME + SKAT_SIZE)]
 
 
-type StepTaker = Callable[
-    [str, _PushingRequest, Request, Response, PushingKind, tuple[Card, ...]], Awaitable[Response | TableAnswer]
-]
+@command_route(TABLE_PUSHING_TAKE_SUFFIX, PUSHING_STEP, RAMSCH_TAKE_SKAT_MARK)
+def take(table_id: TableIdInPath, body: _PushingRequest) -> PushingCommand:
+    """Take the skat into your hand in the stage before a Ramsch, which then holds twelve cards;
+    ramsch_put_back_cards follows.
+    """
+    return body.command_of(table_id, PushingKind.TAKE)
 
 
-def _step_taker(tables: TableService, presence: Presence) -> StepTaker:
-    async def take_step(
-        table_id: TableIdInPath,
-        body: _PushingRequest,
-        request: Request,
-        response: Response,
-        kind: PushingKind,
-        cards: tuple[Card, ...],
-    ) -> Response | TableAnswer:
-        command = PushingCommand(
-            command_id=body.command_id, table_id=table_id, version=body.version, kind=kind, cards=cards
-        )
-        return await run_answer(tables, PUSHING_STEP, command, request, presence, response)
-
-    return take_step
+@command_route(TABLE_PUSHING_PUT_BACK_SUFFIX, PUSHING_STEP, RAMSCH_PUT_BACK_CARDS_MARK)
+def put_back(table_id: TableIdInPath, body: PutBackRequest) -> PushingCommand:
+    """Put two cards back as the skat after taking it in the stage before a Ramsch, any two the ask names, sent as
+    `cards`; the next seat meets them as the skat.
+    """
+    return body.command_of(table_id, PushingKind.PUT_BACK, tuple(card_of(card) for card in body.cards))
 
 
-def _add_take(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_PUSHING_TAKE_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=RAMSCH_TAKE_SKAT_MARK,
-    )
-    async def take(
-        table_id: TableIdInPath, body: _PushingRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Take the skat into your hand in the stage before a Ramsch, which then holds twelve cards;
-        ramsch_put_back_cards follows.
-        """
-        return await take_step(table_id, body, request, response, PushingKind.TAKE, ())
+@command_route(TABLE_PUSHING_PUSH_SUFFIX, PUSHING_STEP, RAMSCH_PUSH_SKAT_MARK)
+def push(table_id: TableIdInPath, body: _PushingRequest) -> PushingCommand:
+    """Push the skat on unseen to the next seat in the stage before a Ramsch; where the table's rule doubles, each
+    push doubles the Ramsch's score.
+    """
+    return body.command_of(table_id, PushingKind.PUSH)
 
 
-def _add_put_back(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_PUSHING_PUT_BACK_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=RAMSCH_PUT_BACK_CARDS_MARK,
-    )
-    async def put_back(
-        table_id: TableIdInPath, body: PutBackRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Put two cards back as the skat after taking it in the stage before a Ramsch, any two the ask names, sent as
-        `cards`; the next seat meets them as the skat.
-        """
-        cards = tuple(card_of(card) for card in body.cards)
-        return await take_step(table_id, body, request, response, PushingKind.PUT_BACK, cards)
-
-
-def _add_push(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_PUSHING_PUSH_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=RAMSCH_PUSH_SKAT_MARK,
-    )
-    async def push(
-        table_id: TableIdInPath, body: _PushingRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Push the skat on unseen to the next seat in the stage before a Ramsch; where the table's rule doubles, each
-        push doubles the Ramsch's score.
-        """
-        return await take_step(table_id, body, request, response, PushingKind.PUSH, ())
-
-
-def _add_declare_grand_hand(router: APIRouter, take_step: StepTaker) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_PUSHING_GRAND_HAND_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=RAMSCH_DECLARE_GRAND_HAND_MARK,
-    )
-    async def declare_grand_hand(
-        table_id: TableIdInPath, body: _PushingRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Declare a Grand Hand instead of the Ramsch, before looking at the skat, where the table allows it: you play
-        alone at the lowest bid and the Ramsch is off.
-        """
-        return await take_step(table_id, body, request, response, PushingKind.GRAND_HAND, ())
+@command_route(TABLE_PUSHING_GRAND_HAND_SUFFIX, PUSHING_STEP, RAMSCH_DECLARE_GRAND_HAND_MARK)
+def declare_grand_hand(table_id: TableIdInPath, body: _PushingRequest) -> PushingCommand:
+    """Declare a Grand Hand instead of the Ramsch, before looking at the skat, where the table allows it: you play
+    alone at the lowest bid and the Ramsch is off.
+    """
+    return body.command_of(table_id, PushingKind.GRAND_HAND)
 
 
 def create_pushing_router(tables: TableService, presence: Presence) -> APIRouter:
-    router = APIRouter()
-    take_step = _step_taker(tables, presence)
-    _add_take(router, take_step)
-    _add_put_back(router, take_step)
-    _add_push(router, take_step)
-    _add_declare_grand_hand(router, take_step)
-    return router
+    return command_router(tables, presence, take, put_back, push, declare_grand_hand)

@@ -1,7 +1,5 @@
 from typing import TYPE_CHECKING, Final
 
-from fastapi import APIRouter, Request, Response
-
 from skat.table.playing import (
     AGREE_TO_GIVE_UP,
     DECLINE_GIVE_UP,
@@ -18,6 +16,7 @@ from skat.table.playing import (
     ShortenCommand,
     ThrowDownCommand,
 )
+from skat.web.command_routes import command_route, command_router
 from skat.web.declaration_tokens import AnnouncementToken
 from skat.web.mcp import (
     AGREE_TO_GIVE_UP_MARK,
@@ -30,19 +29,17 @@ from skat.web.mcp import (
 )
 from skat.web.tables import (
     ANNOUNCEMENTS_OF_TOKEN,
-    COMMAND_RESPONSES,
-    TABLES_PATH,
     CardChoice,
     CommandId,
     CommandRequest,
-    TableAnswer,
     TableIdInPath,
     TableVersion,
     card_of,
-    run_answer,
 )
 
 if TYPE_CHECKING:
+    from fastapi import APIRouter
+
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -106,137 +103,74 @@ class ThrowDownRequest(CommandRequest):
     version: TableVersion
 
 
+@command_route(TABLE_CARD_SUFFIX, PLAY_CARD, PLAY_CARD_MARK)
+def play_card(table_id: TableIdInPath, body: PlayCardRequest) -> PlayCardCommand:
+    """Play one card from your hand on your turn; take it from the ask's `legal_cards`."""
+    return PlayCardCommand(command_id=body.command_id, table_id=table_id, version=body.version, card=card_of(body))
+
+
+@command_route(TABLE_GIVE_UP_SUFFIX, GIVE_UP, GIVE_UP_GAME_MARK)
+def give_up_game(table_id: TableIdInPath, body: GiveUpRequest) -> GiveUpCommand:
+    """Give up the game for your side, as the declarer or an opponent; this cannot be undone. The table's give-up
+    options decide whether it ends at once or another seat is asked first.
+    """
+    return GiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
+
+
+@command_route(TABLE_SHORTEN_SUFFIX, SHORTEN, SHORTEN_GAME_MARK)
+def shorten_game(table_id: TableIdInPath, body: ShortenRequest) -> ShortenCommand:
+    """Shorten the game as the declarer: ask both opponents to end it now, optionally demanding a level as `claim`.
+    They answer with agree_to_give_up and decline_give_up; one no plays the game on with your remaining cards open.
+    """
+    return ShortenCommand(
+        command_id=body.command_id,
+        table_id=table_id,
+        version=body.version,
+        claim=ANNOUNCEMENTS_OF_TOKEN[body.claim],
+    )
+
+
+@command_route(TABLE_PLAY_OPEN_SUFFIX, PLAY_OPEN, PLAY_OPEN_MARK)
+def play_open(table_id: TableIdInPath, body: PlayOpenRequest) -> PlayOpenCommand:
+    """Play open as an opponent: show that the declarer can take no further trick. If so, the game ends for the
+    opponents; if not, the declarer is asked (agree_to_give_up or decline_give_up).
+    """
+    return PlayOpenCommand(command_id=body.command_id, table_id=table_id, version=body.version)
+
+
+@command_route(TABLE_GIVE_UP_AGREE_SUFFIX, AGREE_TO_GIVE_UP, AGREE_TO_GIVE_UP_MARK)
+def agree_to_give_up(table_id: TableIdInPath, body: AgreeToGiveUpRequest) -> AgreeToGiveUpCommand:
+    """Say yes to the give-up, shortening or open play your ask names; the game ends at once. This cannot be
+    undone.
+    """
+    return AgreeToGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
+
+
+@command_route(TABLE_GIVE_UP_DECLINE_SUFFIX, DECLINE_GIVE_UP, DECLINE_GIVE_UP_MARK)
+def decline_give_up(table_id: TableIdInPath, body: DeclineGiveUpRequest) -> DeclineGiveUpCommand:
+    """Say no to the give-up, shortening or open play your ask names: play goes on and the request counts as not
+    made.
+    """
+    return DeclineGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
+
+
+@command_route(TABLE_THROW_DOWN_SUFFIX, THROW_DOWN, THROW_DOWN_CARDS_MARK)
+def throw_down_cards(table_id: TableIdInPath, body: ThrowDownRequest) -> ThrowDownCommand:
+    """Throw your cards down and end the game at once for your side; this cannot be undone. Your side keeps its
+    completed tricks, the rest counts for the other side.
+    """
+    return ThrowDownCommand(command_id=body.command_id, table_id=table_id, version=body.version)
+
+
 def create_playing_router(tables: TableService, presence: Presence) -> APIRouter:
-    router = APIRouter()
-    _add_play_card(router, tables, presence)
-    _add_give_up(router, tables, presence)
-    _add_shorten(router, tables, presence)
-    _add_play_open(router, tables, presence)
-    _add_agree_to_give_up(router, tables, presence)
-    _add_decline_give_up(router, tables, presence)
-    _add_throw_down(router, tables, presence)
-    return router
-
-
-def _add_play_card(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_CARD_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=PLAY_CARD_MARK,
+    return command_router(
+        tables,
+        presence,
+        play_card,
+        give_up_game,
+        shorten_game,
+        play_open,
+        agree_to_give_up,
+        decline_give_up,
+        throw_down_cards,
     )
-    async def play_card(
-        table_id: TableIdInPath, body: PlayCardRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Play one card from your hand on your turn; take it from the ask's `legal_cards`."""
-        command = PlayCardCommand(
-            command_id=body.command_id, table_id=table_id, version=body.version, card=card_of(body)
-        )
-        return await run_answer(tables, PLAY_CARD, command, request, presence, response)
-
-
-def _add_give_up(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_GIVE_UP_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=GIVE_UP_GAME_MARK,
-    )
-    async def give_up_game(
-        table_id: TableIdInPath, body: GiveUpRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Give up the game for your side, as the declarer or an opponent; this cannot be undone. The table's give-up
-        options decide whether it ends at once or another seat is asked first.
-        """
-        command = GiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await run_answer(tables, GIVE_UP, command, request, presence, response)
-
-
-def _add_shorten(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_SHORTEN_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=SHORTEN_GAME_MARK,
-    )
-    async def shorten_game(
-        table_id: TableIdInPath, body: ShortenRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Shorten the game as the declarer: ask both opponents to end it now, optionally demanding a level as `claim`.
-        They answer with agree_to_give_up and decline_give_up; one no plays the game on with your remaining cards open.
-        """
-        command = ShortenCommand(
-            command_id=body.command_id,
-            table_id=table_id,
-            version=body.version,
-            claim=ANNOUNCEMENTS_OF_TOKEN[body.claim],
-        )
-        return await run_answer(tables, SHORTEN, command, request, presence, response)
-
-
-def _add_play_open(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_PLAY_OPEN_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=PLAY_OPEN_MARK,
-    )
-    async def play_open(
-        table_id: TableIdInPath, body: PlayOpenRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Play open as an opponent: show that the declarer can take no further trick. If so, the game ends for the
-        opponents; if not, the declarer is asked (agree_to_give_up or decline_give_up).
-        """
-        command = PlayOpenCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await run_answer(tables, PLAY_OPEN, command, request, presence, response)
-
-
-def _add_agree_to_give_up(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_GIVE_UP_AGREE_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AGREE_TO_GIVE_UP_MARK,
-    )
-    async def agree_to_give_up(
-        table_id: TableIdInPath, body: AgreeToGiveUpRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Say yes to the give-up, shortening or open play your ask names; the game ends at once. This cannot be
-        undone.
-        """
-        command = AgreeToGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await run_answer(tables, AGREE_TO_GIVE_UP, command, request, presence, response)
-
-
-def _add_decline_give_up(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_GIVE_UP_DECLINE_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=DECLINE_GIVE_UP_MARK,
-    )
-    async def decline_give_up(
-        table_id: TableIdInPath, body: DeclineGiveUpRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Say no to the give-up, shortening or open play your ask names: play goes on and the request counts as not
-        made.
-        """
-        command = DeclineGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await run_answer(tables, DECLINE_GIVE_UP, command, request, presence, response)
-
-
-def _add_throw_down(router: APIRouter, tables: TableService, presence: Presence) -> None:
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_THROW_DOWN_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=THROW_DOWN_CARDS_MARK,
-    )
-    async def throw_down_cards(
-        table_id: TableIdInPath, body: ThrowDownRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Throw your cards down and end the game at once for your side; this cannot be undone. Your side keeps its
-        completed tricks, the rest counts for the other side.
-        """
-        command = ThrowDownCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await run_answer(tables, THROW_DOWN, command, request, presence, response)
