@@ -1,8 +1,0 @@
-claim_id = "f98178e2fa4e413cb12a1167a5148ce8"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "41321d0a1612ebe12f576e3ad4c8d6211f51dce5"
-branch = "claude/issue-1005-declaring-ask-choice-set"
-scope = ["src/skat/engine/declaration.py", "src/skat/web/ask_answer.py", "src/skat/web/declaring.py", "src/skat/web/table_options.py", "tests/engine/test_declaration.py", "tests/web/support/asks.py", "tests/web/test_mcp_tool_descriptions.py", "tests/web/test_member_place_ask.py"]
-opened_commit = "2c973a2076da28b725dfbfbd77a8a9a54848784b"
-whole_reason = "One owner of the declaring choice set, read by the engine's refusal and the agent's ask, proven through the front."
