@@ -9,9 +9,6 @@
 [ccn."frontend/src/routes/(start)/openingRules.ts"]
 "switchRule" = 16
 
-[ccn."frontend/src/routes/(start)/t/[id]/+page.svelte"]
-"presentTable" = 16
-
 [file_lines]
 "frontend/src/lib/start.css" = 9840
 
