@@ -1,8 +1,0 @@
-claim_id = "7189a1cd48734faaa167e74cf81eaca6"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "7bca383fea5370fec35e77f4fdf15397c35fe37a"
-branch = "claude/issue-990-on-the-new-look-the-frame"
-scope = ["frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/controls.css", "frontend/src/lib/looks/lampe/entry.ts", "frontend/src/lib/looks/lampe/frame.css", "frontend/src/lib/looks/look.ts", "frontend/src/lib/table/RulesSheet.svelte", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/TableMenu.svelte", "frontend/src/lib/table/TableMenu.svelte.test.ts", "frontend/src/lib/table/chairTalk.svelte.test.ts", "frontend/src/lib/table/chairTalk.svelte.ts", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/lobbyKey.svelte.test.ts", "frontend/src/lib/table/lobbyKey.svelte.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/ui/LobbyButton.svelte", "frontend/src/lib/ui/LobbyButton.test.ts", "frontend/src/lib/ui/TableRules.svelte", "frontend/src/lib/ui/TableRules.svelte.test.ts", "frontend/src/routes/(start)/t/[id]/+page.svelte", "quality/baseline.toml", "tests/e2e/conftest.py", "tests/e2e/support", "tests/e2e/test_lobby.py"]
-opened_commit = "4ee92bda505ba2034ae02188564aee4996ca5693"
-whole_reason = "The frame's keys prove nothing without their moved owners, the menu rows that call them, their drawing and the frame region turned on for the new look together, and a region turned on in parts would run modules whose panels the new look does not draw."
