@@ -119,11 +119,12 @@ describe("the drag of a card", () => {
         expect(drag.isRaised(CARD)).toBe(false);
     });
 
-    it("ignores the move and the release of a pointer that is not the primary one", async () => {
+    it("ignores the move, the release and the cancel of a pointer that is not the primary one", async () => {
         drag.press(pointer({}), CARD);
 
         drag.move(pointer({ y: FAR_ABOVE, primary: false }));
         await drag.release(pointer({ y: FAR_ABOVE, primary: false }), actions);
+        drag.cancel(pointer({ y: FAR_ABOVE, primary: false }));
 
         expect(slot.style.getPropertyValue("--drag-y")).toBe("");
         expect(actions.plays).toEqual([]);
