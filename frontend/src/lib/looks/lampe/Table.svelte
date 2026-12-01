@@ -64,13 +64,7 @@
             <Plaque summary={scene.summary} />
         {/if}
         {#if scene.hand !== null}
-            <Hand
-                hand={scene.hand}
-                follow={scene.follow}
-                busy={scene.cardUnderWay}
-                onlift={intents.lift}
-                onplay={intents.play}
-            />
+            <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
         {/if}
         {#if notice !== null}
             <p class="notice" aria-hidden="true">{notice}</p>

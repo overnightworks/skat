@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { cardDrag, type CardActions, type Card, type HandScene } from "#lib/table/scene.ts";
+    import type { SurfaceIntents } from "#lib/table/intents.ts";
+    import { cardDrag, type CardActions, type HandScene } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
 
@@ -10,22 +11,20 @@
         hand,
         follow,
         busy,
-        onlift,
-        onplay,
+        intents,
     }: {
         hand: HandScene;
         follow: string | null;
         busy: boolean;
-        onlift: (card: Card) => void;
-        onplay: (card: Card) => Promise<boolean>;
+        intents: Pick<SurfaceIntents, "lift" | "play">;
     } = $props();
 
     const dragged = cardDrag(() => hand.cards.map((entry) => entry.card));
     const actions: CardActions = {
         tap: (card) => {
-            onlift(card);
+            intents.lift(card);
         },
-        play: (card) => onplay(card),
+        play: (card) => intents.play(card),
     };
 </script>
 

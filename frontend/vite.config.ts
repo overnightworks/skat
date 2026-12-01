@@ -27,6 +27,10 @@ export default defineConfig(({ mode }) => ({
                 "src/routes/(start)/agents.ts",
                 "src/routes/(start)/nudge.ts",
                 "src/routes/(start)/openingRules.ts",
+                // The look's hand and plaque take their states from the scene, which no end-to-end module drives on
+                // every one of them, so Vitest mounts them and its record stands for them.
+                "src/lib/looks/lampe/Hand.svelte",
+                "src/lib/looks/lampe/Plaque.svelte",
             ],
             // wire.ts is generated.
             // The words loader and the per-language word modules are generated.
