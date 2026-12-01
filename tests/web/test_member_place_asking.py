@@ -20,7 +20,8 @@ from skat.table.records import EndedTable, Ending, Series, TableId
 from skat.web.mcp import AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, token_carries_agent_facts
 from skat.web.member_place import MemberStandings
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, EmptyTable, Presence
+from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, Presence
+from skat.web.presence_commands import EmptyTable
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.waits import AskClock

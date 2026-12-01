@@ -7,7 +7,8 @@ from tandem.deadlines import Due
 
 from skat.table.server_steps import EndAnswerLapse
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
-from skat.web.presence import ChairHold, EmptyTable, NextDeal, Presence
+from skat.web.presence import ChairHold, Presence
+from skat.web.presence_commands import EmptyTable, NextDeal
 from skat.web.presence_line import EVENT
 from skat.web.stream_holder import StreamHolder
 from skat.web.tables import TABLES_PATH
