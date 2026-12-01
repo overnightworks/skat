@@ -218,7 +218,7 @@ class TestAnAgentDeclarerAnswersTheOffer:
 
         assert answered.is_error is False, answered.text
         assert (table.record.hand, len(table.record.game_list)) == (None, 1)
-        assert table.record.game_list[0].demanded.value == NONE
+        assert entries_of(skat, table)[0]["demanded"] == NONE
 
     def test_its_no_plays_on_and_the_next_offer_demands_schwarz(self, skat, agent):
         table = asks.a_give_up_offer_is_asked(skat, agent)
