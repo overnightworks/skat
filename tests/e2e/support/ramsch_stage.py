@@ -40,6 +40,7 @@ TURN_CHAIR = old_surface.TURN_CHAIR
 BUBBLE = old_surface.PUSH_BUBBLE
 BIDDING = text(SOURCE_LANGUAGE, "table.bidding")
 AGENT_SEAT = 3
+SEATING_ORDER = ("forehand", "middlehand", "rearhand")
 TWO_LINES = 2
 
 
@@ -171,6 +172,12 @@ class RamschStageTable:
 
     def push(self, position: str) -> None:
         self.step(self.seat_of(position), TABLE_PUSHING_PUSH_SUFFIX)
+
+    def push_until_the_agent_is_on_turn(self) -> str:
+        agent_position = next(position for position in SEATING_ORDER if self.seat_of(position) == AGENT_SEAT)
+        for position in SEATING_ORDER[: SEATING_ORDER.index(agent_position)]:
+            self.push(position)
+        return agent_position
 
     def take(self, position: str) -> None:
         self.step(self.seat_of(position), TABLE_PUSHING_TAKE_SUFFIX)

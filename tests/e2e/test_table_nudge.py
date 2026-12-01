@@ -45,8 +45,6 @@ ANY_GRUMBLE = re.compile(
 ANY_TEXT = re.compile(r"\S")
 # The cowbell and the grumble are gone within this many seconds.
 COWBELL_STAYS_SECONDS = 10
-# The order of turn in a Ramsch pushing.
-POSITIONS = ("forehand", "middlehand", "rearhand")
 
 
 class WaitedClock:
@@ -264,9 +262,7 @@ def test_a_tap_at_an_awaited_agents_chair_rings_the_cowbell_there_for_every_page
         rule="jacks-stay",
         agent=McpAgent(e2e_server, "agent-subject-bell-ringer"),
     )
-    agent_position = next(position for position in POSITIONS if table.seat_of(position) == AGENT_SEAT)
-    for position in POSITIONS[: POSITIONS.index(agent_position)]:
-        table.push(position)
+    agent_position = table.push_until_the_agent_is_on_turn()
     table.expect_the_turn_at(agent_position)
     waiting = WaitingPages(table.everyone, server_clock)
     agent_name = table.names[AGENT_SEAT]
