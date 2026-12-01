@@ -106,8 +106,8 @@ def create_seating_router(tables: TableService, presence: Presence, wakes: WakeL
     )
     async def create_table(body: CreateTableRequest, request: Request, response: Response) -> TableAnswer:
         """Open a new Skat table with you in chair 1: `series_length` games, `options` the rule options (the official
-        rules when left out) and `visibility` open or private. The answer is the table, whose `id` makes its link
-        /t/{id}.
+        rules when left out) and `visibility` open or private. The answer is the table as read_table gives it; its link
+        is /t/ and the table's id.
         """
         # The answer names people, so no cache may keep it past the gate.
         response.headers["Cache-Control"] = "no-store"

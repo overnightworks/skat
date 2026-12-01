@@ -682,10 +682,10 @@ def create_tables_router(
     async def read_table(table_id: TableIdInPath, request: Request, response: Response) -> TableAnswer:
         """Read one Skat table by its id: what the caller's own chair may see.
 
-        The answer holds the table's `version`, its `chairs` (`occupant_name`, `is_mine`, `ready`, `nudge`), `options`,
-        `series` with its `standings`, `result` and `ended`, and the caller's `hand`: `own_cards`, and while it runs
-        `auction`, `declaring`, `pushing` and `playing` (with `legal_cards`). `hand.waiting_seat` is the open chair a
-        running hand waits for, `hand.abort` the proposal to abort it. A 404 means no table has this id.
+        The answer holds the table's `id`, `version`, its `chairs` (`occupant_name`, `is_mine`, `ready`, `nudge`),
+        `options`, `series` with its `standings`, `result` and `ended`, and the caller's `hand`: `own_cards`, and while
+        it runs `auction`, `declaring`, `pushing` and `playing` (with `legal_cards`). `hand.waiting_seat` is the open
+        chair a running hand waits for, `hand.abort` the proposal to abort it. A 404 means no table has this id.
         """
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.

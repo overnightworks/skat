@@ -1,5 +1,6 @@
 import json
 import re
+from typing import get_args
 
 import logline
 import pytest
@@ -7,6 +8,7 @@ import structlog.testing
 from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL
+from pydantic import BaseModel
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Declared, Hold, Pass
 from skat.engine.deal import Position, seats_from
@@ -14,9 +16,10 @@ from skat.engine.tricks import CardPlayed, PlayRefusal
 from skat.table.auction import AuctionAction
 from skat.table.hand_state import auction_of
 from skat.table.records import Refusal
+from skat.web.ask_answer import AfterActAnswer
 from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.declaring import TABLE_DECLARING_TAKE_SUFFIX
-from skat.web.game_list import TABLE_LIST_SUFFIX
+from skat.web.game_list import TABLE_LIST_SUFFIX, SeriesListAnswer
 from skat.web.mcp import (
     AGREE_TO_ABORT_HAND_TOOL,
     AGREE_TO_END_SERIES_TOOL,
@@ -60,7 +63,7 @@ from skat.web.mcp import (
     THROW_REACTION_TOOL,
 )
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
-from skat.web.tables import TABLES_PATH
+from skat.web.tables import TABLES_PATH, TableAnswer
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import agent_account_id, person_passes, person_steps
@@ -80,6 +83,35 @@ PUSHING_TOOLS = {
 STEP_TOOLS = AUCTION_TOOLS | DECLARING_TOOLS | PUSHING_TOOLS
 OWNER = "the-agents-owner"
 METADATA_PATH = f"/.well-known/oauth-protected-resource{MCP_ENDPOINT_PATH}"
+
+
+def field_names_of(model: type[BaseModel]) -> set[str]:
+    """Every field name of the model and of each model its fields hold, at any depth."""
+    names = set(model.model_fields)
+    for field in model.model_fields.values():
+        for nested in models_in(field.annotation):
+            names |= field_names_of(nested)
+    return names
+
+
+def models_in(annotation: object) -> list[type[BaseModel]]:
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return [annotation]
+    return [model for argument in get_args(annotation) for model in models_in(argument)]
+
+
+def backticked_names_in(tool: dict) -> set[str]:
+    return {name for quoted in re.findall(r"`([^`]+)`", json.dumps(tool)) for name in quoted.split(".")}
+
+
+def names_declared_in(schema: object) -> set[str]:
+    """Every property name and token value the JSON schema declares, nested objects included."""
+    if isinstance(schema, list):
+        return {name for item in schema for name in names_declared_in(item)}
+    if not isinstance(schema, dict):
+        return set()
+    own = set(schema.get("properties", {})) | set(schema.get("enum", [])) | {schema.get("const")} - {None}
+    return own | {name for value in schema.values() for name in names_declared_in(value)}
 
 
 skat = pytest.fixture(name="skat")(issuer_skat)
@@ -140,12 +172,16 @@ class TestTools:
     def test_only_read_table_names_a_field_of_the_table_answer(self, agent):
         answer = agent.offered_every_tool().request("tools/list")
 
-        naming = [
-            tool["name"]
+        # The series list answer's own fields and kinds share names with the table's result.
+        own_names = field_names_of(AfterActAnswer) | names_declared_in(SeriesListAnswer.model_json_schema())
+        table_fields = field_names_of(TableAnswer) - own_names
+        naming = {
+            tool["name"]: named
             for tool in answer.json()["result"]["tools"]
-            if tool["name"] != READ_TABLE_TOOL and re.search(r"`[a-z_]+\.[a-z_]+", json.dumps(tool))
-        ]
-        assert naming == []
+            if tool["name"] != READ_TABLE_TOOL
+            and (named := backticked_names_in(tool) & table_fields - names_declared_in(tool["inputSchema"]))
+        }
+        assert naming == {}
 
     @pytest.mark.parametrize(
         ("shared_input", "rule_phrase"),
