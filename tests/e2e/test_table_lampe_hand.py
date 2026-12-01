@@ -8,6 +8,7 @@ The module runs on `lampe` alone. When `lampe` draws the regions of the modules 
 """
 
 import re
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -67,6 +68,7 @@ WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", count=7)).replace("7", r"\d+"))
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
 SHORT_MOVE_PIXELS = 20
+LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS = 60_000
 PAST_THE_THRESHOLD = 0.8
 
 
@@ -457,12 +459,17 @@ def test_a_page_that_watched_the_result_appear_says_it_once_and_a_page_that_open
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
+    for person in table.everyone:
+        person.clock.install()
     table.play_out(CARDS_IN_A_GAME)
 
     for person in table.everyone:
         expect(result_card(person)).to_be_visible()
+        person.clock.pause_at(datetime.now(UTC) + timedelta(seconds=1))
+        expect(announcement(person)).to_have_count(1)
         expect(announcement(person)).to_contain_text(result_heading(person).inner_text())
     for person in table.everyone:
+        person.clock.run_for(LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS)
         expect(announcement(person)).to_have_text("")
     arriving = table.watcher.context.new_page()
     arriving.goto(table.watcher.url)
