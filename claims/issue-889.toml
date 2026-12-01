@@ -1,0 +1,8 @@
+claim_id = "4a712ce3d9224e2a9323478e91edd274"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "f5caf2ed654fcd168a62b806bdf1a801712f3306"
+branch = "claude/issue-889-hand-log-release-2"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/store/auction.py", "src/skat/store/declaring.py", "src/skat/store/hand_log.py", "src/skat/store/kontra.py", "src/skat/store/migrations/versions", "src/skat/store/playing.py", "src/skat/store/pushing.py", "src/skat/store/schema.py", "src/skat/store/tables.py", "tests/store"]
+opened_commit = "9e37e9604336816434d9ac2948c8c37b3481b978"
+whole_reason = "The backfill migration and the switch of every read and write to the new store are one release: a pod is identified by its head revision alone, so the migration may not ship without the code that reads only the new store."
