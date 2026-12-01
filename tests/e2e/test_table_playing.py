@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
@@ -10,6 +10,7 @@ from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import (
     INSIDE_THE_VISIBLE_STRIP,
     PlayingTable,
+    Pointer,
     WireCard,
     card_in_hand,
     faces_of,
@@ -43,76 +44,6 @@ def lifted_card(person: Page) -> Locator:
 
 def failure_note(person: Page) -> Locator:
     return person.get_by_role("status").filter(has_text=COMMAND_FAILED)
-
-
-FIRST_FINGER = 0
-SECOND_FINGER = 1
-
-
-class Pointer:
-    """A finger or a mouse pressed on a page, moved in steps and let go."""
-
-    STEPS = 6
-
-    def __init__(self, person: Page, *, touch: bool) -> None:
-        self.person = person
-        self.touch = touch
-        self.cdp = person.context.new_cdp_session(person) if touch else None
-        self.at = (0.0, 0.0)
-        self.button: Literal["left", "right"] = "left"
-        self.second: tuple[float, float] | None = None
-
-    def _touch_event(self, kind: str, points: dict[int, tuple[float, float]]) -> None:
-        assert self.cdp is not None
-        self.cdp.send(
-            "Input.dispatchTouchEvent",
-            {"type": kind, "touchPoints": [{"x": x, "y": y, "id": finger} for finger, (x, y) in points.items()]},
-        )
-
-    def press(self, x: float, y: float, *, button: Literal["left", "right"] = "left") -> None:
-        self.at = (x, y)
-        self.button = button
-        if self.touch:
-            self._touch_event("touchStart", {FIRST_FINGER: self.at})
-        else:
-            self.person.mouse.move(x, y)
-            self.person.mouse.down(button=button)
-
-    def press_second_finger(self, x: float, y: float) -> None:
-        self.second = (x, y)
-        self._touch_event("touchStart", {FIRST_FINGER: self.at, SECOND_FINGER: self.second})
-
-    def move_second_finger_by(self, dy: float) -> None:
-        assert self.second is not None
-        x, y = self.second
-        for step in range(1, self.STEPS + 1):
-            self._touch_event("touchMove", {FIRST_FINGER: self.at, SECOND_FINGER: (x, y + dy * step / self.STEPS)})
-        self.second = (x, y + dy)
-
-    def lift_second_finger(self) -> None:
-        assert self.second is not None
-        self._touch_event("touchEnd", {SECOND_FINGER: self.second})
-        self.second = None
-
-    def move_by(self, dx: float, dy: float) -> None:
-        x, y = self.at
-        for step in range(1, self.STEPS + 1):
-            point = (x + dx * step / self.STEPS, y + dy * step / self.STEPS)
-            if self.touch:
-                self._touch_event("touchMove", {FIRST_FINGER: point})
-            else:
-                self.person.mouse.move(*point)
-        self.at = (x + dx, y + dy)
-
-    def release(self) -> None:
-        if self.touch:
-            self._touch_event("touchEnd", {})
-        else:
-            self.person.mouse.up(button=self.button)
-
-    def cancel(self) -> None:
-        assert self.touch
-        self._touch_event("touchCancel", {})
 
 
 def card_posts(person: Page) -> list[str]:

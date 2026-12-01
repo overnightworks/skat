@@ -19,6 +19,7 @@ from tests.e2e.support.bock import BockTable
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import (
     PlayingTable,
+    Pointer,
     deal_playing_table,
     height_of,
     own_cards,
@@ -339,6 +340,27 @@ def test_a_short_drag_puts_the_card_back_and_a_drag_past_the_threshold_plays_it(
     forehand.mouse.up()
 
     expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND - 1)
+    assert page_errors == []
+
+
+def test_a_drag_the_system_cancels_plays_no_card(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
+    forehand, _ = leading_pages(table)
+    card = playable_cards(forehand).first
+    pointer = Pointer(forehand, touch=True)
+    pointer.press(*strip_of(card))
+    pointer.move_by(0, -height_of(card) * PAST_THE_THRESHOLD)
+
+    pointer.cancel()
+
+    expect(own_cards(forehand)).to_have_count(CARDS_IN_A_HAND)
+    expect(forehand.get_by_role("button", pressed=True)).to_have_count(0)
+    assert table.playing()["current_trick"] == []
     assert page_errors == []
 
 
