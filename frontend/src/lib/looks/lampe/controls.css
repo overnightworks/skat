@@ -104,7 +104,7 @@
     cursor: pointer;
 }
 
-/* The armed row tells that one more tap stands her up, and its time runs out along its foot. */
+/* The armed row tells that one more tap stands her up, and its time runs out along its foot, inside its rounded corners. */
 [data-look="lampe"] .menu-panel .row.arm {
     color: var(--ink-dark);
     background: var(--brass);
@@ -112,11 +112,13 @@
 
 [data-look="lampe"] .menu-panel .run-out {
     position: absolute;
-    left: 0;
-    bottom: 0;
+    left: calc(12 * var(--u));
+    bottom: calc(6 * var(--u));
     height: calc(4 * var(--u));
-    width: 100%;
+    width: calc(100% - 24 * var(--u));
+    border-radius: 999px;
     background: var(--ink-dark);
+    opacity: 0.55;
     transform-origin: left;
     animation: lampe-run-out 3s linear both;
 }

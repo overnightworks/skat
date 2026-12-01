@@ -2,6 +2,7 @@ import type { SurfaceLook } from "../look.ts";
 import "./room.css";
 import "./chairs.css";
 import "./controls.css";
+import "./frame.css";
 import "./faces.css";
 import "./auction.css";
 import Table from "./Table.svelte";

@@ -4,7 +4,7 @@ The view is the member's own `TableView` with the decision whether the table wai
 the seat check and the view cannot drift. `skat.web.member_place` builds the revision of a seat's view from
 the table's version and the asks due. Its acts are the lines of the window beside the view, from the same record.
 The record keeps the traces its version and its hand's steps and ending entered in; `traces_after` carries them over a
-change, and `act_traces` and `traces_of_acts` map them to and from the acts' numbers.
+change, and `act_traces` maps them to the acts' numbers.
 """
 
 from collections.abc import Callable, Mapping
@@ -29,7 +29,6 @@ __all__ = [
     "member_acts_of",
     "member_view_of",
     "traces_after",
-    "traces_of_acts",
     "view_recipients",
 ]
 
@@ -101,13 +100,6 @@ def _traces_by_act(version: str | None, traced: list[tuple[Act, str | None]]) ->
 def act_traces(table: TableRecord) -> dict[int, str]:
     """The trace of each act of the table's latest hand by the act's number; an act that has none is not among them."""
     return {act.seq: each for act in _acts(table) if (each := _trace_of(table.traces, act)) is not None}
-
-
-def traces_of_acts(table: TableRecord, version: str | None, by_number: Mapping[int, str]) -> EntryTraces:
-    """The traces of the table whose version entered in `version` and whose acts entered in `by_number`, the trace of
-    each act by its number.
-    """
-    return _traces_by_act(version, [(act, by_number.get(act.seq)) for act in _acts(table)])
 
 
 def traces_after(before: TableRecord, after: TableRecord, trace: str | None) -> EntryTraces:

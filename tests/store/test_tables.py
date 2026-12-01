@@ -40,7 +40,7 @@ from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableT
 from tests.support.played_game import after_the_first_game
 from tests.support.postgres import service_on
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.stored_game import next_deals
+from tests.support.stored_game import AUCTION_STEPS, count_steps_of_kind, next_deals
 from tests.web.support.skat import FakeTime, Skat, streams_of
 
 pytestmark = pytest.mark.postgres
@@ -559,7 +559,7 @@ class TestDealNext:
         assert (after.version, after.dealer) == (before.version + 1, next_dealer(before.dealer))
         assert after.progress == HandProgress()
         assert count(engine, "hand_cards") == len(DECK)
-        assert count(engine, "auction_actions") == 0
+        assert count_steps_of_kind(engine, *AUCTION_STEPS) == 0
         assert count(engine, "receipts") == receipts_before
 
     def test_the_caller_stays_in_charge_until_the_deal_is_committed(self, service, transactions, table_id):

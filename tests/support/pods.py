@@ -22,6 +22,7 @@ from tests.support.redis import fresh_database_url, settle_wake_epoch
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
 from tests.support.skat_process import SkatProcess
+from tests.support.table_rows import stored_value
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -125,8 +126,7 @@ class Pods:
 
     def next_deal_due_at(self, table_id: str):
         """When the table's stored pause is over, or None where it has none."""
-        with self.engine.connect() as connection:
-            return connection.execute(select(next_deals.c.due_at).where(next_deals.c.table_id == table_id)).scalar()
+        return stored_value(self.engine, next_deals.c.due_at, table_id)
 
     @contextmanager
     def next_deals_held(self) -> Iterator[Callable[[], None]]:

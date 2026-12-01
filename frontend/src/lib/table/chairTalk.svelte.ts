@@ -1,6 +1,6 @@
 import { handWaits } from "#lib/openChair.ts";
 import { words } from "#lib/words.ts";
-import { sitDown, standUp, type Outcome, type Table } from "../../routes/(start)/tables.ts";
+import { copyTableLink, sitDown, standUp, type Outcome, type Table } from "../../routes/(start)/tables.ts";
 import { sitStep } from "./choice.ts";
 
 export const TAKEN_NOTICE_MILLISECONDS = 4000;
@@ -64,4 +64,9 @@ export function answerQuestion(table: Table, seat: number): void {
 
 export function standFromTable(table: Table): void {
     void sendSeatCommand(standUp(table.id, crypto.randomUUID()));
+}
+
+/** Copies the table's link and says whether it worked, as a seat command says what came of it. */
+export async function copyLinkAndSay(tableId: string): Promise<void> {
+    chairTalk.note = (await copyTableLink(tableId)) ? words["table.linkCopied"] : words["table.linkCopyFailed"];
 }

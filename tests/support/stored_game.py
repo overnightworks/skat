@@ -4,7 +4,7 @@ from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import Announcement, Declare
 from skat.engine.games import GameKind
 from skat.engine.play import legal_cards
-from skat.store.hand_log import hand_steps
+from skat.store.hand_log import StepKind, hand_steps
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.declaring import DeclaringCommand
 from skat.table.hand_state import playing_of
@@ -34,9 +34,22 @@ def a_step_appended(engine, table_id, kind, **columns):
         connection.execute(insert(hand_steps).values(table_id=table_id, ordinal=last + 1, kind=kind.value, **columns))
 
 
-def count_rows(engine, name="played_cards"):
+AUCTION_STEPS = (StepKind.BID, StepKind.HOLD, StepKind.PASS, StepKind.PLAY)
+PUSHING_STEPS = (StepKind.STAGE_TAKE, StepKind.STAGE_PUT, StepKind.STAGE_PUSH, StepKind.STAGE_GRAND_HAND)
+DECLARING_STEPS = (StepKind.TAKE_SKAT, StepKind.PUT_BACK, StepKind.DECLARE)
+
+
+def count_rows(engine, name):
     with engine.connect() as connection:
         return connection.execute(select(func.count()).select_from(table(name))).scalar_one()
+
+
+def count_steps_of_kind(engine, *kinds):
+    """The steps of the stored hand log that are of one of `kinds`."""
+    with engine.connect() as connection:
+        return connection.execute(
+            select(func.count()).select_from(hand_steps).where(hand_steps.c.kind.in_([kind.value for kind in kinds]))
+        ).scalar_one()
 
 
 def next_deals(engine):
@@ -45,9 +58,13 @@ def next_deals(engine):
         return connection.execute(text("SELECT table_id, due_at FROM next_deals ORDER BY table_id")).all()
 
 
-def seated_table_id(service, options=TableOptions()):  # noqa: B008 - TableOptions is frozen
-    """A table Anna opened with Ben and Cleo seated, ready for the auction."""
-    table_id = service.create(person("Anna"), CreateTable(command_id="command-open", options=options)).id
+def seated_table_id(service, options=TableOptions(), series_length=None):  # noqa: B008 - TableOptions is frozen
+    """A table Anna opened with Ben and Cleo seated, ready for the auction; a series of `series_length` games when
+    given.
+    """
+    table_id = service.create(
+        person("Anna"), CreateTable(command_id="command-open", options=options, series_length=series_length)
+    ).id
     service.sit(person("Ben"), SitDown("command-ben", table_id, 2), streaming())
     service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), streaming())
     return table_id

@@ -65,9 +65,13 @@ def free_chairs_of(card: Locator) -> Locator:
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_member_sees_the_table_he_sits_at_and_one_tap_opens_it(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
+    form_factor: dict[str, Any],
 ) -> None:
-    name = f"Bert{form_factor['viewport']['width']}"
+    name = account_name(f"Bert{form_factor['viewport']['width']}")
     person = record_page_errors(open_person(username=name, **form_factor), page_errors)
     path = open_new_table(person, e2e_server)
 
@@ -86,39 +90,47 @@ def test_a_member_sees_the_table_he_sits_at_and_one_tap_opens_it(
 
 
 def test_the_list_follows_another_person_sitting_down_and_standing_up_without_a_reload(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    host = record_page_errors(open_person(username="Hanna", **DESKTOP), page_errors)
+    host_name, guest_name = account_name("Hanna"), account_name("Gero")
+    host = record_page_errors(open_person(username=host_name, **DESKTOP), page_errors)
     path = open_new_table(host, e2e_server)
-    guest = record_page_errors(open_person(username="Gero", **DESKTOP), page_errors)
+    guest = record_page_errors(open_person(username=guest_name, **DESKTOP), page_errors)
     watch(guest, e2e_server, path)
     open_start_page(host, e2e_server)
     mark_page(host)
-    card = card_of(host, "Hanna")
+    card = card_of(host, host_name)
     expect(free_chairs_of(card)).to_have_count(2)
 
     sit_in(guest, 2)
 
-    expect(card.get_by_text("Gero", exact=True)).to_be_visible()
+    expect(card.get_by_text(guest_name, exact=True)).to_be_visible()
     expect(free_chairs_of(card)).to_have_count(1)
     menu_button(guest, STAND_UP).click()
-    expect(card.get_by_text("Gero", exact=True)).to_have_count(0)
+    expect(card.get_by_text(guest_name, exact=True)).to_have_count(0)
     expect(free_chairs_of(card)).to_have_count(2)
     assert_never_reloaded(host)
 
 
 def test_a_member_who_sits_at_no_table_has_no_meine_tische_and_another_members_table_is_no_link_of_his(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    other = record_page_errors(open_person(username="Olga", **DESKTOP), page_errors)
+    other_name = account_name("Olga")
+    other = record_page_errors(open_person(username=other_name, **DESKTOP), page_errors)
     open_new_table(other, e2e_server)
-    lonely = record_page_errors(open_person(username="Lukas", **DESKTOP), page_errors)
+    lonely = record_page_errors(open_person(username=account_name("Lukas"), **DESKTOP), page_errors)
 
     open_start_page(lonely, e2e_server)
 
     expect(lonely.get_by_role("heading", name=MY_TABLES)).to_have_count(0)
-    expect(lonely.get_by_role("heading", name=title_of("Olga"))).to_be_visible()
-    expect(card_of(lonely, "Olga")).to_have_count(0)
+    expect(lonely.get_by_role("heading", name=title_of(other_name))).to_be_visible()
+    expect(card_of(lonely, other_name)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -275,14 +287,18 @@ def test_a_stood_result_and_a_finished_series_each_show_their_own_chip(
 
 
 def test_going_back_from_a_table_returns_to_a_current_list(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    person = record_page_errors(open_person(username="Rita", **DESKTOP), page_errors)
+    name = account_name("Rita")
+    person = record_page_errors(open_person(username=name, **DESKTOP), page_errors)
     path = open_new_table(person, e2e_server)
     open_start_page(person, e2e_server)
 
-    card_of(person, "Rita").click()
+    card_of(person, name).click()
     expect(person).to_have_url(f"{e2e_server.base_url}{path}")
     person.go_back()
 
-    expect(card_of(person, "Rita")).to_be_visible()
+    expect(card_of(person, name)).to_be_visible()

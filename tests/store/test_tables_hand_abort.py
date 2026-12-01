@@ -16,7 +16,7 @@ from tests.support.open_chairs import RAMSCH
 from tests.support.played_game import an_entry
 from tests.support.postgres import service_on
 from tests.support.seated_tables import save, send_away_by_opener, table_with_sitters
-from tests.support.stored_game import count_rows, person, seated_table_id
+from tests.support.stored_game import AUCTION_STEPS, count_rows, count_steps_of_kind, person, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
@@ -94,14 +94,14 @@ class TestTheAbortedHand:
         agree(service, VISITOR, table_id)
 
         with engine.connect() as connection:
-            flags = connection.execute(text("SELECT hand_aborted, abort_yes_seats FROM tables")).one()
+            flags = connection.execute(text("SELECT aborted, abort_yes_seats FROM hands")).one()
         assert (flags, count_rows(engine, "hand_cards")) == ((True, []), 0)
 
         sat = service.sit(BACH, SitDown("command-bach", table_id, MOZARTS_SEAT), streaming())
 
         assert (sat.view.aborted, sat.view.hand is not None) == (None, True)
         with engine.connect() as connection:
-            flag = connection.execute(text("SELECT hand_aborted FROM tables")).scalar_one()
+            flag = connection.execute(text("SELECT aborted FROM hands")).scalar_one()
         assert (flag, count_rows(engine, "hand_cards")) == (False, 32)
 
     def test_an_aborted_ramsch_forgets_every_row_and_reads_as_aborted_never_as_passed_in(
@@ -115,7 +115,7 @@ class TestTheAbortedHand:
         for position in (Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND):
             command = AuctionCommand(f"pass-{position.value}", table_id, version, AuctionAction.PASS, None)
             version = service.take_auction_step(by_position[position], command, streaming()).view.version
-        assert count_rows(engine, "auction_actions") == 3
+        assert count_steps_of_kind(engine, *AUCTION_STEPS) == 3
         service.stand(person("Cleo"), StandUp("command-stand", table_id), streaming())
 
         agree(service, person("Anna"), table_id)
@@ -123,4 +123,4 @@ class TestTheAbortedHand:
 
         view = service_on(engine).view(person("Anna"), table_id, streaming())
         assert (view.passed_in, view.aborted is not None, view.hand) == (None, True, None)
-        assert [count_rows(engine, name) for name in ("hand_cards", "auction_actions", "played_cards")] == [0, 0, 0]
+        assert [count_rows(engine, name) for name in ("hand_cards", "hand_steps")] == [0, 0]

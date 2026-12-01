@@ -36,13 +36,6 @@
 [function_lines."frontend/src/routes/(start)/agents.ts"]
 "followAgents" = 69
 
-[clones."src/skat/store/declaring.py"]
-append_declaring_steps = [["src/skat/store/pushing.py", "append_pushing_steps"]]
-read_declaring_steps = [["src/skat/store/pushing.py", "read_pushing_steps"]]
-
-[clones."src/skat/store/kontra.py"]
-append_words = [["src/skat/store/playing.py", "append_plays"]]
-
 [clones."src/skat/store/migrations/versions/0003_hands.py"]
 _one_of = [["src/skat/store/migrations/versions/0004_auction.py", "_one_of"], ["src/skat/store/migrations/versions/0005_declaring.py", "_one_of"], ["src/skat/store/migrations/versions/0006_played_cards.py", "_one_of"], ["src/skat/store/migrations/versions/0007_game_list.py", "_one_of"], ["src/skat/store/migrations/versions/0027_pushing.py", "_one_of"]]
 
@@ -106,10 +99,7 @@ create_declaring_router = [["src/skat/web/pushing.py", "create_pushing_router"]]
 wait_for_end = [["tests/e2e/test_table_home.py", "wait_for_end"]]
 
 [clones."tests/store/test_auction.py"]
-"Hand.send" = [["tests/store/test_declaring.py", "Hand.send"]]
-
-[clones."tests/store/test_declaring.py"]
-_rewrite = [["tests/store/test_playing.py", "_rewrite"]]
+"Hand.send" = [["tests/store/test_tables_declaring.py", "Hand.send"]]
 
 [clones."tests/store/test_migrate.py"]
 "TestFromADealtTableAtRevisionNine.migrated" = [["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
@@ -138,7 +128,7 @@ _rewrite = [["tests/store/test_playing.py", "_rewrite"]]
 "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated" = [["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 
 [clones."tests/store/test_migrate_felix_pushing.py"]
-"StagedTable.two_cards_to_put_back" = [["tests/store/test_pushing.py", "StageTable.two_cards_to_put_back"]]
+"StagedTable.two_cards_to_put_back" = [["tests/store/test_tables_pushing.py", "StageTable.two_cards_to_put_back"]]
 test_another_name_of_the_account_and_another_accounts_felix_stay_untouched = [["tests/store/test_migrate_felix_ramsch.py", "test_another_name_of_the_account_and_another_accounts_felix_stay_untouched"]]
 
 [clones."tests/store/test_migrate_felix_ramsch.py"]
@@ -164,14 +154,17 @@ step = [["tests/store/test_migrate_pushing.py", "step"]]
 [clones."tests/store/test_migrate_series_end.py"]
 "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated" = [["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 
-[clones."tests/store/test_pushing.py"]
-"StageTable.play" = [["tests/store/test_tables_ramsch.py", "RamschTable.play"]]
-
 [clones."tests/store/test_rule_sets.py"]
 "TestOwnership.test_an_account_deletes_only_its_own_set" = [["tests/table/test_rule_sets.py", "TestService.test_an_owner_deletes_a_set_once"], ["tests/table/test_rule_sets.py", "TestService.test_another_account_deletes_nothing"]]
 
+[clones."tests/store/test_tables_declaring.py"]
+_rewrite = [["tests/store/test_tables_playing.py", "_rewrite"]]
+
 [clones."tests/store/test_tables_paused.py"]
 columns_of = [["tests/store/test_tables_unplayed_start.py", "stored_row"]]
+
+[clones."tests/store/test_tables_pushing.py"]
+"StageTable.play" = [["tests/store/test_tables_ramsch.py", "RamschTable.play"]]
 
 [clones."tests/table/test_declaring.py"]
 table_in = [["tests/table/test_playing.py", "table_in"]]

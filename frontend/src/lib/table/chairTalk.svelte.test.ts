@@ -116,4 +116,25 @@ describe("sitting and standing through the intents", () => {
         intents.stand();
         expect(chairTalk.note).toBe("");
     });
+
+    it.each([
+        {
+            case: "says a copied link",
+            writeText: vi.fn().mockResolvedValue(undefined),
+            note: words["table.linkCopied"],
+        },
+        {
+            case: "says a link the clipboard refused",
+            writeText: vi.fn().mockRejectedValue(new Error("denied")),
+            note: words["table.linkCopyFailed"],
+        },
+    ])("$case", async ({ writeText, note }) => {
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        vi.stubGlobal("location", { origin: "https://skat.test" });
+
+        surfaceIntents(openChairTable(false)).copyLink();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(chairTalk.note).toBe(note);
+    });
 });

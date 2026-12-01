@@ -5,6 +5,8 @@ import { sitQuestionLine } from "#lib/openChair.ts";
 import { auctionOf, type AuctionScene, type ChairAuction } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
+import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
+import { tableRules, type RuleRow } from "../tableRules.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
@@ -72,6 +74,8 @@ export interface Said {
     /** What could not be sent, or another page's word about the last step. */
     readonly note: string;
     readonly asking: number | null;
+    /** How many of the viewer's other tables wait for her. */
+    readonly waiting: number;
     /** What the bid control says of a plan it took back, empty while nothing. */
     readonly planTakenBack: string;
 }
@@ -95,6 +99,10 @@ export interface SurfaceScene extends TableScene {
     readonly taken: string | null;
     /** The sentence that says a command could not be sent, while it stands. */
     readonly note: string | null;
+    /** The key that takes the viewer to the lobby, with the count of her other tables that wait. */
+    readonly lobby: LobbyKey;
+    /** The rules the table plays by, one row each; a table on the official rules has the one row of them, and a table whose rules are not known none. */
+    readonly rules: readonly RuleRow[];
     /** The auction: what stands on the felt and the viewer's bid control. */
     readonly auction: AuctionScene;
     /** The sentence that says a plan was taken back, while it stands. */
@@ -119,6 +127,8 @@ export function surfaceScene(table: Table, taps: TableScene["taps"], said: Said)
         notice: said.notice,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
+        lobby: lobbyKey(said.waiting),
+        rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),
         planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
     };

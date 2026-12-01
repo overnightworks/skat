@@ -1,26 +1,54 @@
 <script lang="ts">
+    import type { KitWords } from "overnightworks-design";
     import { closeOnEscape } from "#lib/closeOnEscape.ts";
+    import type { RuleRow } from "#lib/tableRules.ts";
+    import AccountMark from "#lib/ui/AccountMark.svelte";
+    import { readAccount } from "#lib/ui/account.svelte.ts";
+    import CopyLinkKey from "#lib/ui/CopyLinkKey.svelte";
+    import SkatAccountMenu from "#lib/ui/SkatAccountMenu.svelte";
     import { words } from "#lib/words.ts";
     import LookSwitch from "./LookSwitch.svelte";
+    import RulesSheet from "./RulesSheet.svelte";
     import TwoTapKey from "./TwoTapKey.svelte";
 
     // The shell of the table's menu on a look that draws the whole surface: its key, and the panel with the rows every
-    // table has: standing, while the viewer sits, and the switch back to today's surface. The class names are the
-    // look's hooks.
-    const { seated, handRuns, onstand }: { seated: boolean; handRuns: boolean; onstand: () => void } = $props();
+    // table has: standing, while the viewer sits, the switch back to today's surface, the table's link and rules, and
+    // at its foot the account with the legal links. The class names are the look's hooks.
+    const {
+        seated,
+        handRuns,
+        rules,
+        kitWords,
+        onstand,
+        oncopy,
+    }: {
+        seated: boolean;
+        handRuns: boolean;
+        rules: readonly RuleRow[];
+        kitWords: KitWords;
+        onstand: () => void;
+        oncopy: () => void;
+    } = $props();
 
     let open = $state(false);
+    let rulesOpen = $state(false);
+    let accountOpen = $state(false);
     let shell: HTMLDivElement | undefined;
+    let key: HTMLButtonElement | undefined = $state();
 </script>
 
 <svelte:window
     onpointerdown={(event: PointerEvent) => {
-        if (!shell?.contains(event.target as Node)) open = false;
+        if (!shell?.contains(event.target as Node)) {
+            open = false;
+            accountOpen = false;
+        }
     }}
 />
 
 <div class="table-menu" bind:this={shell}>
     <button
+        bind:this={key}
         type="button"
         class="menu-key"
         aria-haspopup="dialog"
@@ -28,6 +56,7 @@
         aria-label={words["table.menu"]}
         onclick={() => {
             open = !open;
+            accountOpen = false;
         }}
     >
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -56,6 +85,62 @@
                 />
             {/if}
             <LookSwitch rowClass="row look-switch" />
+            <CopyLinkKey
+                oncopy={() => {
+                    open = false;
+                    oncopy();
+                }}
+            />
+            <button
+                type="button"
+                class="row rules"
+                onclick={() => {
+                    open = false;
+                    rulesOpen = true;
+                }}
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M9 6.5h11M9 12h11M9 17.5h11" />
+                    <path d="M4 6.5h.01M4 12h.01M4 17.5h.01" />
+                </svg>
+                <span class="label">{words["rules.title"]}</span>
+            </button>
+            <button
+                type="button"
+                class="row account"
+                onclick={() => {
+                    open = false;
+                    accountOpen = true;
+                    void readAccount();
+                }}
+            >
+                <AccountMark />
+                <span class="label">{words["account.title"]}</span>
+            </button>
         </div>
     {/if}
+    {#if accountOpen}
+        <div
+            class="menu-panel account-panel"
+            role="dialog"
+            aria-label={words["account.title"]}
+            {@attach closeOnEscape(() => (accountOpen = false))}
+        >
+            <SkatAccountMenu
+                {kitWords}
+                onAccountOpen={() => {
+                    accountOpen = false;
+                }}
+            />
+        </div>
+    {/if}
+    <RulesSheet rows={rules} bind:open={rulesOpen} opener={() => key} />
 </div>
