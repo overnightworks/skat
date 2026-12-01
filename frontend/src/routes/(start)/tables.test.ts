@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TABLE_ID } from "#lib/table.fixtures.ts";
+import { BARE_TABLE_FIELDS, TABLE_ID } from "#lib/table.fixtures.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { table as tableWithResult } from "#lib/result.fixtures.ts";
 import {
@@ -767,15 +767,7 @@ describe("the key of the agents that sit", () => {
         watchers: 0,
         reactions: [],
         hand: null,
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
+        ...BARE_TABLE_FIELDS,
     });
 
     it("differs when two agents of one name swap one chair in a wake that skipped versions", () => {

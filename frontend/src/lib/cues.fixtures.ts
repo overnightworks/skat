@@ -12,7 +12,7 @@ import type {
     Shortening,
     Table,
 } from "../routes/(start)/tables.ts";
-import { auctionWith } from "./table.fixtures.ts";
+import { auctionWith, BARE_TABLE_FIELDS } from "./table.fixtures.ts";
 
 export const FOREHAND = 1;
 export const MIDDLEHAND = 2;
@@ -105,7 +105,6 @@ export function table(
         version,
         chairs: chairsWithCards(cards),
         watchers: 0,
-        series_number: 1,
         reactions: [],
         hand: {
             dealer_seat: REARHAND,
@@ -133,13 +132,6 @@ export function table(
                   })
                 : null,
         },
-        result: null,
-        passed_in: null,
-        series: null,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
+        ...BARE_TABLE_FIELDS,
     };
 }

@@ -1,4 +1,4 @@
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, BARE_TABLE_FIELDS } from "#lib/table.fixtures.ts";
 import type { Card, Chair, Hand, Options, Pushing, Stage, Table } from "../routes/(start)/tables.ts";
 
 type GrandHand = NonNullable<NonNullable<NonNullable<Options["ramsch"]>["pushing"]>["grand_hand"]>;
@@ -46,14 +46,7 @@ export function table(
         chairs: chairs(mine),
         watchers: 0,
         reactions: [],
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        bock: null,
-        ended: null,
-        style: null,
+        ...BARE_TABLE_FIELDS,
         options: {
             show_running_points: false,
             kontra: null,

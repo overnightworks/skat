@@ -1,4 +1,4 @@
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, BARE_TABLE_FIELDS } from "#lib/table.fixtures.ts";
 import type { Chair, GiveUp, OpenHand, Shortening, Table, Word } from "../routes/(start)/tables.ts";
 
 export const DECLARER = 2;
@@ -45,15 +45,7 @@ export function tableWith(
         version: 7,
         chairs: chairs(mine),
         watchers: 0,
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
+        ...BARE_TABLE_FIELDS,
         reactions: [],
         hand: {
             dealer_seat: 3,
