@@ -23,6 +23,14 @@ from tests.e2e.support.result_card import (
     WON,
     YOU,
     loosely,
+    result_doubling,
+    result_equation,
+    result_game_line,
+    result_list_line,
+    result_missed_line,
+    result_raise_line,
+    result_value,
+    seat_shares,
 )
 from tests.e2e.support.server import STORE_READ_SECONDS, skat_on_new_database
 from tests.support.played_game import an_entry
@@ -443,32 +451,24 @@ def expect_the_ladder(card: Locator, reckoning: Reckoning) -> None:
         expect(card.get_by_role("listitem")).to_have_count(0)
 
 
-def expect_the_equation(card: Locator, reckoning: Reckoning) -> None:
+def expect_the_equation(person: Page, reckoning: Reckoning) -> None:
     if reckoning.equation is None:
-        expect(card.locator(".eq")).to_have_count(0)
+        expect(result_equation(person)).to_have_count(0)
     else:
-        expect(card.locator(".eq")).to_have_text(loosely(*reckoning.equation))
+        expect(result_equation(person)).to_have_text(loosely(*reckoning.equation))
 
 
 def expect_the_overbid_and_miss(person: Page, reckoning: Reckoning) -> None:
-    card = person.locator(CARD)
     if reckoning.raised is None:
         expect(old_surface.result_stamp(person)).to_have_count(0)
-        expect(card.locator(".miss:not(.missed)")).to_have_count(0)
+        expect(result_raise_line(person)).to_have_count(0)
     else:
         expect(old_surface.result_stamp(person)).to_have_text(OVERBID)
-        expect(card.locator(".miss:not(.missed)")).to_have_text(reckoning.raised)
+        expect(result_raise_line(person)).to_have_text(reckoning.raised)
     if reckoning.missed is None:
-        expect(card.locator(".miss.missed")).to_have_count(0)
+        expect(result_missed_line(person)).to_have_count(0)
     else:
-        expect(card.locator(".miss.missed")).to_have_text(reckoning.missed)
-
-
-# The share each seat's row of the card shows, in one round trip.
-_SEAT_SHARES = """card => Object.fromEntries([...card.querySelectorAll('.reck')].map(row => [
-    row.dataset.seat,
-    row.querySelector('.dl').textContent.trim().replace(/\\s+/g, ' '),
-]))"""
+        expect(result_missed_line(person)).to_have_text(reckoning.missed)
 
 
 def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_seat: int, reckoning: Reckoning) -> None:
@@ -486,7 +486,7 @@ def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_s
         steps.append(text(SOURCE_LANGUAGE, "result.share", opponents=opponents_side, gain=reckoning.opponent_gain))
     # The steps differ between two listed games in a row, so once they stand the page shows this game's card and no
     # earlier one, and every other part is read from it.
-    expect(card.locator(".list")).to_have_text(loosely(*steps))
+    expect(result_list_line(person)).to_have_text(loosely(*steps))
     if role == "watcher":
         heading = text(
             SOURCE_LANGUAGE,
@@ -501,17 +501,17 @@ def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_s
         if role == "opponent"
         else reckoning.game
     )
-    expect(card.locator(".sub .game")).to_have_text(game)
+    expect(result_game_line(person)).to_have_text(game)
     expect_the_ladder(card, reckoning)
-    expect_the_equation(card, reckoning)
+    expect_the_equation(person, reckoning)
     expect_the_overbid_and_miss(person, reckoning)
-    expect(card.locator(".x2")).to_have_count(0 if entry.won else 1)
-    expect(card.locator(".value")).to_have_text(reckoning.value)
+    expect(result_doubling(person)).to_have_count(0 if entry.won else 1)
+    expect(result_value(person)).to_have_text(reckoning.value)
     expect(card.get_by_role("group", name=TRICK_POINTS)).to_have_count(1 if reckoning.points else 0)
-    shares = card.evaluate(_SEAT_SHARES)
+    shares = seat_shares(person)
     for seat in (1, 2, 3):
         declares = seat == declarer_seat
-        assert shares[str(seat)] == (reckoning.steps[2].removeprefix("= ") if declares else reckoning.opponent_gain)
+        assert shares[seat] == (reckoning.steps[2].removeprefix("= ") if declares else reckoning.opponent_gain)
 
 
 @pytest.fixture(scope="module")

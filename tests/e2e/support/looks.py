@@ -9,7 +9,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 from weakref import WeakKeyDictionary
 
-from playwright.sync_api import Page
+from playwright.sync_api import Locator, Page
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -62,13 +62,18 @@ def show_on(context: BrowserContext, look: Look) -> None:
     _look_of_context[context] = look
 
 
-def look_of(scope: Scope) -> Look:
+def look_of(scope: Scope | Locator) -> Look:
     """The look `scope`'s page shows; a context nobody recorded runs no switch and shows today's surface."""
-    page = scope if isinstance(scope, Page) else scope.owner.page
+    if isinstance(scope, Page):
+        page = scope
+    elif isinstance(scope, Locator):
+        page = scope.page
+    else:
+        page = scope.owner.page
     return _look_of_context.get(page.context, Look.TODAY)
 
 
-def on_its_look[Reader](scope: Scope, region: Family, readers: Mapping[Look, Reader]) -> Reader:
+def on_its_look[Reader](scope: Scope | Locator, region: Family, readers: Mapping[Look, Reader]) -> Reader:
     """The reader of `scope`'s own look among `readers`, which read a part of `region`.
 
     A look without a reader there does not draw the region yet, and the read fails naming it.

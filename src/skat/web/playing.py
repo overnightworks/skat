@@ -127,12 +127,7 @@ def _add_play_card(router: APIRouter, tables: TableService, presence: Presence) 
     async def play_card(
         table_id: TableIdInPath, body: PlayCardRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Play one card from the caller's own hand on its turn at a Skat table.
-
-        The card comes from the `legal_cards` of your table's view or the legal cards of read_table. Refused: a stale
-        version, a card that is not legal, not the caller's turn, a first card that waits for a Kontra word or its
-        decline, an opponent's request waiting for its answer.
-        """
+        """Play one card from your hand on your turn; take it from the ask's `legal_cards`."""
         command = PlayCardCommand(
             command_id=body.command_id, table_id=table_id, version=body.version, card=card_of(body)
         )
@@ -154,18 +149,8 @@ def _add_give_up(router: APIRouter, tables: TableService, presence: Presence) ->
     async def give_up_game(
         table_id: TableIdInPath, body: GiveUpRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Give up the game for the caller's side, as the declarer or as an opponent; this cannot be undone.
-
-        As the declarer: while the caller's chair holds nine or more cards, or at any time where the table's
-        `options.give_up.any_time` is true, the game is lost at once, valued as declared. With fewer, the opponents are
-        asked: `hand.playing.give_up` in read_table names the asking seat and an opponent's seat that said no. The game
-        ends once one opponent agrees, lost as declared, or won as it stands if the caller's tricks and the skat already
-        win it. A card played, or a no from both, ends the request and play goes on. From an opponent's chair it gives
-        up your side's defence at any moment and binds your partner: the game ends at once, won for the declarer. Where
-        the table's `options.give_up.partner_agrees` is true it waits for your partner instead, who agrees or keeps the
-        game going; meanwhile no card is taken. Use it once a declared game is played (a line of the window tells the
-        declaration), from any chair of the table that is marked `is_mine`, on anyone's turn. Refused: a stale version,
-        another request waiting.
+        """Give up the game for your side, as the declarer or an opponent; this cannot be undone. The table's give-up
+        options decide whether it ends at once or another seat is asked first.
         """
         command = GiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
         return await command_answer(
@@ -186,19 +171,8 @@ def _add_shorten(router: APIRouter, tables: TableService, presence: Presence) ->
     async def shorten_game(
         table_id: TableIdInPath, body: ShortenRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Shorten the game as the declarer: ask both opponents to end it now, optionally demanding a level.
-
-        `claim` is "none" or the level "schneider" or "schwarz" the declarer demands on top of his declared game. A
-        level the opponents' completed tricks have already put out of reach, and any level in a Null game, is refused
-        `claim-out-of-reach` before anyone is asked. Otherwise `hand.playing.shortening` in read_table names the asking
-        seat, the level and the opponent who said yes so far; the opponents answer with agree_to_give_up and
-        decline_give_up. The game ends once both agree: lost as it stands if it is already lost, won with its real
-        result if it is already won and no level is demanded, else won as declared plus the demanded level. One no from
-        either opponent ends the attempt: the game plays on, scored by its play alone, and the declarer's remaining
-        cards are open to every viewer (`hand.declaring.open_cards`) with `hand.playing.shortening_refused_seat` naming
-        the opponent. No card is shown while the opponents decide. A card played ends a request standing. Use it as the
-        declarer once a declared game is played (a line of the window tells the declaration). Refused: a stale version,
-        not the declarer, another request waiting, a level out of reach.
+        """Shorten the game as the declarer: ask both opponents to end it now, optionally demanding a level as `claim`.
+        They answer with agree_to_give_up and decline_give_up; one no plays the game on with your remaining cards open.
         """
         command = ShortenCommand(
             command_id=body.command_id,
@@ -236,16 +210,8 @@ def _add_play_open(router: APIRouter, tables: TableService, presence: Presence) 
     async def play_open(
         table_id: TableIdInPath, body: PlayOpenRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Play open as an opponent: show that the declarer can take no further trick, whatever the two opponents play.
-
-        The engine checks the position from the hidden hands at once. Where the declarer could take no further trick the
-        game ends, the rest goes to the opponents and the list entry says it ended by an open play. Otherwise the open
-        play was wrong: nothing is shown yet, `hand.playing.open_play_seat` names the opponent and the game waits for
-        the declarer, who accepts the end with agree_to_give_up (scored as an opponent's give-up: won as it stands, lost
-        as it stands, or won as declared plus the level the bid forces) or demands play on with decline_give_up. That
-        the declarer is asked at all tells everyone that he could still take a trick. Use it as an opponent once a
-        declared game is played (a line of the window tells the declaration), on anyone's turn. Refused: a stale
-        version, the declarer, another request waiting, not seated.
+        """Play open as an opponent: show that the declarer can take no further trick. If so, the game ends for the
+        opponents; if not, the declarer is asked (agree_to_give_up or decline_give_up).
         """
         return await _actor_command_answer(
             tables.play_open,
@@ -267,20 +233,8 @@ def _add_agree_to_give_up(router: APIRouter, tables: TableService, presence: Pre
     async def agree_to_give_up(
         table_id: TableIdInPath, body: AgreeToGiveUpRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Agree to a give-up or shortening: from an opponent's chair that the declarer gives up or shortens or that
-        the partner gives up for both, from the declarer's chair to an opponent's wrong open play; the game ends at
-        once and joins the list.
-
-        When the declarer gave up it is lost for him as declared, or won as it stands if his tricks and the skat already
-        win it; one opponent's yes is enough, also after saying no. When the partner gave up it is won for the declarer
-        as declared plus the level the bid forces, unless the game was already decided; the declarer's yes to an
-        opponent's wrong open play (`hand.playing.open_play_seat`) ends it the same way. This cannot be undone. Use it
-        when your table's view asks for it (its `request` names the seat and kind), with its `version`, or while
-        `hand.playing.give_up`, `hand.playing.shortening` or `hand.playing.open_play_seat` is set in the answer of
-        read_table. The declarer's shortening needs the yes of both opponents: the
-        first is kept in `hand.playing.shortening`, a second yes of the same opponent is refused as already answered.
-        Refused: a stale version, nothing asked, the asking chair, the declarer's chair to the partner's give-up, not
-        seated.
+        """Say yes to the give-up, shortening or open play your ask names; the game ends at once. This cannot be
+        undone.
         """
         command = AgreeToGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
         return await command_answer(
@@ -301,16 +255,8 @@ def _add_decline_give_up(router: APIRouter, tables: TableService, presence: Pres
     async def decline_give_up(
         table_id: TableIdInPath, body: DeclineGiveUpRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Say no to a give-up or shortening: from an opponent's chair to the declarer's request or to the partner's
-        give-up, which keeps the game going; play goes on and the request counts as not made.
-
-        Once both opponents said no to the declarer's give-up it ends, and a second no from the same chair changes
-        nothing; the partner's no ends his partner's give-up at once. One opponent's no ends the declarer's shortening
-        at once and opens the declarer's remaining cards to every viewer. The declarer's no to an opponent's wrong open
-        play demands play on and opens that opponent's remaining cards to every viewer (`hand.playing.open_hands`). Use
-        it when your table's view asks for it, with its `version`, or while `hand.playing.give_up`,
-        `hand.playing.shortening` or `hand.playing.open_play_seat` is set in the answer of read_table. The refusals are
-        as for agree_to_give_up.
+        """Say no to the give-up, shortening or open play your ask names: play goes on and the request counts as not
+        made.
         """
         command = DeclineGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
         return await command_answer(
@@ -331,13 +277,8 @@ def _add_throw_down(router: APIRouter, tables: TableService, presence: Presence)
     async def throw_down_cards(
         table_id: TableIdInPath, body: ThrowDownRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Throw the caller's cards down and end the game at once for the caller's side; this cannot be undone.
-
-        The caller's side keeps the tricks it has completed; every card in no completed trick, the trick in progress
-        included, counts for the other side, and the skat for the declarer. No card is shown. Use it from the caller's
-        chair once a declared game is played (a line of the window tells the declaration), on anyone's turn, as declarer
-        or as opponent. Refused: a stale version, no game in play, not seated, an opponent's request waiting for its
-        answer.
+        """Throw your cards down and end the game at once for your side; this cannot be undone. Your side keeps its
+        completed tricks, the rest counts for the other side.
         """
         command = ThrowDownCommand(command_id=body.command_id, table_id=table_id, version=body.version)
         return await command_answer(

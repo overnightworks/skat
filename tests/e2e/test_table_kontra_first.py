@@ -5,9 +5,10 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of
-from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table
+from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import FirstCardTable, LeadingFirstCardTable, decline_of
 from tests.e2e.support.people import WIDTHS
+from tests.e2e.support.tables import turn_chair_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -50,7 +51,7 @@ def test_the_seat_owing_a_word_declines_it_and_every_other_page_reads_the_wait_f
     expect(wait_line(owing, YOU)).to_be_visible()
     for person in others:
         expect(wait_line(person, forehand_name)).to_be_visible()
-        expect(person.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(table.seat_at["forehand"]))
+        expect(turn_chair_of(person)).to_have_attribute("data-seat", str(table.seat_at["forehand"]))
         expect(button_of(person, decline_of(KONTRA))).to_have_count(0)
 
     button_of(owing, decline_of(KONTRA)).click()
@@ -108,7 +109,7 @@ def test_an_open_declarer_who_leads_waits_on_the_middlehand_until_the_word_is_de
     middlehand = chair_at["middlehand"]["seat"]
 
     for person in others:
-        expect(person.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(middlehand))
+        expect(turn_chair_of(person)).to_have_attribute("data-seat", str(middlehand))
     for person in (table.people[chair_at["rearhand"]["seat"]], table.watcher):
         expect(wait_line(person, chair_at["middlehand"]["occupant_name"])).to_be_visible()
 
@@ -116,5 +117,5 @@ def test_an_open_declarer_who_leads_waits_on_the_middlehand_until_the_word_is_de
 
     for person in others:
         expect(wait_line(person)).to_have_count(0)
-        expect(person.locator(TURN_CHAIR)).to_have_attribute("data-seat", str(table.declarer_seat))
+        expect(turn_chair_of(person)).to_have_attribute("data-seat", str(table.declarer_seat))
     assert page_errors == []

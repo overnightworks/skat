@@ -13,7 +13,7 @@ from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import SKAT_CARD, BiddingTable, position_of, step
+from tests.e2e.support.bidding import SKAT_CARD, BiddingTable, position_of, step, word_said_by
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     CHAIR,
@@ -24,11 +24,14 @@ from tests.e2e.support.call_frame import (
     THREE_CHAIRS,
     add_sibling,
     greeting_page_holding,
+    holes_closed,
+    occupied_tile_boxes,
     pixel_at,
     sender_from_a_sibling,
     serve_on_the_frame_site,
     served_from,
     table_url,
+    watch_the_holes,
 )
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import menu_button
@@ -50,26 +53,6 @@ STAND_UP_ARMED = text(SOURCE_LANGUAGE, "table.standUpArmed")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
 FOREIGN_KEY = "f" * 64
-# The tiles the call is told about: those of the occupied chairs, in seat order.
-LIVE_BOXES = """chairs => chairs
-    .filter((chair) => chair.querySelector(".tile:not(.empty, .free)"))
-    .sort((first, second) => first.dataset.seat - second.dataset.seat)
-    .map((chair) => {
-        const rect = chair.querySelector(".tile").getBoundingClientRect();
-        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
-    })"""
-# Keeps on window.closedHoles the seat of each chair that stops being see-through, from now on.
-WATCHING_THE_HOLES = """() => {
-    window.closedHoles = [];
-    new MutationObserver((records) => {
-        for (const { target } of records) {
-            if (!target.hasAttribute("data-see-through")) closedHoles.push(Number(target.dataset.seat));
-        }
-    }).observe(document.querySelector(".room"), {
-        subtree: true, attributes: true, attributeFilter: ["data-see-through"],
-    });
-}"""
-
 SAMPLES = ((0.5, 0.5), (0.3, 0.3), (0.7, 0.3), (0.3, 0.7), (0.7, 0.7))
 
 
@@ -138,7 +121,7 @@ def place_all(call: Call) -> list[str]:
 
 
 def live_boxes(call: Call) -> list[dict[str, float]]:
-    return call.table.locator(CHAIR).evaluate_all(LIVE_BOXES)
+    return occupied_tile_boxes(call.table)
 
 
 def posted_boxes(call: Call) -> list[dict[str, float]]:
@@ -330,11 +313,11 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
         boxes = posted_boxes(call)
         place_all(call)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
-        call.table.locator("body").evaluate(WATCHING_THE_HOLES)
+        watch_the_holes(call.table)
 
         bid_behind_the_page(call, framing_server)
 
-        expect(call.table.locator(".bubble .said")).to_have_count(1)
+        expect(word_said_by(call.table)).to_have_count(1)
         call.visitor.evaluate(TWO_FRAMES)
 
         # The own seat settles into its new box and posts it; the call draws its stand-ins again where it is told.
@@ -345,7 +328,7 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
         until(call, placed_at_the_live_boxes)
         boxes = posted_boxes(call)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
-        assert call.table.locator("body").evaluate("() => closedHoles") == []
+        assert holes_closed(call.table) == []
 
         # The stand's read is held back, so the chair's hole shuts by what the table shows alone.
         held: list[Route] = []
@@ -358,7 +341,7 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
         # with the table's marks over part of it: the chair is open as long as it does not show the table.
         assert not shows_the_table(call, boxes[0])
         assert not shows_the_table(call, boxes[2])
-        assert call.table.locator("body").evaluate("() => closedHoles") == [2]
+        assert holes_closed(call.table) == [2]
         call.visitor.unroute("**/person-keys")
         for route in held:
             route.continue_()

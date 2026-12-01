@@ -5,6 +5,7 @@ from skat.engine.kontra import Word
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
+from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, command_numbers, holds, passes
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.raw_http import RawSession
@@ -87,7 +88,7 @@ MEASURE_PARTS = """selector => [...document.querySelectorAll(selector)].map(part
 
 
 def expect_nothing_to_overflow(person: Page) -> None:
-    assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert_page_fits_its_width(person)
     viewport = person.viewport_size
     assert viewport is not None
     parts = on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.KONTRA_KEY_CALLOUT_AND_KEYS})

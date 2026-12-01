@@ -13,6 +13,7 @@ from tests.e2e.support.hands import tap
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import RamschStageTable, deal
+from tests.e2e.support.series import game_list, series_count
 from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 
@@ -37,7 +38,6 @@ GRAND_HAND_BID = text(SOURCE_LANGUAGE, "table.bidValue", value=str(LOWEST_BID))
 KEYS = (TAKE_SKAT, PUSH, PUT_BACK, GRAND_HAND, GRAND_HAND_ASKED)
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
 GIVE_UP = text(SOURCE_LANGUAGE, "table.giveUp")
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 GRAND_HAND_GAME = text(SOURCE_LANGUAGE, "game.handName", game=GRAND)
 PRESSED = "aria-pressed"
 CARDS_AFTER_A_TAKE = 12
@@ -181,8 +181,8 @@ def test_the_seat_on_turn_declares_a_grand_hand_with_a_second_tap_and_the_hand_p
     for person in table.everyone:
         expect(old_surface.result_card(person)).to_contain_text(GRAND_HAND_GAME)
     # The list of the series names the game its declarer played.
-    forehand.get_by_role("button", name=SERIES_LIST).click()
-    expect(forehand.get_by_role("dialog", name=SERIES_LIST)).to_contain_text(GRAND)
+    series_count(forehand).click()
+    expect(game_list(forehand)).to_contain_text(GRAND)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)

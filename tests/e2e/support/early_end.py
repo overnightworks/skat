@@ -6,6 +6,7 @@ from playwright.sync_api import Locator, Page, Route, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
+from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
@@ -17,7 +18,6 @@ COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 CARDS_AFTER_TWO_TRICKS = 6
 REQUEST = old_surface.REQUEST
 CROSS = old_surface.DECLINED_MARK
-OPEN_CARDS = old_surface.OPEN_CARDS
 OPEN_TAG = old_surface.OPEN_TAG
 NOTICE = old_surface.SEAT_NOTICE
 NOTICE_MILLISECONDS = 4000
@@ -42,20 +42,36 @@ def mark_on(person: Page, seat: int, selector: str) -> Locator:
     return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
 
 
+def request(person: Page) -> Locator:
+    """The request a chair asked, as a whole."""
+    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.requests})(person)
+
+
+def fan_spots(person: Page) -> Locator:
+    """The card fans of the other chairs."""
+    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.fan_spots})(person)
+
+
+def result_stamp(person: Page) -> Locator:
+    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp})(person)
+
+
+def result_stamp_author(person: Page) -> Locator:
+    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp_author})(person)
+
+
 def expect_the_stamp(
     table: PlayingTable, word_key: Literal["result.shortened", "result.playedOpen"], by_seat: int
 ) -> None:
     for person in table.everyone:
-        stamp = on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp})(person)
-        expect(stamp).to_contain_text(text(SOURCE_LANGUAGE, word_key))
-        author = on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp_author})(person)
-        expect(author).to_have_text(table.names[by_seat][0])
-        expect(on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.requests})(person)).to_have_count(0)
+        expect(result_stamp(person)).to_contain_text(text(SOURCE_LANGUAGE, word_key))
+        expect(result_stamp_author(person)).to_have_text(table.names[by_seat][0])
+        expect(request(person)).to_have_count(0)
 
 
 def expect_nothing_to_overflow(person: Page, parts: str = old_surface.REQUEST_AND_NOTICE) -> None:
     """The page does not scroll sideways and every part the selector names lies inside the viewport."""
-    assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert_page_fits_its_width(person)
     viewport = person.viewport_size
     assert viewport is not None
     # One evaluation measures every part at once: a timed notice that leaves between two measurements is no failure.

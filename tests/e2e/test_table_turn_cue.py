@@ -2,14 +2,16 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
-from playwright.sync_api import Page, expect
 
-from tests.e2e.support.audio import VOICES_OF_ONE_CARD, tap, voices_started
+from tests.e2e.support.audio import VOICES_OF_ONE_CARD, tap, voices_started, wait_for_voices_started
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
+from tests.e2e.support.tables import expect_the_own_chair_off_turn, expect_the_turn_at_the_own_chair
 from tests.e2e.support.turn_key import SETTINGS_KEY
 
 if TYPE_CHECKING:
+    from playwright.sync_api import Page
+
     from tests.e2e.support.hands import PlayingTable
 
 pytestmark = pytest.mark.e2e
@@ -39,15 +41,15 @@ def test_the_turn_sounds_once_when_the_table_shows_it_and_not_again_for_the_move
 
     table.play_through_the_api(table.own_cards(table.seat_at["forehand"])[0])
 
-    expect(second.locator(".chair.mine.turn")).to_be_visible()
-    second.wait_for_function("count => window.voicesStarted.length >= count", arg=before + VOICES_OF_THE_TURN)
+    expect_the_turn_at_the_own_chair(second)
+    wait_for_voices_started(second, before + VOICES_OF_THE_TURN)
     # The card another seat laid sounds beside the turn.
     assert sorted(voice["kind"] for voice in voices_started(second)[before:]) == ["noise", "noise", *["tone"] * 7]
 
     after_the_turn = len(voices_started(second))
     table.play_through_the_api(sorted(table.legal_cards(table.seat_at["middlehand"]))[0])
-    expect(second.locator(".chair.mine.turn")).to_have_count(0)
-    second.wait_for_function("count => window.voicesStarted.length >= count", arg=after_the_turn + VOICES_OF_ONE_CARD)
+    expect_the_own_chair_off_turn(second)
+    wait_for_voices_started(second, after_the_turn + VOICES_OF_ONE_CARD)
     # Only the player's own card sounds now; the turn has gone on to the next seat.
     assert len(voices_started(second)) == after_the_turn + VOICES_OF_ONE_CARD
 
@@ -55,10 +57,10 @@ def test_the_turn_sounds_once_when_the_table_shows_it_and_not_again_for_the_move
 def test_a_page_opened_on_the_turn_does_not_sound_it(table: PlayingTable) -> None:
     second = second_to_play(table)
     table.play_through_the_api(table.own_cards(table.seat_at["forehand"])[0])
-    expect(second.locator(".chair.mine.turn")).to_be_visible()
+    expect_the_turn_at_the_own_chair(second)
 
     second.reload()
-    expect(second.locator(".chair.mine.turn")).to_be_visible()
+    expect_the_turn_at_the_own_chair(second)
     tap(second)
 
     assert voices_started(second) == []
@@ -76,9 +78,9 @@ def test_a_hidden_tab_hears_the_turn_only_when_the_player_asked_for_it(
     table.play_through_the_api(table.own_cards(table.seat_at["forehand"])[0])
 
     # A hidden window hears the turn alone: the card another seat laid is not wanted there.
-    expect(second.locator(".chair.mine.turn")).to_be_visible()
+    expect_the_turn_at_the_own_chair(second)
     if voices:
-        second.wait_for_function("count => window.voicesStarted.length >= count", arg=voices)
+        wait_for_voices_started(second, voices)
     else:
         second.wait_for_timeout(500)
     assert len(voices_started(second)) == voices
@@ -93,6 +95,6 @@ def test_the_turn_vibrates_only_when_the_player_switched_it_on(
 
     table.play_through_the_api(table.own_cards(table.seat_at["forehand"])[0])
 
-    expect(second.locator(".chair.mine.turn")).to_be_visible()
+    expect_the_turn_at_the_own_chair(second)
     second.wait_for_timeout(500)
     assert second.evaluate("window.buzzes") == buzzes

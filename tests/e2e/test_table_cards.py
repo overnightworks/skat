@@ -7,6 +7,7 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.hands import drawn_cards_of
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.tables import open_new_table, sit_in, watch, watchers_of
 
@@ -24,13 +25,6 @@ SUITS = ("kreuz", "pik", "herz", "karo")
 DISPLAY_ORDER = [(suit, "jack") for suit in SUITS] + [
     (suit, rank) for suit in SUITS for rank in ("ace", "ten", "king", "queen", "nine", "eight", "seven")
 ]
-
-
-def drawn_cards_of(person: Page) -> list[tuple[str, str]]:
-    drawn = old_surface.card_faces(person).evaluate_all(
-        "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
-    )
-    return [(suit, rank) for suit, rank in drawn]
 
 
 def answer_cards_in_display_order(answer: dict[str, Any]) -> list[tuple[str, str]]:

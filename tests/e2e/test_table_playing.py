@@ -7,8 +7,19 @@ from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, PlayingTable, WireCard, tap
-from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_cards, turn_chair
+from tests.e2e.support.hands import (
+    INSIDE_THE_VISIBLE_STRIP,
+    PlayingTable,
+    WireCard,
+    card_in_hand,
+    faces_of,
+    felt_cards,
+    height_of,
+    own_cards,
+    strip_of,
+    tap,
+)
+from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, turn_chair
 from tests.e2e.support.people import DESKTOP, PHONE, SMALL_PHONE, WIDTHS
 
 if TYPE_CHECKING:
@@ -23,21 +34,6 @@ TRICK = text(SOURCE_LANGUAGE, "play.trick")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 CARDS_IN_A_HAND = 10
-
-
-def card_in_hand(person: Page, card: WireCard) -> Locator:
-    suit, rank = card
-    named = person.locator(f"[data-suit='{suit}'][data-rank='{rank}']")
-    return own_cards(person).filter(has=card_faces(person).and_(named))
-
-
-def faces_of(cards: Locator) -> set[WireCard]:
-    drawn = card_faces(cards).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
-    return {(suit, rank) for suit, rank in drawn}
-
-
-def felt_cards(person: Page) -> Locator:
-    return person.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
 
 
 def lifted_card(person: Page) -> Locator:
@@ -117,18 +113,6 @@ class Pointer:
     def cancel(self) -> None:
         assert self.touch
         self._touch_event("touchCancel", {})
-
-
-def strip_of(card: Locator) -> tuple[float, float]:
-    box = card.bounding_box()
-    assert box is not None
-    return box["x"] + INSIDE_THE_VISIBLE_STRIP["x"], box["y"] + INSIDE_THE_VISIBLE_STRIP["y"]
-
-
-def height_of(card: Locator) -> float:
-    box = card.bounding_box()
-    assert box is not None
-    return box["height"]
 
 
 def card_posts(person: Page) -> list[str]:

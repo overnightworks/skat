@@ -17,10 +17,16 @@ from tests.e2e.support.result_card import (
     WAITING_FOR_PLAYERS,
     WON,
     expect_a_new_sitter_reads_the_leaver_as_gone,
+    eye_counts,
     listed,
+    ready_marks,
+    result_equation,
+    result_sub_line,
+    result_value,
+    seat_gain,
     signed,
+    weiter_key,
 )
-from tests.e2e.support.tables import chair_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,9 +35,6 @@ if TYPE_CHECKING:
     from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
-
-WEITER = text(SOURCE_LANGUAGE, "table.weiter")
-TAPPED_WEITER = text(SOURCE_LANGUAGE, "table.readyMark")
 
 
 def with_minus(number: int) -> str:
@@ -72,13 +75,13 @@ def expect_the_card(table: RamschTable) -> None:
         card = person.locator(CARD)
         expect(card).to_have_count(1)
         expect(card.get_by_role("heading")).to_have_text(expected_head(table, result, seats.get(person)))
-        expect(card.locator(".sub")).to_have_text(text(SOURCE_LANGUAGE, "game.ramsch"))
-        expect(card.locator(".eq")).to_have_text(text(SOURCE_LANGUAGE, "result.eyes", points=str(leader["points"])))
-        expect(card.locator(".value")).to_have_text(signed(leader["score"]))
-        expect(card.locator(".list span")).to_have_text(expected_eye_counts(table, result, seats.get(person)))
+        expect(result_sub_line(person)).to_have_text(text(SOURCE_LANGUAGE, "game.ramsch"))
+        expect(result_equation(person)).to_have_text(text(SOURCE_LANGUAGE, "result.eyes", points=str(leader["points"])))
+        expect(result_value(person)).to_have_text(signed(leader["score"]))
+        expect(eye_counts(person)).to_have_text(expected_eye_counts(table, result, seats.get(person)))
         expect(old_surface.reckoning_tiles(person)).to_have_count(3)
         for each in result["seats"]:
-            expect(card.locator(f".reck[data-seat='{each['seat']}'] .dl")).to_have_text(
+            expect(seat_gain(person, each["seat"])).to_have_text(
                 signed(each["score"]) if each["score"] > 0 else with_minus(each["score"])
             )
 
@@ -99,9 +102,9 @@ def test_everyone_reads_the_ramsch_result_card_and_weiter_works(
     for person in table.everyone:
         expect(old_surface.card_faces(person)).to_have_count(0)
         expect(person.get_by_text(WAITING_FOR_PLAYERS)).to_have_count(0)
-    table.pages[1].get_by_role("button", name=WEITER, exact=True).click()
+    weiter_key(table.pages[1]).click()
     for person in table.everyone:
-        expect(chair_of(person, 1).get_by_title(TAPPED_WEITER, exact=True)).to_have_count(1)
+        expect(ready_marks(person, 1)).to_have_count(1)
     assert page_errors == []
 
 

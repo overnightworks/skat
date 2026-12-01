@@ -8,10 +8,11 @@ that locates by it.
 """
 
 import json
-import re
 from typing import TYPE_CHECKING, TypedDict
 
 from playwright.sync_api import expect
+
+from skat.web.words import SOURCE_LANGUAGE, text
 
 if TYPE_CHECKING:
     from playwright.sync_api import FloatRect, Locator, Page
@@ -23,10 +24,13 @@ CHAIR = ".chair"
 TURN_CHAIR = ".chair.turn"
 DECLINED_MARK = ".mark.declined"
 OPEN_CARDS = ".open"
+PILE = ".pile"
 OPEN_TAG = ".open-tag"
 SEAT_NOTICE = ".notice.seat"
+PASS_MARK = ".mark.pass"
 PUSH_BUBBLE = ".chair .bubble.word"
 WATCHERS = ".watchers span"
+TRICK = text(SOURCE_LANGUAGE, "play.trick")
 _SEAT = "data-seat"
 
 
@@ -77,11 +81,38 @@ def expect_the_turn_at(scope: Scope, seat: int) -> None:
 
 
 def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
-    expect(own_chair(scope)).to_have_class(re.compile(r"(^|\s)turn(\s|$)"))
+    expect(own_turn_chair(scope)).to_be_visible()
+
+
+def expect_the_own_chair_off_turn(scope: Scope) -> None:
+    expect(own_turn_chair(scope)).to_have_count(0)
 
 
 def position_marks(scope: Scope) -> Locator:
     return scope.locator(".mark.pos")
+
+
+def own_turn_chair(scope: Scope) -> Locator:
+    return scope.locator(".chair.mine.turn")
+
+
+def chairs_out(scope: Scope) -> Locator:
+    """The chairs that are out of the auction."""
+    return scope.locator(f"{CHAIR}.out")
+
+
+def pass_marks(scope: Scope, seat: int | None = None) -> Locator:
+    """A chair's pass mark, or every chair's: its word cannot find it, the chair's bubble says „Weg“ too."""
+    return scope.locator(PASS_MARK) if seat is None else in_chair(scope, seat, PASS_MARK)
+
+
+def bubbles(scope: Scope, seat: int) -> Locator:
+    return in_chair(scope, seat, ".bubble")
+
+
+def words_said(scope: Scope, seat: int | None = None) -> Locator:
+    """The auction word a chair says in its bubble, or every chair's."""
+    return scope.locator(".bubble .said") if seat is None else in_chair(scope, seat, ".bubble .said")
 
 
 def count_tags(scope: Scope) -> Locator:
@@ -96,53 +127,42 @@ def watchers(scope: Scope) -> Locator:
     return scope.locator(WATCHERS)
 
 
-# A JS function giving how many square pixels of a mark's box lie in the top-left quarter of a tile's box.
-QUARTER_OVERLAP_JS = """(mark, tile) =>
-    Math.max(0, Math.min(mark.right, tile.left + tile.width / 2) - Math.max(mark.left, tile.left))
-    * Math.max(0, Math.min(mark.bottom, tile.top + tile.height / 2) - Math.max(mark.top, tile.top))"""
-
-# What the page's chairs draw, read in the frame: which marks lie in a tile's top-left quarter or under its position
-# label, whether an own-seat bar shows its glass, whether any tile rim lies inside its box, and how the dashed
-# agent rim lies against its box (the probe gives each tile the agent class).
-_CHAIR_LOOK_PROBE = """chairs => {
-    const quarterOverlap = QUARTER_OVERLAP;
-    const look = {
-        marks: 0, marksInTopLeftQuarter: 0, positionedMarks: 0, marksOverPositionLabel: 0, barPillsShown: 0,
-        rimsInsideTile: 0, agentRimInsideTile: 0, mostMarksOnAChair: 0,
-    };
-    for (const chair of chairs) {
-        const tile = chair.querySelector(".tile");
-        if (!tile) continue;
-        const box = tile.getBoundingClientRect();
-        const label = chair.querySelector(".mark.pos");
-        const labelBox = label && label.getBoundingClientRect();
-        const pill = chair.querySelector(".bar-pill");
-        if (pill && getComputedStyle(pill).display !== "none") look.barPillsShown += 1;
-        const chairMarks = chair.querySelectorAll(".mark:not(.pos)");
-        look.mostMarksOnAChair = Math.max(look.mostMarksOnAChair, chairMarks.length);
-        for (const mark of chairMarks) {
-            look.marks += 1;
-            const at = mark.getBoundingClientRect();
-            if (labelBox && at.right > labelBox.left && at.left < labelBox.right
-                && at.bottom > labelBox.top && at.top < labelBox.bottom) look.marksOverPositionLabel += 1;
-            if (quarterOverlap(at, box) > 0) look.marksInTopLeftQuarter += 1;
-            if (getComputedStyle(mark).position === "absolute") look.positionedMarks += 1;
+# The tiles of the occupied chairs in seat order, as the call is told about them.
+_OCCUPIED_TILE_BOXES = """chairs => chairs
+    .filter((chair) => chair.querySelector(".tile:not(.empty, .free)"))
+    .sort((first, second) => first.dataset.seat - second.dataset.seat)
+    .map((chair) => {
+        const rect = chair.querySelector(".tile").getBoundingClientRect();
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+    })"""
+# Keeps on window.closedHoles the seat of each chair that stops being see-through, from now on.
+_WATCHING_THE_HOLES = """() => {
+    window.closedHoles = [];
+    new MutationObserver((records) => {
+        for (const { target } of records) {
+            if (!target.hasAttribute("data-see-through")) closedHoles.push(Number(target.dataset.seat));
         }
-        if (getComputedStyle(tile).boxShadow.includes("inset")) look.rimsInsideTile += 1;
-        tile.classList.add("agent");
-        const rim = getComputedStyle(tile, "::before");
-        if (parseFloat(rim.top) + parseFloat(rim.borderTopWidth) > 0
-            || parseFloat(rim.left) + parseFloat(rim.borderLeftWidth) > 0) look.agentRimInsideTile += 1;
-        tile.classList.remove("agent");
-    }
-    return look;
-}""".replace("QUARTER_OVERLAP", QUARTER_OVERLAP_JS)
+    }).observe(document.querySelector(".room"), {
+        subtree: true, attributes: true, attributeFilter: ["data-see-through"],
+    });
+}"""
 
 
-def chair_look(scope: Scope) -> dict[str, int]:
-    """Counts of the chairs' marks and rims as `_CHAIR_LOOK_PROBE` reads them in `scope`."""
-    look: dict[str, int] = chairs(scope).evaluate_all(_CHAIR_LOOK_PROBE)
-    return look
+def occupied_tile_boxes(scope: Scope) -> list[dict[str, float]]:
+    """The box of each occupied chair's tile, in seat order."""
+    boxes: list[dict[str, float]] = chairs(scope).evaluate_all(_OCCUPIED_TILE_BOXES)
+    return boxes
+
+
+def watch_the_holes(scope: Scope) -> None:
+    """From now on the page records on `window.closedHoles` each chair whose hole stops being see-through."""
+    scope.locator("body").evaluate(_WATCHING_THE_HOLES)
+
+
+def holes_closed(scope: Scope) -> list[int]:
+    """The seats of the chairs that stopped being see-through since `watch_the_holes`."""
+    seats: list[int] = scope.locator("body").evaluate("() => closedHoles")
+    return seats
 
 
 FELT_FACE = ".trick .laid .face"
@@ -161,12 +181,61 @@ def skat_cards(scope: Scope) -> Locator:
     return scope.locator(SKAT_CARD)
 
 
+def own_hand(scope: Scope) -> Locator:
+    return scope.locator(".own-hand")
+
+
 def own_cards(scope: Scope) -> Locator:
-    return scope.locator(".own-hand .card")
+    return own_hand(scope).locator(".card")
 
 
-def card_faces(scope: Scope) -> Locator:
+def playable_cards(scope: Scope) -> Locator:
+    return scope.locator(".own-hand .card.ok")
+
+
+def card_faces(scope: Scope | Locator) -> Locator:
     return scope.locator(".card-face")
+
+
+def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
+    """The suit and rank each face in `scope` shows, in the order the page draws them."""
+    drawn = card_faces(scope).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
+    return [(suit, rank) for suit, rank in drawn]
+
+
+def card_in_hand(scope: Scope, suit: str, rank: str) -> Locator:
+    """The card of the own hand that shows `suit` and `rank`; its button carries the card's name, which says neither."""
+    named = scope.locator(f"[data-suit='{suit}'][data-rank='{rank}']")
+    return own_cards(scope).filter(has=card_faces(scope).and_(named))
+
+
+def felt_cards(scope: Scope) -> Locator:
+    """The cards of the trick on the felt."""
+    return scope.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
+
+
+def pile(scope: Scope, seat: int | None = None) -> Locator:
+    """The pile of the chair at `seat`, or every pile; it holds one card per trick."""
+    return scope.locator(PILE if seat is None else f"{PILE}[{_SEAT}='{seat}']")
+
+
+def pile_tricks(scope: Scope, seat: int) -> Locator:
+    """The tricks the pile of the chair at `seat` holds, one card each."""
+    return pile(scope, seat).locator(".card")
+
+
+def room_in_motion(scope: Scope) -> Locator:
+    """The room, once the page runs a motion set; it names none after the device asked for less."""
+    return scope.locator(f"{ROOM}[data-motion]")
+
+
+def open_hands(scope: Scope | Locator) -> Locator:
+    """The open cards a chair shows to everyone."""
+    return scope.locator(OPEN_CARDS)
+
+
+def open_cards(scope: Scope | Locator) -> Locator:
+    return open_hands(scope).locator(".card")
 
 
 BID_BAR = ".bid"
@@ -207,6 +276,11 @@ def counter_word(scope: Scope) -> Locator:
     return scope.locator(".counter .word")
 
 
+def standing_bid_read_aloud(scope: Scope) -> Locator:
+    """The standing bid as the counter reads it out."""
+    return scope.locator(".counter .sr-only")
+
+
 ACTIONS = ".actions"
 REQUEST = ".plaque.ask"
 REQUEST_AND_NOTICE = f"{REQUEST}, {SEAT_NOTICE}"
@@ -222,6 +296,10 @@ _MOTION_OF_A_KEY = """key => key.getAnimations({ subtree: true }).map(each => {
 
 def requests(scope: Scope) -> Locator:
     return scope.locator(REQUEST)
+
+
+def fan_spots(scope: Scope) -> Locator:
+    return scope.locator(".fan-spot")
 
 
 def note(scope: Scope) -> Locator:
@@ -330,6 +408,120 @@ def gone_note(scope: Scope, seat: int) -> Locator:
 
 def series_count(scope: Scope) -> Locator:
     return scope.locator(SERIES_COUNT)
+
+
+SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
+WEITER = text(SOURCE_LANGUAGE, "table.weiter")
+READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
+STANDING = ".result.standing"
+
+
+def weiter_key(scope: Scope) -> Locator:
+    return scope.get_by_role("button", name=WEITER, exact=True)
+
+
+def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
+    """The „Weiter getippt“ mark of the chair at `seat`, or of every chair."""
+    where = chairs(scope) if seat is None else chair(scope, seat)
+    return where.get_by_title(READY_MARK, exact=True)
+
+
+def game_list(scope: Scope) -> Locator:
+    return scope.get_by_role("dialog", name=SERIES_LIST)
+
+
+def game_sheet(scope: Scope, number: int) -> Locator:
+    return game_list(scope).get_by_role(
+        "group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number=str(number)), exact=True
+    )
+
+
+def standing_rows(scope: Scope) -> Locator:
+    """The standings' rank rows."""
+    return scope.locator(f"{STANDING} .rank")
+
+
+def standing_place(row: Locator) -> Locator:
+    return row.locator(".place")
+
+
+def standing_name(row: Locator) -> Locator:
+    return row.locator("b")
+
+
+def standing_note(row: Locator) -> Locator:
+    return row.locator("small")
+
+
+def standing_total(row: Locator) -> Locator:
+    return row.locator(".sum")
+
+
+def sheet_skat_pairs(sheet: Locator) -> Locator:
+    """The skat lines of a game's sheet, each with who took it beside which card."""
+    return sheet.locator(".skatline .pair")
+
+
+def sheet_taker_dots(lines: Locator) -> Locator:
+    """The marks that show who took the skat, inside the skat lines `lines`."""
+    return lines.locator(".dot")
+
+
+def sheet_trick_count(trick: Locator) -> Locator:
+    """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
+    return trick.locator(".pts")
+
+
+def result_value(scope: Scope) -> Locator:
+    return result_card(scope).locator(".value")
+
+
+def result_doubling(scope: Scope) -> Locator:
+    return result_card(scope).locator(".x2")
+
+
+def result_equation(scope: Scope) -> Locator:
+    return result_card(scope).locator(".eq")
+
+
+def result_list_line(scope: Scope) -> Locator:
+    return result_card(scope).locator(".list")
+
+
+def result_game_line(scope: Scope) -> Locator:
+    return result_card(scope).locator(".sub .game")
+
+
+def result_sub_line(scope: Scope) -> Locator:
+    return result_card(scope).locator(".sub")
+
+
+def result_missed_line(scope: Scope) -> Locator:
+    return result_card(scope).locator(".miss.missed")
+
+
+def result_raise_line(scope: Scope) -> Locator:
+    return result_card(scope).locator(".miss:not(.missed)")
+
+
+def eye_counts(scope: Scope) -> Locator:
+    return result_card(scope).locator(".list span")
+
+
+def seat_gain(scope: Scope, seat: int) -> Locator:
+    return result_card(scope).locator(f".reck[{_SEAT}='{seat}'] .dl")
+
+
+_SEAT_SHARES = """card => Object.fromEntries([...card.querySelectorAll('.reck')].map(row => [
+    row.dataset.seat,
+    row.querySelector('.dl').textContent.trim().replace(/\\s+/g, ' '),
+]))"""
+
+
+def seat_shares(scope: Scope) -> dict[int, str]:
+    """The share each seat's row of the card shows, in one round trip."""
+    shares: dict[str, str] = result_card(scope).evaluate(_SEAT_SHARES)
+    return {int(seat): share for seat, share in shares.items()}
 
 
 MENU_KEY = ".menu-key"

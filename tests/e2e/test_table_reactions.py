@@ -11,9 +11,19 @@ from playwright.sync_api import Page, expect
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.table.records import TableStyle
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.audio import RECORDING_COUNT, tap, voices_started, wait_for_recordings_decoded
+from tests.e2e.support.audio import (
+    RECORDING_COUNT,
+    sea_levels,
+    sea_starts,
+    tap,
+    voices_started,
+    wait_for_recordings_decoded,
+    wait_for_the_sea_to_fall_silent,
+    wait_for_the_sea_to_start,
+    wait_for_voices_started,
+)
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
-from tests.e2e.support.style import ROOM, give_the_table_its_style
+from tests.e2e.support.style import expect_the_style, give_the_table_its_style
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -68,11 +78,8 @@ def ready_to_hear(table: PlayingTable) -> dict[Page, int]:
 
 def expect_played_by_every_page(heard_before: dict[Page, int]) -> None:
     for person, count in heard_before.items():
-        person.wait_for_function(
-            "count => window.voicesStarted.length > count",
-            arg=count,
-            timeout=SHOWN_WITHIN_MILLISECONDS,
-            polling=POLLING_MILLISECONDS,
+        wait_for_voices_started(
+            person, count + 1, within_milliseconds=SHOWN_WITHIN_MILLISECONDS, polling=POLLING_MILLISECONDS
         )
 
 
@@ -146,13 +153,13 @@ def test_klassiks_ambience_starts_only_after_a_tap_and_follows_the_mute(
 ) -> None:
     table = deal_a_game(DESKTOP)
     watcher = table.watcher
-    expect(watcher.locator(ROOM)).to_have_attribute("data-style", TableStyle.KLASSIK.value)
-    assert watcher.evaluate("window.seaStarts") == 0
+    expect_the_style(watcher, TableStyle.KLASSIK)
+    assert sea_starts(watcher) == 0
 
     tap(watcher)
 
-    watcher.wait_for_function("window.seaStarts > 0")
-    assert watcher.evaluate("window.seaLevels.at(-1)") > 0
+    wait_for_the_sea_to_start(watcher)
+    assert sea_levels(watcher)[-1] > 0
     watcher.get_by_role("button", name=SOUND_PANEL).click()
     watcher.get_by_role("switch", name=TONE).set_checked(False)
-    watcher.wait_for_function("window.seaLevels.at(-1) === 0")
+    wait_for_the_sea_to_fall_silent(watcher)

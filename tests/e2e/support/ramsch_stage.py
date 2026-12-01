@@ -12,6 +12,7 @@ from skat.web.tables import TABLE_PAGE_PREFIX, TABLE_STAND_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.hands import AddressedSession
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.tables import (
@@ -202,7 +203,7 @@ class RamschStageTable:
 
     def expect_nothing_to_overflow(self, people: list[Page] | None = None) -> None:
         for person in self.everyone if people is None else people:
-            assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            assert_page_fits_its_width(person)
             plaque = ramsch_plaque_of(person).bounding_box()
             viewport = person.viewport_size
             assert plaque is not None

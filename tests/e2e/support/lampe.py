@@ -72,6 +72,10 @@ def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
     expect(own_chair(scope)).to_have_accessible_name(_ON_TURN)
 
 
+def expect_the_own_chair_off_turn(scope: Scope) -> None:
+    expect(own_chair(scope)).not_to_have_accessible_name(_ON_TURN)
+
+
 def position_marks(scope: Scope) -> Locator:
     """The chairs whose name tells their position in the hand dealt."""
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)

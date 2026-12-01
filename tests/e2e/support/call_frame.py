@@ -41,7 +41,6 @@ CALL_FRAME_ATTRIBUTES = (
 )
 FRAME = "#stage"
 CHAIR = old_surface.CHAIR
-QUARTER_OVERLAP_JS = old_surface.QUARTER_OVERLAP_JS
 THREE_CHAIRS = 3
 
 
@@ -215,9 +214,29 @@ def new_table(open_person: Callable[..., Page], server: RunningServer) -> str:
     return open_new_table(open_person(server=server), server)
 
 
-def chair_look(scope: Page | FrameLocator) -> dict[str, int]:
-    """Counts of the chairs' marks and rims in `scope`."""
-    return on_its_look(scope, Family.CALL, {Look.TODAY: old_surface.chair_look})(scope)
+def occupied_tile_boxes(frame: FrameLocator) -> list[dict[str, float]]:
+    """The tiles of the occupied chairs in the frame, in seat order, as the call is told about them."""
+    return on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.occupied_tile_boxes})(frame)
+
+
+def watch_the_holes(frame: FrameLocator) -> None:
+    """From now on the frame's page records each chair whose hole stops being see-through."""
+    on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.watch_the_holes})(frame)
+
+
+def holes_closed(frame: FrameLocator) -> list[int]:
+    return on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.holes_closed})(frame)
+
+
+def assert_page_fits_its_width(scope: Page | FrameLocator) -> None:
+    """The page, or the page in a frame, has nothing to scroll sideways."""
+    assert scope.locator("html").evaluate("page => page.scrollWidth <= page.clientWidth")
+
+
+def assert_page_fits_its_frame(scope: Page | FrameLocator) -> None:
+    """The page, or the page in a frame, has nothing to scroll in either direction."""
+    assert_page_fits_its_width(scope)
+    assert scope.locator("html").evaluate("page => page.scrollHeight <= innerHeight")
 
 
 def call_label(name: str) -> str:

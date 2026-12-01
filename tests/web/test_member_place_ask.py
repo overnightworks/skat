@@ -46,6 +46,7 @@ NOT_WAITING = {"revision": 0, "awaits_you": False, "state": {}}
 # Each scene a table asks something in: its id, the case it asks in and the tools that answer it.
 SCENES = [
     ("a-bid", asks.a_bid_is_due, "turn", [AUCTION_BID_TOOL, AUCTION_PASS_TOOL]),
+    ("a-bid-above-every-value", asks.a_bid_is_due_above_every_value, "turn", [AUCTION_PASS_TOOL]),
     ("the-answer-to-a-bid", asks.a_bid_is_answered, "turn", [AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL]),
     ("the-forehands-game", asks.a_game_is_played_by_the_forehand, "turn", [AUCTION_PLAY_TOOL, AUCTION_PASS_TOOL]),
     ("the-skat-or-a-hand-game", asks.the_skat_is_chosen, "turn", [TAKE_SKAT_TOOL, DECLARE_GAME_TOOL]),
@@ -151,6 +152,11 @@ class TestTheStateIsTheAsk:
             tools,
         )
         assert {"chairs", "hand", "options"}.isdisjoint(view["state"])
+
+    def test_a_bid_that_no_value_can_raise_names_no_next_bid(self, skat, agent):
+        table = asks.a_bid_is_due_above_every_value(skat, agent)
+
+        assert "next_bid" not in agent.view(table.table_id)["state"]
 
     @pytest.mark.parametrize(("scene", "tool"), TOOLS_ASKED)
     def test_every_tool_the_ask_names_is_accepted_with_the_asks_version_and_choice(self, skat, agent, scene, tool):

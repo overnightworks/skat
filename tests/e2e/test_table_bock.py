@@ -16,7 +16,7 @@ from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RAMSCH_OPTIONS, RamschTable
-from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, signed
+from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
 from tests.e2e.support.tables import watch
 
 if TYPE_CHECKING:
@@ -134,7 +134,7 @@ def expect_the_chip_to_explain_the_score(table: PlayingTable) -> None:
         expect(chips.last).to_have_text(chip)
         equation = loosely(str(result["multiplier"]), TIMES, str(result["base_value"]), "=", str(result["game_value"]))
         expect(card.get_by_text(equation)).to_be_visible()
-        expect(card.locator(".value")).to_have_text(re.compile(rf"^\s*[+{MINUS}]{abs(result['score'])}\s*$"))
+        expect(result_value(person)).to_have_text(re.compile(rf"^\s*[+{MINUS}]{abs(result['score'])}\s*$"))
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -215,7 +215,7 @@ def expect_the_kontra_row_to_hold_the_factor(table: PlayingTable) -> None:
     for person in table.everyone:
         card = person.locator(CARD)
         expect(chips_of(card, kontra)).to_have_text([kontra, bock])
-        expect(card.locator(".value")).to_have_text(signed(result["score"]))
+        expect(result_value(person)).to_have_text(signed(result["score"]))
 
 
 @pytest.mark.parametrize("form_factor", [pytest.param(PHONE, id="390")])
@@ -272,5 +272,5 @@ def test_a_bock_ramsch_holds_the_factor_after_its_other_chips(
     for person in table.everyone:
         card = person.locator(CARD)
         expect(chips_of(card, bock).last).to_have_text(bock)
-        expect(card.locator(".value")).to_have_text(signed(leader))
+        expect(result_value(person)).to_have_text(signed(leader))
     assert page_errors == []

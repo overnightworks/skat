@@ -14,6 +14,9 @@ from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
     TABLE_URL,
     assert_never_reloaded,
+    lobby_entry,
+    lobby_turn_chair,
+    lobby_turn_name,
     mark_page,
     open_new_table,
     open_start_page,
@@ -58,11 +61,6 @@ def card_of(person: Page, opener: str) -> Locator:
 
 def free_chairs_of(card: Locator) -> Locator:
     return card.get_by_text(SEAT_FREE, exact=True)
-
-
-def card_at(person: Page, path: str) -> Locator:
-    """The card that opens the table at `path`: the people of a dealt table sit at the tables of other tests too."""
-    return person.locator(f"a.lobby-card[href='{path}']")
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -137,12 +135,12 @@ def test_the_chip_and_the_ring_follow_whose_turn_it_is(
     open_start_page(table.declarer, e2e_server)
     open_start_page(waiting, e2e_server)
 
-    own_card = card_at(table.declarer, table_path)
+    own_card = lobby_entry(table.declarer, table_path)
     expect(own_card.get_by_text(YOUR_TURN, exact=True)).to_be_visible()
-    expect(own_card.locator(".lobby-seat.turn")).to_have_count(1)
-    other_card = card_at(waiting, table_path)
+    expect(lobby_turn_chair(own_card)).to_have_count(1)
+    other_card = lobby_entry(waiting, table_path)
     expect(other_card.get_by_text(YOUR_TURN, exact=True)).to_have_count(0)
-    expect(other_card.locator(".lobby-seat.turn .lobby-plate b")).to_have_text(declarer_name)
+    expect(lobby_turn_name(other_card)).to_have_text(declarer_name)
 
 
 def test_a_dealt_table_everybody_left_shows_the_away_marks_and_its_end(
@@ -152,7 +150,7 @@ def test_a_dealt_table_everybody_left_shows_the_away_marks_and_its_end(
     for person in (table.declarer, *table.others, table.watcher):
         open_start_page(person, e2e_server)
 
-    card = card_at(table.declarer, f"{TABLE_PAGE_PREFIX}{table.table_id}")
+    card = lobby_entry(table.declarer, f"{TABLE_PAGE_PREFIX}{table.table_id}")
 
     expect(card.get_by_title(SEAT_AWAY, exact=True)).to_have_count(SEAT_COUNT)
     expect(card.get_by_text(ENDS_IN_DAYS)).to_have_count(1)

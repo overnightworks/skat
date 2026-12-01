@@ -32,6 +32,7 @@ from tests.e2e.support.call_frame import (
     FRAME_REFUSED,
     OTHER_HOST,
     THREE_CHAIRS,
+    assert_page_fits_its_width,
     new_table,
     page_holding,
     serve_on_the_frame_site,
@@ -70,7 +71,6 @@ RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 FRAMED_STYLE = "position:fixed;inset:0;width:100%;height:100%;border:0"
 # The sandboxed frame that cannot open a window.
 WINDOW_BLOCKED = "window.open = () => null;"
-FITS_ITS_WIDTH = "page => page.scrollWidth <= page.clientWidth"
 # The build's module files, which a test withholds so that a page loads without its script.
 MODULE_FILES = f"**{APP_ASSET_PATH}/{IMMUTABLE_ASSET_DIRECTORY}/**"
 MODULE_FETCH_FAILED = "Failed to fetch dynamically imported module: "
@@ -295,7 +295,7 @@ def test_an_account_outside_the_group_sees_no_access_without_a_log_out_and_the_c
 
     expect(framed.frame.get_by_role("heading", name=NO_ACCESS)).to_be_visible(timeout=WAIT_MILLISECONDS)
     expect(framed.frame.get_by_role("button", name=LOG_OUT)).to_have_count(0)
-    assert framed.frame.locator("html").evaluate(FITS_ITS_WIDTH)
+    assert_page_fits_its_width(framed.frame)
     assert window.is_closed()
     assert not framed.has_session()
     assert framed.visitor.evaluate("() => document.title") == "call"
@@ -304,12 +304,12 @@ def test_an_account_outside_the_group_sees_no_access_without_a_log_out_and_the_c
 def test_the_faces_fit_the_frame_of_the_smallest_phone(frame_a_table: Callable[..., FramedTable]) -> None:
     framed = frame_a_table(**SMALL_PHONE)
     expect(framed.log_in).to_be_visible()
-    assert framed.frame.locator("html").evaluate(FITS_ITS_WIDTH)
+    assert_page_fits_its_width(framed.frame)
 
     start_sign_in(framed)
 
     expect(framed.frame.get_by_role("heading", name=SIGNING_IN)).to_be_visible()
-    assert framed.frame.locator("html").evaluate(FITS_ITS_WIDTH)
+    assert_page_fits_its_width(framed.frame)
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -505,7 +505,7 @@ def test_the_face_of_a_framed_table_whose_session_ended_fits_the_frame_of_the_sm
     lose_the_session(framed, open_person, signing_server, "ines")
 
     expect_the_call_sign_in_face(framed)
-    assert framed.frame.locator("html").evaluate(FITS_ITS_WIDTH)
+    assert_page_fits_its_width(framed.frame)
 
 
 @pytest.mark.parametrize("link_name", LEGAL_LINKS)
