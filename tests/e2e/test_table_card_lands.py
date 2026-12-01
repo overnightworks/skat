@@ -1,3 +1,4 @@
+import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -6,7 +7,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import felt_cards, own_cards, strip_point
+from tests.e2e.support.hands import felt_cards, own_cards, room_in_motion, strip_point
 from tests.e2e.support.people import PHONE, WIDTHS
 
 if TYPE_CHECKING:
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 MOTION = "no-preference"
+SETTINGS_KEY = "skat.settings"
 
 
 def with_motion(own: Page) -> Page:
@@ -106,4 +108,30 @@ def test_a_card_the_viewers_seat_played_on_another_device_lies_on_the_felt_of_a_
     table.play_out(1)
 
     expect(felt_cards(own)).to_have_count(1)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize(
+    ("device_motion", "stored", "rooms_in_motion"),
+    [
+        ("no-preference", {}, 1),
+        ("reduce", {}, 0),
+        ("reduce", {"replayMotion": True}, 1),
+    ],
+    ids=["the device allows motion", "the device asks for less", "the player overrides the device"],
+)
+def test_the_room_runs_a_motion_set_only_while_the_device_allows_it_or_the_player_overrides_it(
+    deal_a_game: Callable[..., PlayingTable],
+    open_person: Callable[..., Page],
+    page_errors: list[str],
+    device_motion: str,
+    stored: dict[str, object],
+    rooms_in_motion: int,
+) -> None:
+    table = deal_a_game(PHONE)
+    watcher = open_at(open_person, page_errors, table, reduced_motion=device_motion, **PHONE)
+    watcher.evaluate("([key, record]) => localStorage.setItem(key, record)", [SETTINGS_KEY, json.dumps(stored)])
+    reload_and_wait(watcher)
+
+    expect(room_in_motion(watcher)).to_have_count(rooms_in_motion)
     assert page_errors == []
