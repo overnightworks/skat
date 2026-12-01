@@ -41,7 +41,7 @@ SWEEP_SECONDS = (
 
 
 def stored(skat):
-    return copy.deepcopy((skat.store.tables, skat.store.receipts))
+    return copy.deepcopy((skat.store.tables, skat.store.receipts, skat.store.book))
 
 
 class FakeTime:

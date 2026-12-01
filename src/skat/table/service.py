@@ -3,8 +3,6 @@ import secrets
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from agents.member import AcceptInvitationRefusal, DeclineInvitationRefusal
-
 from skat.table import auction_plans
 from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, auction_payload, decide_step
 from skat.table.command_log import command_step, noted
@@ -26,6 +24,7 @@ from skat.table.member_place import (
     InvitationId,
     InviteRefusal,
     TableOffers,
+    accept_without_row,
     agents_seated_at,
     agents_told_of_new_seating,
     agents_told_of_stream,
@@ -152,7 +151,14 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from contextlib import AbstractContextManager
 
-    from agents.member import DeclineInvitationArguments, Invitation, Standing
+    from agents.member import (
+        AcceptInvitationArguments,
+        AcceptInvitationRefusal,
+        DeclineInvitationArguments,
+        DeclineInvitationRefusal,
+        Invitation,
+        Standing,
+    )
 
     from skat.table.member_place import CallFacts
     from skat.table.transactions import TableTransaction, TableTransactions
@@ -618,14 +624,13 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         open invitation and is stale.
         """
         table_id = TableId.parse(acceptance.table_id)
-        stale = AcceptResult(AcceptInvitationRefusal.STALE_INVITATION)
         if table_id is None:
-            return stale
+            return AcceptResult(self.accept_at_no_table(acceptance.arguments))
         with self._transactions.begin() as transaction:
             table = transaction.locked_table(table_id)
             entry = transaction.locked_book_entry(table_id, agent.account_id)
             if table is None or entry is None:
-                return stale
+                return AcceptResult(self.accept_at_no_table(acceptance.arguments))
             decision = decide_accept(
                 table,
                 entry,
@@ -645,6 +650,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell(standing_changed | {agent.account_id} if decision.entry != entry else standing_changed)
         self._tell_view(table_id, view_recipients(table, decision.table))
         return AcceptResult(decision.refusal, result_pending(decision.table))
+
+    def accept_at_no_table(self, accepted: AcceptInvitationArguments) -> AcceptInvitationRefusal:
+        """The refusal core gives an accept that names no table with a book row of the agent's."""
+        return accept_without_row(accepted, self._now())
 
     def decline_invitation(
         self, agent_account: str, decline: DeclineInvitationArguments
