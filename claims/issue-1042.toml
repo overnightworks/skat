@@ -1,0 +1,8 @@
+claim_id = "bb8a04c3bb9d46349ff10630ea70ca9c"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
+role = "builder"
+base = "7c7cadf4448adb6a85fcd4bcb6e8e780844de51e"
+branch = "claude/issue-1042-table-commands-as-records"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/table", "src/skat/web/abort.py", "src/skat/web/auction.py", "src/skat/web/declaring.py", "src/skat/web/kontra.py", "src/skat/web/playing.py", "src/skat/web/pushing.py", "src/skat/web/ready.py", "src/skat/web/seating.py", "src/skat/web/series_end.py", "src/skat/web/style.py", "src/skat/web/tables.py"]
+opened_commit = "f2186d2b48d7eab421cb4e613e379047c061ae0b"
+whole_reason = "Every file changes by one mechanical move from a named service method to a record its call site names; a split would leave two ways to run a command between landings."
