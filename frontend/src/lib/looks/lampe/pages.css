@@ -1,8 +1,9 @@
 /* Unter der Lampe: the states of the page. A lost line dims the felt and what lies on it, and the empty room says on a
    plate why there is no table. */
 
-/* The header stays live, so the lobby key still takes the person home while the line is lost. */
-[data-look="lampe"].lost .stage > :not(.top) {
+/* The header stays live, so the lobby key still takes the person home while the line is lost; the plate stays lit and
+   unfiltered, because a filter would make it the containing block of the sheet "Neuer Tisch" opens. */
+[data-look="lampe"].lost .stage > :not(.top, .page-plate) {
     filter: saturate(0.45) brightness(0.55);
     pointer-events: none;
 }

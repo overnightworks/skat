@@ -42,7 +42,6 @@ CLOSED_HEADING = text(SOURCE_LANGUAGE, "closed.emptySeconds", count=EMPTY_TABLE_
 NOT_FOUND_HEADING = text(SOURCE_LANGUAGE, "closed.notFound")
 
 
-# its own settings: this file's constants differ from the other file's, whose fixture reads the same
 @pytest.fixture(scope="module")
 def ended_table_path(empty_table_server: RunningServer) -> str:
     """The link of a table nobody ever watched, which ended after the wait."""
