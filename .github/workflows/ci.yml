@@ -146,18 +146,16 @@ jobs:
 
   e2e-shard:
     name: End-to-end shard ${{ matrix.shard }}
-    # One runner per shard: the suite saturates a runner's cores, so only more runners shorten it. The shards trace every
-    # context, which costs a quarter of the run; a shard that nears the step limit calls for another runner.
+    # One runner per shard: the suite saturates a runner's cores, so only more runners shorten it; a shard that nears the
+    # step limit calls for another runner. A shard builds the page itself and converts its own browser coverage with the
+    # source maps of that build, so the coverage belongs to the page it ran against. The first run records no trace: a
+    # shard whose tests failed runs the failed ones once more with traces and stays red.
     strategy:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     runs-on: ubuntu-24.04
-    needs: frontend
     timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
     # The throwaway server of the Postgres tests; the digest is the image scripts/test_stores.sh runs, so keep them equal.
     services:
       postgres:
@@ -176,12 +174,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Fetch the page build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: page-build
-          path: src/skat/web/build
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -206,11 +198,16 @@ jobs:
           uv sync --locked --no-install-project --no-build
           echo "${PWD}/.venv/bin" >> "${GITHUB_PATH}"
 
+      # The Makefile owns what building the page means; the server refuses to start without the build.
+      - name: Build the page
+        run: make frontend
+
       - name: Install Chromium
         timeout-minutes: 6
         run: playwright install chromium
 
       - name: Run the end-to-end tests
+        id: tests
         timeout-minutes: 10
         env:
           COVERAGE_FILE: .coverage.e2e-${{ matrix.shard }}
@@ -218,7 +215,7 @@ jobs:
           SKAT_SHARDS: ${{ strategy.job-total }}
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
           SKAT_BROWSER_COVERAGE_DIR: ${{ runner.temp }}/browser-coverage-raw
-        run: pytest -m e2e -n auto --durations=20 --tracing retain-on-failure --screenshot only-on-failure --output test-results
+        run: pytest -m e2e -n auto --durations=20 --screenshot only-on-failure --output test-results
 
       - name: Upload the end-to-end coverage data
         if: ${{ !cancelled() }}
@@ -230,14 +227,33 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Upload the raw browser coverage
-        if: ${{ !cancelled() }}
+      # The build's hidden source maps map Chromium's coverage to frontend/src. The conversion keeps the data of every
+      # page the shard opened in memory, which outgrew Node's default heap of about 4 GB; the runner has 16 GB.
+      - name: Convert the browser coverage to lcov
+        working-directory: frontend
+        env:
+          SKAT_BROWSER_COVERAGE_DIR: ${{ runner.temp }}/browser-coverage-raw
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: node scripts/browser-coverage-report.js "${SKAT_BROWSER_COVERAGE_DIR}" ../src/skat/web/build ../browser-coverage
+
+      - name: Upload the browser coverage part
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-coverage-raw-${{ matrix.shard }}
-          path: ${{ runner.temp }}/browser-coverage-raw
+          name: browser-coverage-${{ matrix.shard }}-of-${{ strategy.job-total }}
+          path: |
+            browser-coverage/lcov.info
+            browser-coverage/sources-with-code.txt
           if-no-files-found: error
           retention-days: 1
+
+      # The first run records no trace, so the failed tests run once more with one. Neither its shard nor its coverage
+      # settings are set, so the re-run takes the failed tests of the whole run and writes no coverage.
+      - name: Run the failed end-to-end tests again with traces
+        if: ${{ failure() && steps.tests.outcome == 'failure' }}
+        timeout-minutes: 3
+        env:
+          SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
+        run: pytest -m e2e -n auto --lf --lfnf none --no-cov --tracing retain-on-failure --screenshot only-on-failure --output test-results/rerun
 
       - name: Upload the traces
         if: failure()
@@ -248,68 +264,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # The mandatory job of the quality gate: it stands for the shards, and converts their browser coverage once because
-  # the conversion fails on a shipped source with code and no record in any shard.
+  # The mandatory job of the quality gate: it stands for the shards and fails unless every one succeeded.
   e2e:
     name: End-to-end
     runs-on: ubuntu-latest
-    needs: [frontend, e2e-shard]
+    needs: e2e-shard
+    if: ${{ always() }}
     timeout-minutes: 10
     permissions:
       contents: read
       actions: read
     steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Fetch the page build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: page-build
-          path: src/skat/web/build
-
-      - name: Fetch the raw browser coverage of every shard
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: browser-coverage-raw-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/browser-coverage-raw
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          package_json_file: frontend/package.json
-
-      - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version-file: frontend/package.json
-          check-latest: true
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-
-      # The page build's hidden source maps map Chromium's coverage to frontend/src. The step fails on a shipped source
-      # with code and no record; the Coverage job judges the merged report. The conversion keeps the data of every page
-      # the suite opened in memory, which outgrew Node's default heap of about 4 GB; the runner has 16 GB.
-      - name: Convert the browser coverage to lcov
-        working-directory: frontend
-        env:
-          SKAT_BROWSER_COVERAGE_DIR: ${{ runner.temp }}/browser-coverage-raw
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: |
-          pnpm install --frozen-lockfile
-          node scripts/browser-coverage-report.js "${SKAT_BROWSER_COVERAGE_DIR}" ../src/skat/web/build ../browser-coverage
-
-      - name: Upload the browser coverage
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-coverage
-          path: browser-coverage/lcov.info
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Report how much longer the slowest shard ran than on main
         continue-on-error: true
         env:
@@ -321,14 +286,19 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs" --jq \
               '[.jobs[] | select(.name | test("^End-to-end( shard [0-9]+)?$")) | (.completed_at // (now | todate) | fromdate) - (.started_at | fromdate)] | max'
           }
-          main_run=$(gh run list --branch main --workflow ci.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          main_run=$(gh run list --repo "${GITHUB_REPOSITORY}" --branch main --workflow ci.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           this_duration=$(duration "${GITHUB_RUN_ID}")
           main_duration=$(duration "${main_run}")
           echo "Slowest end-to-end shard: ${this_duration} s; main's last green run (${main_run}): ${main_duration} s; longer by $((this_duration - main_duration)) s"
 
+      - name: Require every end-to-end shard to have succeeded
+        env:
+          SHARDS_RESULT: ${{ needs.e2e-shard.result }}
+        run: test "${SHARDS_RESULT}" = success
+
   coverage:
     name: Coverage
-    needs: [ci, e2e, e2e-shard, frontend]
+    needs: [ci, e2e-shard, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -359,10 +329,11 @@ jobs:
           name: frontend-coverage
           path: frontend/coverage
 
-      - name: Fetch the browser coverage report
+      # One folder per part, named as the part.
+      - name: Fetch the browser coverage parts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: browser-coverage
+          pattern: browser-coverage-*
           path: browser-coverage
 
       # The branch contract: 100 % over unit, integration and end-to-end
@@ -373,9 +344,10 @@ jobs:
           coverage report --fail-under=100
           coverage xml -o coverage.xml
 
-      # Vitest's records stand for the files it reports; the browser's cover the rest. The script fails below 100 %.
+      # Vitest's records stand for the files it reports; the shards' parts, summed, cover the rest. The script fails on an
+      # incomplete or disagreeing set of parts and below 100 %.
       - name: Merge the frontend coverage
-        run: python scripts/merge_frontend_coverage.py frontend/coverage/lcov.info browser-coverage/lcov.info frontend/coverage/merged-lcov.info
+        run: python scripts/merge_frontend_coverage.py frontend/coverage/lcov.info browser-coverage frontend/coverage/merged-lcov.info
 
       - name: Upload the coverage reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -426,22 +398,11 @@ jobs:
       - name: Test with coverage
         run: pnpm test:coverage
 
-      - name: Build
-        run: pnpm build
-
       - name: Upload the frontend coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-coverage
           path: frontend/coverage/lcov.info
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Upload the page build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: page-build
-          path: src/skat/web/build
           if-no-files-found: error
           retention-days: 1
 

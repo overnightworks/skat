@@ -402,7 +402,8 @@ def open_person(
     ) -> Page:
         person_number = next(person_address_offsets)
         person_address = PERSON_ADDRESS_BASE + person_number
-        # The plugin's factory traces the context, so a failing test leaves its trace in the output directory.
+        # The plugin's factory traces the context where `--tracing` asks for it; only there does a failing test
+        # leave its trace in the output directory.
         # A measured card is not in motion: a test that needs motion names "no-preference" itself.
         # Every context asks for the source language unless a test names another, so the suite stays in it when a
         # further catalog lands; the factory merges the session's context arguments, so the locale lives here.

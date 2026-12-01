@@ -229,21 +229,23 @@ def test_main_a_listed_source_vitest_reports_still_needs_a_browser_record(tmp_pa
         merge_reports(tmp_path, record(A_TS), record(B_TS), listed=[A_TS, B_TS])
 
 
-def test_main_a_missing_part_exits_naming_it(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("present", "message"),
+    [
+        ([(0, 3), (2, 3)], r"part 1 of 3"),
+        ([(0, 2), (1, 3)], r"different counts"),
+        ([(0, 1), (1, 1)], r"beyond 1"),
+        ([], r"no part"),
+    ],
+    ids=["missing-part", "different-counts", "part-beyond-the-count", "no-parts"],
+)
+def test_main_parts_that_are_no_complete_set_exit(tmp_path: Path, present: list[tuple[int, int]], message: str) -> None:
     parts = tmp_path / "parts"
-    write_part(parts, 0, 3, record(A_TS), [A_TS])
-    write_part(parts, 2, 3, record(A_TS), [A_TS])
+    parts.mkdir()
+    for index, count in present:
+        write_part(parts, index, count, record(A_TS), [A_TS])
 
-    with pytest.raises(SystemExit, match=r"part 1 of 3"):
-        merge_parts(tmp_path, "", parts)
-
-
-def test_main_parts_naming_different_counts_exit(tmp_path: Path) -> None:
-    parts = tmp_path / "parts"
-    write_part(parts, 0, 2, record(A_TS), [A_TS])
-    write_part(parts, 1, 3, record(A_TS), [A_TS])
-
-    with pytest.raises(SystemExit, match=r"different counts"):
+    with pytest.raises(SystemExit, match=message):
         merge_parts(tmp_path, "", parts)
 
 
