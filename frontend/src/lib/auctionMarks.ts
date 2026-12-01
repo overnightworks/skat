@@ -40,6 +40,11 @@ function bubbleOf(auction: Auction, seat: number): Bubble | null {
     return { kind: word.action, value: word.value as number };
 }
 
+/** The seat that said the value that stands: the latest bid, none before the first. */
+export function standingSaidBy(auction: Auction): number | null {
+    return auction.standing === null ? null : (auction.steps.findLast((word) => word.action === "bid")?.seat ?? null);
+}
+
 /** Who bids against whom: the chair that names the values, and the chair that hears them. */
 export type Duel = { bidder: Chair; listener: Chair };
 
