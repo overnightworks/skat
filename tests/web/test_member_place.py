@@ -443,10 +443,16 @@ class TestADeclineEndsTheInvitationAtOnce:
     @pytest.mark.parametrize(
         "changes",
         [
-            pytest.param({"invitation": "another-id"}, id="another-id"),
-            pytest.param({"epoch": 1}, id="another-epoch"),
-            pytest.param({"place": {"kind": "call", "id": "x"}}, id="another-place-kind"),
-            pytest.param({"place": {"kind": "table", "id": "not-a-table"}}, id="a-place-that-is-no-table"),
+            pytest.param(lambda table_id: {"invitation": "another-id"}, id="another-id"),
+            pytest.param(lambda table_id: {"epoch": 1}, id="another-epoch"),
+            pytest.param(lambda table_id: {"place": {"kind": "call", "id": table_id}}, id="another-place-kind"),
+            pytest.param(
+                lambda table_id: {"place": {"kind": "table", "id": "not-a-table"}}, id="a-place-that-is-no-table"
+            ),
+            pytest.param(
+                lambda table_id: {"place": {"kind": "table", "id": "00000000-0000-0000-0000-000000000000"}},
+                id="a-table-without-the-agents-row",
+            ),
         ],
     )
     def test_a_decline_that_does_not_name_the_open_invitation_is_refused_as_stale(
@@ -455,7 +461,7 @@ class TestADeclineEndsTheInvitationAtOnce:
         offer = invite(agent, table_id, owner)
         before = stored(skat)
 
-        answer = agent.decline(table_id, offer, **changes)
+        answer = agent.decline(table_id, offer, **changes(table_id))
 
         assert (answer.is_error, answer.json()) == (True, STALE)
         assert stored(skat) == before
@@ -476,13 +482,6 @@ class TestADeclineEndsTheInvitationAtOnce:
         skat.client.portal.call(time.advance, INVITATION_SECONDS)
 
         answer = agent.decline(table_id, offer)
-
-        assert (answer.is_error, answer.json()) == (True, STALE)
-
-    def test_an_agent_with_no_row_at_the_table_is_refused_as_stale(self, invite, agent, owner, table_id):
-        offer = invite(agent, table_id, owner)
-
-        answer = agent.decline(table_id, offer, place={"kind": "table", "id": "00000000-0000-0000-0000-000000000000"})
 
         assert (answer.is_error, answer.json()) == (True, STALE)
 
