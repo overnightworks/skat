@@ -230,7 +230,7 @@ def holes_closed(frame: FrameLocator) -> list[int]:
 
 def assert_page_fits_its_width(scope: Page | FrameLocator) -> None:
     """The page, or the page in a frame, has nothing to scroll sideways."""
-    assert scope.locator("html").evaluate("page => page.scrollWidth <= innerWidth")
+    assert scope.locator("html").evaluate("page => page.scrollWidth <= page.clientWidth")
 
 
 def assert_page_fits_its_frame(scope: Page | FrameLocator) -> None:
