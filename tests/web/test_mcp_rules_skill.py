@@ -5,6 +5,7 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
+from agents.front_matter import parse_front_matter, split_front_matter
 from agents.skills import skill_uri
 
 from skat.engine.bock import BockOverlap, BockTrigger
@@ -43,13 +44,17 @@ def tokens_of(enum: type[StrEnum]) -> list[str]:
 
 
 class TestTheRulesSkillOnTheFront:
-    def test_an_agent_lists_the_skill_with_its_description_and_reads_the_rules(self, skat, issuer):
+    @pytest.mark.parametrize("seated", [False, True], ids=["unseated", "seated"])
+    def test_an_agent_lists_the_skill_with_its_description_and_reads_the_rules(self, skat, issuer, agent, seated):
+        if seated:
+            assert not agent.open_table().is_error
         with MemberClient(skat, issuer).connected() as session:
             entries = session.listed_skills()
             skill = session.read_skill(skill_uri(RULES_SKILL_NAME))
 
+        front_matter, _body = split_front_matter(rules_skill().content.decode())
         assert [entry.name for entry in entries] == [RULES_SKILL_NAME]
-        assert "before your first game" in entries[0].description
+        assert entries[0].description == parse_front_matter(front_matter)["description"]
         assert skill.description == entries[0].description
         assert skill.body.strip() in rules_skill().content.decode()
 
