@@ -1,0 +1,8 @@
+claim_id = "0bd0fc78a1a640b4a5232ea3687b608a"
+agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
+role = "builder"
+base = "47731948bbdcd092921d0b5bafe6ac5351c61df7"
+branch = "claude/issue-1029-release-3-of-the-hand-log-the-old-tables"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/store/hand_log.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "tests/store/test_migrate.py", "tests/store/test_migrate_entry_traces.py", "tests/store/test_migrate_give_up_asked.py", "tests/store/test_migrate_grand_hand.py", "tests/store/test_migrate_hand_abort.py", "tests/store/test_migrate_hand_log.py", "tests/store/test_migrate_hand_log_backfill.py", "tests/store/test_migrate_hand_log_drop.py", "tests/store/test_migrate_held_in_hand.py", "tests/store/test_migrate_kontra_no_words.py", "tests/store/test_migrate_pushing.py", "tests/store/test_migrate_shortening.py", "tests/store/test_tables_end.py", "tests/store/test_tables_forgotten.py", "tests/store/test_tables_hand_log.py", "tests/support/hand_log_scenes.py", "tests/support/step_tables.py"]
+opened_commit = "921203670724eaf28fbc61d62f6f1cd9c646b376"
+whole_reason = "The drop and the deletion of the metadata and tests that name the dropped store are one change: a migration without them leaves metadata the database no longer has, and the comparison of both turns red."
