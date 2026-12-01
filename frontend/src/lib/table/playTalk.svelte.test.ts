@@ -3,6 +3,8 @@ import { FOREHAND, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
 import { TABLE_CARD_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
 import type { Card, Hand, Table } from "../../routes/(start)/tables.ts";
+import { chairTalk, resetChairTalk } from "./chairTalk.svelte.ts";
+import { surfaceIntents } from "./intents.ts";
 import { cardIsUnderWay, playTalk, resetPlayTalk, sendCard, settleLift, tapCard } from "./playTalk.svelte.ts";
 
 const ID = "a".repeat(32);
@@ -88,5 +90,19 @@ describe("the play of the own hand", () => {
 
         settleLift(atTable(false));
         expect(playTalk.lifted).toBeNull();
+    });
+
+    it("tells a refused play on the table's note when it goes through the intents", async () => {
+        answerWith(new Response(null, { status: 409 }));
+        const intents = surfaceIntents(atTable(true));
+
+        intents.lift(ACE);
+        intents.lift(ACE);
+        await vi.waitFor(() => {
+            expect(chairTalk.note).toBe(words["play.commandFailed"]);
+        });
+
+        expect(await intents.play(TEN)).toBe(false);
+        resetChairTalk();
     });
 });

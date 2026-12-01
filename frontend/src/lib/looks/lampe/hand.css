@@ -151,9 +151,10 @@
     --rise: calc(12 * var(--u));
 }
 
+/* A lifted card keeps its place in the fan, so the cards after it stay under the finger: a tap on one of them moves
+   the lift instead of playing the card that rose. */
 [data-look="lampe"] .held.lifted {
     --rise: var(--lift);
-    z-index: 40;
 }
 
 [data-look="lampe"] .held.dragging {
@@ -275,10 +276,12 @@
 /* The running game: its name with its suit's sign, then each line of what is said of it. */
 [data-look="lampe"] .summary {
     position: absolute;
-    left: calc(8 * var(--u));
-    top: calc(62 * var(--u) + env(safe-area-inset-top));
+    left: 50%;
+    top: calc(184 * var(--u));
+    transform: translateX(-50%);
     z-index: 8;
-    max-width: calc(50% - 12 * var(--u));
+    width: max-content;
+    max-width: calc(100% - 48 * var(--u));
     padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(7 * var(--u));
     border-radius: calc(14 * var(--u));
     color: var(--ink);
@@ -327,4 +330,17 @@
 
 [data-look="lampe"] .summary .wait {
     color: var(--brass-hi);
+}
+
+/* On a desktop the cards grow with the room, and the felt begins lower, under the lamp. */
+@media (min-width: 960px) {
+    [data-look="lampe"] {
+        --peek: calc(124 * var(--u));
+        --lift: calc(42 * var(--u));
+        --card-width: calc(100 * var(--u));
+    }
+
+    [data-look="lampe"] .summary {
+        top: calc(214 * var(--u));
+    }
 }
