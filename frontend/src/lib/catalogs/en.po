@@ -987,6 +987,18 @@ msgctxt "play.swipeHint"
 msgid "Nochmal tippen oder hochwischen spielt die Karte"
 msgstr "Tap again or swipe up to play the card"
 
+msgctxt "play.handName"
+msgid "Deine Hand"
+msgstr "Your hand"
+
+msgctxt "play.followSuit"
+msgid "{suit} bedienen"
+msgstr "Follow {suit}"
+
+msgctxt "play.followTrump"
+msgid "Trumpf bedienen"
+msgstr "Follow trump"
+
 msgctxt "play.sideUs"
 msgid "Wir"
 msgstr "Us"
@@ -2289,7 +2301,6 @@ msgctxt "table.refusedToEndMany"
 msgid "{names} möchten weiterspielen"
 msgstr "{names} want to play on"
 
-
 msgctxt "table.newLook"
 msgid "Neuer Look (im Bau)"
 msgstr "New look (under construction)"
@@ -2321,3 +2332,4 @@ msgstr "on turn"
 msgctxt "look.lampeName"
 msgid "Unter der Lampe"
 msgstr "Under the lamp"
+

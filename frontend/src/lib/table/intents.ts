@@ -1,6 +1,7 @@
 import { throwReaction, type Reaction } from "../../routes/(start)/reaction.ts";
-import type { Table } from "../../routes/(start)/tables.ts";
-import { answerQuestion, dropQuestion, standFromTable, tapFreeChair } from "./chairTalk.svelte.ts";
+import type { Card, Table } from "../../routes/(start)/tables.ts";
+import { answerQuestion, chairTalk, dropQuestion, standFromTable, tapFreeChair } from "./chairTalk.svelte.ts";
+import { sendCard, tapCard } from "./playTalk.svelte.ts";
 
 /** What a person may do at the table through a look. */
 export interface TableIntents {
@@ -17,6 +18,15 @@ export interface SurfaceIntents extends TableIntents {
     decline: () => void;
     /** The person leaves her chair. */
     stand: () => void;
+    /** A tap on a playable card: it lifts, a tap on another moves the lift, and a tap on the lifted card plays it. */
+    lift: (card: Card) => void;
+    /** A card moved up past the threshold plays at once; false when the play was refused and the card stays. */
+    play: (card: Card) => Promise<boolean>;
+}
+
+// A refused play says so in the table's note, which the announcement reads.
+function tellOnTheNote(note: string): void {
+    chairTalk.note = note;
 }
 
 // A refused or failed throw changes nothing, so a tap waits on no answer.
@@ -42,5 +52,9 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         stand: () => {
             standFromTable(table);
         },
+        lift: (card) => {
+            tapCard(table.id, table, card, tellOnTheNote);
+        },
+        play: (card) => sendCard(table.id, table, card, tellOnTheNote),
     };
 }

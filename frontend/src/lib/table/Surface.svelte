@@ -6,6 +6,7 @@
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
     import { surfaceScene, told } from "./scene.ts";
+    import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
 
     // A running table on a look that draws the whole surface: the scene comes from the page's table, the look draws
@@ -14,7 +15,15 @@
 
     const look = lookUnderConstruction;
     const intents = $derived(surfaceIntents(table));
-    const scene = $derived(surfaceScene(table, tapCounts(), { notice: seatNote()?.text ?? null, ...chairTalk }));
+    const scene = $derived(
+        surfaceScene(table, tapCounts(), { notice: seatNote()?.text ?? null, ...chairTalk }, playTalk),
+    );
+
+    $effect(() => {
+        settleLift(table);
+    });
+
+    $effect(() => resetPlayTalk);
 </script>
 
 <look.renderer {look} {scene} {intents} />
