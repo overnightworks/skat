@@ -20,7 +20,13 @@ from tests.web.support.giving_up import (
     NULL_DEAL,
     NULL_TWO_TRICKS,
     SEAT,
+    agree,
+    agrees,
+    decline,
+    every_viewer_reads,
     everyones_streams,
+    give_up,
+    gives_up,
     own_cards_of,
     playing_as,
 )
@@ -103,37 +109,13 @@ def partner_of(position):
     return REARHAND if position is FOREHAND else FOREHAND
 
 
-def give_up(table, position, *, body=None):
-    return table.act(TABLE_GIVE_UP_SUFFIX, table.at[position], body=body)
-
-
-def gives_up(table, position):
-    answer = give_up(table, position)
-    assert answer.status_code == 200, answer.text
-    return answer
-
-
 def ended_by_giving_up(table, position):
     """The opponent gives up at a table that plays the ISkO: the game ends with his act."""
     return gives_up(table, position).json()["result"]
 
 
-def agree(table, position=REARHAND, *, body=None):
-    return table.act(TABLE_GIVE_UP_AGREE_SUFFIX, table.at[position], body=body)
-
-
-def decline(table, position=REARHAND, *, body=None):
-    return table.act(TABLE_GIVE_UP_DECLINE_SUFFIX, table.at[position], body=body)
-
-
 def partner_agreed(table, position=REARHAND):
-    answer = agree(table, position)
-    assert answer.status_code == 200, answer.text
-    return answer.json()["result"]
-
-
-def everyone_reads(table):
-    return [playing_as(table, headers)["give_up"] for headers in (table.watcher, *table.at.values())]
+    return agrees(table, position).json()["result"]
 
 
 def series_list_of(table):
@@ -368,7 +350,7 @@ class TestAnOpponentGivesUpUnderTheIsko:
         gives_up(eight_cards, MIDDLEHAND)
 
         eight_cards.refused_act(TABLE_GIVE_UP_SUFFIX, eight_cards.at[FOREHAND], Refusal.REQUEST_PENDING)
-        assert everyone_reads(eight_cards) == [asked_by(MIDDLEHAND)] * 4
+        assert every_viewer_reads(eight_cards, "give_up") == [asked_by(MIDDLEHAND)] * 4
 
     @pytest.mark.parametrize("route", [TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_DECLINE_SUFFIX])
     @pytest.mark.parametrize("position", [FOREHAND, MIDDLEHAND, REARHAND], ids=lambda position: position.name)
@@ -439,7 +421,7 @@ class TestThePartnerIsAsked:
         assert partner_table.record.hand is not None
         assert partner_table.record.game_list == ()
         assert answer.json()["hand"]["playing"]["give_up"] == asked_by(position)
-        assert everyone_reads(partner_table) == [asked_by(position)] * 4
+        assert every_viewer_reads(partner_table, "give_up") == [asked_by(position)] * 4
         assert playing_as(partner_table, partner_table.at[on_turn])["legal_cards"] == []
 
     @pytest.mark.parametrize("position", OPPONENTS)
@@ -465,12 +447,12 @@ class TestThePartnerIsAsked:
         assert partner_table.record.version == before.version + 1
         assert partner_table.record.hand is not None
         assert partner_table.record.progress.give_up is None
-        assert everyone_reads(partner_table) == [None] * 4
+        assert every_viewer_reads(partner_table, "give_up") == [None] * 4
         assert playing_as(partner_table, partner_table.at[REARHAND])["legal_cards"] != []
 
     def test_the_game_played_on_after_the_no_is_scored_by_its_play_alone(self, partner_table):
         gives_up(partner_table, FOREHAND)
-        assert decline(partner_table).status_code == 200
+        assert decline(partner_table, REARHAND).status_code == 200
 
         partner_table.played_out(HERZ_GAME)
 
@@ -482,13 +464,13 @@ class TestThePartnerIsAsked:
     @pytest.mark.parametrize("position", OPPONENTS)
     def test_an_opponent_may_give_up_again_after_the_no_and_the_request_is_new(self, partner_table, position):
         gives_up(partner_table, FOREHAND)
-        assert decline(partner_table).status_code == 200
+        assert decline(partner_table, REARHAND).status_code == 200
         before = partner_table.record.version
 
         gives_up(partner_table, position)
 
         assert partner_table.record.version == before + 1
-        assert everyone_reads(partner_table) == [asked_by(position)] * 4
+        assert every_viewer_reads(partner_table, "give_up") == [asked_by(position)] * 4
 
     @pytest.mark.parametrize("position", OPPONENTS)
     def test_the_partners_give_up_and_his_own_again_change_nothing(self, partner_table, position):
@@ -500,7 +482,7 @@ class TestThePartnerIsAsked:
 
             assert again.status_code == 200, again.text
             assert partner_table.record == before
-            assert everyone_reads(partner_table) == [asked_by(position)] * 4
+            assert every_viewer_reads(partner_table, "give_up") == [asked_by(position)] * 4
 
     @pytest.mark.parametrize(
         ("answer", "entries"), [pytest.param(agree, 1, id="yes"), pytest.param(decline, 0, id="no")]
@@ -510,10 +492,10 @@ class TestThePartnerIsAsked:
     ):
         gives_up(partner_table, FOREHAND)
         body = {"command_id": "command-answer", "version": partner_table.record.version}
-        first = answer(partner_table, body=body)
+        first = answer(partner_table, REARHAND, body=body)
         stored_record = partner_table.record
 
-        again = answer(partner_table, body=body)
+        again = answer(partner_table, REARHAND, body=body)
 
         assert (again.status_code, again.json()) == (200, first.json())
         assert partner_table.record == stored_record
@@ -574,13 +556,13 @@ class TestWhatTheViewsOfferWhileItWaits:
         for headers in partner_kontra_table.at.values():
             playing = playing_as(partner_kontra_table, headers)
             assert (playing["legal_cards"], playing["kontra"]["my_word"]) == ([], None)
-        assert everyone_reads(partner_kontra_table) == [asked_by(REARHAND)] * 4
+        assert every_viewer_reads(partner_kontra_table, "give_up") == [asked_by(REARHAND)] * 4
 
         assert decline(partner_kontra_table, FOREHAND).status_code == 200
 
         assert playing_as(partner_kontra_table, partner_kontra_table.at[FOREHAND])["legal_cards"] != []
         assert playing_as(partner_kontra_table, partner_kontra_table.at[FOREHAND])["kontra"]["my_word"] == "kontra"
-        assert everyone_reads(partner_kontra_table) == [None] * 4
+        assert every_viewer_reads(partner_kontra_table, "give_up") == [None] * 4
 
     def test_every_stream_carries_the_request_with_no_card_or_word_to_play_and_then_the_no(self, partner_kontra_table):
         with everyones_streams(partner_kontra_table) as streams:

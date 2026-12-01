@@ -32,7 +32,7 @@ from skat.web.mcp import (
     STOP_PLAYING_TOOL,
     TAKE_SKAT_TOOL,
 )
-from skat.web.playing import TABLE_GIVE_UP_SUFFIX
+from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX
 from tests.support.played_game import after_the_first_game
 from tests.web.support.agent import person_passes, person_posts, person_steps
@@ -43,6 +43,10 @@ from tests.web.support.shortening import shortens
 from tests.web.support.skat import AgentTable
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
+
+# The give-up options: refusing costs Schneider, and also where the partner must agree before the declarer is asked.
+REFUSING_COSTS_SCHNEIDER = {"give_up": {"refusing_costs_schneider": True}}
+PARTNER_MUST_AGREE_TOO = {"give_up": {"refusing_costs_schneider": True, "partner_agrees": True}}
 
 _COMMANDS = itertools.count(1)
 
@@ -194,9 +198,21 @@ def a_give_up_is_asked(skat, agent):
 
 def a_give_up_offer_is_asked(skat, agent):
     """The forehand gives up at a table where refusing costs Schneider, an offer to the agent, the declarer."""
-    table = _table_of(skat, agent, MIDDLEHAND, {"give_up": {"refusing_costs_schneider": True}})
+    table = _table_of(skat, agent, MIDDLEHAND, REFUSING_COSTS_SCHNEIDER)
     table.declared_hand_game()
     assert table.act(TABLE_GIVE_UP_SUFFIX, table.at[FOREHAND]).status_code == 200
+    return table
+
+
+def a_give_up_waits_for_the_partners_yes(skat, agent, position):
+    """The forehand gives up at a table where the partner must agree too, the agent at `position`: at the rearhand
+    chair it is asked the plain give-up, at the declarer's chair the offer once the partner has said yes.
+    """
+    table = _table_of(skat, agent, position, PARTNER_MUST_AGREE_TOO)
+    table.declared_hand_game()
+    assert table.act(TABLE_GIVE_UP_SUFFIX, table.at[FOREHAND]).status_code == 200
+    if position is MIDDLEHAND:
+        assert table.act(TABLE_GIVE_UP_AGREE_SUFFIX, table.at[REARHAND]).status_code == 200
     return table
 
 

@@ -7,6 +7,7 @@ from skat.web.declaring import (
     TABLE_DECLARING_PUT_BACK_SUFFIX,
     TABLE_DECLARING_TAKE_SUFFIX,
 )
+from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_DECLINE_SUFFIX, TABLE_GIVE_UP_SUFFIX
 from tests.support.payload_cards import CARDS_BY_SEAT, wire_cards
 from tests.web.support.playing import card_body, cards, game_of
 from tests.web.support.skat import streams_of
@@ -39,6 +40,40 @@ def playing_as(table, headers):
     answer = table.read_as(headers)
     assert answer.status_code == 200, answer.text
     return answer.json()["hand"]["playing"]
+
+
+def every_viewer_reads(table, key):
+    """The key of the playing view as the watcher and each seated viewer read it."""
+    return [playing_as(table, headers)[key] for headers in (table.watcher, *table.at.values())]
+
+
+def give_up(table, position, *, body=None):
+    return table.act(TABLE_GIVE_UP_SUFFIX, table.at[position], body=body)
+
+
+def agree(table, position, *, body=None):
+    return table.act(TABLE_GIVE_UP_AGREE_SUFFIX, table.at[position], body=body)
+
+
+def decline(table, position, *, body=None):
+    return table.act(TABLE_GIVE_UP_DECLINE_SUFFIX, table.at[position], body=body)
+
+
+def answered(answer):
+    assert answer.status_code == 200, answer.text
+    return answer
+
+
+def gives_up(table, position):
+    return answered(give_up(table, position))
+
+
+def agrees(table, position):
+    return answered(agree(table, position))
+
+
+def declines(table, position):
+    return answered(decline(table, position))
 
 
 def assert_the_request_ended_and_play_goes_on(table, before, answer, request):

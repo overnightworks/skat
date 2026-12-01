@@ -10,7 +10,6 @@ from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import Actor, EndReason, Refusal, Series, TableId, TableRecord
 from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand
 from skat.table.service import TableService
-from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.settings import DEFAULT_STREAMS_PER_ACCOUNT
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.attendance import streaming
@@ -18,6 +17,7 @@ from tests.web.support.playing import Table
 from tests.web.support.series import (
     agree_to_end,
     deal_next,
+    entries_of,
     headers_of,
     play_a_series,
     refuse_to_end,
@@ -64,13 +64,6 @@ def no(skat, table, seat, command_id=None):
 def end_early(skat, table):
     for seat in (1, 2, 3):
         assert yes(skat, table, seat).status_code == 200
-
-
-def entries_of(skat, table):
-    skat.client.cookies.clear()
-    return skat.client.get(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}", headers=table.watcher).json()[
-        "entries"
-    ]
 
 
 @pytest.fixture
