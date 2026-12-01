@@ -6,7 +6,7 @@ from skat.engine.bock import bock_factor, bock_settlement
 from skat.engine.deal import SEATS, positions_from, seats_from
 from skat.engine.declaration import Announcement
 from skat.engine.kontra import KontraReach, doubled_reckoning, doubled_settlement
-from skat.engine.ramsch import ramsch_rules_of, reckon_ramsch
+from skat.engine.ramsch import ramsch_losers, ramsch_rules_of, reckon_ramsch
 from skat.engine.schieberamsch import push_factor
 from skat.engine.score import Reckoning, Settlement, announcement_missed, overbid, settle
 from skat.engine.tricks import announcement_in_force, opponents_points_of
@@ -122,6 +122,12 @@ class RamschEntry:
     bock_factor: int
     pushes: int
     cards: GameCards | None = field(default=None, compare=False)
+
+    @property
+    def loser_seats(self) -> tuple[int, ...]:
+        """The seats that lost, by the engine's reading of the counted points; none after a Durchmarsch that scored."""
+        counted: dict[int, int] = dict(zip(SEATS, self.seat_points, strict=True))
+        return tuple(sorted(ramsch_losers(counted, sweeper=self.durchmarsch_seat)))
 
 
 type GameEntry = ListEntry | RamschEntry
@@ -330,6 +336,7 @@ class RamschResultView:
     ordinal: int
     seat_names: tuple[str | None, str | None, str | None]
     seats: tuple[RamschSeatResult, ...]
+    loser_seats: tuple[int, ...]
     durchmarsch_seat: int | None
     jungfrau: bool
     bock_factor: int
@@ -426,6 +433,7 @@ def result_view_of(table: TableRecord) -> ResultView | RamschResultView | None:
             seats=tuple(
                 RamschSeatResult(seat, entry.seat_points[seat - 1], entry.seat_scores[seat - 1]) for seat in SEATS
             ),
+            loser_seats=entry.loser_seats,
             durchmarsch_seat=entry.durchmarsch_seat,
             jungfrau=entry.jungfrau,
             bock_factor=entry.bock_factor,
@@ -501,13 +509,15 @@ class RamschSeriesSeat:
 @dataclass(frozen=True)
 class RamschSeriesEntryView:
     """One finished Ramsch in the table's list, the same for every viewer: its place, each seat's stored name and
-    score, whether a seat took all ten tricks and won by it, whether a Jungfrau doubled the loser's score, and how often
-    the skat was pushed on unseen with the factor that made of the scores. It names no account and no card.
+    score, the seats that lost, the seat that took all ten tricks and won by it, whether a Jungfrau doubled the
+    loser's score, and how often the skat was pushed on unseen with the factor that made of the scores. It names no
+    account and no card.
     """
 
     number: int
     seats: tuple[RamschSeriesSeat, ...]
-    durchmarsch: bool
+    loser_seats: tuple[int, ...]
+    durchmarsch_seat: int | None
     jungfrau: bool
     bock_factor: int
     pushes: int
@@ -524,7 +534,8 @@ def _series_entry_view_of(
                 RamschSeriesSeat(name, kind, score)
                 for name, kind, score in zip(entry.seat_names, entry.seat_kinds, entry.seat_scores, strict=True)
             ),
-            durchmarsch=entry.durchmarsch_seat is not None,
+            loser_seats=entry.loser_seats,
+            durchmarsch_seat=entry.durchmarsch_seat,
             jungfrau=entry.jungfrau,
             bock_factor=entry.bock_factor,
             pushes=entry.pushes,

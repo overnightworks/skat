@@ -111,12 +111,12 @@ export function namesOf(faces: readonly AskFace[]): string {
 // Who is asked and who asks, read from the request's own fields.
 type Asked = {
     askerSeat: number;
-    answererSeats: number[];
+    answererSeats: readonly number[];
     viewerSeat: number | undefined;
     chairs: readonly Chair[];
 };
 
-function whoIsAsked(table: Table, askerSeat: number, answererSeats: number[]): Asked {
+function whoIsAsked(table: Table, askerSeat: number, answererSeats: readonly number[]): Asked {
     return {
         askerSeat,
         answererSeats,
@@ -127,26 +127,21 @@ function whoIsAsked(table: Table, askerSeat: number, answererSeats: number[]): A
 
 const NO_DEMAND = { demand: null, waitsFor: null } as const;
 
-// The opponents answer the declarer's request, the partner an opponent's give-up and the declarer an opponent's wrong
-// open play; while a chair is open the request is not the plaque's to show.
+// The seats the answer names answer; while a chair is open the request is not the plaque's to show.
 export function giveUpView(table: Table): GiveUpView | null {
     const inPlay = gameInPlay(table);
     if (inPlay === null || handWaits(table.hand)) return null;
     const { playing, declarerSeat } = inPlay;
-    const seats = table.chairs.map((chair) => chair.seat);
-    const othersThan = (...asking: number[]) => seats.filter((seat) => !asking.includes(seat));
-    if (playing.give_up) {
-        const askerSeat = playing.give_up.asking_seat;
-        const answererSeats =
-            askerSeat === declarerSeat ? othersThan(declarerSeat) : othersThan(askerSeat, declarerSeat);
-        return giveUpRequestView(whoIsAsked(table, askerSeat, answererSeats), playing.give_up, declarerSeat);
-    }
-    if (playing.shortening)
-        return shorteningView(
-            whoIsAsked(table, playing.shortening.asking_seat, othersThan(declarerSeat)),
-            playing.shortening,
+    const answererSeats = playing.answerer_seats;
+    if (playing.give_up)
+        return giveUpRequestView(
+            whoIsAsked(table, playing.give_up.asking_seat, answererSeats),
+            playing.give_up,
+            declarerSeat,
         );
-    if (playing.open_play_seat !== null) return openPlayView(whoIsAsked(table, playing.open_play_seat, [declarerSeat]));
+    if (playing.shortening)
+        return shorteningView(whoIsAsked(table, playing.shortening.asking_seat, answererSeats), playing.shortening);
+    if (playing.open_play_seat !== null) return openPlayView(whoIsAsked(table, playing.open_play_seat, answererSeats));
     return null;
 }
 

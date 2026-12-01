@@ -104,6 +104,34 @@ describe("gameSheetView of a Ramsch", () => {
         ]);
     });
 
+    it.each([
+        {
+            name: "no seat after a Durchmarsch that scored",
+            points: [120, 0, 0],
+            losers: [],
+            most: [false, false, false],
+        },
+        {
+            name: "every seat the answer names as losing together",
+            points: [41, 41, 38],
+            losers: [1, 2],
+            most: [true, true, false],
+        },
+    ])("highlights $name", ({ points, losers, most }) => {
+        const sheet = {
+            ...RAMSCH_SHEET,
+            count: {
+                kind: "ramsch",
+                seat_points: points,
+                loser_seats: losers,
+                durchmarsch_seat: losers.length === 0 ? 1 : null,
+            },
+        } as typeof RAMSCH_SHEET;
+        const counted = gameSheetView(sheet, null).count;
+
+        expect(counted.kind === "ramsch" && counted.seats.map((each) => each.most)).toEqual(most);
+    });
+
     it("names the seat the skat counted for and draws no side for a trick", () => {
         expect(view.cards?.skatTakers.map((seat) => seat.name)).toEqual(["Anna"]);
         expect(view.cards?.tricks[0]?.side).toBe("none");
@@ -127,7 +155,10 @@ describe("gameSheetView of a Ramsch", () => {
     });
 
     it("has no end line without a Durchmarsch and names the seat that swept as the end", () => {
-        const sweep = { ...RAMSCH_SHEET, count: { kind: "ramsch", seat_points: [120, 0, 0], durchmarsch_seat: 1 } };
+        const sweep = {
+            ...RAMSCH_SHEET,
+            count: { kind: "ramsch", seat_points: [120, 0, 0], loser_seats: [], durchmarsch_seat: 1 },
+        };
 
         expect(view.end).toBeNull();
         expect(gameSheetView(sweep as typeof RAMSCH_SHEET, null).end).toMatchObject({
@@ -151,7 +182,7 @@ describe("gameSheetView hand order", () => {
 
 describe("hasEleventhRow", () => {
     const trick = RAMSCH_SHEET.cards?.tricks[0] as NonNullable<typeof RAMSCH_SHEET.cards>["tricks"][number];
-    const sweep = { kind: "ramsch", seat_points: [120, 0, 0], durchmarsch_seat: 1 };
+    const sweep = { kind: "ramsch", seat_points: [120, 0, 0], loser_seats: [], durchmarsch_seat: 1 };
     const withTricks = (count: number, ended: boolean) =>
         gameSheetView(
             {

@@ -3,14 +3,14 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.deal import SEATS, Position
-from skat.engine.games import GameKind
 from skat.engine.play import trick_winner
-from skat.engine.ramsch import RamschPlayedOut, skat_takers
+from skat.engine.ramsch import RAMSCH_PLAYS_AS, RamschPlayedOut, skat_takers
 from skat.engine.tricks import TRICKS_IN_A_GAME, CompletedTrick
 from skat.table.game_list import GameEnding, RamschEntry
 
 if TYPE_CHECKING:
     from skat.engine.cards import Card
+    from skat.engine.games import GameKind
     from skat.engine.ramsch import RamschScoring
     from skat.table.game_cards import GameCards, SeatedCard
     from skat.table.game_list import GameEntry, ListEntry
@@ -84,9 +84,12 @@ class DeclaredCount:
 
 @dataclass(frozen=True)
 class RamschCount:
-    """What a Ramsch counted: the card points of each seat, by seat, and the seat that took all ten tricks."""
+    """What a Ramsch counted: the card points of each seat, by seat, the seats that lost and the seat that took all ten
+    tricks.
+    """
 
     seat_points: tuple[int, int, int]
+    loser_seats: tuple[int, ...]
     durchmarsch_seat: int | None
 
 
@@ -163,12 +166,12 @@ def _declared_count_of(entry: ListEntry, cards: SheetCards | None) -> DeclaredCo
 
 def _count_of(entry: GameEntry, cards: SheetCards | None) -> DeclaredCount | RamschCount:
     if isinstance(entry, RamschEntry):
-        return RamschCount(entry.seat_points, entry.durchmarsch_seat)
+        return RamschCount(entry.seat_points, entry.loser_seats, entry.durchmarsch_seat)
     return _declared_count_of(entry, cards)
 
 
 def _sheet_cards_of(options: TableOptions, entry: GameEntry, cards: GameCards) -> SheetCards:
-    kind = GameKind.GRAND if isinstance(entry, RamschEntry) else entry.declaration.kind
+    kind = RAMSCH_PLAYS_AS if isinstance(entry, RamschEntry) else entry.declaration.kind
     tricks = tuple(
         SheetTrick(
             number,

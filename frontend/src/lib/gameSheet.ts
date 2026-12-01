@@ -59,7 +59,6 @@ export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetVie
     const cards = sheet.cards;
     const count = sheet.count;
     if (count.kind === "ramsch") {
-        const most = Math.max(...count.seat_points);
         return {
             seats,
             count: {
@@ -67,7 +66,7 @@ export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetVie
                 seats: seats.map((seat) => ({
                     seat,
                     points: count.seat_points[seat.seat - 1] as number,
-                    most: count.seat_points[seat.seat - 1] === most,
+                    most: count.loser_seats.includes(seat.seat),
                 })),
             },
             cards: cards === null ? null : cardsView(cards, seatOf, null, game),

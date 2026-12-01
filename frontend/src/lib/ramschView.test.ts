@@ -47,6 +47,7 @@ const PLAYING: Playing = {
     shortening: null,
     shortening_refused_seat: null,
     open_play_seat: null,
+    answerer_seats: [],
     open_hands: [],
     kontra: null,
     running_points: null,

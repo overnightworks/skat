@@ -591,12 +591,13 @@ describe("gameRows", () => {
     it("names the sweeper of a Durchmarsch, who gains", () => {
         const sweep = {
             ...RAMSCH_ENTRY,
-            durchmarsch: true,
+            loser_seats: [],
+            durchmarsch_seat: 3,
             pushes: 0,
             seats: [
-                { name: "player 3", kind: "person" as const, score: 120 },
                 { name: "player 1", kind: "person" as const, score: 0 },
                 { name: "player 2", kind: "person" as const, score: 0 },
+                { name: "player 3", kind: "person" as const, score: 120 },
             ],
         };
         const [row] = gameRows([sweep]);
@@ -612,6 +613,7 @@ describe("gameRows", () => {
     it("names a Ramsch's subject by seat, though two seats carry the same name", () => {
         const twins = {
             ...RAMSCH_ENTRY,
+            loser_seats: [3],
             seats: [
                 { name: null, kind: null, score: 0 },
                 { name: null, kind: null, score: 0 },

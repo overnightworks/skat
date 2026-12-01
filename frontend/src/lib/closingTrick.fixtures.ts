@@ -23,7 +23,7 @@ export function sheetOfTheLastTrick(
     return {
         number,
         seat_names: [null, null, null],
-        count: { kind: "ramsch", seat_points: [0, 0, 0], durchmarsch_seat: null },
+        count: { kind: "ramsch", seat_points: [0, 0, 0], loser_seats: [1, 2, 3], durchmarsch_seat: null },
         cards: {
             hands: [],
             skat: [],

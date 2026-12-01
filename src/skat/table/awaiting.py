@@ -8,15 +8,19 @@ Between hands it waits for each seat that has not continued, and for each that h
 the series early.
 
 `awaited_seats` names those seats for any viewer; `awaits_you` adds the viewer's own open Kontra word, which no other
-viewer's view holds.
+viewer's view holds. `answerer_seats` is the one decision of who answers a give-up, a shortening, a wrong open play or
+an offer, which the hand's view carries and the clients read.
 """
 
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from skat.engine.deal import SEATS
-from skat.table.views import HandView, TableView, turn_seat_of
 
-__all__ = ["WaitingCase", "awaited_seats", "awaits_you", "waiting_case"]
+if TYPE_CHECKING:
+    from skat.table.views import HandView, TableView
+
+__all__ = ["WaitingCase", "answerer_seats", "awaited_seats", "awaits_you", "turn_seat_of", "waiting_case"]
 
 
 class WaitingCase(StrEnum):
@@ -28,6 +32,33 @@ class WaitingCase(StrEnum):
     END_PROPOSAL = "end_proposal"
     RESULT = "result"
     SERIES_END = "series_end"
+
+
+def turn_seat_of(hand: HandView | None) -> int | None:
+    """The seat on turn: the playing turn while a game is played, the declarer while he declares, the seat of a
+    Ramsch's stage, else the auction's.
+    """
+    if hand is None:
+        return None
+    if hand.playing is not None:
+        return hand.playing.turn_seat
+    if hand.declaring is not None:
+        return hand.declaring.declarer_seat
+    if hand.pushing is not None:
+        return hand.pushing.turn_seat
+    return hand.auction.turn_seat
+
+
+def answerer_seats(*, asking_seat: int, declarer_seat: int, declarer_answers: bool) -> tuple[int, ...]:
+    """The seats that answer a request, in seat order: both opponents answer the declarer's give-up or shortening, the
+    declarer alone answers an opponent's wrong open play or his give-up offered to him, and the partner alone answers
+    an opponent's give-up that needs his yes first.
+    """
+    if asking_seat == declarer_seat:
+        return tuple(seat for seat in SEATS if seat != declarer_seat)
+    if declarer_answers:
+        return (declarer_seat,)
+    return tuple(seat for seat in SEATS if seat not in (asking_seat, declarer_seat))
 
 
 def awaits_you(view: TableView) -> bool:
@@ -65,9 +96,9 @@ def _case_of_a_seat(view: TableView, seat: int, ready: bool) -> WaitingCase | No
 
 
 def _case_in_the_hand(view: TableView, hand: HandView, seat: int) -> WaitingCase | None:
-    answering_seat = _seat_awaited_for_an_opponents_request(hand)
-    if answering_seat is not None:
-        return WaitingCase.GIVE_UP if seat == answering_seat else None
+    answering_seats = _seats_awaited_for_an_opponents_request(hand)
+    if answering_seats is not None:
+        return WaitingCase.GIVE_UP if seat in answering_seats else None
     if turn_seat_of(hand) == seat and not _first_card_waits_for_other_seats(hand, seat):
         return WaitingCase.TURN
     return WaitingCase.GIVE_UP if _give_up_waits_for(view, seat) else None
@@ -83,7 +114,7 @@ def _first_card_waits_for_other_seats(hand: HandView, seat: int) -> bool:
 
 def _own_kontra_word_waits(view: TableView) -> bool:
     hand = view.hand
-    if hand is None or hand.waiting_seat is not None or _seat_awaited_for_an_opponents_request(hand) is not None:
+    if hand is None or hand.waiting_seat is not None or _seats_awaited_for_an_opponents_request(hand) is not None:
         return False
     kontra = None if hand.playing is None else hand.playing.kontra
     return kontra is not None and kontra.my_word is not None and not kontra.my_word_answered
@@ -99,22 +130,15 @@ def _case_between_hands(view: TableView, seat: int, ready: bool) -> WaitingCase 
     return WaitingCase.RESULT if view.result is not None else None
 
 
-def _seat_awaited_for_an_opponents_request(hand: HandView) -> int | None:
-    """The partner's seat while an opponent's give-up stands, the declarer's while an opponent's wrong open play or
-    an offer stands, else None.
-    """
+def _seats_awaited_for_an_opponents_request(hand: HandView) -> tuple[int, ...] | None:
+    """The seats that answer while an opponent's give-up, wrong open play or offer stands, else None."""
     playing, declaring = hand.playing, hand.declaring
     if playing is None or declaring is None:
         return None
     if playing.open_play_seat is not None:
-        return declaring.declarer_seat
+        return playing.answerer_seats
     asked = playing.give_up
-    if asked is None or asked.asking_seat == declaring.declarer_seat:
-        return None
-    if asked.offer:
-        return declaring.declarer_seat
-    (partner_seat,) = set(SEATS) - {asked.asking_seat, declaring.declarer_seat}
-    return partner_seat
+    return None if asked is None or asked.asking_seat == declaring.declarer_seat else playing.answerer_seats
 
 
 def _give_up_waits_for(view: TableView, seat: int) -> bool:
@@ -122,9 +146,9 @@ def _give_up_waits_for(view: TableView, seat: int) -> bool:
     if playing is None:
         return False
     if playing.shortening is not None:
-        return seat not in (playing.shortening.asking_seat, playing.shortening.agreed_seat)
+        return seat in playing.answerer_seats and seat != playing.shortening.agreed_seat
     asked = playing.give_up
-    return asked is not None and seat not in (asked.asking_seat, asked.declined_seat)
+    return asked is not None and seat in playing.answerer_seats and seat != asked.declined_seat
 
 
 def _proposal_waits_for(view: TableView, seat: int) -> bool:

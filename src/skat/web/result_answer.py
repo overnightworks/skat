@@ -75,6 +75,7 @@ class RamschResultAnswer(BaseModel):
     ordinal: int
     seat_names: list[str | None]
     seats: list[RamschSeatAnswer]
+    loser_seats: list[int]
     durchmarsch_seat: int | None
     jungfrau: bool
     bock_factor: int
@@ -92,6 +93,7 @@ def result_answer_of(result: ResultView | RamschResultView | None) -> ResultAnsw
             ordinal=result.ordinal,
             seat_names=list(result.seat_names),
             seats=[RamschSeatAnswer(seat=each.seat, points=each.points, score=each.score) for each in result.seats],
+            loser_seats=list(result.loser_seats),
             durchmarsch_seat=result.durchmarsch_seat,
             jungfrau=result.jungfrau,
             bock_factor=result.bock_factor,

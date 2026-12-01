@@ -46,6 +46,12 @@ describe("a give-up request on the table", () => {
         });
     });
 
+    it("offers the answers to the seats the server names, whoever the request seems to ask", () => {
+        const view = giveUpView(tableWith(DECLARER, DECLARER_ASKS, { answerers: [DECLARER] }));
+
+        expect(view?.answers).toEqual(["agree", "decline"]);
+    });
+
     it.each([
         { viewer: SECOND_OPPONENT, answers: ["agree"] },
         { viewer: FIRST_OPPONENT, answers: ["agree", "decline"] },
