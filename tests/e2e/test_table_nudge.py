@@ -22,7 +22,8 @@ from skat.web.words import SOURCE_LANGUAGE, WORDS, text
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.early_end import NOTICE
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
-from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.people import PHONE, WIDTHS, McpAgent
+from tests.e2e.support.ramsch_stage import AGENT_SEAT, RamschStageTable
 from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.tables import chair_of
 
@@ -44,6 +45,8 @@ ANY_GRUMBLE = re.compile(
 ANY_TEXT = re.compile(r"\S")
 # The cowbell and the grumble are gone within this many seconds.
 COWBELL_STAYS_SECONDS = 10
+# The order of turn in a Ramsch pushing.
+POSITIONS = ("forehand", "middlehand", "rearhand")
 
 
 class WaitedClock:
@@ -91,36 +94,44 @@ def e2e_server(tmp_path_factory: pytest.TempPathFactory, server_clock: WaitedClo
         yield server
 
 
-class SilentSeat:
+class WaitingPages:
+    """The pages of a table, counting the minute on a clock the test moves beside the server's."""
+
+    def __init__(self, everyone: list[Page], server_clock: WaitedClock) -> None:
+        self._everyone = everyone
+        self._server_clock = server_clock
+        # A page opened again counts the minute from its own start.
+        for page in everyone:
+            page.clock.install()
+            reload_and_wait(page)
+
+    def hold_the_pages_still(self) -> None:
+        """Stops the pages' clocks, so a timer fires only when the test lets the pages wait."""
+        for page in self._everyone:
+            page.clock.pause_at(page.evaluate("Date.now()") + MILLISECONDS_PER_SECOND)
+
+    def let_the_pages_wait(self, seconds: float) -> None:
+        for page in self._everyone:
+            page.clock.fast_forward(int(seconds * MILLISECONDS_PER_SECOND))
+
+    def let_the_server_wait(self, seconds: float) -> None:
+        self._server_clock.pass_seconds(seconds)
+
+
+class SilentSeat(WaitingPages):
     """A game in play whose forehand is on turn and stays silent: its two table mates may nudge it, a watcher not."""
 
     def __init__(self, table: PlayingTable, server_clock: WaitedClock) -> None:
+        super().__init__(table.everyone, server_clock)
         self.table = table
-        self._server_clock = server_clock
         self.seat = table.seat_at["forehand"]
         self.name = table.names[self.seat]
         self.awaited = table.pages[self.seat]
         self.nudgers = [page for seat, page in table.pages.items() if seat != self.seat]
         self.watcher = table.watcher
-        # The pages count the minute on a clock the test moves; a page opened again counts it from its own start.
-        for page in table.everyone:
-            page.clock.install()
-            reload_and_wait(page)
 
     def chair(self, page: Page) -> Locator:
         return chair_of(page, self.seat)
-
-    def hold_the_pages_still(self) -> None:
-        """Stops the pages' clocks, so a timer fires only when the test lets the pages wait."""
-        for page in self.table.everyone:
-            page.clock.pause_at(page.evaluate("Date.now()") + MILLISECONDS_PER_SECOND)
-
-    def let_the_pages_wait(self, seconds: float) -> None:
-        for page in self.table.everyone:
-            page.clock.fast_forward(int(seconds * MILLISECONDS_PER_SECOND))
-
-    def let_the_server_wait(self, seconds: float) -> None:
-        self._server_clock.pass_seconds(seconds)
 
     def bell_button(self, page: Page) -> Locator:
         return page.get_by_role("button", name=nudge_label(self.name))
@@ -235,3 +246,43 @@ def test_a_tap_the_server_refuses_as_too_early_changes_nothing_on_the_page(
     expect(cowbells(nudger)).to_have_count(0)
     expect(nudger.get_by_role("status").filter(has_text=ANY_TEXT)).to_have_count(0)
     expect(waiting.awaited.locator(NOTICE)).to_have_count(0)
+
+
+def test_a_tap_at_an_awaited_agents_chair_rings_the_cowbell_there_for_every_page(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    server_clock: WaitedClock,
+) -> None:
+    table = RamschStageTable(
+        open_person,
+        e2e_server,
+        member_of,
+        page_errors,
+        PHONE,
+        rule="jacks-stay",
+        agent=McpAgent(e2e_server, "agent-subject-bell-ringer"),
+    )
+    agent_position = next(position for position in POSITIONS if table.seat_of(position) == AGENT_SEAT)
+    for position in POSITIONS[: POSITIONS.index(agent_position)]:
+        table.push(position)
+    table.expect_the_turn_at(agent_position)
+    waiting = WaitingPages(table.everyone, server_clock)
+    agent_name = table.names[AGENT_SEAT]
+    bell = nudge_label(agent_name)
+
+    waiting.let_the_server_wait(ASK_AGAIN_AFTER)
+    waiting.let_the_pages_wait(ASK_AGAIN_AFTER + 1)
+
+    for person in table.pages.values():
+        expect(person.get_by_role("button", name=bell)).to_have_count(1)
+    expect(table.watcher.get_by_role("button", name=bell)).to_have_count(0)
+
+    waiting.hold_the_pages_still()
+    next(iter(table.pages.values())).get_by_role("button", name=bell).click()
+
+    for person in table.everyone:
+        expect(cowbells(table.chair(person, agent_position))).to_have_count(1)
+        expect(grumbles(table.chair(person, agent_position))).to_have_count(1)
+        expect(person.locator(NOTICE)).to_have_count(0)
