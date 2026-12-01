@@ -7,6 +7,7 @@ import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
+import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
 import { tableRules, type RuleRow } from "../tableRules.ts";
 
@@ -16,9 +17,12 @@ export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
 export type { Card } from "../../routes/(start)/tables.ts";
+export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
 export type { HandCard, HandScene } from "./hand.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
+export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
+export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, Standing } from "./auction.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
@@ -57,6 +61,8 @@ export interface ChairScene {
     /** None between hands. */
     readonly hand: ChairHand | null;
     readonly onTurn: boolean;
+    /** Whether the sitter has tapped „Weiter“ while the result stands; none for a free chair and while no result stands. */
+    readonly ready: boolean | null;
     /** What the chair says of the auction. */
     readonly auction: ChairAuction;
     /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */
@@ -113,6 +119,8 @@ export interface SurfaceScene extends TableScene {
     readonly follow: string | null;
     /** The running game or Ramsch as every viewer reads it. */
     readonly summary: SummaryScene | null;
+    /** The card of the game's end with the „Weiter“ key; none while the standings or the series' end stand. */
+    readonly result: ResultScene | null;
     /** The key that takes the viewer to the lobby, with the count of her other tables that wait. */
     readonly lobby: LobbyKey;
     /** The rules the table plays by, one row each; a table on the official rules has the one row of them, and a table whose rules are not known none. */
@@ -142,6 +150,7 @@ export function surfaceScene(
     taps: TableScene["taps"],
     said: Said,
     played: Played = NOTHING_PLAYED,
+    result: ResultInput = NO_RESULT_INPUT,
 ): SurfaceScene {
     return {
         name: words["table.landmark"],
@@ -158,6 +167,7 @@ export function surfaceScene(
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),
         summary: summaryScene(table),
+        result: resultScene(table, result),
         lobby: lobbyKey(said.waiting),
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),
@@ -165,9 +175,17 @@ export function surfaceScene(
     };
 }
 
-/** The one sentence the table says aloud and a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
-export function told(scene: SurfaceScene): string | null {
+/** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
+export function seatSentence(scene: SurfaceScene): string | null {
     return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
+}
+
+/** What the table says aloud: the result's sentence while it stands, then the sentence about the chairs. */
+export function told(scene: SurfaceScene): string | null {
+    const sentences = [scene.result?.said === true ? scene.result.sentence : null, seatSentence(scene)].filter(
+        (sentence) => sentence !== null,
+    );
+    return sentences.length === 0 ? null : sentences.join(". ");
 }
 
 /**

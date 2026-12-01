@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { table } from "#lib/result.fixtures.ts";
+import { TABLE_READY_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
+import type { Outcome, Table } from "../../routes/(start)/tables.ts";
+import { chairTalk, resetChairTalk } from "./chairTalk.svelte.ts";
+import { surfaceIntents } from "./intents.ts";
+import { resetStepSent, sendStep, stepIsUnderWay, stepSent } from "./stepSent.svelte.ts";
+
+const SENT_FROM: Table = table(1, {});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    resetStepSent();
+    resetChairTalk();
+});
+
+describe("the step under way", () => {
+    it("keeps the step under way from the tap until a newer version arrives", async () => {
+        let answer: (outcome: Outcome) => void = () => {};
+        const command = new Promise<Outcome>((resolve) => {
+            answer = resolve;
+        });
+
+        const sending = sendStep(SENT_FROM, command);
+        expect(stepIsUnderWay(SENT_FROM)).toBe(true);
+
+        answer({ kind: "table", table: SENT_FROM });
+        await sending;
+        expect(stepIsUnderWay(SENT_FROM)).toBe(true);
+        expect(stepIsUnderWay({ ...SENT_FROM, version: SENT_FROM.version + 1 })).toBe(false);
+    });
+
+    it("ends the step at once when the table refused it, and tells so", async () => {
+        await sendStep(SENT_FROM, Promise.resolve<Outcome>({ kind: "failed" }));
+
+        expect(stepIsUnderWay(SENT_FROM)).toBe(false);
+        expect(chairTalk.note).not.toBe("");
+    });
+
+    it("forgets the step when the page leaves the table", async () => {
+        await sendStep(SENT_FROM, Promise.resolve<Outcome>({ kind: "table", table: SENT_FROM }));
+
+        resetStepSent();
+
+        expect(stepSent.fromVersion).toBeNull();
+    });
+
+    it("taps Weiter as the ready command of the result's ordinal and keeps the key off until the table moves on", () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(SENT_FROM)));
+
+        surfaceIntents(SENT_FROM).weiter();
+
+        const [path, init] = vi.mocked(fetch).mock.calls[0] as [string, { body: string }];
+        expect(path).toBe(`${TABLES_PATH}/${SENT_FROM.id}${TABLE_READY_SUFFIX}`);
+        expect(JSON.parse(init.body)).toMatchObject({ ordinal: SENT_FROM.result?.ordinal, series: 1 });
+        expect(stepIsUnderWay(SENT_FROM)).toBe(true);
+    });
+});

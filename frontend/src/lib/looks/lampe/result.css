@@ -1,0 +1,544 @@
+/* Unter der Lampe: the end of a game. One sheet stands on the felt between the chairs: the word and the score large, the
+   game with its tags, the eyes, the reckoning quiet below and each seat's gain, and the key that goes on stays at its
+   foot while the rest scrolls. */
+[data-look="lampe"] .result {
+    --tone: var(--brass-hi);
+    position: absolute;
+    left: 50%;
+    top: calc(142 * var(--u));
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 20 * var(--u));
+    max-width: calc(380 * var(--u));
+    max-height: calc(100% - 142 * var(--u) - 80 * var(--u) - env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    border-radius: calc(22 * var(--u));
+    color: var(--ink);
+    text-align: center;
+    background: linear-gradient(180deg, rgba(43, 28, 18, 0.97), rgba(24, 16, 10, 0.97));
+    box-shadow:
+        inset 0 calc(1 * var(--u)) 0 rgba(255, 226, 160, 0.25),
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(14 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+[data-look="lampe"] .result.lost {
+    --tone: #e8c8b8;
+}
+
+[data-look="lampe"] .result .report {
+    display: grid;
+    gap: calc(8 * var(--u));
+    min-height: 0;
+    padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+[data-look="lampe"] .result :is(p, ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+[data-look="lampe"] .result .verdict {
+    display: grid;
+    justify-items: center;
+    gap: calc(6 * var(--u));
+}
+
+[data-look="lampe"] .result .word {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(8 * var(--u));
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: calc(36 * var(--u));
+    font-weight: 700;
+    line-height: 1.05;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--tone);
+    text-wrap: balance;
+}
+
+[data-look="lampe"] .result .word svg {
+    flex: none;
+    width: calc(30 * var(--u));
+    height: calc(30 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The score is the number of the game: brass, red when it is a loss for the viewer's side. */
+[data-look="lampe"] .result .score {
+    display: flex;
+    align-items: baseline;
+    gap: calc(8 * var(--u));
+    padding: calc(2 * var(--u)) calc(18 * var(--u));
+    border-radius: calc(14 * var(--u));
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 0 calc(26 * var(--u)) rgba(255, 200, 110, 0.35);
+}
+
+[data-look="lampe"] .result .score.loss {
+    color: #fff;
+    background: #8e2a1f;
+    box-shadow: none;
+}
+
+[data-look="lampe"] .result .value {
+    font-family: var(--font-display);
+    font-size: calc(34 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-look="lampe"] .result .twice {
+    font-size: calc(15 * var(--u));
+    font-weight: 800;
+}
+
+[data-look="lampe"] .result .game-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(4 * var(--u)) calc(8 * var(--u));
+    font-family: var(--font-display);
+    font-size: calc(19 * var(--u));
+    font-weight: 600;
+}
+
+[data-look="lampe"] .result .sign {
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+    fill: var(--ink);
+}
+
+[data-look="lampe"] .result .sign.herz,
+[data-look="lampe"] .result .sign.karo {
+    fill: #ec7b6b;
+}
+
+[data-look="lampe"]
+    .result
+    .game-line
+    svg.sign:not([class~="kreuz"], [class~="pik"], [class~="herz"], [class~="karo"]) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The word beside the game's name: who gave up, shortened or played open, or that it was overbid. */
+[data-look="lampe"] .result .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(5 * var(--u));
+    padding: calc(2 * var(--u)) calc(9 * var(--u));
+    border-radius: calc(8 * var(--u));
+    font-family: var(--font-body);
+    font-size: calc(13 * var(--u));
+    font-weight: 800;
+    color: #f3c0b6;
+    background: rgba(142, 42, 31, 0.5);
+    box-shadow: inset 0 0 0 1px rgba(236, 123, 107, 0.6);
+}
+
+[data-look="lampe"] .result .stamp .by {
+    display: grid;
+    place-items: center;
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+    border-radius: 50%;
+    font-size: calc(11 * var(--u));
+    text-transform: uppercase;
+    color: var(--ink-dark);
+    background: #f3c0b6;
+}
+
+[data-look="lampe"] .result .note {
+    font-size: calc(13 * var(--u));
+    font-weight: 700;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .result .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(5 * var(--u));
+}
+
+[data-look="lampe"] .result .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    padding: calc(3 * var(--u)) calc(9 * var(--u));
+    border-radius: calc(8 * var(--u));
+    font-size: calc(13 * var(--u));
+    font-weight: 700;
+    background: rgba(255, 240, 210, 0.1);
+}
+
+[data-look="lampe"] .result .chip svg {
+    width: calc(13 * var(--u));
+    height: calc(13 * var(--u));
+    fill: none;
+    stroke: var(--brass-hi);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The trick that decided the game, the card that took it sealed. */
+[data-look="lampe"] .result .deciding {
+    display: flex;
+    justify-content: center;
+    gap: calc(14 * var(--u));
+}
+
+[data-look="lampe"] .result .dealt {
+    display: grid;
+    justify-items: center;
+    gap: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .result .face {
+    position: relative;
+    display: block;
+    width: calc(50 * var(--u));
+    height: calc(70 * var(--u));
+}
+
+[data-look="lampe"] .result .took .face {
+    box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--brass);
+    border-radius: calc(6 * var(--u));
+}
+
+[data-look="lampe"] .result .seal {
+    position: absolute;
+    right: calc(-8 * var(--u));
+    bottom: calc(-8 * var(--u));
+    display: grid;
+    place-items: center;
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+    border-radius: 50%;
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .result .seal.lost {
+    color: #fff;
+    background: #8e2a1f;
+}
+
+[data-look="lampe"] .result .seal.won .cross,
+[data-look="lampe"] .result .seal.lost .tick {
+    display: none;
+}
+
+[data-look="lampe"] .result .seal svg {
+    width: 70%;
+    height: 70%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .result .player {
+    font-size: calc(12 * var(--u));
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+
+/* The card points of both sides, with the line at 61 where the game is decided. */
+[data-look="lampe"] .result .eyes {
+    display: grid;
+    gap: calc(5 * var(--u));
+    padding: 0 calc(2 * var(--u));
+}
+
+[data-look="lampe"] .result .sides {
+    display: flex;
+    justify-content: space-between;
+    gap: calc(10 * var(--u));
+    font-size: calc(13 * var(--u));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-look="lampe"] .result .sides :is(.declarer, .opponents) {
+    display: flex;
+    gap: calc(5 * var(--u));
+    min-width: 0;
+}
+
+[data-look="lampe"] .result .sides .side {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-look="lampe"] .result .sides .declarer {
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .result .sides .opponents {
+    color: #8fbcf0;
+}
+
+[data-look="lampe"] .result .track {
+    position: relative;
+    display: block;
+    height: calc(10 * var(--u));
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+[data-look="lampe"] .result .track svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+}
+
+[data-look="lampe"] .result .track rect.declarer {
+    fill: var(--brass);
+}
+
+[data-look="lampe"] .result .track rect.opponents {
+    fill: #6fa3e0;
+}
+
+[data-look="lampe"] .result .win-line {
+    position: absolute;
+    left: 50.8%;
+    top: calc(-3 * var(--u));
+    bottom: calc(-3 * var(--u));
+    width: calc(2 * var(--u));
+    border-radius: 1px;
+    background: var(--ink);
+}
+
+/* The reckoning, quiet: what the value is made of and what the game added step by step. */
+[data-look="lampe"] .result .reckoning {
+    display: grid;
+    gap: calc(6 * var(--u));
+    padding: calc(9 * var(--u)) calc(12 * var(--u));
+    border-radius: calc(14 * var(--u));
+    font-size: calc(13 * var(--u));
+    color: var(--ink-2);
+    background: rgba(0, 0, 0, 0.28);
+}
+
+[data-look="lampe"] .result .eq {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(6 * var(--u));
+    font-size: calc(17 * var(--u));
+    font-weight: 700;
+    color: var(--ink);
+}
+
+[data-look="lampe"] .result .eq i {
+    font-style: normal;
+    color: var(--ink-3);
+}
+
+[data-look="lampe"] .result .eq .sign {
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+}
+
+[data-look="lampe"] .result .steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: calc(2 * var(--u)) calc(10 * var(--u));
+    font-variant-numeric: tabular-nums;
+}
+
+[data-look="lampe"] .result .steps b {
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .result .gains {
+    display: grid;
+    gap: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .result .gain {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: calc(10 * var(--u));
+    padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u));
+    border-radius: calc(12 * var(--u));
+    text-align: left;
+    background: rgba(255, 240, 210, 0.07);
+}
+
+[data-look="lampe"] .result .gain .dot {
+    display: grid;
+    place-items: center;
+    width: calc(26 * var(--u));
+    height: calc(26 * var(--u));
+    border-radius: 50%;
+    font-size: calc(13 * var(--u));
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #fff8ec;
+    background: hsl(var(--hue, 32) 52% 40%);
+}
+
+[data-look="lampe"] .result .gain[data-seat="1"] {
+    --hue: 340;
+}
+
+[data-look="lampe"] .result .gain[data-seat="2"] {
+    --hue: 208;
+}
+
+[data-look="lampe"] .result .player-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: calc(15 * var(--u));
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-look="lampe"] .result .player-name em {
+    margin-left: calc(6 * var(--u));
+    font-size: calc(12 * var(--u));
+    font-style: normal;
+    color: var(--ink-3);
+}
+
+[data-look="lampe"] .result .amount {
+    font-size: calc(17 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .result .amount.minus {
+    color: var(--ink-3);
+}
+
+/* The one clear action, brass, at the sheet's foot. */
+[data-look="lampe"] .result .weiter,
+[data-look="lampe"] .result .waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(8 * var(--u));
+    min-height: max(44px, calc(52 * var(--u)));
+    margin: 0 calc(12 * var(--u)) calc(12 * var(--u));
+    border-radius: calc(16 * var(--u));
+}
+
+[data-look="lampe"] .result .weiter {
+    padding: 0 calc(16 * var(--u));
+    border: 0;
+    font: inherit;
+    font-size: calc(20 * var(--u));
+    font-weight: 800;
+    color: var(--ink-dark);
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, #a6823f);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 calc(6 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .result .weiter:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+[data-look="lampe"] .result .weiter:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
+[data-look="lampe"] .result .weiter svg {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Who the table waits for: a quiet line in the key's place. */
+[data-look="lampe"] .result .waiting {
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    color: var(--ink-2);
+    background: rgba(255, 240, 210, 0.08);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+
+[data-look="lampe"] .result .waiting .dots {
+    display: inline-flex;
+    gap: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .result .waiting .dots i {
+    width: calc(5 * var(--u));
+    height: calc(5 * var(--u));
+    border-radius: 50%;
+    background: var(--brass);
+}
+
+/* On a desktop the sheet stands in the middle between the two far chairs. */
+@media (min-width: 960px) {
+    [data-look="lampe"] .result {
+        top: calc(84 * var(--u));
+        width: calc(560 * var(--u));
+        max-width: calc(100% - 460 * var(--u));
+        max-height: calc(100% - 84 * var(--u) - 32 * var(--u));
+    }
+
+    [data-look="lampe"] .result .word {
+        font-size: calc(46 * var(--u));
+    }
+
+    [data-look="lampe"] .result .value {
+        font-size: calc(42 * var(--u));
+    }
+
+    [data-look="lampe"] .result .report {
+        padding: calc(22 * var(--u)) calc(24 * var(--u)) calc(10 * var(--u));
+        gap: calc(12 * var(--u));
+    }
+
+    [data-look="lampe"] .result .game-line {
+        font-size: calc(22 * var(--u));
+    }
+
+    [data-look="lampe"] .result .gain {
+        padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u));
+    }
+}

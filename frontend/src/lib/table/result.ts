@@ -1,0 +1,130 @@
+import { outcomeSeal, type DecidingTrick, type Seal } from "#lib/closingHand.ts";
+import {
+    declaredResult,
+    type Chip,
+    ramschResultView,
+    resultView,
+    weiterBar,
+    type RamschView,
+    type ResultView,
+} from "#lib/result.ts";
+import { seriesEndOnStage, seriesOver, standingsView } from "#lib/series.ts";
+import { words } from "#lib/words.ts";
+import { cardName, type Card, type Table } from "../../routes/(start)/tables.ts";
+
+/** What a page knows of the result besides the table: what it saw appear, and the step it sent. */
+export interface ResultInput {
+    /** The ordinal of the result that appeared while the page watched. */
+    readonly counted: number | null;
+    /** The trick that decided a game before its tenth, shown as the stage stood still. */
+    readonly still: DecidingTrick | null;
+    /** The ordinal whose sentence the table is still saying. */
+    readonly said: number | null;
+    /** The version a step was sent from, while it is under way. */
+    readonly sentFrom: number | null;
+}
+
+export const NO_RESULT_INPUT: ResultInput = { counted: null, still: null, said: null, sentFrom: null };
+
+/** The card a game's end draws: a declared game's, or a Ramsch's. */
+export type ResultCard =
+    { readonly kind: "declared"; readonly view: ResultView } | { readonly kind: "ramsch"; readonly view: RamschView };
+
+/** One card of the trick that decided the game early, with who laid it and whether it took the trick. */
+export interface DecidingCard {
+    readonly seat: number;
+    readonly card: Card;
+    readonly name: string;
+    /** The initial of whoever laid it. */
+    readonly player: string;
+    readonly took: boolean;
+    /** How the declarer's game ended, on the card that took the trick. */
+    readonly seal: Seal | null;
+}
+
+export interface DecidingScene {
+    readonly name: string;
+    readonly cards: readonly DecidingCard[];
+}
+
+/** The key under the card: a tap, or who the table waits for. `pressable` is false while the tap is under way. */
+export type WeiterKey =
+    | { readonly kind: "tap"; readonly word: string; readonly pressable: boolean }
+    | { readonly kind: "wait"; readonly text: string };
+
+/** The card of a game's end as every viewer reads it, with the key that goes on; none for a watcher's key. */
+export interface ResultScene {
+    /** The card's region name. */
+    readonly name: string;
+    readonly card: ResultCard;
+    /** The tags of the game: a declared game's are held or ticked, a Ramsch's are all ticked. */
+    readonly chips: readonly Chip[];
+    readonly deciding: DecidingScene | null;
+    /** The result appeared while this page watched, so only this page counts and moves it. */
+    readonly appeared: boolean;
+    /** What the table says when the result appears: the heading, the game and the score. */
+    readonly sentence: string;
+    /** The table is saying `sentence` now. */
+    readonly said: boolean;
+    readonly weiter: WeiterKey | null;
+}
+
+function decidingOf({ trick, declarerWon }: DecidingTrick): DecidingScene {
+    return {
+        name: words["result.decidingTrick"],
+        cards: trick.cards.map(({ card, by }) => {
+            const took = by.seat === trick.taker?.seat;
+            return {
+                seat: by.seat,
+                card,
+                name: cardName(card),
+                player: by.initial,
+                took,
+                seal: took ? outcomeSeal(declarerWon) : null,
+            };
+        }),
+    };
+}
+
+function cardOf(table: Table): ResultCard {
+    return declaredResult(table) === null
+        ? { kind: "ramsch", view: ramschResultView(table) as RamschView }
+        : { kind: "declared", view: resultView(table) };
+}
+
+function chipsOf(card: ResultCard): readonly Chip[] {
+    return card.kind === "declared" ? card.view.chips : card.view.chips.map((word) => ({ word, ticked: true }));
+}
+
+function sentenceOf(card: ResultCard): string {
+    const { word, score } = card.view;
+    const game = card.kind === "declared" ? card.view.gameLine : words["game.ramsch"];
+    return [word, game, score].join(", ");
+}
+
+function weiterKeyOf(table: Table, sentFrom: number | null): WeiterKey | null {
+    const bar = weiterBar(table);
+    if (bar === null || bar.kind === "wait") return bar;
+    return {
+        kind: "tap",
+        word: seriesOver(table) ? words["table.newSeries"] : words["table.weiter"],
+        pressable: bar.again || sentFrom !== table.version,
+    };
+}
+
+/** The result's scene; none while no result stands, and while the standings or the series' end take its place. */
+export function resultScene(table: Table, input: ResultInput): ResultScene | null {
+    if (table.result === null || standingsView(table) !== null || seriesEndOnStage(table)) return null;
+    const card = cardOf(table);
+    const ordinal = table.result.ordinal;
+    return {
+        name: words["result.cardName"],
+        card,
+        chips: chipsOf(card),
+        deciding: card.kind === "declared" && input.still?.ordinal === ordinal ? decidingOf(input.still) : null,
+        appeared: input.counted === ordinal,
+        sentence: sentenceOf(card),
+        said: input.said === ordinal,
+        weiter: weiterKeyOf(table, input.sentFrom),
+    };
+}
