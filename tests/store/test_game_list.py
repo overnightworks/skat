@@ -125,6 +125,7 @@ OUVERT_HAND = an_entry(
 
 GIVEN_UP = replace(END_OVER, ending=GameEnding.GIVEN_UP, ended_by_seat=2)
 THROWN_DOWN = replace(OUVERT_HAND, ending=GameEnding.THROWN_DOWN, ended_by_seat=3)
+REFUSED = replace(GIVEN_UP, demanded=Announcement.SCHNEIDER)
 
 
 def a_ramsch_entry(**numbers):
@@ -436,8 +437,8 @@ class TestTheList:
 
     @pytest.mark.parametrize(
         "entry",
-        [END_OVER, A_NULL, OUVERT_HAND, GIVEN_UP, THROWN_DOWN],
-        ids=["end-over", "null", "ouvert-hand", "given-up", "thrown-down"],
+        [END_OVER, A_NULL, OUVERT_HAND, GIVEN_UP, THROWN_DOWN, REFUSED],
+        ids=["end-over", "null", "ouvert-hand", "given-up", "thrown-down", "refused"],
     )
     def test_an_entry_reads_back_as_built_with_its_own_numbers_in_the_row(self, ended, transactions, engine, entry):
         record = ended.record
@@ -496,6 +497,21 @@ class TestTheList:
 
         row = stored_list_rows(engine, ended.table_id)[1]
         assert columns == (row.ending, row.ended_by_seat)
+
+    @pytest.mark.parametrize(
+        ("entry", "demanded"),
+        [(END_OVER, "none"), (REFUSED, "schneider"), (A_RAMSCH, "none")],
+        ids=["no-demand", "a-refusal", "a-ramsch-reads-none"],
+    )
+    def test_the_row_holds_the_demanded_level_as_text(self, ended, transactions, engine, entry, demanded):
+        record = ended.record
+
+        with transactions.begin() as transaction:
+            transaction.save_table(
+                replace(record, version=record.version + 1, game_list=(*record.game_list, entry)), played_at=None
+            )
+
+        assert stored_list_rows(engine, ended.table_id)[1].demanded == demanded
 
     def test_a_row_of_a_kind_this_release_does_not_know_raises_when_read(self, ended, engine):
         with engine.begin() as connection:

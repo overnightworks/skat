@@ -161,7 +161,7 @@ Unit tests cover the logic, with a fake issuer for sign-in. Store and end-to-end
 
 ## 8. Risks and Technical Debt
 
-- The expand and admit-then-write checks read the schema, not the meaning of data: review alone judges compound CHECKs (among them `played_open`, `abort_yes_seats` and the `give_up_*` relations on `hands`), columns without a CHECK, a rewriting `UPDATE`, receipt payloads, wake addresses, Redis formats, and those of tandem, agents and webauth on a bump.
+- The expand and admit-then-write checks read the schema, not the meaning of data: review alone judges compound CHECKs (among them `played_open`, `abort_yes_seats`, the `give_up_*` relations on `hands` and an offer's relation to its ask, which only the writer holds), columns without a CHECK, a rewriting `UPDATE`, receipt payloads, wake addresses, Redis formats, and those of tandem, agents and webauth on a bump.
 - Each presence read lists every open stream's lease, as tandem has no roster per table; tandem, not Skat, emits `lease_roster_read.ended`, which shows its growth.
 - The wait clock of asks and nudges, reactions and the held answers of who may call agents live in one process: a restart forgets them. A Redis restart loses the queue of lapses, so a lease that lapses during the outage stamps its table only at the next resync of the wake channel or pod start. Two overlapping fresh group reads of one session rely on the issuer's refresh-token reuse: where the issuer refuses it, the second call answers `try-again` and writes nothing, and the first call's invitation stands.
 - A session's refresh and ID tokens are stored in plain text, because encrypting them needs a third secret on the same pod; a dump of `sessions` with the client secret mints access tokens until expiry.

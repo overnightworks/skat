@@ -136,6 +136,7 @@ def option_columns(table_name: str) -> tuple[Column[Any] | CheckConstraint, ...]
         Column("bock_overlap", Text),
         Column("give_up_partner_agrees", Boolean, nullable=False, server_default=false()),
         Column("give_up_any_time", Boolean, nullable=False, server_default=false()),
+        Column("give_up_refusing_costs_schneider", Boolean, nullable=False, server_default=false()),
         CheckConstraint(
             "num_nonnulls(kontra_sayer, kontra_reach, kontra_deadline) IN (0, 3)",
             name=f"{table_name}_kontra_is_all_or_nothing",
@@ -189,7 +190,11 @@ def options_of(row: Row[Any]) -> TableOptions:
         kontra=kontra,
         bock=bock,
         ramsch=ramsch,
-        give_up=GiveUpOptions(partner_agrees=row.give_up_partner_agrees, any_time=row.give_up_any_time),
+        give_up=GiveUpOptions(
+            partner_agrees=row.give_up_partner_agrees,
+            any_time=row.give_up_any_time,
+            refusing_costs_schneider=row.give_up_refusing_costs_schneider,
+        ),
     )
 
 
@@ -214,6 +219,7 @@ def option_values(options: TableOptions) -> dict[str, object]:
         "ramsch_grand_hand": None if ramsch is None or ramsch.pushing is None else ramsch.grand_hand.value,
         "give_up_partner_agrees": options.give_up.partner_agrees,
         "give_up_any_time": options.give_up.any_time,
+        "give_up_refusing_costs_schneider": options.give_up.refusing_costs_schneider,
     }
 
 
