@@ -286,7 +286,7 @@ def _release_cancelled_connect(deadline_error: TimeoutError) -> None:
         error = error.__cause__ or error.__context__
 
 
-def database_health(engine: Engine, deadline_seconds: float = HEALTH_DEADLINE_SECONDS) -> DatabaseHealth:
+def database_health(engine: Engine, deadline_seconds: float | None = None) -> DatabaseHealth:
     """Whether the database serves a query and lists this process's revision as served; it raises on neither and
     returns within the deadline, the health deadline unless the caller gives another.
 
@@ -296,7 +296,9 @@ def database_health(engine: Engine, deadline_seconds: float = HEALTH_DEADLINE_SE
     cannot change in the process.
     """
     try:
-        served = _run_within_deadline(engine, deadline_seconds)
+        served = _run_within_deadline(
+            engine, HEALTH_DEADLINE_SECONDS if deadline_seconds is None else deadline_seconds
+        )
     except psycopg.Error:
         served = None
     except TimeoutError as deadline_error:
