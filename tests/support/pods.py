@@ -10,10 +10,11 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.engine import make_url
 
 from skat.store.migrate import create_store_engine
-from skat.store.schema import chair_holds, next_deals, tables
+from skat.store.schema import chair_holds, chairs, next_deals, tables
 from skat.store.sign_in import PostgresSignInStores
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
+from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.in_memory_stores import in_process_rate_limits
@@ -82,9 +83,11 @@ class Pods:
         """The table's view as the process answers it, read once."""
         return process.request("GET", f"{TABLES_PATH}/{table_id}", cookie=cookie, **FETCH).json()
 
-    def three_seated(self) -> tuple[str, list[str]]:
-        """A table with three members seated, which deals the first hand: its id and their cookies by seat."""
-        cookies = [self.member()[0] for _ in range(3)]
+    def three_seated(self, members: list[tuple[str, str]] | None = None) -> tuple[str, list[str]]:
+        """A table with three members seated, which deals the first hand: its id and their cookies by seat. The
+        `members` are the cookie and account id of each, new ones where none are given.
+        """
+        cookies = [cookie for cookie, _ in members or [self.member() for _ in range(3)]]
         table_id = self.table_opened_by(self.first, cookies[0])
         for seat in (2, 3):
             self.sit(self.first, cookies[seat - 1], table_id, seat)
@@ -133,6 +136,30 @@ class Pods:
         """Store the table's time since when nobody was there, as a pod that is gone left it."""
         with self.engine.begin() as connection:
             connection.execute(update(tables).where(tables.c.id == table_id).values(empty_since=since))
+
+    def back_date_the_wait(self, table_id: str, by: timedelta) -> None:
+        """Store the table's wait start and the time of each chair's last nudge `by` earlier, as a minute that passed
+        while no process was looking, so a test waits no minute.
+        """
+        with self.engine.begin() as connection:
+            connection.execute(
+                update(tables).where(tables.c.id == table_id).values(waiting_since=tables.c.waiting_since - by)
+            )
+            connection.execute(
+                update(chairs).where(chairs.c.table_id == table_id).values(nudged_at=chairs.c.nudged_at - by)
+            )
+
+    def nudge(
+        self, process: SkatProcess, cookie: str, table_id: str, *, seat: int, version: int, nudges: int
+    ) -> httpx2.Response:
+        """A person's tap of the bell at `seat`, read at `version` when the seat had `nudges` nudges."""
+        return process.request(
+            "POST",
+            f"{TABLES_PATH}/{table_id}{TABLE_NUDGE_SUFFIX}",
+            cookie=cookie,
+            json={"version": version, "seat": seat, "nudges": nudges},
+            **SAME_ORIGIN,
+        )
 
     def next_deal_due_at(self, table_id: str):
         """When the table's stored pause is over, or None where it has none."""

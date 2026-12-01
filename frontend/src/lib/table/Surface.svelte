@@ -6,49 +6,58 @@
     import { currentStage, jumpStageWhenHidden } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
-    import type { Table } from "../../routes/(start)/tables.ts";
     import Announcement from "./Announcement.svelte";
     import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
+    import { connection } from "./connection.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
-    import { surfaceScene, told } from "./scene.ts";
+    import type { Face } from "./pageState.ts";
+    import { pageScene, surfaceScene, told } from "./scene.ts";
     import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { resultMoment } from "./resultMoment.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
+    import StatusLine from "./StatusLine.svelte";
     import { stepSent } from "./stepSent.svelte.ts";
 
-    // A running table on a look that draws the whole surface: the scene comes from the page's table, the look draws
-    // it, and what the table says aloud is said here, never by a look.
-    const { table, kitWords }: { table: Table; kitWords: KitWords } = $props();
+    // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
+    // draws it, and what the page says aloud is said here by its two live regions, never by a look.
+    const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
 
     const look = lookUnderConstruction;
-    const intents = $derived(surfaceIntents(table));
     const scene = $derived(
-        surfaceScene(
-            table,
-            tapCounts(),
-            {
-                notice: seatNote()?.text ?? null,
-                planTakenBack: bidSentence(),
-                ...chairTalk,
-                waiting: lobbyWaiting.count,
-            },
-            playTalk,
-            { ...resultMoment, sentFrom: stepSent.fromVersion },
-            { stage: currentStage(), mode: currentSettings().lastTrick, motion: motionInForce() },
-        ),
+        face.kind === "table"
+            ? surfaceScene(
+                  face.table,
+                  tapCounts(),
+                  {
+                      notice: seatNote()?.text ?? null,
+                      planTakenBack: bidSentence(),
+                      ...chairTalk,
+                      waiting: lobbyWaiting.count,
+                  },
+                  playTalk,
+                  { ...resultMoment, sentFrom: stepSent.fromVersion },
+                  { stage: currentStage(), mode: currentSettings().lastTrick, motion: motionInForce() },
+                  connection.sentence,
+              )
+            : pageScene(face.state, connection.sentence, lobbyWaiting.count),
     );
 
     onMount(jumpStageWhenHidden);
 
     $effect(() => {
-        settleLift(table);
+        if (face.kind === "table") settleLift(face.table);
     });
 
     $effect(() => resetPlayTalk);
 </script>
 
 <CardSprite />
-<look.renderer {look} {scene} {intents} {kitWords} />
+{#if scene.page === null && face.kind === "table"}
+    <look.renderer {look} {scene} intents={surfaceIntents(face.table)} {kitWords} />
+{:else if scene.page !== null}
+    <look.pages {look} {scene} {kitWords} />
+{/if}
+<StatusLine text={scene.status} />
 <Announcement text={told(scene)} />

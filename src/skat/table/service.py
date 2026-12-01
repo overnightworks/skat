@@ -1,5 +1,6 @@
 import copy
 import secrets
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -28,6 +29,7 @@ from skat.table.member_view import (
     ViewSignal,
     view_recipients,
 )
+from skat.table.nudge_seat import NudgeResult, nudge_seat
 from skat.table.records import (
     Actor,
     AddressedCommand,
@@ -90,6 +92,7 @@ if TYPE_CHECKING:
     )
 
     from skat.table.member_place import CallFacts
+    from skat.table.nudging import NudgeRequest
     from skat.table.transactions import TableTransaction, TableTransactions
 
 __all__ = ["CommandIdReusedError", "CommandResult", "TableService"]
@@ -168,6 +171,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                 command.options,
                 command.visibility,
                 EntryTraces(self._trace()),
+                self._now(),
             )
             transaction.add_table(table, actor.display_name)
             transaction.stamp_empty_since(table.id)
@@ -231,6 +235,12 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     ) -> Decision | None:
         """The earlier outcome of this person's send-away under the command id; see `earlier_send_away`."""
         return earlier_send_away(self._transactions, actor, command_id, table_id, is_agent)
+
+    def nudge(self, actor: Actor, table_id: str, request: NudgeRequest, attendance: Attendance) -> NudgeResult | None:
+        """Nudge a seat the table waits for from the actor's chair, under the table's row lock, with no new version and
+        no receipt; None for a table that is not there. See `nudge_seat`.
+        """
+        return nudge_seat(self._transactions, actor, table_id, request, attendance, self._now())
 
     def set_turn_state(self, account_id: str, table_id: str, stopped: str | None, thinking: bool) -> bool:
         return keep_turn_state(self._transactions, account_id, table_id, stopped, thinking, self._now())
@@ -425,7 +435,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             if replay is None:
                 decision = decide(table)
                 if decision.refusal is None:
-                    self._save_decided(transaction, command, table, decision.table)
+                    decision = replace(decision, table=self._save_decided(transaction, command, table, decision.table))
                     if after_accepted is not None:
                         after_accepted(transaction, decision.table)
                     told = agents_seated_at(table) ^ agents_seated_at(decision.table)
@@ -447,10 +457,13 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
 
     def _save_decided(
         self, transaction: TableTransaction, command: str, before: TableRecord, after: TableRecord
-    ) -> None:
+    ) -> TableRecord:
+        """Save the decided table and answer the record saved, which holds the time its version began to wait."""
+        now = self._now()
         played = is_deal_or_step_of_play(command, before, after)
-        save_traced(transaction, before, after, self._trace(), played_at=self._now() if played else None)
+        saved = save_traced(transaction, before, after, self._trace(), played_at=now if played else None, now=now)
         if hand_was_dealt(after) and not hand_was_dealt(before):
             transaction.clear_empty_since(after.id)
         if hand_ended(before, after):
             transaction.store_next_deal(after.id, NEXT_DEAL_PAUSE_SECONDS, replace=True)
+        return saved

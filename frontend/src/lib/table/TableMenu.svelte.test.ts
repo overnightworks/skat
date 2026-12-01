@@ -20,16 +20,18 @@ describe("the menu of the lamp look", () => {
         mounted = mount(TableMenu, {
             target: document.body,
             props: {
-                seated: true,
-                handRuns: false,
-                rules: [{ id: "points", name: "Laufende Punkte", settings: ["aus den Stichen"] }],
+                table: {
+                    seated: true,
+                    handRuns: false,
+                    rules: [{ id: "points", name: "Laufende Punkte", settings: ["aus den Stichen"] }],
+                    onstand: () => {
+                        stood += 1;
+                    },
+                    oncopy: () => {
+                        copied += 1;
+                    },
+                },
                 kitWords: {} as KitWords,
-                onstand: () => {
-                    stood += 1;
-                },
-                oncopy: () => {
-                    copied += 1;
-                },
             },
         });
         flushSync();
@@ -92,5 +94,21 @@ describe("the menu of the lamp look", () => {
         flushSync();
 
         expect(document.querySelector(".account-panel")).toBeNull();
+    });
+});
+
+describe("the menu of a page without a running table", () => {
+    it("offers the look switch and the account, and no row that needs a table", () => {
+        const mounted = mount(TableMenu, { target: document.body, props: { table: null, kitWords: {} as KitWords } });
+        flushSync();
+        (document.querySelector("button.menu-key") as HTMLButtonElement).click();
+        flushSync();
+
+        expect(
+            [...document.querySelectorAll(".menu-panel .row")].map((row) => row.className.replace("row ", "")),
+        ).toEqual(["look-switch", "account"]);
+
+        void unmount(mounted);
+        document.body.replaceChildren();
     });
 });

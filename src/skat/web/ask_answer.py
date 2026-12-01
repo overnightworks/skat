@@ -24,6 +24,7 @@ from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field ty
 from skat.engine.schieberamsch import GrandHandRule
 from skat.table.acts import ActKind, Played
 from skat.table.awaiting import WaitingCase, waiting_case
+from skat.table.nudging import nudge_states
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.mcp import (
     AGREE_TO_END_SERIES_TOOL,
@@ -58,14 +59,13 @@ from skat.web.tables import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Iterable
 
     from skat.engine.cards import Card
     from skat.table.acts import Act
     from skat.table.auction import AuctionView
     from skat.table.declaring import DeclaringView
     from skat.table.member_view import MemberActs
-    from skat.table.nudging import NudgeState
     from skat.table.playing import PlayingView
     from skat.table.pushing import PushingView
     from skat.table.views import HandView, TableView
@@ -184,7 +184,6 @@ class _Asking:
     """What every ask of the viewer shares: the view it is read from, the case and the viewer's own seat."""
 
     view: TableView
-    nudges: Mapping[int, NudgeState]
     case: WaitingCase
     own_seat: int
 
@@ -232,7 +231,7 @@ class _Asking:
         return None if hand is None or hand.auction.awaiting is None else auction_plan_answer_of(hand.auction.plan)
 
     def _nudger(self) -> str | None:
-        shown = nudge_answer_of(self.view, self.nudges.get(self.own_seat))
+        shown = nudge_answer_of(self.view, nudge_states(self.view).get(self.own_seat))
         return None if shown is None else shown.by_name
 
     def _open_cards(self) -> list[OpenHandAnswer] | None:
@@ -377,10 +376,10 @@ _ASKS: Final[dict[WaitingCase, Callable[[_Asking], AskAnswer]]] = {
 }
 
 
-def ask_answer_of(view: TableView, nudges: Mapping[int, NudgeState]) -> AskAnswer | None:
+def ask_answer_of(view: TableView) -> AskAnswer | None:
     """The ask of the viewer's seat, None while the table waits for nothing from it."""
     case = waiting_case(view)
     if case is None:
         return None
     own_seat = next(chair.seat for chair in view.chairs if chair.is_mine)
-    return _ASKS[case](_Asking(view, nudges, case, own_seat))
+    return _ASKS[case](_Asking(view, case, own_seat))

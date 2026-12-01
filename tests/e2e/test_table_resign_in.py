@@ -11,14 +11,13 @@ from webauth.ports import AccountKind
 from skat.web.constants import AUTH_START_PATH, LOGIN_PATH, SIGNED_IN_AGAIN_QUERY_NAME
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors, sign_in_at_issuer
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.people import DESKTOP, PHONE
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.sessions import end_sessions_of
-from tests.e2e.support.tables import open_new_table, plate_of, table_id_of, watchers_of
+from tests.e2e.support.tables import expect_the_table_shown, open_new_table, plate_of, table_id_of, watchers_of
 from tests.support.signed_in import seed_member
 
 if TYPE_CHECKING:
@@ -57,7 +56,7 @@ def watching_signed_in_at_the_issuer(
     ben.goto(f"{server.base_url}{path}")
     ben.get_by_role("link", name=kit_text("signIn.logIn"), exact=True).click()
     expect(ben).to_have_url(f"{server.base_url}{path}")
-    old_surface.expect_the_table_shown(ben)
+    expect_the_table_shown(ben)
     sign_in_starts.clear()
     return ben, sign_in_starts
 

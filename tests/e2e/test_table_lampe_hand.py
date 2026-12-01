@@ -19,6 +19,7 @@ from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.declaration_tokens import GAME_TOKENS
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_GRAND_HAND_SUFFIX
+from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.bock import BockTable
@@ -34,6 +35,8 @@ from tests.e2e.support.hands import (
 )
 from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
 from tests.e2e.support.lampe import (
+    RECORD_THE_ANNOUNCEMENT,
+    announced,
     announcement,
     expect_the_header_and_the_own_chair_in_the_viewport,
     expect_the_own_chair_in_view,
@@ -41,9 +44,16 @@ from tests.e2e.support.lampe import (
     header_plaque,
     trick_for_you,
 )
+from tests.e2e.support.page_states import status_line
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import deal, factor, pushes
 from tests.e2e.support.result_card import result_card, result_heading, weiter_key
+from tests.e2e.support.tables import (
+    KEEP_THE_STREAMS,
+    RECONNECT_MILLISECONDS,
+    drop_the_streams,
+    expect_the_turn_at,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -71,6 +81,8 @@ WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", count=7)).replace("7", r"\d+"))
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
 LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS = 60_000
+PAST_THE_THRESHOLD = 0.8
+RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 
 
 def leading_pages(table: PlayingTable) -> tuple[Page, Page]:
@@ -181,22 +193,6 @@ def test_every_viewer_reads_the_bock_factor_of_a_bock_game_on_the_plaque(
 
     for person in table.everyone:
         expect(plaque_of(person)).to_contain_text(text(SOURCE_LANGUAGE, "bock.factor", factor=str(bock_factor)))
-    assert page_errors == []
-
-
-def test_the_plaque_says_that_the_hand_waits_while_a_chair_is_open(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
-    forehand, _ = leading_pages(table)
-
-    table.stand_up_through_the_api(table.seat_at["rearhand"])
-
-    for person in (forehand, table.watcher):
-        expect(plaque_of(person)).to_contain_text(WAITING_FOR_PLAYERS)
     assert page_errors == []
 
 
@@ -423,4 +419,40 @@ def test_a_page_that_watched_the_result_appear_says_it_once_and_a_page_that_open
     arriving.goto(table.watcher.url)
     expect(result_card(arriving)).to_be_visible()
     expect(announcement(arriving)).to_have_text("")
+    assert page_errors == []
+
+
+def test_a_result_the_page_said_is_not_said_again_when_its_stream_drops_and_returns(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    expected_request_failures: list[str],
+) -> None:
+    # The stream the page's own retry opens again may meet a refusal the browser logs, so only script errors count.
+    expected_request_failures.append(f"{e2e_server.base_url}{TABLES_PATH}/")
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE, console=False)
+    watching = table.watcher.context.new_page()
+    watching.add_init_script(KEEP_THE_STREAMS)
+    watching.goto(table.watcher.url)
+    expect_the_turn_at(watching, table.seat_at["forehand"])
+    watching.evaluate(RECORD_THE_ANNOUNCEMENT)
+    watching.clock.install()
+
+    table.play_out(CARDS_IN_A_GAME)
+
+    expect(result_card(watching)).to_be_visible()
+    watching.clock.pause_at(datetime.now(UTC) + timedelta(seconds=1))
+    said = announced(watching)
+    assert len(said) == 1
+    watching.clock.run_for(LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS)
+    expect(announcement(watching)).to_have_text("")
+    watching.clock.resume()
+
+    drop_the_streams(watching)
+
+    expect(status_line(watching)).to_have_text(RECONNECTING)
+    expect(status_line(watching)).to_have_text("", timeout=RECONNECT_MILLISECONDS)
+    expect(result_card(watching)).to_be_visible()
+    assert announced(watching) == said
     assert page_errors == []

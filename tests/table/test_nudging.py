@@ -1,6 +1,7 @@
 """A nudge asks a seat the table waits for once more: who may nudge which seat when, and what each viewer is shown."""
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import ClassVar
 
 import pytest
@@ -12,14 +13,13 @@ from skat.table.nudging import (
     NUDGES_PER_VERSION,
     NudgeRefusal,
     NudgeRequest,
-    Nudges,
     NudgeState,
     is_retry,
     nudge_refusal,
     nudge_states,
     own_nudges,
 )
-from skat.table.records import HandProgress, NoWordSaid, TableOptions
+from skat.table.records import HandProgress, NoWordSaid, Nudges, TableOptions
 from skat.table.views import view_of
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import (
@@ -29,6 +29,7 @@ from tests.support.played_game import (
     declared_herz_hand,
     table_in,
 )
+from tests.support.seated_tables import WAITING_SINCE
 
 MIDDLEHAND, REARHAND, FOREHAND = "account-middlehand", "account-rearhand", "account-forehand"
 EVERYONE = (MIDDLEHAND, REARHAND, FOREHAND)
@@ -46,8 +47,19 @@ def kontra_hand(deadline=KontraDeadline.OWN_CARD, no_words=()):
     return replace(table, progress=replace(table.progress, no_words=no_words_said))
 
 
-def view_for(table, account, connected=EVERYONE):
-    return view_of(table, account, frozenset((*connected, WATCHER)))
+def seconds_after_the_wait_began(seconds):
+    return WAITING_SINCE + timedelta(seconds=seconds)
+
+
+def nudges_made(*nudgers, at):
+    """The nudges the seat on turn has had at the table's version, the last made `at` seconds into the wait."""
+    return Nudges(VERSION, nudgers, seconds_after_the_wait_began(at))
+
+
+def view_for(table, account, connected=EVERYONE, nudged=None):
+    """The table's view for `account`; `nudged` are the nudges the seats have had, by seat."""
+    chairs = tuple(replace(chair, nudges=(nudged or {}).get(chair.seat)) for chair in table.chairs)
+    return view_of(replace(table, chairs=chairs), account, frozenset((*connected, WATCHER)))
 
 
 def request(seat=ON_TURN, *, version=VERSION, nudges=0):
@@ -55,8 +67,8 @@ def request(seat=ON_TURN, *, version=VERSION, nudges=0):
 
 
 def refusal_for(account, asked, *, table=None, waited=ASK_AGAIN_AFTER, nudged=None, connected=EVERYONE):
-    view = view_for(table or table_in(HandProgress()), account, connected)
-    return nudge_refusal(view, asked, waited, nudged or {})
+    view = view_for(table or table_in(HandProgress()), account, connected, nudged)
+    return nudge_refusal(view, asked, seconds_after_the_wait_began(waited))
 
 
 class TestWhoMayNudgeWhichSeatWhen:
@@ -127,7 +139,7 @@ class TestTheMinute:
         assert refusal_for(REARHAND, request(), waited=ASK_AGAIN_AFTER - 0.1) is NudgeRefusal.TOO_EARLY
 
     def test_the_second_nudge_is_offered_a_minute_after_the_first(self):
-        first = {ON_TURN: Nudges(nudgers=(SECOND,), waited=ASK_AGAIN_AFTER + 5)}
+        first = {ON_TURN: nudges_made(SECOND, at=ASK_AGAIN_AFTER + 5)}
         second = request(nudges=1)
 
         assert refusal_for(FOREHAND, second, waited=2 * ASK_AGAIN_AFTER + 4.9, nudged=first) is (
@@ -141,7 +153,7 @@ class TestTheMinute:
             pytest.param(request(nudges=1), {}, ASK_AGAIN_AFTER, id="a-count-the-seat-never-had"),
             pytest.param(
                 request(nudges=0),
-                {ON_TURN: Nudges(nudgers=(SECOND,), waited=ASK_AGAIN_AFTER)},
+                {ON_TURN: nudges_made(SECOND, at=ASK_AGAIN_AFTER)},
                 2 * ASK_AGAIN_AFTER,
                 id="a-count-from-before-the-latest-nudge",
             ),
@@ -153,13 +165,13 @@ class TestTheMinute:
         assert refusal_for(FOREHAND, asked, waited=waited, nudged=nudged) is NudgeRefusal.ALREADY_NUDGED
 
     def test_no_nudge_follows_the_cap(self):
-        spent = {ON_TURN: Nudges(nudgers=(THIRD, SECOND), waited=ASK_AGAIN_AFTER)}
+        spent = {ON_TURN: nudges_made(THIRD, SECOND, at=ASK_AGAIN_AFTER)}
 
         assert refusal_for(FOREHAND, request(nudges=2), waited=1000, nudged=spent) is NudgeRefusal.ALREADY_NUDGED
 
 
 class TestARetry:
-    nudged: ClassVar = {ON_TURN: Nudges(nudgers=(SECOND,), waited=ASK_AGAIN_AFTER)}
+    nudged: ClassVar = {ON_TURN: nudges_made(SECOND, at=ASK_AGAIN_AFTER)}
 
     @pytest.mark.parametrize(
         ("account", "asked", "retry"),
@@ -170,7 +182,7 @@ class TestARetry:
         ],
     )
     def test_is_the_nudge_the_nudger_already_made(self, account, asked, retry):
-        assert is_retry(view_for(table_in(HandProgress()), account), asked, self.nudged) is retry
+        assert is_retry(view_for(table_in(HandProgress()), account, nudged=self.nudged), asked) is retry
 
     @pytest.mark.parametrize(
         ("account", "asked", "retry"),
@@ -182,25 +194,24 @@ class TestARetry:
         ],
     )
     def test_each_of_both_nudges_made_is_still_recognised_after_the_second(self, account, asked, retry):
-        both = {ON_TURN: Nudges(nudgers=(SECOND, THIRD), waited=2 * ASK_AGAIN_AFTER)}
+        both = {ON_TURN: nudges_made(SECOND, THIRD, at=2 * ASK_AGAIN_AFTER)}
 
-        assert is_retry(view_for(table_in(HandProgress()), account), asked, both) is retry
+        assert is_retry(view_for(table_in(HandProgress()), account, nudged=both), asked) is retry
 
     def test_is_answered_as_no_refusal_even_while_the_next_nudge_is_not_offered(self):
-        view = view_for(table_in(HandProgress()), REARHAND)
+        view = view_for(table_in(HandProgress()), REARHAND, nudged=self.nudged)
 
-        assert nudge_refusal(view, request(nudges=0), ASK_AGAIN_AFTER, self.nudged) is None
+        assert nudge_refusal(view, request(nudges=0), seconds_after_the_wait_began(ASK_AGAIN_AFTER)) is None
 
     def test_is_refused_once_the_table_moved_on(self):
-        view = view_for(table_in(HandProgress()), REARHAND)
+        view = view_for(table_in(HandProgress()), REARHAND, nudged=self.nudged)
+        stale = request(version=VERSION - 1)
 
-        assert nudge_refusal(view, request(version=VERSION - 1), ASK_AGAIN_AFTER, self.nudged) is (
-            NudgeRefusal.STALE_VERSION
-        )
+        assert nudge_refusal(view, stale, seconds_after_the_wait_began(ASK_AGAIN_AFTER)) is NudgeRefusal.STALE_VERSION
 
 
 def states_for(account, *, table=None, nudged=None, connected=EVERYONE):
-    return nudge_states(view_for(table or table_in(HandProgress()), account, connected), nudged or {})
+    return nudge_states(view_for(table or table_in(HandProgress()), account, connected, nudged))
 
 
 class TestWhatEachViewerIsShown:
@@ -213,7 +224,7 @@ class TestWhatEachViewerIsShown:
         assert (states_for(MIDDLEHAND), states_for(WATCHER)) == ({}, {})
 
     def test_a_nudge_is_seen_by_all_and_the_nudger_is_named_to_the_nudged_seat_only(self):
-        nudged = {ON_TURN: Nudges(nudgers=(SECOND,), waited=ASK_AGAIN_AFTER)}
+        nudged = {ON_TURN: nudges_made(SECOND, at=ASK_AGAIN_AFTER)}
 
         assert {account: states_for(account, nudged=nudged) for account in (MIDDLEHAND, FOREHAND, WATCHER)} == {
             MIDDLEHAND: {ON_TURN: NudgeState(nudges=1, may_nudge=False, by_seat=SECOND)},
@@ -222,7 +233,7 @@ class TestWhatEachViewerIsShown:
         }
 
     def test_nobody_may_nudge_once_the_cap_is_spent(self):
-        spent = {ON_TURN: Nudges(nudgers=(SECOND, THIRD), waited=2 * ASK_AGAIN_AFTER)}
+        spent = {ON_TURN: nudges_made(SECOND, THIRD, at=2 * ASK_AGAIN_AFTER)}
 
         assert states_for(REARHAND, nudged=spent) == {
             ON_TURN: NudgeState(nudges=NUDGES_PER_VERSION, may_nudge=False, by_seat=None)
@@ -267,8 +278,8 @@ class TestWhatEachViewerIsShown:
         assert [THIRD in states_for(account, table=table) for account in viewers] == leader_shown
 
     def test_the_nudges_of_the_own_chair_are_those_the_revision_adds(self):
-        nudged = {ON_TURN: Nudges(nudgers=(SECOND, THIRD), waited=2 * ASK_AGAIN_AFTER)}
-        own = view_for(table_in(HandProgress()), MIDDLEHAND)
-        other = view_for(table_in(HandProgress()), REARHAND)
+        nudged = {ON_TURN: nudges_made(SECOND, THIRD, at=2 * ASK_AGAIN_AFTER)}
+        own = view_for(table_in(HandProgress()), MIDDLEHAND, nudged=nudged)
+        other = view_for(table_in(HandProgress()), REARHAND, nudged=nudged)
 
-        assert [own_nudges(view, nudge_states(view, nudged)) for view in (own, other)] == [2, 0]
+        assert [own_nudges(view) for view in (own, other)] == [2, 0]

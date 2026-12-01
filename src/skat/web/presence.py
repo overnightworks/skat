@@ -152,8 +152,9 @@ class Presence:
     seated at a dealt table that their standing may have changed, through `standing_signal`; a signal that fails fails
     the arrival, or raises in the lapse so tandem hands it again.
 
-    `waits` is the one `AskClock` of the process and `reactions` the one `ReactionLog`, both on the chair hold's clock;
-    the presence drops a table's entries where its end or note answers that the table ended.
+    `waits` is the one `AskClock` of the process, the claim of the pulses of an ask, and `reactions` the one
+    `ReactionLog` on the chair hold's clock; how long a table has waited and who nudged whom are stored with the table.
+    The presence drops a table's entries where its end or note answers that the table ended.
     """
 
     def __init__(
@@ -172,7 +173,7 @@ class Presence:
         self._seen_generations = SeenGenerations(hold.clock)
         self._standing_signal = standing_signal
         self._stream_leases = stream_leases
-        self.waits = AskClock(hold.clock)
+        self.waits = AskClock()
         self.reactions = ReactionLog(hold.clock)
         self._subscriptions: dict[str, list[Subscription]] = {}
         self._wakes = wakes
@@ -683,7 +684,7 @@ class Presence:
             self.table_ended(table_id)
 
     def table_ended(self, table_id: str) -> None:
-        """Drop the table's ask clock entry and reactions and wake its streams, once its end is committed."""
+        """Drop the table's pulse claim and reactions and wake its streams, once its end is committed."""
         self.waits.drop(table_id)
         self.reactions.drop(table_id)
         self.wake_table(table_id)

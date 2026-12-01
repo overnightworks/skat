@@ -7,6 +7,7 @@ import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
+import { pageSentence, type PageState } from "./pageState.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
@@ -19,6 +20,7 @@ export type { Reaction } from "../../routes/(start)/reaction.ts";
 export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
+export type { LobbyKey } from "./lobbyKey.svelte.ts";
 export type { Card } from "../../routes/(start)/tables.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
@@ -98,9 +100,20 @@ export interface Said {
     readonly planTakenBack: string;
 }
 
-/** The whole table for a look that draws the whole surface. Its root is the page's main landmark and carries `name`. */
-export interface SurfaceScene extends TableScene {
+/** What every state of the surface carries: the page's landmark, the key home and the sentence of a lost line. */
+interface RoomScene {
+    /** The landmark's name: the page's root is its main landmark and carries it. */
     readonly name: string;
+    /** The key that takes the viewer to the lobby, with the count of her other tables that wait. */
+    readonly lobby: LobbyKey;
+    /** What the lost line says for as long as it is lost; none while it stands. */
+    readonly status: string | null;
+}
+
+/** The whole table for a look that draws the whole surface. */
+export interface TableSurfaceScene extends TableScene, RoomScene {
+    /** None: the page shows a running table. */
+    readonly page: null;
     /** The three chairs, the viewer's own last. */
     readonly chairs: readonly ChairScene[];
     /** How many people watch without a chair. */
@@ -133,8 +146,6 @@ export interface SurfaceScene extends TableScene {
     readonly result: ResultScene | null;
     /** The motion set in force; none while the app or the device asks for no motion, so no movement of a look runs. */
     readonly motion: MotionSetId | undefined;
-    /** The key that takes the viewer to the lobby, with the count of her other tables that wait. */
-    readonly lobby: LobbyKey;
     /** The rules the table plays by, one row each; a table on the official rules has the one row of them, and a table whose rules are not known none. */
     readonly rules: readonly RuleRow[];
     /** The auction: what stands on the felt and the viewer's bid control. */
@@ -142,6 +153,14 @@ export interface SurfaceScene extends TableScene {
     /** The sentence that says a plan was taken back, while it stands. */
     readonly planTakenBack: string | null;
 }
+
+/** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
+export interface PageScene extends RoomScene {
+    readonly page: PageState;
+}
+
+/** What a look that draws the whole surface draws: a running table, or the page's state without one. */
+export type SurfaceScene = TableSurfaceScene | PageScene;
 
 function questionOf(table: Table, asking: number | null): SitQuestion | null {
     const chair = askedChair(table, asking);
@@ -164,8 +183,11 @@ export function surfaceScene(
     played: Played = NOTHING_PLAYED,
     result: ResultInput = NO_RESULT_INPUT,
     trick: TrickInput = NO_TRICK_INPUT,
-): SurfaceScene {
+    status: string | null = null,
+): TableSurfaceScene {
     return {
+        page: null,
+        status,
         name: words["table.landmark"],
         chairs: chairScenes(table),
         taps,
@@ -191,13 +213,19 @@ export function surfaceScene(
     };
 }
 
+/** The scene of a page that shows no running table. */
+export function pageScene(page: PageState, status: string | null, waiting: number): PageScene {
+    return { name: words["table.landmark"], page, status, lobby: lobbyKey(waiting) };
+}
+
 /** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
-export function seatSentence(scene: SurfaceScene): string | null {
+export function seatSentence(scene: TableSurfaceScene): string | null {
     return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
 }
 
-/** What the table says aloud: the result's sentence while it stands, then the sentence about the chairs. */
+/** What the surface says aloud: a page state's sentence, or the table's: the result's sentence while it stands, then the sentence about the chairs. */
 export function told(scene: SurfaceScene): string | null {
+    if (scene.page !== null) return pageSentence(scene.page);
     const sentences = [scene.result?.said === true ? scene.result.sentence : null, seatSentence(scene)].filter(
         (sentence) => sentence !== null,
     );

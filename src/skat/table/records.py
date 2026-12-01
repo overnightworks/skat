@@ -296,6 +296,26 @@ class TurnStatement:
 
 
 @dataclass(frozen=True)
+class Nudges:
+    """The nudges a chair has had at the table version `version`: the seat of each nudger in the order made and the
+    time of the latest. A chair's nudges count only while `version` is the table's.
+    """
+
+    version: int
+    nudgers: tuple[int, ...]
+    last_at: datetime
+
+    @property
+    def count(self) -> int:
+        return len(self.nudgers)
+
+    @property
+    def by_seat(self) -> int:
+        """The seat of the latest nudger."""
+        return self.nudgers[-1]
+
+
+@dataclass(frozen=True)
 class Chair:
     """A chair and who sits on it; `ready` says its occupant is ready for the next hand,
     by a tap of „Weiter“, by sitting down while a result is pending, or, after a series' end, by a tap of
@@ -309,6 +329,8 @@ class Chair:
 
     `continues` is the standing word an agent says once: its chair is ready in the commit that makes each result. It
     stays through hands and goes with the occupant, since a chair changes hands only through `with_occupant`.
+
+    `nudges` are the latest nudges of the chair, kept beside the chair and never written by a save of the table.
     """
 
     seat: int
@@ -317,6 +339,7 @@ class Chair:
     turn_state: TurnStatement | None = None
     seated_at: int = 0
     continues: bool = False
+    nudges: Nudges | None = None
 
 
 @dataclass(frozen=True)
@@ -580,7 +603,8 @@ class EntryTraces:
 class TableRecord:
     """A table as stored; its game list outlives every deal of its series and goes with the next series' first deal
     or with the table. `bock` holds the pending Bock rounds, none at a table without Bock and after a series' end.
-    `style` is the look the whole table shares; it stays over hands and series. `traces` are the traces its version
+    `style` is the look the whole table shares; it stays over hands and series. `waiting_since` is the time its version
+    last changed, which the service stamps where it saves a change of the version. `traces` are the traces its version
     and its acts entered in."""
 
     id: TableId
@@ -595,6 +619,7 @@ class TableRecord:
     bock: BockRounds
     visibility: Visibility
     style: TableStyle
+    waiting_since: datetime
     traces: EntryTraces = EntryTraces()
 
 

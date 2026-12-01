@@ -1,4 +1,5 @@
 import gc
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -11,6 +12,7 @@ from scripts.shard_selection import select_shard
 from skat.table.records import TableStyle
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
 from tests.e2e.support.browser_coverage import BrowserCoverage
@@ -20,7 +22,14 @@ from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.looks import Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
-from tests.e2e.support.server import RunningServer, skat_on_new_database
+from tests.e2e.support.raw_http import RawSession
+from tests.e2e.support.server import (
+    EMPTY_TABLE_SECONDS,
+    ENDS_WITHIN_SECONDS,
+    RunningServer,
+    skat_on_new_database,
+)
+from tests.e2e.support.tables import wait_for_table_end
 from tests.support.signed_in import SeededMember, new_account, seed_member
 
 if TYPE_CHECKING:
@@ -99,6 +108,7 @@ FAMILY_OF_MODULE = {
     "test_table_chair_moves": frozenset({Family.SEATS, Family.FRAME}),
     "test_table_chairs": frozenset({Family.CHAIRS}),
     "test_table_closed": frozenset({Family.SEATS, Family.HAND, Family.SERIES, Family.FRAME, Family.PAGE_STATES}),
+    "test_table_closed_face": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
     "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.REACTIONS}),
     "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
     "test_table_declaring": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.RESULT}),
@@ -168,6 +178,7 @@ FAMILIES_ON = {
             Family.AUCTION,
             Family.DEAL,
             Family.RESULT,
+            Family.PAGE_STATES,
         }
     ),
 }
@@ -261,6 +272,27 @@ def e2e_server(
     """Skat on a free loopback port over a database of its own, its issuer a fake."""
     with skat_on_new_database(tmp_path_factory, chair_scheduler=deal_pause_scheduler) as server:
         yield server
+
+
+@pytest.fixture(scope="module")
+def empty_table_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """A Skat of the module's own whose empty tables end after a wait short enough to wait out."""
+    with skat_on_new_database(tmp_path_factory, empty_table_seconds=EMPTY_TABLE_SECONDS) as server:
+        yield server
+
+
+@pytest.fixture(scope="module")
+def ended_table_path(empty_table_server: RunningServer) -> str:
+    """The link of a table nobody ever watched, which ended after the wait."""
+    member = seed_member(
+        empty_table_server.stores,
+        empty_table_server.config,
+        account=new_account(empty_table_server.stores, empty_table_server.config),
+    )
+    body = {"command_id": "ended-create-0001", "series_length": 36}
+    created = json.loads(RawSession(empty_table_server, member).post(TABLES_PATH, body))
+    wait_for_table_end(empty_table_server, created["id"], ENDS_WITHIN_SECONDS)
+    return f"{TABLE_PAGE_PREFIX}{created['id']}"
 
 
 @pytest.fixture

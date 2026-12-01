@@ -3,14 +3,18 @@
     import BidControl from "#lib/table/BidControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
-    import { seatSentence, type SurfaceScene } from "#lib/table/scene.ts";
+    import { seatSentence, type TableSurfaceScene } from "#lib/table/scene.ts";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
     import Auction from "./Auction.svelte";
+    import Backdrop from "./Backdrop.svelte";
+    import Badge from "./Badge.svelte";
     import Chair from "./Chair.svelte";
+    import Felt from "./Felt.svelte";
     import Hand from "./Hand.svelte";
     import Lamp from "./Lamp.svelte";
+    import LobbyKey from "./LobbyKey.svelte";
     import Plaque from "./Plaque.svelte";
     import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
@@ -23,57 +27,40 @@
         scene,
         intents,
         kitWords,
-    }: { look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
+    }: { look: SurfaceLook; scene: TableSurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
 
     const notice = $derived(seatSentence(scene));
+    // The game in play shows its plaque in the badge, in place of the mark; while the auction runs the badge tells it.
+    const plaque = $derived(scene.auction.running ? null : scene.summary);
 </script>
 
-<main class="lampe" data-look="lampe" data-motion={scene.motion} aria-label={scene.name}>
-    <div class="room" aria-hidden="true">
-        <div class="wall"></div>
-        <div class="cone"></div>
-    </div>
+<main
+    class="lampe"
+    data-look="lampe"
+    data-motion={scene.motion}
+    aria-label={scene.name}
+    class:lost={scene.status !== null}
+>
+    <Backdrop />
     <div class="stage">
         <Lamp />
-        <div class="plane-wrap" aria-hidden="true">
-            <div class="plane">
-                <div class="wood"></div>
-                <div class="felt"></div>
-            </div>
-        </div>
+        <Felt />
         <header class="top">
-            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the scene resolves the destination in lib/table/lobbyKey -->
-            <a class="lobby-key" href={scene.lobby.href} aria-label={scene.lobby.name}>
-                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                    <path d="M14.5 5.5 8 12l6.5 6.5" />
-                </svg>
-                <span aria-hidden="true">{words["table.lobby"]}</span>
-                {#if scene.lobby.mark !== null}
-                    <b aria-hidden="true">{scene.lobby.mark}</b>
-                {/if}
-            </a>
-            <div class="badge">
-                {#if scene.summary !== null && !scene.auction.running}
-                    <Plaque summary={scene.summary} />
+            <LobbyKey lobby={scene.lobby} />
+            <Badge mark={plaque === null}>
+                {#if plaque !== null}
+                    <Plaque summary={plaque} />
+                {:else if scene.auction.running}
+                    <span class="says">
+                        <b>{words["table.bidding"]}</b>
+                        {#if scene.auction.standing !== null}
+                            <span class="by">{scene.auction.standing.by}</span>
+                        {/if}
+                    </span>
                 {:else}
-                    <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
-                        <path d="M32 2v14" fill="none" stroke="currentColor" stroke-width="2" />
-                        <path d="M14 34c0-10 8-18 18-18s18 8 18 18z" fill="currentColor" />
-                        <ellipse class="badge-bulb" cx="32" cy="36" rx="6" ry="3" />
-                        <path class="badge-light" d="M20 38L6 62h52L44 38z" />
-                    </svg>
-                    {#if scene.auction.running}
-                        <span class="says">
-                            <b>{words["table.bidding"]}</b>
-                            {#if scene.auction.standing !== null}
-                                <span class="by">{scene.auction.standing.by}</span>
-                            {/if}
-                        </span>
-                    {:else}
-                        <b>{words[look.name]}</b>
-                    {/if}
+                    <b>{words[look.name]}</b>
                 {/if}
-            </div>
+            </Badge>
             <div class="tools">
                 <p class="watchers">
                     <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
@@ -84,12 +71,14 @@
                     <span class="reader">{words["table.watchers"]}</span>
                 </p>
                 <TableMenu
-                    seated={scene.seated}
-                    handRuns={scene.handRuns}
-                    rules={scene.rules}
+                    table={{
+                        seated: scene.seated,
+                        handRuns: scene.handRuns,
+                        rules: scene.rules,
+                        onstand: intents.stand,
+                        oncopy: intents.copyLink,
+                    }}
                     {kitWords}
-                    onstand={intents.stand}
-                    oncopy={intents.copyLink}
                 />
             </div>
         </header>

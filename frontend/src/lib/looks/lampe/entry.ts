@@ -9,8 +9,10 @@ import "./hand.css";
 import "./skat.css";
 import "./result.css";
 import "./trick.css";
+import "./pages.css";
+import Page from "./Page.svelte";
 import Table from "./Table.svelte";
 
-const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table };
+const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table, pages: Page };
 
 export default lampe;

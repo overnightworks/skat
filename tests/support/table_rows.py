@@ -1,11 +1,12 @@
 import threading
 import time
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, func, insert, select, text
 
-from skat.store.schema import accounts, chairs, metadata, rule_sets, serving_revisions, sessions, tables
+from skat.store.schema import accounts, chair_holds, chairs, metadata, rule_sets, serving_revisions, sessions, tables
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 
 if TYPE_CHECKING:
@@ -58,6 +59,12 @@ def stored_value[Value](engine, column: Column[Value], table_id: str) -> Value |
         return connection.execute(select(column).where(column.table.c.table_id == table_id)).scalar_one_or_none()
 
 
+def table_value[Value](engine, column: Column[Value], table_id: str) -> Value:
+    """The value the column holds in the one row of the `tables` table that has the id."""
+    with engine.connect() as connection:
+        return connection.execute(select(column).where(tables.c.id == table_id)).scalar_one()
+
+
 def chair_columns(engine, table_id: str, *columns: Column[object]) -> dict[int, tuple[object, ...]]:
     """The stored values of the named columns of each of the table's chairs, by seat."""
     with engine.connect() as connection:
@@ -104,3 +111,16 @@ def wait_until_a_session_waits_for_a_lock(
     if isinstance(reader, WorkInAThread) and reader.failure is not None:
         raise reader.failure
     pytest.fail("the reader ended or hung without a session waiting for a lock")
+
+
+def hold_due_in(engine, table_id, account_id, seconds):
+    """A hold of the account's chair that the store finds due `seconds` from now; a negative count is overdue."""
+    with engine.begin() as connection:
+        connection.execute(delete(chair_holds).where(chair_holds.c.account_id == account_id))
+        connection.execute(
+            insert(chair_holds).values(
+                table_id=table_id.value,
+                account_id=account_id,
+                due_at=func.now() + timedelta(seconds=seconds),
+            )
+        )

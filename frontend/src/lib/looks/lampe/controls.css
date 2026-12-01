@@ -77,7 +77,11 @@
     display: grid;
     gap: calc(4 * var(--u));
     min-width: calc(250 * var(--u));
+    /* On a very short screen the panel scrolls inside itself: it ends above the screen's foot and the header stays in reach. */
+    max-height: calc(100dvh - max(44px, 50 * var(--u)) - 22 * var(--u) - env(safe-area-inset-top));
     padding: calc(8 * var(--u));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: calc(16 * var(--u));
     background: rgba(22, 14, 9, 0.96);
     box-shadow:

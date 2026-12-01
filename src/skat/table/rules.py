@@ -90,9 +90,11 @@ def decide_create(
     options: TableOptions,
     visibility: Visibility,
     traces: EntryTraces,
+    waiting_since: datetime,
 ) -> TableRecord:
     """A new table with its opener in chair 1 and the other chairs free, a series of no deals if it has a length, the
-    options it is opened with, the visibility it is listed by and the traces it is created in.
+    options it is opened with, the visibility it is listed by, the traces it is created in and the time it began to
+    wait.
     """
     opener = Chair(
         1, Occupant(actor.account_id, actor.display_name, actor.kind, actor.owner_account), seated_at=FIRST_VERSION
@@ -110,6 +112,7 @@ def decide_create(
         bock=BockRounds.start(),
         visibility=visibility,
         style=TableStyle.KLASSIK,
+        waiting_since=waiting_since,
         traces=traces,
     )
 
@@ -446,6 +449,7 @@ def dealt(table: TableRecord, new_hand: NewHand, *, version: int) -> TableRecord
         bock=table.bock,
         visibility=table.visibility,
         style=table.style,
+        waiting_since=table.waiting_since,
     )
 
 

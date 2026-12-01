@@ -1,40 +1,33 @@
-import json
-import time
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
-from sqlalchemy import select
 
-from skat.store.schema import tables
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.server import skat_on_new_database
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
     RECONNECT_MILLISECONDS,
     assert_never_reloaded,
+    bar_links_of,
     mark_page,
     open_new_table,
     watch,
 )
 from tests.e2e.support.waiting_tables import deal_a_table_that_waits_for
-from tests.support.signed_in import new_account, seed_member
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
 
-EMPTY_TABLE_SECONDS = 2
-ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
-POLL_SECONDS = 0.2
 UNKNOWN_ID = "0" * 32
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
 LOBBY_WAITING_ONE = text(SOURCE_LANGUAGE, "table.lobbyWaiting", count=1)
@@ -43,36 +36,6 @@ RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 CLOSED_HEADING = text(SOURCE_LANGUAGE, "closed.emptySeconds", count=EMPTY_TABLE_SECONDS)
 NOT_FOUND_HEADING = text(SOURCE_LANGUAGE, "closed.notFound")
-
-
-# its own settings: this file's constants differ from the other file's, whose fixture reads the same
-@pytest.fixture(scope="module")
-def ended_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """A Skat whose empty table ends after a short wait, so that one table can end within the test."""
-    with skat_on_new_database(tmp_path_factory, empty_table_seconds=EMPTY_TABLE_SECONDS) as server:
-        yield server
-
-
-# waits for this file's own ENDS_WITHIN_SECONDS, which the other file's copy reads as its own constant
-def wait_for_end(server: RunningServer, table_id: str) -> None:
-    deadline = time.monotonic() + ENDS_WITHIN_SECONDS
-    while time.monotonic() < deadline:
-        with server.engine.connect() as connection:
-            if connection.execute(select(tables.c.ended_at).where(tables.c.id == table_id)).scalar_one() is not None:
-                return
-        time.sleep(POLL_SECONDS)
-    pytest.fail(f"table {table_id} did not end")
-
-
-@pytest.fixture(scope="module")
-def ended_table_path(ended_server: RunningServer) -> str:
-    """The link of a table nobody ever watched, which ended after the wait."""
-    account = new_account(ended_server.stores, ended_server.config)
-    member = seed_member(ended_server.stores, ended_server.config, account=account)
-    body = {"command_id": "home-ended-create-0001", "series_length": 36}
-    created = json.loads(RawSession(ended_server, member).post(TABLES_PATH, body))
-    wait_for_end(ended_server, created["id"])
-    return f"{TABLE_PAGE_PREFIX}{created['id']}"
 
 
 def lobby_of(person: Page) -> Locator:
@@ -99,7 +62,7 @@ def test_a_seated_table_offers_the_lobby_button_as_its_bars_only_link(
     open_new_table(person, e2e_server)
 
     expect(lobby_of(person)).to_have_attribute("href", "/")
-    expect(person.get_by_role("banner").get_by_role("link")).to_have_count(1)
+    expect(bar_links_of(person)).to_have_count(1)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -152,9 +115,9 @@ def missing_table(e2e_server: RunningServer) -> tuple[RunningServer, str, str]:
 
 
 @pytest.fixture
-def ended_table(ended_server: RunningServer, ended_table_path: str) -> tuple[RunningServer, str, str]:
+def ended_table(empty_table_server: RunningServer, ended_table_path: str) -> tuple[RunningServer, str, str]:
     """A Skat, the link of its ended table, and the heading that says so."""
-    return ended_server, ended_table_path, CLOSED_HEADING
+    return empty_table_server, ended_table_path, CLOSED_HEADING
 
 
 # The 404 the browser logs for a missing table's request is a console error, so there only script errors are recorded.
