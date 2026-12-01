@@ -162,7 +162,7 @@ class TestDecideContinues:
         assert decision.table == table
 
     def test_a_hand_that_runs_leaves_the_chair_not_ready(self):
-        running = replace(agents_pending(), hand=deal(random.Random(1)), game_list=())
+        running = replace(agents_pending(), hand=deal(random.Random(1)), game_list=())  # noqa: S311 - a seeded source makes the deal reproducible
 
         decision = decide_continues(running, BEN)
 
@@ -208,7 +208,7 @@ class TestDecideContinues:
     def test_the_word_stays_through_the_next_deal(self):
         table = decide_continues(agents_pending(1, 2, 3), BEN).table
 
-        assert chairs_that_continue(dealt_next(table, drawn_hand(table, random.Random(2)))) == [2]
+        assert chairs_that_continue(dealt_next(table, drawn_hand(table, random.Random(2)))) == [2]  # noqa: S311 - a seeded source makes the deal reproducible
 
 
 class TestContinuesPayload:
