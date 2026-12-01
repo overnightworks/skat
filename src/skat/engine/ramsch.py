@@ -41,6 +41,9 @@ class RamschPlayedOut:
         return self.tricks[-1].taker
 
 
+RAMSCH_PLAYS_AS: Final = GameKind.GRAND  # a Ramsch's cards follow Grand's trumps and ranks
+
+
 class RamschScoring(StrEnum):
     POINTS = "points"
     POINTS_BY_TEN = "points-by-ten"
@@ -173,8 +176,8 @@ def _ramsch_result(state: RamschPlaying, tricks: tuple[CompletedTrick, ...]) -> 
 
 
 def play_ramsch_card(state: RamschPlaying, position: Position, card: Card) -> PlayOutcome[RamschPlaying]:
-    """A card in Grand's order, every player for himself."""
-    return trick_step(state, position, card, GameKind.GRAND, _ramsch_result)
+    """A card in the order of the game a Ramsch plays as, every player for himself."""
+    return trick_step(state, position, card, RAMSCH_PLAYS_AS, _ramsch_result)
 
 
 def ramsch_after(start: RamschPlaying, steps: tuple[CardPlayed, ...]) -> RamschPlaying:

@@ -173,12 +173,13 @@ SKAT_CARD = ".skat-card"
 INSIDE_THE_VISIBLE_STRIP = {"x": 15, "y": 40}
 
 
-def tap_card(card: Locator) -> None:
-    card.click(position=INSIDE_THE_VISIBLE_STRIP)
-
-
 def skat_cards(scope: Scope) -> Locator:
     return scope.locator(SKAT_CARD)
+
+
+def plaque(scope: Scope) -> Locator:
+    """The plaque with the game and what is said of it."""
+    return scope.locator(".plaque")
 
 
 def own_hand(scope: Scope) -> Locator:

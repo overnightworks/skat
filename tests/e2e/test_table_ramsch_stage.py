@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.people import PHONE, WIDTHS, McpAgent
-from tests.e2e.support.ramsch_stage import AGENT_SEAT, BIDDING, RamschStageTable, deal
+from tests.e2e.support.ramsch_stage import AGENT_SEAT, BIDDING, RamschStageTable, deal, factor, pushes
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 
 if TYPE_CHECKING:
@@ -28,14 +28,6 @@ WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 THINKS = text(SOURCE_LANGUAGE, "table.thinks")
 CARDS_AFTER_A_TAKE = 12
 POSITIONS = ("forehand", "middlehand", "rearhand")
-
-
-def pushes(count: int) -> str:
-    return text(SOURCE_LANGUAGE, "table.pushCount", count=count)
-
-
-def factor(value: int) -> str:
-    return text(SOURCE_LANGUAGE, "table.pushFactor", factor=str(value))
 
 
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
