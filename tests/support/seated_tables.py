@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
-from skat.table.records import Actor, CreateTable, Ending, SitDown, TableId
+from skat.table.records import Actor, CreateTable, Ending, SendAway, SitDown, TableId
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
@@ -33,6 +33,16 @@ def table_with_sitters(service, opener, *sitters):
     for actor, seat in sitters:
         service.sit(actor, SitDown(f"command-{actor.display_name.lower()}", table_id, seat), NOBODY_CONNECTED)
     return table_id
+
+
+def send_away_by_opener(service, table_id, opener, agent):
+    """`opener`, connected to the table, sends the seated `agent` away."""
+    return service.send_away(
+        opener,
+        SendAway("command-away", table_id, agent.account_id),
+        streaming(frozenset({opener.account_id})),
+        is_member=True,
+    )
 
 
 def undealt_table(service, name):

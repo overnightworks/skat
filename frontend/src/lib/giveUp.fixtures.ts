@@ -1,5 +1,5 @@
 import { auctionWith, BARE_TABLE_FIELDS } from "#lib/table.fixtures.ts";
-import type { Chair, GiveUp, OpenHand, Shortening, Table, Word } from "../routes/(start)/tables.ts";
+import type { Chair, GiveUp, OpenHand, Playing, Shortening, Table, Word } from "../routes/(start)/tables.ts";
 
 export const DECLARER = 2;
 export const FIRST_OPPONENT = 1;
@@ -24,22 +24,50 @@ function chairs(mine: number): Chair[] {
     }));
 }
 
+type TableChanges = {
+    waiting?: number;
+    ramsch?: boolean;
+    kontraWord?: Word;
+    grandHandInRamsch?: boolean;
+    owedBy?: number;
+    shortening?: Shortening;
+    refusedBy?: number;
+    openPlayBy?: number;
+    openHands?: OpenHand[];
+};
+
+function playingWith(request: GiveUp | null, changes: TableChanges): Playing {
+    return {
+        turn_seat: 1,
+        current_trick: [],
+        last_trick: null,
+        taken: [
+            { seat: 1, tricks: 0 },
+            { seat: 2, tricks: 0 },
+            { seat: 3, tricks: 0 },
+        ],
+        legal_cards: [],
+        running_points: null,
+        give_up: request,
+        shortening: changes.shortening ?? null,
+        shortening_refused_seat: changes.refusedBy ?? null,
+        open_play_seat: changes.openPlayBy ?? null,
+        open_hands: changes.openHands ?? [],
+        kontra: changes.kontraWord
+            ? {
+                  said: [],
+                  factor: 1,
+                  my_word: changes.kontraWord,
+                  first_card_waits_on: changes.owedBy === undefined ? [] : [changes.owedBy],
+                  first_card_declined: [],
+                  my_word_answered: false,
+              }
+            : null,
+    };
+}
+
 // A declared game in play at which `request` stands, seen by the chair `mine` (0 is a watcher's).
-export function tableWith(
-    mine: number,
-    request: GiveUp | null,
-    changes: {
-        waiting?: number;
-        ramsch?: boolean;
-        kontraWord?: Word;
-        grandHandInRamsch?: boolean;
-        owedBy?: number;
-        shortening?: Shortening;
-        refusedBy?: number;
-        openPlayBy?: number;
-        openHands?: OpenHand[];
-    } = {},
-): Table {
+export function tableWith(mine: number, request: GiveUp | null, changes: TableChanges = {}): Table {
     return {
         id: "a".repeat(32),
         version: 7,
@@ -68,33 +96,7 @@ export function tableWith(
                           declaration: { game: "kreuz", hand: false, ouvert: false, announcement: "none" },
                           open_cards: [],
                       },
-            playing: {
-                turn_seat: 1,
-                current_trick: [],
-                last_trick: null,
-                taken: [
-                    { seat: 1, tricks: 0 },
-                    { seat: 2, tricks: 0 },
-                    { seat: 3, tricks: 0 },
-                ],
-                legal_cards: [],
-                running_points: null,
-                give_up: request,
-                shortening: changes.shortening ?? null,
-                shortening_refused_seat: changes.refusedBy ?? null,
-                open_play_seat: changes.openPlayBy ?? null,
-                open_hands: changes.openHands ?? [],
-                kontra: changes.kontraWord
-                    ? {
-                          said: [],
-                          factor: 1,
-                          my_word: changes.kontraWord,
-                          first_card_waits_on: changes.owedBy === undefined ? [] : [changes.owedBy],
-                          first_card_declined: [],
-                          my_word_answered: false,
-                      }
-                    : null,
-            },
+            playing: playingWith(request, changes),
         },
     };
 }

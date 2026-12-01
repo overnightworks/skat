@@ -269,10 +269,6 @@ def bid_bar(scope: Scope) -> Locator:
     return scope.locator(BID_BAR)
 
 
-def bid_chip_row(scope: Scope) -> Locator:
-    return scope.locator(".bid-chips")
-
-
 def bid_scale(scope: Scope) -> Locator:
     return scope.locator(BID_SCALE)
 

@@ -5,15 +5,15 @@ from webauth.policies import PathRules, PublicRule
 
 from skat.web.constants import (
     CALL_SIGN_IN_PATH,
-    HEALTH_PATH,
     IMMUTABLE_ASSET_PATH_RULES,
     LOGIN_PATH,
     NO_ACCESS_PATH,
+    PROBE_PATHS,
     RETURN_PATH_QUERY_NAME,
     VERSION_FILE_PATH,
 )
 
-PUBLIC_PATHS = frozenset({HEALTH_PATH, LOGIN_PATH, CALL_SIGN_IN_PATH, NO_ACCESS_PATH, VERSION_FILE_PATH})
+PUBLIC_PATHS = frozenset({*PROBE_PATHS, LOGIN_PATH, CALL_SIGN_IN_PATH, NO_ACCESS_PATH, VERSION_FILE_PATH})
 
 
 def admission_for(issuer: str, login_group: GroupPath) -> AdmissionConfig:

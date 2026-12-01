@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException
 
-from skat.web.constants import APP_ASSET_PATH, HEALTH_PATH, HOME_PATH
+from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH
 from skat.web.languages import LANGUAGE_VARY
 from skat.web.routes import create_router, unknown_address_handler
 from skat.web.sign_in import build_sign_in_configs
@@ -70,6 +70,19 @@ class TestHealthEndpoint:
         database.ready = False
 
         assert client.head(HEALTH_PATH).status_code == 503
+
+
+class TestLivenessEndpoint:
+    @pytest.mark.parametrize("method", ["GET", "HEAD"])
+    @pytest.mark.parametrize("database_ready", [True, False], ids=["database-up", "database-down"])
+    def test_answers_200_without_a_redirect_whatever_the_database_does(
+        self, application, database, method, database_ready
+    ):
+        database.ready = database_ready
+
+        response = TestClient(application, follow_redirects=False).request(method, HEALTH_LIVE_PATH)
+
+        assert response.status_code == 200
 
 
 class TestHomePage:
