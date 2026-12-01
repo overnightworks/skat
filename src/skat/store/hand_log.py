@@ -186,10 +186,11 @@ def _position(position: Position) -> str:
     return POSITION_TEXT[position]
 
 
-def _with_two_cards(row: StepRow, cards: tuple[Card, ...]) -> StepRow:
+def _two_cards_row(kind: StepKind, position: str | None, cards: tuple[Card, ...]) -> StepRow:
     first, second = cards
-    return replace(
-        row,
+    return StepRow(
+        kind,
+        position,
         suit=SUIT_TEXT[first.suit],
         rank=RANK_TEXT[first.rank],
         second_suit=SUIT_TEXT[second.suit],
@@ -205,12 +206,12 @@ def _row_of(step: _Step) -> StepRow:
         case TakeSkat():
             return StepRow(StepKind.TAKE_SKAT)
         case PutBack():
-            return _with_two_cards(StepRow(StepKind.PUT_BACK), step.cards)
+            return _two_cards_row(StepKind.PUT_BACK, None, step.cards)
         case Declare():
             game, announcement = GAME_TEXT[step.kind], ANNOUNCEMENT_TEXT[step.announcement]
             return StepRow(StepKind.DECLARE, game=game, hand=step.hand, ouvert=step.ouvert, announcement=announcement)
         case Put():
-            return _with_two_cards(StepRow(StepKind.STAGE_PUT, _position(step.position)), step.cards)
+            return _two_cards_row(StepKind.STAGE_PUT, _position(step.position), step.cards)
         case Take() | Push() | DeclareGrandHand():
             return StepRow(_STAGE_KINDS[type(step)], _position(step.position))
         case CardPlayed():
