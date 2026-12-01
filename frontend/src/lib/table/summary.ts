@@ -1,5 +1,5 @@
 import type { MarkedPart } from "overnightworks-design";
-import { bidLineOfGameDeclaredInTheStage, gameInPlay } from "#lib/playView.ts";
+import { bidLineOfGameDeclaredInTheStage, gameInPlay, type GameInPlay } from "#lib/playView.ts";
 import { declarerAndBid } from "#lib/auctionMarks.ts";
 import { firstCardWait, plaqueLine } from "#lib/kontra.ts";
 import { handWaits } from "#lib/openChair.ts";
@@ -36,21 +36,40 @@ export interface SummaryScene {
     readonly waitsForSitter: string | null;
 }
 
+type GameSummary = Pick<SummaryScene, "name" | "announcement" | "sign" | "declarer" | "stageBid" | "kontra" | "bock">;
+
+const NO_GAME: GameSummary = {
+    name: words["table.ramsch"],
+    announcement: null,
+    sign: null,
+    declarer: null,
+    stageBid: null,
+    kontra: null,
+    bock: null,
+};
+
+function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
+    if (inPlay === null) return NO_GAME;
+    const label = gameLabel(inPlay.declaration);
+    const stageBid = bidLineOfGameDeclaredInTheStage(table);
+    return {
+        name: label.name,
+        announcement: label.announcement,
+        sign: isSuitGame(inPlay.declaration.game) ? inPlay.declaration.game : null,
+        declarer: stageBid === null ? declarerAndBid(table) : null,
+        stageBid,
+        kontra: plaqueLine(inPlay.playing.kontra),
+        bock: bockLine(table.bock),
+    };
+}
+
 /** The summary of the running game or Ramsch; none before the game is declared and while no card is led for it. */
 export function summaryScene(table: Table): SummaryScene | null {
     const inPlay = gameInPlay(table);
     const ramsch = ramschPlaque(table);
     if (inPlay === null && ramsch === null) return null;
-    const label = inPlay === null ? null : gameLabel(inPlay.declaration);
-    const stageBid = inPlay === null ? null : bidLineOfGameDeclaredInTheStage(table);
     return {
-        name: label?.name ?? words["table.ramsch"],
-        announcement: label?.announcement ?? null,
-        sign: inPlay !== null && isSuitGame(inPlay.declaration.game) ? inPlay.declaration.game : null,
-        declarer: inPlay === null || stageBid !== null ? null : declarerAndBid(table),
-        stageBid,
-        kontra: plaqueLine(inPlay?.playing.kontra ?? null),
-        bock: inPlay === null ? null : bockLine(table.bock),
+        ...gameSummary(table, inPlay),
         ramsch: ramsch === null ? null : { pushes: ramsch.pushes, factor: ramsch.factor, acting: ramsch.acting },
         firstCardWait: firstCardWait(table)?.text ?? null,
         waitsForSitter: handWaits(table.hand) ? words["table.waitingForPlayers"] : null,
