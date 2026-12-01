@@ -5,7 +5,7 @@ from skat.web.style import TABLE_STYLE_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.presence import view_of_version
-from tests.web.support.skat import seated_table, streams_of
+from tests.web.support.skat import streams_of, three_seated_and_a_watcher
 
 STYLE_COMMAND_ID = "style-0001"
 
@@ -20,19 +20,19 @@ def choose(server, headers, table_id, style, *, command_id=STYLE_COMMAND_ID, **e
     return answer
 
 
-table = pytest.fixture(name="table")(seated_table)
+seated = pytest.fixture(name="seated")(three_seated_and_a_watcher)
 
 
 class TestChoosingTheTablesStyle:
-    def test_a_table_reads_klassik_until_a_member_chooses(self, server, table):
-        table_id, people = table
+    def test_a_table_reads_klassik_until_a_member_chooses(self, server, seated):
+        table_id, people = seated
 
         read = server.client.get(f"{TABLES_PATH}/{table_id}", headers=people[3][0])
 
         assert read.json()["style"] == TableStyle.KLASSIK
 
-    def test_a_seated_member_chooses_and_every_page_at_the_table_reads_it_with_one_new_version(self, server, table):
-        table_id, people = table
+    def test_a_seated_member_chooses_and_every_page_at_the_table_reads_it_with_one_new_version(self, server, seated):
+        table_id, people = seated
         before = server.store.tables[table_id]
         with streams_of(server, table_id, people) as streams:
             answer = choose(server, people[1][0], table_id, TableStyle.STRANDBAR)
@@ -44,24 +44,24 @@ class TestChoosingTheTablesStyle:
                 view = view_of_version(messages, before.version + 1)
                 assert (view["style"], view["version"]) == (TableStyle.STRANDBAR, before.version + 1)
 
-    def test_a_page_that_loads_afterwards_reads_the_style_too(self, server, table):
-        table_id, people = table
+    def test_a_page_that_loads_afterwards_reads_the_style_too(self, server, seated):
+        table_id, people = seated
         choose(server, people[2][0], table_id, TableStyle.STRANDBAR)
 
         read = server.client.get(f"{TABLES_PATH}/{table_id}", headers=people[3][0])
 
         assert read.json()["style"] == TableStyle.STRANDBAR
 
-    def test_a_member_chooses_klassik_again(self, server, table):
-        table_id, people = table
+    def test_a_member_chooses_klassik_again(self, server, seated):
+        table_id, people = seated
         choose(server, people[0][0], table_id, TableStyle.STRANDBAR)
 
         answer = choose(server, people[1][0], table_id, TableStyle.KLASSIK, command_id="style-0002")
 
         assert answer.json()["style"] == TableStyle.KLASSIK
 
-    def test_a_watcher_is_refused_and_the_table_stays_as_it_was(self, server, table):
-        table_id, people = table
+    def test_a_watcher_is_refused_and_the_table_stays_as_it_was(self, server, seated):
+        table_id, people = seated
         before = server.store.tables[table_id]
 
         answer = choose(server, people[3][0], table_id, TableStyle.STRANDBAR)
@@ -69,8 +69,8 @@ class TestChoosingTheTablesStyle:
         assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NOT_SEATED)
         assert server.store.tables[table_id] == before
 
-    def test_the_style_already_chosen_is_accepted_and_changes_nothing(self, server, table):
-        table_id, people = table
+    def test_the_style_already_chosen_is_accepted_and_changes_nothing(self, server, seated):
+        table_id, people = seated
         choose(server, people[0][0], table_id, TableStyle.STRANDBAR)
         chosen = server.store.tables[table_id]
 
@@ -79,8 +79,8 @@ class TestChoosingTheTablesStyle:
         assert again.status_code == 200, again.text
         assert server.store.tables[table_id] == chosen
 
-    def test_a_retry_with_the_same_command_answers_the_same_and_writes_once(self, server, table):
-        table_id, people = table
+    def test_a_retry_with_the_same_command_answers_the_same_and_writes_once(self, server, seated):
+        table_id, people = seated
         first = choose(server, people[0][0], table_id, TableStyle.STRANDBAR)
         version = server.store.tables[table_id].version
 
@@ -97,8 +97,8 @@ class TestChoosingTheTablesStyle:
             pytest.param({"style": "strandbar", "seat": 1}, id="names-a-chair"),
         ],
     )
-    def test_refuses_a_malformed_request_and_writes_nothing(self, server, table, body):
-        table_id, people = table
+    def test_refuses_a_malformed_request_and_writes_nothing(self, server, seated, body):
+        table_id, people = seated
         before = server.store.tables[table_id]
 
         answer = server.client.post(
@@ -110,8 +110,8 @@ class TestChoosingTheTablesStyle:
         assert answer.status_code == 422
         assert server.store.tables[table_id] == before
 
-    def test_a_signed_out_request_changes_nothing(self, server, table):
-        table_id, _ = table
+    def test_a_signed_out_request_changes_nothing(self, server, seated):
+        table_id, _ = seated
         before = server.store.tables[table_id]
 
         answer = choose(server, {}, table_id, TableStyle.STRANDBAR)

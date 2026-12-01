@@ -24,12 +24,11 @@ if TYPE_CHECKING:
     from skat.table.game_list import GameEntry
 
 NOBODY_CONNECTED = streaming()
-OPENER = Actor(account_id="account-anna", display_name="Anna")
-SEATED = (
-    OPENER,
-    Actor(account_id="account-ben", display_name="Ben"),
-    Actor(account_id="account-cleo", display_name="Cleo"),
-)
+ANNA = Actor(account_id="account-anna", display_name="Anna")
+BEN = Actor(account_id="account-ben", display_name="Ben")
+CLEO = Actor(account_id="account-cleo", display_name="Cleo")
+OPENER = ANNA
+SEATED = (ANNA, BEN, CLEO)
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 
 

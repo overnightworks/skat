@@ -25,6 +25,7 @@ from skat.web.mcp import (
 )
 from skat.web.tables import TABLES_PATH
 from tests.support.calls import call_facts
+from tests.support.payload_cards import with_known_deal
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import card_body
 from tests.web.support.skat import mcp_message
@@ -216,6 +217,15 @@ class Agent:
         """The first call, which creates the agent's account; returns the headers of a cookie session for it."""
         assert self.request("tools/list").status_code == 200
         return self.skat.member(self.skat.stores.accounts.get(self.subject))[0]
+
+
+def table_of_two_agents_and_a_person(skat, opener, person_headers, seated):
+    """A table the agent `opener` opened, a person in chair 2 and the agent `seated` in chair 3, on the known deal."""
+    table_id = opener.open_table().json()["id"]
+    skat.sit(person_headers, table_id, 2)
+    seated.sit_down(table_id, 3)
+    with_known_deal(skat, table_id)
+    return table_id
 
 
 def person_steps(table, position, suffix):

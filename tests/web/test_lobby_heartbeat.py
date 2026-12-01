@@ -9,7 +9,8 @@ from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import AGENT_FACTS
-from tests.web.support.lobby_scene import ANNA, BEN, CLEO, Scene, ids_of, next_mine, next_open
+from tests.support.seated_tables import ANNA, BEN, CLEO
+from tests.web.support.lobby_scene import Scene, ids_of, next_mine, next_open
 from tests.web.support.streams import (
     SHORT_HEARTBEAT_SECONDS,
     admitting,

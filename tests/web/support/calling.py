@@ -117,9 +117,7 @@ class CallingTable:
     @pytest.fixture
     def table_id(self, skat, felix):
         """A table Felix opened and sits at."""
-        created = skat.create(felix.headers)
-        skat.client.cookies.clear()
-        return created.json()["id"]
+        return skat.opened_table(felix.headers)
 
     @pytest.fixture
     def watching(self, skat, felix, table_id):
