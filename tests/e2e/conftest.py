@@ -1,4 +1,5 @@
 import gc
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -11,6 +12,7 @@ from scripts.shard_selection import select_shard
 from skat.table.records import TableStyle
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
 from tests.e2e.support.browser_coverage import BrowserCoverage
@@ -20,7 +22,14 @@ from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.looks import Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
-from tests.e2e.support.server import EMPTY_TABLE_SECONDS, RunningServer, skat_on_new_database
+from tests.e2e.support.raw_http import RawSession
+from tests.e2e.support.server import (
+    EMPTY_TABLE_SECONDS,
+    ENDS_WITHIN_SECONDS,
+    RunningServer,
+    skat_on_new_database,
+)
+from tests.e2e.support.tables import wait_for_table_end
 from tests.support.signed_in import SeededMember, new_account, seed_member
 
 if TYPE_CHECKING:
@@ -269,6 +278,20 @@ def empty_table_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Run
     """A Skat of the module's own whose empty tables end after a wait short enough to wait out."""
     with skat_on_new_database(tmp_path_factory, empty_table_seconds=EMPTY_TABLE_SECONDS) as server:
         yield server
+
+
+@pytest.fixture(scope="module")
+def ended_table_path(empty_table_server: RunningServer) -> str:
+    """The link of a table nobody ever watched, which ended after the wait."""
+    member = seed_member(
+        empty_table_server.stores,
+        empty_table_server.config,
+        account=new_account(empty_table_server.stores, empty_table_server.config),
+    )
+    body = {"command_id": "ended-create-0001", "series_length": 36}
+    created = json.loads(RawSession(empty_table_server, member).post(TABLES_PATH, body))
+    wait_for_table_end(empty_table_server, created["id"], ENDS_WITHIN_SECONDS)
+    return f"{TABLE_PAGE_PREFIX}{created['id']}"
 
 
 @pytest.fixture

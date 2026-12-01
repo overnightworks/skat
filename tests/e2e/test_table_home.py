@@ -31,7 +31,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 UNKNOWN_ID = "0" * 32
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
 LOBBY_WAITING_ONE = text(SOURCE_LANGUAGE, "table.lobbyWaiting", count=1)
@@ -40,17 +39,6 @@ RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 CLOSED_HEADING = text(SOURCE_LANGUAGE, "closed.emptySeconds", count=EMPTY_TABLE_SECONDS)
 NOT_FOUND_HEADING = text(SOURCE_LANGUAGE, "closed.notFound")
-
-
-@pytest.fixture(scope="module")
-def ended_table_path(empty_table_server: RunningServer) -> str:
-    """The link of a table nobody ever watched, which ended after the wait."""
-    account = new_account(empty_table_server.stores, empty_table_server.config)
-    member = seed_member(empty_table_server.stores, empty_table_server.config, account=account)
-    body = {"command_id": "home-ended-create-0001", "series_length": 36}
-    created = json.loads(RawSession(empty_table_server, member).post(TABLES_PATH, body))
-    wait_for_table_end(empty_table_server, created["id"], ENDS_WITHIN_SECONDS)
-    return f"{TABLE_PAGE_PREFIX}{created['id']}"
 
 
 def lobby_of(person: Page) -> Locator:

@@ -16,7 +16,7 @@ from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page
 from tests.e2e.support.page_states import not_found_heading
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.server import EMPTY_TABLE_SECONDS
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS
 from tests.e2e.support.table_menu import ACCOUNT
 from tests.e2e.support.tables import (
     click_new_table,
@@ -36,7 +36,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 # The wait of a browser's stream before it asks again, with room to spare.
 RECONNECT_WINDOW_MILLISECONDS = 6_000
 CLOSED_HEADING = text(SOURCE_LANGUAGE, "closed.emptySeconds", count=EMPTY_TABLE_SECONDS)
@@ -54,19 +53,6 @@ LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
 @pytest.fixture(scope="module")
 def e2e_server(empty_table_server: RunningServer) -> RunningServer:
     return empty_table_server
-
-
-@pytest.fixture(scope="module")
-def ended_table_path(e2e_server: RunningServer) -> str:
-    """The link of a table nobody ever watched, which ended after the wait."""
-    member = seed_member(
-        e2e_server.stores, e2e_server.config, account=new_account(e2e_server.stores, e2e_server.config)
-    )
-    created = json.loads(
-        RawSession(e2e_server, member).post(TABLES_PATH, {"command_id": "closed-create-0001", "series_length": 36})
-    )
-    wait_for_table_end(e2e_server, created["id"], ENDS_WITHIN_SECONDS)
-    return f"{TABLE_PAGE_PREFIX}{created['id']}"
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
