@@ -55,6 +55,18 @@ describe("the result's scene", () => {
         });
     });
 
+    it("ticks every tag of a Ramsch's card and holds the matadors of a declared game's", () => {
+        const ramsch: Table = {
+            ...table(1, null),
+            result: ramschResult([20, 14, 86], [0, 0, -86], { jungfrau: true }),
+        };
+
+        expect([resultScene(ramsch, input())?.chips, resultScene(table(2, {}), input())?.chips]).toEqual([
+            [{ word: words["result.jungfrau"], ticked: true }],
+            expect.arrayContaining([{ word: words["result.matadorsWith"](2), ticked: false }]),
+        ]);
+    });
+
     it("carries the Ramsch's card when a Ramsch ended the hand", () => {
         const ramsch: Table = { ...table(1, null), result: ramschResult([20, 14, 86], [0, 0, -86], {}) };
 

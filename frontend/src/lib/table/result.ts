@@ -1,6 +1,7 @@
 import { outcomeSeal, type DecidingTrick, type Seal } from "#lib/closingHand.ts";
 import {
     declaredResult,
+    type Chip,
     ramschResultView,
     resultView,
     weiterBar,
@@ -56,6 +57,8 @@ export interface ResultScene {
     /** The card's region name. */
     readonly name: string;
     readonly card: ResultCard;
+    /** The tags of the game: a declared game's are held or ticked, a Ramsch's are all ticked. */
+    readonly chips: readonly Chip[];
     readonly deciding: DecidingScene | null;
     /** The result appeared while this page watched, so only this page counts and moves it. */
     readonly appeared: boolean;
@@ -89,6 +92,10 @@ function cardOf(table: Table): ResultCard {
         : { kind: "declared", view: resultView(table) };
 }
 
+function chipsOf(card: ResultCard): readonly Chip[] {
+    return card.kind === "declared" ? card.view.chips : card.view.chips.map((word) => ({ word, ticked: true }));
+}
+
 function sentenceOf(card: ResultCard): string {
     const { word, score } = card.view;
     const game = card.kind === "declared" ? card.view.gameLine : words["game.ramsch"];
@@ -113,6 +120,7 @@ export function resultScene(table: Table, input: ResultInput): ResultScene | nul
     return {
         name: words["result.cardName"],
         card,
+        chips: chipsOf(card),
         deciding: card.kind === "declared" && input.still?.ordinal === ordinal ? decidingOf(input.still) : null,
         appeared: input.counted === ordinal,
         sentence: sentenceOf(card),

@@ -244,6 +244,11 @@
     background: #8e2a1f;
 }
 
+[data-look="lampe"] .result .seal.won .cross,
+[data-look="lampe"] .result .seal.lost .tick {
+    display: none;
+}
+
 [data-look="lampe"] .result .seal svg {
     width: 70%;
     height: 70%;

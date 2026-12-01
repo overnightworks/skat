@@ -171,6 +171,21 @@ def result_stamp(person: Page) -> Locator:
     return line(person, ResultLine.STAMP)
 
 
+def result_stamp_author(person: Page) -> Locator:
+    """The face of the seat whose decision ended the game, in its stamp."""
+    return line(person, ResultLine.STAMP_AUTHOR)
+
+
+def result_deciding_cards(person: Page) -> Locator:
+    """The cards of the trick that decided the game early."""
+    return line(person, ResultLine.DECIDING)
+
+
+def result_deciding_seals(person: Page) -> Locator:
+    """The seals on the deciding trick: one, on the card that took it."""
+    return line(person, ResultLine.SEAL)
+
+
 def result_chips(person: Page) -> Locator:
     """The tags of the game and the doublings, one element each."""
     return line(person, ResultLine.CHIPS)

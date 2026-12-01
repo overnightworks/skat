@@ -5,9 +5,12 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
+from skat.engine.deal import SEATS
 from skat.engine.declaration import Announcement, Declaration
 from skat.engine.games import GameKind
+from skat.engine.kontra import Word
 from skat.engine.value import Matadors
+from skat.table.game_list import GameEnding
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import THEY, WE
@@ -24,6 +27,8 @@ from tests.e2e.support.result_card import (
     loosely,
     result_card,
     result_chips,
+    result_deciding_cards,
+    result_deciding_seals,
     result_doubling,
     result_equation,
     result_eyes,
@@ -33,12 +38,13 @@ from tests.e2e.support.result_card import (
     result_missed_line,
     result_raise_line,
     result_stamp,
+    result_stamp_author,
     result_value,
     seat_shares,
 )
 from tests.e2e.support.server import STORE_READ_SECONDS, skat_on_new_database
 from tests.e2e.support.tables import expect_the_table_shown
-from tests.support.played_game import an_entry
+from tests.support.played_game import a_game_cards, an_entry
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -56,6 +62,8 @@ OUVERT_CHIP = text(SOURCE_LANGUAGE, "result.levelOuvert")
 SCHNEIDER_ANNOUNCED = text(SOURCE_LANGUAGE, "result.announcedSchneider")
 SCHWARZ_ANNOUNCED = text(SOURCE_LANGUAGE, "result.announcedSchwarz")
 SPIEL = text(SOURCE_LANGUAGE, "result.levelSpiel")
+GIVEN_UP = text(SOURCE_LANGUAGE, "result.givenUp")
+KONTRA_WORD = text(SOURCE_LANGUAGE, "result.wordKontra")
 GAME_KARO = text(SOURCE_LANGUAGE, "game.karo")
 GAME_HERZ = text(SOURCE_LANGUAGE, "game.herz")
 GAME_KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
@@ -78,6 +86,7 @@ class Reckoning:
     raised: str | None = None
     missed: str | None = None
     points: bool = True
+    declarer_ended: bool = False
 
 
 def listed(
@@ -93,9 +102,11 @@ def listed(
     return replace(an_entry(), declaration=declaration, matadors=matadors, **numbers)
 
 
-def steps_of(score: str, bonus: str, gain: str) -> tuple[str, str, str]:
+def steps_of(score: str, bonus: str, gain: str, *, word: str | None = None) -> tuple[str, str, str]:
     return (
-        text(SOURCE_LANGUAGE, "result.listGame", score=score),
+        text(SOURCE_LANGUAGE, "result.listGame", score=score)
+        if word is None
+        else text(SOURCE_LANGUAGE, "result.listGameWord", word=word, score=score),
         text(SOURCE_LANGUAGE, "result.listBonus", bonus=bonus),
         f"= {gain}",
     )
@@ -120,6 +131,7 @@ GRAND_HAND_WORDS = text(SOURCE_LANGUAGE, "game.handName", game=GAME_GRAND)
 SCHNEIDER_MISSED = text(SOURCE_LANGUAGE, "result.missedSchneider")
 SCHWARZ_MISSED = text(SOURCE_LANGUAGE, "result.missedSchwarz")
 LOST_GAME_SHARE = "+40"
+EARLY_TRICKS_PLAYED = 3
 
 RECKONINGS = [
     Reckoning(
@@ -159,6 +171,47 @@ RECKONINGS = [
         f"{MINUS}72",
         steps_of(f"{MINUS}72", f"{MINUS}50", f"{MINUS}122"),
         LOST_GAME_SHARE,
+    ),
+    Reckoning(
+        "kreuz-mit-2-given-up",
+        listed(
+            GameKind.KREUZ,
+            matadors=MIT_2,
+            won=False,
+            bid=18,
+            game_value=36,
+            settled_value=36,
+            score=-72,
+            declarer_points=50,
+            ending=GameEnding.GIVEN_UP,
+        ),
+        GAME_KREUZ,
+        KREUZ_MIT_2,
+        ("3", TIMES, "12", "=", "36"),
+        f"{MINUS}72",
+        steps_of(f"{MINUS}72", f"{MINUS}50", f"{MINUS}122"),
+        LOST_GAME_SHARE,
+        declarer_ended=True,
+    ),
+    Reckoning(
+        "kreuz-mit-2-won-with-kontra",
+        listed(
+            GameKind.KREUZ,
+            matadors=MIT_2,
+            won=True,
+            bid=18,
+            game_value=36,
+            settled_value=36,
+            score=72,
+            declarer_points=78,
+            kontra_word=Word.KONTRA,
+        ),
+        GAME_KREUZ,
+        (*KREUZ_MIT_2, text(SOURCE_LANGUAGE, "result.wordFactor", word=KONTRA_WORD, factor=Word.KONTRA.factor)),
+        ("3", TIMES, "12"),
+        "+72",
+        steps_of("+72", "+50", "+122", word=KONTRA_WORD),
+        "0",
     ),
     Reckoning(
         "karo-mit-1-overbid",
@@ -462,8 +515,12 @@ def expect_the_equation(person: Page, reckoning: Reckoning) -> None:
         expect(result_equation(person)).to_have_text(loosely(*reckoning.equation))
 
 
-def expect_the_overbid_and_miss(person: Page, reckoning: Reckoning) -> None:
-    if reckoning.raised is None:
+def expect_the_overbid_and_miss(person: Page, declarer_name: str, reckoning: Reckoning) -> None:
+    if reckoning.declarer_ended:
+        expect(result_stamp(person)).to_contain_text(GIVEN_UP)
+        expect(result_stamp_author(person)).to_have_text(declarer_name[:1])
+        expect(result_raise_line(person)).to_have_count(0)
+    elif reckoning.raised is None:
         expect(result_stamp(person)).to_have_count(0)
         expect(result_raise_line(person)).to_have_count(0)
     else:
@@ -507,7 +564,7 @@ def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_s
     expect(result_game_line(person)).to_have_text(game)
     expect_the_ladder(person, reckoning)
     expect_the_equation(person, reckoning)
-    expect_the_overbid_and_miss(person, reckoning)
+    expect_the_overbid_and_miss(person, declarer_name, reckoning)
     expect(result_doubling(person)).to_have_count(0 if entry.won else 1)
     expect(result_value(person)).to_have_text(reckoning.value)
     expect(result_eyes(person)).to_have_count(1 if reckoning.points else 0)
@@ -539,6 +596,12 @@ def deal_a_declared_table(
     return deal
 
 
+def listed_at(table: DeclaringTable, reckoning: Reckoning) -> ListEntry:
+    """The listed game as the table's declarer played it, who also ended it where the game was given up."""
+    seat = table.declarer_seat
+    return replace(reckoning.entry, declarer_seat=seat, ended_by_seat=seat if reckoning.declarer_ended else None)
+
+
 def viewers_of(table: DeclaringTable) -> list[tuple[str, Page]]:
     return [
         ("declarer", table.declarer),
@@ -555,7 +618,7 @@ def test_every_viewer_reads_the_reckoning_of_each_listed_game(
     declarer_name = table.name_of_the_declarer()
     viewers = viewers_of(table)
     for reckoning in RECKONINGS:
-        table.list_the_game(replace(reckoning.entry, declarer_seat=table.declarer_seat))
+        table.list_the_game(listed_at(table, reckoning))
         try:
             for role, person in viewers:
                 expect_the_reckoning(person, role, declarer_name, table.declarer_seat, reckoning)
@@ -573,7 +636,7 @@ def test_a_watcher_who_opens_the_table_while_the_result_stands_reads_the_same_ca
 ) -> None:
     table = deal_a_declared_table(form_factor)
     reckoning = next(each for each in RECKONINGS if each.id == "schneider-announced-and-missed")
-    table.list_the_game(replace(reckoning.entry, declarer_seat=table.declarer_seat))
+    table.list_the_game(listed_at(table, reckoning))
     arriving = table.watcher.context.new_page()
     arriving.goto(table.watcher.url)
     expect_the_table_shown(arriving)
@@ -581,4 +644,23 @@ def test_a_watcher_who_opens_the_table_while_the_result_stands_reads_the_same_ca
     expect_the_reckoning(arriving, "watcher", table.name_of_the_declarer(), table.declarer_seat, reckoning)
     for seat in table.sessions:
         assert "skat" not in json.dumps(table.result_as_sent(seat))
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_a_watcher_who_opens_the_table_on_a_game_decided_early_reads_its_deciding_trick_with_one_seal(
+    deal_a_declared_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    table = deal_a_declared_table(form_factor)
+    lost_null = next(each for each in RECKONINGS if each.id == "null-lost")
+    cards = a_game_cards()
+    table.list_the_game(
+        replace(listed_at(table, lost_null), cards=replace(cards, tricks=cards.tricks[:EARLY_TRICKS_PLAYED]))
+    )
+    arriving = table.watcher.context.new_page()
+    arriving.goto(table.watcher.url)
+    expect_the_table_shown(arriving)
+
+    expect(result_deciding_cards(arriving)).to_have_count(len(SEATS))
+    expect(result_deciding_seals(arriving)).to_have_count(1)
     assert page_errors == []

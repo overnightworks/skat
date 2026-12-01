@@ -73,29 +73,18 @@
             <p class="note missed">{card.view.missed}</p>
         {/if}
 
-        {#if card.view.chips.length > 0}
+        {#if result.chips.length > 0}
             <ul class="chips">
-                {#if card.kind === "declared"}
-                    {#each card.view.chips as chip (chip.word)}
-                        <li class="chip" class:ticked={chip.ticked}>
-                            {#if chip.ticked}
-                                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                                </svg>
-                            {/if}
-                            <span>{chip.word}</span>
-                        </li>
-                    {/each}
-                {:else}
-                    {#each card.view.chips as chip (chip)}
-                        <li class="chip ticked">
+                {#each result.chips as chip (chip.word)}
+                    <li class="chip" class:ticked={chip.ticked}>
+                        {#if chip.ticked}
                             <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                                 <path d="M5 12.5l4.5 4.5L19 7.5" />
                             </svg>
-                            <span>{chip}</span>
-                        </li>
-                    {/each}
-                {/if}
+                        {/if}
+                        <span>{chip.word}</span>
+                    </li>
+                {/each}
             </ul>
         {/if}
 
@@ -108,9 +97,8 @@
                             {#if dealt.seal !== null}
                                 <span class={`seal ${dealt.seal}`} aria-hidden="true">
                                     <svg viewBox="0 0 24 24" focusable="false">
-                                        <path
-                                            d={dealt.seal === "won" ? "M5 12.5l4.5 4.5L19 7.5" : "M7 7l10 10M17 7L7 17"}
-                                        />
+                                        <path class="tick" d="M5 12.5l4.5 4.5L19 7.5" />
+                                        <path class="cross" d="M7 7l10 10M17 7L7 17" />
                                     </svg>
                                 </span>
                             {/if}
