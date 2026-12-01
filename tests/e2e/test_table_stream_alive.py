@@ -26,8 +26,8 @@ IDLE_CUT_PERIODS = 10
 EDGE_ANSWERED_SECONDS = 30
 POLL_SECONDS = 0.1
 BACK_SECONDS = 30_000
-# Records on the page whether the reconnecting line has been shown since the page started watching. The line
-# stays in the page and only its `hidden` attribute changes, so the watch follows that attribute.
+# Records on the page whether the reconnecting line has been shown since the page started watching. Every look keeps
+# the line in the page and changes only what it shows, its `hidden` attribute or its text, so the watch follows both.
 WATCH_FOR_RECONNECTING = f"""() => {{
     window.reconnectingSeen = false;
     const check = () => {{

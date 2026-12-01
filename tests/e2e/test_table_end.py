@@ -14,7 +14,7 @@ from skat.table.rules import CREATE_TABLE_COMMAND
 from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.e2e.support.raw_http import RawSession, self_signed_tolerant_context, signed_in
-from tests.e2e.support.server import skat_on_new_database
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
 from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.signed_in import cookie_header
 from tests.support.table_rows import rows_of
@@ -26,20 +26,10 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-EMPTY_TABLE_SECONDS = 2
-ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 # Long enough that a restart happens inside it.
 RESTARTED_WAIT_SECONDS = 10
 POLL_SECONDS = 0.2
 DAYS_SINCE_THE_END = DEFAULT_ENDED_TABLE_DAYS + 1
-
-
-# its own settings: this file's constants differ from the other file's, whose fixture reads the same
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, with an empty-table wait short enough to wait out."""
-    with skat_on_new_database(tmp_path_factory, empty_table_seconds=EMPTY_TABLE_SECONDS) as server:
-        yield server
 
 
 @pytest.fixture
@@ -60,9 +50,9 @@ def open_stream(server: RunningServer, person: RawSession, path: str) -> http.cl
 
 
 def test_an_undealt_table_left_by_its_only_stream_ends_and_a_dealt_one_pauses_beside_a_table_still_watched(
-    e2e_server: RunningServer,
+    empty_table_server: RunningServer,
 ) -> None:
-    anna, ben, cleo = (signed_in(e2e_server) for _ in range(3))
+    anna, ben, cleo = (signed_in(empty_table_server) for _ in range(3))
     left_id = json.loads(anna.post(TABLES_PATH, {"command_id": "end-create-0001", "series_length": 36}))["id"]
     left_path = f"{TABLES_PATH}/{left_id}"
     cleo.post(f"{left_path}{TABLE_SIT_SUFFIX}", {"command_id": "end-sit-0002", "seat": 2})
@@ -71,11 +61,11 @@ def test_an_undealt_table_left_by_its_only_stream_ends_and_a_dealt_one_pauses_be
     cleo.post(f"{dealt_path}{TABLE_SIT_SUFFIX}", {"command_id": "end-sit-0005", "seat": 2})
     ben.post(f"{dealt_path}{TABLE_SIT_SUFFIX}", {"command_id": "end-sit-0006", "seat": 3})
     watched_id = json.loads(ben.post(TABLES_PATH, {"command_id": "end-create-0003", "series_length": 36}))["id"]
-    watched = open_stream(e2e_server, ben, f"{TABLES_PATH}/{watched_id}")
+    watched = open_stream(empty_table_server, ben, f"{TABLES_PATH}/{watched_id}")
     try:
-        watched_before = rows_of(e2e_server.engine, watched_id)
+        watched_before = rows_of(empty_table_server.engine, watched_id)
         anna.first_stream_message(f"{dealt_path}{TABLE_EVENTS_SUFFIX}")
-        dealt_before = rows_of(e2e_server.engine, dealt_id)
+        dealt_before = rows_of(empty_table_server.engine, dealt_id)
         anna.first_stream_message(f"{left_path}{TABLE_EVENTS_SUFFIX}")
 
         deadline = time.monotonic() + ENDS_WITHIN_SECONDS
@@ -93,7 +83,7 @@ def test_an_undealt_table_left_by_its_only_stream_ends_and_a_dealt_one_pauses_be
             "game_count": None,
         }
         assert (answer["chairs"], answer["hand"], answer["watchers"]) == ([], None, 0)
-        left = rows_of(e2e_server.engine, left_id)
+        left = rows_of(empty_table_server.engine, left_id)
         assert {name for name, rows in left.items() if rows} == {"tables", "series", "receipts"}
         assert [row[:3] for row in left["receipts"]] == [
             (anna.member.account.id, "end-create-0001", CREATE_TABLE_COMMAND)
@@ -102,10 +92,10 @@ def test_an_undealt_table_left_by_its_only_stream_ends_and_a_dealt_one_pauses_be
         assert (dealt["ended"], dealt["hand"] is not None) == (None, True)
         # Anna's closed stream stores her chair hold at the dealt table when the server notices the close, which the
         # test does not observe; a hold is a deadline beside the table and no row of the paused table itself.
-        dealt_after = rows_of(e2e_server.engine, dealt_id)
+        dealt_after = rows_of(empty_table_server.engine, dealt_id)
         assert {row[1] for row in dealt_after.pop("chair_holds")} <= {anna.member.account.id}
         assert dealt_after == {name: rows for name, rows in dealt_before.items() if name != "chair_holds"}
-        assert rows_of(e2e_server.engine, watched_id) == watched_before
+        assert rows_of(empty_table_server.engine, watched_id) == watched_before
     finally:
         watched.close()
 

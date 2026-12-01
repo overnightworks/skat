@@ -111,8 +111,10 @@
         tapFreeChair,
     } from "#lib/table/chairTalk.svelte.ts";
     import { askedChair } from "#lib/table/choice.ts";
+    import { connection } from "#lib/table/connection.svelte.ts";
     import { lobbyWaiting } from "#lib/table/lobbyKey.svelte.ts";
     import { tableIntents } from "#lib/table/intents.ts";
+    import { faceOf } from "#lib/table/pageState.ts";
     import {
         resetResultMoment,
         resultAppeared,
@@ -162,12 +164,11 @@
     const intents = $derived(tableIntents(id));
     const look = $derived(lookOf(tableStyle()));
     let outcome = $state<Outcome | null>(null);
+    const face = $derived(faceOf(outcome));
     // The newest table the stream brought, shown or not: the call follows who sits there, not the paced table.
     let newestTable = $state<Table | null>(null);
     let rulesOpen = $state(false);
     let seriesOpen = $state(false);
-    let connected = $state(true);
-    let streamsFull = $state(false);
     // The declarer's put-back and the Ramsch's stage each pick two cards; a table has only one of them at a time.
     let declarePicking = $state<Picking | undefined>();
     let pushPicking = $state<Picking | undefined>();
@@ -232,8 +233,7 @@
     $effect(() => {
         outcome = null;
         newestTable = null;
-        connected = true;
-        streamsFull = false;
+        connection.reset();
         lobbyWaiting.count = 0;
         justWon = false;
         resetResultMoment();
@@ -265,21 +265,20 @@
                         lobbyWaiting.count = count;
                     },
                     (isConnected) => {
-                        connected = isConnected;
-                        if (isConnected) streamsFull = false;
-                        else {
+                        connection.set(isConnected);
+                        if (!isConnected) {
                             tables.forget();
                             lobbyWaiting.count = 0;
                         }
                     },
                     (refusal) => {
                         if (refusal === "tooMany") {
-                            streamsFull = true;
+                            connection.refuse();
                             return;
                         }
                         // No table has the id any more, and nothing reconnects to one.
                         outcome = { kind: "missing" };
-                        connected = true;
+                        connection.set(true);
                     },
                 );
             }
@@ -355,8 +354,8 @@
     {/if}
 {/snippet}
 
-{#if outcome?.kind === "table" && outcome.table.ended === null && currentSettings().newLook}
-    <Surface table={outcome.table} kitWords={data.kitWords} />
+{#if currentSettings().newLook && face !== null}
+    <Surface {face} kitWords={data.kitWords} />
 {:else}
     <div
         class="room"
@@ -376,7 +375,7 @@
             {callMode}
             {greeted}
             attention={lobbyWaiting.count}
-            {connected}
+            connected={connection.connected}
             bind:rulesOpen
             bind:seriesOpen
             live={outcome?.kind === "table" && outcome.table.ended === null
@@ -394,7 +393,7 @@
                 {@render tableMenu("bar")}
             {/snippet}
         </TableBar>
-        <main class="stage" class:stale={!connected} class:after-drop={greeted}>
+        <main class="stage" class:stale={!connection.connected} class:after-drop={greeted}>
             {#if outcome?.kind === "table" && outcome.table.ended !== null}
                 <TableClosed ended={outcome.table.ended} />
             {:else if outcome?.kind === "table"}
@@ -747,8 +746,8 @@
                 </section>
             {/if}
         </main>
-        <div class="reconnect" role="status" hidden={connected}>
-            <span class="spin"></span>{streamsFull ? words["table.tooManyStreams"] : words["table.reconnecting"]}
+        <div class="reconnect" role="status" hidden={connection.connected}>
+            <span class="spin"></span>{connection.sentence}
         </div>
     </div>
 {/if}

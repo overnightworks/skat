@@ -47,9 +47,6 @@ upgrade = [["src/skat/store/migrations/versions/0039_closed_end.py", "upgrade"]]
 [clones."tests/e2e/test_rule_set_choice.py"]
 "test_a_rule_switched_off_after_a_lost_answer_opens_a_table_without_it_under_another_command.lose_the_first_answer" = [["tests/e2e/test_tables.py", "lose_the_first_answer_of_opening_a_table.lose_the_first_answer"]]
 
-[clones."tests/e2e/test_table_closed.py"]
-wait_for_end = [["tests/e2e/test_table_home.py", "wait_for_end"]]
-
 [clones."tests/store/test_auction.py"]
 "Hand.send" = [["tests/store/test_tables_declaring.py", "Hand.send"]]
 
@@ -165,9 +162,7 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/e2e/test_chair_hold_between_games.py" = { helpers = 1 }
 "tests/e2e/test_lobby_during_outage.py" = { helpers = 2 }
 "tests/e2e/test_table_declaring.py" = { helpers = 1 }
-"tests/e2e/test_table_end.py" = { helpers = 1 }
 "tests/e2e/test_table_give_up.py" = { helpers = 4 }
-"tests/e2e/test_table_home.py" = { helpers = 1 }
 "tests/e2e/test_table_open_play.py" = { helpers = 1 }
 "tests/e2e/test_table_playing.py" = { helpers = 1 }
 "tests/e2e/test_table_ramsch_push.py" = { helpers = 1 }

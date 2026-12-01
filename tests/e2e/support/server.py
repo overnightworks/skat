@@ -277,6 +277,11 @@ def running_skat(
         server.stop()
 
 
+# The wait after which a table nobody is at ends, short enough for a test to wait it out.
+EMPTY_TABLE_SECONDS = 2
+ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
+
+
 def skat_on_new_database(
     directories: pytest.TempPathFactory,
     random_source: random.Random | None = None,
