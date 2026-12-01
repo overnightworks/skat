@@ -248,6 +248,76 @@ export const SWITCH_ON_OPTIONS = {
         any_time: false,
     },
 } as const;
+export const TRUMPS = {
+    karo: [
+        ["kreuz", "jack"],
+        ["pik", "jack"],
+        ["herz", "jack"],
+        ["karo", "jack"],
+        ["karo", "ace"],
+        ["karo", "ten"],
+        ["karo", "king"],
+        ["karo", "queen"],
+        ["karo", "nine"],
+        ["karo", "eight"],
+        ["karo", "seven"],
+    ],
+    herz: [
+        ["kreuz", "jack"],
+        ["pik", "jack"],
+        ["herz", "jack"],
+        ["karo", "jack"],
+        ["herz", "ace"],
+        ["herz", "ten"],
+        ["herz", "king"],
+        ["herz", "queen"],
+        ["herz", "nine"],
+        ["herz", "eight"],
+        ["herz", "seven"],
+    ],
+    pik: [
+        ["kreuz", "jack"],
+        ["pik", "jack"],
+        ["herz", "jack"],
+        ["karo", "jack"],
+        ["pik", "ace"],
+        ["pik", "ten"],
+        ["pik", "king"],
+        ["pik", "queen"],
+        ["pik", "nine"],
+        ["pik", "eight"],
+        ["pik", "seven"],
+    ],
+    kreuz: [
+        ["kreuz", "jack"],
+        ["pik", "jack"],
+        ["herz", "jack"],
+        ["karo", "jack"],
+        ["kreuz", "ace"],
+        ["kreuz", "ten"],
+        ["kreuz", "king"],
+        ["kreuz", "queen"],
+        ["kreuz", "nine"],
+        ["kreuz", "eight"],
+        ["kreuz", "seven"],
+    ],
+    grand: [
+        ["kreuz", "jack"],
+        ["pik", "jack"],
+        ["herz", "jack"],
+        ["karo", "jack"],
+    ],
+    null: [],
+} as const;
+export const RANKS_OUTSIDE_TRUMP = {
+    karo: ["ace", "ten", "king", "queen", "nine", "eight", "seven"],
+    herz: ["ace", "ten", "king", "queen", "nine", "eight", "seven"],
+    pik: ["ace", "ten", "king", "queen", "nine", "eight", "seven"],
+    kreuz: ["ace", "ten", "king", "queen", "nine", "eight", "seven"],
+    grand: ["ace", "ten", "king", "queen", "nine", "eight", "seven"],
+    null: ["ace", "king", "queen", "jack", "ten", "nine", "eight", "seven"],
+} as const;
+export const RAMSCH_PLAYS_AS = "grand";
 export type AccountName = {
     name: string;
 };
