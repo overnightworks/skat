@@ -6,7 +6,6 @@ import random
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select, text
 
 from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
@@ -14,7 +13,12 @@ from skat.table.records import StandUp
 from skat.table.rules import with_occupant
 from skat.table.service import TableService
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table
-from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import (
+    WorkInAThread,
+    chair_columns,
+    put_another_account_in_the_chair,
+    wait_until_a_session_waits_for_a_lock,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -46,11 +50,14 @@ def statement_of(stored, transactions, table_id, seat=MEMBERS_SEAT):
 
 
 def statement_columns(engine, table_id):
-    with engine.connect() as connection:
-        return {
-            row.seat: (row.turn_state_account, row.turn_state_stopped, row.turn_state_thinking, row.turn_state_at)
-            for row in connection.execute(select(chairs).where(chairs.c.table_id == table_id.value))
-        }
+    return chair_columns(
+        engine,
+        table_id.value,
+        chairs.c.turn_state_account,
+        chairs.c.turn_state_stopped,
+        chairs.c.turn_state_thinking,
+        chairs.c.turn_state_at,
+    )
 
 
 def test_a_statement_is_stored_for_its_seat_and_survives_a_restart(service, engine, stored, table_id):
@@ -111,11 +118,7 @@ def test_a_statement_of_an_account_that_no_longer_sits_there_is_not_read_and_the
     service, engine, transactions, stored, table_id
 ):
     service.set_turn_state(MEMBER.account_id, table_id.value, "busy", False)
-    with engine.begin() as connection:
-        connection.execute(
-            text("UPDATE chairs SET account_id = 'account-dora', display_name = 'Dora' WHERE seat = :seat"),
-            {"seat": MEMBERS_SEAT},
-        )
+    put_another_account_in_the_chair(engine, table_id.value, MEMBERS_SEAT)
 
     assert statement_of(stored, transactions, table_id) is None
 
@@ -144,11 +147,7 @@ def test_the_index_reads_tell_the_statement_times_of_a_table_while_their_account
     assert times_of(transactions, of_the_table) == (STATED_AT,)
     assert times_of(transactions, of_the_members_tables) == (STATED_AT,)
 
-    with engine.begin() as connection:
-        connection.execute(
-            text("UPDATE chairs SET account_id = 'account-dora', display_name = 'Dora' WHERE seat = :seat"),
-            {"seat": MEMBERS_SEAT},
-        )
+    put_another_account_in_the_chair(engine, table_id.value, MEMBERS_SEAT)
 
     assert times_of(transactions, of_the_table) == ()
 

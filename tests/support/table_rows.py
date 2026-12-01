@@ -5,11 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 from sqlalchemy import select, text
 
-from skat.store.schema import accounts, metadata, rule_sets, serving_revisions, sessions, tables
+from skat.store.schema import accounts, chairs, metadata, rule_sets, serving_revisions, sessions, tables
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from sqlalchemy import Column
 
 
 class WorkInAThread(threading.Thread):
@@ -48,6 +50,29 @@ def rows_of(engine, table_id: str) -> dict[str, list[tuple[object, ...]]]:
             for each in metadata.sorted_tables
             if each not in {rule_sets, accounts, sessions, serving_revisions}
         }
+
+
+def chair_columns(engine, table_id: str, *columns: Column[object]) -> dict[int, tuple[object, ...]]:
+    """The stored values of the named columns of each of the table's chairs, by seat."""
+    with engine.connect() as connection:
+        return {
+            row.seat: tuple(row)[1:]
+            for row in connection.execute(select(chairs.c.seat, *columns).where(chairs.c.table_id == table_id))
+        }
+
+
+def put_another_account_in_the_chair(engine, table_id: str, seat: int) -> None:
+    """Another account takes the chair's row behind the store's back, as a release that does not know a column of
+    the chair would seat it.
+    """
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "UPDATE chairs SET account_id = 'account-other', display_name = 'Other'"
+                " WHERE table_id = :table_id AND seat = :seat"
+            ),
+            {"table_id": table_id, "seat": seat},
+        )
 
 
 def wait_until_a_session_waits_for_a_lock(

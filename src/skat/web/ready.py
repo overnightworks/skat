@@ -4,9 +4,14 @@ from typing import TYPE_CHECKING, Annotated, Final
 from fastapi import APIRouter, Request, Response
 from pydantic import Field
 
-from skat.table.ready import NewSeriesCommand, NextSettingsCommand, ReadyCommand
+from skat.table.ready import ContinuesCommand, NewSeriesCommand, NextSettingsCommand, ReadyCommand
 from skat.table.series_end import END_ANSWER_SECONDS
-from skat.web.mcp import CHANGE_NEXT_SERIES_SETTINGS_MARK, CONTINUE_AFTER_RESULT_MARK, START_NEW_SERIES_MARK
+from skat.web.mcp import (
+    CHANGE_NEXT_SERIES_SETTINGS_MARK,
+    CONTINUE_AFTER_EVERY_RESULT_MARK,
+    CONTINUE_AFTER_RESULT_MARK,
+    START_NEW_SERIES_MARK,
+)
 from skat.web.table_options import OptionsRequest, SeriesLengthRequest, table_options_of
 from skat.web.tables import (
     COMMAND_RESPONSES,
@@ -21,12 +26,15 @@ from skat.web.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from skat.table.records import Actor
     from skat.table.service import TableService
     from skat.table.views import CommandResult
     from skat.web.presence import Presence
 
 # „Weiter“ after a result: `TABLES_PATH/{table_id}` plus this.
 TABLE_READY_SUFFIX: Final = "/ready"
+# An agent's standing word to continue after each result: `TABLES_PATH/{table_id}` plus this.
+TABLE_CONTINUES_SUFFIX: Final = "/continues"
 # „Neue Serie“ after a series' end: `TABLES_PATH/{table_id}` plus this.
 TABLE_NEW_SERIES_SUFFIX: Final = "/new-series"
 # The next series' settings after a series' end: `TABLES_PATH/{table_id}` plus this.
@@ -77,10 +85,16 @@ class ReadyRequest(SeriesRequest):
     ordinal: Annotated[int, Field(strict=True, ge=1)]
 
 
-async def _answer_and_deal(
-    command: Callable[[frozenset[str]], CommandResult | None], presence: Presence, table_id: str, response: Response
+async def _answer_and_deal[Command](
+    run: Callable[[Actor, Command, frozenset[str]], CommandResult | None],
+    command: Command,
+    request: Request,
+    presence: Presence,
+    table_id: str,
+    response: Response,
 ) -> Response | TableAnswer:
-    answer = await command_answer(command, presence, table_id, response)
+    """`command_answer` for a command the request's session actor gives, then the ask for the table's next deal."""
+    answer = await command_answer(partial(run, actor_of(request), command), presence, table_id, response)
     # A replay asks again, so a deal lost after the first commit follows the retry.
     if isinstance(answer, TableAnswer):
         await presence.deal_now(table_id)
@@ -108,16 +122,37 @@ def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
         shows `series.over: true` no next hand follows; call start_new_series for the next series,
         also after a passed-in last game (`passed_in`), or stop_playing to end the table. After any other passed-in hand
         the next hand follows once all three are there. The result still stands in read_table; the next hand appears
-        in a later read, once all three chairs are ready and the series is not over.
+        in a later read, once all three chairs are ready, the series is not over and no proposal to end the series
+        stands (`series.end_proposal`).
         """
         command = ReadyCommand(command_id=body.command_id, table_id=table_id, ordinal=body.ordinal, series=body.series)
-        return await _answer_and_deal(
-            partial(tables.mark_ready, actor_of(request), command), presence, table_id, response
-        )
+        return await _answer_and_deal(tables.mark_ready, command, request, presence, table_id, response)
 
+    _add_continue_after_every_result(router, tables, presence)
     _add_start_new_series(router, tables, presence)
     _add_change_next_series_settings(router, tables, presence)
     return router
+
+
+def _add_continue_after_every_result(router: APIRouter, tables: TableService, presence: Presence) -> None:
+    @router.post(
+        TABLES_PATH + "/{table_id}" + TABLE_CONTINUES_SUFFIX,
+        response_model=TableAnswer,
+        responses=COMMAND_RESPONSES,
+        openapi_extra=CONTINUE_AFTER_EVERY_RESULT_MARK,
+    )
+    async def continue_after_every_result(
+        table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
+    ) -> Response | TableAnswer:
+        """Say once that your chair continues after every result of a Skat table, so you are not asked for it again.
+
+        From then on your chair is ready the moment a result stands, and your view rests until the table asks you
+        something else; a result already pending counts at once. It does not answer a series' end (start_new_series
+        or stop_playing) or a proposal to end the series, which still wait for you. The word stays through hands and
+        series and goes when you stand up or are sent away. Refused: not seated, not an agent.
+        """
+        command = ContinuesCommand(command_id=body.command_id, table_id=table_id)
+        return await _answer_and_deal(tables.continue_after_results, command, request, presence, table_id, response)
 
 
 def _add_change_next_series_settings(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -180,9 +215,7 @@ def _add_start_new_series(router: APIRouter, tables: TableService, presence: Pre
         command = NewSeriesCommand(
             command_id=body.command_id, table_id=table_id, series=body.series, settings=body.settings
         )
-        answer = await _answer_and_deal(
-            partial(tables.start_new_series, actor_of(request), command), presence, table_id, response
-        )
+        answer = await _answer_and_deal(tables.start_new_series, command, request, presence, table_id, response)
         # Another timer for the same minute finds it not over yet, or the series dealt.
         if isinstance(answer, TableAnswer) and answer.series is not None and answer.series.new_series_answer_by:
             presence.end_answer_watch.watch(table_id, END_ANSWER_SECONDS)

@@ -9,10 +9,13 @@ from skat.engine.bidding import Pass
 from skat.engine.deal import Position, deal
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.table.ready import (
+    ContinuesCommand,
     NewSeriesCommand,
     NextSettingsCommand,
     ReadyCommand,
+    continues_payload,
     decide_change_next_settings,
+    decide_continues,
     decide_new_series,
     decide_ready,
     new_series_payload,
@@ -23,6 +26,7 @@ from skat.table.records import (
     CreateTable,
     HandProgress,
     NextSettings,
+    Occupant,
     Refusal,
     Series,
     SitDown,
@@ -31,14 +35,14 @@ from skat.table.records import (
     TableRecord,
     parsed_refusal,
 )
-from skat.table.rules import next_settings_of
-from skat.table.series_end import END_ANSWER_SECONDS
+from skat.table.rules import dealt_next, drawn_hand, next_settings_of, with_occupant
+from skat.table.series_end import END_ANSWER_SECONDS, decide_agree_to_end
 from skat.table.service import CommandIdReusedError, TableService
 from tests.support.fake_tables import FakeTableStore
 from tests.support.open_chairs import ready_seats
 from tests.support.pending_table import ANNA, BEN, CLEO, DORA, TABLE_VERSION, pending
 from tests.support.played_game import END_ASKED_AT as ASKED
-from tests.support.played_game import an_entry
+from tests.support.played_game import an_entry, with_agents
 
 
 def weiter(ordinal: int = 2, command_id: str = "command-weiter", series: int = 1) -> ReadyCommand:
@@ -123,6 +127,93 @@ class TestDecideReady:
         table = replace(pending(), series=Series(6, 2, number=3))
 
         assert decide_ready(table, ANNA, weiter(5, series=2)).refusal is Refusal.STALE_SERIES
+
+
+def agents_pending(*ready_seats: int) -> TableRecord:
+    """The result `pending` shows at a table whose three chairs are agents'."""
+    return with_agents(pending(*ready_seats), 1, 2, 3)
+
+
+def chairs_that_continue(table: TableRecord) -> list[int]:
+    return [chair.seat for chair in table.chairs if chair.continues]
+
+
+class TestDecideContinues:
+    def test_marks_only_the_actors_chair_and_bumps_the_version_once(self):
+        table = agents_pending()
+
+        decision = decide_continues(table, BEN)
+
+        assert decision.refusal is None
+        assert chairs_that_continue(decision.table) == [2]
+        assert decision.table.version == table.version + 1
+
+    def test_a_result_that_is_pending_counts_at_once_for_the_actors_chair_alone(self):
+        decision = decide_continues(agents_pending(1), BEN)
+
+        assert ready_seats(decision.table) == [1, 2]
+
+    def test_a_chair_that_already_continues_is_accepted_and_changes_nothing(self):
+        table = decide_continues(agents_pending(), BEN).table
+
+        decision = decide_continues(table, BEN)
+
+        assert decision.refusal is None
+        assert decision.table == table
+
+    def test_a_hand_that_runs_leaves_the_chair_not_ready(self):
+        running = replace(agents_pending(), hand=deal(random.Random(1)), game_list=())  # noqa: S311 - a seeded source makes the deal reproducible
+
+        decision = decide_continues(running, BEN)
+
+        assert (chairs_that_continue(decision.table), ready_seats(decision.table)) == ([2], [])
+
+    def test_a_series_that_is_over_leaves_the_chair_not_ready(self):
+        decision = decide_continues(with_agents(at_the_end(), 1, 2, 3), BEN)
+
+        assert (chairs_that_continue(decision.table), ready_seats(decision.table)) == ([2], [])
+
+    def test_a_person_s_chair_is_refused_and_changes_nothing(self):
+        table = pending()
+
+        decision = decide_continues(table, BEN)
+
+        assert decision.refusal is Refusal.NOT_AN_AGENT
+        assert decision.table == table
+
+    def test_the_word_said_at_a_pending_result_readies_the_proposer_of_a_standing_end_proposal_too(self):
+        table = replace(agents_pending(), series=Series(6, 2))
+        table = decide_continues(table, ANNA).table
+        table = decide_agree_to_end(table, ANNA, ASKED).table
+
+        decision = decide_continues(table, BEN)
+
+        assert ready_seats(decision.table) == [1, 2]
+
+    def test_a_viewer_without_a_chair_is_not_seated_and_changes_nothing(self):
+        table = pending()
+
+        decision = decide_continues(table, DORA)
+
+        assert decision.refusal is Refusal.NOT_SEATED
+        assert decision.table == table
+
+    def test_the_word_goes_when_the_chair_changes_hands(self):
+        table = decide_continues(agents_pending(), BEN).table
+
+        handed_over = with_occupant(table, 2, Occupant(DORA.account_id, DORA.display_name, DORA.kind))
+
+        assert chairs_that_continue(handed_over) == []
+
+    def test_the_word_stays_through_the_next_deal(self):
+        table = decide_continues(agents_pending(1, 2, 3), BEN).table
+
+        assert chairs_that_continue(dealt_next(table, drawn_hand(table, random.Random(2)))) == [2]  # noqa: S311 - a seeded source makes the deal reproducible
+
+
+class TestContinuesPayload:
+    def test_the_table_alone_is_the_request(self):
+        assert continues_payload(ContinuesCommand("command-continues", "0" * 32)) == "0" * 32
 
 
 def new_series(series: int = 1, settings: int = 0) -> NewSeriesCommand:

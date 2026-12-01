@@ -242,14 +242,16 @@ class TestTheNo:
 
 
 class TestTheNextDeal:
-    def test_the_next_hand_clears_the_proposal(self, skat, mid_series):
+    def test_a_standing_proposal_holds_the_next_hand_all_three_taps_ask_for_until_a_no_ends_it(self, skat, mid_series):
         table = mid_series
         yes(skat, table, 1)
         for seat in (1, 2, 3):
             tap_weiter(skat, headers_of(table)[seat - 1], table.table_id, f"weiter-{seat}", 2)
+        assert not deal_next(skat, table.table_id, accounts_of(table))
+
+        no(skat, table, 2)
 
         assert deal_next(skat, table.table_id, accounts_of(table))
-
         series = table.read_as(table.watcher).json()["series"]
         assert (series["game_number"], series["end_proposal"]) == (3, None)
 
@@ -262,15 +264,17 @@ class TestTheNextDeal:
         assert deal_next(skat, table.table_id, accounts_of(table))
         assert table.read_as(table.watcher).json()["series"]["end_refused_seats"] == []
 
-    def test_a_proposal_after_a_passed_in_hand_is_accepted_and_the_pauses_deal_clears_it(
+    def test_a_proposal_after_a_passed_in_hand_is_accepted_and_holds_the_pauses_deal_until_a_no_ends_it(
         self, skat, after_a_passed_in_hand
     ):
         table = after_a_passed_in_hand
         yes(skat, table, 1)
         assert proposal_of(yes(skat, table, 2)) == {"proposer_seat": 1, "agreed_seats": [1, 2]}
+        assert not deal_next(skat, table.table_id, accounts_of(table))
+
+        no(skat, table, 3)
 
         assert deal_next(skat, table.table_id, accounts_of(table))
-
         assert table.record.series == Series(SERIES_LENGTH, 3)
 
     def test_an_early_end_during_the_pause_deals_nothing(self, skat, after_a_passed_in_hand):

@@ -55,7 +55,9 @@ class ChairView:
     open or taken since: the one chair that viewer may sit in again, so every other open chair is closed to them. It
     stays true on that chair after the viewer sits there again, until the hand ends.
 
-    `turn_state` is what the chair's occupant last stated about its turns, the same for every viewer."""
+    `turn_state` is what the chair's occupant last stated about its turns, the same for every viewer.
+
+    `continues` is the chair's standing word to continue after each result, shown to its own occupant alone."""
 
     seat: int
     occupant_name: str | None
@@ -68,6 +70,7 @@ class ChairView:
     former_holder_name: str | None
     is_mine_to_return: bool
     turn_state: TurnStateView | None
+    continues: bool
 
 
 @dataclass(frozen=True)
@@ -402,6 +405,7 @@ def view_of(
                 former_holder_name=table.progress.former_holder_name(chair.seat),
                 is_mine_to_return=chair.seat == seat_to_return_to,
                 turn_state=turn_state_view_of(chair.turn_state, now),
+                continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
             )
             for chair in table.chairs
         ),

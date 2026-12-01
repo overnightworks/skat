@@ -33,6 +33,7 @@ from tests.web.support.presence import (
     run,
     view_of_version,
 )
+from tests.web.support.series import agree_to_end, refuse_to_end
 from tests.web.support.skat import Skat, advance, streams_of
 from tests.web.support.streams import (
     OPENER,
@@ -257,6 +258,24 @@ class TestNextHandComes:
 
                 advance(server, time, NEXT_DEAL_PAUSE_SECONDS * 2)
                 assert server.store.tables[table_id].version == passed_in.version + 1
+
+    def test_a_no_to_an_end_proposal_during_the_pause_neither_cuts_it_short_nor_stretches_it(self, server, time):
+        table_id, people = seated_three(server)
+        server.client.cookies.clear()
+        with streams_of(server, table_id, people[:3]):
+            pass_hand_in(server, table_id, people)
+            assert agree_to_end(server, people[0][0], table_id, "agree-0001").status_code == 200
+            advance(server, time, NEXT_DEAL_PAUSE_SECONDS / 2)
+
+            assert refuse_to_end(server, people[1][0], table_id, "refuse-0001").status_code == 200
+            refused = server.store.tables[table_id]
+            assert refused.hand is None
+
+            advance(server, time, NEXT_DEAL_PAUSE_SECONDS / 2 - 0.001)
+            assert server.store.tables[table_id] == refused
+
+            advance(server, time, 0.001)
+            assert server.store.tables[table_id].version == refused.version + 1
 
     def test_a_member_away_when_the_pause_ends_keeps_the_table_waiting_and_the_chair(self, server, hold, time):
         table_id, people = seated_three(server)
