@@ -44,6 +44,7 @@ skat = pytest.fixture(name="skat")(issuer_skat)
 
 NOT_WAITING = {"revision": 0, "awaits_you": False, "state": {}}
 # Each scene a table asks something in: its id, the case it asks in and the tools that answer it.
+GAMES = ["karo", "herz", "pik", "kreuz", "grand", "null"]
 SCENES = [
     ("a-bid", asks.a_bid_is_due, "turn", [AUCTION_BID_TOOL, AUCTION_PASS_TOOL]),
     ("a-bid-above-every-value", asks.a_bid_is_due_above_every_value, "turn", [AUCTION_PASS_TOOL]),
@@ -134,6 +135,46 @@ class TestTheViewRestsWhileTheTableWaitsForNothingFromTheAgent:
         assert len(answer["hand"]["own_cards"]) == 10
         assert [chair["is_mine"] for chair in answer["chairs"]].count(True) == 1
         assert answer["options"] is not None
+
+
+DECLARING_CHOICES = [
+    pytest.param(
+        asks.the_skat_is_chosen,
+        {"hand": True, "announcements": ["none", "schneider", "schwarz"], "ouvert_games": GAMES},
+        id="before-taking-the-skat",
+    ),
+    pytest.param(
+        asks.the_game_is_declared,
+        {"hand": False, "announcements": ["none"], "ouvert_games": ["null"]},
+        id="after-putting-it-back",
+    ),
+]
+
+
+class TestTheDeclaringAskCarriesTheChoiceSet:
+    @pytest.mark.parametrize(("scene", "choice"), DECLARING_CHOICES)
+    def test_it_names_what_declare_game_accepts_there_and_declares_it(self, skat, agent, scene, choice):
+        table = scene(skat, agent)
+        ask = agent.view(table.table_id)["state"]
+
+        declared = agent.call(
+            DECLARE_GAME_TOOL,
+            table_id=table.table_id,
+            command_id=asks.fresh_command_id(),
+            version=ask["version"],
+            game="null",
+            hand=ask["declaring"]["hand"],
+            ouvert=True,
+            announcement=ask["declaring"]["announcements"][0],
+        )
+
+        assert ask["declaring"] == choice
+        assert declared.is_error is False
+
+    def test_the_putting_back_ask_carries_no_choice_set(self, skat, agent):
+        table = asks.the_cards_are_put_back(skat, agent)
+
+        assert "declaring" not in agent.view(table.table_id)["state"]
 
 
 class TestTheStateIsTheAsk:

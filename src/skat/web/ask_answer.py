@@ -18,12 +18,13 @@ from typing import TYPE_CHECKING, Final
 from pydantic import BaseModel
 
 from skat.engine.bidding import Awaiting
-from skat.engine.declaration import Stage
+from skat.engine.declaration import Announcement, Stage, declaring_choices
+from skat.engine.games import GameKind
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.engine.schieberamsch import GrandHandRule
 from skat.table.acts import ActKind, Played
 from skat.table.awaiting import WaitingCase, waiting_case
-from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, AnnouncementToken
+from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.mcp import (
     AGREE_TO_END_SERIES_TOOL,
     AGREE_TO_GIVE_UP_TOOL,
@@ -87,14 +88,25 @@ class RequestAnswer(BaseModel):
     claim: AnnouncementToken | None = None
 
 
+class DeclaringChoiceAnswer(BaseModel):
+    """What `declare_game` accepts now: `hand` the value it must take, `announcements` those of a suit or Grand game
+    (a Null game takes only `none`) and `ouvert_games` the games it may be open in.
+    """
+
+    hand: bool
+    announcements: list[AnnouncementToken]
+    ouvert_games: list[GameToken]
+
+
 class AskAnswer(BaseModel):
     """What the table asks of the agent now, only the fields its case fills. `tools` are the tools that answer it, each
     taking `version` where it takes one; `legal_cards` and `put_back_cards` are the cards a card or a put-back picks
     from, `next_bid` the lowest bid, `standing_bid` the bid a hold keeps up, `word` the Kontra word the agent may say,
     `request` what another seat asks, `series`, `ordinal` and `settings` what „Weiter“ and „Neue Serie“ name; `plan` is
     the agent's own plan for the running auction, `nudger` the member that nudged it, `open_cards` the cards another
-    seat has opened. `continues` is true while the agent's chair holds its standing word to continue after each result,
-    which the ask of the moment does not repeat.
+    seat has opened, `declaring` what `declare_game` accepts.
+    `continues` is true while the agent's chair holds its standing word to continue after each result, which the ask of
+    the moment does not repeat.
     """
 
     version: int
@@ -112,6 +124,7 @@ class AskAnswer(BaseModel):
     plan: AuctionPlanAnswer | None = None
     nudger: str | None = None
     open_cards: list[OpenHandAnswer] | None = None
+    declaring: DeclaringChoiceAnswer | None = None
     continues: bool = False
 
 
@@ -187,6 +200,7 @@ class _Asking:
         series: int | None = None,
         ordinal: int | None = None,
         settings: int | None = None,
+        declaring: DeclaringChoiceAnswer | None = None,
     ) -> AskAnswer:
         return AskAnswer(
             version=self.view.version,
@@ -204,6 +218,7 @@ class _Asking:
             plan=self._plan(),
             nudger=self._nudger(),
             open_cards=self._open_cards(),
+            declaring=declaring,
             continues=self._continues(),
         )
 
@@ -244,9 +259,22 @@ def _auction_ask(asking: _Asking, auction: AuctionView) -> AskAnswer:
             return asking.ask([AUCTION_PLAY_TOOL, AUCTION_PASS_TOOL])
 
 
+def _declaring_choice(stage: Stage) -> DeclaringChoiceAnswer | None:
+    choices = declaring_choices(stage)
+    if choices is None:
+        return None
+    return DeclaringChoiceAnswer(
+        hand=choices.hand,
+        announcements=[ANNOUNCEMENT_TOKENS[each] for each in Announcement if each in choices.announcements],
+        ouvert_games=[GAME_TOKENS[each] for each in GameKind if each in choices.ouvert_games],
+    )
+
+
 def _declaring_ask(asking: _Asking, hand: HandView, declaring: DeclaringView) -> AskAnswer:
     put_back = _cards(hand.own_cards) if declaring.stage is Stage.DISCARDING else None
-    return asking.ask(_DECLARING_TOOLS[declaring.stage], put_back_cards=put_back)
+    return asking.ask(
+        _DECLARING_TOOLS[declaring.stage], put_back_cards=put_back, declaring=_declaring_choice(declaring.stage)
+    )
 
 
 def _pushing_ask(asking: _Asking, pushing: PushingView) -> AskAnswer:

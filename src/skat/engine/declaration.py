@@ -116,15 +116,43 @@ def put_back(state: Declaring, cards: tuple[Card, ...]) -> DeclarationOutcome:
     return DeclarationOutcome(replace(state, stage=Stage.PICKED, hand=kept, skat=cards))
 
 
+@dataclass(frozen=True)
+class DeclaringChoices:
+    """What a declaration may say at a stage: whether it is a Hand game, the announcements of a suit or Grand game
+    (a Null game takes none), and the games it may be open in.
+    """
+
+    hand: bool
+    announcements: frozenset[Announcement]
+    ouvert_games: frozenset[GameKind]
+
+
+_DECLARING_CHOICES: Final = {
+    Stage.CHOOSING: DeclaringChoices(
+        hand=True, announcements=frozenset(Announcement), ouvert_games=frozenset(GameKind)
+    ),
+    Stage.PICKED: DeclaringChoices(
+        hand=False, announcements=frozenset({Announcement.NONE}), ouvert_games=frozenset({GameKind.NULL})
+    ),
+}
+
+
+def declaring_choices(stage: Stage) -> DeclaringChoices | None:
+    """The one owner of what `declare` accepts; none where no declaration is due."""
+    return _DECLARING_CHOICES.get(stage)
+
+
 def _declare_refusal(
     state: Declaring, kind: GameKind, *, hand: bool, ouvert: bool, announcement: Announcement
 ) -> DeclarationRefusal | None:
     if state.stage is Stage.DECLARED:
         return DeclarationRefusal.ALREADY_DECLARED
-    if state.stage is Stage.DISCARDING or (state.stage is Stage.CHOOSING and not hand):
+    choices = declaring_choices(state.stage)
+    if choices is None:
         return DeclarationRefusal.OUT_OF_ORDER
-    higher_level = announcement is not Announcement.NONE or (ouvert and kind.counts_card_points)
-    if state.stage is Stage.PICKED and (hand or higher_level):
+    if hand != choices.hand:
+        return DeclarationRefusal.OUT_OF_ORDER if choices.hand else DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP
+    if announcement not in choices.announcements or (ouvert and kind not in choices.ouvert_games):
         return DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP
     if kind is GameKind.NULL and announcement is not Announcement.NONE:
         return DeclarationRefusal.ANNOUNCEMENT_IN_NULL

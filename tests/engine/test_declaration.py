@@ -1,3 +1,6 @@
+import itertools
+from dataclasses import replace
+
 import pytest
 
 from skat.engine.bidding import Declared
@@ -12,9 +15,11 @@ from skat.engine.declaration import (
     Declaring,
     DeclaringStep,
     PutBack,
+    Stage,
     TakeSkat,
     declare,
     declaring_after,
+    declaring_choices,
     declaring_step,
     put_back,
     take_skat,
@@ -331,3 +336,23 @@ def test_a_declaring_step_gives_the_outcome_of_the_direct_function_and_a_refusal
     assert outcome == direct
     if outcome.refusal is not None:
         assert outcome.state == state
+
+
+LEVELS = list(itertools.product(GameKind, (True, False), (True, False), Announcement))
+LEVEL_REFUSALS = {AFTER_PICK_UP, OUT_OF_ORDER}
+
+
+@pytest.mark.parametrize("stage", [Stage.CHOOSING, Stage.DISCARDING, Stage.PICKED, Stage.DECLARED])
+def test_a_declaration_is_refused_for_its_level_exactly_when_the_stage_does_not_allow_it(stage: Stage) -> None:
+    state = replace(fresh(), stage=stage)
+    choices = declaring_choices(stage)
+
+    for kind, hand, ouvert, announcement in LEVELS:
+        allowed = (
+            choices is not None
+            and hand == choices.hand
+            and announcement in choices.announcements
+            and (not ouvert or kind in choices.ouvert_games)
+        )
+        refusal = declare(state, kind, hand=hand, ouvert=ouvert, announcement=announcement).refusal
+        assert (refusal not in LEVEL_REFUSALS | {ALREADY}) == allowed, (kind, hand, ouvert, announcement)

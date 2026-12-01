@@ -69,7 +69,7 @@ class RamschOptionsRequest(BaseModel):
         Field(
             description=(
                 "When a Ramsch is played: `passed-in` when all three pass, `bock-rounds` in a round after each Bock "
-                "round, `passed-in-and-bock-rounds` both."
+                "round, `passed-in-and-bock-rounds` both; the Bock-round occasions need the table's Bock options too."
             )
         ),
     ]
