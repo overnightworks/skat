@@ -75,6 +75,13 @@ class TestOpening:
 
         assert read(skat, people[0][0], table_id).json()["series_number"] == 1
 
+    def test_a_table_in_its_second_series_answers_series_number_two(self, skat):
+        table_id, people = open_series(skat)
+        record = skat.store.tables[table_id]
+        skat.store.tables[table_id] = replace(record, series=replace(record.series, number=2))
+
+        assert read(skat, people[0][0], table_id).json()["series_number"] == 2
+
     def test_refuses_a_create_request_with_no_length_and_stores_nothing(self, skat):
         headers, _ = skat.member()
 

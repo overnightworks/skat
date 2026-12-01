@@ -105,6 +105,7 @@ class TestHandOnTheStream(EventsRoute):
             "aborted",
             "result",
             "series",
+            "series_number",
             "options",
             "style",
             "bock",
