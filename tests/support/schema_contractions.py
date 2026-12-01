@@ -14,6 +14,8 @@ IGNORED_TABLES = frozenset({"alembic_version"})
 _LISTED = re.compile(r"\(?(?P<column>\w+) (?:= ANY \(|<@ )ARRAY\[(?P<values>[^\]]*)\]\)?\)?")
 _HELD_BACK = re.compile(r"\(?(?P<column>\w+) <> ALL \(ARRAY\[(?P<values>[^\]]*)\]\)\)?")
 _QUOTED = re.compile(r"'([^']*)'")
+# A default as Postgres prints it: one quoted text literal with an optional cast.
+_PLAIN_TEXT_DEFAULT = re.compile(r"'(?P<value>[^']*)'(?:::[\w ]+)?")
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class ColumnFacts:
     type: str
     not_null: bool
     default: str | None
+    generated: bool = False
 
 
 @dataclass(frozen=True, order=True)
@@ -88,7 +91,9 @@ def schema_facts(engine: Engine) -> dict[str, TableFacts]:
         constraints = {UniqueFacts(tuple(unique["column_names"])) for unique in inspector.get_unique_constraints(table)}
         facts[table] = TableFacts(
             columns={
-                column["name"]: ColumnFacts(str(column["type"]), not column["nullable"], column["default"])
+                column["name"]: ColumnFacts(
+                    str(column["type"]), not column["nullable"], column["default"], bool(column.get("computed"))
+                )
                 for column in inspector.get_columns(table)
             },
             primary_key=tuple(inspector.get_pk_constraint(table)["constrained_columns"]),
@@ -126,7 +131,7 @@ def _table_contractions(before: TableFacts, after: TableFacts) -> list[str]:
     found.extend(
         f"the check {check} is new"
         for check in sorted(after.checks - before.checks)
-        if not _only_widens_what_is_read(check, before)
+        if not _only_widens_what_is_read(check, before) and not _lists_a_new_column_by_its_default(check, before, after)
     )
     return found
 
@@ -140,6 +145,22 @@ def _only_widens_what_is_read(check: str, before: TableFacts) -> bool:
         old = before.admissions().get(found["column"])
         return old is not None and not old.listed & frozenset(_QUOTED.findall(found["values"]))
     return False
+
+
+def _lists_a_new_column_by_its_default(check: str, before: TableFacts, after: TableFacts) -> bool:
+    """A list on a column the step adds, which the default of that column meets: a release from before the step
+    never writes the column, so every row it inserts holds the default or NULL, and NULL meets a list.
+    """
+    found = _LISTED.fullmatch(check)
+    if not found or found["column"] in before.columns:
+        return False
+    column = after.columns[found["column"]]
+    if column.generated or "''" in found["values"]:
+        return False
+    if column.default is None:
+        return True
+    literal = _PLAIN_TEXT_DEFAULT.fullmatch(column.default)
+    return literal is not None and literal["value"] in _QUOTED.findall(found["values"])
 
 
 def _column_contractions(before: ColumnFacts | None, after: ColumnFacts) -> list[str]:
