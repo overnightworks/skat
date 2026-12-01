@@ -76,6 +76,7 @@ function table(mine: number, changes: Partial<Playing> | null): Table {
         version: 7,
         chairs: chairs(mine),
         watchers: 0,
+        series_number: 1,
         reactions: [],
         result: null,
         hand: {

@@ -34,12 +34,15 @@ from tests.e2e.support.bidding import (
     chip,
     dealt_table,
     first_bid_above,
+    gives,
     limit_at,
+    next_dealer,
     own_plan,
     own_values,
     own_word,
     pass_key,
     pass_marks_of,
+    passed_in_table,
     plan_ahead,
     step,
     word_said_by,
@@ -581,26 +584,6 @@ def test_the_plaque_waits_for_the_player_on_turn_while_they_are_away(
 
     for person in (*others, returning):
         expect(old_surface.counter_word(person)).to_have_text(BIDDING)
-
-
-def passed_in_table(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
-) -> BiddingTable:
-    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
-    step(table.middlehand, table, AuctionAction.PASS)
-    step(table.rearhand, table, AuctionAction.PASS)
-    step(table.forehand, table, AuctionAction.PASS)
-    return table
-
-
-def next_dealer(table: BiddingTable) -> tuple[int, str]:
-    answer = answer_of(table.watcher, table)
-    seat = answer["passed_in"]["next_dealer_seat"]
-    return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
-
-
-def gives(name: str) -> str:
-    return text(SOURCE_LANGUAGE, "table.gives", name=name)
 
 
 def assert_the_hand_is_passed_in(person: Page, table: BiddingTable, dealer: tuple[int, str] | None) -> None:

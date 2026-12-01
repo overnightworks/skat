@@ -101,6 +101,7 @@ export function table(
         result: changes === null ? null : result(changes),
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         options: null,
         style: null,

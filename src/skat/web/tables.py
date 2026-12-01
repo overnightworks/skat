@@ -386,6 +386,7 @@ class TableAnswer(BaseModel):
     aborted: NextDealerAnswer | None
     result: Annotated[ResultAnswer | RamschResultAnswer, Field(discriminator="kind")] | None
     series: SeriesAnswer | None
+    series_number: int | None
     options: OptionsAnswer | None
     style: TableStyle | None
     bock: BockAnswer | None
@@ -597,6 +598,7 @@ def answer_of(view: TableView, nudges: Mapping[int, NudgeState], reactions: Sequ
         aborted=next_dealer_answer_of(view.aborted),
         result=result_answer_of(view.result),
         series=series_answer_of(view.series),
+        series_number=view.series_number,
         options=None if view.options is None else options_answer_of(view.options),
         style=view.style,
         bock=None if view.bock is None else BockAnswer(games_left=view.bock.games_left, factor=view.bock.factor),
@@ -687,9 +689,10 @@ def create_tables_router(
         """Read one Skat table by its id: what the caller's own chair may see.
 
         The answer holds the table's `id`, `version`, its `chairs` (`occupant_name`, `is_mine`, `ready`, `nudge`),
-        `options`, `series` with its `standings`, `result` and `ended`, and the caller's `hand`: `own_cards`, and while
-        it runs `auction`, `declaring`, `pushing` and `playing` (with `legal_cards`). `hand.waiting_seat` is the open
-        chair a running hand waits for, `hand.abort` the proposal to abort it. A 404 means no table has this id.
+        `options`, `series` with its `standings`, `series_number` (the table's series, 1 for a table with no `series`),
+        `result` and `ended`, and the caller's `hand`: `own_cards`, and while it runs `auction`, `declaring`, `pushing`
+        and `playing` (with `legal_cards`). `hand.waiting_seat` is the open chair a running hand waits for, `hand.abort`
+        the proposal to abort it. A 404 means no table has this id.
         """
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.
