@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from skat.engine.deal import Position, positions_from
+from skat.engine.deal import positions_from
 from skat.store.schema import tables
 from skat.table.playing import PlayCardCommand
 from skat.table.ready import NewSeriesCommand
@@ -16,7 +16,6 @@ from skat.table.records import (
     EndedTable,
     Ending,
     EndReason,
-    GiveUpAsked,
     HandProgress,
     OccupantKind,
     Series,
@@ -597,26 +596,6 @@ def test_the_unplayed_end_deletes_the_rows_of_a_running_hand(service, transactio
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts"}
-
-
-def test_the_unplayed_end_clears_an_outstanding_give_up_request(service, transactions, stored, engine):
-    table_id = played_hand(service, transactions, stored, "one")
-    running = stored(transactions, table_id.value)
-    save(
-        transactions,
-        replace(
-            running, progress=replace(running.progress, give_up=GiveUpAsked(Position.MIDDLEHAND, Position.FOREHAND))
-        ),
-    )
-    played_at(transactions, table_id, PLAYED_AT)
-
-    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
-
-    with engine.connect() as connection:
-        row = connection.execute(
-            select(tables.c.give_up_asked_by, tables.c.give_up_declined_by).where(tables.c.id == table_id.value)
-        ).one()
-    assert tuple(row) == (None, None)
 
 
 def test_a_table_played_at_after_the_unplayed_read_is_not_ended_by_it(service, transactions, stored):

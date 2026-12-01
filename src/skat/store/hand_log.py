@@ -3,9 +3,8 @@ state.
 
 A step's ordinal is the slot of its act, so the steps follow the acts' order: the deal first, then the auction, the
 pushing stage and the declaring, then the cards with each word in the order it was said. A word therefore carries no
-count of the cards before it: the card rows before it are that count. A table that has dealt has one `hands` row,
-written for the version in its `stamp_version`, which the release before reads the log by: it takes the log only while
-the stamp equals the table's version.
+count of the cards before it: the card rows before it are that count. A table that has dealt has one `hands` row.
+No statement writes, reads or names its `stamp_version` column, so a later release drops it.
 """
 
 from dataclasses import asdict, dataclass, replace
@@ -155,8 +154,22 @@ hands = Table(
     Column("abort_yes_seats", ARRAY(SmallInteger), nullable=False, server_default=text("'{}'")),
     Column("aborted", Boolean, nullable=False, server_default=false()),
     Column("end_traceparent", Text),
-    Column("stamp_version", Integer, nullable=False),
+    Column("stamp_version", Integer),
     *standing_checks("hands", "aborted"),
+)
+
+
+_STANDING_COLUMNS: Final = (
+    hands.c.give_up_asked_by,
+    hands.c.give_up_declined_by,
+    hands.c.give_up_claim,
+    hands.c.give_up_agreed_by,
+    hands.c.give_up_open,
+    hands.c.shortening_refused_by,
+    hands.c.played_open,
+    hands.c.abort_yes_seats,
+    hands.c.aborted,
+    hands.c.end_traceparent,
 )
 
 
@@ -346,7 +359,7 @@ def _position_or_none(text: str | None) -> Position | None:
     return None if text is None else POSITION_OF_TEXT[text]
 
 
-def standing_values(progress: HandProgress) -> dict[str, object]:
+def _standing_values(progress: HandProgress) -> dict[str, object]:
     """The columns of the hand's standing state, named as `hands` names them."""
     asked = progress.give_up
     give_up = asked if isinstance(asked, GiveUpAsked) else None
@@ -364,7 +377,7 @@ def standing_values(progress: HandProgress) -> dict[str, object]:
     }
 
 
-def _give_up_of(row: Row[Any]) -> StandingRequest | None:
+def _give_up_of(row: Row[*tuple[Any, ...]]) -> StandingRequest | None:
     if row.give_up_asked_by is None:
         return None
     asker = POSITION_OF_TEXT[row.give_up_asked_by]
@@ -373,7 +386,7 @@ def _give_up_of(row: Row[Any]) -> StandingRequest | None:
     return GiveUpAsked(asker, _position_or_none(row.give_up_declined_by), row.give_up_open)
 
 
-def _standing_of(row: Row[Any]) -> HandProgress:
+def _standing_of(row: Row[*tuple[Any, ...]]) -> HandProgress:
     """The hand's standing state, on a hand with no step, from its `hands` row."""
     return HandProgress(
         give_up=_give_up_of(row),
@@ -412,14 +425,14 @@ def read_hand_log(connection: Connection, table_id: str) -> tuple[HandProgress, 
     """The table's hand as its `hands` row and its log hold it, with the traces of its steps and its end but not the
     version's, which the table row holds; a table that never dealt holds neither and reads as no hand.
     """
-    standing = connection.execute(select(hands).where(hands.c.table_id == table_id)).one_or_none()
+    standing = connection.execute(select(*_STANDING_COLUMNS).where(hands.c.table_id == table_id)).one_or_none()
     if standing is None:
         return HandProgress(), EntryTraces()
     return decoded(_read_log(connection, table_id), _standing_of(standing), standing.end_traceparent)
 
 
 def save_hand_log(connection: Connection, table: TableRecord, *, rewrite: bool) -> None:
-    """Store the table's hand in the log and stamp its `hands` row with the table's version. The log appends the steps
+    """Store the table's hand in the log and its standing state in its `hands` row. The log appends the steps
     not yet stored, and stored steps that are no prefix of the hand's raise; `rewrite` deletes the stored ones first,
     for a new hand and a hand whose end forgets its steps. A table with no hand and no step leaves a stored deal that
     took no step alone, as it leaves the dealt cards.
@@ -440,9 +453,8 @@ def save_hand_log(connection: Connection, table: TableRecord, *, rewrite: bool) 
     if table.dealer is None:
         return
     values = {
-        **standing_values(table.progress),
+        **_standing_values(table.progress),
         "end_traceparent": table.traces.ending,
-        "stamp_version": table.version,
     }
     written = upsert(hands).values(table_id=table_id, **values)
     connection.execute(written.on_conflict_do_update(index_elements=[hands.c.table_id], set_=values))
