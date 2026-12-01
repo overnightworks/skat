@@ -240,7 +240,10 @@ def test_a_page_whose_table_is_forgotten_while_it_watches_learns_it_from_its_fai
             route.continue_()
 
     person.route(f"**{TABLES_PATH}/*{TABLE_EVENTS_SUFFIX}", hold_the_stream)
-    path = open_new_table(person, e2e_server)
+    # The stream is opened once the table page has loaded; it must be held before the table is forgotten, or no route
+    # is left to abort and the page never learns it from a failed stream.
+    with person.expect_request(lambda request: request.resource_type == "eventsource"):
+        path = open_new_table(person, e2e_server)
     old_surface.expect_the_table_shown(person)
     forget_table(e2e_server, table_id_of(path))
 
