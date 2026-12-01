@@ -2,6 +2,7 @@
 chair, with no new version and no receipt. A retry carries the count it saw, so it makes no second nudge.
 """
 
+import copy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -68,5 +69,5 @@ def _viewed_with(
     table: TableRecord, seat: int, nudged: Nudges, actor: Actor, attendance: Attendance, now: datetime
 ) -> TableView:
     chairs = tuple(replace(chair, nudges=nudged) if chair.seat == seat else chair for chair in table.chairs)
-    after: TableRecord = replace(table, chairs=chairs)
+    after = copy.replace(table, chairs=chairs)
     return view_of(after, actor.account_id, present_at(after, attendance), now)

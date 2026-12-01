@@ -1,4 +1,5 @@
-from dataclasses import dataclass, replace
+import copy
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from skat.table.member_place import MemberBook
@@ -246,7 +247,7 @@ def save_traced(
     when it moved the version, `now` as the time the table began to wait at the new one; the record saved.
     """
     waiting_since = now if after.version != before.version else after.waiting_since
-    saved: TableRecord = replace(after, traces=traces_after(before, after, trace), waiting_since=waiting_since)
+    saved = copy.replace(after, traces=traces_after(before, after, trace), waiting_since=waiting_since)
     transaction.save_table(saved, played_at=played_at)
     return saved
 
