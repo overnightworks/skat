@@ -114,6 +114,7 @@ def test_the_new_looks_rules_row_opens_the_rules_sheet_and_closes_the_menu(
     anna.keyboard.press("Escape")
 
     expect(anna.get_by_role("dialog", name=RULES, exact=True)).to_be_hidden()
+    expect(anna.get_by_role("button", name=MENU)).to_be_focused()
 
 
 def test_the_new_looks_account_panel_closes_on_escape(
