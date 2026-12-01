@@ -555,7 +555,7 @@ class TestWatchTableAdmission(EventsRoute):
         sessions = skat.stores.sessions
 
         def expiry():
-            return sessions.records_of(seeded.account.id).sessions[0].expires_at
+            return sessions.summaries_for_user(seeded.account.id)[0].expires_at
 
         with skat.client.stream("GET", self.events(table["id"]), headers=headers) as watching:
             lines = unnamed_lines(watching.iter_lines())

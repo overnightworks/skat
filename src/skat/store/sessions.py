@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
 from sqlalchemy import delete, insert, select, update
+from webauth.ports import SessionSummary
 from webauth.postgres import database_errors_as_store_errors
 
 from skat.store.accounts import AccountRecord, account_of
@@ -134,6 +135,31 @@ class PostgresSessionRecords:
         )
         with self._connection() as connection:
             connection.execute(delete(sessions).where(sessions.c.id_hash.in_(overflow)))
+
+    def summaries_for_user(self, user_id: str) -> tuple[SessionSummary, ...]:
+        """The account's sessions, oldest first, with no session id and no token."""
+        with self._connection() as connection:
+            rows = connection.execute(
+                select(
+                    sessions.c.created_at,
+                    sessions.c.expires_at,
+                    sessions.c.account_language,
+                    sessions.c.refresh_token.is_not(None).label("holds_refresh_token"),
+                    sessions.c.id_token.is_not(None).label("holds_id_token"),
+                )
+                .where(sessions.c.account_id == user_id)
+                .order_by(sessions.c.created_at, sessions.c.id_hash)
+            )
+            return tuple(
+                SessionSummary(
+                    started_at=row.created_at,
+                    expires_at=row.expires_at,
+                    account_language=row.account_language,
+                    holds_refresh_token=row.holds_refresh_token,
+                    holds_id_token=row.holds_id_token,
+                )
+                for row in rows
+            )
 
     def delete_expired(self, now: datetime) -> int:
         """Deletes the sessions expired at `now` and returns how many went; a repeat deletes none."""
