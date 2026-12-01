@@ -218,8 +218,12 @@
     box-shadow: inset 0 0 0 1px #58d4e4;
 }
 
-/* An agent's keep period stands in the row below its name, in the colours of its mark. */
+/* An agent's keep period stands in the row below its name, in the colours of its mark; on a narrow plate it wraps to a
+   second line instead of reaching past the plate. */
 [data-look="lampe"] .keep {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
     color: #bff7ff;
     box-shadow: inset 0 0 0 1px rgba(88, 212, 228, 0.5);
 }
