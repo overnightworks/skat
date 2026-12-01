@@ -224,7 +224,7 @@ describe("surfaceScene", () => {
         });
     });
 
-    it("names the lobby key for the tables that wait and lists the rows of the table's rules", () => {
+    it("names the lobby key and marks it with the count of the tables that wait", () => {
         const scene = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, waiting: 3 });
 
         expect(scene.lobby).toEqual({ name: words["table.lobbyWaiting"](3), mark: "3" });
