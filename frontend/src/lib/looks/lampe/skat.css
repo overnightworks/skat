@@ -1,0 +1,37 @@
+/* Unter der Lampe: the skat lies face down in the middle of the felt, two cards slightly fanned. */
+[data-look="lampe"] .skat {
+    --skat-card-width: calc(54 * var(--u));
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: calc(300 * var(--u));
+    display: flex;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .skat-card {
+    display: block;
+    width: var(--skat-card-width);
+    transform: rotate(-7deg);
+    filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.5));
+}
+
+[data-look="lampe"] .skat-card + .skat-card {
+    margin-left: calc(var(--skat-card-width) * -0.45);
+    margin-top: calc(3 * var(--u));
+    transform: rotate(6deg);
+}
+
+[data-look="lampe"] .skat-card .card-back {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media (min-width: 960px) {
+    [data-look="lampe"] .skat {
+        --skat-card-width: calc(84 * var(--u));
+        top: calc(330 * var(--u));
+    }
+}
