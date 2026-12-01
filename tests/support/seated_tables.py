@@ -70,16 +70,17 @@ def seated_table(
     seats=3,
     series_length=None,
     *,
+    opener=OPENER,
     people=SEATED[1:],
     options=TableOptions(),  # noqa: B008 - TableOptions is frozen
     attending=NOBODY_CONNECTED,
 ):
-    """A table with the opener and the first `seats - 1` of `people` seated in seats 2 and 3; the third sitting deals
+    """A table `opener` opened with the first `seats - 1` of `people` seated in seats 2 and 3; the third sitting deals
     the first hand. `name` keeps the command ids of two tables of one service apart.
     """
     suffix = f"-{name}" if name else ""
     table_id = service.create(
-        OPENER, CreateTable(command_id=f"command-open{suffix}", options=options, series_length=series_length)
+        opener, CreateTable(command_id=f"command-open{suffix}", options=options, series_length=series_length)
     ).id
     for seat, person in enumerate(people[: seats - 1], start=2):
         command_id = f"command-{person.display_name.lower()}{suffix}"

@@ -47,7 +47,7 @@ from tests.support.played_game import (
     table_in,
     with_agents,
 )
-from tests.support.seated_tables import actor_of
+from tests.support.seated_tables import actor_of, seated_table
 
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
 ANNA = Actor(account_id="account-anna", display_name="Anna")
@@ -87,11 +87,9 @@ class Scene(ServiceScene):
         return f"command-{next(self.commands)}"
 
     def seat_three(self, second=MOZART, third=BACH, series_length=None):
-        self.table_id = self.service.create(
-            ANNA, CreateTable(command_id="command-open", series_length=series_length)
-        ).id
-        self.service.sit(second, SitDown(self.command_id(), self.table_id, 2), streaming())
-        self.service.sit(third, SitDown(self.command_id(), self.table_id, 3), streaming())
+        self.table_id = seated_table(
+            self.service, series_length=series_length, opener=ANNA, people=(second, third)
+        ).value
         self.signals.clear()
         return self
 

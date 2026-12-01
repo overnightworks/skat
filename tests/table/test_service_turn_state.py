@@ -9,12 +9,13 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.records import Actor, CreateTable, OccupantKind, SendAway, TableId, TurnStatement
+from skat.table.records import Actor, OccupantKind, SendAway, TableId, TurnStatement
 from skat.table.service import TableService
 from skat.table.turn_state import THINKING_CAP_SECONDS, TurnStateView
 from skat.table.views import turn_seat_of
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, ServiceScene
+from tests.support.seated_tables import seated_table
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
@@ -37,10 +38,9 @@ class Scene(ServiceScene):
             random_source=random.Random(1),  # noqa: S311 - seeded for a known deal
             now=lambda: self.now,
         )
-        self.table_id = self.service.create(ANNA, CreateTable(command_id="command-open")).id
-        self.sit(BEN, BENS_SEAT)
-        if dealt:
-            self.sit(MOZART, MOZARTS_SEAT)
+        self.table_id = seated_table(
+            self.service, seats=MOZARTS_SEAT if dealt else BENS_SEAT, opener=ANNA, people=(BEN, MOZART)
+        ).value
 
     def statement_at(self, seat):
         return self.table.chairs[seat - 1].turn_state

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 from skat.host.app import END_ANSWER_RECOVERY_SECONDS, UNPLAYED_SWEEP_SECONDS, Clocks, create_app
-from skat.table.records import Actor, CreateTable, SitDown, TableId
+from skat.table.records import Actor
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -13,6 +13,7 @@ from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import (
     fixture_page_build,
 )
+from tests.support.seated_tables import seated_table
 
 OPENER = Actor(account_id="account-anna", display_name="Anna")
 VISITOR = Actor(account_id="account-ben", display_name="Ben")
@@ -92,10 +93,7 @@ class UnplayedTables:
         self.stores = in_memory_stores()
 
     def dealt(self, command_id):
-        table = self.tables.create(OPENER, CreateTable(command_id=command_id))
-        for seat, person in ((2, VISITOR), (3, THIRD)):
-            self.tables.sit(person, SitDown(f"{command_id}-{seat}", table.id, seat), streaming())
-        return TableId(table.id)
+        return seated_table(self.tables, command_id, people=(VISITOR, THIRD), attending=streaming())
 
     def play_on(self, days, seconds=0):
         self.clock[0] = NOW + timedelta(days=days, seconds=seconds)
