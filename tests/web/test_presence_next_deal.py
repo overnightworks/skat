@@ -246,8 +246,8 @@ class TestNextHandComes:
         with streams_of(server, table_id, people[:3]):
             pass_hand_in(server, table_id, people)
             passed_in = server.store.tables[table_id]
-            pending = time.pending
             advance(server, time, NEXT_DEAL_PAUSE_SECONDS / 2)
+            pending = time.pending
 
             with streams_of(server, table_id, people[3:]):
                 assert time.pending == pending
