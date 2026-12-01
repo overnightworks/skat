@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from skat.engine.bock import BockRounds
@@ -29,6 +30,7 @@ BEN = Actor(account_id="account-ben", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 OPENER = ANNA
 SEATED = (ANNA, BEN, CLEO)
+WAITING_SINCE = datetime(2026, 11, 1, 12, tzinfo=UTC)
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 
 
@@ -52,6 +54,7 @@ def a_table(
     bock: BockRounds | None = None,
     visibility: Visibility = Visibility.OPEN,
     style: TableStyle = TableStyle.KLASSIK,
+    waiting_since: datetime = WAITING_SINCE,
 ) -> TableRecord:
     """The record of a table with Anna, Ben and Cleo seated, no dealer, no hand, nothing played, open and Klassik;
     each keyword changes one field.
@@ -69,6 +72,7 @@ def a_table(
         bock=bock or BockRounds.start(),
         visibility=visibility,
         style=style,
+        waiting_since=waiting_since,
     )
 
 

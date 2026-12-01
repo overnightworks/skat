@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from skat.engine.deal import Deal, Position
     from skat.engine.declaration import Declaring
     from skat.engine.schieberamsch import Pushing
-    from skat.table.records import Chair, EndProposal, NextSettings, TableOptions, TableRecord, TableStyle
+    from skat.table.records import Chair, EndProposal, NextSettings, Nudges, TableOptions, TableRecord, TableStyle
 
 
 @dataclass(frozen=True)
@@ -67,7 +67,10 @@ class ChairView:
     `continues` is the chair's standing word to continue after each result, shown to its own occupant alone.
 
     `keep_days` is the days its agent's runner keeps what it remembers of its stay, as the agent's accept named them,
-    the same for every viewer; None on a chair whose occupant named none."""
+    the same for every viewer; None on a chair whose occupant named none.
+
+    `nudges` are the nudges the chair has had at the table's version, the same for every viewer; None while it has had
+    none at this version."""
 
     seat: int
     occupant_name: str | None
@@ -82,6 +85,7 @@ class ChairView:
     turn_state: TurnStateView | None
     continues: bool
     keep_days: int | None
+    nudges: Nudges | None = None
 
 
 @dataclass(frozen=True)
@@ -194,6 +198,7 @@ class TableView:
     style: TableStyle | None
     bock: BockView | None
     ended: EndedView | None = None
+    waiting_since: datetime | None = None
 
 
 def _is_occupied_by(chair: Chair, account_id: str) -> bool:
@@ -398,6 +403,7 @@ def _chair_views(
             turn_state=turn_state_view_of(chair.turn_state, now),
             continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
             keep_days=None if chair.occupant is None else chair.occupant.keep_days,
+            nudges=chair.nudges if chair.nudges is not None and chair.nudges.version == table.version else None,
         )
         for chair in table.chairs
     )
@@ -443,6 +449,7 @@ def view_of(
         options=table.options,
         style=table.style,
         bock=bock_view_of(table),
+        waiting_since=table.waiting_since,
     )
 
 

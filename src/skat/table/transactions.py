@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from skat.table.game_cards import GameCards
-    from skat.table.records import Chair, EndedTable, Ending, Receipt, Replay, TableId, TableRecord
+    from skat.table.records import Chair, EndedTable, Ending, Nudges, Receipt, Replay, TableId, TableRecord
     from skat.table.rules import EmptyWait
 
 __all__ = [
@@ -75,6 +75,12 @@ class TableTransaction(MemberBook, Protocol):  # pragma: no cover - a port's met
         """Write the chair's turn statement alone, with the account that sits there as the one that stated it: no
         version, no other column. The table's row is locked by this transaction, as it is for every write, so a move
         saved at the same moment is saved before or after it and keeps it.
+        """
+        ...
+
+    def save_nudges(self, table_id: TableId, seat: int, nudges: Nudges) -> None:
+        """Write the nudges of the chair alone: no version, no other column. The table's row is locked by this
+        transaction, so a move saved at the same moment is saved before or after it and keeps them.
         """
         ...
 
@@ -198,9 +204,9 @@ class TableTransaction(MemberBook, Protocol):  # pragma: no cover - a port's met
         ...
 
     def tables_of(self, account_id: str) -> tuple[TableVersion, ...]:
-        """The live tables the account holds a chair at, each with its version and turn statement times, in id order;
-        no row is locked, so the list is a candidate list: a table may end or a chair move before the caller uses it,
-        and a caller that shows more than the table ids reads each table again under its lock.
+        """The live tables the account holds a chair at, each with its version, turn statement times and nudge times, in
+        id order; no row is locked, so the list is a candidate list: a table may end or a chair move before the caller
+        uses it, and a caller that shows more than the table ids reads each table again under its lock.
         """
         ...
 
@@ -211,7 +217,9 @@ class TableTransaction(MemberBook, Protocol):  # pragma: no cover - a port's met
         ...
 
     def versions_of(self, table_ids: Iterable[TableId]) -> tuple[TableVersion, ...]:
-        """The version and turn statement times of each live table among `table_ids`, in id order; no row is locked."""
+        """The version, turn statement times and nudge times of each live table among `table_ids`, in id order; no row
+        is locked.
+        """
         ...
 
     def chairs_taken_by(self, table_ids: Iterable[TableId], account_ids: frozenset[str]) -> frozenset[OccupiedChair]:
@@ -232,9 +240,15 @@ def save_traced(
     trace: str | None,
     *,
     played_at: datetime | None,
-) -> None:
-    """Save `after`, a change of `before` made in a request of `trace`, with the traces its version and acts are in."""
-    transaction.save_table(replace(after, traces=traces_after(before, after, trace)), played_at=played_at)
+    now: datetime,
+) -> TableRecord:
+    """Save `after`, a change of `before` made in a request of `trace`, with the traces its version and acts are in and,
+    when it moved the version, `now` as the time the table began to wait at the new one; the record saved.
+    """
+    waiting_since = now if after.version != before.version else after.waiting_since
+    saved = replace(after, traces=traces_after(before, after, trace), waiting_since=waiting_since)
+    transaction.save_table(saved, played_at=played_at)
+    return saved
 
 
 @dataclass(frozen=True)
@@ -269,11 +283,13 @@ class HeldChair:
 
 @dataclass(frozen=True)
 class TableVersion:
-    """A live table with the version it had at the read and the time of each turn statement of its chairs, in seat
-    order: a statement leaves the version as it is and each chair keeps its own time, so a reader that asks cheaply
-    whether the table changed asks both, and no chair's statement hides another's.
+    """A live table with the version it had at the read, the time of each turn statement of its chairs and the time of
+    each chair's last nudge made at that version, both in seat order: a statement and a nudge leave the version as it is
+    and each chair keeps its own time, so a reader that asks cheaply whether the table changed asks all three, and no
+    chair's statement or nudge hides another's.
     """
 
     table_id: TableId
     version: int
     turn_statement_times: tuple[datetime, ...]
+    nudge_times: tuple[datetime, ...] = ()

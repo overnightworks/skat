@@ -1,13 +1,15 @@
 """A seated player's nudge asks a seat the table waits for once more: who may nudge which seat when, and the state of
 each chair that each viewer is shown.
 
-A nudge changes nothing stored and moves no table version. The nudges made at a version are kept by the web adapter
-in memory beside the version's first sight, as `Nudges` per seat; time is the seconds the table has waited at the
-version, so nothing here reads a clock. At most `NUDGES_PER_VERSION` nudges a seat per version, the first once the
-table has waited `ASK_AGAIN_AFTER` and each next that long after the one before it.
+A nudge moves no table version and stores no receipt: the chair keeps the nudges made at the table's version
+(`skat.table.records.Nudges`), which the table's view carries, and `skat.table.nudge_seat` decides one under the
+table's row lock. Time is judged here on the clock the caller passes: the table's wait counts from the time its version
+last changed. At most `NUDGES_PER_VERSION` nudges a seat per version, the first once the table has waited
+`ASK_AGAIN_AFTER` and each next that long after the one before it.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
@@ -15,8 +17,9 @@ from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.awaiting import awaited_seats
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from datetime import datetime
 
+    from skat.table.records import Nudges
     from skat.table.views import ChairView, TableView
 
 __all__ = [
@@ -24,7 +27,6 @@ __all__ = [
     "NudgeRefusal",
     "NudgeRequest",
     "NudgeState",
-    "Nudges",
     "is_retry",
     "nudge_refusal",
     "nudge_states",
@@ -58,25 +60,6 @@ class NudgeRequest:
 
 
 @dataclass(frozen=True)
-class Nudges:
-    """The nudges a seat has had at the current version: the seat of each nudger in the order made and how long the
-    table had waited at the version when the latest was made.
-    """
-
-    nudgers: tuple[int, ...]
-    waited: float
-
-    @property
-    def count(self) -> int:
-        return len(self.nudgers)
-
-    @property
-    def by_seat(self) -> int:
-        """The seat of the latest nudger."""
-        return self.nudgers[-1]
-
-
-@dataclass(frozen=True)
 class NudgeState:
     """A chair's nudges for one viewer: how many, whether the viewer may nudge it now (the cap not reached; whether the
     minute has passed is not part of it) and the latest nudger's seat, only for the nudged seat's own viewer.
@@ -95,6 +78,10 @@ def _count_of(made: Nudges | None) -> int:
     return 0 if made is None else made.count
 
 
+def _nudges_of_seat(view: TableView, seat: int) -> Nudges | None:
+    return next((chair.nudges for chair in view.chairs if chair.seat == seat), None)
+
+
 def _refusal_of_the_seat(view: TableView, request: NudgeRequest) -> NudgeRefusal | None:
     own = _own_chair(view)
     if own is None:
@@ -111,10 +98,10 @@ def _refusal_of_the_seat(view: TableView, request: NudgeRequest) -> NudgeRefusal
     return NudgeRefusal.AWAY if chair.is_away else None
 
 
-def is_retry(view: TableView, request: NudgeRequest, nudged: Mapping[int, Nudges]) -> bool:
+def is_retry(view: TableView, request: NudgeRequest) -> bool:
     """True when the nudge that raised the count the request saw to the next one was made by the viewer's own chair."""
     own = _own_chair(view)
-    made = nudged.get(request.seat)
+    made = _nudges_of_seat(view, request.seat)
     return (
         own is not None
         and made is not None
@@ -123,26 +110,29 @@ def is_retry(view: TableView, request: NudgeRequest, nudged: Mapping[int, Nudges
     )
 
 
-def nudge_refusal(
-    view: TableView, request: NudgeRequest, waited: float, nudged: Mapping[int, Nudges]
-) -> NudgeRefusal | None:
-    """Why the viewer of `view` may not nudge as `request` says, None when it may; `waited` is the seconds the table
-    has waited at the view's version and `nudged` the nudges made at it. A retry of a nudge made is no refusal; a
-    request that did not see the seat's current count is refused and changes nothing.
+def _has_waited(since: datetime | None, now: datetime) -> bool:
+    """Whether `ASK_AGAIN_AFTER` has passed since `since`; a live view of a seated viewer always has a start."""
+    assert since is not None  # noqa: S101 - narrows the type; only an ended view has none and it holds no chairs
+    return now - since >= timedelta(seconds=ASK_AGAIN_AFTER)
+
+
+def nudge_refusal(view: TableView, request: NudgeRequest, now: datetime) -> NudgeRefusal | None:
+    """Why the viewer of `view` may not nudge as `request` says at `now`, None when it may. A retry of a nudge made is
+    no refusal; a request that did not see the seat's current count is refused and changes nothing.
     """
     refusal = _refusal_of_the_seat(view, request)
-    if refusal is not None or is_retry(view, request, nudged):
+    if refusal is not None or is_retry(view, request):
         return refusal
-    made = nudged.get(request.seat)
+    made = _nudges_of_seat(view, request.seat)
     if made is None:
-        if waited < ASK_AGAIN_AFTER:
+        if not _has_waited(view.waiting_since, now):
             return NudgeRefusal.TOO_EARLY
-    elif made.count >= NUDGES_PER_VERSION or waited < made.waited + ASK_AGAIN_AFTER:
+    elif made.count >= NUDGES_PER_VERSION or not _has_waited(made.last_at, now):
         return NudgeRefusal.ALREADY_NUDGED
     return None if request.nudges == _count_of(made) else NudgeRefusal.ALREADY_NUDGED
 
 
-def nudge_states(view: TableView, nudged: Mapping[int, Nudges]) -> dict[int, NudgeState]:
+def nudge_states(view: TableView) -> dict[int, NudgeState]:
     """The state of each chair the table waits for that is not away, for the viewer of `view`: a seated viewer who is
     not that chair's occupant may nudge it; the chair's own viewer and a watcher see it once it was nudged. Nothing
     while a chair of the hand is open.
@@ -152,14 +142,15 @@ def nudge_states(view: TableView, nudged: Mapping[int, Nudges]) -> dict[int, Nud
     seated = _own_chair(view) is not None
     awaited = awaited_seats(view)
     states = {
-        chair.seat: _state_of_chair(chair, nudged.get(chair.seat), seated=seated)
+        chair.seat: _state_of_chair(chair, seated=seated)
         for chair in view.chairs
         if chair.seat in awaited and not chair.is_away
     }
     return {seat: state for seat, state in states.items() if state is not None}
 
 
-def _state_of_chair(chair: ChairView, made: Nudges | None, *, seated: bool) -> NudgeState | None:
+def _state_of_chair(chair: ChairView, *, seated: bool) -> NudgeState | None:
+    made = chair.nudges
     count = _count_of(made)
     if chair.is_mine:
         return None if made is None else NudgeState(count, may_nudge=False, by_seat=made.by_seat)
@@ -168,8 +159,8 @@ def _state_of_chair(chair: ChairView, made: Nudges | None, *, seated: bool) -> N
     return NudgeState(count, may_nudge=count < NUDGES_PER_VERSION, by_seat=None)
 
 
-def own_nudges(view: TableView, states: Mapping[int, NudgeState]) -> int:
+def own_nudges(view: TableView) -> int:
     """The nudges the viewer's own chair has had, which its agent's revision adds."""
     own = _own_chair(view)
-    state = None if own is None else states.get(own.seat)
+    state = None if own is None else nudge_states(view).get(own.seat)
     return 0 if state is None else state.nudges

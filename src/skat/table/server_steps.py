@@ -148,7 +148,7 @@ class ServerSteps:
             if decision is None or decision.refusal is not None:
                 decision = None
             else:
-                save_traced(transaction, table, decision.table, self._trace(), played_at=None)
+                save_traced(transaction, table, decision.table, self._trace(), played_at=None, now=self._now())
         if decision is None:
             self._tell(ended)
             return False
@@ -173,7 +173,8 @@ class ServerSteps:
             if dealt is None:
                 return False
             transaction.delete_next_deal(table_id)
-            save_traced(transaction, table, dealt, self._trace(), played_at=self._now())
+            now = self._now()
+            save_traced(transaction, table, dealt, self._trace(), played_at=now, now=now)
         self._tell_view(table_id, view_recipients(table, dealt))
         return True
 
@@ -223,7 +224,8 @@ class ServerSteps:
             dealt = self._dealt_if_due(table, connected)
             if dealt is None:
                 return False
-            save_traced(transaction, table, dealt, self._trace(), played_at=self._now())
+            now = self._now()
+            save_traced(transaction, table, dealt, self._trace(), played_at=now, now=now)
         self._tell_view(table_id, view_recipients(table, dealt))
         return True
 
@@ -325,7 +327,7 @@ class ServerSteps:
                 left = end_answer_left(decided, now)
                 if decided.version == table.version:
                     return EndAnswerLapse(None if left is None else max(0.0, left.total_seconds()))
-                save_traced(transaction, table, decided, self._trace(), played_at=None)
+                save_traced(transaction, table, decided, self._trace(), played_at=None, now=now)
         if stops:
             self._tell(members)
             return EndAnswerLapse(None, table_stopped=True)

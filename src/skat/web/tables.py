@@ -11,7 +11,7 @@ from webauth.middleware import admitted_user
 from skat.engine.cards import Card
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.nudging import NudgeRefusal  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.nudging import NudgeRefusal, nudge_states
 from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.reacting import Reaction, ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.records import (
@@ -47,7 +47,7 @@ from skat.web.table_tokens import (
 from skat.web.turn_state_answer import TurnStateAnswer, turn_state_answer_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Sequence
 
     from webauth.config import WebAuthConfig
     from webauth.ports import AuthenticatedUser, SessionRecordStore
@@ -570,7 +570,8 @@ def reaction_answer_of(view: TableView, thrown: Thrown) -> ReactionAnswer:
     return ReactionAnswer(number=thrown.number, reaction=thrown.reaction, by_seat=seat, by_name=by_name)
 
 
-def answer_of(view: TableView, nudges: Mapping[int, NudgeState], reactions: Sequence[Thrown] = ()) -> TableAnswer:
+def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
+    nudges = nudge_states(view)
     return TableAnswer(
         id=view.id,
         version=view.version,
@@ -639,18 +640,17 @@ async def command_answer(
 ) -> Response | TableAnswer:
     """Run a table command off the event loop; once it committed, wake the table's streams."""
     response.headers["Cache-Control"] = "no-store"
-    with presence.waits.reading(table_id):
-        try:
-            result = await run_in_threadpool(command, await presence.attendance(table_id))
-        except CommandIdReusedError:
-            raise HTTPException(status_code=409, detail="command id reused with another request") from None
-        if result is None:
-            raise HTTPException(status_code=404, detail="table not found")
-        if result.refusal is not None:
-            refusal = RefusalAnswer(reason=result.refusal, holder_name=result.holder)
-            return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
-        presence.wake_table(table_id)
-        return answer_of(result.view, presence.waits.nudges_of(result.view), presence.reactions.shown(table_id))
+    try:
+        result = await run_in_threadpool(command, await presence.attendance(table_id))
+    except CommandIdReusedError:
+        raise HTTPException(status_code=409, detail="command id reused with another request") from None
+    if result is None:
+        raise HTTPException(status_code=404, detail="table not found")
+    if result.refusal is not None:
+        refusal = RefusalAnswer(reason=result.refusal, holder_name=result.holder)
+        return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
+    presence.wake_table(table_id)
+    return answer_of(result.view, presence.reactions.shown(table_id))
 
 
 def _create_page_router(page_build: PageBuild, sessions: SessionRecordStore, web_auth: WebAuthConfig) -> APIRouter:
@@ -696,14 +696,11 @@ def create_tables_router(
         """
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.
-        with presence.waits.reading(table_id):
-            view = await run_in_threadpool(
-                tables.view, actor_of(request), table_id, await presence.attendance(table_id)
-            )
-            if view is None:
-                logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
-                raise HTTPException(status_code=404, detail="table not found")
-            return answer_of(view, presence.waits.nudges_of(view), presence.reactions.shown(table_id))
+        view = await run_in_threadpool(tables.view, actor_of(request), table_id, await presence.attendance(table_id))
+        if view is None:
+            logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
+            raise HTTPException(status_code=404, detail="table not found")
+        return answer_of(view, presence.reactions.shown(table_id))
 
     router.include_router(_create_page_router(page_build, sessions, web_auth))
 

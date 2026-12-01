@@ -184,7 +184,7 @@ def hold(sign_in_settings):
 @pytest.fixture
 def server(hold, time):
     """`create_app`'s own wiring and its own routes; only the clock and the timers run on the test's time."""
-    skat = Skat(lambda: hold, chair_clock=time.clock, chair_scheduler=time)
+    skat = Skat(lambda: hold, chair_clock=time.clock, chair_scheduler=time, now=time.moment)
     with skat.client:
         yield skat
 
