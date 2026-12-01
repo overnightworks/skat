@@ -8,6 +8,9 @@ DEFAULT_PORT = 8080
 
 HOME_PATH = "/"
 HEALTH_PATH = "/health"
+HEALTH_LIVE_PATH = f"{HEALTH_PATH}/live"
+# The edge probes, open without a session and outside the request limits and the Redis outage refusal.
+PROBE_PATHS = frozenset({HEALTH_PATH, HEALTH_LIVE_PATH})
 APP_ASSET_PATH = "/_app"
 IMMUTABLE_ASSET_DIRECTORY = "immutable"
 # SvelteKit's client fetches it whenever a page regains focus; it holds only the build's id.

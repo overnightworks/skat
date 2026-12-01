@@ -240,6 +240,40 @@ function stampOf(result: Result, chairs: readonly Chair[]): Stamp | null {
     return result.overbid ? { word: words["result.overbid"], face: null } : null;
 }
 
+// Without an own chair the viewer watches, so the word names the declarer.
+function resultWord(result: Result, own: Chair | undefined, good: boolean, declarerName: string): string {
+    if (own !== undefined) return good ? words["result.won"] : words["result.lost"];
+    return result.won
+        ? words["result.declarerWins"]({ name: declarerName })
+        : words["result.declarerLoses"]({ name: declarerName });
+}
+
+function raiseOf(result: Result): string | null {
+    return result.overbid
+        ? words["result.raise"]({
+              value: String(result.game_value),
+              bid: String(result.bid),
+              settled: String(result.settled_value),
+          })
+        : null;
+}
+
+// A shortened game is settled by the agreement, which reads no points.
+function pointsOf(result: Result): ResultView["points"] {
+    return result.game === "null" || result.ending === "shortened"
+        ? null
+        : { declarer: result.declarer_points, opponents: result.opponents_points };
+}
+
+function isSnug(result: Result): boolean {
+    return (
+        result.overbid ||
+        result.levels.length > SNUG_LEVELS ||
+        result.kontra !== null ||
+        result.ending === "played-open"
+    );
+}
+
 // The card reads only what the server counted: the sides, the ticks and the glow follow its answer.
 export function resultView(table: Table): ResultView {
     const result = declaredResult(table) as Result;
@@ -249,12 +283,7 @@ export function resultView(table: Table): ResultView {
     const declarerName = playerOf(chairs, result.seat_names, result.declarer_seat) ?? "";
     const sides = sideNames(chairs, result.declarer_seat, declarerName);
     const good = resultIsGood(result, chairs);
-    let word: string;
-    if (own === undefined) {
-        word = result.won
-            ? words["result.declarerWins"]({ name: declarerName })
-            : words["result.declarerLoses"]({ name: declarerName });
-    } else word = good ? words["result.won"] : words["result.lost"];
+    const word = resultWord(result, own, good, declarerName);
     const name = gameLabel(result).name;
     return {
         word,
@@ -270,27 +299,13 @@ export function resultView(table: Table): ResultView {
         doublings: doublingsOf(result),
         equation: equationOf(result),
         stamp: stampOf(result, chairs),
-        raise: result.overbid
-            ? words["result.raise"]({
-                  value: String(result.game_value),
-                  bid: String(result.bid),
-                  settled: String(result.settled_value),
-              })
-            : null,
+        raise: raiseOf(result),
         doubled: result.doubled,
         score: signed(result.score),
         list: listLineOf(result, sides),
         sides,
-        // A shortened game is settled by the agreement, which reads no points.
-        points:
-            result.game === "null" || result.ending === "shortened"
-                ? null
-                : { declarer: result.declarer_points, opponents: result.opponents_points },
-        snug:
-            result.overbid ||
-            result.levels.length > SNUG_LEVELS ||
-            result.kontra !== null ||
-            result.ending === "played-open",
+        points: pointsOf(result),
+        snug: isSnug(result),
         rows: reckoningRows(chairs, result.seat_names, result.gains),
     };
 }

@@ -60,51 +60,56 @@ export function ceilingCurve(): Float32Array<ArrayBuffer> {
     });
 }
 
+function buildGraph(environment: AudioEnvironment): Graph | undefined {
+    if (environment.AudioContext === undefined) return undefined;
+    // The phone's silent switch silences an ambient session.
+    if (environment.navigator.audioSession) environment.navigator.audioSession.type = "ambient";
+    const context = new environment.AudioContext();
+    const master = context.createGain();
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = LIMITER_THRESHOLD_DECIBELS;
+    limiter.knee.value = LIMITER_KNEE_DECIBELS;
+    limiter.ratio.value = LIMITER_RATIO;
+    limiter.attack.value = LIMITER_ATTACK_SECONDS;
+    limiter.release.value = LIMITER_RELEASE_SECONDS;
+    const ceiling = context.createWaveShaper();
+    ceiling.curve = ceilingCurve();
+    // Oversampling would filter the shaped signal and let it overshoot the curve's end; sample by sample, nothing passes it.
+    ceiling.oversample = "none";
+    master.connect(limiter);
+    limiter.connect(ceiling);
+    ceiling.connect(context.destination);
+    return { context, master, output: limiter, noise: noiseBuffer(context), ambiences: {} };
+}
+
+// A recording that fails to arrive or to decode stays unloaded and is fetched again by the next call.
+async function loadRecording(
+    environment: AudioEnvironment,
+    context: AudioContext,
+    url: string,
+    { decoded, loading }: { decoded: Map<string, AudioBuffer>; loading: Set<string> },
+): Promise<void> {
+    try {
+        const response = await environment.fetch(url);
+        decoded.set(url, await context.decodeAudioData(await response.arrayBuffer()));
+    } catch {
+        // The voice is an extra; nothing on the page depends on it.
+    } finally {
+        loading.delete(url);
+    }
+}
+
 /** Web Audio behind the port. The context is made inside the player's first gesture, since the browser keeps a context made earlier suspended. */
 export function createWebAudioPort(environment: AudioEnvironment): AudioPort {
     let graph: Graph | undefined;
-    const decoded = new Map<string, AudioBuffer>();
-    const loading = new Set<string>();
-
-    // A recording that fails to arrive or to decode stays unloaded and is fetched again by the next call.
-    async function load(context: AudioContext, url: string): Promise<void> {
-        try {
-            const response = await environment.fetch(url);
-            decoded.set(url, await context.decodeAudioData(await response.arrayBuffer()));
-        } catch {
-            // The voice is an extra; nothing on the page depends on it.
-        } finally {
-            loading.delete(url);
-        }
-    }
-
-    function build(): Graph | undefined {
-        if (environment.AudioContext === undefined) return undefined;
-        // The phone's silent switch silences an ambient session.
-        if (environment.navigator.audioSession) environment.navigator.audioSession.type = "ambient";
-        const context = new environment.AudioContext();
-        const master = context.createGain();
-        const limiter = context.createDynamicsCompressor();
-        limiter.threshold.value = LIMITER_THRESHOLD_DECIBELS;
-        limiter.knee.value = LIMITER_KNEE_DECIBELS;
-        limiter.ratio.value = LIMITER_RATIO;
-        limiter.attack.value = LIMITER_ATTACK_SECONDS;
-        limiter.release.value = LIMITER_RELEASE_SECONDS;
-        const ceiling = context.createWaveShaper();
-        ceiling.curve = ceilingCurve();
-        // Oversampling would filter the shaped signal and let it overshoot the curve's end; sample by sample, nothing passes it.
-        ceiling.oversample = "none";
-        master.connect(limiter);
-        limiter.connect(ceiling);
-        ceiling.connect(context.destination);
-        return { context, master, output: limiter, noise: noiseBuffer(context), ambiences: {} };
-    }
+    const recordings = { decoded: new Map<string, AudioBuffer>(), loading: new Set<string>() };
+    const { decoded, loading } = recordings;
 
     return {
         ready: (whenHidden) => graph?.context.state === "running" && (whenHidden || !environment.document.hidden),
         async resume() {
             try {
-                graph ??= build();
+                graph ??= buildGraph(environment);
                 if (graph === undefined || graph.context.state === "running") return;
                 await graph.context.resume();
                 unlockIos(graph.context);
@@ -127,7 +132,7 @@ export function createWebAudioPort(environment: AudioEnvironment): AudioPort {
             const { context } = graph;
             const wanted = urls.filter((url) => !decoded.has(url) && !loading.has(url));
             for (const url of wanted) loading.add(url);
-            await Promise.all(wanted.map((url) => load(context, url)));
+            await Promise.all(wanted.map((url) => loadRecording(environment, context, url, recordings)));
         },
         recordingSeconds: (url) => decoded.get(url)?.duration ?? 0,
         playRecording(url, afterSeconds) {

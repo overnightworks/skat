@@ -34,8 +34,8 @@ from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
 from skat.web.calling import AgentRecords, AgentRoster, CallerMembership, create_calling_router
 from skat.web.constants import (
-    HEALTH_PATH,
     NO_CACHE_PATH_RULES,
+    PROBE_PATHS,
     STREAM_HEARTBEAT_SECONDS,
 )
 from skat.web.declaring import create_declaring_router
@@ -186,8 +186,8 @@ def _build_web_auth(
             content_security_policy=_content_security_policy(page_build, call_origin),
             cache_control_rules=(CacheControlRule(paths=NO_CACHE_PATH_RULES, value="no-cache"),),
         ),
-        # /health is the edge's readiness probe.
-        rate_limit=RateLimitPolicy(exempt=PathRules(exact=frozenset({HEALTH_PATH}))),
+        # The probe paths are the edge probes, readiness and liveness.
+        rate_limit=RateLimitPolicy(exempt=PathRules(exact=PROBE_PATHS)),
         gate=session_gate(),
     )
 
