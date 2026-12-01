@@ -3,7 +3,6 @@ service's clock, a nudge is decided under the table's row lock and leaves the ve
 outlive a restart.
 """
 
-import random
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -20,7 +19,7 @@ from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.seated_tables import OPENER, SEATED, seated_table
-from tests.support.table_rows import WorkInAThread, chair_columns, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import WorkInAThread, chair_columns, table_value, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres
 
@@ -36,18 +35,12 @@ def clock():
 
 
 @pytest.fixture
-def timed_service(transactions, clock):
-    return TableService(transactions, random_source=random.Random(8), now=lambda: clock[-1])  # noqa: S311 - a seeded source makes the deal reproducible
-
-
-@pytest.fixture
 def table_id(timed_service):
     return seated_table(timed_service, "wait")
 
 
 def waiting_since_of(engine, table_id):
-    with engine.connect() as connection:
-        return connection.execute(select(tables.c.waiting_since).where(tables.c.id == table_id.value)).scalar_one()
+    return table_value(engine, tables.c.waiting_since, table_id.value)
 
 
 def nudge_columns(engine, table_id):

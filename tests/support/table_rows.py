@@ -58,6 +58,12 @@ def stored_value[Value](engine, column: Column[Value], table_id: str) -> Value |
         return connection.execute(select(column).where(column.table.c.table_id == table_id)).scalar_one_or_none()
 
 
+def table_value[Value](engine, column: Column[Value], table_id: str) -> Value:
+    """The value the column holds in the one row of the `tables` table that has the id."""
+    with engine.connect() as connection:
+        return connection.execute(select(column).where(tables.c.id == table_id)).scalar_one()
+
+
 def chair_columns(engine, table_id: str, *columns: Column[object]) -> dict[int, tuple[object, ...]]:
     """The stored values of the named columns of each of the table's chairs, by seat."""
     with engine.connect() as connection:
