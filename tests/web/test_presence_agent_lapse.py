@@ -204,6 +204,16 @@ class TestAStart:
 
         assert holds.cleared == []
 
+    def test_a_start_that_a_later_generation_replaced_before_it_was_settled_acts_once(
+        self, presence, agent_record, time, holds
+    ):
+        run(presence.agent_heard(AGENT, AGENT_FACTS))
+        agent_record.lose_leases()
+        run(presence.agent_heard(AGENT, AGENT_FACTS))
+        run(time.advance(0))
+
+        assert holds.cleared == [(TABLE, AGENT), (OTHER_TABLE, AGENT)]
+
     def test_a_failed_renewal_raises_and_writes_nothing(self, presence, agent_record, time, holds, deals, notes):
         agent_record.renewing_fails = [PlaceStoreError("the store does not answer")]
 
