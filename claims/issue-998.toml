@@ -1,0 +1,8 @@
+claim_id = "e42e286b5eaa4a3e9bdfc7b4df7a604a"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "36cfd3893e26c2e66e602a5c7bc32c84567fd36b"
+branch = "claude/issue-998-agent-leases-in-redis"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/store/redis_agent_records.py", "src/skat/store/redis_clients.py", "src/skat/web/calling.py", "src/skat/web/mcp.py", "src/skat/web/presence.py", "src/skat/web/presence_line.py", "src/skat/web/presence_roster.py", "src/skat/web/wakes.py", "tests"]
+opened_commit = "70e81f49a0d2f1c2e7ce3324f4ba97397ba24f10"
+whole_reason = "The lease, its lapse, the start, the reconcile and the removal of the pod's own lease and agent records change one ownership together; split, a pod would count agents from two sources."
