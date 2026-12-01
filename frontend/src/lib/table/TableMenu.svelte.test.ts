@@ -38,6 +38,7 @@ describe("the menu of the lamp look", () => {
     });
 
     afterEach(async () => {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
         if (mounted !== undefined) await unmount(mounted);
         mounted = undefined;
         document.body.replaceChildren();
