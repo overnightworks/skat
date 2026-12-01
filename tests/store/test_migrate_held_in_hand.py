@@ -75,6 +75,10 @@ CHANGED_COLUMNS = (
     "continue_account",
     "keep_account",
     "keep_days",
+    "waiting_since",
+    "nudge_version",
+    "nudge_seats",
+    "nudged_at",
 )
 RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards")
 
