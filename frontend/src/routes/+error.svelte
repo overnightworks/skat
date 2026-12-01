@@ -19,7 +19,7 @@
             address: page.url.href,
             retry: async () => {
                 // eslint-disable-next-line svelte/no-navigation-without-resolve -- the address that failed is already one of this app
-                await goto(page.url.href, { replaceState: true });
+                await goto(page.url.href, { replace: true });
                 return page.error === null;
             },
             onState: (next) => {
