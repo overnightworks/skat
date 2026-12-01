@@ -1,5 +1,6 @@
-"""Tests for the merge of Vitest's and the browser's lcov reports."""
+"""Tests for the merge of Vitest's lcov report and the end-to-end shards' browser coverage parts."""
 
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -7,23 +8,65 @@ import pytest
 from scripts import merge_frontend_coverage
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from pathlib import Path
 
+A_TS = "frontend/src/lib/a.ts"
+B_TS = "frontend/src/lib/b.ts"
 
-def record(source: str, lines_hit: int, lines_found: int = 4) -> str:
-    return f"TN:\nSF:{source}\nDA:1,{lines_hit}\nLF:{lines_found}\nLH:{lines_hit}\nend_of_record\n"
+
+def record(
+    source: str,
+    hits: int = 1,
+    *,
+    lines: Iterable[tuple[int, int]] | None = None,
+    branches: Iterable[tuple[int, int, int, int | None]] = (),
+    functions: Iterable[tuple[int, str, int]] = (),
+) -> str:
+    lines = list(lines if lines is not None else [(1, hits)])
+    branches = list(branches)
+    functions = list(functions)
+    taken = [str("-" if branch_taken is None else branch_taken) for *_, branch_taken in branches]
+    text = ["TN:", f"SF:{source}"]
+    text += [f"FN:{line},{name}" for line, name, _ in functions]
+    text += [f"FNF:{len(functions)}", f"FNH:{sum(count > 0 for *_, count in functions)}"]
+    text += [f"FNDA:{count},{name}" for _, name, count in functions]
+    text += [
+        f"BRDA:{line},{block},{branch},{branch_taken}"
+        for (line, block, branch, _), branch_taken in zip(branches, taken, strict=True)
+    ]
+    text += [f"BRF:{len(branches)}", f"BRH:{sum(value not in ('-', '0') for value in taken)}"]
+    text += [f"DA:{line},{count}" for line, count in lines]
+    text += [f"LF:{len(lines)}", f"LH:{sum(count > 0 for _, count in lines)}", "end_of_record"]
+    return "\n".join(text) + "\n"
 
 
-def merge_reports(tmp_path: Path, vitest: str, browser: str) -> tuple[int, str]:
-    vitest_report, browser_report, merged_report = (tmp_path / name for name in ("v.info", "b.info", "m.info"))
+def write_part(parts_directory: Path, index: int, count: int, report: str, listed: Iterable[str]) -> Path:
+    part = parts_directory / f"browser-coverage-{index}-of-{count}"
+    part.mkdir(parents=True)
+    (part / "lcov.info").write_text(report)
+    (part / "sources-with-code.txt").write_text("".join(f"{source}\n" for source in sorted(listed)))
+    return part
+
+
+def merge_parts(tmp_path: Path, vitest: str, parts: Path) -> tuple[int, str]:
+    vitest_report, merged_report = tmp_path / "v.info", tmp_path / "m.info"
     vitest_report.write_text(vitest)
-    browser_report.write_text(browser)
-    status = merge_frontend_coverage.main([str(vitest_report), str(browser_report), str(merged_report)])
+    status = merge_frontend_coverage.main([str(vitest_report), str(parts), str(merged_report)])
     return status, merged_report.read_text()
 
 
-def merged_text(tmp_path: Path, vitest: str, browser: str) -> str:
-    status, text = merge_reports(tmp_path, vitest, browser)
+def merge_reports(tmp_path: Path, vitest: str, *browser: str, listed: Iterable[str] | None = None) -> tuple[int, str]:
+    parts = tmp_path / "parts"
+    parts.mkdir()
+    every_source = set(listed if listed is not None else re.findall(r"^SF:(.*)$", "".join(browser), re.MULTILINE))
+    for index, report in enumerate(browser):
+        write_part(parts, index, len(browser), report, every_source)
+    return merge_parts(tmp_path, vitest, parts)
+
+
+def merged_text(tmp_path: Path, vitest: str, *browser: str) -> str:
+    status, text = merge_reports(tmp_path, vitest, *browser)
     assert status == 0
     return text
 
@@ -70,23 +113,30 @@ def test_main_malformed_report_exits_naming_it(tmp_path: Path, report_text: str,
         merged_text(tmp_path, report_text, "")
 
 
-def test_main_missing_report_exits_naming_it(tmp_path: Path) -> None:
-    present = tmp_path / "present.info"
-    present.write_text("")
-    missing = tmp_path / "missing.info"
+@pytest.mark.parametrize("absent", ["vitest report", "parts directory"])
+def test_main_missing_input_exits_naming_it(tmp_path: Path, absent: str) -> None:
+    parts = tmp_path / "parts"
+    parts.mkdir()
+    vitest_report = tmp_path / "v.info"
+    vitest_report.write_text("")
+    (tmp_path / "gone").mkdir()
+    gone = tmp_path / "gone" / "missing"
+    present_and_missing = {"vitest report": (gone, parts), "parts directory": (vitest_report, gone)}[absent]
 
-    with pytest.raises(SystemExit, match=r"missing\.info"):
-        merge_frontend_coverage.main([str(present), str(missing), str(tmp_path / "out.info")])
+    with pytest.raises(SystemExit, match=r"gone/missing"):
+        merge_frontend_coverage.main(
+            [str(present_and_missing[0]), str(present_and_missing[1]), str(tmp_path / "m.info")]
+        )
 
 
 def test_main_prints_files_below_full_coverage_and_totals(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    uncovered = "TN:\nSF:frontend/src/lib/a.ts\nDA:1,0\nDA:2,1\nDA:3,1\nLF:4\nLH:3\nend_of_record\n"
-    merge_reports(tmp_path, uncovered, record("frontend/src/lib/b.js", 4))
+    uncovered = record(A_TS, lines=[(1, 0), (2, 1), (3, 1)])
+    merge_reports(tmp_path, uncovered, record("frontend/src/lib/b.js", lines=[(1, 1), (2, 1), (3, 1), (4, 1)]))
 
     printed = capsys.readouterr().out
-    assert "frontend/src/lib/a.ts: lines 3/4" in printed
+    assert "frontend/src/lib/a.ts: lines 2/3" in printed
     assert "b.js" not in printed
-    assert "total lines: 7/8" in printed
+    assert "total lines: 6/7" in printed
 
 
 @pytest.mark.parametrize(
@@ -95,7 +145,7 @@ def test_main_prints_files_below_full_coverage_and_totals(tmp_path: Path, capsys
         ("", None),
         ("DA:7,0\nLF:1\nLH:0", "line 7"),
         ("BRDA:9,0,1,0\nBRF:1\nBRH:0", "branch 9:0.1"),
-        ("FNDA:0,onClick\nFNF:1\nFNH:0", "function onClick"),
+        ("FN:3,onClick\nFNF:1\nFNH:0\nFNDA:0,onClick", "function onClick"),
         ("DA:7,0", "line 7"),
         ("DA:7,0\nLF:1\nLH:1", "line 7"),
     ],
@@ -104,11 +154,122 @@ def test_main_prints_files_below_full_coverage_and_totals(tmp_path: Path, capsys
 def test_main_report_below_full_coverage_exits_non_zero_naming_the_file_and_the_miss(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], counted_lines: str, missed: str | None
 ) -> None:
-    source = "frontend/src/lib/a.ts"
-    browser = f"TN:\nSF:{source}\n{counted_lines}\nend_of_record\n"
+    browser = f"TN:\nSF:{A_TS}\n{counted_lines}\nend_of_record\n"
 
     status, _ = merge_reports(tmp_path, "", browser)
 
     assert status == (0 if missed is None else 1)
     if missed is not None:
-        assert f"{source}: missed {missed}" in capsys.readouterr().out
+        assert f"{A_TS}: missed {missed}" in capsys.readouterr().out
+
+
+def test_main_parts_hits_are_summed_and_the_counters_computed_anew(tmp_path: Path) -> None:
+    first = record(
+        A_TS,
+        lines=[(1, 2), (2, 0)],
+        branches=[(3, 0, 0, 1), (3, 0, 1, None)],
+        functions=[(5, "go", 1), (8, "stop", 0)],
+    )
+    second = record(
+        A_TS,
+        lines=[(1, 1), (2, 3)],
+        branches=[(3, 0, 0, 2), (3, 0, 1, 0)],
+        functions=[(5, "go", 4), (8, "stop", 0)],
+    )
+
+    _, merged = merge_reports(tmp_path, "", first, second)
+
+    assert merged == (
+        "TN:\nSF:frontend/src/lib/a.ts\nFN:5,go\nFN:8,stop\nFNF:2\nFNH:1\nFNDA:5,go\nFNDA:0,stop\n"
+        "BRDA:3,0,0,3\nBRDA:3,0,1,0\nBRF:2\nBRH:1\nDA:1,3\nDA:2,3\nLF:2\nLH:2\nend_of_record\n"
+    )
+
+
+def test_main_two_functions_of_one_name_are_summed_by_their_lines(tmp_path: Path) -> None:
+    first = record(A_TS, functions=[(3, "go", 1), (9, "go", 0)])
+    second = record(A_TS, functions=[(3, "go", 0), (9, "go", 2)])
+
+    merged = merged_text(tmp_path, "", first, second)
+
+    assert "FNDA:1,go\nFNDA:2,go\n" in merged
+    assert "FNH:2\n" in merged
+
+
+def test_main_a_source_held_by_some_parts_only_is_merged_from_those(tmp_path: Path) -> None:
+    only_second = record(B_TS, 3)
+
+    merged = merged_text(tmp_path, "", record(A_TS, 1), record(A_TS, 1) + only_second)
+
+    assert merged == record(A_TS, 2) + only_second
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "found"),
+    [
+        (record(A_TS, lines=[(1, 1), (2, 1)]), record(A_TS, lines=[(1, 1)]), "lines"),
+        (record(A_TS, branches=[(3, 0, 0, 1)]), record(A_TS, branches=[(3, 0, 1, 1)]), "branches"),
+        (record(A_TS, functions=[(3, "go", 1)]), record(A_TS, functions=[(4, "go", 1)]), "functions"),
+    ],
+    ids=["lines", "branches", "functions"],
+)
+def test_main_parts_disagreeing_on_what_a_source_holds_exit_naming_it(
+    tmp_path: Path, first: str, second: str, found: str
+) -> None:
+    with pytest.raises(SystemExit, match=rf"{A_TS}.*disagree.*{found}"):
+        merge_reports(tmp_path, "", first, second)
+
+
+def test_main_a_listed_source_with_no_record_in_any_part_exits_naming_it(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match=rf"(?s)no browser coverage record.*{B_TS}"):
+        merge_reports(tmp_path, "", record(A_TS), listed=[A_TS, B_TS])
+
+
+def test_main_a_listed_source_vitest_reports_still_needs_a_browser_record(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match=rf"(?s)no browser coverage record.*{A_TS}"):
+        merge_reports(tmp_path, record(A_TS), record(B_TS), listed=[A_TS, B_TS])
+
+
+def test_main_a_missing_part_exits_naming_it(tmp_path: Path) -> None:
+    parts = tmp_path / "parts"
+    write_part(parts, 0, 3, record(A_TS), [A_TS])
+    write_part(parts, 2, 3, record(A_TS), [A_TS])
+
+    with pytest.raises(SystemExit, match=r"part 1 of 3"):
+        merge_parts(tmp_path, "", parts)
+
+
+def test_main_parts_naming_different_counts_exit(tmp_path: Path) -> None:
+    parts = tmp_path / "parts"
+    write_part(parts, 0, 2, record(A_TS), [A_TS])
+    write_part(parts, 1, 3, record(A_TS), [A_TS])
+
+    with pytest.raises(SystemExit, match=r"different counts"):
+        merge_parts(tmp_path, "", parts)
+
+
+@pytest.mark.parametrize("stray", ["notes.txt", "browser-coverage-raw-0", "frontend-coverage"])
+def test_main_an_entry_that_is_no_part_exits_naming_it(tmp_path: Path, stray: str) -> None:
+    parts = tmp_path / "parts"
+    write_part(parts, 0, 1, record(A_TS), [A_TS])
+    (parts / stray).write_text("")
+
+    with pytest.raises(SystemExit, match=rf"{stray} is no part"):
+        merge_parts(tmp_path, "", parts)
+
+
+def test_main_parts_listing_different_sources_exit_naming_the_part(tmp_path: Path) -> None:
+    parts = tmp_path / "parts"
+    write_part(parts, 0, 2, record(A_TS), [A_TS])
+    write_part(parts, 1, 2, record(A_TS), [A_TS, B_TS])
+
+    with pytest.raises(SystemExit, match=r"browser-coverage-1-of-2.*different sources"):
+        merge_parts(tmp_path, "", parts)
+
+
+def test_main_a_part_without_its_source_list_exits_naming_it(tmp_path: Path) -> None:
+    parts = tmp_path / "parts"
+    part = write_part(parts, 0, 1, record(A_TS), [A_TS])
+    (part / "sources-with-code.txt").unlink()
+
+    with pytest.raises(SystemExit, match=r"sources-with-code\.txt is missing"):
+        merge_parts(tmp_path, "", parts)

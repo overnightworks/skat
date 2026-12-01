@@ -1,20 +1,40 @@
-"""Merge Vitest's lcov and the browser lcov into the one report SonarCloud reads.
+"""Merge Vitest's lcov and the end-to-end shards' browser lcov parts into the one report SonarCloud reads.
 
-Vitest's record stands for every file it reports; the browser report supplies the rest.
+Each shard converts its own browser coverage against the page it built and uploads a part, `lcov.info` beside
+`sources-with-code.txt`, the build's sources that emit code. The parts must be complete, name the same count and list
+the same sources; per source, the parts holding it agree on what it finds and their hits are summed.
+Vitest's record stands for every file it reports; the summed browser records supply the rest.
 Both name files from the repository root (`frontend/src/...`), so no path is rewritten.
 The merged report is judged at 100 %: any file with a missed line, branch or function fails the run.
 """
 
+import re
 import sys
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 SOURCE_PREFIX = "frontend/src/"
 SOURCE_FILE = "SF:"
 END_OF_RECORD = "end_of_record"
 COUNTER_PAIRS = {"lines": ("LF", "LH"), "branches": ("BRF", "BRH"), "functions": ("FNF", "FNH")}
-USAGE = "usage: merge_frontend_coverage.py <vitest lcov> <browser lcov> <merged lcov>"
+PART_NAME = re.compile(r"browser-coverage-(\d+)-of-(\d+)")
+PART_REPORT = "lcov.info"
+PART_SOURCES = "sources-with-code.txt"
+HIT_KINDS = {"DA": "lines", "BRDA": "branches", "FNDA": "functions"}
+HIT_FIELD = {"DA": 1, "BRDA": 3, "FNDA": 0}
+HIT_COUNTER = {"DA": "LH", "BRDA": "BRH", "FNDA": "FNH"}
+USAGE = "usage: merge_frontend_coverage.py <vitest lcov> <browser parts directory> <merged lcov>"
 
 type Records = dict[str, list[str]]
+type Slot = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Part:
+    name: str
+    records: Records
+    sources: frozenset[str]
 
 
 def read_records(report: Path) -> Records:
@@ -38,6 +58,122 @@ def read_records(report: Path) -> Records:
     if current:
         raise SystemExit(f"merge_frontend_coverage: {report} ends without {END_OF_RECORD}")
     return records
+
+
+def read_sources(part: Path) -> frozenset[str]:
+    listing = part / PART_SOURCES
+    if not listing.is_file():
+        raise SystemExit(f"merge_frontend_coverage: {listing} is missing")
+    return frozenset(listing.read_text().splitlines())
+
+
+def read_parts(directory: Path) -> list[Part]:
+    if not directory.is_dir():
+        raise SystemExit(f"merge_frontend_coverage: {directory} is missing")
+    entries: dict[int, tuple[int, Path]] = {}
+    for entry in sorted(directory.iterdir()):
+        named = PART_NAME.fullmatch(entry.name)
+        if named is None or not entry.is_dir():
+            raise SystemExit(f"merge_frontend_coverage: {entry.name} is no part of {directory}")
+        entries[int(named[1])] = (int(named[2]), entry)
+    counts = {count for count, _ in entries.values()}
+    if not counts:
+        raise SystemExit(f"merge_frontend_coverage: {directory} holds no part")
+    if len(counts) != 1:
+        raise SystemExit(f"merge_frontend_coverage: {directory} holds parts naming different counts: {sorted(counts)}")
+    (count,) = counts
+    for index in range(count):
+        if index not in entries:
+            raise SystemExit(f"merge_frontend_coverage: {directory} lacks part {index} of {count}")
+    if len(entries) != count:
+        raise SystemExit(f"merge_frontend_coverage: {directory} holds a part beyond {count}")
+    parts = [
+        Part(entry.name, read_records(entry / PART_REPORT), read_sources(entry))
+        for _, entry in (entries[index] for index in range(count))
+    ]
+    for part in parts[1:]:
+        if part.sources != parts[0].sources:
+            raise SystemExit(f"merge_frontend_coverage: {part.name} lists different sources than {parts[0].name}")
+    return parts
+
+
+def slots(record: list[str]) -> dict[int, Slot]:
+    """The identity of each hit line of a record by its index: a function's hits belong to its line and name."""
+    functions = iter(tuple(line.removeprefix("FN:").split(",", 1)) for line in record if line.startswith("FN:"))
+    identities: dict[int, Slot] = {}
+    for index, line in enumerate(record):
+        kind, _, value = line.partition(":")
+        fields = value.split(",")
+        if kind == "DA":
+            identities[index] = (kind, fields[0])
+        elif kind == "BRDA":
+            identities[index] = (kind, *fields[:3])
+        elif kind == "FNDA":
+            identities[index] = (kind, *next(functions))
+    return identities
+
+
+def hits_by_slot(record: list[str]) -> dict[Slot, str]:
+    return {
+        slot: record[index].partition(":")[2].split(",")[HIT_FIELD[slot[0]]] for index, slot in slots(record).items()
+    }
+
+
+def sum_hits(hits: list[str]) -> str:
+    taken = [int(count) for count in hits if count != "-"]
+    return str(sum(taken)) if taken else "-"
+
+
+def with_hits(line: str, total: str) -> str:
+    kind, _, value = line.partition(":")
+    fields = value.split(",")
+    fields[HIT_FIELD[kind]] = total
+    return f"{kind}:{','.join(fields)}"
+
+
+def recount(record: list[str]) -> list[str]:
+    hit_lines = Counter(
+        HIT_COUNTER[kind]
+        for kind, _, value in (line.partition(":") for line in record)
+        if kind in HIT_FIELD and value.split(",")[HIT_FIELD[kind]] not in ("0", "-")
+    )
+    return [
+        f"{key}:{hit_lines[key]}" if (key := line.partition(":")[0]) in HIT_COUNTER.values() else line
+        for line in record
+    ]
+
+
+def sum_records(source: str, held: list[tuple[str, list[str]]]) -> list[str]:
+    """One record from the parts holding `source`, which must agree on the lines, branches and functions it finds."""
+    (first_part, first), *others = held
+    hits = [hits_by_slot(record) for _, record in held]
+    for (part, _), other in zip(others, hits[1:], strict=True):
+        for kind, found in HIT_KINDS.items():
+            if sorted(slot for slot in hits[0] if slot[0] == kind) != sorted(slot for slot in other if slot[0] == kind):
+                raise SystemExit(
+                    f"merge_frontend_coverage: {source}: {first_part} and {part} disagree on the {found} found"
+                )
+    totals = {slot: sum_hits([part_hits[slot] for part_hits in hits]) for slot in hits[0]}
+    identities = slots(first)
+    return recount(
+        [
+            with_hits(line, totals[identities[index]]) if index in identities else line
+            for index, line in enumerate(first)
+        ]
+    )
+
+
+def merge_parts(parts: list[Part]) -> Records:
+    held: dict[str, list[tuple[str, list[str]]]] = {}
+    for part in parts:
+        for source, record in part.records.items():
+            held.setdefault(source, []).append((part.name, record))
+    unrecorded = sorted(parts[0].sources - held.keys())
+    if unrecorded:
+        raise SystemExit(
+            "merge_frontend_coverage: sources with code and no browser coverage record:\n  " + "\n  ".join(unrecorded)
+        )
+    return {source: sum_records(source, held[source]) for source in sorted(held)}
 
 
 def merge(vitest: Records, browser: Records) -> Records:
@@ -82,8 +218,8 @@ def describe(merged: Records) -> tuple[list[str], bool]:
 def main(arguments: list[str]) -> int:
     if len(arguments) != len(("vitest", "browser", "merged")):
         raise SystemExit(USAGE)
-    vitest_report, browser_report, merged_report = (Path(argument) for argument in arguments)
-    merged = merge(read_records(vitest_report), read_records(browser_report))
+    vitest_report, parts_directory, merged_report = (Path(argument) for argument in arguments)
+    merged = merge(read_records(vitest_report), merge_parts(read_parts(parts_directory)))
     merged_report.write_text("".join(f"{line}\n" for record in merged.values() for line in record))
     report, is_complete = describe(merged)
     sys.stdout.write("\n".join(report) + "\n")
