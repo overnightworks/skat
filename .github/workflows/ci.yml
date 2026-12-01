@@ -129,6 +129,12 @@ jobs:
 
       # The Makefile owns what lint means. UV_NO_SYNC keeps its `uv run` calls
       # on the environment installed above instead of installing the project.
+      # The contraction-order check reads the migrations of the newest release tag.
+      - name: Fetch the newest release tag
+        run: |
+          tag=$(git ls-remote --tags --refs --sort=-version:refname origin 'v*' | head -n 1 | cut -d/ -f3)
+          git fetch --no-tags --depth=1 origin "refs/tags/${tag}:refs/tags/${tag}"
+
       - name: Lint
         env:
           UV_NO_SYNC: "1"
