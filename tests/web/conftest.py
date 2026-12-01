@@ -2,7 +2,8 @@ import pytest
 
 from skat.engine.deal import Position
 from tests.support.fake_issuer import FakeIssuer
-from tests.support.idle_presence import idle_presence
+from tests.support.idle_presence import idle_agent_leases, idle_presence
+from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.agent import Agent
 from tests.web.support.member_client import MemberClient
@@ -135,9 +136,15 @@ def leases():
 
 
 @pytest.fixture
-def elsewhere(leases):
+def agent_record(time):
+    """The agents' leases of the pods of one test, running on the test's time."""
+    return InMemoryLeaseRecord(time.clock, time.store_timer)
+
+
+@pytest.fixture
+def elsewhere(leases, agent_record):
     """The other pod of `holding`: it holds streams on the same leases and runs no timer."""
-    return idle_presence(leases=leases)
+    return idle_presence(leases=leases, agents=idle_agent_leases(agent_record))
 
 
 @pytest.fixture
@@ -146,8 +153,10 @@ def standing_signals():
 
 
 @pytest.fixture
-def holding(time, holds, deals, ends, leases, standing_signals):
-    return presence_on(time, holds, deals, ends, leases=leases, standing=standing_signals.tell)
+def holding(time, holds, deals, ends, leases, agent_record, standing_signals):
+    return presence_on(
+        time, holds, deals, ends, leases=leases, agents=idle_agent_leases(agent_record), standing=standing_signals.tell
+    )
 
 
 @pytest.fixture

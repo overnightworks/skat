@@ -15,6 +15,7 @@ from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECO
 from skat.web.presence_line import PresenceTimer
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
+from tests.support.idle_presence import AGENT_FACTS
 from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
@@ -24,6 +25,7 @@ from tests.web.support.presence import (
     end_the_first_game,
     failed_timers,
     occupied_seats,
+    run,
 )
 from tests.web.support.skat import FETCH, UNKNOWN_ID, FakeTime, Skat, advance, running_skat, streams_of
 
@@ -612,7 +614,7 @@ class TestWhenTheTablesCannotBeRead:
 
             advance(skat, time, hold_seconds)
 
-        assert failed_timers(lines) == [(PresenceTimer.LEASE_SETTLE, "warning")]
+        assert failed_timers(lines) == [(PresenceTimer.LEASE_LAPSE, "warning")]
         assert woken["chairs"][UNDEALT_AGENT_SEAT - 1]["is_away"] is True
         assert UNDEALT_AGENT_SEAT not in occupied_seats(skat, table_id)
 
@@ -641,9 +643,9 @@ class TestWhenTheTablesCannotBeRead:
 
 
 class TestAStoppedPresence:
-    def test_a_lease_renewed_after_the_presence_stopped_counts_for_nothing(self, holding):
+    def test_a_lease_renewed_after_the_presence_stopped_counts_for_nothing(self, holding, agent_record):
         holding.stop()
 
-        holding.renew_lease("agent")
+        run(holding.agent_heard("agent", AGENT_FACTS))
 
-        assert holding.live_leases() == frozenset()
+        assert run(agent_record.live()).holders == frozenset()

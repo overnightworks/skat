@@ -1,14 +1,13 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from agents.mcp_server import InMemoryPlaceStore
 from tandem.testing import FakeWakeBus
 from webauth.rate_limit import SingleProcessRateLimitBackend
 from webauth.single_process_stores import SingleProcessStores
 
 from skat.host.app import PodLinks
 from skat.web.sign_in import LoggingAuditSink
-from tests.support.in_memory_agent_records import InMemoryAgentRecords
+from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.in_memory_leases import InMemoryLeases
 
 if TYPE_CHECKING:
@@ -23,13 +22,16 @@ def in_process_rate_limits() -> SingleProcessRateLimitBackend:
     return SingleProcessRateLimitBackend()
 
 
-def single_pod(**overrides: object) -> dict[str, object]:
-    """The keyword arguments of `create_app` that other pods would share: here the ones one process keeps alone."""
+def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -> dict[str, object]:
+    """The keyword arguments of `create_app` that other pods would share: here the ones one process keeps alone. The
+    agents' leases run on `chair_clock` and end where `chair_scheduler`, if it keeps the store's timers, advances.
+    """
+    lease_clock = {} if chair_clock is None else {"clock": chair_clock}
+    store_timer = getattr(chair_scheduler, "store_timer", None)
     links = PodLinks(
         rate_limits=in_process_rate_limits(),
         wake_channel=FakeWakeBus().pod(),
-        place_store=InMemoryPlaceStore(),
-        agent_records=InMemoryAgentRecords(),
+        place_store=InMemoryAgentPlace(**lease_clock, store_timer=store_timer),
         stream_leases=InMemoryLeases(),
     )
     return {"pods": replace(links, **overrides)}

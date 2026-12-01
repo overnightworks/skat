@@ -1,15 +1,17 @@
 """The changes an app tells its listening agents, recorded, and a place store a test controls."""
 
-from agents.mcp_server import InMemoryPlaceStore, PlaceStoreError, ResourceChanges
+from agents.mcp_server import PlaceStoreError, ResourceChanges
+
+from tests.support.in_memory_lease_record import InMemoryAgentPlace
 
 
-class ControlledPlaceStore(InMemoryPlaceStore):
-    """The library's in-memory place store with the controls its tests of the host need and the library lacks: a store
-    that does not answer, and one that lists no listener although it records the streams.
+class ControlledPlaceStore(InMemoryAgentPlace):
+    """The in-memory agents' place with the controls the tests of the host need and the library lacks: a store that
+    does not answer, and one that lists no listener although it records the streams.
     """
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, *arguments):
+        super().__init__(*arguments)
         self.unreachable = False
         self.lists_no_listener = False
 

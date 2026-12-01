@@ -3,13 +3,10 @@ what a proposal that still stands has left, again after a failure, and for every
 """
 
 import pytest
-from agents.member import LEASE_SECONDS
 
 from skat.web.end_answers import EndAnswers
-from skat.web.presence import (
-    CHAIR_RELEASE_RETRY_SECONDS,
-    AgentLease,
-)
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS
+from tests.support.idle_presence import idle_agent_leases
 from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, presence_on, run
 
 MINUTE = 60
@@ -27,7 +24,7 @@ def presence(time, holds, deals, ends, lapses):
         holds,
         deals,
         ends,
-        lease=AgentLease(LEASE_SECONDS, no_tables),
+        agents=idle_agent_leases(seated_tables=no_tables),
         end_answers=EndAnswers(lapses.lapse),
     )
 

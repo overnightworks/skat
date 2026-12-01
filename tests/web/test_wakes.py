@@ -171,6 +171,18 @@ class TestSharedWakes:
 
         between_pods(scenario)
 
+    def test_every_confirmation_of_the_subscription_asks_the_host_to_read_again(self):
+        async def scenario(first, _second):
+            first.listen("table", FIRST_TABLE)
+            confirmed_at_the_start = first.resynced
+
+            first.channel.resync()
+            await first.arrival_of("table")
+
+            assert (confirmed_at_the_start, first.resynced) == (1, 2)
+
+        between_pods(scenario)
+
     def test_an_address_that_names_no_topic_wakes_nothing_and_the_next_wake_still_arrives(self):
         async def scenario(first, second):
             second.listen("second", FIRST_TABLE)
@@ -236,7 +248,7 @@ class TestStartingToFollow:
             entered = []
 
             async def serve():
-                async with pod.shared.following(pod.wake_list):
+                async with pod.following():
                     entered.append(True)
 
             serving = asyncio.create_task(serve())
@@ -255,7 +267,7 @@ class TestStartingToFollow:
 
         async def run():
             pod = self.silent_pod()
-            following = pod.shared.following(pod.wake_list)
+            following = pod.following()
             with pytest.raises(StartRefusedError, match="redis_url"):
                 async with following:
                     pytest.fail("served without a subscription")
@@ -266,7 +278,7 @@ class TestStartingToFollow:
         async def run():
             pod = self.silent_pod()
             pod.channel.refuse()
-            following = pod.shared.following(pod.wake_list)
+            following = pod.following()
             with pytest.raises(StartRefusedError):
                 async with following:
                     pytest.fail("served without a subscription")

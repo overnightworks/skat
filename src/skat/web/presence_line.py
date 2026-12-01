@@ -10,7 +10,7 @@ from logline import StepTimer
 from skat.web.run_line import RUN_LOGGER, RunLine
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 EVENT: Final = "presence_timer.ended"
 
@@ -19,6 +19,7 @@ class PresenceTimer(StrEnum):
     """The timers of the presence: the `timer` of their log line."""
 
     LEASE_SETTLE = "lease_settle"
+    LEASE_LAPSE = "lease_lapse"
     NEXT_DEAL = "next_deal"
     NEXT_DEAL_WRITE = "next_deal_write"
     PAUSE_SWEEP = "pause_sweep"
@@ -40,8 +41,9 @@ class TimerRun:
         self._step = step
         self._settled = settled
 
-    def succeeded(self) -> None:
-        self._line.written(self._step, {}, failed=False)
+    def succeeded(self, counts: Mapping[str, int] | None = None) -> None:
+        """End the run as succeeded; it writes its line only when it did work, which `counts` names."""
+        self._line.written(self._step, counts or {}, failed=False)
         self._settled()
 
     def failed(self, failure: Exception) -> None:

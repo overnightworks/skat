@@ -1,4 +1,6 @@
-"""The commands the presence gives the table layer for the next deal and for a table nobody is at."""
+"""What the presence works through: the stored chair holds and the agents' leases, and the commands it gives the table
+layer for the next deal and for a table nobody is at.
+"""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -7,7 +9,44 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable
     from contextlib import AbstractContextManager
 
+    from agents.mcp_server.place_store import LeaseRecord
+
     from skat.table.rules import Attendance
+    from skat.web.presence_scheduler import Scheduler
+
+
+@dataclass(frozen=True)
+class ChairHold:
+    """The presence's clock and timers, and the stored chair holds; each call raises when the store fails.
+
+    `leave(table_id, account_id)` stores the account's hold as due one hold from now, the newest leave on any pod
+    winning, and stores nothing for an account without a chair at the live table. `lapse(table_id, account_id)` stores
+    it the same way only where the account has no hold at the table. `clear(table_id, account_id)` drops
+    it, and waits for a freeing of it in flight. `due()` answers the (table id, account id) of the holds due now, a
+    candidate list. `free_chair(table_id, account_id, absent)` frees the chair of a due hold and drops the hold, once:
+    it enters `absent` in its worker once it holds the table and the hold, leaves it after the commit, and answers
+    whether it freed the chair. `absent` yields None once the presence has stopped, which keeps the hold.
+    """
+
+    clock: Callable[[], float]
+    scheduler: Scheduler
+    leave: Callable[[str, str], Awaitable[None]]
+    lapse: Callable[[str, str], Awaitable[None]]
+    clear: Callable[[str, str], Awaitable[None]]
+    due: Callable[[], Awaitable[Iterable[tuple[str, str]]]]
+    free_chair: Callable[[str, str, AbstractContextManager[bool | None]], Awaitable[bool]]
+
+
+@dataclass(frozen=True)
+class AgentLeases:
+    """Where an agent's lease lives and where the agent sits: `record` keeps the leases in the store every pod shares,
+    `issuer` is the issuer of the agents' accounts, and `seated_tables(account_id)` answers the ids of the tables the
+    account holds a chair at and raises when the store fails; the presence reads it only when a lease starts or lapses.
+    """
+
+    record: LeaseRecord
+    issuer: str
+    seated_tables: Callable[[str], Awaitable[Iterable[str]]]
 
 
 @dataclass(frozen=True)

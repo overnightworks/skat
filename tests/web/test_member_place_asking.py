@@ -28,7 +28,7 @@ from skat.web.waits import AskClock
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.idle_presence import (
-    idle_agent_lease,
+    idle_agent_leases,
     idle_end_answers,
     idle_hold,
     idle_next_deal,
@@ -487,7 +487,7 @@ class TestAnEndedTablesWaitIsDropped:
             idle_hold(time.clock, time),
             idle_next_deal(),
             EmptyTable(ending.answer, ending.answer, ending.due, nothing_due),
-            idle_agent_lease(),
+            idle_agent_leases(),
             idle_wakes(),
             InMemoryLeases(),
             idle_end_answers(),

@@ -4,11 +4,11 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Final, NoReturn, cast
+from typing import TYPE_CHECKING, Final, NoReturn, Protocol, cast
 
 import structlog
-from agents.mcp_server import ResourceChanges
-from agents.member import LEASE_SECONDS
+from agents.mcp_server import PlaceStore, ResourceChanges
+from agents.mcp_server.place_store import LeaseRecord
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -32,7 +32,7 @@ from skat.web.abort import create_abort_router
 from skat.web.account import create_account_router
 from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
-from skat.web.calling import AgentRecords, AgentRoster, CallerMembership, create_calling_router
+from skat.web.calling import AgentRoster, CallerMembership, create_calling_router
 from skat.web.constants import (
     HEALTH_PATH,
     NO_CACHE_PATH_RULES,
@@ -49,13 +49,8 @@ from skat.web.member_place import member_front, nudge_signal, standing_signal, t
 from skat.web.nudging import create_nudging_router
 from skat.web.paused import create_paused_router
 from skat.web.playing import create_playing_router
-from skat.web.presence import (
-    AgentLease,
-    ChairHold,
-    Presence,
-    StandingSignal,
-)
-from skat.web.presence_commands import EmptyTable, NextDeal
+from skat.web.presence import Presence, StandingSignal
+from skat.web.presence_commands import AgentLeases, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
@@ -85,10 +80,10 @@ if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
 
-    from agents.mcp_server import PlaceStore
+    from agents.mcp_server import MemberLeases
     from webauth.config import WebAuthConfig
     from webauth.oidc import OidcRelyingParty
-    from webauth.ports import AgentFacts, RateLimitBackend, SessionRecordStore, WallClock
+    from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import WebAuth
 
     from skat.table.rule_sets import RuleSetService
@@ -145,18 +140,23 @@ def end_with_sigterm() -> None:
     signal.raise_signal(signal.SIGTERM)
 
 
+class AgentPlaceStore(PlaceStore, LeaseRecord, Protocol):  # pragma: no cover - a port's bodies are signatures
+    """The one store of the agents' place: what listens and what changed, and each agent's lease with its name and
+    owner. agents' `RedisPlaceStore` is its adapter.
+    """
+
+
 @dataclass(frozen=True, kw_only=True)
 class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
-    wakes, the place store that tells them which agents listen and what changed for them, the record of each agent's
-    name and owner, the leases that count who watches which table, and how a pod stops itself when the wake channel
-    cannot be heard.
+    wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
+    with its name and owner, the leases that count who watches which table, and how a pod stops itself when the wake
+    channel cannot be heard.
     """
 
     rate_limits: RateLimitBackend
     wake_channel: WakeChannel
-    place_store: PlaceStore
-    agent_records: AgentRecords
+    place_store: AgentPlaceStore
     stream_leases: StreamLeases
     end_process: Callable[[], None] = end_with_sigterm
 
@@ -217,12 +217,12 @@ def _chair_hold(
     return ChairHold(clock, scheduler, leave, lapse, clear, due, free_chair)
 
 
-def _agent_lease(tables: TableService) -> AgentLease:
+def _agent_leases(tables: TableService, place_store: AgentPlaceStore, issuer: str) -> AgentLeases:
     async def seated_tables(account_id: str) -> list[str]:
         held = await run_in_threadpool(tables.tables_held_by, account_id)
         return [table_id.value for table_id in held]
 
-    return AgentLease(LEASE_SECONDS, seated_tables)
+    return AgentLeases(place_store, issuer, seated_tables)
 
 
 def _caller_membership(
@@ -238,10 +238,10 @@ def _caller_membership(
 def _agent_roster(
     changes: ResourceChanges,
     relying_party: OidcRelyingParty,
-    records: AgentRecords,
+    leases: MemberLeases,
     sign_in_configs: SignInConfigs,
 ) -> AgentRoster:
-    return AgentRoster(changes.listeners, relying_party.issuer, records, sign_in_configs.web_auth.signing_key)
+    return AgentRoster(changes.listeners, relying_party.issuer, leases, sign_in_configs.web_auth.signing_key)
 
 
 def _agent_changes(store: PlaceStore) -> ResourceChanges:
@@ -259,14 +259,6 @@ def _telling_agents(tables: TableService, changes: ResourceChanges, issuer: str)
         .with_view_signal(view_signal(changes, issuer))
         .with_tools_signal(tools_signal(changes, issuer))
     )
-
-
-def _agent_heard(presence: Presence, roster: AgentRoster) -> Callable[[str, AgentFacts], Awaitable[None]]:
-    async def heard(account_id: str, facts: AgentFacts) -> None:
-        presence.renew_lease(account_id)
-        await roster.heard(account_id, facts)
-
-    return heard
 
 
 def _next_deal(tables: TableService) -> NextDeal:
@@ -333,15 +325,16 @@ def _presence(
     clock: Callable[[], float],
     scheduler: Scheduler,
     wakes: WakeList,
-    stream_leases: StreamLeases,
+    pods: PodLinks,
+    issuer: str,
 ) -> Presence:
     return Presence(
         _chair_hold(settings, tables, clock, scheduler),
         _next_deal(tables),
         _empty_table(settings, tables),
-        _agent_lease(tables),
+        _agent_leases(tables, pods.place_store, issuer),
         wakes,
-        stream_leases,
+        pods.stream_leases,
         _end_answers(tables),
         _standing_signal(tables),
     )
@@ -548,7 +541,7 @@ def _serving(
     @asynccontextmanager
     async def while_serving(serving: FastAPI) -> AsyncGenerator[None]:
         # The wakes come first: a pod that serves before it hears them may show a state another pod has changed.
-        async with shared_wakes.following(wakes):
+        async with shared_wakes.following(wakes, resynced=presence.note_unstamped_tables_soon):
             await _watch_pending_end_answers(tables, presence)
             _recover_end_answers(tables, presence, scheduler, rounds.end_answer_recovery_seconds)
             await _end_unplayed_tables(settings, tables, presence, at_start=True)
@@ -556,13 +549,14 @@ def _serving(
             forget_expired_sessions = _session_forgetter(serving, sessions)
             await forget_expired_sessions()
             _sweep_tables(settings, tables, presence, scheduler, forget_expired_sessions, rounds.unplayed_sweep_seconds)
-            await presence.note_unstamped_tables()
             # The holds, pauses and waits are stored, so the first sweeps act on those that fell due while no pod ran.
             presence.start_sweeps()
             lapses = asyncio.create_task(presence.serve_lapses())
             lapses.add_done_callback(_log_if_failed)
             try:
-                async with serving.state.mcp_front.running():
+                # The lapses of agents' leases stop before the presence does, so a handler that is cut comes back on a
+                # pod that still runs.
+                async with presence.serving_agent_leases(), serving.state.mcp_front.running():
                     log.info("process.ready")
                     yield
             finally:
@@ -586,7 +580,6 @@ def _mount_agent_front(
     tables: TableService,
     presence: Presence,
     scheduler: Scheduler,
-    roster: AgentRoster,
     changes: ResourceChanges,
     issuer: str,
 ) -> McpAccess:
@@ -594,7 +587,7 @@ def _mount_agent_front(
         app,
         issuer,
         settings.public_origin,
-        _agent_heard(presence, roster),
+        presence.agent_heard,
         member_front(tables, presence, changes, scheduler, presence.waits),
         settings.realm,
     )
@@ -624,7 +617,6 @@ def create_app(
     relying_party = auth.relying_party
 
     changes = resource_changes(pods.place_store)
-    roster = _agent_roster(changes, relying_party, pods.agent_records, sign_in_configs)
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _telling_agents(tables, changes, relying_party.issuer)
     # One scheduler and one clock of waits serve the presence and the member front, so stopping the presence cancels
@@ -633,7 +625,8 @@ def create_app(
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
-    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods.stream_leases)
+    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, relying_party.issuer)
+    roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     app = _new_app(
         _serving(
@@ -656,7 +649,7 @@ def create_app(
     app.include_router(create_nudging_router(tables, presence, nudge_signal(changes, relying_party.issuer)))
     _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
     app.include_router(create_pages_router(page_build, stores.sessions, sign_in_configs.web_auth))
-    mcp = _mount_agent_front(app, settings, tables, presence, scheduler, roster, changes, relying_party.issuer)
+    mcp = _mount_agent_front(app, settings, tables, presence, scheduler, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate)
 
     return app

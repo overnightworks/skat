@@ -13,7 +13,6 @@ from webauth.config import installed_web_auth_config
 
 from skat.host.app import PodLinks, create_app
 from skat.store.redis_clients import (
-    shared_agent_records,
     shared_place_store,
     shared_rate_limits,
     shared_stream_leases,
@@ -46,7 +45,6 @@ def pod_links(redis_url):
         rate_limits=shared_rate_limits(redis_url),
         wake_channel=shared_wake_channel(redis_url),
         place_store=shared_place_store(redis_url),
-        agent_records=shared_agent_records(redis_url),
         stream_leases=shared_stream_leases(redis_url),
     )
 

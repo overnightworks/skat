@@ -3,13 +3,13 @@ arrival, and sweeps the due holds with a guard that frees only an account the ro
 """
 
 import pytest
-from agents.member import LEASE_SECONDS
 
 from skat.web import presence as presence_module
-from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS, AgentLease, Presence
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS, Presence
 from skat.web.presence_line import EVENT, PresenceTimer
 from tests.support.idle_presence import (
-    idle_agent_lease,
+    AGENT_FACTS,
+    idle_agent_leases,
     idle_empty_table,
     idle_end_answers,
     idle_next_deal,
@@ -47,7 +47,7 @@ def streams_on_another_pod(holding, elsewhere, account_id):
 
 
 def holds_a_lease_here(holding, elsewhere, account_id):
-    holding.renew_lease(account_id)
+    run(holding.agent_heard(account_id, AGENT_FACTS))
 
 
 class TestTheFreeingGuard:
@@ -89,7 +89,7 @@ class TestTheFreeingGuard:
     def test_the_freeing_guard_yields_false_while_an_agent_lease_of_the_account_runs_on_this_pod(
         self, holding, holds, time, due
     ):
-        holding.renew_lease("anna")
+        run(holding.agent_heard("anna", AGENT_FACTS))
 
         sweep(holding, time)
 
@@ -151,7 +151,7 @@ class TestALeave:
             chair_hold(time, holds),
             idle_next_deal(),
             idle_empty_table(),
-            idle_agent_lease(),
+            idle_agent_leases(),
             idle_wakes(),
             leases,
             idle_end_answers(),
@@ -196,19 +196,6 @@ class TestALeave:
         holds.leave_failures = [UNREACHABLE]
         run(holding.close(subscription))
         connect(elsewhere, TABLE, "anna", lambda: None)
-
-        run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
-
-        assert holds.left == []
-
-    def test_a_leave_retry_stores_nothing_for_an_agent_whose_lease_runs_while_the_roster_cannot_be_read(
-        self, holding, holds, leases, time
-    ):
-        subscription = connect(holding, TABLE, "anna", lambda: None)
-        holds.leave_failures = [UNREACHABLE]
-        run(holding.close(subscription))
-        holding.renew_lease("anna")
-        leases.reading_fails = [UNREACHABLE]
 
         run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
 
@@ -266,46 +253,6 @@ class TestALeave:
         run(serve_lapses(holding, leases))
 
         assert (leases.handler_failures, holds.lapsed) == ([UNREACHABLE], [(TABLE, "anna")])
-
-    def test_an_agent_lease_that_lapses_stores_its_leave_as_a_lapse_at_every_table_it_sits_at(
-        self, holds, leases, time
-    ):
-        presence = self.agent_seated_at_both(holds, leases, time)
-        presence.renew_lease("agent")
-        run(time.advance(0))
-        assert holds.lapsed == []
-
-        run(time.advance(LEASE_SECONDS))
-
-        assert (holds.lapsed, holds.left) == ([(TABLE, "agent"), (OTHER_TABLE, "agent")], [])
-
-    def test_an_agent_lapse_whose_leave_fails_stores_it_as_a_lapse_on_the_retry(self, holds, leases, time):
-        presence = self.agent_seated_at_both(holds, leases, time)
-        presence.renew_lease("agent")
-        run(time.advance(0))
-        holds.leave_failures = [UNREACHABLE]
-
-        run(time.advance(LEASE_SECONDS))
-        assert holds.lapsed == [(OTHER_TABLE, "agent")]
-        run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
-
-        assert (holds.lapsed, holds.left) == ([(OTHER_TABLE, "agent"), (TABLE, "agent")], [])
-
-    @staticmethod
-    def agent_seated_at_both(holds, leases, time):
-        async def seated_at_both(account_id):
-            return [TABLE, OTHER_TABLE]
-
-        return Presence(
-            chair_hold(time, holds),
-            idle_next_deal(),
-            idle_empty_table(),
-            AgentLease(LEASE_SECONDS, seated_at_both),
-            idle_wakes(),
-            leases,
-            idle_end_answers(),
-            tell_no_standing,
-        )
 
 
 class TestAnArrival:
