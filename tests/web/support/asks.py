@@ -123,8 +123,8 @@ def with_kontra(skat, agent, position, deadline=KontraDeadline.OWN_CARD):
     return table
 
 
-def _table_of(skat, agent, position):
-    table = AgentTable(skat, agent, position)
+def _table_of(skat, agent, position, options=None):
+    table = AgentTable(skat, agent, position, options)
     skat.client.cookies.clear()
     return table
 
@@ -189,6 +189,14 @@ def a_give_up_is_asked(skat, agent):
     table.declared_hand_game()
     table.played_out(HERZ_GAME[:4])
     assert table.act(TABLE_GIVE_UP_SUFFIX).status_code == 200
+    return table
+
+
+def a_give_up_offer_is_asked(skat, agent):
+    """The forehand gives up at a table where refusing costs Schneider, an offer to the agent, the declarer."""
+    table = _table_of(skat, agent, MIDDLEHAND, {"give_up": {"refusing_costs_schneider": True}})
+    table.declared_hand_game()
+    assert table.act(TABLE_GIVE_UP_SUFFIX, table.at[FOREHAND]).status_code == 200
     return table
 
 

@@ -31,6 +31,20 @@ class TestOpeningATable:
 
         assert (opened.json()["options"]["give_up"], read.json()["options"]["give_up"]) == (answered, answered)
 
+    def test_the_receipt_names_the_switch_only_when_it_is_on(self, skat):
+        headers, account = skat.member()
+        skat.create(headers, command_id="switched-on", options={"give_up": {"refusing_costs_schneider": True}})
+        skat.create(headers, command_id="switched-off", options={"give_up": {"refusing_costs_schneider": False}})
+
+        payloads = {
+            command: skat.store.receipts[(account.id, command)].payload for command in ("switched-on", "switched-off")
+        }
+
+        assert ("refusing_costs_schneider" in payloads["switched-on"], "give_up" in payloads["switched-off"]) == (
+            True,
+            False,
+        )
+
     def test_a_table_opened_without_options_gives_up_by_the_isko(self, skat):
         headers, _ = skat.member()
 
