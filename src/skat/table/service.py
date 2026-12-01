@@ -679,8 +679,8 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     def decline_invitation(
         self, agent_account: str, decline: DeclineInvitationArguments
     ) -> DeclineInvitationRefusal | None:
-        """End the invitation the agent names as declined, in one transaction under the table's row lock, or say why
-        not; no lease is needed, since a decline seats nobody.
+        """End the invitation the agent names as declined, in one transaction under the agent's book row lock, or say
+        why not; no lease is needed, since a decline seats nobody.
         """
         stale = DeclineInvitationRefusal.STALE_INVITATION
         table_id = TableId.parse(decline.place.id)
