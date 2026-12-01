@@ -4,12 +4,13 @@ import pytest
 
 from skat.store.migrate import create_store_engine
 from skat.table.records import Actor, CreateTable, SitDown, StandUp
+from tests.support.attendance import streaming
 from tests.support.postgres import stored_table
 
 pytestmark = pytest.mark.postgres
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
-NOBODY_CONNECTED = frozenset[str]()
+NOBODY_CONNECTED = streaming()
 
 
 def stay_of(engine, table_id, account_id):

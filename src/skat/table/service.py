@@ -106,6 +106,7 @@ from skat.table.rules import (
     SIT_DOWN_COMMAND,
     STAND_UP_COMMAND,
     THROW_DOWN_COMMAND,
+    Attendance,
     CommandIdReusedError,
     command_receipt,
     create_receipt,
@@ -173,7 +174,6 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         now: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._transactions = transactions
-        self._live_leases: Callable[[], frozenset[str]] = frozenset
         self._standings_changed: Callable[[frozenset[str]], None] = lambda _accounts: None
         self._view_changed: ViewSignal = lambda _table_id, _accounts: None
         self._tools_changed: Callable[[frozenset[str]], None] = lambda _accounts: None
@@ -181,15 +181,6 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._now = now
         self._new_table_id = new_table_id
         self._random_source = secrets.SystemRandom() if random_source is None else random_source
-
-    def with_leases(self, live_leases: Callable[[], frozenset[str]]) -> TableService:
-        """The same service where every account with a live lease counts as present at the table it sits at.
-
-        `live_leases` is read under the table's row lock and has no side effect.
-        """
-        clone = copy.copy(self)
-        clone._live_leases = live_leases  # noqa: SLF001 - the clone is this class's own instance
-        return clone
 
     def with_standing_signal(self, signal: Callable[[frozenset[str]], None]) -> TableService:
         """The same service where each commit that changes whether an agent is a member of a table tells `signal` the
@@ -248,10 +239,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell_seats(agents_seated_at(table))
         return view_of(table, actor.account_id, frozenset())
 
-    def sit(self, actor: Actor, command: SitDown, connected_accounts: frozenset[str]) -> CommandResult | None:
+    def sit(self, actor: Actor, command: SitDown, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             SIT_DOWN_COMMAND,
@@ -265,10 +256,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             ),
         )
 
-    def stand(self, actor: Actor, command: StandUp, connected_accounts: frozenset[str]) -> CommandResult | None:
+    def stand(self, actor: Actor, command: StandUp, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             STAND_UP_COMMAND,
@@ -277,7 +268,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def send_away(
-        self, actor: Actor, command: SendAway, connected_accounts: frozenset[str], is_member: bool
+        self, actor: Actor, command: SendAway, attendance: Attendance, is_member: bool
     ) -> CommandResult | None:
         """Free an agent's chair at once, in every phase of a hand, and take the place from its standing in the same
         transaction: the agent's book row gets a higher epoch and no invitation. The hand waits for a sitter.
@@ -287,12 +278,12 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         """
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             SEND_AWAY_COMMAND,
             send_away_payload(command),
-            lambda table: decide_send_away_by(table, command, actor, connected_accounts, is_member),
+            lambda table: decide_send_away_by(table, command, actor, attendance, is_member),
             lambda transaction, table: save_book_after_send_away(transaction, table.id, command.agent_account),
         )
 
@@ -302,12 +293,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         """The earlier outcome of this person's send-away under the command id; see `earlier_send_away`."""
         return earlier_send_away(self._transactions, actor, command_id, table_id, is_agent)
 
-    def take_auction_step(
-        self, actor: Actor, command: AuctionCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def take_auction_step(self, actor: Actor, command: AuctionCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             AUCTION_STEP_COMMAND,
@@ -316,11 +305,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def set_auction_plan(
-        self, actor: Actor, command: auction_plans.AuctionPlanCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: auction_plans.AuctionPlanCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             auction_plans.AUCTION_PLAN_COMMAND,
@@ -329,11 +318,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def take_declaring_step(
-        self, actor: Actor, command: DeclaringCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: DeclaringCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             DECLARING_STEP_COMMAND,
@@ -341,12 +330,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_declaring_step(table, actor, command),
         )
 
-    def take_pushing_step(
-        self, actor: Actor, command: PushingCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def take_pushing_step(self, actor: Actor, command: PushingCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             PUSHING_STEP_COMMAND,
@@ -354,12 +341,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_pushing_step(table, actor, command),
         )
 
-    def play_card(
-        self, actor: Actor, command: PlayCardCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def play_card(self, actor: Actor, command: PlayCardCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             PLAY_CARD_COMMAND,
@@ -367,12 +352,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_card(table, actor, command),
         )
 
-    def say_kontra(
-        self, actor: Actor, command: KontraCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def say_kontra(self, actor: Actor, command: KontraCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             KONTRA_COMMAND,
@@ -380,10 +363,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_kontra(table, actor, command),
         )
 
-    def give_up(self, actor: Actor, command: GiveUpCommand, connected_accounts: frozenset[str]) -> CommandResult | None:
+    def give_up(self, actor: Actor, command: GiveUpCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             GIVE_UP_COMMAND,
@@ -391,12 +374,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_give_up(table, actor, command),
         )
 
-    def shorten(
-        self, actor: Actor, command: ShortenCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def shorten(self, actor: Actor, command: ShortenCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             SHORTEN_COMMAND,
@@ -404,12 +385,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_shorten(table, actor, command),
         )
 
-    def play_open(
-        self, actor: Actor, command: PlayOpenCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def play_open(self, actor: Actor, command: PlayOpenCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             PLAY_OPEN_COMMAND,
@@ -418,11 +397,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def agree_to_give_up(
-        self, actor: Actor, command: AgreeToGiveUpCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: AgreeToGiveUpCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             AGREE_TO_GIVE_UP_COMMAND,
@@ -431,11 +410,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def decline_give_up(
-        self, actor: Actor, command: DeclineGiveUpCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: DeclineGiveUpCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             DECLINE_GIVE_UP_COMMAND,
@@ -443,12 +422,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_decline_give_up(table, actor, command),
         )
 
-    def throw_down(
-        self, actor: Actor, command: ThrowDownCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def throw_down(self, actor: Actor, command: ThrowDownCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             THROW_DOWN_COMMAND,
@@ -456,12 +433,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_throw_down(table, actor, command),
         )
 
-    def mark_ready(
-        self, actor: Actor, command: ReadyCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def mark_ready(self, actor: Actor, command: ReadyCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             READY_COMMAND,
@@ -470,11 +445,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def continue_after_results(
-        self, actor: Actor, command: ContinuesCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: ContinuesCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             CONTINUES_COMMAND,
@@ -482,12 +457,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_continues(table, actor),
         )
 
-    def change_style(
-        self, actor: Actor, command: StyleCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def change_style(self, actor: Actor, command: StyleCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             STYLE_COMMAND,
@@ -495,12 +468,10 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             lambda table: decide_style(table, actor, command),
         )
 
-    def start_new_series(
-        self, actor: Actor, command: NewSeriesCommand, connected_accounts: frozenset[str]
-    ) -> CommandResult | None:
+    def start_new_series(self, actor: Actor, command: NewSeriesCommand, attendance: Attendance) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             NEW_SERIES_COMMAND,
@@ -509,11 +480,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def change_next_settings(
-        self, actor: Actor, command: NextSettingsCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: NextSettingsCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             NEXT_SETTINGS_COMMAND,
@@ -522,11 +493,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def agree_to_end_series(
-        self, actor: Actor, command: SeriesEndCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: SeriesEndCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             AGREE_TO_END_SERIES_COMMAND,
@@ -535,11 +506,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def refuse_to_end_series(
-        self, actor: Actor, command: SeriesEndCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: SeriesEndCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             REFUSE_TO_END_SERIES_COMMAND,
@@ -548,11 +519,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def agree_to_abort_hand(
-        self, actor: Actor, command: AbortVoteCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: AbortVoteCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             AGREE_TO_ABORT_COMMAND,
@@ -561,11 +532,11 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         )
 
     def refuse_to_abort_hand(
-        self, actor: Actor, command: AbortVoteCommand, connected_accounts: frozenset[str]
+        self, actor: Actor, command: AbortVoteCommand, attendance: Attendance
     ) -> CommandResult | None:
         return self._run_command(
             actor,
-            connected_accounts,
+            attendance,
             command.table_id,
             command.command_id,
             REFUSE_TO_ABORT_COMMAND,
@@ -579,7 +550,6 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     def _server_steps(self) -> ServerSteps:
         return ServerSteps(
             self._transactions,
-            self._live_leases,
             self._now,
             self._random_source,
             self._tell_seats,
@@ -591,7 +561,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         return unplayed_tables(self._transactions, days, self._now())
 
     def end_unplayed_table(
-        self, table_id: TableId, days: int, writing: AbstractContextManager[frozenset[str] | None]
+        self, table_id: TableId, days: int, writing: AbstractContextManager[Attendance | None]
     ) -> bool:
         """End a dealt table `days` days past its last deal or step of play, on the server's own account."""
         members = end_unplayed_table(self._transactions, table_id, days, writing, self._now)
@@ -637,13 +607,13 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         return offers_at(self._transactions, table_id, calls, seated_facts, self._now())
 
     def accept_invitation(
-        self, agent: Actor, owner_account: str | None, acceptance: Acceptance, connected_accounts: frozenset[str]
+        self, agent: Actor, owner_account: str | None, acceptance: Acceptance, attendance: Attendance
     ) -> AcceptResult:
         """Seat the agent for the invitation it names at the chair it held in the running hand, else at the table's
         lowest free chair, in one transaction under the table's row lock, dealing as a sit does; or refuse and say why.
 
-        `owner_account` is the owner its token names, None for a token that names none, and `connected_accounts` who
-        holds an open stream at the table. The command carries no command id and writes no receipt: a retry finds no
+        `owner_account` is the owner its token names, None for a token that names none, and `attendance` who is
+        at the table. The command carries no command id and writes no receipt: a retry finds no
         open invitation and is stale.
         """
         table_id = TableId.parse(acceptance.table_id)
@@ -661,7 +631,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                 agent,
                 owner_account,
                 acceptance,
-                owner_present=owner_account in connected_accounts,
+                owner_present=owner_account in attendance.streams,
                 now=self._now(),
                 new_hand=drawn_hand(table, self._random_source) if sit_deals(table) else None,
             )
@@ -716,7 +686,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     def _run_command(
         self,
         actor: Actor,
-        connected_accounts: frozenset[str],
+        attendance: Attendance,
         table_id: str,
         command_id: str,
         command: str,
@@ -725,14 +695,14 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         after_accepted: Callable[[TableTransaction, TableRecord], None] | None = None,
     ) -> CommandResult | None:
         """Run the command once; `after_accepted` writes more inside the transaction, after an accepted first run."""
-        arguments = (actor, connected_accounts, table_id, command_id, command, payload, decide, after_accepted)
+        arguments = (actor, attendance, table_id, command_id, command, payload, decide, after_accepted)
         with command_step(command, table_id) as timed:
             return noted(timed, retried_on_duplicate_receipt(lambda: self._run_command_once(*arguments)))
 
     def _run_command_once(
         self,
         actor: Actor,
-        connected_accounts: frozenset[str],
+        attendance: Attendance,
         table_id: str,
         command_id: str,
         command: str,
@@ -766,7 +736,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
                     transaction.add_receipt(command_receipt(actor, command_id, command, payload, decision))
             else:
                 decision = replayed_decision(replay, command, payload)
-            present = present_at(decision.table, connected_accounts, self._live_leases())
+            present = present_at(decision.table, attendance)
             result = CommandResult(
                 view_of(decision.table, actor.account_id, present, self._now()), decision.refusal, decision.holder
             )

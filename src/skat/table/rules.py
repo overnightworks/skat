@@ -1,5 +1,5 @@
 import copy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, timedelta
 from enum import Enum
 from typing import TYPE_CHECKING, Final, overload
@@ -502,25 +502,37 @@ def seated_accounts(table: TableRecord) -> frozenset[str]:
     return frozenset(chair.occupant.account_id for chair in table.chairs if chair.occupant is not None)
 
 
+@dataclass(frozen=True)
+class Attendance:
+    """Who is present, as the presence read answers it: `streams` hold an open stream at the table on any pod, and
+    `agents` are every account on the platform whose agent lease runs, whatever table it sits at. The agents count
+    only through `present_at`, which meets them with the table's chairs.
+    """
+
+    streams: frozenset[str]
+    agents: frozenset[str]
+
+
+NOBODY: Final = Attendance(frozenset(), frozenset())
+
+
 @overload
-def present_at(
-    table: TableRecord, streams: frozenset[str], leases: frozenset[str]
-) -> frozenset[str]: ...  # pragma: no cover - an overload's body is its signature
+def present_at(table: TableRecord, attendance: Attendance) -> frozenset[str]: ...  # pragma: no cover - a signature
 
 
 @overload
 def present_at(
-    table: TableRecord, streams: frozenset[str] | None, leases: frozenset[str]
+    table: TableRecord, attendance: Attendance | None
 ) -> frozenset[str] | None: ...  # pragma: no cover - an overload's body is its signature
 
 
-def present_at(table: TableRecord, streams: frozenset[str] | None, leases: frozenset[str]) -> frozenset[str] | None:
+def present_at(table: TableRecord, attendance: Attendance | None) -> frozenset[str] | None:
     """Who counts as present at the table: whoever holds an open stream, and every occupant with a live lease; a
     lease never counts for anyone who does not sit here. None says the presence cannot tell any more.
     """
-    if streams is None:
+    if attendance is None:
         return None
-    return streams | (leases & seated_accounts(table))
+    return attendance.streams | (attendance.agents & seated_accounts(table))
 
 
 def seated_people(table: TableRecord) -> frozenset[str]:

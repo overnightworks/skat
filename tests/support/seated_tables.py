@@ -5,9 +5,10 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, CreateTable, Ending, SitDown, TableId
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
+from tests.support.attendance import streaming
 from tests.support.played_game import after_the_first_game
 
-NOBODY_CONNECTED = frozenset[str]()
+NOBODY_CONNECTED = streaming()
 OPENER = Actor(account_id="account-anna", display_name="Anna")
 SEATED = (
     OPENER,
@@ -22,6 +23,16 @@ def seated_table(service, name, seats=3, series_length=None):
     for seat, actor in enumerate(SEATED[1:seats], start=2):
         service.sit(actor, SitDown(f"sit-{name}-{seat}", table_id, seat), NOBODY_CONNECTED)
     return TableId(table_id)
+
+
+def table_with_sitters(service, opener, *sitters):
+    """The id of a table `opener` opened where each (actor, seat) of `sitters` sat down; a sitting's command id names
+    the actor.
+    """
+    table_id = service.create(opener, CreateTable(command_id="command-open")).id
+    for actor, seat in sitters:
+        service.sit(actor, SitDown(f"command-{actor.display_name.lower()}", table_id, seat), NOBODY_CONNECTED)
+    return table_id
 
 
 def undealt_table(service, name):

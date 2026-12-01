@@ -11,6 +11,7 @@ from skat.table.bock import BockView
 from skat.table.playing import GiveUpCommand
 from skat.table.records import Actor, CreateTable, TableId, TableOptions
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.stored_game import seated_game
 
 pytestmark = pytest.mark.postgres
@@ -35,7 +36,7 @@ def test_a_table_reads_back_its_bock_options_and_its_pending_games_after_a_resta
     try:
         restarted = TableService(PostgresTableTransactions(restarted_engine))
 
-        view = restarted.view(OPENER, created.id, frozenset())
+        view = restarted.view(OPENER, created.id, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -58,7 +59,7 @@ def test_a_bock_game_stores_its_multiplied_score_and_its_factor_and_the_games_le
     hold_pending_bock_games(transactions, game.table_id, 3)
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
 
-    result = game.service.give_up(game.actors[Position.MIDDLEHAND], command, frozenset())
+    result = game.service.give_up(game.actors[Position.MIDDLEHAND], command, streaming())
 
     assert result.refusal is None
     with engine.connect() as connection:

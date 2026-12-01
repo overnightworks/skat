@@ -52,11 +52,10 @@ from skat.web.playing import create_playing_router
 from skat.web.presence import (
     AgentLease,
     ChairHold,
-    EmptyTable,
-    NextDeal,
     Presence,
     StandingSignal,
 )
+from skat.web.presence_commands import EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
@@ -93,6 +92,7 @@ if TYPE_CHECKING:
     from webauth.web_auth import WebAuth
 
     from skat.table.rule_sets import RuleSetService
+    from skat.table.rules import Attendance
     from skat.table.server_steps import EndAnswerLapse
     from skat.table.service import TableService
     from skat.web.page_build import PageBuild
@@ -249,15 +249,12 @@ def _agent_changes(store: PlaceStore) -> ResourceChanges:
     return ResourceChanges(store)
 
 
-def _telling_agents(
-    tables: TableService, live_leases: Callable[[], frozenset[str]], changes: ResourceChanges, issuer: str
-) -> TableService:
-    """`tables` counting `live_leases`, storing the trace of each commit and telling agents their standing, their
-    tables' views and their tools.
+def _telling_agents(tables: TableService, changes: ResourceChanges, issuer: str) -> TableService:
+    """`tables` storing the trace of each commit and telling agents their standing, their tables' views and their
+    tools.
     """
     return (
-        tables.with_leases(live_leases)
-        .with_trace(current_traceparent)
+        tables.with_trace(current_traceparent)
         .with_standing_signal(standing_signal(changes, issuer))
         .with_view_signal(view_signal(changes, issuer))
         .with_tools_signal(tools_signal(changes, issuer))
@@ -273,13 +270,13 @@ def _agent_heard(presence: Presence, roster: AgentRoster) -> Callable[[str, Agen
 
 
 def _next_deal(tables: TableService) -> NextDeal:
-    async def deal(table_id: str, connected_accounts: AbstractContextManager[frozenset[str] | None]) -> bool:
-        return await run_in_threadpool(tables.deal_next, TableId(table_id), connected_accounts)
+    async def deal(table_id: str, attendance: AbstractContextManager[Attendance | None]) -> bool:
+        return await run_in_threadpool(tables.deal_next, TableId(table_id), attendance)
 
     async def after_pause(
-        table_id: str, connected_accounts: Callable[[frozenset[str]], AbstractContextManager[frozenset[str] | None]]
+        table_id: str, attendance: Callable[[frozenset[str]], AbstractContextManager[Attendance | None]]
     ) -> bool:
-        return await run_in_threadpool(tables.deal_after_pause, TableId(table_id), connected_accounts)
+        return await run_in_threadpool(tables.deal_after_pause, TableId(table_id), attendance)
 
     async def pause(table_id: str) -> None:
         await run_in_threadpool(tables.pause_next_deal, TableId(table_id))
@@ -301,14 +298,14 @@ def _end_answers(tables: TableService) -> EndAnswers:
 
 
 def _empty_table(settings: ServerSettings, tables: TableService) -> EmptyTable:
-    async def end(table_id: str, connected_accounts: AbstractContextManager[frozenset[str] | None]) -> bool:
+    async def end(table_id: str, attendance: AbstractContextManager[Attendance | None]) -> bool:
         return await run_in_threadpool(
-            tables.end_empty_table, TableId(table_id), connected_accounts, settings.empty_table_seconds
+            tables.end_empty_table, TableId(table_id), attendance, settings.empty_table_seconds
         )
 
-    async def note(table_id: str, connected_accounts: AbstractContextManager[frozenset[str] | None]) -> bool:
+    async def note(table_id: str, attendance: AbstractContextManager[Attendance | None]) -> bool:
         return await run_in_threadpool(
-            tables.note_presence, TableId(table_id), connected_accounts, settings.empty_table_seconds
+            tables.note_presence, TableId(table_id), attendance, settings.empty_table_seconds
         )
 
     async def due() -> list[str]:
@@ -628,8 +625,8 @@ def create_app(
 
     changes = resource_changes(pods.place_store)
     roster = _agent_roster(changes, relying_party, pods.agent_records, sign_in_configs)
-    # Wrapped first, so the timers' commands capture the service that counts leases and tells agents.
-    tables = _telling_agents(tables, lambda: presence.live_leases(), changes, relying_party.issuer)
+    # Wrapped first, so the timers' commands capture the service that tells agents.
+    tables = _telling_agents(tables, changes, relying_party.issuer)
     # One scheduler and one clock of waits serve the presence and the member front, so stopping the presence cancels
     # the pulses that ask a seat again with the chair holds' timers.
     scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()

@@ -46,7 +46,8 @@ class TestOneAccountAsTwoHolders:
         async def scenario():
             await first.subscribe(TABLE, "anna", lambda: None)
             await second.subscribe("o" * 32, "ben", lambda: None)
-            return await first.connected_at([TABLE, "o" * 32])
+            present = await first.roster()
+            return {table_id: present.at(table_id).streams for table_id in (TABLE, "o" * 32)}
 
         assert asyncio.run(scenario()) == {TABLE: {"anna"}, "o" * 32: {"ben"}}
 

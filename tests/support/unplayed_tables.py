@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from skat.host.app import END_ANSWER_RECOVERY_SECONDS, UNPLAYED_SWEEP_SECONDS, Clocks, create_app
 from skat.table.records import Actor, CreateTable, SitDown, TableId
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import FakeTableStore
 from tests.support.in_memory_stores import in_memory_stores, single_pod
@@ -93,7 +94,7 @@ class UnplayedTables:
     def dealt(self, command_id):
         table = self.tables.create(OPENER, CreateTable(command_id=command_id))
         for seat, person in ((2, VISITOR), (3, THIRD)):
-            self.tables.sit(person, SitDown(f"{command_id}-{seat}", table.id, seat), frozenset())
+            self.tables.sit(person, SitDown(f"{command_id}-{seat}", table.id, seat), streaming())
         return TableId(table.id)
 
     def play_on(self, days, seconds=0):
@@ -146,4 +147,4 @@ class UnplayedTables:
         free.set()
 
     def ended(self, table_id):
-        return self.tables.view(OPENER, table_id.value, frozenset()).ended
+        return self.tables.view(OPENER, table_id.value, streaming()).ended

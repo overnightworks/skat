@@ -7,7 +7,16 @@ from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.agent import Agent
 from tests.web.support.member_client import MemberClient
 from tests.web.support.playing import EIGHT_CARDS, Table
-from tests.web.support.presence import Deals, Holds, Lapses, StandingSignals, Wakes, on_a_worker, presence_on
+from tests.web.support.presence import (
+    Deals,
+    Holds,
+    Lapses,
+    StandingSignals,
+    Wakes,
+    on_a_worker,
+    presence_on,
+    streams_of,
+)
 from tests.web.support.skat import AgentTable, FakeTime, Skat
 from tests.web.support.waiting_table import WaitingTable
 
@@ -101,7 +110,7 @@ class Ends:
             raise self.failures.pop(0)
         if self.meanwhile is not None:
             await self.meanwhile()
-        connected = await on_a_worker(connected_accounts, lambda yielded: yielded, self.within)
+        connected = await on_a_worker(connected_accounts, streams_of, self.within)
         self.calls.append((table_id, connected))
         outcome = self.ended and connected == frozenset()
         self.outcomes.append(outcome)

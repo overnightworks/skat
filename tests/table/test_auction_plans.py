@@ -28,8 +28,9 @@ from skat.table.records import (
     TableId,
 )
 from skat.table.rules import CommandIdReusedError, dealt, drawn_hand, with_occupant
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
-from tests.support.seated_auction import ANNA, BEN, DORA, NOBODY_CONNECTED, Seated, open_table
+from tests.support.seated_auction import ANNA, BEN, DORA, Seated, open_table
 
 if TYPE_CHECKING:
     from skat.table.service import TableService
@@ -244,7 +245,7 @@ class TestTheSitThatEndsTheWait:
         """
         play_out(seated, [(MIDDLEHAND, BID, 18)])
         open_seat = seated.seat_of(seated.rearhand)
-        seated.service.stand(seated.rearhand, StandUp("stand", seated.table_id), NOBODY_CONNECTED)
+        seated.service.stand(seated.rearhand, StandUp("stand", seated.table_id), streaming())
         planned = frozenset({SeatPlan(seated.seat_of(seated.forehand), BidLimit(20, FIXED))})
         table = seated.table()
         seated.store.tables[seated.table_id] = replace(table, progress=replace(table.progress, plans=planned))
@@ -254,7 +255,7 @@ class TestTheSitThatEndsTheWait:
     def test_a_persons_sit_takes_the_planned_step(self, seated: Seated) -> None:
         seat = self.an_open_hand_where_the_forehand_planned_to_hold(seated)
 
-        result = seated.service.sit(DORA, SitDown("sit", seated.table_id, seat), NOBODY_CONNECTED)
+        result = seated.service.sit(DORA, SitDown("sit", seated.table_id, seat), streaming())
 
         assert result.refusal is None
         assert steps_of(seated) == (Bid(MIDDLEHAND, 18), Hold(FOREHAND))
@@ -268,7 +269,7 @@ class TestTheSitThatEndsTheWait:
             AGENT,
             owner,
             Acceptance(table_id=seated.table_id, invitation_id=offer.id, epoch=offer.epoch),
-            frozenset({owner}),
+            streaming(frozenset({owner})),
         )
 
         assert accepted.refusal is None
@@ -299,7 +300,7 @@ class TestRefusals:
         if scene == "declared":
             play_out(seated, [(MIDDLEHAND, BID, 18), (FOREHAND, PASS), (REARHAND, PASS)])
         if scene == "open-chair":
-            seated.service.stand(seated.rearhand, StandUp("stand", seated.table_id), NOBODY_CONNECTED)
+            seated.service.stand(seated.rearhand, StandUp("stand", seated.table_id), streaming())
         before = seated.table()
 
         result = seated.plan(actor_at(seated, owner), plan)
@@ -310,10 +311,10 @@ class TestRefusals:
 
     def test_no_hand_and_no_chair_are_refused_as_for_every_hand_command(self, service: TableService) -> None:
         table_id = open_table(service)
-        service.sit(BEN, SitDown("command-ben", table_id, 2), NOBODY_CONNECTED)
+        service.sit(BEN, SitDown("command-ben", table_id, 2), streaming())
         command = AuctionPlanCommand("plan-1", table_id, PassAhead())
 
-        no_hand = service.set_auction_plan(BEN, command, NOBODY_CONNECTED)
+        no_hand = service.set_auction_plan(BEN, command, streaming())
 
         assert no_hand.refusal is Refusal.NO_HAND
 
@@ -414,10 +415,10 @@ class TestThePlanEnds:
         seat = seated.seat_of(seated.forehand)
         plan_as(seated, REARHAND, BidLimit(30, ASK), command_id="plan-rear")
 
-        seated.service.stand(seated.forehand, StandUp("stand", seated.table_id), NOBODY_CONNECTED)
+        seated.service.stand(seated.forehand, StandUp("stand", seated.table_id), streaming())
         if someone_sits:
             returning = seated.forehand if the_same_account else DORA
-            seated.service.sit(returning, SitDown("sit", seated.table_id, seat), NOBODY_CONNECTED)
+            seated.service.sit(returning, SitDown("sit", seated.table_id, seat), streaming())
 
         remaining = seated.table().progress.plans
         assert remaining == frozenset({SeatPlan(seated.seat_of(seated.rearhand), BidLimit(30, ASK))})
@@ -425,7 +426,7 @@ class TestThePlanEnds:
 
 class TestOnlyTheOwnerSeesThePlan:
     def view_of_plan(self, seated: Seated, viewer: Actor):
-        view = seated.service.view(viewer, seated.table_id, NOBODY_CONNECTED)
+        view = seated.service.view(viewer, seated.table_id, streaming())
         return view.hand.auction.plan
 
     def test_the_owners_view_carries_it_and_nobody_elses_does(self, seated: Seated) -> None:
@@ -457,7 +458,7 @@ class TestOnlyTheOwnerSeesThePlan:
         plan_as(seated, FOREHAND, BidLimit(20, FIXED))
         play_out(seated, [(MIDDLEHAND, BID, 18)])
 
-        words = seated.service.view(DORA, seated.table_id, NOBODY_CONNECTED).hand.auction.words
+        words = seated.service.view(DORA, seated.table_id, streaming()).hand.auction.words
 
         assert AuctionWord(seated.seat_of(seated.forehand), HOLD, 18) in words
 
@@ -469,7 +470,7 @@ class TestOnlyTheOwnerSeesThePlan:
         middlehand, forehand = seated.seat_of(seated.middlehand), seated.seat_of(seated.forehand)
 
         for viewer in (seated.forehand, seated.middlehand, seated.rearhand, DORA, AGENT):
-            assert seated.service.view(viewer, seated.table_id, NOBODY_CONNECTED).hand.auction.steps == (
+            assert seated.service.view(viewer, seated.table_id, streaming()).hand.auction.steps == (
                 AuctionWord(middlehand, BID, 18),
                 AuctionWord(forehand, HOLD, 18),
                 AuctionWord(middlehand, BID, 20),

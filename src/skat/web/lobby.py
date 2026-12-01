@@ -33,9 +33,11 @@ if TYPE_CHECKING:
 
     from skat.table.lobby import LobbyEntryView, OpenEntryView
     from skat.table.records import Actor
+    from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.transactions import OccupiedChair, TableVersion
     from skat.web.presence import Presence
+    from skat.web.presence_roster import Present
     from skat.web.streams import StreamSlots
     from skat.web.wakes import Registration, Topic, WakeList
 
@@ -170,6 +172,21 @@ class _TableStanding(NamedTuple):
     leased: frozenset[str]
 
 
+def _standing_at(
+    listed: tuple[TableVersion, ...], present: Present, seats: frozenset[OccupiedChair]
+) -> tuple[_TableStanding, ...]:
+    return tuple(
+        _TableStanding(
+            table.table_id.value,
+            table.version,
+            table.turn_statement_times,
+            present.at(table.table_id.value).streams,
+            frozenset(seat.account_id for seat in seats if seat.table_id == table.table_id),
+        )
+        for table in listed
+    )
+
+
 class _TopicHoldingSource(ABC):
     """A source of tables woken by one account's topic and the topics of the tables it lists.
 
@@ -208,8 +225,9 @@ class _TopicHoldingSource(ABC):
 
     async def moved(self, actor: Actor, /) -> bool:
         listed = await self._listed(actor)
-        seats = await self._leased_seats(listed)
-        return await self._standing_at(listed, seats) != self._read_stood_on
+        present = await self._presence.roster()
+        seats = await self._leased_seats(listed, present.agents)
+        return _standing_at(listed, present, seats) != self._read_stood_on
 
     async def close(self) -> None:  # NOSONAR(S7503) StreamSource.close is async
         assert self._registration is not None  # noqa: S101 - narrows the type; the loop closes only an opened source
@@ -218,29 +236,15 @@ class _TopicHoldingSource(ABC):
     @abstractmethod
     async def _listed(self, actor: Actor) -> tuple[TableVersion, ...]: ...  # pragma: no cover - abstract
 
-    async def _leased_seats(self, listed: tuple[TableVersion, ...]) -> frozenset[OccupiedChair]:
-        return await run_in_threadpool(self._tables.leased_seats, [table.table_id for table in listed])
+    async def _leased_seats(self, listed: tuple[TableVersion, ...], agents: frozenset[str]) -> frozenset[OccupiedChair]:
+        return await run_in_threadpool(self._tables.leased_seats, [table.table_id for table in listed], agents)
 
-    async def _standing_at(
-        self, listed: tuple[TableVersion, ...], seats: frozenset[OccupiedChair]
-    ) -> tuple[_TableStanding, ...]:
-        connected = await self._presence.connected_at(table.table_id.value for table in listed)
-        return tuple(
-            _TableStanding(
-                table.table_id.value,
-                table.version,
-                table.turn_statement_times,
-                connected[table.table_id.value],
-                frozenset(seat.account_id for seat in seats if seat.table_id == table.table_id),
-            )
-            for table in listed
-        )
-
-    async def _stand_on(self, listed: tuple[TableVersion, ...]) -> dict[str, frozenset[str]]:
-        """Hold the topics of the listed tables, remember what this read stands on and return who is connected at
-        each of them.
+    async def _stand_on(self, listed: tuple[TableVersion, ...]) -> dict[str, Attendance]:
+        """Hold the topics of the listed tables, remember what this read stands on and return who is present at each
+        of them.
         """
-        seats = await self._leased_seats(listed)
+        present = await self._presence.roster()
+        seats = await self._leased_seats(listed, present.agents)
         assert self._wake is not None  # noqa: S101 - narrows the type; the loop reads only an opened source
         assert self._registration is not None  # noqa: S101 - narrows the type; the loop reads only an opened source
         topics = [TableTopic(table.table_id.value) for table in listed]
@@ -249,8 +253,8 @@ class _TopicHoldingSource(ABC):
             self._wakes.register([AccountTopic(self._account_id), *self._standing, *topics], self._wake),
         )
         self._wakes.unregister(previous)
-        self._read_stood_on = await self._standing_at(listed, seats)
-        return {table.table_id: table.connected for table in self._read_stood_on}
+        self._read_stood_on = _standing_at(listed, present, seats)
+        return {table.table_id.value: present.at(table.table_id.value) for table in listed}
 
 
 class AccountTablesSource(_TopicHoldingSource, ABC):

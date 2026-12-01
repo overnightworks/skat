@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from skat.table.nudging import NudgeState
     from skat.table.playing import PlayingView
     from skat.table.pushing import PushingView
+    from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.views import AbortedView, ChairHand, CommandResult, HandView, PassedInView, TableView
     from skat.web.page_build import PageBuild
@@ -632,13 +633,13 @@ COMMAND_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 
 
 async def command_answer(
-    command: Callable[[frozenset[str]], CommandResult | None], presence: Presence, table_id: str, response: Response
+    command: Callable[[Attendance], CommandResult | None], presence: Presence, table_id: str, response: Response
 ) -> Response | TableAnswer:
     """Run a table command off the event loop; once it committed, wake the table's streams."""
     response.headers["Cache-Control"] = "no-store"
     with presence.waits.reading(table_id):
         try:
-            result = await run_in_threadpool(command, await presence.connected(table_id))
+            result = await run_in_threadpool(command, await presence.attendance(table_id))
         except CommandIdReusedError:
             raise HTTPException(status_code=409, detail="command id reused with another request") from None
         if result is None:
@@ -693,7 +694,9 @@ def create_tables_router(
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.
         with presence.waits.reading(table_id):
-            view = await run_in_threadpool(tables.view, actor_of(request), table_id, await presence.connected(table_id))
+            view = await run_in_threadpool(
+                tables.view, actor_of(request), table_id, await presence.attendance(table_id)
+            )
             if view is None:
                 logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
                 raise HTTPException(status_code=404, detail="table not found")
