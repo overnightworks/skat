@@ -13,6 +13,7 @@ from skat.table.service import TableService
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.settings import DEFAULT_STREAMS_PER_ACCOUNT
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from tests.support.attendance import streaming
 from tests.web.support.playing import Table
 from tests.web.support.series import (
     agree_to_end,
@@ -610,7 +611,7 @@ class TestTheMinuteOfNewSeries:
         answered = late.start_new_series(
             Actor(account_id=ended.record.chairs[1].occupant.account_id, display_name="Ben"),
             NewSeriesCommand("tap-late", ended.table_id, 1, 0),
-            frozenset(),
+            streaming(),
         )
         assert answered.refusal is Refusal.ANSWER_TIME_OVER
 
@@ -619,7 +620,7 @@ class TestTheMinuteOfNewSeries:
         return TableService(skat.store, now=time.moment).start_new_series(
             Actor(account_id=table.record.chairs[seat - 1].occupant.account_id, display_name=f"Seat {seat}"),
             NewSeriesCommand(f"tap-pod-{seat}", table.table_id, 1, 0),
-            frozenset(),
+            streaming(),
         )
 
     def test_a_sit_beside_a_mark_starts_a_fresh_minute_whose_lapse_ends_the_table(self, skat, time, ended):
@@ -670,7 +671,7 @@ class TestTheMinuteOfAProposalFoundInTheStore:
         answered = another_pod.agree_to_end_series(
             Actor(account_id=first.account_id, display_name=first.display_name),
             SeriesEndCommand("command-yes-elsewhere", mid_series.table_id),
-            frozenset(accounts_of(mid_series)),
+            streaming(frozenset(accounts_of(mid_series))),
         )
         assert answered.refusal is None
 

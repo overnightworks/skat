@@ -25,6 +25,7 @@ from skat.table.records import (
 )
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.table.service import CommandIdReusedError, TableService
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, numbered_service
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.played_game import after_the_first_game, before_the_last_card, declared_herz_hand
@@ -141,7 +142,7 @@ class TestView:
     def test_shows_another_member_the_opener_in_chair_one_and_assigns_them_no_chair(self, service):
         created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-        view = service.view(VISITOR, created.id, frozenset())
+        view = service.view(VISITOR, created.id, streaming())
 
         chairs = [(chair.seat, chair.occupant_name, chair.is_mine) for chair in view.chairs]
         assert chairs == [
@@ -153,7 +154,7 @@ class TestView:
     def test_shows_the_opener_their_own_chair_after_a_reload(self, service):
         created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-        assert service.view(OPENER, created.id, frozenset()) == created
+        assert service.view(OPENER, created.id, streaming()) == created
 
     @pytest.mark.parametrize(
         ("connected", "watchers"),
@@ -167,7 +168,7 @@ class TestView:
     def test_counts_the_connected_members_without_a_chair_as_watchers(self, service, connected, watchers):
         created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-        assert service.view(VISITOR, created.id, connected).watchers == watchers
+        assert service.view(VISITOR, created.id, streaming(connected)).watchers == watchers
 
     @pytest.mark.parametrize(
         ("viewer", "connected", "away"),
@@ -181,9 +182,9 @@ class TestView:
     )
     def test_marks_a_chair_away_when_its_occupant_has_no_connected_stream(self, service, viewer, connected, away):
         created = service.create(OPENER, CreateTable(command_id="command-1"))
-        service.sit(VISITOR, SitDown("command-2", created.id, 2), frozenset())
+        service.sit(VISITOR, SitDown("command-2", created.id, 2), streaming())
 
-        view = service.view(viewer, created.id, frozenset(connected))
+        view = service.view(viewer, created.id, streaming(frozenset(connected)))
 
         assert [chair.is_away for chair in view.chairs] == away
 
@@ -192,7 +193,7 @@ class TestView:
 
     @pytest.mark.parametrize("table_id", ["0" * 32, "", "not-an-id", "A" * 32, "0" * 31, "0" * 33, "../" + "0" * 29])
     def test_an_unknown_or_malformed_id_is_no_table(self, service, table_id):
-        assert service.view(OPENER, table_id, frozenset()) is None
+        assert service.view(OPENER, table_id, streaming()) is None
 
 
 class TestTableId:
@@ -212,7 +213,7 @@ def table_id(service):
 
 
 def sit(service, actor, table_id, seat, command_id="command-sit"):
-    return service.sit(actor, SitDown(command_id, table_id, seat), frozenset())
+    return service.sit(actor, SitDown(command_id, table_id, seat), streaming())
 
 
 def occupants_of(view):
@@ -234,7 +235,7 @@ class TestSit:
     def test_the_seat_is_there_for_the_next_read(self, service, table_id):
         sit(service, VISITOR, table_id, 2)
 
-        assert occupants_of(service.view(OPENER, table_id, frozenset())) == ["Anna", "Ben", None]
+        assert occupants_of(service.view(OPENER, table_id, streaming())) == ["Anna", "Ben", None]
 
     def test_refuses_a_taken_chair_naming_who_holds_it(self, service, table_id):
         result = sit(service, VISITOR, table_id, 1)
@@ -267,7 +268,7 @@ class TestSit:
 
     def test_a_retry_of_a_refusal_returns_the_refusal_even_after_the_chair_frees_up(self, service, table_id):
         first = sit(service, VISITOR, table_id, 1)
-        service.stand(OPENER, StandUp("command-stand", table_id), frozenset())
+        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
 
         again = sit(service, VISITOR, table_id, 1)
 
@@ -290,7 +291,7 @@ class TestSit:
         reuse = StandUp("command-sit", table_id)
 
         with pytest.raises(CommandIdReusedError):
-            service.stand(VISITOR, reuse, frozenset())
+            service.stand(VISITOR, reuse, streaming())
 
     @pytest.mark.parametrize("unknown", ["0" * 32, "", "not-an-id"])
     def test_an_unknown_or_malformed_table_is_no_table_and_writes_nothing(self, service, store, unknown):
@@ -323,7 +324,7 @@ class TestStand:
     def test_frees_the_own_chair_and_keeps_every_number(self, service, table_id):
         sit(service, VISITOR, table_id, 3)
 
-        result = service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
         assert result.refusal is None
         chairs = [(chair.seat, chair.occupant_name) for chair in result.view.chairs]
@@ -334,25 +335,25 @@ class TestStand:
         ]
 
     def test_refuses_a_member_without_a_chair_and_changes_nothing(self, service, table_id):
-        result = service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
         assert result.refusal is Refusal.NOT_SEATED
-        assert occupants_of(service.view(OPENER, table_id, frozenset())) == ["Anna", None, None]
+        assert occupants_of(service.view(OPENER, table_id, streaming())) == ["Anna", None, None]
 
     def test_a_retry_returns_the_first_outcome(self, service, store, table_id):
-        first = service.stand(OPENER, StandUp("command-stand", table_id), frozenset())
+        first = service.stand(OPENER, StandUp("command-stand", table_id), streaming())
         written = dict(store.tables)
 
-        assert service.stand(OPENER, StandUp("command-stand", table_id), frozenset()) == first
+        assert service.stand(OPENER, StandUp("command-stand", table_id), streaming()) == first
         assert store.tables == written
 
     def test_another_member_may_take_the_freed_chair(self, service, table_id):
-        service.stand(OPENER, StandUp("command-stand", table_id), frozenset())
+        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
 
         assert occupants_of(sit(service, VISITOR, table_id, 1).view) == ["Ben", None, None]
 
     def test_an_unknown_table_is_no_table(self, service):
-        assert service.stand(OPENER, StandUp("command-stand", "0" * 32), frozenset()) is None
+        assert service.stand(OPENER, StandUp("command-stand", "0" * 32), streaming()) is None
 
 
 CLEO = Actor("account-cleo", "Cleo")
@@ -396,7 +397,7 @@ class TestDeal:
         service = seeded_service(store, 1)
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
         sit(service, VISITOR, table_id, 2, "command-ben")
-        service.stand(OPENER, StandUp("command-stand", table_id), frozenset())
+        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
         sit(service, CLEO, table_id, 3, "command-cleo")
 
         assert store.tables[table_id].hand is None
@@ -425,7 +426,7 @@ class TestDeal:
         service = seeded_service(store, 1)
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
         sit(service, VISITOR, table_id, 2, "command-ben")
-        service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
         assert (store.tables[table_id].dealer, store.tables[table_id].hand) == (None, None)
 
@@ -444,7 +445,7 @@ class TestDeal:
         table_id, _ = seated_three(service)
         dealt = store.tables[table_id]
 
-        result = service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
         stored = store.tables[table_id]
         assert result.refusal is None
@@ -489,13 +490,13 @@ class TestFreeHeldChair:
         freed = service.free_held_chair(TableId(table_id), VISITOR.account_id, absent())
 
         assert freed is True
-        assert occupants_of(service.view(OPENER, table_id, frozenset())) == ["Anna", None, None]
+        assert occupants_of(service.view(OPENER, table_id, streaming())) == ["Anna", None, None]
         assert store.tables[table_id].version == version_before + 1
         assert (store.receipts, store.holds) == (receipts_before, {})
 
     def test_changes_nothing_for_an_account_that_stood_up_before_and_drops_the_hold(self, service, store, table_id):
         sit(service, VISITOR, table_id, 3)
-        service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
         due_hold(store, table_id, VISITOR.account_id)
         written = dict(store.tables)
 
@@ -557,7 +558,7 @@ class TestDealNext:
         before = store.tables[table_id]
         receipts_before = dict(store.receipts)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is True
+        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
         after = store.tables[table_id]
         assert after.dealer == next_dealer(before.dealer)
@@ -567,10 +568,10 @@ class TestDealNext:
         assert store.receipts == receipts_before
 
     def test_a_second_run_changes_nothing(self, dealing, store, table_id):
-        dealing.deal_next(TableId(table_id), nullcontext(ALL_THREE))
+        dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is False
+        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     @pytest.mark.parametrize(
@@ -583,14 +584,14 @@ class TestDealNext:
     def test_changes_nothing_while_a_member_is_away(self, dealing, store, table_id, connected):
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(connected)) is False
+        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(connected))) is False
         assert store.tables == written
 
     def test_changes_nothing_when_a_chair_is_free(self, dealing, store, table_id):
-        dealing.stand(CLEO, StandUp("command-stand", table_id), frozenset())
+        dealing.stand(CLEO, StandUp("command-stand", table_id), streaming())
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is False
+        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     def test_changes_nothing_while_a_hand_runs(self, store):
@@ -598,17 +599,17 @@ class TestDealNext:
         table_id, _ = seated_three(service)
         written = dict(store.tables)
 
-        assert service.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is False
+        assert service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     def test_an_unknown_table_is_no_table(self, dealing):
-        assert dealing.deal_next(TableId("0" * 32), nullcontext(ALL_THREE)) is False
+        assert dealing.deal_next(TableId("0" * 32), nullcontext(streaming(ALL_THREE))) is False
 
     def test_a_failure_after_the_write_persists_nothing(self, store, table_id):
         written = dict(store.tables)
         failing = TableService(FaultyTableTransactions(store, save_failure=ConnectionError("lost")))
         identifier = TableId(table_id)
-        everyone = nullcontext(ALL_THREE)
+        everyone = nullcontext(streaming(ALL_THREE))
 
         with pytest.raises(ConnectionError):
             failing.deal_next(identifier, everyone)
@@ -636,10 +637,10 @@ class TestDealNextAfterAResult:
         end_the_first_game(store, table_id, 1, 2, 3)
         before = store.tables[table_id]
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is True
+        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
         after = store.tables[table_id]
-        view = dealing.view(OPENER, table_id, ALL_THREE)
+        view = dealing.view(OPENER, table_id, streaming(ALL_THREE))
         assert (after.dealer, after.version) == (next_dealer(before.dealer), before.version + 1)
         assert [chair.ready for chair in after.chairs] == [False, False, False]
         assert (view.result, after.game_list) == (None, before.game_list)
@@ -648,14 +649,14 @@ class TestDealNextAfterAResult:
         end_the_first_game(store, table_id, 1, 2)
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is False
+        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     def test_a_sit_in_the_free_chair_marks_the_sitter_and_deals_nothing(self, dealing, store, table_id):
         end_the_first_game(store, table_id, 1, 2)
-        dealing.stand(CLEO, StandUp("command-stand", table_id), frozenset())
+        dealing.stand(CLEO, StandUp("command-stand", table_id), streaming())
 
-        result = dealing.sit(DORA, SitDown("command-dora", table_id, 3), ALL_THREE)
+        result = dealing.sit(DORA, SitDown("command-dora", table_id, 3), streaming(ALL_THREE))
 
         after = store.tables[table_id]
         assert result.refusal is None
@@ -686,7 +687,7 @@ class TestPlayCard:
         seat = {position: seat for seat, position in positions_from(store.tables[table_id].dealer).items()}
         actor = (OPENER, VISITOR, CLEO)[seat[played.position] - 1]
         command = PlayCardCommand("command-card", table_id, version, played.card)
-        return service.play_card(actor, command, frozenset({OPENER.account_id}))
+        return service.play_card(actor, command, streaming(frozenset({OPENER.account_id})))
 
     def test_the_thirtieth_card_stores_the_pause_before_the_next_deal(self, service, store, table_id):
         last = at_the_last_card(store, table_id)

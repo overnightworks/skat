@@ -8,6 +8,7 @@ from skat.engine.schieberamsch import Push
 from skat.table.records import Actor, HandProgress, SendAway
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.tables import TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.payload_cards import with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import Agent
@@ -42,7 +43,7 @@ class WaitingTable(StoredTable):
     def send_the_second_agent_away(self):
         sender = Actor(self.person.id, self.person.username)
         command = SendAway("command-away", self.table_id, self.skat.stores.accounts.get(self.sent.subject).id)
-        result = self.skat.tables.send_away(sender, command, frozenset({sender.account_id}), is_member=True)
+        result = self.skat.tables.send_away(sender, command, streaming(frozenset({sender.account_id})), is_member=True)
         assert result.refusal is None
         return result
 

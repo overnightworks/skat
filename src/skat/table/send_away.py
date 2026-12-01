@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
     from skat.table.member_place import MemberBook
     from skat.table.records import Actor
+    from skat.table.rules import Attendance
     from skat.table.transactions import TableTransactions
 
 SEND_AWAY_COMMAND: Final = "send-away"
@@ -51,7 +52,7 @@ def decide_send_away(table: TableRecord, account_id: str) -> Decision:
 
 
 def decide_send_away_by(
-    table: TableRecord, command: SendAway, sender: Actor, connected_accounts: frozenset[str], is_member: bool
+    table: TableRecord, command: SendAway, sender: Actor, attendance: Attendance, is_member: bool
 ) -> Decision:
     """The send-away of the agent by the sender, if `may_send_away` lets the sender at the table (`at_the_table` of
     the open streams) and either a member of the calling group or the owner its chair stores for the agent. Anyone
@@ -61,7 +62,7 @@ def decide_send_away_by(
         table,
         command.agent_account,
         viewer_account=sender.account_id,
-        viewer_present=sender.account_id in at_the_table(table, connected_accounts),
+        viewer_present=sender.account_id in at_the_table(table, attendance.streams),
         viewer_is_member=is_member,
     )
     return decide_send_away(table, command.agent_account) if allowed else Decision(table, Refusal.NOT_ALLOWED)

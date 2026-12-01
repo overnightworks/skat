@@ -30,6 +30,7 @@ from skat.table.transactions import (
     PausedFacts,
     TableVersion,
 )
+from tests.support.attendance import streaming
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -369,10 +370,10 @@ class ServiceScene:
         return self.store.tables[self.table_id]
 
     def sit(self, person, seat):
-        return self.service.sit(person, SitDown(f"command-{next(self.commands)}", self.table_id, seat), frozenset())
+        return self.service.sit(person, SitDown(f"command-{next(self.commands)}", self.table_id, seat), streaming())
 
     def stand(self, person):
-        return self.service.stand(person, StandUp(f"command-{next(self.commands)}", self.table_id), frozenset())
+        return self.service.stand(person, StandUp(f"command-{next(self.commands)}", self.table_id), streaming())
 
     def at(self, moment: datetime):
         self.now = moment

@@ -10,14 +10,15 @@ from skat.table.declaring import DeclaringCommand
 from skat.table.hand_state import playing_of
 from skat.table.playing import PlayCardCommand
 from skat.table.records import Actor, CreateTable, SitDown, TableOptions
+from tests.support.attendance import streaming
 
 
 def person(name):
     return Actor(account_id=f"account-{name.lower()}", display_name=name)
 
 
-def nobody_connected() -> frozenset[str]:
-    return frozenset()
+def nobody_connected():
+    return streaming()
 
 
 def card_id(number):
@@ -47,8 +48,8 @@ def next_deals(engine):
 def seated_table_id(service, options=TableOptions()):  # noqa: B008 - TableOptions is frozen
     """A table Anna opened with Ben and Cleo seated, ready for the auction."""
     table_id = service.create(person("Anna"), CreateTable(command_id="command-open", options=options)).id
-    service.sit(person("Ben"), SitDown("command-ben", table_id, 2), nobody_connected())
-    service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), nobody_connected())
+    service.sit(person("Ben"), SitDown("command-ben", table_id, 2), streaming())
+    service.sit(person("Cleo"), SitDown("command-cleo", table_id, 3), streaming())
     return table_id
 
 
@@ -102,14 +103,14 @@ class Game(StoredHand):
         self.service.take_declaring_step(
             self.actors[Position.MIDDLEHAND],
             DeclaringCommand(command_id="declare", table_id=table_id, version=self.record.version, step=declare),
-            nobody_connected(),
+            streaming(),
         )
 
     def _auction(self, position, action, value, command_id):
         command = AuctionCommand(
             command_id=command_id, table_id=self.table_id, version=self.record.version, action=action, value=value
         )
-        self.service.take_auction_step(self.actors[position], command, nobody_connected())
+        self.service.take_auction_step(self.actors[position], command, streaming())
 
     def send(self, position, card, *, command_id, version=None, service=None):
         command = PlayCardCommand(
@@ -118,7 +119,7 @@ class Game(StoredHand):
             version=self.record.version if version is None else version,
             card=card,
         )
-        return (service or self.service).play_card(self.actors[position], command, nobody_connected())
+        return (service or self.service).play_card(self.actors[position], command, streaming())
 
     def play_legally(self, number, start=1):
         for offset in range(number):

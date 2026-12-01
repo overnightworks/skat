@@ -161,23 +161,25 @@ def _decline_refused(refusal: DeclineInvitationRefusal) -> ToolOutcome:
     return ToolOutcome(DeclineInvitationRefused(refused=refusal).model_dump_json(), is_error=True)
 
 
-def streaming_in(present: Present) -> Mapping[str, frozenset[str]] | None:
-    """Who streams at each table, as the table layer reads it: None while the roster is unsettled, since after a
-    restart of the shared store it lists nobody until the streams renew, and reading that as nobody present would
-    pause every dealt table.
+def streaming_in(present: Present | None) -> Mapping[str, frozenset[str]] | None:
+    """Who streams at each table, as the table layer reads it: None while the roster is unsettled or unreadable
+    (`present` None), since after a restart of the shared store it lists nobody until the streams renew, and reading
+    that as nobody present would pause every dealt table.
     """
+    if present is None:
+        return None
     if present.settled:
         return present.by_table
     logger.warning(ROSTER_UNSETTLED_EVENT)
     return None
 
 
-async def readable_streaming(presence: Presence) -> Mapping[str, frozenset[str]] | None:
-    """`streaming_in` the roster, or None, logged, when the roster cannot be read: a busy agent is visible and
-    harmless, while failing the read would block every place the agent holds.
+async def readable_present(presence: Presence) -> Present | None:
+    """The one presence read, or None, logged, when it cannot be read: a busy agent is visible and harmless, while
+    failing the read would block every place the agent holds.
     """
     try:
-        return streaming_in(await presence.roster())
+        return await presence.roster()
     except Exception as failure:
         logger.warning(ROSTER_UNREADABLE_EVENT, error_type=type(failure).__name__)
         return None
@@ -383,7 +385,7 @@ class MemberStandings:
 
     async def _member_of(self, principal: Principal, table_id: str) -> MemberView | None:
         return await run_in_threadpool(
-            self._tables.member_view, principal.sub, table_id, await self._presence.connected(table_id)
+            self._tables.member_view, principal.sub, table_id, await self._presence.attendance(table_id)
         )
 
     async def _window(self, principal: Principal, place: PlaceRef) -> PlaceWindow | None:
@@ -429,16 +431,15 @@ class MemberStandings:
         except Exception as failure:
             logger.error(SIGNAL_FAILED_EVENT, error_type=type(failure).__name__)
 
-    def _lease_runs(self, principal: Principal) -> bool:
-        return principal.sub in self._presence.live_leases()
-
     async def _standings(self, principal: Principal) -> tuple[Standing, ...]:
+        present = await readable_present(self._presence)
+        # This runs just after the agent's renewal, so an unreadable read counts its lease as running.
         return await run_in_threadpool(
             partial(
                 self._tables.standings_of,
                 principal.sub,
-                serves_view=self._lease_runs(principal),
-                streaming=await readable_streaming(self._presence),
+                serves_view=present is None or principal.sub in present.agents,
+                streaming=streaming_in(present),
             )
         )
 

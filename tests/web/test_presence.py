@@ -8,10 +8,9 @@ from skat.web.presence import (
     HOLD_SWEEP_EVERY_SECONDS,
     PAUSE_SWEEP_EVERY_SECONDS,
     ChairHold,
-    EmptyTable,
-    NextDeal,
     Presence,
 )
+from skat.web.presence_commands import EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.idle_presence import (
@@ -36,6 +35,7 @@ from tests.web.support.presence import (
     occupied_seats,
     pass_hand_in,
     run,
+    streams_of,
 )
 from tests.web.support.skat import FakeTime, advance, read_the_first_round
 
@@ -69,7 +69,8 @@ class TestConnectedAccounts:
         connect(presence, OTHER_TABLE, "ben", lambda: None)
         before = leases.live_read_count
 
-        connected = run(presence.connected_at([TABLE, OTHER_TABLE, "no-table"]))
+        present = run(presence.roster())
+        connected = {table_id: present.at(table_id).streams for table_id in (TABLE, OTHER_TABLE, "no-table")}
 
         assert connected == {TABLE: {"anna"}, OTHER_TABLE: {"ben"}, "no-table": frozenset()}
         assert leases.live_read_count == before + 1
@@ -190,7 +191,7 @@ class TestFinishingWrites:
             with due as still_due:
                 started.set()
                 release.wait(5)
-                committed.append(still_due)
+                committed.append(still_due if isinstance(still_due, bool) else streams_of(still_due))
             return still_due
 
         async def scenario():

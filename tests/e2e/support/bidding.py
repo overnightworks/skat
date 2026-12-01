@@ -18,7 +18,7 @@ from skat.web.auction import (
 )
 from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
+from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.style import give_the_table_its_style
@@ -72,6 +72,16 @@ def answer_of(person: Page, table: BiddingTable) -> dict[str, Any]:
 def position_of(person: Page, server: RunningServer, table_id: str) -> str:
     answer = person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}", max_retries=RESET_RETRIES).json()
     return next(chair["hand"]["position"] for chair in answer["chairs"] if chair["is_mine"])
+
+
+def duel_as_read_by(table: BiddingTable, page: Page, bidder: str, listener: str) -> str:
+    """The line `page` reads out for who bids against whom, by position; a seat reads its own name as „Du“."""
+    seated = {"forehand": table.forehand, "middlehand": table.middlehand, "rearhand": table.rearhand}
+    names = {
+        chair["hand"]["position"]: YOU if seated[chair["hand"]["position"]] is page else chair["occupant_name"]
+        for chair in answer_of(page, table)["chairs"]
+    }
+    return text(SOURCE_LANGUAGE, "table.duel", bidder=names[bidder], listener=names[listener])
 
 
 def dealt_table(
@@ -168,12 +178,14 @@ def first_bid_above(value: int) -> int:
 
 
 def chip(person: Page, value: int) -> Locator:
-    chip_row = on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_chip_row})
+    chip_row = on_its_look(
+        person, Family.AUCTION, {Look.TODAY: old_surface.bid_chip_row, Look.LAMPE: lampe.bid_chip_row}
+    )
     return chip_row(person).get_by_role("button", name=f"{UP_TO} {value}", exact=True)
 
 
 def on_the_scale(person: Page, value: int) -> Locator:
-    scale = on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_scale})
+    scale = on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_scale, Look.LAMPE: lampe.bid_scale})
     return scale(person).get_by_role("button", name=str(value), exact=True)
 
 
@@ -183,7 +195,9 @@ def pass_key(person: Page) -> Locator:
 
 def pass_marks_of(person: Scope, seat: int | None = None) -> Locator:
     """The pass mark of the chair at `seat`, or of every chair."""
-    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.pass_marks})(person, seat)
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.pass_marks, Look.LAMPE: lampe.pass_marks})(
+        person, seat
+    )
 
 
 def bubble_of(person: Scope, seat: int) -> Locator:
@@ -196,11 +210,37 @@ def word_said_by(person: Scope, seat: int | None = None) -> Locator:
 
 
 def chairs_out_of_the_auction(person: Scope) -> Locator:
-    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.chairs_out})(person)
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.chairs_out, Look.LAMPE: lampe.chairs_out})(
+        person
+    )
 
 
 def standing_bid_read_aloud(person: Scope) -> Locator:
-    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.standing_bid_read_aloud})(person)
+    return on_its_look(
+        person,
+        Family.AUCTION,
+        {Look.TODAY: old_surface.standing_bid_read_aloud, Look.LAMPE: lampe.standing_bid_read_aloud},
+    )(person)
+
+
+def passed_in_table(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> BiddingTable:
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
+    step(table.middlehand, table, AuctionAction.PASS)
+    step(table.rearhand, table, AuctionAction.PASS)
+    step(table.forehand, table, AuctionAction.PASS)
+    return table
+
+
+def next_dealer(table: BiddingTable) -> tuple[int, str]:
+    answer = answer_of(table.watcher, table)
+    seat = answer["passed_in"]["next_dealer_seat"]
+    return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
+
+
+def gives(name: str) -> str:
+    return text(SOURCE_LANGUAGE, "table.gives", name=name)
 
 
 def assert_no_controls(person: Page) -> None:
