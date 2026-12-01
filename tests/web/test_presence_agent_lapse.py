@@ -222,6 +222,28 @@ class TestAStart:
         assert (holds.cleared, notes.calls, deals.paused) == ([], [], [])
 
 
+class TestASeating:
+    def test_where_a_lease_runs_notes_who_is_present(self, presence, agent_record, time, notes):
+        run(agent_record.renew(PRINCIPAL, AGENT_FACTS))
+
+        presence.chair_taken(TABLE)
+        run(time.advance(0))
+
+        assert noted_tables(notes) == [TABLE]
+
+    def test_while_the_lease_roster_cannot_be_read_notes_nothing_and_logs_the_failure(
+        self, presence, agent_record, time, notes, capsys
+    ):
+        run(agent_record.renew(PRINCIPAL, AGENT_FACTS))
+        agent_record.reading_fails = [UNREACHABLE]
+
+        with logged(capsys) as lines:
+            presence.chair_taken(TABLE)
+            run(time.advance(0))
+
+        assert (notes.calls, len(lines_of(lines, "presence_roster_read.failed"))) == ([], 1)
+
+
 class TestTheGenerationsAPodKeeps:
     def test_an_entry_goes_a_lease_span_after_its_latest_renewal(self):
         now = [0.0]
