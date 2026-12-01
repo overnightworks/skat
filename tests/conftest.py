@@ -15,6 +15,7 @@ from scripts.shard_selection import select_shard  # noqa: E402
 from tests.support.database_relay import DatabaseRelay  # noqa: E402
 from tests.support.postgres import created_database, migrated_template  # noqa: E402
 from tests.support.redis import fresh_database_url  # noqa: E402
+from tests.support.seated_tables import seated_table  # noqa: E402
 from tests.support.sign_in_settings import SignInSettings, build_sign_in_settings  # noqa: E402
 
 if TYPE_CHECKING:
@@ -71,3 +72,9 @@ def relay_in_front_of() -> Iterator[Callable[[str], DatabaseRelay]]:
     yield relay
     for each in relays:
         each.close()
+
+
+@pytest.fixture
+def table_id(service):
+    """The id of a table its opener opened and nobody else sat at, on the module's `service`."""
+    return seated_table(service, seats=1).value

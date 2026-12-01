@@ -29,9 +29,9 @@ from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, numbered_service
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.played_game import after_the_first_game, before_the_last_card, declared_herz_hand
+from tests.support.seated_tables import SEATED, seated_table
 
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
+OPENER, VISITOR, CLEO = SEATED
 NOON = datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
 
 
@@ -206,12 +206,6 @@ class TestTableId:
         )
 
 
-# this file's own opener
-@pytest.fixture
-def table_id(service):
-    return service.create(OPENER, CreateTable(command_id="command-open")).id
-
-
 def sit(service, actor, table_id, seat, command_id="command-sit"):
     return service.sit(actor, SitDown(command_id, table_id, seat), streaming())
 
@@ -356,7 +350,6 @@ class TestStand:
         assert service.stand(OPENER, StandUp("command-stand", "0" * 32), streaming()) is None
 
 
-CLEO = Actor("account-cleo", "Cleo")
 DORA = Actor("account-dora", "Dora")
 
 
@@ -369,15 +362,11 @@ def seeded_service(store, seed):
     )
 
 
-def seated_three(service, last=3):
-    table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-    sit(service, VISITOR, table_id, 2, "command-ben")
-    return table_id, sit(service, CLEO, table_id, last, "command-cleo")
-
-
 class TestDeal:
     def test_the_third_sit_stores_a_dealer_and_a_hand_of_ten_ten_ten_and_two_covering_the_deck(self, store):
-        table_id, result = seated_three(seeded_service(store, 1))
+        service = seeded_service(store, 1)
+        table_id = seated_table(service, seats=2).value
+        result = sit(service, CLEO, table_id, 3, "command-cleo")
 
         stored = store.tables[table_id]
         assert result.refusal is None
@@ -388,7 +377,7 @@ class TestDeal:
         assert sorted(dealt, key=DECK.index) == list(DECK)
 
     def test_the_third_sit_is_one_version_bump_and_one_receipt(self, store):
-        table_id, _ = seated_three(seeded_service(store, 1))
+        table_id = seated_table(seeded_service(store, 1)).value
 
         assert store.tables[table_id].version == 3
         assert len(store.receipts) == 3
@@ -408,15 +397,16 @@ class TestDeal:
 
     def test_the_same_seed_on_fresh_tables_deals_the_same_dealer_and_hand(self):
         first_store, second_store = FakeTableStore(), FakeTableStore()
-        first_id, _ = seated_three(seeded_service(first_store, 9))
-        second_id, _ = seated_three(seeded_service(second_store, 9))
+        first_id = seated_table(seeded_service(first_store, 9)).value
+        second_id = seated_table(seeded_service(second_store, 9)).value
 
         first, second = first_store.tables[first_id], second_store.tables[second_id]
         assert (first.dealer, first.hand) == (second.dealer, second.hand)
 
     def test_a_retry_of_the_third_sit_returns_its_first_outcome_and_deals_nothing_again(self, store):
         service = seeded_service(store, 1)
-        table_id, first = seated_three(service)
+        table_id = seated_table(service, seats=2).value
+        first = sit(service, CLEO, table_id, 3, "command-cleo")
         dealt = store.tables[table_id]
 
         assert sit(service, CLEO, table_id, 3, "command-cleo") == first
@@ -432,7 +422,7 @@ class TestDeal:
 
     def test_a_fourth_member_gets_seat_taken_and_no_second_deal(self, store):
         service = seeded_service(store, 1)
-        table_id, _ = seated_three(service)
+        table_id = seated_table(service).value
         dealt = store.tables[table_id]
 
         late = sit(service, DORA, table_id, 2, "command-dora")
@@ -442,7 +432,7 @@ class TestDeal:
 
     def test_standing_up_while_a_hand_runs_opens_the_chair_beside_the_hand_in_one_version(self, store):
         service = seeded_service(store, 1)
-        table_id, _ = seated_three(service)
+        table_id = seated_table(service).value
         dealt = store.tables[table_id]
 
         result = service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
@@ -506,7 +496,7 @@ class TestFreeHeldChair:
     @pytest.mark.parametrize("ready_seats", [None, (), (1, 2), (1, 2, 3)], ids=["in-hand", "nobody", "two", "all"])
     def test_changes_nothing_at_a_table_on_which_a_hand_was_dealt(self, store, ready_seats):
         service = seeded_service(store, 1)
-        table_id, _ = seated_three(service)
+        table_id = seated_table(service).value
         if ready_seats is not None:
             end_the_first_game(store, table_id, *ready_seats)
         due_hold(store, table_id, VISITOR.account_id)
@@ -544,7 +534,7 @@ def passed_in(store, table_id):
 class TestDealNext:
     @pytest.fixture
     def table_id(self, store):
-        table_id, _ = seated_three(seeded_service(store, 1))
+        table_id = seated_table(seeded_service(store, 1)).value
         passed_in(store, table_id)
         return table_id
 
@@ -596,7 +586,7 @@ class TestDealNext:
 
     def test_changes_nothing_while_a_hand_runs(self, store):
         service = seeded_service(store, 1)
-        table_id, _ = seated_three(service)
+        table_id = seated_table(service).value
         written = dict(store.tables)
 
         assert service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
@@ -624,8 +614,7 @@ def end_the_first_game(store, table_id, *ready_seats):
 class TestDealNextAfterAResult:
     @pytest.fixture
     def table_id(self, store):
-        table_id, _ = seated_three(seeded_service(store, 1))
-        return table_id
+        return seated_table(seeded_service(store, 1)).value
 
     @pytest.fixture
     def dealing(self, store):
@@ -679,8 +668,7 @@ def at_the_last_card(store, table_id):
 class TestPlayCard:
     @pytest.fixture
     def table_id(self, store):
-        table_id, _ = seated_three(seeded_service(store, 1))
-        return table_id
+        return seated_table(seeded_service(store, 1)).value
 
     def play(self, service, store, table_id, played, version):
         """Only the opener is connected; the card comes from whoever holds its position."""

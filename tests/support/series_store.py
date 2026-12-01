@@ -5,12 +5,11 @@ from sqlalchemy import select
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.store.schema import series
 from skat.table.ready import NewSeriesCommand
-from skat.table.records import Actor, TableId, TableOptions
+from skat.table.records import TableId, TableOptions
 from tests.support.attendance import streaming
+from tests.support.seated_tables import SEATED
 
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
-THIRD_PLAYER = Actor(account_id="account-third", display_name="Cleo")
+OPENER, VISITOR, THIRD_PLAYER = SEATED
 PEOPLE = {1: OPENER, 2: VISITOR, 3: THIRD_PLAYER}
 ALL_THREE = frozenset(person.account_id for person in PEOPLE.values())
 

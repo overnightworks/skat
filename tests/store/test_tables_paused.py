@@ -7,19 +7,16 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from skat.store.schema import tables
-from skat.table.records import Actor, CreateTable, Ending, SitDown, TableId
+from skat.table.records import Actor, CreateTable, Ending, TableId
 from skat.table.service import TableService
 from skat.table.transactions import PausedFacts
-from tests.support.attendance import streaming
+from tests.support.seated_tables import seated_table
 
 pytestmark = pytest.mark.postgres
 
 OPENER = Actor(account_id="account-anna", display_name="Anna")
-VISITOR = Actor(account_id="account-ben", display_name="Ben")
-CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)
 LATER = DEALT_AT + timedelta(days=2)
-NOBODY_CONNECTED = streaming()
 
 
 @pytest.fixture
@@ -33,10 +30,8 @@ def opened(service):
 
 
 @pytest.fixture
-def dealt(service, opened):
-    for seat, person in ((2, VISITOR), (3, CLEO)):
-        service.sit(person, SitDown(f"sit-{seat}", opened, seat), NOBODY_CONNECTED)
-    return opened
+def dealt(service):
+    return seated_table(service).value
 
 
 def facts_of(transactions, table_id):

@@ -17,8 +17,9 @@ from tests.support.hand_log_scenes import (
     stored_base_of,
 )
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
-from tests.support.seated_tables import ended_at, save, seated_table
+from tests.support.seated_tables import seated_table
 from tests.support.step_tables import written_by_the_release_before
+from tests.support.stored_game import ended_at, save
 
 pytestmark = pytest.mark.postgres
 

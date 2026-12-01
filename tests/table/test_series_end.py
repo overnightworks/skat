@@ -11,15 +11,10 @@ from skat.table.records import (
     Actor,
     Chair,
     EndProposal,
-    HandProgress,
-    Occupant,
     Refusal,
     Series,
-    TableId,
     TableOptions,
     TableRecord,
-    TableStyle,
-    Visibility,
     parsed_refusal,
 )
 from skat.table.rules import dealt_next, decide_sit, drawn_hand, new_series_ask_stands, with_occupant
@@ -34,6 +29,7 @@ from skat.table.series_end import (
     series_end_payload,
 )
 from tests.support.played_game import END_ASKED_AT, an_end_proposal, an_entry
+from tests.support.seated_tables import a_table, chairs_of
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
@@ -48,24 +44,12 @@ def between_games(
     proposal: EndProposal | None = None, *, ready_seats: tuple[int, ...] = (), series: Series | None = None
 ) -> TableRecord:
     """Three seated after the second game of a series of twelve; `ready_seats` tapped „Weiter“."""
-    people = ((1, ANNA), (2, BEN), (3, CLEO))
-    chairs = tuple(
-        Chair(seat, Occupant(actor.account_id, actor.display_name, actor.kind), ready=seat in ready_seats)
-        for seat, actor in people
-    )
-    return TableRecord(
-        TableId("0" * 32),
-        TABLE_VERSION,
-        chairs,
+    return a_table(
+        version=TABLE_VERSION,
+        chairs=chairs_of((1, ANNA), (2, BEN), (3, CLEO), ready_seats=ready_seats),
         dealer=2,
-        hand=None,
-        progress=HandProgress(),
         game_list=(an_entry(), an_entry()),
         series=series or Series(12, 2, end_proposal=proposal),
-        options=TableOptions(),
-        bock=BockRounds.start(),
-        visibility=Visibility.OPEN,
-        style=TableStyle.KLASSIK,
     )
 
 

@@ -18,11 +18,12 @@ from skat.table.playing import (
     PlayCardCommand,
     ThrowDownCommand,
 )
-from skat.table.records import Actor, CreateTable, HandProgress, SitDown, TableId
+from skat.table.records import Actor, HandProgress, TableId
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, ServiceScene
 from tests.support.played_game import HERZ_HAND, before_the_last_card, declared_herz_hand
+from tests.support.seated_tables import seated_table
 
 if TYPE_CHECKING:
     from skat.engine.tricks import CardPlayed
@@ -49,9 +50,9 @@ class Scene(ServiceScene):
             random_source=random.Random(1),  # noqa: S311 - a seeded source makes the deal reproducible
             now=lambda: self.now,
         )
-        self.table_id = self.service.create(OPENER, CreateTable(command_id="command-open")).id
-        for seat, person in ((2, VISITOR), (3, CLEO)):
-            self.service.sit(person, SitDown(f"command-{seat}", self.table_id, seat), streaming(ALL_THREE))
+        self.table_id = seated_table(
+            self.service, opener=OPENER, people=(VISITOR, CLEO), attending=streaming(ALL_THREE)
+        ).value
 
     @property
     def played_at(self):
