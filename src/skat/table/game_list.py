@@ -126,9 +126,8 @@ class RamschEntry:
     @property
     def loser_seats(self) -> tuple[int, ...]:
         """The seats that lost, by the engine's reading of the counted points; none after a Durchmarsch that scored."""
-        if self.durchmarsch_seat is not None:
-            return ()
-        return tuple(sorted(ramsch_losers(dict(zip(SEATS, self.seat_points, strict=True)))))
+        counted: dict[int, int] = dict(zip(SEATS, self.seat_points, strict=True))
+        return tuple(sorted(ramsch_losers(counted, sweeper=self.durchmarsch_seat)))
 
 
 type GameEntry = ListEntry | RamschEntry
@@ -536,7 +535,7 @@ def _series_entry_view_of(
                 for name, kind, score in zip(entry.seat_names, entry.seat_kinds, entry.seat_scores, strict=True)
             ),
             loser_seats=entry.loser_seats,
-            durchmarsch=entry.durchmarsch_seat is not None,
+            durchmarsch_seat=entry.durchmarsch_seat,
             jungfrau=entry.jungfrau,
             bock_factor=entry.bock_factor,
             pushes=entry.pushes,

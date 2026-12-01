@@ -125,8 +125,12 @@ def _counted_points(played: RamschPlayedOut, scoring: RamschScoring) -> dict[Pos
     }
 
 
-def ramsch_losers[Seat](counted_points: Mapping[Seat, int]) -> frozenset[Seat]:
-    """The players with the most counted points lose a Ramsch together, whichever way the table names its players."""
+def ramsch_losers[Seat](counted_points: Mapping[Seat, int], *, sweeper: Seat | None) -> frozenset[Seat]:
+    """The players with the most counted points lose a Ramsch together, whichever way the table names its players;
+    none lose when `sweeper` swept it and the table scores that as a win.
+    """
+    if sweeper is not None:
+        return frozenset()
     most = max(counted_points.values())
     return frozenset(player for player, points in counted_points.items() if points == most)
 
@@ -136,14 +140,15 @@ def reckon_ramsch(played: RamschPlayedOut, options: RamschOptions, *, multiplier
     counted = _counted_points(played, options.scoring)
     sweeper = next((position for position in _ALL_POSITIONS if played.tricks_of(position) == TRICKS_IN_A_GAME), None)
     rules = ramsch_rules_of(options, swept=sweeper is not None)
-    if sweeper is not None and rules.durchmarsch_scores:
+    scoring_sweeper = sweeper if rules.durchmarsch_scores else None
+    losers = ramsch_losers(counted, sweeper=scoring_sweeper)
+    if scoring_sweeper is not None:
         factor = multiplier if rules.multiplied else 1
         gains = dict.fromkeys(_ALL_POSITIONS, 0)
-        gains[sweeper] = _DURCHMARSCH_GAIN * factor
+        gains[scoring_sweeper] = _DURCHMARSCH_GAIN * factor
         return RamschReckoning(
-            MappingProxyType(counted), frozenset(), sweeper, jungfrau=False, gains=MappingProxyType(gains)
+            MappingProxyType(counted), losers, scoring_sweeper, jungfrau=False, gains=MappingProxyType(gains)
         )
-    losers = ramsch_losers(counted)
     most = counted[next(iter(losers))]
     jungfrau = options.jungfrau is JungfrauRule.DOUBLES_LOSER and any(
         played.tricks_of(position) == 0 for position in _ALL_POSITIONS
