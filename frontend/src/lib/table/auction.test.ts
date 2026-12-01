@@ -109,6 +109,22 @@ describe("the auction of the table", () => {
         expect(seenByBidder.duel).toBe(words["table.duel"]({ bidder: words["table.sideYou"], listener: "player 1" }));
     });
 
+    it("names a chair freed after it spoke by its free seat in the standing value and the duel", () => {
+        const running = inAuction(STANDING_18, REARHAND);
+        const freed = {
+            ...running,
+            chairs: running.chairs.map((chair) =>
+                chair.seat === MIDDLEHAND || chair.seat === FOREHAND ? { ...chair, occupant_name: null } : chair,
+            ),
+        } satisfies Table;
+        const free = words["table.seatFree"];
+
+        expect(auctionOf(freed)).toMatchObject({
+            standing: { by: words["table.standingBy"]({ name: free }) },
+            duel: words["table.duel"]({ bidder: free, listener: free }),
+        });
+    });
+
     it("has no value before the first bid", () => {
         expect(auctionOf(inAuction({}))).toMatchObject({ running: true, standing: null });
     });

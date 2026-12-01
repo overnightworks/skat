@@ -34,10 +34,6 @@ function handOf(chair: Chair, table: Table): ChairHand | null {
     };
 }
 
-function whoOf(sitter: Sitter, chair: Chair): string {
-    return sitter.kind === "free" ? words["table.seatFree"] : nameIn(chair);
-}
-
 // What the chair says in the auction: its word, else that it is out.
 function auctionFact(who: string, auction: ChairAuction, mine: boolean): string | null {
     if (auction.word !== null) {
@@ -77,7 +73,7 @@ export function chairScenes(table: Table): ChairScene[] {
     const turn = seatOnTurn(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);
-        const who = whoOf(sitter, chair);
+        const who = nameIn(chair);
         const hand = handOf(chair, table);
         const onTurn = chair.seat === turn;
         const auction = chairAuction(table, chair.seat);

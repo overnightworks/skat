@@ -73,9 +73,10 @@ export function chairAuction(table: Table, seat: number): ChairAuction {
     return { word: wordOf(marks.bubble), out: marks.passed, waits: marks.waits, gives: false };
 }
 
-/** How the table names the chair: „Du“ for the viewer's own, else who sits there. */
+/** How the table names the chair: „Du“ for the viewer's own, else who sits there, or that the seat is free. */
 export function nameIn(chair: Chair): string {
-    return chair.is_mine ? words["table.sideYou"] : String(chair.occupant_name);
+    if (chair.is_mine) return words["table.sideYou"];
+    return chair.occupant_name ?? words["table.seatFree"];
 }
 
 function standingOf(table: Table): Standing | null {
