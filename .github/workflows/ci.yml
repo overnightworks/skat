@@ -82,8 +82,11 @@ jobs:
           "$(git ls-remote --tags --refs --sort=-v:refname origin 'v*' | head -n 1 | sed 's|.*refs/tags/||')"
 
       # Which files are measured is pyproject.toml's to say (the source key
-      # under [tool.coverage.run]). 100 % is judged by the Coverage job over
-      # every shard's unit data and the end-to-end data together, not here.
+      # under [tool.coverage.run]). A shard holds part of the data, so it
+      # collects with `coverage run` and judges no floor: the Coverage job
+      # judges fail_under over every shard's data together. The subprocess
+      # patch makes each xdist worker write a file that starts with
+      # COVERAGE_FILE.
       - name: Test with coverage
         env:
           COVERAGE_FILE: .coverage.unit-${{ matrix.shard }}
@@ -91,14 +94,14 @@ jobs:
           SKAT_SHARDS: ${{ strategy.job-total }}
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
           SKAT_TEST_REDIS_URL: redis://localhost:6379/0
-        run: pytest -n auto -m "not e2e"
+        run: coverage run -m pytest -n auto -m "not e2e"
 
       - name: Upload the unit coverage data
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-data-unit-${{ matrix.shard }}
-          path: .coverage.unit-${{ matrix.shard }}
+          path: .coverage.unit-${{ matrix.shard }}.*
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -221,14 +224,14 @@ jobs:
           SKAT_SHARDS: ${{ strategy.job-total }}
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
           SKAT_BROWSER_COVERAGE_DIR: ${{ runner.temp }}/browser-coverage-raw
-        run: pytest -m e2e -n auto --durations=20 --screenshot only-on-failure --output test-results
+        run: coverage run -m pytest -m e2e -n auto --durations=20 --screenshot only-on-failure --output test-results
 
       - name: Upload the end-to-end coverage data
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-data-e2e-${{ matrix.shard }}
-          path: .coverage.e2e-${{ matrix.shard }}
+          path: .coverage.e2e-${{ matrix.shard }}.*
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -253,13 +256,14 @@ jobs:
           retention-days: 1
 
       # The first run records no trace, so the failed tests run once more with one. Neither its shard nor its coverage
-      # settings are set, so the re-run takes the failed tests of the whole run and writes no coverage.
+      # settings are set and plain pytest measures nothing, so the re-run takes the failed tests of the whole run and
+      # writes no coverage.
       - name: Run the failed end-to-end tests again with traces
         if: ${{ failure() && steps.tests.outcome == 'failure' }}
         timeout-minutes: 3
         env:
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
-        run: pytest -m e2e -n auto --lf --lfnf none --no-cov --tracing retain-on-failure --screenshot only-on-failure --output test-results/rerun
+        run: pytest -m e2e -n auto --lf --lfnf none --tracing retain-on-failure --screenshot only-on-failure --output test-results/rerun
 
       - name: Upload the traces
         if: failure()
@@ -342,12 +346,23 @@ jobs:
           pattern: browser-coverage-*
           path: browser-coverage
 
-      # The branch contract: 100 % over unit, integration and end-to-end
-      # together. The xml is the report the quality gate's scan reads.
+      # The shard lists of the two shard jobs are the one place that says how many shards there are. Data of a shard
+      # that is missing would lower the joined total only by what that shard alone covers, so a missing shard fails here.
+      - name: Require the coverage data of every shard
+        run: |
+          for kind in unit e2e; do
+            for shard in $(yq ".jobs.${kind}-shard.strategy.matrix.shard[]" .github/workflows/ci.yml); do
+              compgen -G ".coverage.${kind}-${shard}.*" > /dev/null \
+                || { echo "::error::The ${kind} shard ${shard} left no coverage data"; exit 1; }
+            done
+          done
+
+      # The branch contract: fail_under in pyproject.toml over unit, integration and end-to-end together. The xml is
+      # the report the quality gate's scan reads.
       - name: Judge the combined coverage
         run: |
           coverage combine .coverage.unit-* .coverage.e2e-*
-          coverage report --fail-under=100
+          coverage report
           coverage xml -o coverage.xml
 
       # Vitest's records stand for the files it reports; the shards' parts, summed, cover the rest. The script fails on an
