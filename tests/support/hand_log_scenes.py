@@ -28,6 +28,7 @@ from tests.support.open_chairs import ALL_PASS, PUSHING
 from tests.support.played_game import a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
 from tests.support.seated_tables import undealt_table
 from tests.support.stored_game import seated_table_id
+from tests.support.table_rows import stored_value
 
 MIDDLEHAND, REARHAND, FOREHAND = Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND
 VERSION_TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -316,10 +317,15 @@ def held(table: TableRecord) -> tuple[HandProgress, EntryTraces]:
 
 def stamp_of(engine, table_id: str) -> int | None:
     """The version the table's `hands` row was written for; None for a table with no row."""
-    with engine.connect() as connection:
-        return connection.execute(
-            select(hands.c.stamp_version).where(hands.c.table_id == table_id)
-        ).scalar_one_or_none()
+    return stored_value(engine, hands.c.stamp_version, table_id)
+
+
+def assert_hand_and_stamp_current(transactions, stored, engine, table: TableRecord) -> None:
+    """The store reads the table's hand back as it is and holds its log stamped with the table's version."""
+    assert (held(stored(transactions, table.id.value)), stamp_of(engine, table.id.value)) == (
+        held(table),
+        table.version,
+    )
 
 
 def log_row_counts(engine, table_id: str) -> list[int]:

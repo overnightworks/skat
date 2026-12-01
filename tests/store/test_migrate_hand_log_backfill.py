@@ -8,7 +8,14 @@ from sqlalchemy import select
 from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import declares_contraction, migrate
 from skat.table.records import TableId
-from tests.support.hand_log_scenes import held, log_row_counts, scene_on, scenes, stamp_of, stored_base_of
+from tests.support.hand_log_scenes import (
+    assert_hand_and_stamp_current,
+    held,
+    log_row_counts,
+    scene_on,
+    scenes,
+    stored_base_of,
+)
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
 from tests.support.seated_tables import ended_at, save, seated_table
 from tests.support.step_tables import written_by_the_release_before
@@ -53,10 +60,7 @@ def test_a_live_table_that_dealt_reads_the_same_hand_and_traces_after_the_backfi
 
     migrate(engine)
 
-    assert (held(stored(transactions, table.id.value)), stamp_of(engine, table.id.value)) == (
-        held(table),
-        table.version,
-    )
+    assert_hand_and_stamp_current(transactions, stored, engine, table)
 
 
 def test_a_live_table_that_never_dealt_gets_no_rows(service, transactions, stored, engine):
