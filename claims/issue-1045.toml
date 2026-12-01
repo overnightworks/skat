@@ -1,8 +1,0 @@
-claim_id = "1a1235c96a024950963b903879f0339e"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "7c7cadf4448adb6a85fcd4bcb6e8e780844de51e"
-branch = "claude/issue-1045-deal-region-still-on-the-new-look"
-scope = ["frontend/src/lib/catalogs", "frontend/src/lib/looks/lampe", "frontend/src/lib/table", "frontend/src/lib/words", "quality/baseline.toml", "src/skat/web/words.py"]
-opened_commit = "e615e030010393cd598d7b2fa5c27df748200f7b"
-whole_reason = "The deal region's scene facts, their drawing and their readers prove the region only together, and the look and the table contract are each one directory."
