@@ -153,6 +153,19 @@ describe("the bid control's choice", () => {
         expect(bidSentence()).toBe("");
     });
 
+    it("says „Weg“ as a step on his turn and as a plan ahead off it", async () => {
+        const bar = seatedBar();
+        sending.plan = { takenBack: "limit", version: 1 };
+
+        choice.tapPass({ ...bar, onTurn: false }, { kind: "pass" });
+        await vi.advanceTimersByTimeAsync(0);
+        expect([choice.disabled, choice.back]).toEqual([false, "limit"]);
+
+        choice.tapPass({ ...bar, onTurn: true }, { kind: "pass" });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(choice.disabled).toBe(true);
+    });
+
     it("says nothing for a plan the table refused", async () => {
         sending.plan = null;
 

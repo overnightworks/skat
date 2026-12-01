@@ -299,4 +299,16 @@ describe("surfaceScene", () => {
         expect(told(seated)).toBe("Anna sitzt");
         expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID))).toBeNull();
     });
+
+    it("tells a plan taken back after what could not be sent and before who left or sat", () => {
+        const withNotice = { ...SAID, notice: "Anna sitzt", planTakenBack: "Dein Limit ist weg" };
+
+        const back = surfaceScene(BETWEEN_HANDS, {}, withNotice);
+        const failed = surfaceScene(BETWEEN_HANDS, {}, { ...withNotice, note: "Nein" });
+
+        expect(back.planTakenBack).toBe("Dein Limit ist weg");
+        expect(told(back)).toBe("Dein Limit ist weg");
+        expect(told(failed)).toBe("Nein");
+        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).planTakenBack).toBeNull();
+    });
 });
