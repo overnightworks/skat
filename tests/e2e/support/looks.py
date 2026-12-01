@@ -40,6 +40,7 @@ class Family(StrEnum):
     DECLARING = "declaring"
     HAND = "hand"
     TRICK = "trick"
+    LAST_TRICK = "last trick"
     CARD_AHEAD = "card ahead"
     KONTRA = "Kontra and early ends"
     RESULT = "result"
