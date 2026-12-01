@@ -1,0 +1,8 @@
+claim_id = "6ead88ae61b74e528c23dbbc82b4470a"
+agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
+role = "builder"
+base = "63b7d16b4d0156ad239d77591c30fdf8bf711bcb"
+branch = "claude/issue-1056-tests-sign-in-against-webauth-fake"
+scope = ["src/skat/host/app.py", "src/skat/web/sign_in.py", "tests/e2e/conftest.py", "tests/e2e/support/browser.py", "tests/e2e/support/server.py", "tests/e2e/test_calling_agents.py", "tests/host/test_app.py", "tests/host/test_app_shared_sign_in.py", "tests/host/test_app_two_pods.py", "tests/support/fake_issuer.py", "tests/support/skat_issuer.py", "tests/web/conftest.py", "tests/web/support/calling.py", "tests/web/support/skat.py", "tests/web/test_call_person_keys.py", "tests/web/test_calling.py", "tests/web/test_calling_held_answers.py", "tests/web/test_calling_owner.py", "tests/web/test_calling_send_away.py", "tests/web/test_gate.py", "tests/web/test_lobby_stream.py", "tests/web/test_mcp_series_end.py", "tests/web/test_member_place_asking.py", "tests/web/test_member_place_view.py", "tests/web/test_paused.py", "tests/web/test_playing_shorten.py", "tests/web/test_presence_agent_lease.py", "tests/web/test_sign_in_issuer_log.py", "tests/web/test_sign_in_rate_limit.py", "tests/web/test_sign_in_routes.py", "tests/web/test_tables_ramsch_pushing.py"]
+opened_commit = "0c3a393ce468e2d33d14f26be15a04391e74e239"
+whole_reason = "Deleting skat's fake issuer and IssuerTransports breaks every test that builds or reaches them in the same commit, so the fake, the seam and all their callers move together; two production files and about 600 mechanical test lines."
