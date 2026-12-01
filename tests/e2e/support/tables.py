@@ -1,5 +1,6 @@
 import json
 import re
+import time
 import uuid
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
@@ -8,12 +9,13 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Locator, expect
 
 from skat.table.records import SERIES_LENGTH_DEFAULT, TABLE_ID_PATTERN
-from skat.web.calling import TABLE_AGENTS_SUFFIX
+from skat.web.calling import TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
 from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON
+from tests.e2e.support.listening_agent import PAGE_TURN_MILLISECONDS
 from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
@@ -110,6 +112,26 @@ def watch(person: Page, server: RunningServer, path: str) -> None:
 def watch_until_the_agents_are_read(person: Page, server: RunningServer, path: str) -> None:
     with until_the_agents_are_read(person):
         watch(person, server, path)
+
+
+def call_through_the_api(person: Page, server: RunningServer, path: str, agent_name: str, seconds: float) -> None:
+    """The person calls the listening agent `agent_name` to the table at `path` behind the page, as the agents panel
+    does, once the table's list names it: the list is read again until then, for at most `seconds`.
+    """
+    agents = f"{server.base_url}{TABLES_PATH}/{table_id_of(path)}{TABLE_AGENTS_SUFFIX}"
+    headers = {"Origin": server.base_url}
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        rows = person.request.get(agents, max_retries=RESET_RETRIES).json()["rows"]
+        if named := [row for row in rows if row["name"] == agent_name]:
+            answer = person.request.post(
+                f"{agents}/{named[0]['key']}{TABLE_AGENT_CALL_SUFFIX}", headers=headers, max_retries=RESET_RETRIES
+            )
+            assert answer.ok, answer.text()
+            return
+        person.wait_for_timeout(PAGE_TURN_MILLISECONDS)
+    message = f"the table's list never named {agent_name}"
+    raise AssertionError(message)
 
 
 def sit_through_the_api(person: Page, server: RunningServer, path: str, seat: int) -> None:
