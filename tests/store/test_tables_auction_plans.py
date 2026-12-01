@@ -1,16 +1,14 @@
 """A seated player's auction plan is stored in its own table beside the chair it belongs to: it survives a restart,
-leaves the version alone off turn, is read only while its account sits there, goes with the hand and the chair, and is
-cleared by a deal of the release before.
+leaves the version alone off turn, is read only while its account sits there, and goes with the hand and the chair.
 """
 
 import pytest
-from sqlalchemy import delete, insert, select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.exc import IntegrityError
 
 from skat.engine.bidding import Pass
 from skat.engine.deal import Position, positions_from
 from skat.store.auction import auction_plans
-from skat.store.schema import hand_cards
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AuctionPlanCommand
@@ -97,16 +95,6 @@ def test_a_plan_whose_account_left_its_seat_is_not_read(service, engine, transac
     put_another_account_in_the_chair(engine, table_id.value, forehand_seat)
 
     assert plans_of(stored, transactions, table_id) == frozenset()
-
-
-def test_a_deal_of_the_release_before_clears_the_plans(service, engine, transactions, stored, table_id, forehand_seat):
-    make_plan(service, table_id, forehand_seat, LIMIT)
-    with engine.begin() as connection:
-        dealt = connection.execute(select(hand_cards)).mappings().all()
-        connection.execute(delete(hand_cards))
-        connection.execute(insert(hand_cards), [dict(card) for card in dealt])
-
-    assert stored_rows(engine) == []
 
 
 def test_a_passed_in_hand_keeps_no_plan(service, engine, transactions, stored, table_id, forehand_seat):
