@@ -561,7 +561,9 @@ class TestWhetherAnAccountHoldsAChair:
 
     def test_a_table_that_ended_after_the_candidates_were_listed_gives_no_chair(self, scene, monkeypatch):
         scene.store.tables[scene.table_id] = EndedTable(TableId(scene.table_id), 9, Ending.empty(3600))
-        monkeypatch.setattr(scene.store, "tables_of", lambda _account: (TableVersion(TableId(scene.table_id), 8, ()),))
+        monkeypatch.setattr(
+            scene.store, "tables_of", lambda _account: (TableVersion(TableId(scene.table_id), 8, (), ()),)
+        )
 
         assert scene.service.holds_a_chair(MOZART.account_id) is False
 

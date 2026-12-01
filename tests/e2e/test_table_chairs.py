@@ -14,6 +14,7 @@ from tests.e2e.support.bidding import answer_of, dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
+from tests.e2e.support.page_states import announcement
 from tests.e2e.support.people import DESKTOP, McpAgent
 from tests.e2e.support.tables import (
     call_through_the_api,
@@ -166,7 +167,7 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
     leaver_seat = table.seat_at["rearhand"]
     viewer = open_at(open_person, page_errors, table.watcher.url, "erik")
-    said = viewer.get_by_role("status")
+    said = announcement(viewer)
     expect(said).to_have_count(1)
     expect(said).to_be_empty()
 

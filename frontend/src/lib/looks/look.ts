@@ -1,6 +1,6 @@
 import type { KitWords } from "overnightworks-design";
 import type { Component } from "svelte";
-import type { Reaction, SurfaceScene, TableScene } from "#lib/table/scene.ts";
+import type { PageScene, Reaction, TableScene, TableSurfaceScene } from "#lib/table/scene.ts";
 import type { SurfaceIntents, TableIntents } from "#lib/table/intents.ts";
 import type { Key } from "#lib/words.ts";
 
@@ -23,14 +23,23 @@ export interface LookEntry {
 /** The component that draws the whole table surface from the scene: the room, the chairs and every control on them, handing each gesture to the intents. */
 export type SurfaceRenderer = Component<{
     look: SurfaceLook;
-    scene: SurfaceScene;
+    scene: TableSurfaceScene;
     intents: SurfaceIntents;
     /** The kit's words, which its account menu in the table's menu speaks. */
     kitWords: KitWords;
 }>;
 
-/** A look that draws the whole surface: its name and its renderer. */
+/** The component that draws the page while it shows no running table: the room and what the page says, with no table in it. */
+export type PageRenderer = Component<{
+    look: SurfaceLook;
+    scene: PageScene;
+    /** The kit's words, which its account menu in the table's menu speaks. */
+    kitWords: KitWords;
+}>;
+
+/** A look that draws the whole surface: its name, its renderer of a running table and its renderer of the page without one. */
 export interface SurfaceLook {
     readonly name: Key;
     readonly renderer: SurfaceRenderer;
+    readonly pages: PageRenderer;
 }

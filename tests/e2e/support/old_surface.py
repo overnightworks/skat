@@ -308,6 +308,26 @@ def note(scope: Scope) -> Locator:
     return scope.locator(".note")
 
 
+def announcement(scope: Scope) -> Locator:
+    """What the table says aloud: the one status of the page that is not hidden."""
+    return scope.get_by_role("status")
+
+
+def status_line(scope: Scope) -> Locator:
+    """What a lost line says: the reconnecting line, hidden while the line stands."""
+    return scope.locator(".reconnect")
+
+
+def bar_links(scope: Scope) -> Locator:
+    """The links of the bar at the head of the table page."""
+    return scope.get_by_role("banner").get_by_role("link")
+
+
+def failed_load(scope: Scope) -> Locator:
+    """What a table that could not be loaded says: the page's one alert."""
+    return scope.get_by_role("alert")
+
+
 def own_hand_and_actions(scope: Scope) -> Locator:
     return scope.locator(f".own-hand, {ACTIONS}")
 

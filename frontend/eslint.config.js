@@ -15,8 +15,9 @@ const styleComparison = {
     message:
         "What differs between styles lives in the style's look entry under lib/looks/, never in a branch on tableStyle().",
 };
-// A look draws and never speaks: what a table says aloud goes through the one live region lib/table/ mounts.
-const liveRegionMessage = "A look holds no live region; lib/table/Announcement.svelte says what the table says aloud.";
+// A look draws and never speaks: what a table says aloud goes through the two live regions lib/table/ mounts.
+const liveRegionMessage =
+    "A look holds no live region; lib/table/Announcement.svelte says what the table says aloud and lib/table/StatusLine.svelte what its line says.";
 const liveRegions = [
     { selector: "SvelteAttribute[key.name='aria-live']", message: liveRegionMessage },
     {

@@ -23,12 +23,11 @@ from skat.web.routes import READ_METHODS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, actor_for, actor_of, answer_of
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+    from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
     from datetime import datetime
 
     from webauth.ports import SessionRecordStore
 
-    from skat.table.nudging import NudgeState
     from skat.table.records import Actor
     from skat.table.rules import Attendance
     from skat.table.service import TableService
@@ -102,8 +101,8 @@ def message_of(item: SourceMessage | IdleHeartbeat) -> str:
     return f"{named}data: {item.data}\n\n"
 
 
-def _table_message(view: TableView, nudges: Mapping[int, NudgeState], reactions: Sequence[Thrown]) -> SourceMessage:
-    return SourceMessage(answer_of(view, nudges, reactions).model_dump_json(), last=view.ended is not None)
+def _table_message(view: TableView, reactions: Sequence[Thrown]) -> SourceMessage:
+    return SourceMessage(answer_of(view, reactions).model_dump_json(), last=view.ended is not None)
 
 
 class TableSource:
@@ -126,7 +125,9 @@ class TableSource:
         self._account_id = account_id
         self._subscription: Subscription | None = None
         self._first_read = True
-        self._read_standing: tuple[int, tuple[datetime, ...], frozenset[str], frozenset[str]] | None = None
+        self._read_standing: (
+            tuple[int, tuple[datetime, ...], tuple[datetime, ...], frozenset[str], frozenset[str]] | None
+        ) = None
 
     async def open(self, wake: Callable[[], None]) -> None:
         self._subscription = await self._presence.subscribe(self._table_id, self._account_id, wake)
@@ -134,21 +135,20 @@ class TableSource:
     async def read(self, actor: Actor) -> SourceMessage:
         attendance = await self._presence.attendance(self._table_id)
         leased = await self._read_leased(attendance.agents)
-        # Read before the view, so a statement made after it makes the next heartbeat read again.
+        # Read before the view, so a statement or nudge made after it makes the next heartbeat read again.
         stamp = await self._read_version()
         stated = () if stamp is None else stamp.turn_statement_times
-        with self._presence.waits.reading(self._table_id):
-            view = await self._read_view(actor, attendance)
-            if view is None:
-                message = f"table {self._table_id} vanished while a stream watched it"
-                raise RuntimeError(message)
-            nudges = self._presence.waits.nudges_of(view)
-            reactions = self._presence.reactions.shown(self._table_id)
-        self._read_standing = (view.version, stated, attendance.streams, leased)
+        nudged = () if stamp is None else stamp.nudge_times
+        view = await self._read_view(actor, attendance)
+        if view is None:
+            message = f"table {self._table_id} vanished while a stream watched it"
+            raise RuntimeError(message)
+        reactions = self._presence.reactions.shown(self._table_id)
+        self._read_standing = (view.version, stated, nudged, attendance.streams, leased)
         if self._first_read and view.ended is None:
             await self._ask_for_next_deal(view)
         self._first_read = False
-        return _table_message(view, nudges, reactions)
+        return _table_message(view, reactions)
 
     async def moved(self, _actor: Actor, /) -> bool:
         current = await self._read_version()
@@ -158,6 +158,7 @@ class TableSource:
         standing = (
             current.version,
             current.turn_statement_times,
+            current.nudge_times,
             attendance.streams,
             await self._read_leased(attendance.agents),
         )
@@ -438,7 +439,7 @@ async def _table_items(
 ) -> AsyncIterator[SourceMessage | IdleHeartbeat]:
     # An ended table has nobody to watch: its one message is its answer, and nothing registers.
     if first_view.ended is not None:
-        yield _table_message(first_view, {}, ())
+        yield _table_message(first_view, ())
         return
     async for item in stream_messages(
         open_sources(), admit, lambda: presence.stopped, heartbeat_seconds=heartbeat_seconds

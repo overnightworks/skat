@@ -1,10 +1,14 @@
 """The table waits for a seat that stays silent: after a minute every seated player but the awaited one is offered a
 bell at its chair, and a tap rings a cowbell at that chair on every page and lets its person grumble, while the nudged
 person also reads a sentence of who nudged.
+
+The server's clocks follow the test's: the table service stamps with the same moved time as the chair holds, so every
+fact it stamps (the wait, the thinking cap, invitations, the minute of a series end) moves with it.
 """
 
 import re
 import time
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -51,6 +55,10 @@ class WaitedClock:
     def __call__(self) -> float:
         return time.monotonic() + self._passed
 
+    def moment(self) -> datetime:
+        """The same time as a date, which the table service stamps its tables with."""
+        return datetime.now(UTC) + timedelta(seconds=self._passed)
+
     def pass_seconds(self, seconds: float) -> None:
         self._passed += seconds
 
@@ -79,7 +87,7 @@ def server_clock() -> WaitedClock:
 @pytest.fixture
 def e2e_server(tmp_path_factory: pytest.TempPathFactory, server_clock: WaitedClock) -> Iterator[RunningServer]:
     """A Skat of its own for each test, whose waits follow the test's clock."""
-    with skat_on_new_database(tmp_path_factory, chair_clock=server_clock) as server:
+    with skat_on_new_database(tmp_path_factory, chair_clock=server_clock, now=server_clock.moment) as server:
         yield server
 
 

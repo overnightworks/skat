@@ -8,11 +8,10 @@ from playwright.sync_api import Page, expect
 from skat.web.constants import LOGIN_PATH, NO_ACCESS_PATH
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors, sign_in_at_issuer
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
-from tests.e2e.support.tables import plate_of
+from tests.e2e.support.tables import chairs_of, plate_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -90,4 +89,4 @@ def test_a_signed_out_person_the_group_does_not_admit_reaches_the_no_access_page
     expect(outsider.get_by_role("button", name=kit_text("signIn.logOut"))).to_be_visible()
     assert urlsplit(outsider.url).path == NO_ACCESS_PATH
     expect(outsider.get_by_text(text(SOURCE_LANGUAGE, "table.waitingForPlayers"))).to_have_count(0)
-    expect(old_surface.chairs(outsider)).to_have_count(0)
+    expect(chairs_of(outsider)).to_have_count(0)

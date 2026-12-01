@@ -1,0 +1,113 @@
+/* Unter der Lampe: the states of the page. A lost line dims the felt and what lies on it, and the empty room says on a
+   plate why there is no table. */
+
+/* The header stays live, so the lobby key still takes the person home while the line is lost; the plate stays lit and
+   unfiltered, because a filter would make it the containing block of the sheet "Neuer Tisch" opens. */
+[data-look="lampe"].lost .stage > :not(.top, .page-plate) {
+    filter: saturate(0.45) brightness(0.55);
+    pointer-events: none;
+}
+
+/* The plate stands over the felt without a transform or a stacking context of its own, so the sheet that "Neuer Tisch"
+   opens is placed against the screen and lies over the header; the felt lies under it in the order of the page. */
+[data-look="lampe"].page .plane-wrap {
+    z-index: 0;
+}
+
+[data-look="lampe"] .page-plate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(212 * var(--u));
+    display: grid;
+    justify-items: center;
+    gap: calc(14 * var(--u));
+    width: min(calc(290 * var(--u)), calc(100% - 72 * var(--u)));
+    margin-inline: auto;
+    padding: calc(24 * var(--u)) calc(18 * var(--u));
+    border-radius: calc(22 * var(--u));
+    text-align: center;
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(14 * var(--u)) calc(36 * var(--u)) rgba(0, 0, 0, 0.55);
+}
+
+[data-look="lampe"] .page-glyph {
+    display: grid;
+    place-items: center;
+    width: calc(52 * var(--u));
+    height: calc(52 * var(--u));
+    border-radius: 50%;
+    color: var(--brass-hi);
+    background: rgba(226, 183, 92, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(226, 183, 92, 0.4);
+}
+
+[data-look="lampe"] .page-glyph svg {
+    width: 58%;
+    height: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .page-glyph .dot {
+    fill: currentColor;
+}
+
+[data-look="lampe"] .page-plate h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: calc(24 * var(--u));
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .page-plate p {
+    margin: 0;
+    font-size: calc(16 * var(--u));
+    line-height: 1.35;
+    color: var(--ink-2);
+}
+
+/* The sheet the button opens is drawn for the dark stage: its cream choices take the sheet's own dark ink, not the
+   lamp's light one. */
+[data-look="lampe"] .page-plate .sheet {
+    --ink: #14181d;
+}
+
+/* The button that opens another table is the sheet's own, redrawn in the lamp's brass. */
+[data-look="lampe"] .page-plate .new-table button {
+    min-height: max(44px, calc(52 * var(--u)));
+    height: auto;
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 calc(8 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.5);
+    font-size: calc(17 * var(--u));
+}
+
+[data-look="lampe"] .page-plate .new-table button:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
+@media (min-width: 960px) {
+    [data-look="lampe"] .page-plate {
+        top: calc(250 * var(--u));
+    }
+}
+
+/* On a screen too short for the sheet, the plate moves up under the header and scrolls inside itself when it is still
+   too tall, so the sentence and "Neuer Tisch" stay in reach; the room itself never scrolls. */
+@media (max-height: 480px) {
+    [data-look="lampe"] .page-plate {
+        top: calc(64 * var(--u));
+        max-height: calc(100% - 72 * var(--u));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}

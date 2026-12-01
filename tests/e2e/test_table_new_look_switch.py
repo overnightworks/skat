@@ -8,11 +8,11 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.lampe import table_menu
+from tests.e2e.support.lampe import account_panel, table_menu
 from tests.e2e.support.looks import Look
-from tests.e2e.support.people import DESKTOP
+from tests.e2e.support.people import DESKTOP, SMALL_PHONE
 from tests.e2e.support.style import STYLE_KEY, STYLES, give_the_table_its_style
-from tests.e2e.support.table_menu import menu_button, open_account_panel
+from tests.e2e.support.table_menu import menu_button, open_account_panel, open_table_menu
 from tests.e2e.support.tables import open_new_table, watch
 
 if TYPE_CHECKING:
@@ -28,6 +28,11 @@ TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 COPY_LINK = text(SOURCE_LANGUAGE, "table.copyLink")
 RULES = text(SOURCE_LANGUAGE, "rules.title")
+STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
+ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
+LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
+# A phone with its keyboard up, which leaves the menu less height than its rows need.
+VERY_SHORT_SCREEN = {"width": 360, "height": 260}
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -126,3 +131,20 @@ def test_the_new_looks_account_panel_closes_on_escape(
     anna.keyboard.press("Escape")
 
     expect(panel).to_be_hidden()
+
+
+def test_every_row_of_the_new_looks_menu_can_be_reached_on_a_very_short_screen_with_the_lobby_key_in_view(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **SMALL_PHONE), page_errors)
+    open_new_table(anna, e2e_server)
+    anna.set_viewport_size(VERY_SHORT_SCREEN)
+    menu = open_table_menu(anna)
+
+    for name in (STAND_UP, ACCOUNT):
+        row = menu.get_by_role("button", name=name)
+        row.scroll_into_view_if_needed()
+        expect(row).to_be_in_viewport(ratio=1)
+    expect(anna.get_by_role("link", name=LOBBY)).to_be_in_viewport()
+    menu.get_by_role("button", name=ACCOUNT).click()
+    expect(account_panel(anna)).to_be_visible()

@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     false,
+    func,
     text,
 )
 from webauth.ports import AccountKind
@@ -295,6 +296,9 @@ tables = Table(
     Column("visibility", Text, nullable=False, server_default=Visibility.OPEN.value),
     Column("style", Text, nullable=False, server_default=TableStyle.KLASSIK.value),
     Column("empty_since", DateTime(timezone=True)),
+    # The time the table's version last changed, written with the version by the release that knows it: a version the
+    # release before moves keeps the older time.
+    Column("waiting_since", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("last_played_at", DateTime(timezone=True)),
     Column("opener_name", Text),
     Column("series_number", SmallInteger, nullable=False, server_default="1"),
@@ -418,6 +422,11 @@ chairs = Table(
     Column("turn_state_stopped", Text),
     Column("turn_state_thinking", Boolean),
     Column("turn_state_at", DateTime(timezone=True)),
+    # The nudges made at one table version: the seats that nudged in order and the time of the last nudge. They count
+    # only while `nudge_version` is the table's version and all three are set, so nothing clears them.
+    Column("nudge_version", Integer),
+    Column("nudge_seats", ARRAY(SmallInteger)),
+    Column("nudged_at", DateTime(timezone=True)),
     # The account that said it continues after each result: the word is read only while it is still `account_id`, since
     # a release that frees or reseats a chair without naming this column leaves it behind.
     Column("continue_account", Text),

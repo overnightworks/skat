@@ -1,6 +1,6 @@
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from sqlalchemy import Integer, and_, delete, exists, func, insert, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
@@ -12,7 +12,7 @@ from skat.engine.bidding import PassedIn
 from skat.engine.cards import DECK, Card
 from skat.engine.deal import Deal, Position
 from skat.store.auction import read_plans, write_plans
-from skat.store.chair_rows import chair_of, read_seats, turn_state_values, write_chairs
+from skat.store.chair_rows import chair_of, nudge_values, read_seats, turn_state_values, write_chairs
 from skat.store.game_list import append_game_list, game_list, read_game_cards, read_game_list
 from skat.store.hand_log import forget_hand_log, read_hand_log, save_hand_log
 from skat.store.kontra import kontra_no_words, read_no_words, write_no_words
@@ -56,6 +56,7 @@ from skat.table.records import (
     EndReason,
     FormerHolder,
     HandProgress,
+    Nudges,
     Receipt,
     Replay,
     SeatHeld,
@@ -81,7 +82,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
     from datetime import datetime
 
-    from sqlalchemy import ColumnElement, ScalarSelect
+    from sqlalchemy import ColumnElement, Row, ScalarSelect
     from sqlalchemy.engine import Connection, Engine
 
     from skat.table.game_cards import GameCards
@@ -142,6 +143,7 @@ _TABLE_COLUMNS: Final = (
     tables.c.closed_by_name,
     tables.c.traceparent,
     tables.c.traceparent_version,
+    tables.c.waiting_since,
 )
 
 
@@ -191,6 +193,7 @@ def _table_record(
         bock=bock_of(current),
         visibility=Visibility(table.visibility),
         style=TableStyle(table.style),
+        waiting_since=table.waiting_since,
         traces=replace(step_traces, version=version_trace),
     )
     return with_standing_ask(record)
@@ -232,7 +235,8 @@ def _hand_moment(connection: Connection, table: TableRecord, series_number: int)
 
 def _write_table_row(connection: Connection, table: TableRecord, played_at: datetime | None) -> None:
     """The row's own columns: the visibility and the opener's name are written by `add_table` and never here; no time
-    leaves the last played time as it is.
+    leaves the last played time as it is. The wait start is the record's own, which the service stamps where it moves
+    the version, so a save that leaves the version writes back the start the record was read with.
     """
     played = {} if played_at is None else {"last_played_at": played_at}
     connection.execute(
@@ -240,6 +244,7 @@ def _write_table_row(connection: Connection, table: TableRecord, played_at: date
         .where(tables.c.id == table.id.value)
         .values(
             version=table.version,
+            waiting_since=table.waiting_since,
             traceparent=table.traces.version,
             traceparent_version=None if table.traces.version is None else table.version,
             dealer=table.dealer,
@@ -279,6 +284,26 @@ def _turn_statement_times_of_table() -> ScalarSelect[list[datetime]]:
         select(func.array_agg(aggregate_order_by(chair.c.turn_state_at, chair.c.seat)))
         .where(chair.c.table_id == tables.c.id, chair.c.turn_state_account == chair.c.account_id)
         .scalar_subquery()
+    )
+
+
+def _nudge_times_of_table() -> ScalarSelect[list[datetime]]:
+    """The time of the last nudge of each chair of the table that was made at the table's current version, in seat
+    order, as a correlated subquery: a nudge moves no version, so it shows here and nowhere else.
+    """
+    chair = aliased(chairs)
+    return (
+        select(func.array_agg(aggregate_order_by(chair.c.nudged_at, chair.c.seat)))
+        .where(
+            chair.c.table_id == tables.c.id, chair.c.nudge_version == tables.c.version, chair.c.nudged_at.is_not(None)
+        )
+        .scalar_subquery()
+    )
+
+
+def _table_version_of(row: Row[*tuple[Any, ...]]) -> TableVersion:
+    return TableVersion(
+        TableId(row.id), row.version, tuple(row.turn_statement_times or ()), tuple(row.nudge_times or ())
     )
 
 
@@ -344,6 +369,13 @@ class _PostgresTableTransaction:
             .values(**turn_state_values(chair))
         )
 
+    def save_nudges(self, table_id: TableId, seat: int, nudges: Nudges) -> None:
+        self._connection.execute(
+            update(chairs)
+            .where(chairs.c.table_id == table_id.value, chairs.c.seat == seat)
+            .values(**nudge_values(nudges))
+        )
+
     def game_cards(self, table_id: TableId, series_number: int, number: int) -> GameCards | None:
         return read_game_cards(self._connection, table_id.value, series_number, number)
 
@@ -356,6 +388,7 @@ class _PostgresTableTransaction:
             insert(tables).values(
                 id=table.id.value,
                 version=table.version,
+                waiting_since=table.waiting_since,
                 traceparent=table.traces.version,
                 traceparent_version=None if table.traces.version is None else table.version,
                 opener_name=opener_name,
@@ -557,9 +590,14 @@ class _PostgresTableTransaction:
 
     def tables_of(self, account_id: str) -> tuple[TableVersion, ...]:
         return tuple(
-            TableVersion(TableId(row.id), row.version, tuple(row.turn_statement_times or ()))
+            _table_version_of(row)
             for row in self._connection.execute(
-                select(tables.c.id, tables.c.version, _turn_statement_times_of_table().label("turn_statement_times"))
+                select(
+                    tables.c.id,
+                    tables.c.version,
+                    _turn_statement_times_of_table().label("turn_statement_times"),
+                    _nudge_times_of_table().label("nudge_times"),
+                )
                 .join(chairs, chairs.c.table_id == tables.c.id)
                 .where(chairs.c.account_id == account_id, tables.c.end_reason.is_(None))
                 .order_by(tables.c.id)
@@ -578,9 +616,14 @@ class _PostgresTableTransaction:
 
     def versions_of(self, table_ids: Iterable[TableId]) -> tuple[TableVersion, ...]:
         return tuple(
-            TableVersion(TableId(row.id), row.version, tuple(row.turn_statement_times or ()))
+            _table_version_of(row)
             for row in self._connection.execute(
-                select(tables.c.id, tables.c.version, _turn_statement_times_of_table().label("turn_statement_times"))
+                select(
+                    tables.c.id,
+                    tables.c.version,
+                    _turn_statement_times_of_table().label("turn_statement_times"),
+                    _nudge_times_of_table().label("nudge_times"),
+                )
                 .where(tables.c.id.in_([table_id.value for table_id in table_ids]), tables.c.end_reason.is_(None))
                 .order_by(tables.c.id)
             )

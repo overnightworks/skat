@@ -1,6 +1,9 @@
 """A seated player nudges the seat the table has waited for for a minute: the state on every answer, the command, its
-refusals and its cap. A nudge changes nothing stored and moves no version.
+refusals and its cap. A nudge writes the nudged chair's nudge columns and nothing else: no version moves and no receipt
+is stored.
 """
+
+from dataclasses import replace
 
 import pytest
 
@@ -63,6 +66,14 @@ def seated(server, time):
         yield Seated(server, time, table, dict(zip(("anna", "ben", "cleo", "watcher"), streams, strict=True)))
 
 
+def without_nudges(tables):
+    """The stored tables with every chair's nudges cleared."""
+    return {
+        table_id: replace(table, chairs=tuple(replace(chair, nudges=None) for chair in table.chairs))
+        for table_id, table in tables.items()
+    }
+
+
 def nudge_of(answer, seat=ON_TURN):
     return answer["chairs"][seat - 1]["nudge"]
 
@@ -102,7 +113,7 @@ class TestANudge:
 
     def test_after_the_minute_raises_the_nudges_for_everyone_and_names_the_nudger_to_the_nudged_seat(self, seated):
         seated.wait(ASK_AGAIN_AFTER)
-        before = stored(seated.skat)
+        tables_before, receipts_before, book_before = stored(seated.skat)
         version = seated.version
 
         answer = seated.nudged("ben")
@@ -114,7 +125,10 @@ class TestANudge:
             "cleo": offered(nudges=1),
             "watcher": {"nudges": 1, "may_nudge": False, "by_name": None},
         }
-        assert (seated.version, stored(seated.skat)) == (version, before)
+        tables_after, receipts_after, book_after = stored(seated.skat)
+        assert (seated.version, receipts_after, book_after) == (version, receipts_before, book_before)
+        assert without_nudges(tables_after) == without_nudges(tables_before)
+        assert [chair.nudges.count for chair in tables_after[seated.table.table_id].chairs if chair.nudges] == [1]
 
     def test_reaches_the_open_streams_of_every_viewer(self, seated):
         seated.wait(ASK_AGAIN_AFTER)

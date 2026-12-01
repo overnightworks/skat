@@ -52,81 +52,37 @@ OTHER_ACCOUNT = "another-account"
 OWNER = "the-agents-owner"
 
 
-class Moments:
-    """A clock the test sets."""
-
-    def __init__(self):
-        self.now = 500.0
-
-    # a clock reading of this test's own fake
-    def __call__(self):
-        return self.now
-
-
-class TestTheWaitIsKeptPerTableAndVersion:
+class TestThePulsesAreClaimedPerTableAndVersion:
     @pytest.fixture
-    def moments(self):
-        return Moments()
-
-    @pytest.fixture
-    def clock(self, moments):
-        return AskClock(moments)
-
-    def test_the_first_sight_of_a_version_starts_its_wait_now(self, clock, moments):
-        assert clock.see(TABLE, 5) == moments.now
-
-    def test_a_later_sight_of_the_same_version_keeps_the_earliest_time(self, clock, moments):
-        first = moments.now
-        clock.see(TABLE, 5)
-        moments.now += 30
-
-        assert clock.see(TABLE, 5) == first
-
-    def test_a_lower_version_changes_nothing_and_has_no_wait_of_its_own(self, clock, moments):
-        clock.see(TABLE, 6)
-        moments.now += 30
-
-        assert clock.see(TABLE, 5) is None
-        assert (clock.is_current(TABLE, 6), clock.is_current(TABLE, 5)) == (True, False)
-
-    def test_each_table_has_its_own_entry(self, clock, moments):
-        clock.see(TABLE, 6)
-        moments.now += 30
-
-        assert clock.see("another-table", 5) == moments.now
+    def clock(self):
+        return AskClock()
 
     def test_the_pulses_of_a_version_are_claimed_once_for_each_account(self, clock):
-        clock.see(TABLE, 5)
-
         claims = [clock.claim_pulses(TABLE, 5, account) for account in (ACCOUNT, ACCOUNT, OTHER_ACCOUNT)]
 
         assert claims == [True, False, True]
 
     def test_a_new_version_can_be_claimed_again(self, clock):
-        clock.see(TABLE, 5)
         clock.claim_pulses(TABLE, 5, ACCOUNT)
-        clock.see(TABLE, 6)
 
         assert clock.claim_pulses(TABLE, 6, ACCOUNT) is True
 
-    def test_a_version_that_is_not_the_entrys_cannot_be_claimed(self, clock):
-        clock.see(TABLE, 6)
+    def test_a_lower_version_than_the_entrys_cannot_be_claimed_and_is_not_current(self, clock):
+        clock.claim_pulses(TABLE, 6, ACCOUNT)
 
         assert clock.claim_pulses(TABLE, 5, ACCOUNT) is False
+        assert (clock.is_current(TABLE, 6), clock.is_current(TABLE, 5)) == (True, False)
 
-    def test_an_ended_tables_view_and_one_older_than_the_entry_have_no_standing_and_no_nudges(self, clock):
-        clock.see(TABLE, 6)
-        ended = SimpleNamespace(ended=object(), id=TABLE, version=6)
-        older = SimpleNamespace(ended=None, id=TABLE, version=5)
+    def test_each_table_has_its_own_entry(self, clock):
+        clock.claim_pulses(TABLE, 6, ACCOUNT)
 
-        assert [(clock.standing(view), clock.nudges_of(view)) for view in (ended, older)] == [(None, {})] * 2
+        assert clock.claim_pulses("another-table", 5, ACCOUNT) is True
 
-    def test_a_dropped_table_starts_afresh(self, clock, moments):
-        clock.see(TABLE, 6)
+    def test_a_dropped_table_can_be_claimed_afresh(self, clock):
+        clock.claim_pulses(TABLE, 6, ACCOUNT)
         clock.drop(TABLE)
-        moments.now += 30
 
-        assert (clock.is_current(TABLE, 6), clock.see(TABLE, 5)) == (False, moments.now)
+        assert (clock.is_current(TABLE, 6), clock.claim_pulses(TABLE, 5, ACCOUNT)) == (False, True)
 
     def test_dropping_a_table_without_an_entry_does_nothing(self, clock):
         clock.drop(TABLE)
@@ -137,7 +93,7 @@ class TestTheWaitIsKeptPerTableAndVersion:
         with clock.reading(TABLE):
             clock.drop(TABLE)
 
-            assert clock.see(TABLE, 6) is None
+            assert clock.claim_pulses(TABLE, 6, ACCOUNT) is False
 
         assert clock.is_current(TABLE, 6) is False
 
@@ -146,7 +102,7 @@ class TestTheWaitIsKeptPerTableAndVersion:
             with clock.reading(TABLE):
                 clock.drop(TABLE)
 
-            assert clock.see(TABLE, 6) is None
+            assert clock.claim_pulses(TABLE, 6, ACCOUNT) is False
 
 
 @pytest.fixture
@@ -165,6 +121,11 @@ def nudge_of(table_id, headers, seat, version, skat):
         json={"version": version, "seat": seat, "nudges": 0},
         headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
     )
+
+
+def nudges_of(skat, table_id):
+    """The nudges the stored chairs hold, those of a chair that has none left out."""
+    return [chair.nudges for chair in skat.store.tables[table_id].chairs if chair.nudges is not None]
 
 
 def a_result_stands(table):
@@ -369,14 +330,14 @@ class TestWhereAPulseIsScheduled:
 
 
 class TestARestartAndALapsedLease:
-    def test_a_restart_reads_no_ask_and_asks_again_one_pause_after_its_first_read(
+    def test_a_restart_keeps_the_wait_and_asks_again_at_the_deadline_the_table_had(
         self, skat, issuer, hold, time, agent, middlehand_auction, changes, pulses
     ):
         table_id = middlehand_auction.table_id
         agent.view(table_id)
         advance(skat, time, ASK_AGAIN_AFTER)
         version = agent.view(table_id)["state"]["version"]
-        restarted_time = FakeTime()
+        restarted_time = FakeTime(time.now)
 
         restarted = Skat(
             lambda: hold,
@@ -395,10 +356,10 @@ class TestARestartAndALapsedLease:
             restarted.client.portal.call(restarted_time.advance, ASK_AGAIN_AFTER)
             asked = returned.view(table_id)
 
-        assert (first["revision"], asked["revision"]) == (revision_of(version, 0), revision_of(version, 1))
+        assert (first["revision"], asked["revision"]) == (revision_of(version, 1), revision_of(version, 2))
         assert pulses == [(account_of(restarted, returned), view_uri_of(table_id))]
 
-    def test_a_restart_forgets_a_nudge_and_refuses_a_tap_that_a_page_timed_before_it(
+    def test_a_restart_keeps_a_nudge_and_answers_a_tap_that_a_page_timed_before_it_without_a_second_nudge(
         self, skat, issuer, hold, time, agent, middlehand_auction, changes
     ):
         table = middlehand_auction
@@ -408,7 +369,7 @@ class TestARestartAndALapsedLease:
         version = agent.view(table.table_id)["state"]["version"]
         tap = partial(nudge_of, table.table_id, table.at[Position.REARHAND], seat, version)
         assert tap(skat).status_code == 200
-        restarted_time = FakeTime()
+        restarted_time = FakeTime(time.now)
 
         restarted = Skat(
             lambda: hold,
@@ -425,8 +386,9 @@ class TestARestartAndALapsedLease:
             view = returned.view(table.table_id)
             refused = tap(restarted)
 
-        assert (view["revision"], view["state"].get("nudger")) == (revision_of(version, 0), None)
-        assert (refused.status_code, refused.json()["reason"]) == (409, "too-early")
+        assert (view["revision"], view["state"].get("nudger") is not None) == (revision_of(version, 2), True)
+        assert refused.status_code == 200
+        assert [nudges.count for nudges in nudges_of(skat, table.table_id)] == [1]
 
     def test_an_agent_that_returns_after_its_lease_lapsed_reads_the_asks_due_so_far_and_no_more_than_the_cap(
         self, skat, time, agent, middlehand_auction
@@ -488,7 +450,7 @@ class TestAnEndedTablesWaitIsDropped:
             idle_end_answers(),
             tell_no_standing,
         )
-        presence.waits.see(TABLE, 6)
+        presence.waits.claim_pulses(TABLE, 6, ACCOUNT)
 
         async def close():
             if closing == "an arrival":
@@ -540,7 +502,7 @@ class TestAViewReadWhileTheTableEnds:
     def test_leaves_no_wait_and_no_pulse_behind(self, skat, agent, middlehand_auction):
         table_id = middlehand_auction.table_id
         version = middlehand_auction.record.version
-        asks = AskClock(Moments())
+        asks = AskClock()
         scheduler = FakeTime()
         presence = SimpleNamespace(attendance=nobody_is_connected)
 
@@ -562,10 +524,10 @@ class TestAPulseOvertakenDuringItsRead:
         table_id = middlehand_auction.table_id
         version = middlehand_auction.record.version
         scheduler = FakeTime()
-        asks = AskClock(scheduler.clock)
+        asks = AskClock()
         overtakes = {
             "the table ends": partial(asks.drop, table_id),
-            "the table moves on": partial(asks.see, table_id, version + 1),
+            "the table moves on": partial(asks.claim_pulses, table_id, version + 1, OTHER_ACCOUNT),
         }
         armed = []
         changes = RecordedChanges()

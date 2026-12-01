@@ -22,9 +22,10 @@ an act tells the window and the view; the revision of the view alone moves with 
 view carry the trace of the request that committed their act or version, as the table stored it, and none where the
 table stored none; the trace at a read is the reader's own and is never used.
 
-The asks follow from when the table began to wait, which `AskClock` (`skat.web.waits`) keeps in this process only.
-Every touch of it runs on the event loop's thread, in the read of the view, which also schedules the pulses that tell
-the awaited agent at each deadline; the signal of a commit, which runs on a worker thread, touches neither.
+The asks follow from when the table began to wait and the nudges from what the chairs store, so every pod reads one
+revision of a view. What stays in a process is the pulses that tell the awaited agent at each deadline: the read of the
+view schedules them once per account and version, claimed in the `AskClock` (`skat.web.waits`), which only the event
+loop's thread touches; the signal of a commit, which runs on a worker thread, touches neither.
 """
 
 from dataclasses import dataclass
@@ -71,10 +72,9 @@ from skat.engine.deal import Position, seats_from
 from skat.engine.declaration import Announcement, Declaration
 from skat.engine.kontra import Word
 from skat.table.acts import Act, ActKind, Dealt, Played
-from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, asks_due, revision_of
+from skat.table.asking import RESTING_REVISION
 from skat.table.game_list import RamschResultView, ResultView
 from skat.table.member_place import MOST_KEEP_DAYS, TABLE_PLACE_KIND, Acceptance
-from skat.table.nudging import own_nudges
 from skat.web.ask_answer import ACT_KIND_OF_TOOL, AfterActAnswer, AskAnswer, after_act_answer, ask_answer_of
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS
 from skat.web.mcp import token_carries_agent_facts
@@ -89,7 +89,6 @@ if TYPE_CHECKING:
 
     from skat.engine.cards import Card
     from skat.table.member_view import MemberActs, MemberView, ViewSignal
-    from skat.table.nudging import NudgeState
     from skat.table.records import TableId
     from skat.table.service import TableService
     from skat.web.presence import Presence
@@ -294,7 +293,6 @@ def window_of(member: MemberActs) -> PlaceWindow:
 @dataclass(frozen=True)
 class _Standing:
     member: MemberView
-    nudges: Mapping[int, NudgeState]
     ask: AskAnswer | None
 
 
@@ -338,13 +336,11 @@ class MemberStandings:
             standing = await self._standing(principal, place.id)
             if standing is None:
                 return None
-            asks = self._asks_due(principal, uri, place.id, standing.member)
+            self._claim_pulses(principal, uri, place.id, standing.member)
         if standing.ask is None:
             return PlaceView(revision=RESTING_REVISION, awaits_you=False, state={}, traceparent=None)
         return PlaceView(
-            revision=revision_of(
-                standing.member.view.version, asks + own_nudges(standing.member.view, standing.nudges)
-            ),
+            revision=standing.member.revision,
             awaits_you=True,
             state=standing.ask.model_dump(mode="json", exclude_defaults=True),
             traceparent=standing.member.traceparent,
@@ -370,18 +366,16 @@ class MemberStandings:
         return answer.model_dump(mode="json", exclude_defaults=True)
 
     async def _standing_ask(self, principal: Principal, table_id: str) -> AskAnswer | None:
-        with self._asks.reading(table_id):
-            standing = await self._standing(principal, table_id)
+        standing = await self._standing(principal, table_id)
         return None if standing is None else standing.ask
 
     async def _standing(self, principal: Principal, table_id: str) -> _Standing | None:
-        """The member's view, its nudges and the ask the view holds for it now: the one reading both the view and an
-        act's answer take, inside the caller's `reading` block."""
+        """The member's view and the ask the view holds for it now: the one reading both the view and an act's answer
+        take."""
         member = await self._member_of(principal, table_id)
         if member is None:
             return None
-        nudges = self._asks.nudges_of(member.view)
-        return _Standing(member, nudges, ask_answer_of(member.view, nudges))
+        return _Standing(member, ask_answer_of(member.view))
 
     async def _member_of(self, principal: Principal, table_id: str) -> MemberView | None:
         return await run_in_threadpool(
@@ -393,23 +387,13 @@ class MemberStandings:
         member = await run_in_threadpool(self._tables.member_acts, principal.sub, place.id)
         return None if member is None else window_of(member)
 
-    def _asks_due(self, principal: Principal, uri: str, table_id: str, member: MemberView) -> int:
-        """The asks due for the reader at the version it read, and, on the first read of a version the table waits
-        for it at, the pulses for the asks still to come.
+    def _claim_pulses(self, principal: Principal, uri: str, table_id: str, member: MemberView) -> None:
+        """On the first read of a version the table waits for the reader at, schedule the pulses for the asks still to
+        come.
         """
         version = member.view.version
-        since = self._asks.see(table_id, version)
-        if since is None or not member.awaits_you:
-            return 0
-        if self._asks.claim_pulses(table_id, version, principal.sub):
-            self._schedule_pulses(principal, uri, table_id, version, since)
-        return asks_due(since, self._asks.now())
-
-    def _schedule_pulses(self, principal: Principal, uri: str, table_id: str, version: int, since: float) -> None:
-        now = self._asks.now()
-        for ask in range(1, ASKS_AGAIN + 1):
-            delay = since + ask * ASK_AGAIN_AFTER - now
-            if delay > 0:
+        if member.awaits_you and self._asks.claim_pulses(table_id, version, principal.sub):
+            for delay in member.ask_delays:
                 self._scheduler.schedule(delay, partial(self._pulse, principal, uri, table_id, version))
 
     async def _pulse(

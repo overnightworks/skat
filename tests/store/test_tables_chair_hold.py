@@ -4,10 +4,9 @@ it, and the freeing, under the table's row lock, frees the chair once and drops 
 
 import threading
 from contextlib import contextmanager, nullcontext
-from datetime import timedelta
 
 import pytest
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import select
 
 from skat.store.schema import chair_holds
 from skat.table.records import TableId
@@ -16,7 +15,7 @@ from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table, undealt_table
 from tests.support.stored_game import ENDED_AT, ended_at
-from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import WorkInAThread, hold_due_in, rows_of, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres
 
@@ -27,19 +26,6 @@ STEP_SECONDS = 5
 ABSENT = True
 PRESENT = False
 STOPPED = None
-
-
-def hold_due_in(engine, table_id, account_id, seconds):
-    """A hold of the account's chair that the store finds due `seconds` from now; a negative count is overdue."""
-    with engine.begin() as connection:
-        connection.execute(delete(chair_holds).where(chair_holds.c.account_id == account_id))
-        connection.execute(
-            insert(chair_holds).values(
-                table_id=table_id.value,
-                account_id=account_id,
-                due_at=func.now() + timedelta(seconds=seconds),
-            )
-        )
 
 
 def seconds_left(engine, table_id, account_id):

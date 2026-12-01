@@ -9,7 +9,7 @@ import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, table as withResult } from "#lib/result.fixtures.ts";
-import { seatSentence, surfaceScene, told, type Said } from "./scene.ts";
+import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 
 // A hand in its auction with every card still held; `changes` are what a case is about.
 function inHand(changes: Partial<Hand> = {}): Table {
@@ -276,6 +276,8 @@ describe("surfaceScene", () => {
         const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
 
         expect(scene).toEqual({
+            page: null,
+            status: null,
             name: "Skattisch",
             chairs: chairScenes(BETWEEN_HANDS),
             taps: { lamp: 2 },
@@ -361,6 +363,12 @@ describe("surfaceScene", () => {
         expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID))).toBeNull();
     });
 
+    it("carries the status of a lost line and never says it aloud", () => {
+        const lost = surfaceScene(BETWEEN_HANDS, {}, SAID, undefined, undefined, words["table.reconnecting"]);
+
+        expect([lost.status, told(lost)]).toEqual([words["table.reconnecting"], null]);
+    });
+
     it("tells a plan taken back after what could not be sent and before who left or sat", () => {
         const withNotice = { ...SAID, notice: "Anna sitzt", planTakenBack: "Dein Limit ist weg" };
 
@@ -394,5 +402,29 @@ describe("surfaceScene", () => {
 
         expect(told(both)).toBe(`${both.result?.sentence ?? ""}. Nein`);
         expect(seatSentence(both)).toBe("Nein");
+    });
+});
+
+describe("pageScene", () => {
+    it("holds the lobby key and the state, and says aloud only the state's sentence", () => {
+        const scene = pageScene({ kind: "missing", heading: words["closed.notFound"] }, null, 2);
+
+        expect(scene).toMatchObject({
+            name: "Skattisch",
+            page: { kind: "missing" },
+            status: null,
+            lobby: { name: words["table.lobbyWaiting"](2), mark: "2" },
+        });
+        expect(told(scene)).toBe(words["closed.notFound"]);
+    });
+
+    it("says nothing while the page loads", () => {
+        expect(told(pageScene({ kind: "loading" }, null, 0))).toBeNull();
+    });
+
+    it("carries a lost line's status without saying it", () => {
+        const scene = pageScene({ kind: "loading" }, words["table.reconnecting"], 0);
+
+        expect([scene.status, told(scene)]).toEqual([words["table.reconnecting"], null]);
     });
 });

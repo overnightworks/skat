@@ -11,6 +11,7 @@ from skat.table.records import (
     Chair,
     EndedTable,
     Ending,
+    Nudges,
     Receipt,
     Replay,
     SitDown,
@@ -137,6 +138,12 @@ class FakeTableStore:
         table = self.tables[table_id.value]
         assert isinstance(table, TableRecord)
         chairs = tuple(chair if each.seat == chair.seat else each for each in table.chairs)
+        self.tables[table_id.value] = replace(table, chairs=chairs)
+
+    def save_nudges(self, table_id: TableId, seat: int, nudges: Nudges) -> None:
+        table = self.tables[table_id.value]
+        assert isinstance(table, TableRecord)
+        chairs = tuple(replace(each, nudges=nudges) if each.seat == seat else each for each in table.chairs)
         self.tables[table_id.value] = replace(table, chairs=chairs)
 
     def add_table(self, table: TableRecord, opener_name: str) -> None:
@@ -286,7 +293,12 @@ class FakeTableStore:
     @staticmethod
     def _version_of(table: TableRecord) -> TableVersion:
         stated = tuple(chair.turn_state.stated_at for chair in table.chairs if chair.turn_state is not None)
-        return TableVersion(table.id, table.version, stated)
+        nudged = tuple(
+            chair.nudges.last_at
+            for chair in table.chairs
+            if chair.nudges is not None and chair.nudges.version == table.version
+        )
+        return TableVersion(table.id, table.version, stated, nudged)
 
     def tables_of(self, account_id: str) -> tuple[TableVersion, ...]:
         return tuple(

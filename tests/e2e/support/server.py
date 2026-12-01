@@ -161,6 +161,7 @@ class RunningServer:
         unplayed_sweep_seconds: float = UNPLAYED_SWEEP_SECONDS,
         chair_clock: Callable[[], float] = time.monotonic,
         chair_scheduler: Scheduler | None = None,
+        now: Callable[[], datetime.datetime] | None = None,
     ) -> None:
         self.host = loopback.host
         self.base_url = f"https://{loopback.host}:{loopback.port}"
@@ -174,6 +175,7 @@ class RunningServer:
         self._unplayed_sweep_seconds = unplayed_sweep_seconds
         self._chair_clock = chair_clock
         self._chair_scheduler = chair_scheduler
+        self._now = now
         self._tls_files = write_self_signed_certificate(tls_directory)
 
     def start(self) -> None:
@@ -185,7 +187,11 @@ class RunningServer:
             app = create_app(
                 self._loopback.sign_in.settings,
                 page_build=PageBuild.load(self._page_build_directory),
-                tables=TableService(PostgresTableTransactions(self.engine), random_source=self._random_source),
+                tables=TableService(
+                    PostgresTableTransactions(self.engine),
+                    random_source=self._random_source,
+                    **({} if self._now is None else {"now": self._now}),
+                ),
                 rule_sets=RuleSetService(PostgresRuleSets(self.engine)),
                 stores=self.stores,
                 issuer_transports=self.issuer.transports,
@@ -247,15 +253,17 @@ def running_skat(
     unplayed_sweep_seconds: float = UNPLAYED_SWEEP_SECONDS,
     chair_clock: Callable[[], float] = time.monotonic,
     chair_scheduler: Scheduler | None = None,
+    now: Callable[[], datetime.datetime] | None = None,
 ) -> Iterator[RunningServer]:
     """Serve Skat over https on `loopback`.
 
     The page comes from `page_build_directory`, so a test can serve a copy it changes; `random_source` replaces the
     source the table service deals and draws the dealer from; `heartbeat_seconds` is the stream's idle tick;
     `unplayed_sweep_seconds` is how often the server looks for dealt tables nobody has played at for the days;
-    `chair_clock` is the clock of the chair holds and of the waits at the table, which a test that lets a minute pass
-    moves itself; `chair_scheduler` runs their timers and the pause before a next deal, which a test that checks a
-    passed-in hand holds back, and is the event loop's timers when None.
+    `chair_clock` is the clock of the chair holds, which a test that lets a minute pass moves itself;
+    `chair_scheduler` runs their timers and the pause before a next deal, which a test that checks a passed-in hand
+    holds back, and is the event loop's timers when None; `now` is the clock the table service stamps with, the
+    system's when None.
     """
     server = RunningServer(
         loopback,
@@ -267,12 +275,18 @@ def running_skat(
         unplayed_sweep_seconds=unplayed_sweep_seconds,
         chair_clock=chair_clock,
         chair_scheduler=chair_scheduler,
+        now=now,
     )
     server.start()
     try:
         yield server
     finally:
         server.stop()
+
+
+# The wait after which a table nobody is at ends, short enough for a test to wait it out.
+EMPTY_TABLE_SECONDS = 2
+ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 
 
 def skat_on_new_database(
@@ -282,6 +296,7 @@ def skat_on_new_database(
     unplayed_sweep_seconds: float = UNPLAYED_SWEEP_SECONDS,
     chair_clock: Callable[[], float] = time.monotonic,
     chair_scheduler: Scheduler | None = None,
+    now: Callable[[], datetime.datetime] | None = None,
     **settings_changes: float,
 ) -> AbstractContextManager[RunningServer]:
     """`skat_in_directory` over a directory of the session's temporary directories, for a fixture of a wider scope."""
@@ -292,6 +307,7 @@ def skat_on_new_database(
         unplayed_sweep_seconds,
         chair_clock,
         chair_scheduler,
+        now,
         **settings_changes,
     )
 
@@ -304,14 +320,15 @@ def skat_in_directory(
     unplayed_sweep_seconds: float = UNPLAYED_SWEEP_SECONDS,
     chair_clock: Callable[[], float] = time.monotonic,
     chair_scheduler: Scheduler | None = None,
+    now: Callable[[], datetime.datetime] | None = None,
     **settings_changes: float,
 ) -> Iterator[RunningServer]:
     """Skat on a free loopback port over a database of its own, its issuer a fake.
 
     `settings_changes` replace server settings, as a test that needs a short chair hold does; `random_source`
     replaces the source Skat deals from; `heartbeat_seconds` is the streams' idle tick, which a test that proves a
-    wake sets so long that no heartbeat can stand in for it; `unplayed_sweep_seconds`, `chair_clock` and
-    `chair_scheduler` are as in `running_skat`.
+    wake sets so long that no heartbeat can stand in for it; `unplayed_sweep_seconds`, `chair_clock`,
+    `chair_scheduler` and `now` are as in `running_skat`.
     """
     sign_in_directory = directory / "sign-in"
     tls_directory = directory / "tls"
@@ -332,6 +349,7 @@ def skat_in_directory(
                 unplayed_sweep_seconds=unplayed_sweep_seconds,
                 chair_clock=chair_clock,
                 chair_scheduler=chair_scheduler,
+                now=now,
             ) as server:
                 yield server
         finally:
