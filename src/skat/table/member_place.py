@@ -646,9 +646,8 @@ def decide_decline(
     decided = core.check_decline(read, decline, now=now)
     if isinstance(decided, DeclineInvitationRefusal):
         return decided
-    if read.invitation is None:
-        return DeclineInvitationRefusal.STALE_INVITATION
-    return _kept_row(entry, read.invitation, decided)
+    # Core ends only an open invitation.
+    return _kept_row(entry, cast("core.OpenInvitation", read.invitation), decided)
 
 
 type HeldState = Literal[StandingState.ACTIVE, StandingState.PAUSED]
