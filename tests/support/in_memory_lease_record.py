@@ -27,8 +27,7 @@ class InMemoryLeaseRecord:
     `settled` is what the roster answers and `lost_its_data` makes a lease that does not run read as holding with no
     generation, as a store that lost its data does.
 
-    The failures to come are listed in `renewing_fails`, which a renewal raises from, and in `reading_fails`, which a
-    read does.
+    The failures to come are listed in `renewing_fails`, which a renewal raises from.
     """
 
     def __init__(
@@ -48,7 +47,6 @@ class InMemoryLeaseRecord:
         self.lapses: list[tuple[Principal, str]] = []
         self.handler_failures: list[Exception] = []
         self.renewing_fails: list[Exception] = []
-        self.reading_fails: list[Exception] = []
 
     def _running(self, principal: Principal) -> tuple[str, float] | None:
         lease = self._leases.get(principal)
@@ -65,19 +63,21 @@ class InMemoryLeaseRecord:
             self._store_timer(LEASE_SECONDS, partial(self._ended_unless_renewed, principal, generation))
         return LeaseRenewal(started=running is None, generation=generation)
 
+    def lose_leases(self) -> None:
+        """Every lease and its facts are gone without a lapse, as after a store lost them."""
+        self._leases.clear()
+        self._facts.clear()
+
     async def facts(self, principals: Collection[Principal]) -> Mapping[Principal, MemberFacts]:
-        self._fail_if_reads_fail()
         return {principal: self._facts[principal] for principal in principals if self._running(principal)}
 
     async def state(self, principal: Principal) -> LeaseStanding:
-        self._fail_if_reads_fail()
         running = self._running(principal)
         if running is None:
             return LeaseStanding(holds=self.lost_its_data, generation=None)
         return LeaseStanding(holds=True, generation=running[0])
 
     async def live(self) -> LeaseRoster:
-        self._fail_if_reads_fail()
         return LeaseRoster(frozenset(each for each in self._leases if self._running(each)), self.settled)
 
     async def serve_lapses(self, handle: Callable[[Principal, str], Awaitable[None]]) -> None:
@@ -114,10 +114,6 @@ class InMemoryLeaseRecord:
         self.lapses.append((principal, generation))
         if not self.holds_lapses:
             await self.hand_over()
-
-    def _fail_if_reads_fail(self) -> None:
-        if self.reading_fails:
-            raise self.reading_fails.pop(0)
 
 
 class InMemoryAgentPlace(InMemoryPlaceStore, InMemoryLeaseRecord):

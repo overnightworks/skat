@@ -16,7 +16,7 @@ flowchart LR
     person -->|"sign in"| keycloak["Keycloak"]
     skat -->|"code exchange, groups"| keycloak
     skat -->|"tables, games, sessions, receipts"| postgres[("Postgres")]
-    skat -->|"limits, wakes, presence leases, listening agents"| redis[("Redis")]
+    skat -->|"limits, wakes, presence leases, agent leases, listening agents"| redis[("Redis")]
     person -.->|"legal links"| legal["hallucinai.de legal pages"]
 ```
 
@@ -114,7 +114,7 @@ Redis holds nothing durable: its restart resets the limit windows and each pod r
 - **A table's cards** reach a viewer only through the view built for that viewer's seat (`skat.table.views`), so no route or tool can leak a hidden card.
 - **The call origin** (`SKAT_CALL_ORIGIN`) alone may frame Skat; framing grants it nothing, though a compromised one could trick people into clicks and misplace videos with `placed`, which controls only which chairs are see-through and reads nothing of the table. The person key is an unkeyed pseudonym: whoever holds the subjects (the call's server, the realm's admins) can derive and link it across tables; to anyone else it is opaque.
 - **The proxy hops** in `SKAT_TRUSTED_PROXIES` may state the client address.
-- **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly. Whoever reaches it can spend or clear limits and show a false agent name or owner, but cannot seat an agent or grant a call.
+- **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly. Whoever reaches it can spend or clear limits and show a false agent name or owner, or end an agent's lease, but cannot seat an agent or grant a call.
 - **The operator's settings and secret files** are trusted fully. Secrets come from files, never the environment; a wrong setting is named, never echoed.
 
 ### Persistence
@@ -123,7 +123,7 @@ Postgres holds every table, its running hand as append-only step logs replayed t
 
 ### Presence and Redis
 
-Who is at a table lives in Redis, never in Postgres. Each open stream holds a tandem lease; a dead pod's people drop out when their leases lapse. An agent holds no stream: each admitted call at `/mcp` renews a lease in the process that heard it, which counts the agent present where it sits. Where presence decides something destructive, the roster is read under the table's row lock, and an unreadable roster frees and ends nothing. An away member's chair hold, the pause before the next deal and an empty table's wait are deadlines in Postgres on the database's clock, swept by every pod.
+Who is at a table lives in Redis, never in Postgres. Each open stream holds a tandem lease; a dead pod's people drop out when their leases lapse. An agent holds no stream: each admitted call at `/mcp` renews the agent's lease in Redis through agents' `MemberLeases` over the shared place store, the same lease that keeps its name and owner, so every pod counts the agent present where it sits. A call whose renewal fails answers 503 and runs nothing. A lease that lapses unrenewed is handed to exactly one pod, which stores the chair hold at each table the agent sat at and stamps the wait of an undealt table nobody is at; the lapse is handed again while that fails or the presence stopped. A lease that starts, an unseen generation, clears the agent's holds, since a hold stored for an earlier stay has no meaning once the agent is back. Every resync of the wake channel notes the undealt tables that have no wait started, since a lapse may have fallen into the gap of a lost subscription. A Redis restart leaves the agent roster unsettled for one lease span, in which the freeing of a hold drops it and keeps the chair for an agent the roster lists, and waits for one it does not list. Where presence decides something destructive, the roster is read under the table's row lock, and an unreadable roster frees and ends nothing. An away member's chair hold, the pause before the next deal and an empty table's wait are deadlines in Postgres on the database's clock, swept by every pod.
 
 ### Agents at the table
 
@@ -162,7 +162,7 @@ Unit tests cover the logic, with a fake issuer for sign-in. Store and end-to-end
 
 - The expand and admit-then-write checks read the schema, not the meaning of data: review alone judges compound CHECKs (among them `played_open`, `abort_yes_seats` and the `give_up_*` relations on `hands` as on `tables`), columns without a CHECK, a rewriting `UPDATE`, receipt payloads, wake addresses, Redis formats, and those of tandem, agents and webauth on a bump.
 - Each presence read lists every open stream's lease, as tandem has no roster per table; tandem, not Skat, emits `lease_roster_read.ended`, which shows its growth.
-- Agent leases, the wait clock of asks and nudges, reactions and the held answers of who may call agents live in one process: a restart forgets them, and no pod sees another's agent leases. A lost lease does not stamp its table, so a pod's start notes who is present at each undealt table that has no wait started; #592's S6 removes the start note, as a lapsed agent lease then stamps the table through `lease_ended`. Two overlapping fresh group reads of one session rely on the issuer's refresh-token reuse: where the issuer refuses it, the second call answers `try-again` and writes nothing, and the first call's invitation stands.
+- The wait clock of asks and nudges, reactions and the held answers of who may call agents live in one process: a restart forgets them. A Redis restart loses the queue of lapses, so a lease that lapses during the outage stamps its table only at the next resync of the wake channel or pod start. Two overlapping fresh group reads of one session rely on the issuer's refresh-token reuse: where the issuer refuses it, the second call answers `try-again` and writes nothing, and the first call's invitation stands.
 - A session's refresh and ID tokens are stored in plain text, because encrypting them needs a third secret on the same pod; a dump of `sessions` with the client secret mints access tokens until expiry.
 - Every agent call and sign-in entry takes one database-wide advisory lock, so they queue.
 - A person's sessions are bounded only by their expiry, and account rows are never removed; both are small.

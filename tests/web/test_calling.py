@@ -245,10 +245,11 @@ class TestACallInvitesTheAgent(CallingTable):
     def test_an_invitation_that_ran_out_shows_the_caller_the_row_ended_with_no_answer_and_no_refusal(
         self, skat, issuer, time, felix, table_id
     ):
-        with listening(skat, issuer, felix, "Nova", NOVA):
+        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
             call(skat, felix, table_id, key)
             time.now += INVITATION_SECONDS
+            nova.standing()
 
             row = only_row(skat, felix, table_id)
 
@@ -264,10 +265,11 @@ class TestACallInvitesTheAgent(CallingTable):
     def test_the_outcome_is_gone_once_it_was_kept_long_enough_and_the_row_is_available_again(
         self, skat, issuer, time, felix, table_id
     ):
-        with listening(skat, issuer, felix, "Nova", NOVA):
+        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
             call(skat, felix, table_id, key)
             time.now += INVITATION_SECONDS + ENDED_CALL_KEPT.total_seconds()
+            nova.standing()
 
             row = only_row(skat, felix, table_id)
 
@@ -275,9 +277,13 @@ class TestACallInvitesTheAgent(CallingTable):
 
     def test_only_the_caller_sees_that_the_invitation_ran_out(self, skat, issuer, time, felix, table_id):
         other = person(skat, issuer)
-        with streams_of(skat, table_id, [(other.headers, None)]), listening(skat, issuer, felix, "Nova", NOVA):
+        with (
+            streams_of(skat, table_id, [(other.headers, None)]),
+            listening(skat, issuer, felix, "Nova", NOVA) as nova,
+        ):
             call(skat, felix, table_id, only_row(skat, felix, table_id)["key"])
             time.now += INVITATION_SECONDS
+            nova.standing()
 
             row = only_row(skat, other, table_id)
 
@@ -359,10 +365,11 @@ class TestACallInvitesTheAgent(CallingTable):
             assert (states, answer.is_error) == ({"Nova": "ended", "Bach": "inviting"}, False)
 
     def test_a_new_call_after_the_outcome_makes_the_row_inviting_again(self, skat, issuer, time, felix, table_id):
-        with listening(skat, issuer, felix, "Nova", NOVA):
+        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
             call(skat, felix, table_id, key)
             time.now += INVITATION_SECONDS
+            nova.standing()
 
             answer = call(skat, felix, table_id, key)
 
