@@ -77,7 +77,7 @@ def give_up_is_an_offer(state: Playing, *, refusing_costs_schneider: bool = Fals
 
 
 def refuse_give_up(state: Playing, *, refusing_costs_schneider: bool = False) -> PlayOutcome:
-    """The opponents refuse an offered give-up: the game goes on, and is won only at the next level.
+    """The declarer refuses an offered give-up: the game goes on, and is won only at the next level.
 
     Where the give-up is no offer there is nothing to refuse, and the level is reported as out of reach.
     """

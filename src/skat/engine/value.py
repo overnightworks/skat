@@ -117,9 +117,12 @@ def breakdown_of(
     *,
     schneider: bool,
     schwarz: bool,
+    announcement: Announcement,
 ) -> Breakdown:
-    """The breakdown of what a list entry stores: the declaration, matadors, Schneider and Schwarz."""
-    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz)
+    """The breakdown of what a list entry stores: the declaration, matadors, Schneider and Schwarz, and the level in
+    force, which the declaration's announcement or the opponents' demand makes.
+    """
+    levels = levels_of(declaration, schneider=schneider, schwarz=schwarz, announcement=announcement)
     return Breakdown(
         base_value=declaration.kind.base_value,
         levels=levels,

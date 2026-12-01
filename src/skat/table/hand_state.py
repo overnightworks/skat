@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.bidding import Auction, Declared, PassedIn, auction_after
@@ -81,11 +82,17 @@ def _play_start(table: TableRecord) -> Playing | None:
     deal = played_deal_of(table)
     if deal is None or declared is None or declared.declaration is None:
         return None
-    return start_play(declared, deal)
+    return replace(start_play(declared, deal), demanded=table.progress.give_up_demanded)
 
 
 def playing_of(table: TableRecord) -> Playing | None:
-    """The cards played so far replayed through the engine; None until the game is declared."""
+    """The cards played so far replayed through the engine, from the start position with the demand the declarer's
+    refusals raised; None until the game is declared.
+
+    Starting from the stored demand replays every hand rightly: the level decides a game during play only for Schwarz,
+    Schwarz can be demanded only while the opponents hold no trick, and no card is played between an offer and its
+    answer, so no card was ever played under another level than the one stored.
+    """
     start = _play_start(table)
     return None if start is None else playing_after(start, table.progress.plays)
 

@@ -94,9 +94,9 @@ def next_announcement(announcement: Announcement) -> Announcement | None:
     return rising[above] if above < len(rising) else None
 
 
-def announcement_in_force(declared: Declaring, demanded: Announcement) -> Announcement:
+def announcement_in_force(announced: Announcement, demanded: Announcement) -> Announcement:
     """The level every decision of the game reads: the declared announcement or the opponents' demand, the higher."""
-    return max(_declaration_of(declared).announcement, demanded, key=lambda each: each.rank)
+    return max(announced, demanded, key=lambda each: each.rank)
 
 
 @dataclass(frozen=True)
@@ -159,7 +159,7 @@ class PlayedOut:
 
     @property
     def announcement(self) -> Announcement:
-        return announcement_in_force(self.declared, self.demanded)
+        return announcement_in_force(_declaration_of(self.declared).announcement, self.demanded)
 
     @property
     def tally(self) -> Tally:
@@ -268,7 +268,7 @@ class Playing(TenTricks):
 
     @property
     def announcement(self) -> Announcement:
-        return announcement_in_force(self.declared, self.demanded)
+        return announcement_in_force(_declaration_of(self.declared).announcement, self.demanded)
 
     @property
     def tally(self) -> Tally:
