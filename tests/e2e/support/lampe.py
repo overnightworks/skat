@@ -79,6 +79,23 @@ def expect_the_own_chair_off_turn(scope: Scope) -> None:
     expect(own_chair(scope)).not_to_have_accessible_name(_ON_TURN)
 
 
+def expect_the_own_chair_in_view(scope: Scope) -> None:
+    """The own chair's name and position mark are visible, and at each one's centre the topmost thing is the chair's."""
+    chair_at_hand = own_chair(scope)
+    for part in (chair_at_hand.locator(".name"), chair_at_hand.locator(".pos")):
+        expect(part).to_be_visible()
+        part.scroll_into_view_if_needed()
+        covering = part.evaluate(
+            """(part, chair) => {
+                const box = part.getBoundingClientRect();
+                const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                return top !== null && chair.contains(top) ? null : top?.outerHTML.slice(0, 120) ?? "nothing";
+            }""",
+            chair_at_hand.element_handle(),
+        )
+        assert covering is None, f"the own chair is covered by {covering}"
+
+
 def position_marks(scope: Scope) -> Locator:
     """The chairs whose name tells their position in the hand dealt."""
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)

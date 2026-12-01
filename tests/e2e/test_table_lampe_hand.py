@@ -29,7 +29,9 @@ from tests.e2e.support.hands import (
     strip_of,
     tap,
 )
+from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
+from tests.e2e.support.lampe import expect_the_own_chair_in_view
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import deal
 from tests.e2e.support.tables import expect_the_turn_at
@@ -257,6 +259,26 @@ def test_a_grand_hand_declared_instead_of_the_ramsch_shows_its_bid_on_the_plaque
         expect(plaque).to_contain_text(text(SOURCE_LANGUAGE, "game.handName", game=GRAND))
         expect(plaque).to_contain_text(text(SOURCE_LANGUAGE, "table.bidValue", value=str(value)))
         expect(plaque).not_to_contain_text(RAMSCH)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    bidding = dealt_table(open_person, e2e_server, page_errors, form_factor)
+    for person in (bidding.forehand, bidding.middlehand, bidding.rearhand):
+        expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
+        expect_the_own_chair_in_view(person)
+
+    playing = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
+    for person in playing.pages.values():
+        expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
+        expect_the_own_chair_in_view(person)
     assert page_errors == []
 
 
