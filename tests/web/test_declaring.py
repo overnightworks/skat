@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from skat.engine.cards import DECK
-from skat.engine.deal import Position, positions_from
+from skat.engine.deal import Position
 from skat.engine.declaration import Announcement, Declaration, DeclarationRefusal, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.table.hand_state import declaring_of
@@ -18,18 +18,16 @@ from skat.web.declaring import (
 )
 from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.payload_cards import (
-    DEALER_SEAT,
     FOREHAND_CARDS,
     KNOWN_DEAL,
     MIDDLEHAND_CARDS,
     REARHAND_CARDS,
     SKAT_CARDS,
     cards_in_text,
-    seated_three,
     wire_cards,
 )
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.playing import StoredTable, ViewedAtATable, declared_body, reason_of
+from tests.web.support.playing import Table, ViewedAtATable, declared_body, reason_of
 from tests.web.support.skat import FETCH, UNKNOWN_ID, message_at_version, message_body
 
 if TYPE_CHECKING:
@@ -71,16 +69,8 @@ def post_declaring(skat, headers, table_id, *, command_id, version, suffix, **fi
     )
 
 
-class Table(StoredTable):
-    """A dealt table with its people told apart by position, and the watcher left over."""
-
-    def __init__(self, skat):
-        self.skat = skat
-        self.table_id, people = seated_three(skat)
-        by_seat = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
-        self.at = {position: by_seat[seat] for seat, position in positions_from(DEALER_SEAT).items()}
-        self.watcher = people[3][0]
-        self.same_command = "command-same"
+class DeclaringTable(Table):
+    same_command = "command-same"
 
     @property
     def steps(self):
@@ -156,10 +146,9 @@ class Table(StoredTable):
         return first
 
 
-# this file's own Table, not the conftest's
 @pytest.fixture
 def table(skat):
-    return Table(skat)
+    return DeclaringTable(skat)
 
 
 @pytest.fixture
@@ -522,7 +511,7 @@ KEPT_WITH_THE_SKAT = (*MIDDLEHAND_CARDS[2:], *SKAT_CARDS)
 class Moment:
     """A point in a hand and what its answer holds; `declarer_cards` are the middlehand's, who wins here."""
 
-    reach: Callable[[Table], None]
+    reach: Callable[[DeclaringTable], None]
     stage: str | None = None
     declarer_cards: tuple[object, ...] = MIDDLEHAND_CARDS
     skat_count: int = SKAT_SIZE_ON_THE_TABLE

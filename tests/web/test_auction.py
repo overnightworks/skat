@@ -12,9 +12,9 @@ from skat.web.auction import (
     TABLE_AUCTION_PLAY_SUFFIX,
 )
 from skat.web.tables import TABLES_PATH
-from tests.support.payload_cards import DEALER_SEAT, cards_in_text, seated_three
+from tests.support.payload_cards import DEALER_SEAT, cards_in_text
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.playing import StoredTable, reason_of
+from tests.web.support.playing import Table, reason_of
 from tests.web.support.skat import FETCH, UNKNOWN_ID
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -49,17 +49,7 @@ def suit_games_worth(karo, herz, pik, kreuz):
     ]
 
 
-class Table(StoredTable):
-    """A dealt table whose four people are told apart by position, with the watcher left over."""
-
-    def __init__(self, skat):
-        self.skat = skat
-        self.table_id, people = seated_three(skat)
-        by_seat = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
-        self.seats = by_seat
-        self.at = {position: by_seat[seat] for seat, position in positions_from(DEALER_SEAT).items()}
-        self.watcher = people[3][0]
-
+class AuctionTable(Table):
     def send(self, headers, step, value=None, *, command_id=None, version=None, **extra):
         return post_step(
             self.skat,
@@ -93,10 +83,9 @@ class Table(StoredTable):
         return answer
 
 
-# this file's own Table, not the conftest's
 @pytest.fixture
 def table(skat):
-    return Table(skat)
+    return AuctionTable(skat)
 
 
 class TestAccepted:

@@ -171,12 +171,12 @@ class Table(StoredTable):
     def __init__(self, skat, options=None):
         self.skat = skat
         self.table_id, people = seated_three(skat, options)
-        self._by_seat = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
+        self.seats = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
         self.at = self._at(DEALER_SEAT)
         self.watcher = people[3][0]
 
     def _at(self, dealer):
-        return {position: self._by_seat[seat] for seat, position in positions_from(dealer).items()}
+        return {position: self.seats[seat] for seat, position in positions_from(dealer).items()}
 
     def reseated_for_the_next_hand(self):
         """The people by position once the deal has moved to the next dealer."""
