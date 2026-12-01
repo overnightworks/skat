@@ -7,10 +7,9 @@ import { auctionWith } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
 import type { Hand, Table } from "../../routes/(start)/tables.ts";
 import type { BidPart } from "./auction.ts";
-import { BidChoice, bidSentence, HOLD_MILLISECONDS } from "./bidChoice.svelte.ts";
+import { BidChoice, bidSentence, HOLD_MILLISECONDS, TAKEN_BACK_MILLISECONDS } from "./bidChoice.svelte.ts";
 import type { AuctionIntents, PlanSet } from "./intents.ts";
 
-const TAKEN_BACK_MILLISECONDS = 2000;
 const REACHED = [{ game: "herz", value: 30 }] as const;
 const ABOVE_HAND: ScaleValue = {
     value: 40,

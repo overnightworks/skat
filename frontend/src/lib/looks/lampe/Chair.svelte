@@ -15,8 +15,8 @@
         sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
     );
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
-    // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
+    // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
     const backs = $derived(
         chair.hand === null || chair.mine ? [] : Array.from({ length: chair.hand.cardsLeft }, (_, index) => index),
     );
