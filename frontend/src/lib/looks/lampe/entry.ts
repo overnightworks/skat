@@ -3,6 +3,7 @@ import "./room.css";
 import "./chairs.css";
 import "./controls.css";
 import "./faces.css";
+import "./auction.css";
 import Table from "./Table.svelte";
 
 const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table };

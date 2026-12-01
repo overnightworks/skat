@@ -1,6 +1,7 @@
 <script lang="ts">
     import { lookUnderConstruction } from "#lib/looks/registry.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
+    import CardSprite from "#lib/ui/CardSprite.svelte";
     import type { Table } from "../../routes/(start)/tables.ts";
     import Announcement from "./Announcement.svelte";
     import { bidSentence } from "./bidChoice.svelte.ts";
@@ -24,5 +25,6 @@
     );
 </script>
 
+<CardSprite />
 <look.renderer {look} {scene} {intents} />
 <Announcement text={told(scene)} />

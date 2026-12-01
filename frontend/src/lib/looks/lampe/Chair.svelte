@@ -5,13 +5,15 @@
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
     // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for
     // a chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one
-    // key over the whole chair; one she may not take says so.
+    // key over the whole chair; one she may not take says so. What the chair says in the auction stands in a bubble, and
+    // an out chair is greyed with a cross.
     const { chair, onsit }: { chair: ChairScene; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
     const away = $derived(sitter.kind !== "free" && sitter.away);
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
+    const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
     const backs = $derived(
         chair.hand === null || chair.mine ? [] : Array.from({ length: chair.hand.cardsLeft }, (_, index) => index),
     );
@@ -25,6 +27,7 @@
     data-seat={chair.seat}
     data-turn={chair.onTurn}
     data-away={away}
+    data-out={chair.auction.out}
 >
     <span class="portrait" aria-hidden="true">
         {#if sitter.kind === "free"}
@@ -48,6 +51,9 @@
         {:else}
             <span class="avatar">{sitter.name.slice(0, 1)}</span>
         {/if}
+        {#if chair.auction.word !== null}
+            <span class="bubble"><span class="said">{chair.auction.word}</span></span>
+        {/if}
     </span>
     <span class="card">
         <span class="who">
@@ -66,13 +72,19 @@
                 </span>
             {/if}
         </span>
-        {#if chair.hand?.dealer === true || chair.onTurn}
+        {#if gives || chair.onTurn || chair.auction.waits || chair.auction.out}
             <span class="tags" aria-hidden="true">
-                {#if chair.hand?.dealer === true}
+                {#if gives}
                     <span class="tag dealer">{words["table.dealer"]}</span>
                 {/if}
                 {#if chair.onTurn}
                     <span class="tag turn">{words["table.chairOnTurn"]}</span>
+                {:else if chair.auction.out}
+                    <span class="tag pass-mark">
+                        <svg viewBox="0 0 24 24" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </span>
+                {:else if chair.auction.waits}
+                    <span class="tag waits">{words["table.waitsForYou"]}</span>
                 {/if}
             </span>
         {/if}
