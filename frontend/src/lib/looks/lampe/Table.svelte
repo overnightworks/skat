@@ -35,6 +35,7 @@
             </div>
         </div>
         <header class="top">
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the scene resolves the destination in lib/table/lobbyKey -->
             <a class="lobby-key" href={scene.lobby.href} aria-label={scene.lobby.name}>
                 <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                     <path d="M14.5 5.5 8 12l6.5 6.5" />
