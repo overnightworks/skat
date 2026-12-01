@@ -1,0 +1,8 @@
+claim_id = "8910de4d3f22451289ef2c3fee217832"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "cfbff9d5627b47cf5fffc78f1749d6b441ceb332"
+branch = "claude/issue-913-the-twelve-long-or-branchy-page-function"
+scope = ["frontend/src/lib/callSignIn.ts", "frontend/src/lib/closingHand.ts", "frontend/src/lib/cues.ts", "frontend/src/lib/giveUp.fixtures.ts", "frontend/src/lib/pushView.fixtures.ts", "frontend/src/lib/result.ts", "frontend/src/lib/stream.ts", "frontend/src/lib/tableRules.ts", "frontend/src/lib/tableSound.ts", "frontend/src/lib/webAudio.ts", "frontend/src/routes/(start)/agents.ts", "frontend/src/routes/(start)/openingRules.ts", "quality/baseline.toml", "quality/config.toml"]
+opened_commit = "1d6b88b60aa1720903d81bd1291e87ab50095d0f"
+whole_reason = "Every edit splits one recorded function into named parts and drops its baseline entry; the ten production files stay within one slice's ten-file bound, so the shared baseline edit is made once."
