@@ -134,7 +134,7 @@ def look_of(scope: Scope | Locator) -> Look:
     return _look_of_context.get(page.context, Look.TODAY)
 
 
-def on_its_look[Reader](scope: Scope | Locator, region: Family, readers: Mapping[Look, Reader]) -> Reader:
+def on_its_look[Side](scope: Scope | Locator, region: Family, readers: Mapping[Look, Side]) -> Side:
     """The reader of `scope`'s own look among `readers`, which read a part of `region`.
 
     A look without a reader there does not draw the region yet, and the read fails naming it.
