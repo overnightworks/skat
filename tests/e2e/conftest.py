@@ -433,6 +433,10 @@ def open_person(
     yield open_page
     browser_coverage.write()
     for context in contexts:
+        # A route handler still fetching when the context closes makes the plugin's trace stop raise, whether or not a
+        # trace is kept; unrouting waits for the running handlers first.
+        for page in context.pages:
+            page.unroute_all(behavior="ignoreErrors")
         context.close()
     assert failed_requests == []
 
