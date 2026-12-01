@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from scripts import check_contraction_order
-from tests.support.migrations import FixtureRevision, revisions_with, write_revisions
+from tests.support.migrations import FixtureRevision, revisions_with, scripts_with, write_revisions
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,7 +36,7 @@ def check_after(tmp_path: Path, *revisions: FixtureRevision) -> int:
     versions = tmp_path / "unreleased"
     versions.mkdir()
     write_revisions(versions, *revisions)
-    return check_contraction_order.check(tmp_path / "repository", revisions_with(versions)[0])
+    return check_contraction_order.check(tmp_path / "repository", scripts_with(versions))
 
 
 def new_repository(tmp_path: Path) -> Path:
