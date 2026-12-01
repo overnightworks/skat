@@ -45,6 +45,11 @@
         "verdicts": [],
         "risk": "normal"
       }
+    },
+    {
+      "run": "67d2533ec47f4ed28a28057ed566ae25",
+      "start_tip": "69db8f3c8c8d9ef69ac75de9dfaa8f2af40619cc",
+      "follows": true
     }
   ]
 }
