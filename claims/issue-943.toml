@@ -1,8 +1,0 @@
-claim_id = "e62d57c1540a4010a530313a5d5cf128"
-agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
-role = "builder"
-base = "f5caf2ed654fcd168a62b806bdf1a801712f3306"
-branch = "claude/issue-943-rules-skill"
-scope = ["docs/ARCHITECTURE.md", "src/skat/web", "tests/web"]
-opened_commit = "cef9bbdbcd7074879af23d2ce579edf496d74d8c"
-whole_reason = "The skill's text, its serving through the skills extension and its proof through the real front are one change."
