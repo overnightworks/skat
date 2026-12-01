@@ -3,5 +3,6 @@ agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
 role = "builder"
 base = "63b7d16b4d0156ad239d77591c30fdf8bf711bcb"
 branch = "claude/issue-1068-the-bell-test-follow-ups"
-scope = ["frontend/src/routes/(start)/tablesNudge.test.ts", "tests/e2e/test_table_nudge.py"]
+scope = ["frontend/src/routes/(start)/tablesNudge.test.ts", "tests/e2e/support/ramsch_stage.py", "tests/e2e/test_table_nudge.py", "tests/e2e/test_table_ramsch_stage.py"]
 opened_commit = "be142e42648a5146f1700751dad0dc3a0f3f1d6a"
+whole_reason = "The two bell tests and the one seating walk they share on the Ramsch stage table move together, or the new test copies the seating code."
