@@ -81,11 +81,17 @@ def _play_start(table: TableRecord) -> Playing | None:
     deal = played_deal_of(table)
     if deal is None or declared is None or declared.declaration is None:
         return None
-    return start_play(declared, deal)
+    return start_play(declared, deal, table.progress.give_up_demanded)
 
 
 def playing_of(table: TableRecord) -> Playing | None:
-    """The cards played so far replayed through the engine; None until the game is declared."""
+    """The cards played so far replayed through the engine, from the start position with the demand the declarer's
+    refusals raised; None until the game is declared.
+
+    Starting from the stored demand replays every hand rightly: the level decides a game during play only for Schwarz,
+    Schwarz can be demanded only while the opponents hold no trick, and no card is played between an offer and its
+    answer, so no card was ever played under another level than the one stored.
+    """
     start = _play_start(table)
     return None if start is None else playing_after(start, table.progress.plays)
 
@@ -121,8 +127,8 @@ def game_of(table: TableRecord) -> Playing | RamschPlaying | None:
 
 def an_opponents_request_stands(state: Playing | RamschPlaying | None, asked: StandingRequest | None) -> bool:
     """True when an opponent's request stands: his give-up waiting for his partner's yes at a table whose special rule
-    wants it, or his wrong open play waiting for the declarer. No card, throw-down, Kontra word or give-up is taken
-    until it is answered. A Ramsch and a game not played have none.
+    wants it, his give-up offered to the declarer, or his wrong open play waiting for the declarer. No card,
+    throw-down, Kontra word or give-up is taken until it is answered. A Ramsch and a game not played have none.
     """
     return isinstance(state, Playing) and asked is not None and asked.asker is not state.declared.declarer
 

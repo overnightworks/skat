@@ -359,3 +359,16 @@ class TestAnOpponentsGiveUpAndAChairThatOpens:
 
         assert back.progress.give_up == GiveUpAsked(FOREHAND)
         assert decline_as(back, partner).progress.give_up is None
+
+    @OPENINGS
+    def test_the_askers_chair_takes_an_offer_with_it(self, opening):
+        freed = opened(asked_by_an_opponent(FOREHAND, offer=True), FOREHAND_SEAT, opening)
+
+        assert freed.progress.give_up is None
+
+    @OPENINGS
+    @pytest.mark.parametrize("seat", [MIDDLEHAND_SEAT, REARHAND_SEAT], ids=["the declarer's", "the partner's"])
+    def test_any_other_chair_leaves_an_offer_standing_for_the_declarer(self, opening, seat):
+        freed = opened(asked_by_an_opponent(FOREHAND, offer=True), seat, opening)
+
+        assert freed.progress.give_up == GiveUpAsked(FOREHAND, offer=True)
