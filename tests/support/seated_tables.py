@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from skat.engine.bock import BockRounds
 from skat.table.records import (
     Actor,
@@ -7,6 +9,7 @@ from skat.table.records import (
     Occupant,
     OccupantKind,
     SendAway,
+    Series,
     SitDown,
     TableId,
     TableOptions,
@@ -15,6 +18,10 @@ from skat.table.records import (
     Visibility,
 )
 from tests.support.attendance import streaming
+
+if TYPE_CHECKING:
+    from skat.engine.deal import Deal
+    from skat.table.game_list import GameEntry
 
 NOBODY_CONNECTED = streaming()
 OPENER = Actor(account_id="account-anna", display_name="Anna")
@@ -38,10 +45,10 @@ def a_table(
     version: int = 1,
     chairs: tuple[Chair, ...] | None = None,
     dealer: int | None = None,
-    hand=None,
+    hand: Deal | None = None,
     progress: HandProgress | None = None,
-    game_list=(),
-    series=None,
+    game_list: tuple[GameEntry, ...] = (),
+    series: Series | None = None,
     options: TableOptions | None = None,
     bock: BockRounds | None = None,
     visibility: Visibility = Visibility.OPEN,
