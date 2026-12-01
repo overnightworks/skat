@@ -18,7 +18,7 @@ from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.series import game_list
@@ -49,20 +49,10 @@ pytestmark = pytest.mark.e2e
 UNPLAYED_DAYS = 2
 # How often the server looks for dealt tables nobody has played at for the days; the hour of a real run is no wait.
 UNPLAYED_SWEEP_SECONDS = 1
-POLL_SECONDS = 0.2
-# The wait of a browser's stream before it asks again, with room to spare.
-RECONNECT_WINDOW_MILLISECONDS = 6_000
-# The scenes `s3-idle` and `s3-missing` name the wait and the table in these words.
-CLOSED_HEADING = text(SOURCE_LANGUAGE, "closed.emptySeconds", count=EMPTY_TABLE_SECONDS)
 UNPLAYED_HEADING = text(SOURCE_LANGUAGE, "closed.unplayedDays", count=UNPLAYED_DAYS)
-NOT_FOUND_HEADING = text(SOURCE_LANGUAGE, "closed.notFound")
-MENU = text(SOURCE_LANGUAGE, "table.menu")
-LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
 SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 # A point of the room outside the centred panel, where a tap lands on the backdrop of the game sheet.
 BESIDE_THE_PANEL = (4, 4)
-TOO_MANY_STREAMS = text(SOURCE_LANGUAGE, "table.tooManyStreams")
-UNKNOWN_ID = "0" * 32
 
 
 @pytest.fixture(scope="module")
