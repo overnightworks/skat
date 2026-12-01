@@ -3,7 +3,7 @@ import secrets
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from agents.member import AcceptInvitationRefusal
+from agents.member import AcceptInvitationRefusal, DeclineInvitationRefusal
 
 from skat.table import auction_plans
 from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, auction_payload, decide_step
@@ -30,6 +30,7 @@ from skat.table.member_place import (
     agents_told_of_new_seating,
     agents_told_of_stream,
     decide_accept,
+    decide_decline,
     decide_invite,
     keep_turn_state,
     offers_at,
@@ -150,7 +151,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from contextlib import AbstractContextManager
 
-    from agents.member import Invitation, Standing
+    from agents.member import DeclineInvitationArguments, Invitation, Standing
 
     from skat.table.member_place import CallFacts
     from skat.table.transactions import TableTransaction, TableTransactions
@@ -674,6 +675,27 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell(standing_changed | {agent.account_id} if decision.entry != entry else standing_changed)
         self._tell_view(table_id, view_recipients(table, decision.table))
         return AcceptResult(decision.refusal, result_pending(decision.table))
+
+    def decline_invitation(
+        self, agent_account: str, decline: DeclineInvitationArguments
+    ) -> DeclineInvitationRefusal | None:
+        """End the invitation the agent names as declined, in one transaction under the table's row lock, or say why
+        not; no lease is needed, since a decline seats nobody.
+        """
+        stale = DeclineInvitationRefusal.STALE_INVITATION
+        table_id = TableId.parse(decline.place.id)
+        if table_id is None:
+            return stale
+        with self._transactions.begin() as transaction:
+            entry = transaction.locked_book_entry(table_id, agent_account)
+            if entry is None:
+                return stale
+            decided = decide_decline(entry, decline, self._now())
+            if isinstance(decided, DeclineInvitationRefusal):
+                return decided
+            transaction.save_book_entry(decided)
+        self._tell(frozenset({agent_account}))
+        return None
 
     def standings_of(
         self, agent_account: str, *, serves_view: bool, streaming: Mapping[str, frozenset[str]] | None

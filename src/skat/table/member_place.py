@@ -13,6 +13,8 @@ from agents import calling as core
 from agents.member import (
     AcceptInvitationArguments,
     AcceptInvitationRefusal,
+    DeclineInvitationArguments,
+    DeclineInvitationRefusal,
     Invitation,
     PlaceRef,
     Standing,
@@ -58,6 +60,7 @@ __all__ = [
     "call_offer_of",
     "control_shown",
     "decide_accept",
+    "decide_decline",
     "decide_invite",
     "ended_by_owner_leaving",
     "forgotten_if_expired",
@@ -631,6 +634,19 @@ def decide_accept(
     # Core accepts only where a chair is free for the agent.
     sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now, keep_days=acceptance.keep_days).table
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
+
+
+def decide_decline(
+    entry: BookEntry, decline: DeclineInvitationArguments, now: datetime
+) -> BookEntry | DeclineInvitationRefusal:
+    """The row that keeps the declined invitation closed, for its caller to be told how it ended, or why the decline is
+    not taken; core decides, and a decline seats nobody.
+    """
+    read = _core_entry(entry)
+    decided = core.check_decline(read, decline, now=now)
+    if isinstance(decided, DeclineInvitationRefusal) or read.invitation is None:
+        return DeclineInvitationRefusal.STALE_INVITATION
+    return _kept_row(entry, read.invitation, decided)
 
 
 type HeldState = Literal[StandingState.ACTIVE, StandingState.PAUSED]

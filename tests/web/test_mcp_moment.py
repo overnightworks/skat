@@ -43,7 +43,11 @@ from skat.web.mcp import (
     TAKE_SKAT_TOOL,
     THROW_REACTION_TOOL,
 )
-from skat.web.member_place import ACCEPT_INVITATION_DECLARATION, SET_TURN_STATE_DECLARATION
+from skat.web.member_place import (
+    ACCEPT_INVITATION_DECLARATION,
+    DECLINE_INVITATION_DECLARATION,
+    SET_TURN_STATE_DECLARATION,
+)
 from tests.support.calls import call_facts
 from tests.web.support.agent import Agent, agent_account_id, person_passes, person_steps, view_uri_of, window_uri_of
 from tests.web.support.calling import a_person
@@ -58,6 +62,7 @@ SEATED = READS | {
     CONTINUE_AFTER_EVERY_RESULT_TOOL,
     THROW_REACTION_TOOL,
     ACCEPT_INVITATION_DECLARATION.name,
+    DECLINE_INVITATION_DECLARATION.name,
     SET_TURN_STATE_DECLARATION.name,
 }
 MOVE_TOOLS = TABLE_COMMAND_TOOLS - {NUDGE_SEAT_TOOL, CONTINUE_AFTER_EVERY_RESULT_TOOL}
@@ -78,6 +83,7 @@ class TestTheListStaysTheSameThroughAGame:
             SIT_DOWN_TOOL,
             SAVE_RULE_SET_TOOL,
             ACCEPT_INVITATION_DECLARATION.name,
+            DECLINE_INVITATION_DECLARATION.name,
             SET_TURN_STATE_DECLARATION.name,
         }
 

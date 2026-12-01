@@ -427,6 +427,66 @@ class TestAnAcceptRefusedAndTheInvitationEnds:
         assert standing_of(agent) == []
 
 
+class TestADeclineEndsTheInvitationAtOnce:
+    def test_a_busy_decline_ends_the_invitation_and_a_later_accept_is_stale(self, invite, skat, agent, owner, table_id):
+        offer = invite(agent, table_id, owner)
+
+        declined = agent.decline(table_id, offer)
+        with at_the_table(skat, table_id, owner):
+            accepted = agent.accept(table_id, offer)
+
+        assert (declined.is_error, json.loads(declined.text)) == (False, {"kind": "table", "id": table_id})
+        assert (accepted.is_error, accepted.json()) == (True, STALE)
+        assert chairs_of(skat, table_id)[1] is None
+        assert standing_of(agent) == []
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            pytest.param({"invitation": "another-id"}, id="another-id"),
+            pytest.param({"epoch": 1}, id="another-epoch"),
+            pytest.param({"place": {"kind": "call", "id": "x"}}, id="another-place-kind"),
+            pytest.param({"place": {"kind": "table", "id": "not-a-table"}}, id="a-place-that-is-no-table"),
+        ],
+    )
+    def test_a_decline_that_does_not_name_the_open_invitation_is_refused_as_stale(
+        self, invite, skat, agent, owner, table_id, changes
+    ):
+        offer = invite(agent, table_id, owner)
+        before = stored(skat)
+
+        answer = agent.decline(table_id, offer, **changes)
+
+        assert (answer.is_error, answer.json()) == (True, STALE)
+        assert stored(skat) == before
+        assert [standing["state"] for standing in standing_of(agent)] == ["invited"]
+
+    def test_a_decline_of_an_ended_invitation_is_refused_as_stale(self, invite, agent, owner, table_id):
+        offer = invite(agent, table_id, owner)
+        agent.decline(table_id, offer)
+
+        again = agent.decline(table_id, offer)
+
+        assert (again.is_error, again.json()) == (True, STALE)
+
+    def test_a_decline_of_an_invitation_that_ran_out_is_refused_as_stale(
+        self, invite, skat, time, agent, owner, table_id
+    ):
+        offer = invite(agent, table_id, owner)
+        skat.client.portal.call(time.advance, INVITATION_SECONDS)
+
+        answer = agent.decline(table_id, offer)
+
+        assert (answer.is_error, answer.json()) == (True, STALE)
+
+    def test_an_agent_with_no_row_at_the_table_is_refused_as_stale(self, invite, agent, owner, table_id):
+        offer = invite(agent, table_id, owner)
+
+        answer = agent.decline(table_id, offer, place={"kind": "table", "id": "00000000-0000-0000-0000-000000000000"})
+
+        assert (answer.is_error, answer.json()) == (True, STALE)
+
+
 class TestTheStandingFollowsTheChair:
     @pytest.fixture
     def seated(self, skat, agent, table_id):

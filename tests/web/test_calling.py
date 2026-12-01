@@ -297,6 +297,17 @@ class TestACallInvitesTheAgent(CallingTable):
 
         assert (row["key"], row["state"], row["outcome"], row["may_call_again"]) == (key, "ended", "busy", False)
 
+    def test_a_busy_decline_shows_the_caller_the_row_ended_busy_at_once(self, skat, issuer, felix, table_id):
+        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
+            key = only_row(skat, felix, table_id)["key"]
+            call(skat, felix, table_id, key)
+            offer = offer_of(nova)
+
+            nova.decline(table_id, offer)
+            row = only_row(skat, felix, table_id)
+
+        assert (row["key"], row["state"], row["outcome"]) == (key, "ended", "busy")
+
     def test_an_owner_who_leaves_the_table_ends_the_invitation_at_once_as_owner_away(
         self, skat, issuer, felix, table_id
     ):
