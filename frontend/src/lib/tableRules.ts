@@ -113,6 +113,53 @@ const OFFICIAL_ROW: RuleRow = {
     settings: [words["rules.officialUnchanged"]],
 };
 
+function kontraRow(kontra: NonNullable<Options["kontra"]>): HouseRuleRow {
+    return {
+        id: "kontra",
+        name: words["rules.nameKontra"],
+        settings: [
+            KONTRA_SAYER_WORDS[kontra.sayer],
+            KONTRA_REACH_WORDS[kontra.reach],
+            KONTRA_DEADLINE_WORDS[kontra.deadline],
+        ],
+    };
+}
+
+function ramschRow(ramsch: NonNullable<Options["ramsch"]>): HouseRuleRow {
+    return {
+        id: "ramsch",
+        name: RAMSCH_NAME_WORDS[ramsch.occasion],
+        settings: [
+            RAMSCH_SCORING_WORDS[ramsch.scoring],
+            JUNGFRAU_WORDS[ramsch.jungfrau],
+            DURCHMARSCH_WORDS[ramsch.durchmarsch],
+        ],
+    };
+}
+
+function pushingRow(pushing: NonNullable<NonNullable<Options["ramsch"]>["pushing"]>): HouseRuleRow {
+    return {
+        id: "pushing",
+        name: words["rules.namePushing"],
+        settings: [PUSHING_RULE_WORDS[pushing.rule], GRAND_HAND_WORDS[pushing.grand_hand]].filter(
+            (setting) => setting !== null,
+        ),
+    };
+}
+
+function bockRow(bock: NonNullable<Options["bock"]>): HouseRuleRow {
+    return {
+        id: "bock",
+        name: words["rules.nameBock"],
+        settings: [
+            words["rules.bockTriggers"]({
+                triggers: listFormat.format(bock.triggers.map((trigger) => BOCK_TRIGGER_WORDS[trigger])),
+            }),
+            BOCK_OVERLAP_WORDS[bock.overlap],
+        ],
+    };
+}
+
 // The rules that are on, in the order the picture draws them.
 function rulesOf(options: Options): HouseRuleRow[] {
     const { kontra, ramsch, bock, give_up: giveUp } = options;
@@ -120,50 +167,10 @@ function rulesOf(options: Options): HouseRuleRow[] {
         options.show_running_points
             ? { id: "points", name: words["rules.namePoints"], settings: [words["rules.pointsFromTricks"]] }
             : null,
-        kontra === null
-            ? null
-            : {
-                  id: "kontra",
-                  name: words["rules.nameKontra"],
-                  settings: [
-                      KONTRA_SAYER_WORDS[kontra.sayer],
-                      KONTRA_REACH_WORDS[kontra.reach],
-                      KONTRA_DEADLINE_WORDS[kontra.deadline],
-                  ],
-              },
-        ramsch === null
-            ? null
-            : {
-                  id: "ramsch",
-                  name: RAMSCH_NAME_WORDS[ramsch.occasion],
-                  settings: [
-                      RAMSCH_SCORING_WORDS[ramsch.scoring],
-                      JUNGFRAU_WORDS[ramsch.jungfrau],
-                      DURCHMARSCH_WORDS[ramsch.durchmarsch],
-                  ],
-              },
-        ramsch?.pushing == null
-            ? null
-            : {
-                  id: "pushing",
-                  name: words["rules.namePushing"],
-                  settings: [
-                      PUSHING_RULE_WORDS[ramsch.pushing.rule],
-                      GRAND_HAND_WORDS[ramsch.pushing.grand_hand],
-                  ].filter((setting) => setting !== null),
-              },
-        bock === null
-            ? null
-            : {
-                  id: "bock",
-                  name: words["rules.nameBock"],
-                  settings: [
-                      words["rules.bockTriggers"]({
-                          triggers: listFormat.format(bock.triggers.map((trigger) => BOCK_TRIGGER_WORDS[trigger])),
-                      }),
-                      BOCK_OVERLAP_WORDS[bock.overlap],
-                  ],
-              },
+        kontra === null ? null : kontraRow(kontra),
+        ramsch === null ? null : ramschRow(ramsch),
+        ramsch?.pushing == null ? null : pushingRow(ramsch.pushing),
+        bock === null ? null : bockRow(bock),
         giveUp.partner_agrees
             ? {
                   id: "giveUpPartner",

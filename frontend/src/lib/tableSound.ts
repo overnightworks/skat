@@ -2,7 +2,7 @@ import type { BidSaid, Cue } from "./cues.ts";
 import { watchDeviceMotion } from "./deviceMotion.svelte.ts";
 import { MOTION_SETS, type MotionSet } from "./motionSets.ts";
 import { currentSettings, loadSettings, motionInForce, soundSettings } from "./settings.svelte.ts";
-import { createSound, type Ambience, type AudioPort, type SoundSettings, type Voice } from "./sound.ts";
+import { createSound, type Ambience, type AudioPort, type SoundSettings, type Sound, type Voice } from "./sound.ts";
 import { SOUND_SETS, type SoundMoment, type SoundSet } from "./soundSets.ts";
 import { gatherInstants } from "./takt/gather.ts";
 import { landInstants } from "./takt/land.ts";
@@ -148,97 +148,100 @@ function countVoices(cues: readonly Cue[], set: SoundSet, motion: MotionSet | un
         );
 }
 
-export function createTableSound({
-    port,
-    settings,
-    turnInBackground,
-    vibrationOn,
-    vibrate,
-    soundSet,
-    motion,
-    voiceOn,
-    recording,
-    recordings,
-    now,
-}: TableSoundParts): TableSound {
-    const sound = createSound(port, settings);
+// The voices begin `seconds` later.
+function shifted(voices: readonly Voice[], seconds: number): Voice[] {
+    return voices.map((voice) => ({ ...voice, at: voice.at + seconds }));
+}
+
+type Landing = { cue: Cue; lands: number };
+
+// The sounds of the cues that have one: each moment of one update staggers behind the one before it.
+function momentVoices(landings: readonly Landing[], table: Table, set: SoundSet): Voice[] {
+    return landings
+        .flatMap(({ cue, lands }) => {
+            const moment = momentOf(cue, table);
+            return moment === undefined ? [] : [{ ...moment, lands }];
+        })
+        .flatMap(({ moment, gain, lands }, index) =>
+            shifted(set.voices[moment](gain), lands + index * MOMENT_STAGGER_SECONDS),
+        );
+}
+
+// The words of one update follow each other: a word starts once the word before it has been said, and `sayingEnds`
+// is when the last has. Returns that moment.
+function sayWords(
+    sound: Pick<Sound, "speak">,
+    recording: (key: VoiceKey) => string | undefined,
+    landings: readonly Landing[],
+    sayingStart: number,
+    saidWithinSeconds: number | undefined,
+): number {
+    let sayingEnds = sayingStart;
+    for (const { cue, lands } of landings) {
+        const due = lands + (cue.kind === "nudged" ? GRUMBLE_AFTER_THE_RING_SECONDS : 0);
+        for (const key of voiceKeysOf(cue)) {
+            const url = recording(key);
+            if (url !== undefined) sayingEnds = sound.speak(url, Math.max(due, sayingEnds), saidWithinSeconds);
+        }
+    }
+    return sayingEnds;
+}
+
+// Wakes `wake` at every tap and key on the target; the returned function stops it.
+function wakeOnTouch(
+    target: Pick<EventTarget, "addEventListener" | "removeEventListener">,
+    wake: () => void,
+): () => void {
+    const options = { capture: true, passive: true };
+    for (const event of ARMING_EVENTS) target.addEventListener(event, wake, options);
+    return () => {
+        for (const event of ARMING_EVENTS) target.removeEventListener(event, wake, options);
+    };
+}
+
+export function createTableSound(parts: TableSoundParts): TableSound {
+    const { motion, soundSet, recording, now, voiceOn } = parts;
+    const sound = createSound(parts.port, parts.settings);
     // When the voice has said every word it was given, on the clock: the one owner the words of a run wait for.
     let saysUntil = 0;
 
     async function prepareVoice(): Promise<void> {
-        if (voiceOn()) await sound.prepare(recordings());
+        if (voiceOn()) await sound.prepare(parts.recordings());
     }
 
     return {
-        arm(target) {
-            const wake = (): void => {
+        arm: (target) =>
+            wakeOnTouch(target, () => {
                 void sound.resume().then(prepareVoice);
-            };
-            const options = { capture: true, passive: true };
-            for (const event of ARMING_EVENTS) target.addEventListener(event, wake, options);
-            return () => {
-                for (const event of ARMING_EVENTS) target.removeEventListener(event, wake, options);
-            };
-        },
+            }),
         forCues(cues, table, saidWithinSeconds) {
             const set = soundSet();
             const moving = motion();
             const landings = cues.map((cue) => ({ cue, lands: landsAfter(cue, moving) }));
-            const voices = landings
-                .flatMap(({ cue, lands }) => {
-                    const moment = momentOf(cue, table);
-                    return moment === undefined ? [] : [{ ...moment, lands }];
-                })
-                .flatMap(({ moment, gain, lands }, index): Voice[] =>
-                    set.voices[moment](gain).map((voice) => ({
-                        ...voice,
-                        at: voice.at + lands + index * MOMENT_STAGGER_SECONDS,
-                    })),
-                );
-            const ticks = countVoices(cues, set, moving);
-            if (voices.length + ticks.length > 0) sound.play([...voices, ...ticks]);
+            const voices = [...momentVoices(landings, table, set), ...countVoices(cues, set, moving)];
+            if (voices.length > 0) sound.play(voices);
             if (!voiceOn()) return;
             const asked = now();
-            // The words of one update follow each other: a word starts once the word before it has been said. A word
-            // of a run also follows what the voice still says, so the run never talks over itself.
-            let sayingEnds = saidWithinSeconds === undefined ? 0 : Math.max(0, saysUntil - asked);
-            for (const { cue, lands } of landings) {
-                const due = lands + (cue.kind === "nudged" ? GRUMBLE_AFTER_THE_RING_SECONDS : 0);
-                for (const key of voiceKeysOf(cue)) {
-                    const url = recording(key);
-                    if (url !== undefined) sayingEnds = sound.speak(url, Math.max(due, sayingEnds), saidWithinSeconds);
-                }
-            }
-            saysUntil = Math.max(saysUntil, asked + sayingEnds);
+            // A word of a run also follows what the voice still says, so the run never talks over itself.
+            const sayingStart = saidWithinSeconds === undefined ? 0 : Math.max(0, saysUntil - asked);
+            saysUntil = Math.max(
+                saysUntil,
+                asked + sayWords(sound, recording, landings, sayingStart, saidWithinSeconds),
+            );
         },
         forReaction(reaction) {
             const moving = motion();
             const movesSeconds = isTableObject(reaction) ? moving?.objectMovesSeconds : moving?.emoteLandsSeconds;
-            const lands = movesSeconds ?? 0;
-            sound.play(
-                soundSet()
-                    .reactions[reaction](1)
-                    .map((voice) => ({ ...voice, at: voice.at + lands })),
-            );
+            sound.play(shifted(soundSet().reactions[reaction](1), movesSeconds ?? 0));
         },
         forGlide() {
-            const glides = glidesAfter(motion());
-            sound.play(
-                soundSet()
-                    .voices["trick-swept"](1)
-                    .map((voice) => ({ ...voice, at: voice.at + glides })),
-            );
+            sound.play(shifted(soundSet().voices["trick-swept"](1), glidesAfter(motion())));
         },
         forTurn(cues) {
             const moving = motion();
             const lands = Math.max(0, ...cues.map((cue) => landsAfter(cue, moving)));
-            sound.play(
-                soundSet()
-                    .voices["turn-came"](1)
-                    .map((voice) => ({ ...voice, at: voice.at + lands })),
-                { whenHidden: turnInBackground() },
-            );
-            if (vibrationOn()) vibrate(TURN_VIBRATION_MILLISECONDS);
+            sound.play(shifted(soundSet().voices["turn-came"](1), lands), { whenHidden: parts.turnInBackground() });
+            if (parts.vibrationOn()) parts.vibrate(TURN_VIBRATION_MILLISECONDS);
         },
         async preview() {
             await sound.resume();

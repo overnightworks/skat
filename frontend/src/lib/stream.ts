@@ -45,6 +45,31 @@ async function refusalOf(url: string): Promise<StreamRefusal | null> {
     }
 }
 
+// Opens the source and hands each named message of it to its handler. `onFailed` hears of an error with the time the
+// first message came, if one did.
+function openSource(
+    url: string,
+    options: StreamOptions,
+    end: () => void,
+    onFailed: (failed: EventSource, firstMessageAt: number | null) => void,
+): EventSource {
+    const opened = new EventSource(url);
+    let firstMessageAt: number | null = null;
+    for (const [name, handle] of Object.entries(options.events)) {
+        opened.addEventListener(name, (event) => {
+            // The browser fires its own `open` event, with no data, when the connection is made; it proves nothing.
+            if (!("data" in event)) return;
+            firstMessageAt ??= Date.now();
+            options.onConnection(true);
+            handle((event as MessageEvent<string>).data, end);
+        });
+    }
+    opened.onerror = () => {
+        onFailed(opened, firstMessageAt);
+    };
+    return opened;
+}
+
 // The returned function closes the stream for good: no reconnect, no check, and no visibility handling after it.
 export function openStream(url: string, options: StreamOptions): () => void {
     let source: EventSource | null = null;
@@ -63,22 +88,10 @@ export function openStream(url: string, options: StreamOptions): () => void {
 
     function open(): void {
         clearTimeout(retry);
-        const opened = new EventSource(url);
-        source = opened;
-        let firstMessageAt: number | null = null;
-        for (const [name, handle] of Object.entries(options.events)) {
-            opened.addEventListener(name, (event) => {
-                // The browser fires its own `open` event, with no data, when the connection is made; it proves nothing.
-                if (!("data" in event)) return;
-                firstMessageAt ??= Date.now();
-                options.onConnection(true);
-                handle((event as MessageEvent<string>).data, end);
-            });
-        }
-        opened.onerror = () => {
+        source = openSource(url, options, end, (failed, firstMessageAt) => {
             if (firstMessageAt !== null && Date.now() - firstMessageAt >= HEALTHY_MILLISECONDS) failedOpens = 0;
-            fail(opened);
-        };
+            fail(failed);
+        });
     }
 
     function fail(failed: EventSource): void {
