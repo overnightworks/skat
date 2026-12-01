@@ -18,7 +18,7 @@ TABLE_SERIES_END_AGREE_SUFFIX: Final = "/series-end/agree"
 TABLE_SERIES_END_REFUSE_SUFFIX: Final = "/series-end/refuse"
 
 
-async def _watch_end_proposal(presence: Presence, answer: TableAnswer) -> None:
+async def _watch_end_proposal(presence: Presence, answer: TableAnswer) -> None:  # NOSONAR(S7503) AfterAnswer is awaited
     # Another timer for the same proposal finds its minute not over yet, or the proposal gone.
     if answer.series is not None and answer.series.end_proposal is not None:
         presence.end_answer_watch.watch(answer.id, END_ANSWER_SECONDS)
