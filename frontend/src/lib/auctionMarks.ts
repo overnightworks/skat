@@ -96,13 +96,12 @@ export function decidingPlaque(table: Table, justWon: boolean): DecidingPlaque |
     const declaring = table.hand?.declaring;
     const value = table.hand?.auction.declared?.value;
     const name = table.chairs.find((chair) => chair.seat === declaring?.declarer_seat)?.occupant_name;
+    const declarerLine = declarerAndBid(table);
     if (!declaring || declaring.stage === "declared" || value === undefined) return null;
     const bid = words["table.bidValue"]({ value: String(value) });
     if (handWaits(table.hand)) return { kind: "waiting", bid, line: words["table.waitingForPlayers"] };
-    if (declarerStage(table) !== null || !name) return null;
-    if (declaring.stage === "choosing" && justWon) {
-        return { kind: "won", text: declarerAndBid(table) as string };
-    }
+    if (declarerStage(table) !== null || !name || declarerLine === null) return null;
+    if (declaring.stage === "choosing" && justWon) return { kind: "won", text: declarerLine };
     const kind = declaring.stage === "choosing" ? "choosing" : "discarding";
     return { kind, bid, line: words[kind === "choosing" ? "table.chooses" : "table.discards"]({ name }) };
 }

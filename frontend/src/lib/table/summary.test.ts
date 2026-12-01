@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
+import { wordLabel } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
 import type { Bock, Declaring, Hand, Kontra, Table } from "../../routes/(start)/tables.ts";
 import { summaryScene } from "./summary.ts";
@@ -62,7 +63,9 @@ describe("summaryScene", () => {
     it("says the last Kontra word with the factor", () => {
         const said = [{ seat: 1, word: "kontra" }] as Kontra["said"];
 
-        expect(summaryScene(gameInPlay(withKontra({ said, factor: 2 })))?.kontra).not.toBeNull();
+        expect(summaryScene(gameInPlay(withKontra({ said, factor: 2 })))?.kontra).toEqual(
+            words["kontra.plaque"]({ word: wordLabel("kontra"), factor: "2" }),
+        );
     });
 
     it("says whom the first card waits on", () => {

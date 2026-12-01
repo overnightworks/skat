@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, table } from "#lib/cues.fixtures.ts";
+import { RAMSCH_PLAYS_AS } from "#lib/wire.ts";
 import type { Card, Game, Hand, Table } from "../../routes/(start)/tables.ts";
 import { gamePlayed, inHandOrder, isTrump, playingSuit } from "./trumps.ts";
 
@@ -50,7 +51,7 @@ describe("gamePlayed", () => {
     it("is the game a Ramsch plays as", () => {
         const dealt = table(1, [10, 10, 10], { declaring: null });
 
-        expect(gamePlayed({ ...dealt, hand: { ...(dealt.hand as Hand), ramsch: true } })).toBe("grand");
+        expect(gamePlayed({ ...dealt, hand: { ...(dealt.hand as Hand), ramsch: true } })).toBe(RAMSCH_PLAYS_AS);
     });
 
     it("is none before a game is declared", () => {
