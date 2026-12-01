@@ -10,7 +10,14 @@ import {
     type PlanKind,
     type Table,
 } from "../../routes/(start)/tables.ts";
-import { answerQuestion, chairTalk, dropQuestion, standFromTable, tapFreeChair } from "./chairTalk.svelte.ts";
+import {
+    answerQuestion,
+    chairTalk,
+    copyLinkAndSay,
+    dropQuestion,
+    standFromTable,
+    tapFreeChair,
+} from "./chairTalk.svelte.ts";
 import { sendCard, tapCard } from "./playTalk.svelte.ts";
 
 /** What a person may do at the table through a look. */
@@ -47,6 +54,8 @@ export interface SurfaceIntents extends TableIntents {
     lift: (card: Card) => void;
     /** A card moved up past the threshold plays at once; false when the play was refused and the card stays. */
     play: (card: Card) => Promise<boolean>;
+    /** The table's link goes to the clipboard, and the table says whether it did. */
+    copyLink: () => void;
 }
 
 // A refused play says so in the table's note, which the announcement reads.
@@ -103,5 +112,8 @@ export function surfaceIntents(table: Table): SurfaceIntents {
             tapCard(table.id, table, card, tellOnTheNote);
         },
         play: (card) => sendCard(table.id, table, card, tellOnTheNote),
+        copyLink: () => {
+            void copyLinkAndSay(table.id);
+        },
     };
 }

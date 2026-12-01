@@ -74,7 +74,9 @@ def open_agents_panel(person: Page | FrameLocator) -> Locator:
 def open_account_panel(person: Page | FrameLocator) -> Locator:
     """The panel of the account with the legal links, opened by the menu's account row."""
     menu_button(person, ACCOUNT).click()
-    panel = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.account_panel})(person)
+    panel = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.account_panel, Look.LAMPE: lampe.account_panel})(
+        person
+    )
     expect(panel).to_be_visible()
     return panel
 

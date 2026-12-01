@@ -46,6 +46,8 @@ class Family(StrEnum):
     REACTIONS = "reactions"
     CALL = "call"
     FRAME = "frame"
+    SETTINGS = "settings"
+    AGENTS = "agents"
     PAGE_STATES = "page states"
     OFF_TABLE = "off-table"
 

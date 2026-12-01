@@ -1,13 +1,15 @@
 """The scenes of a hand that both stores of a hand must hold alike, each built on a dealt table, and the next steps a
 command can take from each.
 
-A scene's record raises its base's version and carries traces: the version's, and one on every other act, so every
-scene holds traced acts and an untraced one.
+A scene's record raises its base's version and carries traces: the version's, and one on every other act it adds to
+its base, so a scene holds traced acts and untraced ones.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import Enum, auto
+
+from sqlalchemy import func, select
 
 from skat.engine.bidding import Bid, Hold, Pass
 from skat.engine.cards import Rank
@@ -16,13 +18,25 @@ from skat.engine.declaration import Announcement, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.engine.kontra import Word, WordSaid
 from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put, Take
-from skat.table.acts import acts_of
+from skat.store.hand_log import hand_steps, hands
+from skat.table.acts import Act, acts_of, step_slot_of
 from skat.table.hand_state import pushing_of
-from skat.table.member_view import traces_after, traces_of_acts
-from skat.table.records import GiveUpAsked, HandProgress, Series, ShorteningAsked, TableOptions, TableRecord
+from skat.table.member_view import traces_after
+from skat.table.records import (
+    EntryTraces,
+    GiveUpAsked,
+    HandProgress,
+    Series,
+    ShorteningAsked,
+    TableOptions,
+    TableRecord,
+)
 from skat.table.views import view_of
 from tests.support.open_chairs import ALL_PASS, PUSHING
 from tests.support.played_game import a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
+from tests.support.seated_tables import undealt_table
+from tests.support.stored_game import seated_table_id
+from tests.support.table_rows import stored_value
 
 MIDDLEHAND, REARHAND, FOREHAND = Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND
 VERSION_TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -30,6 +44,7 @@ STEP_TRACE = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 NEXT_TRACE = "00-0af7651916cd43dd8448eb211c80319c-b9c7c989f97918e1-01"
 GRAND_HAND = replace(PUSHING, ramsch=replace(PUSHING.ramsch, grand_hand=GrandHandRule.ALLOWED))
 WON_AT_18 = (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Pass(REARHAND))
+SERIES_LENGTH = 12
 
 type Build = Callable[[TableRecord], TableRecord]
 
@@ -250,16 +265,32 @@ def scenes() -> tuple[HandScene, ...]:
     return (*_auction_scenes(), *_stage_and_declaring_scenes(), *_playing_scenes(), *_standing_scenes())
 
 
-def traced(table: TableRecord) -> TableRecord:
-    """The table with the version's trace and every other act's, the first act's among them."""
-    acts = acts_of(table, view_of(table, "", frozenset()), None)
-    by_number = {act.seq: STEP_TRACE for index, act in enumerate(acts) if index % 2 == 0}
-    return replace(table, traces=traces_of_acts(table, VERSION_TRACE, by_number))
+def traces_on(version: str | None, acts: Iterable[Act], trace: str) -> EntryTraces:
+    """The traces of a version entered in `version` and of `acts` entered in `trace`: each step's in its slot, and the
+    hand's end's when one of the acts ends the hand.
+    """
+    slots = [step_slot_of(act) for act in acts]
+    return EntryTraces(
+        version, tuple((slot, trace) for slot in slots if slot is not None), trace if None in slots else None
+    )
+
+
+def _acts(table: TableRecord) -> tuple[Act, ...]:
+    return acts_of(table, view_of(table, "", frozenset()), None)
+
+
+def traced(table: TableRecord, base: TableRecord) -> TableRecord:
+    """The table with the version's trace and every other act's that `base` does not hold, the first such act's among
+    them; an act `base` holds stays untraced, as a base written outside a trace holds it.
+    """
+    held_numbers = {act.seq for act in _acts(base)}
+    new_acts = [act for act in _acts(table) if act.seq not in held_numbers]
+    return replace(table, traces=traces_on(VERSION_TRACE, new_acts[::2], STEP_TRACE))
 
 
 def scene_on(scene: HandScene, base: TableRecord) -> TableRecord:
     """The scene built on `base`, one version above it, with its traces."""
-    return traced(replace(scene.build(base), version=base.version + 1))
+    return traced(replace(scene.build(base), version=base.version + 1), base)
 
 
 def stepped(before: TableRecord, step: NextStep) -> TableRecord:
@@ -269,5 +300,44 @@ def stepped(before: TableRecord, step: NextStep) -> TableRecord:
 
 
 def a_dealt_table(options: TableOptions = TableOptions()) -> TableRecord:  # noqa: B008 - TableOptions is frozen
-    """A dealt table in memory, at the first game of a series of 12."""
-    return replace(table_in(HandProgress(), options), series=Series(12, 1))
+    """A dealt table in memory, at the first game of its series."""
+    return replace(table_in(HandProgress(), options), series=Series(SERIES_LENGTH, 1))
+
+
+def stored_base_of(service, transactions, stored, scene: HandScene) -> TableRecord:
+    """The table the scene is built on, as the store holds it: seated and dealt in a series, so that its acts carry
+    numbers and traces, or seated short of a deal.
+    """
+    table_id = (
+        seated_table_id(service, scene.options, SERIES_LENGTH)
+        if scene.dealt
+        else undealt_table(service, "undealt").value
+    )
+    return stored(transactions, table_id)
+
+
+def held(table: TableRecord) -> tuple[HandProgress, EntryTraces]:
+    """What the stores of a hand hold of the table: its progress and the traces of its version, steps and end."""
+    return table.progress, table.traces
+
+
+def stamp_of(engine, table_id: str) -> int | None:
+    """The version the table's `hands` row was written for; None for a table with no row."""
+    return stored_value(engine, hands.c.stamp_version, table_id)
+
+
+def assert_hand_and_stamp_current(transactions, stored, engine, table: TableRecord) -> None:
+    """The store reads the table's hand back as it is and holds its log stamped with the table's version."""
+    assert (held(stored(transactions, table.id.value)), stamp_of(engine, table.id.value)) == (
+        held(table),
+        table.version,
+    )
+
+
+def log_row_counts(engine, table_id: str) -> list[int]:
+    """How many rows of `hand_steps` and of `hands` the table holds."""
+    with engine.connect() as connection:
+        return [
+            connection.execute(select(func.count()).select_from(each).where(each.c.table_id == table_id)).scalar_one()
+            for each in (hand_steps, hands)
+        ]

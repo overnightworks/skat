@@ -52,6 +52,12 @@ def rows_of(engine, table_id: str) -> dict[str, list[tuple[object, ...]]]:
         }
 
 
+def stored_value[Value](engine, column: Column[Value], table_id: str) -> Value | None:
+    """The value the column holds in the table's one row of its store table, or None without such a row."""
+    with engine.connect() as connection:
+        return connection.execute(select(column).where(column.table.c.table_id == table_id)).scalar_one_or_none()
+
+
 def chair_columns(engine, table_id: str, *columns: Column[object]) -> dict[int, tuple[object, ...]]:
     """The stored values of the named columns of each of the table's chairs, by seat."""
     with engine.connect() as connection:

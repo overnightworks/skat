@@ -41,7 +41,7 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
     "test_call_frame": frozenset(
-        {Family.SEATS, Family.TRICK, Family.KONTRA, Family.CALL, Family.FRAME, Family.PAGE_STATES}
+        {Family.SEATS, Family.TRICK, Family.KONTRA, Family.CALL, Family.FRAME, Family.PAGE_STATES, Family.AGENTS}
     ),
     "test_call_greeting": frozenset({Family.SEATS, Family.CALL}),
     "test_call_mode_table": frozenset(
@@ -56,11 +56,13 @@ FAMILY_OF_MODULE = {
             Family.CALL,
             Family.FRAME,
             Family.PAGE_STATES,
+            Family.SETTINGS,
+            Family.AGENTS,
         }
     ),
     "test_call_seats": frozenset({Family.SEATS, Family.AUCTION, Family.CALL, Family.FRAME, Family.PAGE_STATES}),
     "test_call_sign_in": frozenset({Family.CALL, Family.FRAME, Family.PAGE_STATES}),
-    "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
+    "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.AGENTS}),
     "test_chair_hold": frozenset({Family.SEATS}),
     "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
     "test_failure_record": frozenset({Family.SEATS}),
@@ -114,9 +116,11 @@ FAMILY_OF_MODULE = {
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
-    "test_table_new_look_switch": frozenset({Family.FRAME}),
+    "test_table_new_look_switch": frozenset({Family.CHAIRS}),
     "test_table_nudge": frozenset({Family.REACTIONS}),
-    "test_table_open_chair": frozenset({Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME}),
+    "test_table_open_chair": frozenset(
+        {Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME, Family.AGENTS}
+    ),
     "test_table_open_play": frozenset(
         {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
@@ -126,12 +130,12 @@ FAMILY_OF_MODULE = {
     "test_table_ramsch_push": frozenset({Family.DEAL, Family.DECLARING, Family.HAND, Family.RESULT, Family.FRAME}),
     "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
     "test_table_ramsch_stage": frozenset({Family.AUCTION, Family.DECLARING, Family.TRICK, Family.FRAME}),
-    "test_table_reactions": frozenset({Family.REACTIONS, Family.FRAME}),
+    "test_table_reactions": frozenset({Family.REACTIONS, Family.FRAME, Family.SETTINGS}),
     "test_table_reckoning": frozenset({Family.RESULT}),
     "test_table_resign_in": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_table_restart": frozenset({Family.HAND, Family.TRICK, Family.PAGE_STATES}),
     "test_table_result": frozenset(
-        {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME}
+        {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
     "test_table_result_count": frozenset({Family.RESULT, Family.REACTIONS}),
     "test_table_rules": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
@@ -141,13 +145,13 @@ FAMILY_OF_MODULE = {
     "test_table_shorten": frozenset(
         {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
-    "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME}),
+    "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME, Family.SETTINGS}),
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME}),
     "test_table_stream_alive": frozenset({Family.PAGE_STATES}),
-    "test_table_style": frozenset({Family.HAND, Family.FRAME}),
+    "test_table_style": frozenset({Family.HAND, Family.FRAME, Family.SETTINGS}),
     "test_table_turn_cue": frozenset({Family.HAND}),
-    "test_table_voice": frozenset({Family.KONTRA, Family.FRAME}),
+    "test_table_voice": frozenset({Family.KONTRA, Family.FRAME, Family.SETTINGS}),
     "test_table_watch": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_tables": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
 }
@@ -155,7 +159,7 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.AUCTION}),
+    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION}),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a
@@ -430,6 +434,16 @@ def open_person(
     for context in contexts:
         context.close()
     assert failed_requests == []
+
+
+@pytest.fixture
+def account_name(look: Look) -> Callable[[str], str]:
+    """The name an account of this test signs in under on this look.
+
+    An account keeps the tables of every test that signed in as it, so a test that lists them names its people apart on
+    each look it runs on.
+    """
+    return lambda name: name if look is Look.TODAY else f"{name}{look.value.title()}"
 
 
 @pytest.fixture
