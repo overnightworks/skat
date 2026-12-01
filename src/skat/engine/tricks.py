@@ -87,6 +87,20 @@ def _kind_of(declared: Declaring) -> GameKind:
     return _declaration_of(declared).kind
 
 
+_ANNOUNCEMENTS_RISING: Final = tuple(Announcement)
+
+
+def next_announcement(announcement: Announcement) -> Announcement | None:
+    """The level one step above, in the order none, Schneider, Schwarz; Schwarz has none above it."""
+    rank = _ANNOUNCEMENTS_RISING.index(announcement) + 1
+    return _ANNOUNCEMENTS_RISING[rank] if rank < len(_ANNOUNCEMENTS_RISING) else None
+
+
+def announcement_in_force(declared: Declaring, demanded: Announcement) -> Announcement:
+    """The level every decision of the game reads: the declared announcement or the opponents' demand, the higher."""
+    return max(_declaration_of(declared).announcement, demanded, key=_ANNOUNCEMENTS_RISING.index)
+
+
 @dataclass(frozen=True)
 class CompletedTrick:
     leader: Position
@@ -136,12 +150,18 @@ class PlayedOut:
     an opponent conceded it or he shortened it:
     then the opponents keep only the tricks and points they completed.
     `claimed` is the level the declarer demanded with his shortening; no other ending reads it.
+    `demanded` is the level the opponents' refusals to take a give-up raised, beside the declaration's announcement.
     """
 
     declared: Declaring
     tricks: tuple[CompletedTrick, ...]
     ending: Ending = Ending.PLAYED_OUT
     claimed: Announcement = Announcement.NONE
+    demanded: Announcement = Announcement.NONE
+
+    @property
+    def announcement(self) -> Announcement:
+        return announcement_in_force(self.declared, self.demanded)
 
     @property
     def tally(self) -> Tally:
@@ -246,6 +266,11 @@ class Playing(TenTricks):
 
     declared: Declaring
     result: PlayedOut | None
+    demanded: Announcement = Announcement.NONE
+
+    @property
+    def announcement(self) -> Announcement:
+        return announcement_in_force(self.declared, self.demanded)
 
     @property
     def tally(self) -> Tally:
@@ -296,20 +321,20 @@ def _complete_trick(leader: Position, cards: tuple[Card, Card, Card], kind: Game
     return CompletedTrick(leader, cards, _position_after(leader, trick_winner(cards, kind)))
 
 
-def _decides_the_game(declared: Declaring, trick: CompletedTrick) -> bool:
+def _decides_the_game(declared: Declaring, announcement: Announcement, trick: CompletedTrick) -> bool:
     """A Null game is decided by the declarer's first trick, a game announced Schwarz by the opponents' first."""
     taken_by_declarer = trick.taker is declared.declarer
     if _kind_of(declared) is GameKind.NULL:
         return taken_by_declarer
-    return not taken_by_declarer and _declaration_of(declared).announcement is Announcement.SCHWARZ
+    return not taken_by_declarer and announcement is Announcement.SCHWARZ
 
 
 def _game_result(state: Playing, tricks: tuple[CompletedTrick, ...]) -> PlayedOut | None:
     """The tenth trick ends every game; before it only the trick just completed can decide one."""
     if len(tricks) == TRICKS_IN_A_GAME:
-        return PlayedOut(state.declared, tricks)
-    if _decides_the_game(state.declared, tricks[-1]):
-        return PlayedOut(state.declared, tricks, Ending.DECIDED)
+        return PlayedOut(state.declared, tricks, demanded=state.demanded)
+    if _decides_the_game(state.declared, state.announcement, tricks[-1]):
+        return PlayedOut(state.declared, tricks, Ending.DECIDED, demanded=state.demanded)
     return None
 
 
@@ -355,8 +380,9 @@ class _NoFurtherTrickSearch:
     strength order and by the leader; the plain suits are interchangeable.
     """
 
-    def __init__(self, declared: Declaring, shortener: Position) -> None:
+    def __init__(self, declared: Declaring, announcement: Announcement, shortener: Position) -> None:
         self._declared = declared
+        self._announcement = announcement
         self._kind = _kind_of(declared)
         self._shortener = _PLAY_ORDER.index(shortener)
         self._known: dict[_Key, bool] = {}
@@ -391,7 +417,7 @@ class _NoFurtherTrickSearch:
         completed = _complete_trick(_PLAY_ORDER[leader], (played[0], played[1], played[2]), self._kind)
         if completed.taker is self._declared.declarer:
             return False
-        if _decides_the_game(self._declared, completed) or not any(remaining):
+        if _decides_the_game(self._declared, self._announcement, completed) or not any(remaining):
             return True
         return self.holds(remaining, _PLAY_ORDER.index(completed.taker), ())
 
@@ -403,7 +429,7 @@ def declarer_takes_no_further_trick(state: Playing, shortener: Position) -> bool
     It reads every hand: no table or view may call it, or it tells the hidden cards.
     """
     hands = tuple(state.hands[position] for position in _PLAY_ORDER)
-    search = _NoFurtherTrickSearch(state.declared, shortener)
+    search = _NoFurtherTrickSearch(state.declared, state.announcement, shortener)
     return search.holds(hands, _PLAY_ORDER.index(state.leader), state.current)
 
 
