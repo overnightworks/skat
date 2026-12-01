@@ -1,4 +1,4 @@
-.PHONY: install lint wire wire-check words words-sync words-check voice format test dead check run e2e frontend frontend-check
+.PHONY: install lint wire wire-check words words-sync words-check contraction-order-check voice format test dead check run e2e frontend frontend-check
 
 install:
 	uv sync --all-extras
@@ -9,6 +9,7 @@ lint:
 	uv run pyright
 	$(MAKE) wire-check
 	$(MAKE) words-check
+	$(MAKE) contraction-order-check
 
 wire:
 	uv run python scripts/generate_wire.py
@@ -24,6 +25,9 @@ words-sync:
 
 words-check:
 	uv run design-catalogs --check
+
+contraction-order-check:
+	uv run python scripts/check_contraction_order.py
 
 voice:
 	uv run python scripts/record_voice.py
