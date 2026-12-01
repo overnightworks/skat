@@ -38,6 +38,7 @@ from skat.table.records import (
 from skat.table.rules import dealt_next, drawn_hand, next_settings_of, with_occupant
 from skat.table.series_end import END_ANSWER_SECONDS, decide_agree_to_end
 from skat.table.service import CommandIdReusedError, TableService
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.support.open_chairs import ready_seats
 from tests.support.pending_table import ANNA, BEN, CLEO, DORA, TABLE_VERSION, pending
@@ -538,8 +539,8 @@ class TestMarkReady:
         numbers = itertools.count(1)
         service = TableService(store, new_table_id=lambda: TableId(f"{next(numbers):032x}"))
         table_id = service.create(ANNA, CreateTable(command_id="command-open")).id
-        service.sit(BEN, SitDown("command-ben", table_id, 2), frozenset())
-        service.sit(CLEO, SitDown("command-cleo", table_id, 3), frozenset())
+        service.sit(BEN, SitDown("command-ben", table_id, 2), streaming())
+        service.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
         record = store.tables[table_id]
         store.tables[table_id] = replace(record, hand=None, progress=HandProgress(), game_list=(an_entry(),))
         return table_id
@@ -549,12 +550,12 @@ class TestMarkReady:
         return TableService(store)
 
     def mark(self, service, table_id, actor=ANNA, ordinal=1, command_id="command-weiter", series=1):
-        return service.mark_ready(actor, ReadyCommand(command_id, table_id, ordinal, series), frozenset())
+        return service.mark_ready(actor, ReadyCommand(command_id, table_id, ordinal, series), streaming())
 
     def test_the_mark_shows_on_the_actors_chair_for_every_viewer(self, service, store, table_id):
         self.mark(service, table_id)
 
-        views = [service.view(viewer, table_id, frozenset()) for viewer in (ANNA, BEN, DORA)]
+        views = [service.view(viewer, table_id, streaming()) for viewer in (ANNA, BEN, DORA)]
         assert [[chair.ready for chair in view.chairs] for view in views] == [[True, False, False]] * 3
         assert ready_seats(store.tables[table_id]) == [1]
 

@@ -9,6 +9,7 @@ from skat.table.service import TableService
 from skat.web.presence import Presence
 from skat.web.stream_holder import StreamHolder
 from skat.web.streams import IDLE_HEARTBEAT
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import (
     idle_agent_lease,
@@ -127,7 +128,7 @@ class TestTableViews:
         self, service, table_id
     ):
         sit = SitDown("command-2", table_id, 2)
-        service.sit(VISITOR, sit, frozenset())
+        service.sit(VISITOR, sit, streaming())
 
         async def scenario():
             presence = idle_presence()
@@ -237,9 +238,9 @@ class TestLostNotification:
         async def scenario():
             stream = stream_of(idle_presence(), service, OPENER, table_id, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
             first = await next_view(stream)
-            service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+            service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
             recovered = await next_view(stream)
-            service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+            service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
             stood = await next_view(stream)
             await stream.aclose()
             return first, recovered, stood
@@ -347,9 +348,9 @@ class TestReadmission:
             presence = idle_presence()
             readers = []
 
-            async def read_view(actor, connected):
+            async def read_view(actor, attendance):
                 readers.append(actor)
-                return service.view(actor, table_id, connected)
+                return service.view(actor, table_id, attendance)
 
             admissions = iter([OPENER, renamed])
 

@@ -7,10 +7,10 @@ from agents.member import StandingState
 
 from skat.table.member_place import CallOutcome
 from skat.table.records import CreateTable, EndedTable, Ending, TableId
+from tests.support.attendance import streaming
 from tests.support.member_place_scene import (
     BACH,
     MOZART,
-    NOBODY,
     OPENER,
     OWNER,
     UNKNOWN_TABLE,
@@ -109,7 +109,7 @@ class TestTheStandingFollowsTheChair:
         scene.sit(MOZART, 2)
         scene.stand(OPENER)
 
-        assert scene.service.end_empty_table(TableId(scene.table_id), nullcontext(NOBODY), 0) is True
+        assert scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0) is True
 
         assert (scene.standing(), scene.standing(BACH)) == ((), ())
         assert scene.store.book == {}

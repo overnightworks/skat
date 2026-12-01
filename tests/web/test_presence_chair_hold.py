@@ -201,6 +201,19 @@ class TestALeave:
 
         assert holds.left == []
 
+    def test_a_leave_retry_stores_nothing_for_an_agent_whose_lease_runs_while_the_roster_cannot_be_read(
+        self, holding, holds, leases, time
+    ):
+        subscription = connect(holding, TABLE, "anna", lambda: None)
+        holds.leave_failures = [UNREACHABLE]
+        run(holding.close(subscription))
+        holding.renew_lease("anna")
+        leases.reading_fails = [UNREACHABLE]
+
+        run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
+
+        assert holds.left == []
+
     def test_a_leave_that_fails_while_the_server_stops_is_not_retried_and_releases_the_lease(
         self, holding, holds, leases, time
     ):

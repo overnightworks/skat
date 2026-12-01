@@ -10,6 +10,7 @@ from skat.store.schema import tables
 from skat.table.records import Actor, CreateTable, Ending, SitDown, TableId
 from skat.table.service import TableService
 from skat.table.transactions import PausedFacts
+from tests.support.attendance import streaming
 
 pytestmark = pytest.mark.postgres
 
@@ -18,7 +19,7 @@ VISITOR = Actor(account_id="account-ben", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)
 LATER = DEALT_AT + timedelta(days=2)
-NOBODY_CONNECTED = frozenset[str]()
+NOBODY_CONNECTED = streaming()
 
 
 @pytest.fixture

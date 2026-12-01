@@ -22,8 +22,9 @@ from skat.table.hand_state import game_of, pushing_of
 from skat.table.playing import PlayCardCommand
 from skat.table.pushing import PushingCommand, PushingKind
 from skat.table.records import RamschOccasion, RamschSetting, TableOptions
+from tests.support.attendance import streaming
 from tests.support.seated_tables import restarted
-from tests.support.stored_game import StoredHand, a_step_appended, count_rows, nobody_connected, person, seated_table_id
+from tests.support.stored_game import StoredHand, a_step_appended, count_rows, person, seated_table_id
 
 pytestmark = pytest.mark.postgres
 
@@ -49,7 +50,7 @@ class StageTable(StoredHand):
             command = AuctionCommand(
                 f"pass-{position.value}", self.table_id, self.record.version, AuctionAction.PASS, None
             )
-            service.take_auction_step(self.actors[position], command, nobody_connected())
+            service.take_auction_step(self.actors[position], command, streaming())
         self._commands = 0
 
     def step(self, position, kind, cards=(), *, command_id=None, service=None):
@@ -57,7 +58,7 @@ class StageTable(StoredHand):
         command = PushingCommand(
             command_id or f"step-{self._commands}", self.table_id, self.record.version, kind, tuple(cards)
         )
-        return (service or self.service).take_pushing_step(self.actors[position], command, nobody_connected())
+        return (service or self.service).take_pushing_step(self.actors[position], command, streaming())
 
     # reads the table this file's stage table holds, not a migrated one
     def two_cards_to_put_back(self, position):
@@ -81,11 +82,11 @@ class StageTable(StoredHand):
             command = PlayCardCommand(
                 f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
             )
-            assert self.service.play_card(self.actors[state.turn], command, nobody_connected()).refusal is None
+            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
 
     def views(self, service=None):
         return [
-            (service or self.service).view(self.actors[position], self.table_id, frozenset()).hand
+            (service or self.service).view(self.actors[position], self.table_id, streaming()).hand
             for position in (FOREHAND, MIDDLEHAND, REARHAND)
         ]
 
@@ -176,7 +177,7 @@ def test_the_last_card_stores_the_pushes_and_forgets_the_log_and_the_entry_survi
     table.play(30)
     engine, again = restarted(database_url)
     try:
-        view = again.view(table.actors[FOREHAND], table.table_id, frozenset())
+        view = again.view(table.actors[FOREHAND], table.table_id, streaming())
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, pushes FROM game_list")).one()
         steps = count_rows(engine, "pushing_steps")
@@ -244,7 +245,7 @@ def test_a_grand_hand_declared_in_the_stage_survives_a_restart_is_played_and_lis
             command = PlayCardCommand(
                 f"card-{len(table.record.progress.plays)}", table.table_id, table.record.version, card
             )
-            assert again.play_card(table.actors[state.turn], command, nobody_connected()).refusal is None
+            assert again.play_card(table.actors[state.turn], command, streaming()).refusal is None
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, game, hand, announcement, pushes FROM game_list")).one()
         steps = count_rows(engine, "pushing_steps")

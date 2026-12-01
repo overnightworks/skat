@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     from skat.table.records import TableId
+    from skat.table.rules import Attendance
     from skat.table.server_steps import EndAnswerLapse, ServerSteps
     from skat.table.transactions import HeldChair
 
@@ -34,9 +35,9 @@ class ServerStepCalls:
         """The server's step of freeing a chair whose hold is due; see `ServerSteps.free_held_chair`."""
         return self._server_steps().free_held_chair(table_id, account_id, absent)
 
-    def deal_next(self, table_id: TableId, connected_accounts: AbstractContextManager[frozenset[str] | None]) -> bool:
+    def deal_next(self, table_id: TableId, attendance: AbstractContextManager[Attendance | None]) -> bool:
         """The server's step of dealing the next hand at once; see `ServerSteps.deal_next`."""
-        return self._server_steps().deal_next(table_id, connected_accounts)
+        return self._server_steps().deal_next(table_id, attendance)
 
     def pause_next_deal(self, table_id: TableId) -> None:
         """The server's step of starting a pause before the next deal where none is pending; see
@@ -55,10 +56,10 @@ class ServerStepCalls:
     def deal_after_pause(
         self,
         table_id: TableId,
-        connected_accounts: Callable[[frozenset[str]], AbstractContextManager[frozenset[str] | None]],
+        attendance: Callable[[frozenset[str]], AbstractContextManager[Attendance | None]],
     ) -> bool:
         """The server's step of dealing after a pause that is over; see `ServerSteps.deal_after_pause`."""
-        return self._server_steps().deal_after_pause(table_id, connected_accounts)
+        return self._server_steps().deal_after_pause(table_id, attendance)
 
     def due_empty_tables(self, empty_seconds: int) -> tuple[TableId, ...]:
         """The tables whose wait for somebody is up; see `ServerSteps.due_empty_tables`."""
@@ -69,16 +70,16 @@ class ServerStepCalls:
         return self._server_steps().unstamped_tables()
 
     def end_empty_table(
-        self, table_id: TableId, connected_accounts: AbstractContextManager[frozenset[str] | None], empty_seconds: int
+        self, table_id: TableId, attendance: AbstractContextManager[Attendance | None], empty_seconds: int
     ) -> bool:
         """The server's step of settling an empty table whose wait is up; see `ServerSteps.end_empty_table`."""
-        return self._server_steps().end_empty_table(table_id, connected_accounts, empty_seconds)
+        return self._server_steps().end_empty_table(table_id, attendance, empty_seconds)
 
     def note_presence(
-        self, table_id: TableId, connected_accounts: AbstractContextManager[frozenset[str] | None], empty_seconds: int
+        self, table_id: TableId, attendance: AbstractContextManager[Attendance | None], empty_seconds: int
     ) -> bool:
         """The server's step of noting who is present; see `ServerSteps.note_presence`."""
-        return self._server_steps().note_presence(table_id, connected_accounts, empty_seconds)
+        return self._server_steps().note_presence(table_id, attendance, empty_seconds)
 
     def lapse_end_answers(self, table_id: TableId) -> EndAnswerLapse:
         """The server's step of ending a proposal whose minute is over; see `ServerSteps.lapse_end_answers`."""

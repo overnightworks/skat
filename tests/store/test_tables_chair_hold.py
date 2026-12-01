@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, insert, select
 from skat.store.schema import chair_holds
 from skat.table.records import TableId
 from skat.web.presence_roster import PresenceUnknownError
+from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
 from tests.support.seated_tables import (
     ENDED_AT,
@@ -292,7 +293,7 @@ def test_the_lobby_shows_the_whole_seconds_left_of_a_stored_hold_rounded_up(serv
     hold_due_in(engine, table_id, LEAVER.account_id, 90.9)
     before = seconds_left(engine, table_id, LEAVER.account_id)
 
-    (entry,) = service.my_tables(OPENER.account_id, [table_id], {table_id.value: frozenset({OPENER.account_id})}, 7)
+    (entry,) = service.my_tables(OPENER.account_id, [table_id], {table_id.value: streaming({OPENER.account_id})}, 7)
     after = seconds_left(engine, table_id, LEAVER.account_id)
 
     shown = [chair.hold_seconds_left for chair in entry.chairs]

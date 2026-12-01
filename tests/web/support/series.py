@@ -9,6 +9,7 @@ from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX
 from skat.web.tables import TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.payload_cards import DEALER_SEAT, with_known_deal
 from tests.support.played_game import a_whole_game
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -88,7 +89,7 @@ def pass_the_hand_in(skat, table_id, people_headers):
 def deal_next(skat, table_id, accounts):
     """The service's deal step for a table whose `accounts` are connected, from a seeded source."""
     service = TableService(skat.store, random_source=random.Random(3))  # noqa: S311 - a seeded source makes the deal reproducible
-    return service.deal_next(TableId(table_id), nullcontext(frozenset(accounts)))
+    return service.deal_next(TableId(table_id), nullcontext(streaming(accounts)))
 
 
 def play_a_series(skat, game_count=3, *, swap_after_first=None, passed_in_hand=None, games_to_play=None):

@@ -8,7 +8,7 @@ from skat.table.game_reads import GameListReads
 from skat.table.member_place import SeatedAccounts, agent_in_chair, at_the_table, seated_accounts_of
 from skat.table.member_view import MemberActs, MemberView, member_acts_of, member_view_of
 from skat.table.records import Actor, EndedTable, TableId, TableRecord
-from skat.table.rules import present_at
+from skat.table.rules import Attendance, present_at
 from skat.table.views import TableView, view_of
 
 if TYPE_CHECKING:
@@ -19,27 +19,22 @@ if TYPE_CHECKING:
 class TableReads(GameListReads):
     """The reads of one table for one viewer; the table service is built on them.
 
-    A subclass sets the live-lease read and the clock these reads use, besides the transactions.
+    A subclass sets the clock these reads use, besides the transactions.
     """
 
-    _live_leases: Callable[[], frozenset[str]]
     _now: Callable[[], datetime]
 
-    def view(self, actor: Actor, table_id: str, connected_accounts: frozenset[str]) -> TableView | None:
+    def view(self, actor: Actor, table_id: str, attendance: Attendance) -> TableView | None:
         table = self._table_read(table_id)
         if table is None:
             return None
-        present = (
-            connected_accounts
-            if isinstance(table, EndedTable)
-            else present_at(table, connected_accounts, self._live_leases())
-        )
+        present = attendance.streams if isinstance(table, EndedTable) else present_at(table, attendance)
         return view_of(table, actor.account_id, present, self._now())
 
-    def accounts_at_the_table(self, table_id: TableId, connected_accounts: frozenset[str]) -> frozenset[str]:
+    def accounts_at_the_table(self, table_id: TableId, attendance: Attendance) -> frozenset[str]:
         """Who is at the live table for a call; an ended or missing table counts the open streams only."""
         table = self._table_read(table_id.value)
-        return at_the_table(table, connected_accounts) if isinstance(table, TableRecord) else connected_accounts
+        return at_the_table(table, attendance.streams) if isinstance(table, TableRecord) else attendance.streams
 
     def seated_accounts(self, table_id: str) -> SeatedAccounts | None:
         """Who holds each occupied chair of the live table, from one read; None for an ended table and a table that is
@@ -48,14 +43,14 @@ class TableReads(GameListReads):
         table = self._table_read(table_id)
         return seated_accounts_of(table) if isinstance(table, TableRecord) else None
 
-    def member_view(self, account_id: str, table_id: str, connected_accounts: frozenset[str]) -> MemberView | None:
+    def member_view(self, account_id: str, table_id: str, attendance: Attendance) -> MemberView | None:
         """The live table's view for the account that holds a chair there, with whether the table waits for it; None
         for any other account, an ended table and a table that is not there.
         """
         table = self._table_read(table_id)
         if not isinstance(table, TableRecord):
             return None
-        present = present_at(table, connected_accounts, self._live_leases())
+        present = present_at(table, attendance)
         return member_view_of(table, account_id, present, self._now())
 
     def member_acts(self, account_id: str, table_id: str) -> MemberActs | None:

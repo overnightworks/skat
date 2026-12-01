@@ -20,10 +20,12 @@ from skat.table.records import EndedTable, Ending, Series, TableId
 from skat.web.mcp import AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, token_carries_agent_facts
 from skat.web.member_place import MemberStandings
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, EmptyTable, Presence
+from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, Presence
+from skat.web.presence_commands import EmptyTable
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.waits import AskClock
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.idle_presence import (
     idle_agent_lease,
@@ -513,7 +515,7 @@ class TestAnEndedTablesWaitIsDropped:
 
 
 async def nobody_is_connected(_table_id):
-    return frozenset()
+    return streaming()
 
 
 class _OvertakenDuringTheRead:
@@ -526,8 +528,8 @@ class _OvertakenDuringTheRead:
         self._loop = loop
         self._overtaking = overtaking
 
-    def member_view(self, account_id, table_id, connected_accounts):
-        member = self._tables.member_view(account_id, table_id, connected_accounts)
+    def member_view(self, account_id, table_id, attendance):
+        member = self._tables.member_view(account_id, table_id, attendance)
         overtaken = threading.Event()
 
         def overtake():
@@ -545,7 +547,7 @@ class TestAViewReadWhileTheTableEnds:
         version = middlehand_auction.record.version
         asks = AskClock(Moments())
         scheduler = FakeTime()
-        presence = SimpleNamespace(connected=nobody_is_connected)
+        presence = SimpleNamespace(attendance=nobody_is_connected)
 
         async def read():
             tables = _OvertakenDuringTheRead(skat.tables, asyncio.get_running_loop(), partial(asks.drop, table_id))
@@ -572,7 +574,7 @@ class TestAPulseOvertakenDuringItsRead:
         }
         armed = []
         changes = RecordedChanges()
-        presence = SimpleNamespace(connected=nobody_is_connected)
+        presence = SimpleNamespace(attendance=nobody_is_connected)
 
         async def read_then_wait_past_the_deadline():
             tables = _OvertakenDuringTheRead(

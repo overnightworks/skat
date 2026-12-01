@@ -17,6 +17,7 @@ from skat.table.records import (
     TableOptions,
     Visibility,
 )
+from skat.table.rules import Attendance
 from skat.table.service import TableService
 from tests.support.fake_tables import FakeTableStore
 from tests.support.played_game import (
@@ -48,7 +49,8 @@ class Lobby:
 
     def __init__(self, leases=frozenset()):
         self.store = FakeTableStore(clock=lambda: LAST_PLAYED)
-        self.service = TableService(self.store).with_leases(lambda: leases)
+        self.service = TableService(self.store)
+        self.leases = leases
 
     def put(self, number, record, *, played_at=LAST_PLAYED, opener="Anna"):
         identifier = table_id_of(number)
@@ -65,15 +67,21 @@ class Lobby:
             for account_id, seconds in seconds_by_account.items():
                 self.store.holds[table_id, account_id] = LAST_PLAYED + timedelta(seconds=seconds)
 
+    def attending(self, streams_by_table):
+        return {
+            table_id: Attendance(streams_by_table.get(table_id, frozenset()), self.leases)
+            for table_id in self.store.tables
+        }
+
     def entries(self, account, held=None, connected=NOBODY_CONNECTED, holds=NO_HOLDS):
         self.hold(holds)
         ids = held if held is not None else sorted((TableId(key) for key in self.store.tables), key=lambda i: i.value)
-        return self.service.my_tables(account, tuple(ids), connected, DAYS)
+        return self.service.my_tables(account, tuple(ids), self.attending(connected), DAYS)
 
     def open_entries(self, account=STRANGER, listed=None, connected=NOBODY_CONNECTED, holds=NO_HOLDS):
         self.hold(holds)
         ids = self.service.open_table_ids() if listed is None else listed
-        return self.service.open_tables(account, tuple(ids), connected, DAYS)
+        return self.service.open_tables(account, tuple(ids), self.attending(connected), DAYS)
 
     def open_ids(self, account=STRANGER, **read):
         return [entry.id for entry in self.open_entries(account, **read)]
