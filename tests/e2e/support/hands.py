@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
     from playwright.sync_api import Locator, Page
 
+    from tests.e2e.support.looks import Scope
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -220,3 +221,77 @@ def deal_playing_table(
 
 def tap(card: Locator) -> None:
     on_its_look(card.page, Family.HAND, {Look.TODAY: old_surface.tap_card})(card)
+
+
+def own_hand(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand})(scope)
+
+
+def own_cards(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_cards})(scope)
+
+
+def playable_cards(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.playable_cards})(scope)
+
+
+def card_in_hand(person: Page, card: WireCard) -> Locator:
+    suit, rank = card
+    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand})(person, suit, rank)
+
+
+def drawn_cards_of(scope: Scope | Locator) -> list[WireCard]:
+    """The suit and rank of each card face in `scope`, in the order the page draws them."""
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.cards_drawn})(scope)
+
+
+def faces_of(scope: Scope | Locator) -> set[WireCard]:
+    return set(drawn_cards_of(scope))
+
+
+def expect_the_own_hand_inside_the_frame(scope: Scope) -> None:
+    """What a person sees of the own hand lies inside the frame, so no scroll is needed to reach it."""
+    assert own_hand(scope).evaluate(
+        """element => {
+            const box = element.getBoundingClientRect();
+            return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+        }"""
+    )
+
+
+def felt_cards(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.felt_cards})(scope)
+
+
+def pile_of(scope: Scope, seat: int | None = None) -> Locator:
+    """The pile of the chair at `seat`, or every pile."""
+    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.pile})(scope, seat)
+
+
+def pile_tricks_of(scope: Scope, seat: int) -> Locator:
+    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.pile_tricks})(scope, seat)
+
+
+def room_in_motion(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.TRICK, {Look.TODAY: old_surface.room_in_motion})(scope)
+
+
+def open_hands(scope: Scope | Locator) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.open_hands})(scope)
+
+
+def open_cards(scope: Scope | Locator) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.open_cards})(scope)
+
+
+def strip_of(card: Locator) -> tuple[float, float]:
+    """The point of a card's visible strip, where a drag takes hold."""
+    box = card.bounding_box()
+    assert box is not None
+    return box["x"] + INSIDE_THE_VISIBLE_STRIP["x"], box["y"] + INSIDE_THE_VISIBLE_STRIP["y"]
+
+
+def height_of(card: Locator) -> float:
+    box = card.bounding_box()
+    assert box is not None
+    return box["height"]

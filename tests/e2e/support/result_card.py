@@ -1,4 +1,5 @@
 import re
+from typing import TYPE_CHECKING
 
 from playwright.sync_api import Page, expect
 
@@ -6,6 +7,9 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.tables import expect_the_own_chair_at, sit_in
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Locator
 
 YOU = text(SOURCE_LANGUAGE, "result.sideYou")
 WON = text(SOURCE_LANGUAGE, "result.won")
@@ -83,3 +87,56 @@ def expect_the_seat_tiles_inside_the_card(people: list[Page]) -> None:
             assert box["x"] + box["width"] <= card["x"] + card["width"]
             assert box["y"] >= card["y"]
             assert box["y"] + box["height"] <= card["y"] + card["height"]
+
+
+def weiter_key(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.weiter_key})(person)
+
+
+def ready_marks(person: Page, seat: int | None = None) -> Locator:
+    """The „Weiter getippt“ mark of the chair at `seat`, or of every chair."""
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.ready_marks})(person, seat)
+
+
+def seat_gain(person: Page, seat: int) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.seat_gain})(person, seat)
+
+
+def seat_shares(person: Page) -> dict[int, str]:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.seat_shares})(person)
+
+
+def result_value(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_value})(person)
+
+
+def result_doubling(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_doubling})(person)
+
+
+def result_equation(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_equation})(person)
+
+
+def result_list_line(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_list_line})(person)
+
+
+def result_game_line(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_game_line})(person)
+
+
+def result_sub_line(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_sub_line})(person)
+
+
+def result_missed_line(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_missed_line})(person)
+
+
+def result_raise_line(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.result_raise_line})(person)
+
+
+def eye_counts(person: Page) -> Locator:
+    return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.eye_counts})(person)

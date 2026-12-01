@@ -2,17 +2,17 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Page, Route, expect
 
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import PlayingTable
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
+from tests.e2e.support.series import open_the_game, sheet_skat_pairs, sheet_taker_dots, sheet_trick_count
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -27,19 +27,10 @@ LIST_ROUTE = f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}"
 PUT_AWAY_FROM_THE_HAND = 2
 DEALT_CARDS = 30
 SERVER_ERROR = 500
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 FIRST_TRICK = text(SOURCE_LANGUAGE, "table.sheetTrick", number="1")
 CARD_PUT_AWAY = text(SOURCE_LANGUAGE, "table.sheetCardPutAway")
 CARD_UNPLAYED = text(SOURCE_LANGUAGE, "table.sheetCardUnplayed")
-
-
-def open_the_game(person: Page) -> Locator:
-    """The sheet of the series' first game, opened from the count and the list's one row."""
-    old_surface.series_count(person).click()
-    games = person.get_by_role("dialog", name=SERIES_LIST)
-    games.get_by_role("listitem").get_by_role("button").click()
-    return games.get_by_role("group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number="1"), exact=True)
 
 
 def without_cards(route: Route) -> None:
@@ -110,7 +101,7 @@ def test_a_declared_game_given_up_in_its_first_trick_shows_its_count_its_cards_a
     leader = table.names[table.seat_at["forehand"]]
     expect(trick.get_by_role("img")).to_have_count(1)
     expect(trick.get_by_role("img", name=leader, exact=True)).to_have_count(1)
-    expect(trick.locator(".pts")).to_have_count(0)
+    expect(sheet_trick_count(trick)).to_have_count(0)
     expect(sheet.get_by_role("listitem")).to_have_count(2)
     expect(sheet.get_by_role("listitem").last).to_contain_text(text(SOURCE_LANGUAGE, "result.givenUp"))
     assert page_errors == []
@@ -149,11 +140,11 @@ def test_a_ramsch_sheet_with_a_laid_skat_puts_the_taker_dot_beside_the_laid_skat
 
     sheet = open_the_game(person)
 
-    pairs = sheet.locator(".skatline .pair")
+    pairs = sheet_skat_pairs(sheet)
     laid = pairs.filter(has_text=text(SOURCE_LANGUAGE, "table.sheetSkatLaid"))
     expect(laid).to_have_count(1)
-    expect(laid.locator(".dot")).not_to_have_count(0)
-    expect(pairs.locator(".dot")).to_have_count(laid.locator(".dot").count())
+    expect(sheet_taker_dots(laid)).not_to_have_count(0)
+    expect(sheet_taker_dots(pairs)).to_have_count(sheet_taker_dots(laid).count())
     assert page_errors == []
 
 

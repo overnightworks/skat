@@ -12,9 +12,7 @@ from skat.web.playing import TABLE_CARD_SUFFIX, TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of, reload_and_wait
-from tests.e2e.support.early_end import OPEN_CARDS
-from tests.e2e.support.hands import PlayingTable
-from tests.e2e.support.old_surface import card_faces, own_cards
+from tests.e2e.support.hands import PlayingTable, faces_of, open_cards, open_hands, own_cards
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
@@ -50,7 +48,6 @@ ANNOUNCE = text(SOURCE_LANGUAGE, "declare.announceGame")
 PRESSED = "aria-pressed"
 NULL_OUVERT_VALUE = 46
 NULL_OUVERT_HAND_VALUE = 59
-OPEN_CARD = ".open .card"
 
 
 def declare_grand_ouvert(table: DeclaringTable) -> None:
@@ -81,11 +78,6 @@ def expect_no_levels(declarer: Page) -> None:
     """The hand panel offers no level to announce, as for a Null game."""
     for level in LEVELS:
         expect(button_of(declarer, level)).to_have_count(0)
-
-
-def faces_of(cards: Locator) -> set[tuple[str, str]]:
-    drawn = cards.evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
-    return {(suit, rank) for suit, rank in drawn}
 
 
 def the_view(table: DeclaringTable, seat: int) -> dict[str, Any]:
@@ -153,8 +145,8 @@ def test_everyone_but_the_declarer_sees_the_open_cards_from_the_declaration_on(
 
     for person in onlookers(table):
         chair = declarer_chair(person, table)
-        expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND)
-        assert faces_of(card_faces(chair.locator(OPEN_CARD))) == held
+        expect(open_cards(chair)).to_have_count(CARDS_IN_A_HAND)
+        assert faces_of(open_cards(chair)) == held
         expect(open_tag(person)).to_have_count(0)
         expect_the_game_named(person, GRAND_OUVERT)
     assert page_errors == []
@@ -169,7 +161,7 @@ def test_the_declarer_keeps_the_own_hand_and_wears_the_tag_instead_of_open_rows(
 
     expect(own_cards(table.declarer)).to_have_count(CARDS_IN_A_HAND)
     expect(open_tag(table.declarer)).to_contain_text(OPEN_TAG)
-    expect(table.declarer.locator(OPEN_CARDS)).to_have_count(0)
+    expect(open_hands(table.declarer)).to_have_count(0)
     expect_the_game_named(table.declarer, GRAND_OUVERT)
     assert page_errors == []
 
@@ -186,14 +178,14 @@ def test_the_open_rows_lose_each_card_the_declarer_plays_and_survive_a_reload(
         played.add((SUIT_TOKENS[card.suit], RANK_TOKENS[card.rank]))
         for person in onlookers(table):
             chair = declarer_chair(person, table)
-            expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND - len(played))
-            assert not faces_of(card_faces(chair.locator(OPEN_CARD))) & played
+            expect(open_cards(chair)).to_have_count(CARDS_IN_A_HAND - len(played))
+            assert not faces_of(open_cards(chair)) & played
 
     for person in onlookers(table):
         reload_and_wait(person)
         chair = declarer_chair(person, table)
-        expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND - len(played))
-        assert not faces_of(card_faces(chair.locator(OPEN_CARD))) & played
+        expect(open_cards(chair)).to_have_count(CARDS_IN_A_HAND - len(played))
+        assert not faces_of(open_cards(chair)) & played
     assert page_errors == []
 
 
@@ -206,7 +198,7 @@ def test_a_game_that_is_not_ouvert_shows_nobody_open_cards_and_no_tag(
 
     for person in (*onlookers(table), table.declarer):
         expect_the_game_named(person, text(SOURCE_LANGUAGE, "game.handName", game=GRAND))
-        expect(person.locator(OPEN_CARDS)).to_have_count(0)
+        expect(open_hands(person)).to_have_count(0)
         expect(open_tag(person)).to_have_count(0)
     assert page_errors == []
 
@@ -222,9 +214,9 @@ def expect_open_cards_without_the_skat(table: DeclaringTable, skat: set[tuple[st
     assert not held & skat
     for person in onlookers(table):
         chair = declarer_chair(person, table)
-        expect(chair.locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND)
-        assert faces_of(card_faces(chair.locator(OPEN_CARD))) == held
-        assert not faces_of(card_faces(person)) & skat
+        expect(open_cards(chair)).to_have_count(CARDS_IN_A_HAND)
+        assert faces_of(open_cards(chair)) == held
+        assert not faces_of(person) & skat
     for seat in range(1, 4):
         if seat != table.declarer_seat:
             view = the_view(table, seat)["hand"]
@@ -236,7 +228,7 @@ def give_up_and_read_the_result(table: DeclaringTable, label: str, value: int) -
     table.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
     for person in (table.declarer, *onlookers(table)):
         expect(person.locator(RESULT_CARD)).to_contain_text(label)
-        expect(person.locator(OPEN_CARDS)).to_have_count(0)
+        expect(open_hands(person)).to_have_count(0)
     assert the_view(table, table.declarer_seat)["result"]["game_value"] == value
 
 
@@ -251,7 +243,7 @@ def test_null_ouvert_after_the_take_is_offered_without_levels_and_declared_with_
     button_of(declarer, TAKE_SKAT).click()
     cards = own_cards(declarer).locator("button")
     expect(cards).to_have_count(CARDS_IN_A_HAND + 2)
-    taken = faces_of(card_faces(own_cards(declarer)))
+    taken = faces_of(own_cards(declarer))
     for index in range(2):
         cards.nth(index).click(position={"x": 8, "y": 40})
     button_of(declarer, PUT_BACK).click()
@@ -319,8 +311,8 @@ def test_null_ouvert_in_the_hand_panel_hides_the_levels_and_is_named_null_ouvert
         reload_and_wait(person)
         expect_the_game_named(person, NULL_OUVERT_HAND)
     for person in onlookers(table):
-        assert not faces_of(card_faces(person)) & skat
-        expect(declarer_chair(person, table).locator(OPEN_CARD)).to_have_count(CARDS_IN_A_HAND)
+        assert not faces_of(person) & skat
+        expect(open_cards(declarer_chair(person, table))).to_have_count(CARDS_IN_A_HAND)
     assert page_errors == []
 
 
@@ -429,5 +421,5 @@ def test_a_game_without_ouvert_is_stored_with_ouvert_false_and_plaque_as_before(
     declaration = table.declaring_as_the_declarer_sees_it()["declaration"]
     assert declaration == {"game": "herz", "hand": True, "ouvert": False, "announcement": "schneider"}
     for person in onlookers(table):
-        expect(person.locator(OPEN_CARDS)).to_have_count(0)
+        expect(open_hands(person)).to_have_count(0)
     assert page_errors == []

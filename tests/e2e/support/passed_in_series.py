@@ -4,14 +4,13 @@ from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.ramsch import RamschTable
+from tests.e2e.support.series import series_count
 
 if TYPE_CHECKING:
     from playwright.sync_api import Route
 
 SERIES_LENGTH = 3
-COUNT = old_surface.SERIES_COUNT
 REFUSED = 409
 NEXT_LINE = old_surface.NEXT_SERIES_LINE
 CHANGE = text(SOURCE_LANGUAGE, "table.nextSeriesChange")
@@ -39,6 +38,6 @@ def pass_the_series_in(table: RamschTable) -> None:
     """Every game of the series is passed in, so the series ends with the last."""
     for game in range(1, SERIES_LENGTH + 1):
         for person in table.everyone:
-            count = on_its_look(person, Family.SERIES, {Look.TODAY: old_surface.series_count})(person)
+            count = series_count(person)
             expect(count).to_have_text(game_count(game))
         table.pass_all()

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Page, Route, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.engine.tricks import CARDS_IN_A_GAME
@@ -23,8 +23,17 @@ from tests.e2e.support.result_card import (
     YOU,
     expect_a_new_sitter_reads_the_leaver_as_gone,
     loosely,
+    ready_marks,
+    result_doubling,
+    result_equation,
+    result_list_line,
+    result_missed_line,
+    result_raise_line,
+    result_value,
+    seat_gain,
     signed,
     waiting_for,
+    weiter_key,
 )
 from tests.e2e.support.style import STYLE_KEY
 from tests.e2e.support.table_menu import close_table_menu, menu_button, open_agents_panel
@@ -38,14 +47,12 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 COPY_LINK = text(SOURCE_LANGUAGE, "table.copyLink")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 PLAYS = text(SOURCE_LANGUAGE, "table.plays")
-TAPPED_WEITER = text(SOURCE_LANGUAGE, "table.readyMark")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 CARDS_IN_A_HAND = 10
 
@@ -111,19 +118,10 @@ def expected_word(table: PlayingTable, person: Page) -> str:
     return WON if won == (role == "declarer") else LOST
 
 
-def weiter_key(person: Page) -> Locator:
-    return person.get_by_role("button", name=WEITER, exact=True)
-
-
-def ready_mark(person: Page, seat: int) -> Locator:
-    return chair_of(person, seat).get_by_title(TAPPED_WEITER, exact=True)
-
-
 def expect_the_raise(person: Page, result: dict[str, Any]) -> None:
-    card = person.locator(CARD)
     if result["overbid"]:
         expect(old_surface.result_stamp(person)).to_have_text(OVERBID)
-        expect(card.locator(".miss:not(.missed)")).to_have_text(
+        expect(result_raise_line(person)).to_have_text(
             text(
                 SOURCE_LANGUAGE,
                 "result.raise",
@@ -134,14 +132,13 @@ def expect_the_raise(person: Page, result: dict[str, Any]) -> None:
         )
     else:
         expect(old_surface.result_stamp(person)).to_have_count(0)
-        expect(card.locator(".miss:not(.missed)")).to_have_count(0)
+        expect(result_raise_line(person)).to_have_count(0)
 
 
 def expect_the_rows(table: PlayingTable, person: Page, role: str, result: dict[str, Any]) -> None:
     expect(old_surface.reckoning_tiles(person)).to_have_count(3)
     for gain in result["gains"]:
-        row = person.locator(CARD).locator(f".reck[data-seat='{gain['seat']}']")
-        expect(row.locator(".dl")).to_have_text(signed(gain["gain"]) if gain["gain"] else "0")
+        expect(seat_gain(person, gain["seat"])).to_have_text(signed(gain["gain"]) if gain["gain"] else "0")
         own = role != "watcher" and person is table.pages[gain["seat"]]
         expect(old_surface.reckoning_name(person, gain["seat"])).to_have_text(YOU if own else table.names[gain["seat"]])
 
@@ -154,14 +151,14 @@ def expect_the_card(table: PlayingTable) -> None:
         card = person.locator(CARD)
         expect(card).to_have_count(1)
         expect(card.get_by_role("heading")).to_have_text(expected_word(table, person))
-        expect(card.locator(".value")).to_have_text(signed(result["score"]))
-        expect(card.locator(".x2")).to_have_count(1 if result["doubled"] else 0)
+        expect(result_value(person)).to_have_text(signed(result["score"]))
+        expect(result_doubling(person)).to_have_count(1 if result["doubled"] else 0)
         expect(card.get_by_role("listitem")).to_have_count(len(result["levels"]) + 1)
         equation = [str(result["multiplier"]), TIMES, str(result["base_value"])]
         if result["doubled"]:
             equation += ["=", str(result["game_value"])]
-        expect(card.locator(".eq")).to_have_text(loosely(*equation))
-        expect(card.locator(".miss.missed")).to_have_count(1 if result["announcement_missed"] else 0)
+        expect(result_equation(person)).to_have_text(loosely(*equation))
+        expect(result_missed_line(person)).to_have_count(1 if result["announcement_missed"] else 0)
         expect_the_raise(person, result)
         names = {"declarer": (YOU, THEY), "opponent": (table.names[table.declarer_seat], WE)}.get(
             role, (table.names[table.declarer_seat], THEY)
@@ -179,7 +176,7 @@ def expect_the_card(table: PlayingTable) -> None:
         ]
         if result["doubled"]:
             steps.append(text(SOURCE_LANGUAGE, "result.share", opponents=names[1], gain=signed(opponent_gain)))
-        expect(card.locator(".list")).to_have_text(loosely(*steps))
+        expect(result_list_line(person)).to_have_text(loosely(*steps))
         expect_the_rows(table, person, role, result)
 
 
@@ -188,7 +185,7 @@ def expect_the_marks(table: PlayingTable, ready: set[int]) -> None:
         expect(old_surface.chairs(person).get_by_text(PLAYS, exact=True)).to_have_count(1)
         expect(chair_of(person, table.declarer_seat).get_by_text(PLAYS, exact=True)).to_have_count(1)
         for seat in table.names:
-            expect(ready_mark(person, seat)).to_have_count(1 if seat in ready else 0)
+            expect(ready_marks(person, seat)).to_have_count(1 if seat in ready else 0)
 
 
 def expect_the_buttons(table: PlayingTable, ready: set[int]) -> None:
@@ -267,7 +264,7 @@ def test_a_member_who_stands_up_leaves_a_free_chair_and_the_card_stays(
 
     for person in (table.pages[table.declarer_seat], table.pages[other], table.watcher):
         expect(plate_of(person, leaver)).to_have_text(SEAT_FREE)
-        expect(ready_mark(person, leaver)).to_have_count(0)
+        expect(ready_marks(person, leaver)).to_have_count(0)
         expect(person.locator(CARD)).to_have_count(1)
     expect(chair_of(table.watcher, leaver).get_by_role("button", name=SIT_DOWN)).to_be_visible()
     assert page_errors == []

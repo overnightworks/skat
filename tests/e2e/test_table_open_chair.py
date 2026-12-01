@@ -14,12 +14,12 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import assert_no_controls
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DeclaringTable, button_of
-from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table
+from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table, playable_cards
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import open_agents_panel
-from tests.e2e.support.tables import SIT_DOWN, open_new_table, plate_of, sit_in, watch
+from tests.e2e.support.tables import SIT_DOWN, expect_a_hand_dealt, open_new_table, plate_of, sit_in, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,7 +37,6 @@ CANCEL = text(SOURCE_LANGUAGE, "table.sitQuestionCancel")
 TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeSkat")
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-LEGAL_CARD = ".own-hand .card.ok"
 INVITATION_WITHIN_SECONDS = 15
 command_numbers = itertools.count(1)
 
@@ -87,7 +86,7 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
 
     for person in (*others, watcher):
         expect_the_wait(person, KREUZ)
-        expect(person.locator(LEGAL_CARD)).to_have_count(0)
+        expect(playable_cards(person)).to_have_count(0)
         expect(person.get_by_text(left_notice(leaver_name))).to_have_count(0)
     sit_in(watcher, leaver_seat)
     question = watcher.get_by_role("dialog", name=SIT_QUESTION)
@@ -144,7 +143,7 @@ def test_an_agent_sent_away_during_the_auction_leaves_the_phase_over_the_wait_an
         open_agents_panel(felix)
         felix.get_by_role("button", name=kit_text("agent.callLabel", name="Nova")).click()
         agent.accept(agent.invitation_within(felix, INVITATION_WITHIN_SECONDS))
-        expect(felix.locator(".chair .mark.pos")).to_have_count(3)
+        expect_a_hand_dealt(felix)
 
         felix.get_by_role("button", name=kit_text("agent.askToLeaveLabel", name="Nova")).click()
 

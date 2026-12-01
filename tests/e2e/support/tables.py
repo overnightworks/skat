@@ -160,6 +160,14 @@ def expect_the_turn_at_the_own_chair(person: Scope) -> None:
     )(person)
 
 
+def expect_the_own_chair_off_turn(person: Scope) -> None:
+    on_its_look(
+        person,
+        Family.CHAIRS,
+        {Look.TODAY: old_surface.expect_the_own_chair_off_turn, Look.LAMPE: lampe.expect_the_own_chair_off_turn},
+    )(person)
+
+
 def expect_a_hand_dealt(person: Scope) -> None:
     """Every chair tells its position in the hand dealt."""
     marks = on_its_look(
@@ -224,6 +232,11 @@ def lobby_turn_chair(entry: Locator) -> Locator:
     name carries it.
     """
     return entry.locator(".lobby-seat.turn")
+
+
+def lobby_turn_name(entry: Locator) -> Locator:
+    """The name on the plate of the chair of a lobby entry whose turn it is."""
+    return lobby_turn_chair(entry).locator(".lobby-plate b")
 
 
 def open_new_table_sheet(person: Page, server: RunningServer) -> None:

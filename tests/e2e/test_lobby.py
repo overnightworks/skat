@@ -26,6 +26,7 @@ from tests.e2e.support.tables import (
     TABLE_URL,
     assert_never_reloaded,
     mark_page,
+    open_from_the_page,
     open_start_page,
     plate_of,
     sit_in,
@@ -158,7 +159,7 @@ def test_a_private_table_shows_its_lock_to_its_chair_holder_and_no_other_member_
     expect(other.get_by_role("heading", name=OPEN_TABLES)).to_be_visible()
     expect(other.get_by_role("heading", name=title_of(owner_name))).to_have_count(0)
     # A navigation Playwright starts away from a page with app code is aborted by the browser coverage collector.
-    other.evaluate("address => location.assign(address)", f"{e2e_server.base_url}{path}")
+    open_from_the_page(other, e2e_server, path)
     old_surface.expect_the_table_shown(other)
 
 

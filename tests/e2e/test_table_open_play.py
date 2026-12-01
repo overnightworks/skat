@@ -11,7 +11,6 @@ from tests.e2e.support.early_end import (
     CARDS_AFTER_TWO_TRICKS,
     NOTICE,
     NOTICE_MILLISECONDS,
-    OPEN_CARDS,
     REQUEST,
     THREE_SECONDS_MILLISECONDS,
     expect_a_refused_tap_to_show_the_failure_note,
@@ -19,6 +18,7 @@ from tests.e2e.support.early_end import (
     expect_the_stamp,
     opponents,
 )
+from tests.e2e.support.hands import open_hands
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.result_card import waiting_for
@@ -125,7 +125,7 @@ def test_a_wrong_open_play_asks_the_declarer_to_accept_or_play_on_and_shows_the_
         expect(person.locator(REQUEST)).to_contain_text(plays_open(table.names[player]))
         expect_no_answer_keys(person)
     for person in table.everyone:
-        expect(person.locator(OPEN_CARDS)).to_have_count(0)
+        expect(open_hands(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -154,10 +154,10 @@ def test_the_declarers_play_on_opens_that_opponents_cards_for_everyone_with_the_
         expect(person.locator(REQUEST)).to_have_count(0)
         if seat == player:
             expect(person.get_by_title(OPEN_FOR_ALL, exact=True)).to_be_visible()
-            expect(person.locator(OPEN_CARDS)).to_have_count(0)
+            expect(open_hands(person)).to_have_count(0)
         else:
-            expect(person.locator(OPEN_CARDS)).to_have_count(1)
-    expect(table.watcher.locator(OPEN_CARDS)).to_have_count(1)
+            expect(open_hands(person)).to_have_count(1)
+    expect(open_hands(table.watcher)).to_have_count(1)
     for person in table.everyone:
         expect(person.locator(NOTICE)).to_contain_text(plays_open_on(table.names[player]))
         expect(open_play_mark(person, player)).to_be_visible()
@@ -177,12 +177,12 @@ def test_a_reload_keeps_the_standing_request_and_the_open_cards_after_playing_on
             plays_open(table.names[player]) if person is not table.pages[player] else YOU_PLAY_OPEN
         )
     button_of(table.pages[table.declarer_seat], PLAY_ON).click()
-    expect(table.watcher.locator(OPEN_CARDS)).to_have_count(1)
+    expect(open_hands(table.watcher)).to_have_count(1)
 
     for person in table.everyone:
         reload_and_wait(person)
 
-    expect(table.watcher.locator(OPEN_CARDS)).to_have_count(1)
+    expect(open_hands(table.watcher)).to_have_count(1)
     for person in table.everyone:
         expect(open_play_mark(person, player)).to_be_visible()
         expect(person.locator(NOTICE)).to_have_count(0)

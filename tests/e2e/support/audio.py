@@ -35,14 +35,34 @@ def voices_started(page: Page) -> list[dict[str, Any]]:
     return page.evaluate("window.voicesStarted")
 
 
-def wait_for_more_voices_than(page: Page, count: int, *, within_milliseconds: float) -> None:
-    """Waits until the page has started more than `count` voices, for at most the time given."""
-    page.wait_for_function("count => window.voicesStarted.length > count", arg=count, timeout=within_milliseconds)
+def wait_for_voices_started(
+    page: Page, count: int, *, within_milliseconds: float | None = None, polling: float | None = None
+) -> None:
+    """Waits until the page has started `count` voices, for at most the time given."""
+    page.wait_for_function(
+        "count => window.voicesStarted.length >= count",
+        arg=count,
+        timeout=within_milliseconds,
+        polling=polling,
+    )
 
 
 def sea_starts(page: Page) -> int:
     """How often the page started its looped ambience, the sea."""
     return page.evaluate("window.seaStarts")
+
+
+def sea_levels(page: Page) -> list[float]:
+    """The levels the page set its looped ambience to, in order."""
+    return page.evaluate("window.seaLevels")
+
+
+def wait_for_the_sea_to_start(page: Page) -> None:
+    page.wait_for_function("window.seaStarts > 0")
+
+
+def wait_for_the_sea_to_fall_silent(page: Page) -> None:
+    page.wait_for_function("window.seaLevels.at(-1) === 0")
 
 
 def playing_table(

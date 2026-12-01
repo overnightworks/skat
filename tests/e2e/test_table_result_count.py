@@ -6,7 +6,7 @@ from playwright.sync_api import Page, expect
 from skat.engine.tricks import CARDS_IN_A_GAME
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.people import WIDTHS
-from tests.e2e.support.result_card import CARD, MINUS
+from tests.e2e.support.result_card import MINUS, seat_gain
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,6 +36,5 @@ def test_with_motion_allowed_every_viewer_reads_each_seats_final_gain(
 
     for person in table.everyone:
         for gain in table.result()["gains"]:
-            cell = person.locator(f"{CARD} .reck[data-seat='{gain['seat']}'] .dl")
-            expect(cell).to_have_text(shown(gain["gain"]))
+            expect(seat_gain(person, gain["seat"])).to_have_text(shown(gain["gain"]))
     assert page_errors == []

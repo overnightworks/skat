@@ -18,6 +18,7 @@ from tests.e2e.support.call_frame import (
     FRAME,
     HOPIN_FRAME_SIZES,
     THREE_CHAIRS,
+    assert_page_fits_its_frame,
     frame_of_size,
     greeting_page_holding,
     new_table,
@@ -26,8 +27,9 @@ from tests.e2e.support.call_frame import (
     served_from,
     table_url,
 )
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.hands import PlayingTable, deal_playing_table, expect_the_own_hand_inside_the_frame, own_hand
 from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
+from tests.e2e.support.series import game_list
 from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
 from tests.e2e.support.tables import open_new_table, sit_in, table_id_of
 
@@ -60,21 +62,11 @@ REACTION_KEY = text(SOURCE_LANGUAGE, "table.reactions")
 REACTION_TRAY = text(SOURCE_LANGUAGE, "table.reactionTray")
 RULES = text(SOURCE_LANGUAGE, "rules.title")
 RULES_CLOSE = text(SOURCE_LANGUAGE, "rules.close")
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 GAME_COUNT = re.compile(
     re.escape(text(SOURCE_LANGUAGE, "table.seriesCount", game="GAME", count="COUNT"))
     .replace("GAME", r"\d+")
     .replace("COUNT", r"\d+")
 )
-# What a person sees of the own hand lies inside the frame, and the frame has no scroll to reach the rest.
-INSIDE_THE_FRAME = """(_, selector) => [...document.querySelectorAll(selector)].every((element) => {
-    const box = element.getBoundingClientRect();
-    return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-})"""
-SCROLLS = (
-    "() => document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth"
-)
-OWN_HAND = ".own-hand"
 
 
 @pytest.fixture(scope="module")
@@ -418,7 +410,7 @@ def test_a_hopin_frame_holds_the_whole_table_the_own_hand_and_the_menu_key_befor
     seated = hopin_table.pages[hopin_table.declarer_seat]
 
     with in_a_hopin_frame(seated, hopin_table, browser_coverage, framing_server, frame_size) as frame:
-        expect(frame.locator(OWN_HAND)).to_be_visible()
+        expect(own_hand(frame)).to_be_visible()
         for greeted in (False, True):
             if greeted:
                 greet(seated, frame)
@@ -426,8 +418,8 @@ def test_a_hopin_frame_holds_the_whole_table_the_own_hand_and_the_menu_key_befor
             for chair in frame.locator(CHAIR).all():
                 expect(chair).to_be_in_viewport(ratio=1)
 
-            assert frame.locator("body").evaluate(SCROLLS) is False
-            assert frame.locator("body").evaluate(INSIDE_THE_FRAME, OWN_HAND) is True
+            assert_page_fits_its_frame(frame)
+            expect_the_own_hand_inside_the_frame(frame)
 
 
 @pytest.mark.parametrize("frame_size", HOPIN_FRAME_SIZES.values(), ids=HOPIN_FRAME_SIZES)
@@ -480,7 +472,7 @@ def test_the_menu_in_a_hopin_frame_holds_the_game_count_only_after_the_greeting_
         expect(frame.get_by_role("dialog", name=RULES)).to_be_visible()
         frame.get_by_role("button", name=RULES_CLOSE).click()
         menu_button(frame, GAME_COUNT).click()
-        expect(frame.get_by_role("dialog", name=SERIES_LIST)).to_be_visible()
+        expect(game_list(frame)).to_be_visible()
 
 
 @pytest.mark.parametrize("frame_size", HOPIN_FRAME_SIZES.values(), ids=HOPIN_FRAME_SIZES)

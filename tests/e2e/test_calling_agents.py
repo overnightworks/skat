@@ -24,7 +24,7 @@ from tests.e2e.support.table_menu import (
     open_agents_panel,
     open_table_menu,
 )
-from tests.e2e.support.tables import open_new_table, plate_of, sit_in, watch
+from tests.e2e.support.tables import expect_a_hand_dealt, open_new_table, plate_of, sit_in, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -151,7 +151,7 @@ def test_a_member_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call
         felix.get_by_role("button", name=call_label("Nova")).click()
         agent.accept(agent.invitation_within(felix, INVITATION_WITHIN_SECONDS))
         expect(plate_of(felix, 3)).to_contain_text("Nova")
-        expect(felix.locator(".chair .mark.pos")).to_have_count(3)
+        expect_a_hand_dealt(felix)
 
         felix.get_by_role("button", name=ask_to_leave_label("Nova")).click()
 

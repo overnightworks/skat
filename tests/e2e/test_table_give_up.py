@@ -15,7 +15,7 @@ from tests.e2e.support.early_end import (
     expect_the_page_to_show_every_card_played,
     opponents,
 )
-from tests.e2e.support.hands import TURN_CHAIR, PlayingTable, deal_playing_table
+from tests.e2e.support.hands import TURN_CHAIR, PlayingTable, deal_playing_table, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import CARD, listed, waiting_for
@@ -315,9 +315,6 @@ def test_an_answer_to_a_request_a_card_took_back_shows_the_failure_and_ends_noth
         expect(person.locator(CARD)).to_have_count(0)
 
 
-OWN_CARDS = ".own-hand .card"
-
-
 class PartnerAgreesTable(DeclaringTable):
     """A table opened through the API whose special rule wants the partner's yes to an opponent's give-up."""
 
@@ -381,14 +378,14 @@ def test_the_partners_yes_ends_the_game_on_every_page_with_the_result_and_no_req
 ) -> None:
     table = deal_an_opponents_give_up(form_factor)
     partner = table.pages[partner_of(table, opponents(table)[0])]
-    expect(partner.locator(OWN_CARDS).first).to_be_visible()
+    expect(own_cards(partner).first).to_be_visible()
 
     button_of(partner, ACCEPT).click()
 
     for person in table.everyone:
         expect(person.locator(CARD)).to_be_visible()
         expect(person.locator(REQUEST)).to_have_count(0)
-        expect(person.locator(OWN_CARDS)).to_have_count(0)
+        expect(own_cards(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -402,7 +399,7 @@ def test_the_partners_no_keeps_the_game_going_with_his_cards_in_hand(
     button_of(partner, PLAY_ON).click()
 
     expect_the_game_again(table)
-    expect(partner.locator(OWN_CARDS).first).to_be_visible()
+    expect(own_cards(partner).first).to_be_visible()
     for person in table.everyone:
         expect(person.locator(CARD)).to_have_count(0)
     assert page_errors == []
@@ -422,7 +419,7 @@ def test_after_a_yes_the_given_up_card_takes_the_next_hand_with_weiter(
     for person in table.everyone:
         expect(person.locator(CARD)).to_have_count(0)
     for person in table.pages.values():
-        expect(person.locator(OWN_CARDS)).to_have_count(10)
+        expect(own_cards(person)).to_have_count(10)
     assert page_errors == []
 
 

@@ -30,6 +30,7 @@ from tests.e2e.support.bidding import (
     BiddingTable,
     answer_of,
     assert_no_controls,
+    bubble_of,
     chip,
     dealt_table,
     first_bid_above,
@@ -38,8 +39,10 @@ from tests.e2e.support.bidding import (
     own_values,
     own_word,
     pass_key,
+    pass_marks_of,
     plan_ahead,
     step,
+    word_said_by,
 )
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.people import DESKTOP, WIDTHS
@@ -72,8 +75,6 @@ LOWEST_BID, SECOND_BID, THIRD_BID, *_, TOP_BID = VALID_BIDS
 # What the table says for a bidder up to the third value against a responder who holds up to the second: three bids,
 # two holds and the responder's pass.
 WORDS_OF_THE_RUN = 6
-BUBBLE = ".bubble"
-PASS_MARK = ".mark.pass"
 
 
 @dataclass(frozen=True)
@@ -485,12 +486,12 @@ def viewers(table: BiddingTable) -> dict[str, Page]:
 def assert_chair(person: Page, seat: int, marks: Marks) -> None:
     chair = chair_of(person, seat)
     if marks.bubble is None:
-        expect(chair.locator(BUBBLE)).to_have_count(0)
+        expect(bubble_of(person, seat)).to_have_count(0)
     else:
-        expect(chair.locator(f"{BUBBLE} .said")).to_have_text(marks.bubble)
-    expect(chair.locator(PASS_MARK)).to_have_count(int(marks.passed))
+        expect(word_said_by(person, seat)).to_have_text(marks.bubble)
+    expect(pass_marks_of(person, seat)).to_have_count(int(marks.passed))
     if marks.passed:
-        expect(chair.locator(PASS_MARK)).to_contain_text(PASS)
+        expect(pass_marks_of(person, seat)).to_contain_text(PASS)
     expect(chair.get_by_title(WAITS_FOR_YOU, exact=True)).to_have_count(int(marks.waits))
 
 
@@ -604,7 +605,7 @@ def gives(name: str) -> str:
 
 def assert_the_hand_is_passed_in(person: Page, table: BiddingTable, dealer: tuple[int, str] | None) -> None:
     expect(person.get_by_text(PASSED_IN, exact=True)).to_be_visible()
-    expect(person.locator(PASS_MARK)).to_have_count(3)
+    expect(pass_marks_of(person)).to_have_count(3)
     if dealer is None:
         for chair in answer_of(table.watcher, table)["chairs"]:
             expect(person.get_by_text(gives(chair["occupant_name"]), exact=True)).to_have_count(0)
@@ -658,7 +659,7 @@ def test_while_a_member_is_away_eingepasst_stays_without_a_dealer_until_they_ret
     for person in present:
         assert_the_hand_is_passed_in(person, table, None)
         expect(plate_of(person, away_seat)).to_contain_text(SEAT_AWAY)
-        expect(chair_of(person, away_seat).locator(PASS_MARK)).to_have_count(1)
+        expect(pass_marks_of(person, away_seat)).to_have_count(1)
 
     watch(returning, table.server, f"{TABLE_PAGE_PREFIX}{table.id}")
 

@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 STYLE_KEY = text(SOURCE_LANGUAGE, "table.style")
-ROOM = old_surface.ROOM
 TABLE_SCENES = Path(__file__).parents[3] / "docs" / "mockups" / "table.html"
 STYLES = [pytest.param(TableStyle.KLASSIK, id="klassik"), pytest.param(TableStyle.STRANDBAR, id="strandbar")]
 # The furniture each style adds as elements: the Strandbar's cocktail and shell, the Klassik's brass lamp.
@@ -28,13 +27,17 @@ def choose_style(person: Page, style: TableStyle) -> None:
     person.keyboard.press("Escape")
 
 
+def expect_the_style(person: Page, style: TableStyle) -> None:
+    on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.expect_the_style})(person, style.value)
+
+
 def give_the_table_its_style(chooser: Page, everyone: Iterable[Page], style: TableStyle) -> None:
     """The table has `style` on every page; a new table has Klassik, so that style needs no choosing."""
     if style is TableStyle.KLASSIK:
         return
     choose_style(chooser, style)
     for person in everyone:
-        on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.expect_the_style})(person, style.value)
+        expect_the_style(person, style)
 
 
 def expect_the_furniture_clear(everyone: Iterable[Page], style: TableStyle) -> None:

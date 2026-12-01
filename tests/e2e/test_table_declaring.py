@@ -11,8 +11,9 @@ from skat.web.declaring import (
 )
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
+from tests.e2e.support.bidding import chairs_out_of_the_auction
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
-from tests.e2e.support.hands import PlayingTable, tap
+from tests.e2e.support.hands import PlayingTable, faces_of, tap
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.tables import chair_of
 
@@ -51,7 +52,6 @@ CARD_COUNT = text(SOURCE_LANGUAGE, "table.cardCount")
 CARDS_IN_A_HAND = 10
 CARDS_AFTER_THE_TAKE = 12
 LEVEL_NAMES = {"schneider": SCHNEIDER, "schwarz": SCHWARZ, "ouvert": OUVERT_RUNG}
-OUT_CHAIR = ".chair.out"
 LONGER_THAN_THE_WON_MOMENT = 10_000
 PRESSED = "aria-pressed"
 
@@ -66,13 +66,6 @@ def chooses(name: str) -> str:
 
 def discards(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.discards", name=name)
-
-
-def drawn_cards_of(person: Page) -> set[tuple[str, str]]:
-    drawn = old_surface.card_faces(person).evaluate_all(
-        "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
-    )
-    return {(suit, rank) for suit, rank in drawn}
 
 
 def own_card_keys(person: Page) -> Locator:
@@ -150,7 +143,7 @@ def test_the_winner_takes_the_skat_puts_two_back_and_declares_with_a_reload_at_e
 
     button_of(declarer, TAKE_SKAT).click()
     expect(old_surface.own_cards(declarer)).to_have_count(CARDS_AFTER_THE_TAKE)
-    assert table.skat() <= drawn_cards_of(declarer)
+    assert table.skat() <= faces_of(declarer)
     expect(button_of(declarer, PUT_BACK)).to_be_disabled()
 
     pick_two_of_the_twelve(declarer)
@@ -222,7 +215,7 @@ def test_opponents_and_watchers_see_no_controls_and_no_skat_face_at_any_stage(
     def expect_only_onlookers_pages() -> None:
         for person in onlookers:
             expect_no_controls(person)
-            assert not drawn_cards_of(person) & skat
+            assert not faces_of(person) & skat
 
     expect_only_onlookers_pages()
 
@@ -320,11 +313,11 @@ def test_the_others_see_the_declarer_decide_at_every_stage(
 
     expect_the_plaque(text(SOURCE_LANGUAGE, "table.playsValue", name=name, value=str(value)))
     for onlooker in onlookers:
-        expect(onlooker.locator(OUT_CHAIR)).to_have_count(2)
+        expect(chairs_out_of_the_auction(onlooker)).to_have_count(2)
 
     for onlooker in onlookers:
         onlooker.clock.run_for(LONGER_THAN_THE_WON_MOMENT)
-        expect(onlooker.locator(OUT_CHAIR)).to_have_count(0)
+        expect(chairs_out_of_the_auction(onlooker)).to_have_count(0)
         expect(old_surface.skat_cards(onlooker)).to_have_count(2)
     expect_the_plaque(bid_value(value), chooses(name))
 
