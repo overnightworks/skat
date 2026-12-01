@@ -16,7 +16,7 @@ from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page
 from tests.e2e.support.page_states import not_found_heading
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.server import skat_on_new_database
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS
 from tests.e2e.support.table_menu import ACCOUNT
 from tests.e2e.support.tables import (
     click_new_table,
@@ -30,13 +30,12 @@ from tests.e2e.support.tables import (
 from tests.support.signed_in import new_account, seed_member
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
 
 pytestmark = pytest.mark.e2e
 
-EMPTY_TABLE_SECONDS = 2
 ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 # The wait of a browser's stream before it asks again, with room to spare.
 RECONNECT_WINDOW_MILLISECONDS = 6_000
@@ -48,10 +47,8 @@ UNKNOWN_ID = "0" * 32
 
 
 @pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, with an empty-table wait short enough to wait out."""
-    with skat_on_new_database(tmp_path_factory, empty_table_seconds=EMPTY_TABLE_SECONDS) as server:
-        yield server
+def e2e_server(empty_table_server: RunningServer) -> RunningServer:
+    return empty_table_server
 
 
 @pytest.fixture(scope="module")

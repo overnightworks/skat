@@ -20,7 +20,7 @@ from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.looks import Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
-from tests.e2e.support.server import RunningServer, skat_on_new_database
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS, RunningServer, skat_on_new_database
 from tests.support.signed_in import SeededMember, new_account, seed_member
 
 if TYPE_CHECKING:
@@ -261,6 +261,13 @@ def e2e_server(
 ) -> Iterator[RunningServer]:
     """Skat on a free loopback port over a database of its own, its issuer a fake."""
     with skat_on_new_database(tmp_path_factory, chair_scheduler=deal_pause_scheduler) as server:
+        yield server
+
+
+@pytest.fixture(scope="module")
+def empty_table_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """A Skat of the module's own whose empty tables end after a wait short enough to wait out."""
+    with skat_on_new_database(tmp_path_factory, empty_table_seconds=EMPTY_TABLE_SECONDS) as server:
         yield server
 
 

@@ -14,7 +14,7 @@ from skat.table.rules import CREATE_TABLE_COMMAND
 from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.e2e.support.raw_http import RawSession, self_signed_tolerant_context, signed_in
-from tests.e2e.support.server import skat_on_new_database
+from tests.e2e.support.server import EMPTY_TABLE_SECONDS, skat_on_new_database
 from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.signed_in import cookie_header
 from tests.support.table_rows import rows_of
@@ -26,7 +26,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-EMPTY_TABLE_SECONDS = 2
 ENDS_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + 20
 # Long enough that a restart happens inside it.
 RESTARTED_WAIT_SECONDS = 10
