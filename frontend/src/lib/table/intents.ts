@@ -1,14 +1,45 @@
+import { takenBack } from "#lib/bidBar.ts";
+import { words } from "#lib/words.ts";
 import { throwReaction, type Reaction } from "../../routes/(start)/reaction.ts";
-import type { Table } from "../../routes/(start)/tables.ts";
-import { answerQuestion, copyLinkAndSay, dropQuestion, standFromTable, tapFreeChair } from "./chairTalk.svelte.ts";
+import {
+    setAuctionPlan,
+    takeAuctionStep,
+    type AuctionAction,
+    type PlanChoice,
+    type PlanKind,
+    type Table,
+} from "../../routes/(start)/tables.ts";
+import {
+    answerQuestion,
+    chairTalk,
+    copyLinkAndSay,
+    dropQuestion,
+    standFromTable,
+    tapFreeChair,
+} from "./chairTalk.svelte.ts";
 
 /** What a person may do at the table through a look. */
 export interface TableIntents {
     tap(object: Reaction): void;
 }
 
+/** A plan the table took: the plan it took back, and the version its answer brought. */
+export interface PlanSet {
+    readonly takenBack: PlanKind | null;
+    readonly version: number;
+}
+
+/** What a seated person says in the auction: a step now, or a plan for the turns to come. */
+export interface AuctionIntents {
+    /** A bid, hold, pass or play; whether the table took it. A refusal writes the table's note. */
+    step: (action: AuctionAction, value?: number) => Promise<boolean>;
+    /** A limit, „Weg“ ahead or a plan taken back; none when the table refused it, which writes its note. */
+    plan: (choice: PlanChoice) => Promise<PlanSet | null>;
+}
+
 /** What a person may do at a table whose look draws the whole surface. */
 export interface SurfaceIntents extends TableIntents {
+    auction: AuctionIntents;
     /** A tap on a free chair: the person sits, or is asked first while a hand runs. */
     sit: (seat: number) => void;
     /** The yes to the question the tap asked. */
@@ -30,10 +61,32 @@ export function tableIntents(id: string): TableIntents {
     };
 }
 
+/** The auction commands of a table, for the version it stands at now. */
+export function auctionIntents(table: Table): AuctionIntents {
+    return {
+        async step(action, value) {
+            chairTalk.note = "";
+            const answer = await takeAuctionStep(table.id, crypto.randomUUID(), table.version, action, value);
+            if (answer.kind === "table") return true;
+            chairTalk.note = words["table.commandFailed"];
+            return false;
+        },
+        async plan(choice) {
+            const taken = takenBack(table, choice);
+            chairTalk.note = "";
+            const answer = await setAuctionPlan(table.id, crypto.randomUUID(), choice);
+            if (answer.kind === "table") return { takenBack: taken, version: answer.table.version };
+            chairTalk.note = words["table.commandFailed"];
+            return null;
+        },
+    };
+}
+
 /** The intents of a table's whole surface, which act on the table as the look draws it. */
 export function surfaceIntents(table: Table): SurfaceIntents {
     return {
         ...tableIntents(table.id),
+        auction: auctionIntents(table),
         sit: (seat) => {
             tapFreeChair(table, seat);
         },

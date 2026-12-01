@@ -12,6 +12,7 @@ from skat.table.records import Actor, CreateTable, Refusal, SitDown, StopPlaying
 from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
 from skat.table.series_end import STOP_PLAYING_COMMAND
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.ended_tables import be_at_the_series_end
 from tests.support.fake_tables import FakeTableStore, numbered_service
 from tests.support.faulty_tables import FaultyTableTransactions
@@ -42,7 +43,7 @@ class TestTableCommandLine:
     ):
         with logged(capsys) as lines, unit_trace(None):
             trace_id = current_traceparent().split("-")[1]
-            service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+            service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
 
         (line,) = lines_of(lines, EVENT)
         assert (line["command"], line["table_id"], line["outcome"]) == (SIT_DOWN_COMMAND, table_id, Outcome.OK)
@@ -50,14 +51,14 @@ class TestTableCommandLine:
 
     def test_a_refused_command_writes_one_refused_line_with_the_refusals_own_code(self, service, table_id, capsys):
         with logged(capsys) as lines:
-            service.sit(VISITOR, SitDown("command-sit", table_id, 1), frozenset())
+            service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
 
         (line,) = lines_of(lines, EVENT)
         assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.SEAT_TAKEN)
 
     def test_a_command_for_no_table_is_refused_and_logs_no_id_the_client_wrote(self, service, capsys):
         with logged(capsys) as lines:
-            service.sit(VISITOR, SitDown("command-sit", "not-a-table-id", 1), frozenset())
+            service.sit(VISITOR, SitDown("command-sit", "not-a-table-id", 1), streaming())
 
         (line,) = lines_of(lines, EVENT)
         assert (line["outcome"], line["reason"], line["table_id"]) == (Outcome.REFUSED, CommandNotRun.NO_TABLE, None)

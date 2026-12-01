@@ -691,8 +691,8 @@ class TestAnEmptyTableEnds:
             def __getattr__(self, name):
                 return getattr(self._tables, name)
 
-            def view(self, actor, table_id, connected_accounts):
-                view = self._tables.view(actor, table_id, connected_accounts)
+            def view(self, actor, table_id, attendance):
+                view = self._tables.view(actor, table_id, attendance)
                 server.client.portal.call(self._ending, table_id)
                 return view
 

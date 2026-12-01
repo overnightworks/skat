@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
-import type { Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
+import type { AuctionWord, Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
+import { auctionOf } from "./auction.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
@@ -26,6 +27,8 @@ const BETWEEN_HANDS: Table = {
     hand: null,
     chairs: inHand().chairs.map((chair) => ({ ...chair, hand: null })),
 };
+
+const SAYS_NOTHING = { word: null, out: false, waits: false, gives: false };
 
 const PHASES: readonly { phase: string; hand: Partial<Hand>; seat: number | null }[] = [
     {
@@ -113,6 +116,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                auction: SAYS_NOTHING,
                 free: null,
                 name: "Anna",
             },
@@ -124,6 +128,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                auction: SAYS_NOTHING,
                 free: null,
                 name: "Karl, KI",
             },
@@ -135,6 +140,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                auction: SAYS_NOTHING,
                 free: "take",
                 name: "Freier Platz",
             },
@@ -208,6 +214,21 @@ describe("chairScenes", () => {
         });
     });
 
+    it("tells the word of a chair freed after it bid without a name", () => {
+        const bid: AuctionWord = { seat: REARHAND, action: "bid", value: 18 };
+        const freed = withChair(
+            inHand({
+                auction: auctionWith({ awaiting: "bid", turn_seat: FOREHAND, facing_seat: MIDDLEHAND, steps: [bid] }),
+            }),
+            REARHAND,
+            { occupant_name: null, occupant_kind: null },
+        );
+
+        const scene = chairScenes(freed).find((chair) => chair.seat === REARHAND);
+
+        expect(scene?.name).toContain(words["table.chairSays"]({ name: words["table.seatFree"], word: "18" }));
+    });
+
     it("stands the viewer's own chair near and the two others left and right in playing order", () => {
         const seats = withChair(inHand(), MIDDLEHAND, { is_mine: true });
 
@@ -220,7 +241,7 @@ describe("chairScenes", () => {
 });
 
 describe("surfaceScene", () => {
-    const SAID: Said = { notice: null, taken: null, note: "", asking: null, waiting: 0 };
+    const SAID: Said = { notice: null, taken: null, note: "", asking: null, waiting: 0, planTakenBack: "" };
 
     it("names the table for its landmark and carries the chairs, the taps and the seat sentence", () => {
         const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
@@ -238,6 +259,8 @@ describe("surfaceScene", () => {
             note: null,
             lobby: expect.anything() as unknown,
             rules: expect.any(Array) as unknown,
+            auction: auctionOf(BETWEEN_HANDS),
+            planTakenBack: null,
         });
     });
 
@@ -301,5 +324,17 @@ describe("surfaceScene", () => {
         expect(told(failed)).toBe("Nein");
         expect(told(seated)).toBe("Anna sitzt");
         expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID))).toBeNull();
+    });
+
+    it("tells a plan taken back after what could not be sent and before who left or sat", () => {
+        const withNotice = { ...SAID, notice: "Anna sitzt", planTakenBack: "Dein Limit ist weg" };
+
+        const back = surfaceScene(BETWEEN_HANDS, {}, withNotice);
+        const failed = surfaceScene(BETWEEN_HANDS, {}, { ...withNotice, note: "Nein" });
+
+        expect(back.planTakenBack).toBe("Dein Limit ist weg");
+        expect(told(back)).toBe("Dein Limit ist weg");
+        expect(told(failed)).toBe("Nein");
+        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).planTakenBack).toBeNull();
     });
 });

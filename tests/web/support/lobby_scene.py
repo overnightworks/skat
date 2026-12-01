@@ -4,6 +4,7 @@ from skat.table.records import Actor, CreateTable, SitDown, StandUp, Visibility
 from skat.web.lobby import AttentionSource, LobbySource, OpenTablesSource
 from skat.web.streams import SourceMessage, StreamEvent, stream_messages
 from skat.web.wakes import AccountTopic, OpenTablesTopic
+from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import in_memory_tables
 from tests.support.idle_presence import idle_presence, idle_wakes
@@ -43,7 +44,7 @@ class Scene:
     def __init__(self, service=None):
         self.wakes = idle_wakes()
         self.presence = idle_presence(self.wakes)
-        self.service = (service or in_memory_tables()).with_leases(self.presence.live_leases)
+        self.service = service or in_memory_tables()
         self.opened = 0
 
     def open_table(self, person, visibility=Visibility.OPEN):
@@ -59,12 +60,12 @@ class Scene:
         self.presence.wake_table(table_id)
 
     def sit(self, person, table_id, seat):
-        self.service.sit(person, SitDown(f"sit-{person.account_id}-{seat}", table_id, seat), frozenset())
+        self.service.sit(person, SitDown(f"sit-{person.account_id}-{seat}", table_id, seat), streaming())
         self.presence.wake_table(table_id)
         self.wakes.wake(AccountTopic(person.account_id))
 
     def stand(self, person, table_id):
-        self.service.stand(person, StandUp(f"stand-{person.account_id}", table_id), frozenset())
+        self.service.stand(person, StandUp(f"stand-{person.account_id}", table_id), streaming())
         self.presence.wake_table(table_id)
 
     def source(self, person):

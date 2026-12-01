@@ -89,8 +89,9 @@ FAMILY_OF_MODULE = {
     "test_sign_in_pages": frozenset({Family.OFF_TABLE}),
     "test_start_page": frozenset({Family.FRAME}),
     "test_table_abort": frozenset({Family.HAND, Family.KONTRA, Family.FRAME}),
+    "test_table_bid_reconnect": frozenset({Family.AUCTION, Family.PAGE_STATES}),
     "test_table_bid_scale": frozenset({Family.AUCTION}),
-    "test_table_bidding": frozenset({Family.AUCTION, Family.FRAME}),
+    "test_table_bidding": frozenset({Family.DEAL, Family.AUCTION, Family.HAND, Family.FRAME}),
     "test_table_bock": frozenset({Family.HAND, Family.KONTRA, Family.RESULT, Family.SERIES}),
     "test_table_card_lands": frozenset({Family.HAND, Family.TRICK}),
     "test_table_card_sound": frozenset({Family.HAND, Family.TRICK}),
@@ -100,7 +101,7 @@ FAMILY_OF_MODULE = {
     "test_table_closed": frozenset({Family.SEATS, Family.HAND, Family.SERIES, Family.FRAME, Family.PAGE_STATES}),
     "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.REACTIONS}),
     "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
-    "test_table_declaring": frozenset({Family.DEAL, Family.DECLARING, Family.HAND, Family.RESULT}),
+    "test_table_declaring": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.RESULT}),
     "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_end": frozenset({Family.PAGE_STATES}),
     "test_table_game_sheet": frozenset({Family.RESULT, Family.SERIES}),
@@ -122,6 +123,7 @@ FAMILY_OF_MODULE = {
         {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_ouvert": frozenset({Family.DECLARING, Family.HAND, Family.TRICK, Family.RESULT}),
+    "test_table_passed_in": frozenset({Family.AUCTION}),
     "test_table_playing": frozenset({Family.FRAME, Family.HAND, Family.TRICK}),
     "test_table_ramsch_push": frozenset({Family.DEAL, Family.DECLARING, Family.HAND, Family.RESULT, Family.FRAME}),
     "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
@@ -155,7 +157,7 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.FRAME}),
+    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.FRAME, Family.AUCTION}),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a

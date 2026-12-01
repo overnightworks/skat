@@ -60,11 +60,11 @@ def _cards_to_put_back(ask):
 
 
 def _declaration(ask):
-    """A Hand game while the skat is not taken yet, else the game of the cards held."""
+    """The plain Herz game, as a Hand game where the ask says `hand`."""
     return {
         **_version(ask),
         "game": "herz",
-        "hand": TAKE_SKAT_TOOL in ask["tools"],
+        "hand": ask["declaring"]["hand"],
         "ouvert": False,
         "announcement": "none",
     }

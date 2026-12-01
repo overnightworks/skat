@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from skat.table.records import Replay
+    from skat.table.rules import Attendance
     from skat.table.transactions import TableTransactions
 
 __all__ = ["Stopped", "end_unplayed_table", "forget_ended_tables", "stop_playing", "unplayed_tables"]
@@ -89,7 +90,7 @@ def end_unplayed_table(
     transactions: TableTransactions,
     table_id: TableId,
     days: int,
-    writing: AbstractContextManager[frozenset[str] | None],
+    writing: AbstractContextManager[Attendance | None],
     now: Callable[[], datetime],
 ) -> frozenset[str] | None:
     """End a dealt table `days` days past its last deal or step of play, on the server's own account, and answer the

@@ -2,8 +2,10 @@
     import type { KitWords } from "overnightworks-design";
     import { lookUnderConstruction } from "#lib/looks/registry.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
+    import CardSprite from "#lib/ui/CardSprite.svelte";
     import type { Table } from "../../routes/(start)/tables.ts";
     import Announcement from "./Announcement.svelte";
+    import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
@@ -19,11 +21,13 @@
     const scene = $derived(
         surfaceScene(table, tapCounts(), {
             notice: seatNote()?.text ?? null,
+            planTakenBack: bidSentence(),
             ...chairTalk,
             waiting: lobbyWaiting.count,
         }),
     );
 </script>
 
+<CardSprite />
 <look.renderer {look} {scene} {intents} {kitWords} />
 <Announcement text={told(scene)} />

@@ -1,11 +1,13 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
+    import BidControl from "#lib/table/BidControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
     import { told, type SurfaceScene } from "#lib/table/scene.ts";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
+    import Auction from "./Auction.svelte";
     import Chair from "./Chair.svelte";
     import Lamp from "./Lamp.svelte";
 
@@ -52,7 +54,16 @@
                     <ellipse class="badge-bulb" cx="32" cy="36" rx="6" ry="3" />
                     <path class="badge-light" d="M20 38L6 62h52L44 38z" />
                 </svg>
-                <b>{words[look.name]}</b>
+                {#if scene.auction.running}
+                    <span class="says">
+                        <b>{words["table.bidding"]}</b>
+                        {#if scene.auction.standing !== null}
+                            <span class="by">{scene.auction.standing.by}</span>
+                        {/if}
+                    </span>
+                {:else}
+                    <b>{words[look.name]}</b>
+                {/if}
             </div>
             <div class="tools">
                 <p class="watchers">
@@ -73,6 +84,7 @@
                 />
             </div>
         </header>
+        <Auction auction={scene.auction} />
         {#each scene.chairs as chair (chair.seat)}
             <Chair
                 {chair}
@@ -81,6 +93,7 @@
                 }}
             />
         {/each}
+        <BidControl part={scene.auction.bid} auction={intents.auction} />
         {#if notice !== null}
             <p class="notice" aria-hidden="true">{notice}</p>
         {/if}

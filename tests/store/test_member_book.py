@@ -13,6 +13,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, CallOutcome, OfferState
 from skat.table.records import Actor, CreateTable, OccupantKind, SitDown, TableId
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.faulty_tables import BothReadBeforeEitherWrites
@@ -37,7 +38,7 @@ def service(transactions):
 @pytest.fixture
 def table_id(service):
     table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-    service.sit(VISITOR, SitDown("command-ben", table_id, 2), frozenset())
+    service.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
     return table_id
 
 
@@ -59,7 +60,7 @@ def book_row(engine, agent):
 
 def accept(service, table_id, agent, offer):
     return service.accept_invitation(
-        agent, OPENER.account_id, Acceptance(table_id, offer.id, offer.epoch), OWNER_AT_THE_TABLE
+        agent, OPENER.account_id, Acceptance(table_id, offer.id, offer.epoch), streaming(OWNER_AT_THE_TABLE)
     )
 
 
@@ -82,7 +83,7 @@ class TestTwoAcceptsForTheLastChair:
         losers = [agent for agent in offers if results[agent.display_name].refusal is not None]
         assert [results[agent.display_name].refusal for agent in losers] == [AcceptInvitationRefusal.BUSY]
         assert len(winners) == 1
-        chairs = service.view(OPENER, table_id, frozenset()).chairs
+        chairs = service.view(OPENER, table_id, streaming()).chairs
         assert [chair.occupant_name for chair in chairs] == ["Anna", "Ben", winners[0].display_name]
         assert [
             standing.state
@@ -94,7 +95,7 @@ class TestTwoAcceptsForTheLastChair:
 class TestTheBookAcrossARestart:
     def test_keeps_an_open_invitation_a_held_chair_and_the_epoch(self, service, engine, transactions, table_id):
         offer = invite(service, table_id, MOZART)
-        service.sit(BACH, SitDown("command-bach", table_id, 3), frozenset())
+        service.sit(BACH, SitDown("command-bach", table_id, 3), streaming())
         with engine.begin() as connection:
             connection.execute(text("UPDATE member_book SET epoch = 4 WHERE agent_account = 'account-mozart'"))
 
@@ -125,7 +126,7 @@ class TestRetention:
         offer = invite(service, table_id, MOZART)
 
         result = service.accept_invitation(
-            MOZART, OPENER.account_id, Acceptance(table_id, offer.id, offer.epoch), frozenset()
+            MOZART, OPENER.account_id, Acceptance(table_id, offer.id, offer.epoch), streaming()
         )
 
         assert result.refusal is AcceptInvitationRefusal.SPONSOR_AWAY
@@ -164,7 +165,7 @@ class TestRetention:
         invite(service, table_id, BACH)
 
         lapse_the_empty_wait(engine, table_id)
-        assert service.end_empty_table(TableId(table_id), nullcontext(frozenset()), POSTGRES_EMPTY_SECONDS) is True
+        assert service.end_empty_table(TableId(table_id), nullcontext(streaming()), POSTGRES_EMPTY_SECONDS) is True
 
         with engine.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM member_book")).scalar_one() == 0
@@ -198,7 +199,10 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
 
         shown = service.standings_of(MOZART.account_id, serves_view=False, streaming=None)
         result = service.accept_invitation(
-            MOZART, OPENER.account_id, Acceptance(table_id, "invitation-written-before", 2), OWNER_AT_THE_TABLE
+            MOZART,
+            OPENER.account_id,
+            Acceptance(table_id, "invitation-written-before", 2),
+            streaming(OWNER_AT_THE_TABLE),
         )
 
         assert [(standing.state, standing.invitation.id) for standing in shown] == [
@@ -233,7 +237,10 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
         later = TableService(transactions, now=lambda: self.SOON_AFTER)
 
         result = later.accept_invitation(
-            MOZART, OPENER.account_id, Acceptance(table_id, "invitation-written-before", 2), OWNER_AT_THE_TABLE
+            MOZART,
+            OPENER.account_id,
+            Acceptance(table_id, "invitation-written-before", 2),
+            streaming(OWNER_AT_THE_TABLE),
         )
 
         assert result.refusal is AcceptInvitationRefusal.STALE_INVITATION

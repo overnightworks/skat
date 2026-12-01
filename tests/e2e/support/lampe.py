@@ -32,7 +32,8 @@ _DEALT = re.compile(
 
 
 def chairs(scope: Scope) -> Locator:
-    return scope.get_by_role("main", name=TABLE).get_by_role("group")
+    """The table's chairs, the only groups of the main landmark that carry a seat."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("group").and_(scope.locator(f"[{_SEAT}]"))
 
 
 def expect_the_table_shown(scope: Scope) -> None:
@@ -97,3 +98,39 @@ def table_menu(scope: Scope) -> Locator:
 
 def account_panel(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=ACCOUNT)
+
+
+def chairs_out(scope: Scope) -> Locator:
+    """The chairs that are out of the auction."""
+    return chairs(scope).and_(scope.locator("[data-out='true']"))
+
+
+def pass_marks(scope: Scope, seat: int | None = None) -> Locator:
+    """A chair's pass mark, or every chair's."""
+    return (scope if seat is None else chair(scope, seat)).locator(".pass-mark")
+
+
+def standing_bid_read_aloud(scope: Scope) -> Locator:
+    """The value that stands, large on the felt."""
+    return scope.locator(".standing .value")
+
+
+def bid_chip_row(scope: Scope) -> Locator:
+    return scope.locator(".bid-chips")
+
+
+def bid_scale(scope: Scope) -> Locator:
+    return scope.locator(".scale")
+
+
+# The part of the page every change of the auction happens in.
+STAGE = ".stage"
+# A JS function giving what the page shows of its auction, as `old_surface.AUCTION_AS_SHOWN` does: the value that
+# stands and, by seat, the word in each chair's bubble and whether the chair is out.
+AUCTION_AS_SHOWN = """() => JSON.stringify({
+    counter: document.querySelector('.standing .value')?.textContent.trim() ?? '',
+    chairs: Object.fromEntries([...document.querySelectorAll('.chair[data-seat]')].map((chair) => [
+        chair.dataset.seat,
+        { says: chair.querySelector('.bubble .said')?.textContent ?? null, out: chair.dataset.out === 'true' },
+    ])),
+})"""

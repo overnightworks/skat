@@ -1,7 +1,8 @@
 from agents.member import LEASE_SECONDS
 
 from skat.web.end_answers import EndAnswers
-from skat.web.presence import AgentLease, ChairHold, EmptyTable, NextDeal, Presence
+from skat.web.presence import AgentLease, ChairHold, Presence
+from skat.web.presence_commands import EmptyTable, NextDeal
 from skat.web.wakes import Topic, WakeList
 from tests.support.in_memory_leases import InMemoryLeases
 

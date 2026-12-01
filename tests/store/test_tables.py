@@ -34,6 +34,7 @@ from skat.table.style import StyleCommand
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, end_the_table, lapse_the_empty_wait
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.played_game import after_the_first_game
@@ -60,7 +61,7 @@ def count(engine, table_name):
 def test_a_created_table_reads_back_the_same_after_a_reload(service):
     created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-    assert service.view(OPENER, created.id, frozenset()) == created
+    assert service.view(OPENER, created.id, streaming()) == created
     assert [(chair.seat, chair.occupant_name) for chair in created.chairs] == [(1, "Anna"), (2, None), (3, None)]
 
 
@@ -76,7 +77,7 @@ def test_a_table_opened_with_a_switch_on_reads_it_back_after_a_reload(service, o
     created = service.create(OPENER, CreateTable(command_id="command-1", options=options))
 
     assert created.options == options
-    assert service.view(OPENER, created.id, frozenset()).options == created.options
+    assert service.view(OPENER, created.id, streaming()).options == created.options
 
 
 def test_a_table_stored_without_a_switch_reads_it_off(service, engine):
@@ -89,7 +90,7 @@ def test_a_table_stored_without_a_switch_reads_it_off(service, engine):
             {"id": old_id},
         )
 
-    assert service.view(OPENER, old_id, frozenset()).options == TableOptions(
+    assert service.view(OPENER, old_id, streaming()).options == TableOptions(
         show_running_points=False, give_up=GiveUpOptions(partner_agrees=False, any_time=False)
     )
 
@@ -105,21 +106,21 @@ def test_a_style_a_member_chose_reads_back_for_every_viewer_after_a_reload(servi
     created = service.create(OPENER, CreateTable(command_id="command-1"))
     assert created.style is TableStyle.KLASSIK
 
-    changed = service.change_style(OPENER, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), frozenset())
+    changed = service.change_style(OPENER, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming())
 
     assert changed.refusal is None
-    assert service.view(VISITOR, created.id, frozenset()).style is TableStyle.STRANDBAR
+    assert service.view(VISITOR, created.id, streaming()).style is TableStyle.STRANDBAR
 
 
 def test_a_visitor_without_a_chair_cannot_change_the_style_and_it_stays_after_a_reload(service):
     created = service.create(OPENER, CreateTable(command_id="command-1"))
 
     refused = service.change_style(
-        VISITOR, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), frozenset()
+        VISITOR, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming()
     )
 
     assert refused.refusal is Refusal.NOT_SEATED
-    assert service.view(OPENER, created.id, frozenset()).style is TableStyle.KLASSIK
+    assert service.view(OPENER, created.id, streaming()).style is TableStyle.KLASSIK
 
 
 def test_an_ended_open_table_is_listed_to_nobody(service, engine):
@@ -133,7 +134,7 @@ def test_an_ended_open_table_is_listed_to_nobody(service, engine):
 def test_another_member_reads_the_table_without_a_chair_of_their_own(service):
     created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-    view = service.view(VISITOR, created.id, frozenset())
+    view = service.view(VISITOR, created.id, streaming())
 
     assert [chair.is_mine for chair in view.chairs] == [False, False, False]
     assert view.chairs[0].occupant_name == "Anna"
@@ -222,42 +223,42 @@ class TestSeating:
         return service.create(OPENER, CreateTable(command_id="command-open")).id
 
     def test_a_seat_and_a_stand_read_back_after_a_reload(self, service, table_id):
-        service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
-        sitting = service.view(OPENER, table_id, frozenset())
+        service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
+        sitting = service.view(OPENER, table_id, streaming())
 
-        service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
-        standing = service.view(OPENER, table_id, frozenset())
+        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        standing = service.view(OPENER, table_id, streaming())
 
         assert [chair.occupant_name for chair in sitting.chairs] == ["Anna", "Ben", None]
         assert [chair.occupant_name for chair in standing.chairs] == ["Anna", None, None]
         assert (sitting.version, standing.version) == (2, 3)
 
     def test_a_refusal_and_its_retry_write_no_chair_and_keep_the_first_outcome(self, service, engine, table_id):
-        first = service.sit(VISITOR, SitDown("command-sit", table_id, 1), frozenset())
-        service.stand(OPENER, StandUp("command-stand", table_id), frozenset())
+        first = service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
+        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
 
-        again = service.sit(VISITOR, SitDown("command-sit", table_id, 1), frozenset())
+        again = service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
 
         assert (first.refusal, first.holder) == (Refusal.SEAT_TAKEN, "Anna")
         assert (again.refusal, again.holder) == (Refusal.SEAT_TAKEN, "Anna")
         assert count(engine, "receipts") == 3
 
     def test_a_command_id_reused_for_another_chair_is_refused(self, service, table_id):
-        service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+        service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
 
         reuse = SitDown("command-sit", table_id, 3)
 
         with pytest.raises(CommandIdReusedError):
-            service.sit(VISITOR, reuse, frozenset())
+            service.sit(VISITOR, reuse, streaming())
 
     def test_two_sits_at_once_on_the_last_chair_seat_exactly_one(self, service, engine, table_id):
-        service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+        service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
         rivals = [Actor("account-cem", "Cem"), Actor("account-dora", "Dora")]
         racing = TableService(BothReadBeforeEitherWrites(PostgresTableTransactions(engine), len(rivals)))
         results = {}
 
         def sit(rival):
-            results[rival.display_name] = racing.sit(rival, SitDown("command-sit", table_id, 3), frozenset())
+            results[rival.display_name] = racing.sit(rival, SitDown("command-sit", table_id, 3), streaming())
 
         threads = [threading.Thread(target=sit, args=(rival,)) for rival in rivals]
         for thread in threads:
@@ -269,7 +270,7 @@ class TestSeating:
         losers = [result for result in results.values() if result.refusal is not None]
         assert len(winners) == 1
         assert [(loser.refusal, loser.holder) for loser in losers] == [(Refusal.SEAT_TAKEN, winners[0])]
-        view = service.view(OPENER, table_id, frozenset())
+        view = service.view(OPENER, table_id, streaming())
         assert [chair.occupant_name for chair in view.chairs] == ["Anna", "Ben", winners[0]]
         assert view.version == 3
         assert count(engine, "hand_cards") == len(DECK)
@@ -278,14 +279,14 @@ class TestSeating:
         self, service, engine, table_id
     ):
         other_id = service.create(OPENER, CreateTable(command_id="command-open-other")).id
-        service.sit(VISITOR, SitDown("command-here", table_id, 2), frozenset())
-        service.sit(VISITOR, SitDown("command-there", other_id, 2), frozenset())
+        service.sit(VISITOR, SitDown("command-here", table_id, 2), streaming())
+        service.sit(VISITOR, SitDown("command-there", other_id, 2), streaming())
         racing = TableService(BothReadBeforeEitherWrites(PostgresTableTransactions(engine), 2, rivals_must_meet=True))
         outcomes = []
 
         def reuse(command_id, at_table):
             try:
-                racing.sit(VISITOR, SitDown(command_id, at_table, 3), frozenset())
+                racing.sit(VISITOR, SitDown(command_id, at_table, 3), streaming())
             except Exception as error:
                 outcomes.append(type(error))
 
@@ -308,9 +309,9 @@ class TestSeating:
         sitting = SitDown("command-sit", table_id, 2)
 
         with pytest.raises(ConnectionError):
-            failing.sit(VISITOR, sitting, frozenset())
+            failing.sit(VISITOR, sitting, streaming())
 
-        view = TableService(PostgresTableTransactions(engine)).view(OPENER, table_id, frozenset())
+        view = TableService(PostgresTableTransactions(engine)).view(OPENER, table_id, streaming())
         assert ([chair.occupant_name for chair in view.chairs], view.version) == (["Anna", None, None], 1)
         assert count(engine, "receipts") == 1
 
@@ -318,16 +319,16 @@ class TestSeating:
         self, service, engine, table_id
     ):
         other_id = service.create(OPENER, CreateTable(command_id="command-other")).id
-        service.sit(VISITOR, SitDown("command-sit", table_id, 2), frozenset())
+        service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
         blind = TableService(FaultyTableTransactions(PostgresTableTransactions(engine), blind_first_replay=True))
         receipts_before = count(engine, "receipts")
 
         reuse = SitDown("command-sit", other_id, 2)
 
         with pytest.raises(CommandIdReusedError):
-            blind.sit(VISITOR, reuse, frozenset())
+            blind.sit(VISITOR, reuse, streaming())
 
-        view = service.view(OPENER, other_id, frozenset())
+        view = service.view(OPENER, other_id, streaming())
         assert ([chair.occupant_name for chair in view.chairs], view.version) == (["Anna", None, None], 1)
         assert count(engine, "receipts") == receipts_before
 
@@ -342,8 +343,8 @@ class TestHand:
 
     def seat_three(self, service):
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-        service.sit(VISITOR, SitDown("command-ben", table_id, 2), frozenset())
-        result = service.sit(CLEO, SitDown("command-cleo", table_id, 3), frozenset())
+        service.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
+        result = service.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
         return table_id, result
 
     # a method of this class on its own engine
@@ -404,7 +405,7 @@ class TestHand:
 
     def test_a_table_before_its_third_sit_has_no_dealer_and_no_hand(self, dealing, engine):
         table_id = dealing.create(OPENER, CreateTable(command_id="command-open")).id
-        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), frozenset())
+        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
 
         record = self.stored(engine, table_id)
 
@@ -414,8 +415,8 @@ class TestHand:
         table_id, first = self.seat_three(dealing)
         dealt = self.stored(engine, table_id)
 
-        again = dealing.sit(CLEO, SitDown("command-cleo", table_id, 3), frozenset())
-        late = dealing.sit(Actor("account-dora", "Dora"), SitDown("command-dora", table_id, 2), frozenset())
+        again = dealing.sit(CLEO, SitDown("command-cleo", table_id, 3), streaming())
+        late = dealing.sit(Actor("account-dora", "Dora"), SitDown("command-dora", table_id, 2), streaming())
 
         assert again == first
         assert late.refusal is Refusal.SEAT_TAKEN
@@ -428,7 +429,7 @@ class TestHand:
         table_id, _ = self.seat_three(dealing)
         dealt = self.stored(engine, table_id)
 
-        result = dealing.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        result = dealing.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
         stored = self.stored(engine, table_id)
         assert result.refusal is None
@@ -442,7 +443,7 @@ class TestHand:
 
     def test_a_failure_during_the_third_sit_stores_no_chair_no_hand_no_dealer_and_no_receipt(self, engine, dealing):
         table_id = dealing.create(OPENER, CreateTable(command_id="command-open")).id
-        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), frozenset())
+        dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
         failing = TableService(
             FaultyTableTransactions(PostgresTableTransactions(engine), receipt_failure=ConnectionError("lost")),
             random_source=random.Random(8),  # noqa: S311 - a seeded source makes the deal reproducible
@@ -451,7 +452,7 @@ class TestHand:
         sitting = SitDown("command-cleo", table_id, 3)
 
         with pytest.raises(ConnectionError):
-            failing.sit(CLEO, sitting, frozenset())
+            failing.sit(CLEO, sitting, streaming())
 
         record = self.stored(engine, table_id)
         assert [chair.occupant is None for chair in record.chairs] == [False, False, True]
@@ -463,8 +464,8 @@ class TestDealtHandStays:
     @pytest.fixture
     def dealt(self, service, engine):
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), frozenset())
-        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), frozenset())
+        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
+        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
         transactions = PostgresTableTransactions(engine)
         with transactions.begin() as transaction:
             return transactions, transaction.table(TableId(table_id))
@@ -525,8 +526,8 @@ class TestDealNext:
     @staticmethod
     def seated(service):
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), frozenset())
-        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), frozenset())
+        service.sit(VISITOR, SitDown("command-visitor", table_id, 2), streaming())
+        service.sit(THIRD_PLAYER, SitDown("command-third", table_id, 3), streaming())
         return table_id
 
     @pytest.fixture
@@ -539,7 +540,7 @@ class TestDealNext:
         }
         for step, position in enumerate((Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND)):
             command = AuctionCommand(f"command-pass-{step}", table_id, record.version + step, AuctionAction.PASS, None)
-            service.take_auction_step(by_position[position], command, frozenset())
+            service.take_auction_step(by_position[position], command, streaming())
         return table_id
 
     def read(self, transactions, table_id):
@@ -552,7 +553,7 @@ class TestDealNext:
         before = self.read(transactions, table_id)
         receipts_before = count(engine, "receipts")
 
-        assert service.deal_next(TableId(table_id), nullcontext(ALL_THREE)) is True
+        assert service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
         after = self.read(transactions, table_id)
         assert (after.version, after.dealer) == (before.version + 1, next_dealer(before.dealer))
@@ -567,7 +568,7 @@ class TestDealNext:
 
         @contextmanager
         def connected_until_released():
-            yield ALL_THREE
+            yield streaming(ALL_THREE)
             versions_when_released.append(self.read(transactions, table_id).version)
 
         service.deal_next(TableId(table_id), connected_until_released())
@@ -579,11 +580,11 @@ class TestDealNext:
     ):
         before = self.read(transactions, table_id)
         newcomer = Actor("account-new", "Nora")
-        service.stand(THIRD_PLAYER, StandUp("command-stand", table_id), frozenset())
-        service.sit(newcomer, SitDown("command-new", table_id, 3), frozenset())
+        service.stand(THIRD_PLAYER, StandUp("command-stand", table_id), streaming())
+        service.sit(newcomer, SitDown("command-new", table_id, 3), streaming())
         dealt = self.read(transactions, table_id)
 
-        dealt_again = service.deal_next(TableId(table_id), nullcontext(ALL_THREE | {newcomer.account_id}))
+        dealt_again = service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE | {newcomer.account_id})))
 
         assert dealt.dealer == next_dealer(before.dealer)
         assert dealt_again is False
@@ -597,7 +598,7 @@ class TestDealNext:
 
         # a closure over this test's own racing service and answers
         def check():
-            answers.append(racing.deal_next(TableId(table_id), nullcontext(ALL_THREE)))
+            answers.append(racing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))))
 
         threads = [threading.Thread(target=check), threading.Thread(target=check)]
         for thread in threads:
@@ -613,7 +614,7 @@ class TestDealNext:
         before = self.read(transactions, table_id)
         failing = TableService(FaultyTableTransactions(transactions, save_failure=ConnectionError("lost")))
         identifier = TableId(table_id)
-        everyone = nullcontext(ALL_THREE)
+        everyone = nullcontext(streaming(ALL_THREE))
 
         with pytest.raises(ConnectionError):
             failing.deal_next(identifier, everyone)
@@ -632,13 +633,13 @@ class TestReadyMarks:
         return table_id
 
     def tap(self, service, actor, table_id, command_id):
-        return service.mark_ready(actor, ReadyCommand(command_id, table_id, 1, 1), frozenset())
+        return service.mark_ready(actor, ReadyCommand(command_id, table_id, 1, 1), streaming())
 
     def test_the_marks_read_back_and_standing_up_clears_only_the_own(self, service, transactions, stored, table_id):
         self.tap(service, OPENER, table_id, "weiter-anna")
         self.tap(service, VISITOR, table_id, "weiter-ben")
         marked = [chair.ready for chair in stored(transactions, table_id).chairs]
-        service.stand(VISITOR, StandUp("command-stand", table_id), frozenset())
+        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
 
         after = stored(transactions, table_id).chairs
         assert (marked, [chair.ready for chair in after]) == ([True, True, False], [True, False, False])
@@ -651,7 +652,7 @@ class TestReadyMarks:
 
         def tap_and_deal(actor):
             self.tap(racing, actor, table_id, "weiter-again")
-            racing.deal_next(TableId(table_id), nullcontext(ALL_THREE))
+            racing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
 
         threads = [threading.Thread(target=tap_and_deal, args=(actor,)) for actor in (THIRD_PLAYER, VISITOR)]
         for thread in threads:

@@ -16,6 +16,7 @@ from skat.table.ready import NewSeriesCommand
 from skat.table.records import Actor, EndedTable, Series, TableId
 from skat.table.series_end import END_ANSWER_SECONDS, SeriesEndCommand, answer_left
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.migrations import list_row, migrated_from, only_row, run_in_transaction
 from tests.support.played_game import an_end_proposal
 from tests.support.postgres import created_database, stored_table
@@ -239,7 +240,7 @@ class TestFromTablesAtTheRevisionBefore:
         assert ended.last_series.options.kontra == KontraOptions(
             KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE_STANDINGS, KontraDeadline.OWN_CARD
         )
-        view = service.view(PEOPLE[1], GONE_WITH_GAMES, frozenset())
+        view = service.view(PEOPLE[1], GONE_WITH_GAMES, streaming())
         assert [(each.account_id, each.total, each.place) for each in view.ended.standings] == [
             ("account-anna", 148, 1),
             ("account-ben", 0, 2),
@@ -277,7 +278,7 @@ class TestFromTablesAtTheRevisionBefore:
         assert (standing.proposer, standing.agreed) == (1, frozenset({1, 2}))
         assert timedelta(0) < answer_left(standing.asked_at, datetime.now(UTC)) <= timedelta(seconds=END_ANSWER_SECONDS)
 
-        answer = service.agree_to_end_series(PEOPLE[3], SeriesEndCommand("yes-3", PROPOSED), ALL_THREE)
+        answer = service.agree_to_end_series(PEOPLE[3], SeriesEndCommand("yes-3", PROPOSED), streaming(ALL_THREE))
 
         assert answer.refusal is None
         assert series_row(migrated, PROPOSED, 1)[2:5] == (True, None, None)
@@ -286,7 +287,7 @@ class TestFromTablesAtTheRevisionBefore:
         before = stored_table(migrated, BOCKED)
         assert (before.bock, bock_factor_of(before)) == (BockRounds((3,), 1), 2)
 
-        service.agree_to_end_series(PEOPLE[3], SeriesEndCommand("yes-3", BOCKED), ALL_THREE)
+        service.agree_to_end_series(PEOPLE[3], SeriesEndCommand("yes-3", BOCKED), streaming(ALL_THREE))
 
         assert stored_table(migrated, BOCKED).bock == BockRounds.start()
         assert series_row(migrated, BOCKED, 1)[5:7] == ([], 0)
@@ -296,9 +297,9 @@ class TestFromTablesAtTheRevisionBefore:
     ):
         assert stored_table(migrated, EARLY).series == Series(LENGTH, 7, number=2, ended_early=True)
         for seat, person in PEOPLE.items():
-            service.start_new_series(person, NewSeriesCommand(f"new-{seat}", EARLY, 2, 0), ALL_THREE)
+            service.start_new_series(person, NewSeriesCommand(f"new-{seat}", EARLY, 2, 0), streaming(ALL_THREE))
 
-        assert service.deal_next(TableId(EARLY), nullcontext(ALL_THREE)) is True
+        assert service.deal_next(TableId(EARLY), nullcontext(streaming(ALL_THREE))) is True
         dealt = stored_table(migrated, EARLY)
         with PostgresTableTransactions(migrated).begin() as transaction:
             transaction.save_table(

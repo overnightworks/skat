@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from skat.table.records import Actor, TableId, Visibility
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.web.support.lobby_scene import ANNA, BEN, CLEO, DORA, Scene, ids_of, next_mine, next_open
 from tests.web.support.presence import HOLD_SECONDS
@@ -115,7 +116,7 @@ class TestTheOpenList:
             seen.append(await next_open(stream))
             ended = scene.open_table(ANNA)
             seen.append(await next_open(stream))
-            assert scene.service.end_empty_table(TableId(ended), nullcontext(frozenset()), 0)
+            assert scene.service.end_empty_table(TableId(ended), nullcontext(streaming()), 0)
             scene.presence.wake_table(ended)
             seen.append(await next_open(stream))
             await stream.aclose()
