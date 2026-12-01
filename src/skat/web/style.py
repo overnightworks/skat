@@ -58,7 +58,3 @@ def create_style_router(tables: TableService, presence: Presence) -> APIRouter:
         )
 
     return router
-
-
-def throwaway_uncovered() -> int:
-    return 1
