@@ -8,11 +8,20 @@ from sqlalchemy import delete, update
 from skat.store.schema import hand_cards, tables
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.deal import count_tags_of, dealer_marks_of, skat_cards_of
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import chair_of, open_new_table, plate_of, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    chair_of,
+    chairs_of,
+    open_new_table,
+    plate_of,
+    position_marks_of,
+    sit_in,
+    table_id_of,
+    watch,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,8 +32,6 @@ pytestmark = pytest.mark.e2e
 
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
-DEALER = text(SOURCE_LANGUAGE, "table.dealer")
-CARD_COUNT = text(SOURCE_LANGUAGE, "table.cardCount")
 CARDS_IN_A_HAND = 10
 
 
@@ -72,7 +79,7 @@ def deal_the_hand(players: Players) -> None:
 
 
 def wait_for_the_hand(person: Page) -> None:
-    expect(old_surface.skat_cards(person)).to_have_count(2)
+    expect(skat_cards_of(person)).to_have_count(2)
 
 
 def dealt_table(
@@ -92,14 +99,14 @@ def answer_of(person: Page, server: RunningServer, table_id: str) -> dict[str, A
 
 def expect_the_hand_as_answered(person: Page, answer: dict[str, Any]) -> None:
     """The page shows the skat and, at each chair, what the server's answer tells the viewer that answer belongs to."""
-    expect(old_surface.skat_cards(person)).to_have_count(answer["hand"]["skat_count"])
+    expect(skat_cards_of(person)).to_have_count(answer["hand"]["skat_count"])
     for chair in answer["chairs"]:
         shown = chair_of(person, chair["seat"])
         position = text(SOURCE_LANGUAGE, f"game.{chair['hand']['position']}")
         expect(shown.get_by_text(position, exact=True)).to_have_count(1)
         is_dealer = chair["seat"] == answer["hand"]["dealer_seat"]
-        expect(shown.get_by_title(DEALER, exact=True)).to_have_count(int(is_dealer))
-        count = shown.get_by_title(CARD_COUNT, exact=True)
+        expect(dealer_marks_of(shown)).to_have_count(int(is_dealer))
+        count = count_tags_of(shown)
         if chair["is_mine"]:
             expect(count).to_have_count(0)
         else:
@@ -108,14 +115,14 @@ def expect_the_hand_as_answered(person: Page, answer: dict[str, Any]) -> None:
 
 def expect_nobody_away(person: Page) -> None:
     """A reloading player has no stream for a moment and shows away to the others; this waits until all are back."""
-    expect(old_surface.chairs(person).filter(has_text=SEAT_AWAY)).to_have_count(0)
+    expect(chairs_of(person).filter(has_text=SEAT_AWAY)).to_have_count(0)
 
 
 def expect_no_hand_shown(person: Page) -> None:
-    expect(old_surface.skat_cards(person)).to_have_count(0)
-    expect(old_surface.count_tags(person)).to_have_count(0)
-    expect(old_surface.position_marks(person)).to_have_count(0)
-    expect(person.get_by_title(DEALER, exact=True)).to_have_count(0)
+    expect(skat_cards_of(person)).to_have_count(0)
+    expect(count_tags_of(person)).to_have_count(0)
+    expect(position_marks_of(person)).to_have_count(0)
+    expect(dealer_marks_of(person)).to_have_count(0)
 
 
 def write_dealer(server: RunningServer, table_id: str, seat: int) -> None:
@@ -138,7 +145,7 @@ def test_every_viewer_sees_the_hand_as_the_server_answers_and_again_after_a_relo
     for person, other_chairs in ((players.anna, 2), (players.watcher, 3)):
         answer = answer_of(person, e2e_server, players.table_id)
         expect_the_hand_as_answered(person, answer)
-        expect(old_surface.count_tags(person)).to_have_text([str(CARDS_IN_A_HAND)] * other_chairs)
+        expect(count_tags_of(person)).to_have_text([str(CARDS_IN_A_HAND)] * other_chairs)
         expect_nobody_away(person)
 
         person.reload()

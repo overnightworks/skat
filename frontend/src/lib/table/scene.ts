@@ -7,6 +7,7 @@ import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
+import { skatScene, type SkatScene } from "./skat.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
 import { NO_TRICK_INPUT, trickScene, type TrickInput, type TrickScene } from "./trick.ts";
@@ -22,6 +23,7 @@ export type { Card } from "../../routes/(start)/tables.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
 export type { HandCard, HandScene } from "./hand.ts";
+export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
 export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
@@ -117,6 +119,8 @@ export interface SurfaceScene extends TableScene {
     readonly note: string | null;
     /** The viewer's own hand; none for a watcher and between hands. */
     readonly hand: HandScene | null;
+    /** The skat face down on the felt; none between hands and once it is taken. */
+    readonly skat: SkatScene | null;
     /** The viewer plays a card that is on its way, so no other card takes a tap. */
     readonly cardUnderWay: boolean;
     /** What the card led asks the viewer to follow, on the viewer's turn. */
@@ -173,6 +177,7 @@ export function surfaceScene(
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
         hand: handScene(table, played.lifted),
+        skat: skatScene(table),
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),
         summary: summaryScene(table),

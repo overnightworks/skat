@@ -12,6 +12,7 @@
     import Hand from "./Hand.svelte";
     import Lamp from "./Lamp.svelte";
     import Plaque from "./Plaque.svelte";
+    import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
     import Trick from "./Trick.svelte";
 
@@ -105,6 +106,9 @@
                 }}
             />
         {/each}
+        {#if scene.skat !== null}
+            <Skat skat={scene.skat} />
+        {/if}
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />
         {/if}

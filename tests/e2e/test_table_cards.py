@@ -5,9 +5,9 @@ from playwright.sync_api import Page, Response, expect
 
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.hands import drawn_cards_of
+from tests.e2e.support.deal import counter_word_of
+from tests.e2e.support.hands import card_faces_of, drawn_cards_of
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.tables import open_new_table, sit_in, watch, watchers_of
 
@@ -58,19 +58,19 @@ def test_each_seated_player_sees_their_own_ten_cards_after_the_deal_and_a_reload
 
     for person in (opener, second):
         expect(person.get_by_text(WAITING_FOR_PLAYERS, exact=True)).to_be_visible()
-        expect(old_surface.card_faces(person)).to_have_count(0)
+        expect(card_faces_of(person)).to_have_count(0)
 
     sit_in(third, 3)
 
     for person in players:
-        expect(old_surface.card_faces(person)).to_have_count(CARDS_IN_A_HAND)
-        expect(old_surface.counter_word(person)).to_have_text(BIDDING)
+        expect(card_faces_of(person)).to_have_count(CARDS_IN_A_HAND)
+        expect(counter_word_of(person)).to_have_text(BIDDING)
     for person in players:
         cards_before_the_reload = drawn_cards_of(person)
 
         answer = reload_and_read_the_answer(person, table_path)
 
-        expect(old_surface.card_faces(person)).to_have_count(CARDS_IN_A_HAND)
+        expect(card_faces_of(person)).to_have_count(CARDS_IN_A_HAND)
         assert cards_before_the_reload == answer_cards_in_display_order(answer)
         assert drawn_cards_of(person) == cards_before_the_reload
 
@@ -84,7 +84,7 @@ def test_a_watcher_sees_no_card_and_a_stream_message_leaves_a_players_hand_as_it
         sitter = record_page_errors(open_person(username=username, **DESKTOP), page_errors)
         watch(sitter, e2e_server, path)
         sit_in(sitter, seat)
-    expect(old_surface.card_faces(opener)).to_have_count(CARDS_IN_A_HAND)
+    expect(card_faces_of(opener)).to_have_count(CARDS_IN_A_HAND)
     cards_before_the_message = drawn_cards_of(opener)
 
     watcher = record_page_errors(open_person(username="dora", **DESKTOP), page_errors)
@@ -92,6 +92,6 @@ def test_a_watcher_sees_no_card_and_a_stream_message_leaves_a_players_hand_as_it
 
     expect(watchers_of(watcher)).to_have_text("1")
     expect(watchers_of(opener)).to_have_text("1")
-    expect(old_surface.counter_word(watcher)).to_have_text(BIDDING)
-    expect(old_surface.card_faces(watcher)).to_have_count(0)
+    expect(counter_word_of(watcher)).to_have_text(BIDDING)
+    expect(card_faces_of(watcher)).to_have_count(0)
     assert drawn_cards_of(opener) == cards_before_the_message

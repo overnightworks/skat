@@ -125,7 +125,6 @@ FAMILY_OF_MODULE = {
         {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_ouvert": frozenset({Family.DECLARING, Family.HAND, Family.TRICK, Family.RESULT}),
-    "test_table_passed_in": frozenset({Family.AUCTION}),
     "test_table_playing": frozenset({Family.FRAME, Family.HAND, Family.TRICK}),
     "test_table_ramsch_push": frozenset({Family.DEAL, Family.DECLARING, Family.HAND, Family.RESULT, Family.FRAME}),
     "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
@@ -160,7 +159,16 @@ FAMILY_OF_MODULE = {
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
     Look.LAMPE: frozenset(
-        {Family.CHAIRS, Family.SEATS, Family.HAND, Family.TRICK, Family.FRAME, Family.AUCTION, Family.RESULT}
+        {
+            Family.CHAIRS,
+            Family.SEATS,
+            Family.HAND,
+            Family.TRICK,
+            Family.FRAME,
+            Family.AUCTION,
+            Family.DEAL,
+            Family.RESULT,
+        }
     ),
 }
 

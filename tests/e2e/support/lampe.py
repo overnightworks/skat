@@ -131,6 +131,31 @@ def position_marks(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_DEALT)
 
 
+def skat_cards(scope: Scope) -> Locator:
+    """The cards of the skat lying face down on the felt."""
+    return scope.get_by_role("main", name=TABLE).locator(".skat-card")
+
+
+def count_tags(scope: Scope | Locator) -> Locator:
+    """The number each other chair shows beside the cards it holds."""
+    return scope.locator(".backs b")
+
+
+def dealer_marks(scope: Scope | Locator) -> Locator:
+    """The marks that name a chair as the one that gives."""
+    return scope.locator(".tag.dealer")
+
+
+def waits_marks(scope: Scope | Locator) -> Locator:
+    """The marks that say a chair waits for the viewer."""
+    return scope.locator(".tag.waits")
+
+
+def counter_word(scope: Scope) -> Locator:
+    """What the badge says while the hand is bid."""
+    return scope.get_by_role("main", name=TABLE).locator(".badge .says b")
+
+
 def watchers(scope: Scope) -> Locator:
     """The count of people who watch, beside the table's menu key."""
     return scope.get_by_role("main", name=TABLE).locator(".watchers b")
@@ -158,9 +183,28 @@ def pass_marks(scope: Scope, seat: int | None = None) -> Locator:
     return (scope if seat is None else chair(scope, seat)).locator(".pass-mark")
 
 
+def bubbles(scope: Scope, seat: int) -> Locator:
+    return chair(scope, seat).locator(".bubble")
+
+
+def words_said(scope: Scope, seat: int | None = None) -> Locator:
+    """The auction word a chair says in its bubble, or every chair's."""
+    return (scope if seat is None else chair(scope, seat)).locator(".bubble .said")
+
+
+def expect_the_pass_said(scope: Scope, seat: int) -> None:
+    """The chair at `seat` says „Weg“: its mark is a cross, so its name tells the word."""
+    said = re.compile(rf"\b{re.escape(text(SOURCE_LANGUAGE, 'table.pass'))}(,|$)")
+    expect(chair(scope, seat)).to_have_accessible_name(said)
+
+
 def standing_bid_read_aloud(scope: Scope) -> Locator:
     """The value that stands, large on the felt."""
     return scope.locator(".standing .value")
+
+
+def bid_bar(scope: Scope) -> Locator:
+    return scope.locator(".bid")
 
 
 def bid_scale(scope: Scope) -> Locator:
