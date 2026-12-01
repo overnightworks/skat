@@ -6,29 +6,19 @@ from tests.support.migrations import downgrade_to, revisions_from, upgrade_to
 
 pytestmark = pytest.mark.postgres
 
-TRIGGERS = text(
-    "SELECT tgname FROM pg_trigger WHERE NOT tgisinternal"
-    " AND tgname IN ('a_deal_clears_the_auction_plans', 'a_change_of_occupant_clears_the_auction_plan')"
-    " ORDER BY tgname"
-)
-FUNCTIONS = text(
-    "SELECT proname FROM pg_proc"
-    " WHERE proname IN ('a_deal_clears_the_auction_plans', 'a_change_of_occupant_clears_the_auction_plan')"
-    " ORDER BY proname"
-)
+BOTH = ["a_change_of_occupant_clears_the_auction_plan", "a_deal_clears_the_auction_plans"]
+TRIGGERS = text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname = ANY(:names) ORDER BY tgname")
+FUNCTIONS = text("SELECT proname FROM pg_proc WHERE proname = ANY(:names) ORDER BY proname")
 DEFINITIONS = text(
-    "SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal"
-    " AND tgname IN ('a_deal_clears_the_auction_plans', 'a_change_of_occupant_clears_the_auction_plan')"
-    " UNION ALL SELECT pg_get_functiondef(oid) FROM pg_proc"
-    " WHERE proname IN ('a_deal_clears_the_auction_plans', 'a_change_of_occupant_clears_the_auction_plan')"
+    "SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal AND tgname = ANY(:names)"
+    " UNION ALL SELECT pg_get_functiondef(oid) FROM pg_proc WHERE proname = ANY(:names)"
     " ORDER BY 1"
 )
-BOTH = ["a_change_of_occupant_clears_the_auction_plan", "a_deal_clears_the_auction_plans"]
 
 
 def rows_of(engine, query):
     with engine.connect() as connection:
-        return connection.execute(query).scalars().all()
+        return connection.execute(query, {"names": BOTH}).scalars().all()
 
 
 def test_the_triggers_that_cleared_the_plans_and_their_functions_are_gone(unmigrated_engine):
