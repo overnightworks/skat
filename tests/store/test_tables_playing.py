@@ -592,7 +592,7 @@ def test_an_offer_waits_for_the_declarer_across_a_restart_and_his_refusal_demand
 ):
     game = offering_game
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
-    assert game.service.give_up(game.actors[Position.FOREHAND], command, streaming()).refusal is None
+    assert game.service.run(GIVE_UP, game.actors[Position.FOREHAND], command, streaming()).refusal is None
     assert stored_offer(engine) == ("forehand", True, "none")
 
     restarted_engine = create_store_engine(database_url)
@@ -600,7 +600,7 @@ def test_an_offer_waits_for_the_declarer_across_a_restart_and_his_refusal_demand
         restarted = PostgresTableTransactions(restarted_engine)
         assert stored(restarted, game.table_id).progress.give_up == GiveUpAsked(Position.FOREHAND, offer=True)
         no = DeclineGiveUpCommand(command_id="no", table_id=game.table_id, version=game.record.version)
-        refused = TableService(restarted).decline_give_up(game.actors[Position.MIDDLEHAND], no, streaming())
+        refused = TableService(restarted).run(DECLINE_GIVE_UP, game.actors[Position.MIDDLEHAND], no, streaming())
     finally:
         restarted_engine.dispose()
 
