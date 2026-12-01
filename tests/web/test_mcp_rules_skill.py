@@ -1,0 +1,80 @@
+"""The rules of Skat are the one skill the front serves, and its text names every game and option the app plays."""
+
+import dataclasses
+from typing import TYPE_CHECKING
+
+import pytest
+from agents.skills import skill_uri
+
+from skat.engine.bock import BockOverlap, BockTrigger
+from skat.engine.declaration import Announcement
+from skat.engine.games import GameKind
+from skat.engine.kontra import KontraDeadline, KontraReach, KontraSayer, Word
+from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschScoring
+from skat.engine.schieberamsch import GrandHandRule, PushingRule
+from skat.table.records import GiveUpOptions, RamschOccasion, TableOptions
+from skat.web.mcp import RULES_SKILL_NAME, rules_skill
+from tests.web.support.member_client import MemberClient
+from tests.web.support.skat import running_skat
+
+if TYPE_CHECKING:
+    from enum import StrEnum
+
+skat = pytest.fixture(name="skat")(running_skat)
+
+TOKEN_ENUMS = (
+    BockOverlap,
+    BockTrigger,
+    DurchmarschRule,
+    GrandHandRule,
+    JungfrauRule,
+    KontraDeadline,
+    KontraReach,
+    KontraSayer,
+    PushingRule,
+    RamschOccasion,
+    RamschScoring,
+)
+
+
+def tokens_of(enum: type[StrEnum]) -> list[str]:
+    return [f"`{member.value}`" for member in enum]
+
+
+class TestTheRulesSkillOnTheFront:
+    def test_an_agent_lists_the_skill_with_its_description_and_reads_the_rules(self, skat, issuer):
+        with MemberClient(skat, issuer).connected() as session:
+            entries = session.listed_skills()
+            skill = session.read_skill(skill_uri(RULES_SKILL_NAME))
+
+        assert [entry.name for entry in entries] == [RULES_SKILL_NAME]
+        assert "before your first game" in entries[0].description
+        assert skill.description == entries[0].description
+        assert skill.body.strip() in rules_skill().content.decode()
+
+
+class TestTheRulesTextNamesWhatTheAppPlays:
+    @pytest.fixture(name="text")
+    def text_fixture(self):
+        return rules_skill().content.decode().lower()
+
+    @pytest.mark.parametrize("enum", TOKEN_ENUMS, ids=lambda enum: enum.__name__)
+    def test_it_names_every_token_of_a_table_option(self, text, enum):
+        assert [token for token in tokens_of(enum) if token not in text] == []
+
+    def test_it_names_every_game_type(self, text):
+        assert [kind.name for kind in GameKind if kind.name.lower() not in text] == []
+
+    def test_it_names_every_word_of_kontra_and_re(self, text):
+        assert [word.name for word in Word if word.name.lower() not in text] == []
+
+    def test_it_names_every_announcement_and_the_levels_a_hand_adds(self, text):
+        names = [announcement.name for announcement in Announcement] + ["hand", "ouvert"]
+
+        assert [name for name in names if name.lower() not in text] == []
+
+    def test_it_names_every_option_of_a_table(self, text):
+        options = [field.name for field in dataclasses.fields(TableOptions)]
+        give_up = [f"give_up.{field.name}" for field in dataclasses.fields(GiveUpOptions)]
+
+        assert [name for name in (*options, *give_up) if name not in text] == []
