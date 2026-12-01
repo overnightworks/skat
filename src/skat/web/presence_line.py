@@ -23,6 +23,8 @@ class PresenceTimer(StrEnum):
     NEXT_DEAL = "next_deal"
     NEXT_DEAL_WRITE = "next_deal_write"
     PAUSE_SWEEP = "pause_sweep"
+    ASK_SWEEP = "ask_sweep"
+    ASK_PULSE = "ask_pulse"
     EMPTY_SINCE_WRITE = "empty_since_write"
     EMPTY_TABLE_END = "empty_table_end"
     EMPTY_SWEEP = "empty_sweep"

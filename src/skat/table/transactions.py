@@ -2,7 +2,8 @@ import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from skat.table.member_place import MemberBook
+from skat.table.asking import next_ask_at
+from skat.table.member_place import MemberBook, agents_seated_at
 from skat.table.member_view import traces_after
 
 if TYPE_CHECKING:
@@ -204,6 +205,18 @@ class TableTransaction(MemberBook, Protocol):  # pragma: no cover - a port's met
         """
         ...
 
+    def due_asks(self, now: datetime, limit: int) -> tuple[TableId, ...]:
+        """At most `limit` tables whose next ask's pulse falls due at or before `now`, the service's clock, the
+        earliest due first; no row is locked, so the list is a candidate list.
+        """
+        ...
+
+    def store_ask_due(self, table_id: TableId, at: datetime | None) -> None:
+        """Write the time the next ask's pulse falls due, None for none, of the table whose row this transaction
+        locked: no version, no other column.
+        """
+        ...
+
     def tables_of(self, account_id: str) -> tuple[TableVersion, ...]:
         """The live tables the account holds a chair at, each with its version, turn statement times and nudge times, in
         id order; no row is locked, so the list is a candidate list: a table may end or a chair move before the caller
@@ -244,12 +257,22 @@ def save_traced(
     now: datetime,
 ) -> TableRecord:
     """Save `after`, a change of `before` made in a request of `trace`, with the traces its version and acts are in and,
-    when it moved the version, `now` as the time the table began to wait at the new one; the record saved.
+    when it moved the version, `now` as the time the table began to wait at the new one and, while an agent sits at the
+    table, the time of the first ask's pulse; the record saved.
     """
-    waiting_since = now if after.version != before.version else after.waiting_since
-    saved = copy.replace(after, traces=traces_after(before, after, trace), waiting_since=waiting_since)
+    moved = after.version != before.version
+    saved = copy.replace(
+        after,
+        traces=traces_after(before, after, trace),
+        waiting_since=now if moved else after.waiting_since,
+        ask_due_at=_first_ask_due(after, now) if moved else after.ask_due_at,
+    )
     transaction.save_table(saved, played_at=played_at)
     return saved
+
+
+def _first_ask_due(table: TableRecord, now: datetime) -> datetime | None:
+    return next_ask_at(now, now) if agents_seated_at(table) else None
 
 
 @dataclass(frozen=True)

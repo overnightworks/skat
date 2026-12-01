@@ -45,12 +45,12 @@ from skat.web.gate import session_gate
 from skat.web.kontra import create_kontra_router
 from skat.web.lobby import AttentionSource, create_lobby_router
 from skat.web.mcp import McpAccess, mount_mcp
-from skat.web.member_place import member_front, nudge_signal, standing_signal, tools_signal, view_signal
+from skat.web.member_place import member_front, standing_signal, tools_signal, view_changed_signal, view_signal
 from skat.web.nudging import create_nudging_router
 from skat.web.paused import create_paused_router
 from skat.web.playing import create_playing_router
 from skat.web.presence import Presence, StandingSignal
-from skat.web.presence_commands import AgentLeases, ChairHold, EmptyTable, NextDeal
+from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
@@ -282,6 +282,18 @@ def _next_deal(tables: TableService) -> NextDeal:
     return NextDeal(deal, after_pause, pause, defer, due)
 
 
+def _ask_pulse(tables: TableService, tell: Callable[[str, str], Awaitable[None]]) -> AskPulse:
+    async def due() -> list[str]:
+        return [table_id.value for table_id in await run_in_threadpool(tables.due_asks)]
+
+    async def pulse(table_id: str) -> bool:
+        for account_id in await run_in_threadpool(tables.pulse_due_ask, TableId(table_id)):
+            await tell(table_id, account_id)
+        return False
+
+    return AskPulse(due, pulse)
+
+
 def _end_answers(tables: TableService) -> EndAnswers:
     async def lapse(table_id: str) -> EndAnswerLapse:
         return await run_in_threadpool(tables.lapse_end_answers, TableId(table_id))
@@ -326,12 +338,14 @@ def _presence(
     scheduler: Scheduler,
     wakes: WakeList,
     pods: PodLinks,
+    changes: ResourceChanges,
     issuer: str,
 ) -> Presence:
     return Presence(
         _chair_hold(settings, tables, clock, scheduler),
         _next_deal(tables),
         _empty_table(settings, tables),
+        _ask_pulse(tables, view_changed_signal(changes, issuer)),
         _agent_leases(tables, pods.place_store, issuer),
         wakes,
         pods.stream_leases,
@@ -549,7 +563,7 @@ def _serving(
             forget_expired_sessions = _session_forgetter(serving, sessions)
             await forget_expired_sessions()
             _sweep_tables(settings, tables, presence, scheduler, forget_expired_sessions, rounds.unplayed_sweep_seconds)
-            # The holds, pauses and waits are stored, so the first sweeps act on those that fell due while no pod ran.
+            # The holds, pauses, asks and waits are stored, so the first sweeps act on those due while no pod ran.
             presence.start_sweeps()
             lapses = asyncio.create_task(presence.serve_lapses())
             lapses.add_done_callback(_log_if_failed)
@@ -579,7 +593,6 @@ def _mount_agent_front(
     settings: ServerSettings,
     tables: TableService,
     presence: Presence,
-    scheduler: Scheduler,
     changes: ResourceChanges,
     issuer: str,
 ) -> McpAccess:
@@ -588,7 +601,7 @@ def _mount_agent_front(
         issuer,
         settings.public_origin,
         presence.agent_heard,
-        member_front(tables, presence, changes, scheduler, presence.waits),
+        member_front(tables, presence, changes),
         settings.realm,
     )
     app.state.mcp_front = mcp.front
@@ -619,13 +632,12 @@ def create_app(
     changes = resource_changes(pods.place_store)
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _telling_agents(tables, changes, relying_party.issuer)
-    # One scheduler and one clock of waits serve the presence and the member front, so stopping the presence cancels
-    # the pulses that ask a seat again with the chair holds' timers.
+    # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
     scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
-    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, relying_party.issuer)
+    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     app = _new_app(
@@ -646,10 +658,10 @@ def create_app(
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))
     _include_table_sub_routers(app, settings, tables, presence)
-    app.include_router(create_nudging_router(tables, presence, nudge_signal(changes, relying_party.issuer)))
+    app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
     app.include_router(create_pages_router(page_build, stores.sessions, sign_in_configs.web_auth))
-    mcp = _mount_agent_front(app, settings, tables, presence, scheduler, changes, relying_party.issuer)
+    mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate)
 
     return app

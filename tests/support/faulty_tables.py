@@ -138,6 +138,12 @@ class _FaultyTransaction:
     def due_next_deals(self, limit: int) -> tuple[TableId, ...]:
         return self._inner.due_next_deals(limit)
 
+    def due_asks(self, now: datetime, limit: int) -> tuple[TableId, ...]:
+        return self._inner.due_asks(now, limit)
+
+    def store_ask_due(self, table_id: TableId, at: datetime | None) -> None:
+        self._inner.store_ask_due(table_id, at)
+
     def live_end_asks(self) -> tuple[LiveAsk, ...]:
         return self._inner.live_end_asks()
 

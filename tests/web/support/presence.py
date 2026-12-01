@@ -8,13 +8,14 @@ from tandem.deadlines import Due
 from skat.table.server_steps import EndAnswerLapse
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.presence import Presence
-from skat.web.presence_commands import ChairHold, EmptyTable, NextDeal
+from skat.web.presence_commands import AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_line import EVENT
 from skat.web.stream_holder import StreamHolder
 from skat.web.tables import TABLES_PATH
 from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import (
     idle_agent_leases,
+    idle_ask_pulse,
     idle_end_answers,
     idle_wakes,
     note_nothing,
@@ -179,6 +180,7 @@ def presence_on(
         chair_hold(time, holds),
         deals.port(),
         EmptyTable(ends.end, note, ends.due, unstamped),
+        idle_ask_pulse(),
         agents or idle_agent_leases(InMemoryLeaseRecord(time.clock, time.store_timer)),
         idle_wakes(),
         leases or InMemoryLeases(),
@@ -241,6 +243,33 @@ class Deals:
         if self.due_failures:
             raise self.due_failures.pop(0)
         return list(self.due_now)
+
+
+class Asks:
+    """The ask pulses as the presence calls them: the tables whose pulse is due, each pulse asked for, and the failures
+    to come. A pulse that succeeds is no longer due.
+    """
+
+    def __init__(self):
+        self.pulsed = []
+        self.due_now = []
+        self.failures = []
+        self.due_failures = []
+
+    def port(self):
+        return AskPulse(self.due, self.pulse)
+
+    async def due(self):
+        if self.due_failures:
+            raise self.due_failures.pop(0)
+        return list(self.due_now)
+
+    async def pulse(self, table_id):
+        if self.failures:
+            raise self.failures.pop(0)
+        self.pulsed.append(table_id)
+        self.due_now.remove(table_id)
+        return False
 
 
 class Lapses:

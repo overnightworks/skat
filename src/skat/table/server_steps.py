@@ -7,8 +7,9 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from skat.table.asking import asks_due, next_ask_at
 from skat.table.member_place import agents_seated_at, ended_by_owner_leaving
-from skat.table.member_view import view_recipients
+from skat.table.member_view import member_view_of, view_recipients
 from skat.table.records import Ending, TableRecord
 from skat.table.rules import (
     NEXT_DEAL_PAUSE_SECONDS,
@@ -60,6 +61,15 @@ class EndAnswerLapse:
 def members_of(transaction: TableTransaction, table: TableRecord) -> frozenset[str]:
     """The agents whose standing the table's end changes: those that hold a chair and those invited."""
     return agents_seated_at(table) | transaction.book_accounts_at(table.id)
+
+
+def _awaited_agents(table: TableRecord, now: datetime) -> frozenset[str]:
+    """The agents seated at the table that it waits for, which reads no presence."""
+    return frozenset(
+        account_id
+        for account_id in agents_seated_at(table)
+        if (view := member_view_of(table, account_id, frozenset(), now)) is not None and view.awaits_you
+    )
 
 
 class ServerSteps:
@@ -235,6 +245,35 @@ class ServerSteps:
         if connected is None or not next_deal_due(table, connected):
             return None
         return dealt_next(table, drawn_hand(table, self._random_source))
+
+    def due_asks(self) -> tuple[TableId, ...]:
+        """The tables whose next ask's pulse falls due on the service's clock, the earliest first and at most
+        `DUE_PER_SWEEP`: a candidate list.
+        """
+        with self._transactions.begin() as transaction:
+            return transaction.due_asks(self._now(), DUE_PER_SWEEP)
+
+    def pulse_due_ask(self, table_id: TableId) -> frozenset[str]:
+        """Settle the table's stored ask pulse, on the server's own account, with no actor, command id, receipt or
+        version change, and answer the agents to tell: those seated there that the table waits for while at least one
+        ask is due.
+
+        A claim not due, or gone, changes nothing; one that is due moves to the next ask's time, None after the last,
+        in the same transaction, so a pulse is told once. The claim of an ended table is cleared. The table's wait
+        decides the asks and the claim only when to look, so a claim a release before left stale tells nothing early.
+        Whether the table waits for an agent reads no presence. A pulse that fails to reach an agent is not told again.
+        """
+        with self._transactions.begin() as transaction:
+            table = transaction.locked_table(table_id)
+            if table is None:
+                transaction.store_ask_due(table_id, None)
+                return frozenset()
+            now = self._now()
+            if table.ask_due_at is None or table.ask_due_at > now:
+                return frozenset()
+            transaction.store_ask_due(table_id, next_ask_at(table.waiting_since, now))
+            asked = asks_due(table.waiting_since, now) >= 1
+        return _awaited_agents(table, now) if asked else frozenset()
 
     def due_empty_tables(self, empty_seconds: int) -> tuple[TableId, ...]:
         """The tables whose wait for somebody is up, the longest waiting first and at most `DUE_PER_SWEEP`: a
