@@ -35,6 +35,7 @@ class ColumnFacts:
     type: str
     not_null: bool
     default: str | None
+    generated: bool = False
 
 
 @dataclass(frozen=True, order=True)
@@ -90,7 +91,9 @@ def schema_facts(engine: Engine) -> dict[str, TableFacts]:
         constraints = {UniqueFacts(tuple(unique["column_names"])) for unique in inspector.get_unique_constraints(table)}
         facts[table] = TableFacts(
             columns={
-                column["name"]: ColumnFacts(str(column["type"]), not column["nullable"], column["default"])
+                column["name"]: ColumnFacts(
+                    str(column["type"]), not column["nullable"], column["default"], bool(column.get("computed"))
+                )
                 for column in inspector.get_columns(table)
             },
             primary_key=tuple(inspector.get_pk_constraint(table)["constrained_columns"]),
@@ -151,10 +154,12 @@ def _lists_a_new_column_by_its_default(check: str, before: TableFacts, after: Ta
     found = _LISTED.fullmatch(check)
     if not found or found["column"] in before.columns:
         return False
-    default = after.columns[found["column"]].default
-    if default is None:
+    column = after.columns[found["column"]]
+    if column.generated or "''" in found["values"]:
+        return False
+    if column.default is None:
         return True
-    literal = _PLAIN_TEXT_DEFAULT.fullmatch(default)
+    literal = _PLAIN_TEXT_DEFAULT.fullmatch(column.default)
     return literal is not None and literal["value"] in _QUOTED.findall(found["values"])
 
 

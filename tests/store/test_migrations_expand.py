@@ -37,8 +37,8 @@ CONTRACTING_STEPS = {
         "unique constraint or index",
     ),
     "adds a check constraint": ("ALTER TABLE scratch ADD CHECK (length(name) > 1)", "check"),
-    "adds a column with a check that also names an older column": (
-        "ALTER TABLE scratch ADD COLUMN extra text, ADD CHECK (extra IS NULL OR name IS NOT NULL)",
+    "adds a column with a list that is OR'd with an older column": (
+        "ALTER TABLE scratch ADD COLUMN mode text, ADD CHECK (mode IN ('a', 'b') OR name IS NOT NULL)",
         "check",
     ),
     "adds a column with a check that is no list": (
@@ -51,6 +51,23 @@ CONTRACTING_STEPS = {
     ),
     "adds a column with a list that does not hold its default": (
         "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'c', ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
+    "adds a column with a default that differs from a listed value only in case": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'A', ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
+    "adds a column with a default that differs from a listed value only in whitespace": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'a ', ADD CHECK (mode IN ('a', 'b'))",
+        "check",
+    ),
+    "adds a column with a default that is a fragment of a listed value with an escaped quote": (
+        "ALTER TABLE scratch ADD COLUMN mode text DEFAULT 'it', ADD CHECK (mode IN ('it''s', 'x'))",
+        "check",
+    ),
+    "adds a generated column with a list check": (
+        "ALTER TABLE scratch ADD COLUMN mode text GENERATED ALWAYS AS (upper(name)) STORED, "
+        "ADD CHECK (mode IN ('A', 'B'))",
         "check",
     ),
     "adds a column with a list and a default that is no plain literal": (
