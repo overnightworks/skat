@@ -3,9 +3,11 @@
 import itertools
 from dataclasses import replace
 
+from skat.engine.bidding import VALID_BIDS
 from skat.engine.deal import Position
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.table.records import Series, TableOptions
+from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX
 from skat.web.declaration_tokens import AnnouncementToken
 from skat.web.mcp import (
     AGREE_TO_END_SERIES_TOOL,
@@ -33,7 +35,7 @@ from skat.web.mcp import (
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX
 from tests.support.played_game import after_the_first_game
-from tests.web.support.agent import person_passes, person_posts
+from tests.web.support.agent import person_passes, person_posts, person_steps
 from tests.web.support.open_play import asked_to_play_open
 from tests.web.support.playing import HERZ_GAME
 from tests.web.support.ramsch_stage import GRAND_HAND_ALLOWED, PUSHING, at_the_agents_turn_in_the_stage
@@ -129,6 +131,15 @@ def _table_of(skat, agent, position):
 
 def a_bid_is_due(skat, agent):
     return _table_of(skat, agent, MIDDLEHAND)
+
+
+def a_bid_is_due_above_every_value(skat, agent):
+    """The auction at its highest bid, which the forehand holds and the agent at the middlehand chair may not raise."""
+    table = _table_of(skat, agent, MIDDLEHAND)
+    for value in VALID_BIDS:
+        assert not agent.take_step(AUCTION_BID_TOOL, table, command_id=fresh_command_id(), value=value).is_error
+        person_steps(table, FOREHAND, TABLE_AUCTION_HOLD_SUFFIX)
+    return table
 
 
 def a_bid_is_answered(skat, agent):
