@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
+HAND = text(SOURCE_LANGUAGE, "play.handName")
 _SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
@@ -129,3 +130,35 @@ AUCTION_AS_SHOWN = """() => JSON.stringify({
         { says: chair.querySelector('.bubble .said')?.textContent ?? null, out: chair.dataset.out === 'true' },
     ])),
 })"""
+
+
+# The fan shows each card's left strip and the next card covers the rest, so a tap or a drag aims at the strip.
+INSIDE_THE_VISIBLE_STRIP = {"x": 15, "y": 40}
+
+
+def tap_card(card: Locator) -> None:
+    card.click(position=INSIDE_THE_VISIBLE_STRIP)
+
+
+def plaque(scope: Scope) -> Locator:
+    """The plaque with the game and what is said of it."""
+    return scope.get_by_role("main", name=TABLE).locator(".summary")
+
+
+def own_hand(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("list", name=HAND)
+
+
+def own_cards(scope: Scope) -> Locator:
+    return own_hand(scope).get_by_role("listitem")
+
+
+def playable_cards(scope: Scope) -> Locator:
+    """The cards of the own hand that take a tap: only these are keys."""
+    return own_hand(scope).get_by_role("button")
+
+
+def card_in_hand(scope: Scope, suit: str, rank: str) -> Locator:
+    """The card of the own hand that shows `suit` and `rank`; its name says neither."""
+    named = scope.locator(f".card-face[data-suit='{suit}'][data-rank='{rank}']")
+    return own_cards(scope).filter(has=named)

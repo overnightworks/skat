@@ -10,7 +10,7 @@ from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_PUSH_SUFFIX, TABLE_PUSHING_PUT_BACK_SUFFIX, TABLE_PUSHING_TAKE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLE_STAND_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
+from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.hands import AddressedSession
@@ -45,7 +45,9 @@ TWO_LINES = 2
 
 def ramsch_plaque_of(person: Page) -> Locator:
     """The plaque of the Ramsch's pushing and play."""
-    return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque})(person)
+    return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.plaque})(
+        person
+    )
 
 
 def push_bubbles_of(person: Page) -> Locator:

@@ -11,7 +11,7 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.seating import TABLE_STAND_SUFFIX
 from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
+from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
@@ -57,9 +57,13 @@ class AddressedSession(RawSession):
 
 
 class PlayingTable:
-    """A declared game, named or already declared on the page: the forehand leads, and every card is read by API."""
+    """A declared game, named or already declared on the page: the forehand leads, and every card is read by API.
 
-    def __init__(self, declaring: DeclaringTable, game: str | None) -> None:
+    `turn_shown` false leaves the lead's turn unawaited, for a first card that waits for a word on a look that puts
+    nobody on turn then.
+    """
+
+    def __init__(self, declaring: DeclaringTable, game: str | None, *, turn_shown: bool = True) -> None:
         self.declaring = declaring
         self.game = None if game is None else GameKind[game.upper()]
         declaring.sessions = {
@@ -82,7 +86,8 @@ class PlayingTable:
         chairs = self.view(self.declarer_seat)["chairs"]
         self.names = {chair["seat"]: chair["occupant_name"] for chair in chairs}
         self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
-        expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
+        if turn_shown:
+            expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
 
     def leave_the_last_trick_on_the_felt(self) -> None:
         leave_the_last_trick_on_the_felt(self.everyone)
@@ -204,6 +209,7 @@ def deal_playing_table(
     joiners: tuple[str, str] = DEFAULT_JOINERS,
     opener_name: str = DEFAULT_OPENER,
     running_points: bool = False,
+    turn_shown: bool = True,
 ) -> PlayingTable:
     table = declaring(
         open_person,
@@ -216,32 +222,36 @@ def deal_playing_table(
         opener_name=opener_name,
         running_points=running_points,
     )
-    return PlayingTable(table, game)
+    return PlayingTable(table, game, turn_shown=turn_shown)
 
 
 def tap(card: Locator) -> None:
-    on_its_look(card.page, Family.HAND, {Look.TODAY: old_surface.tap_card})(card)
+    on_its_look(card.page, Family.HAND, {Look.TODAY: old_surface.tap_card, Look.LAMPE: lampe.tap_card})(card)
 
 
 def plaque_of(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.plaque})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.plaque, Look.LAMPE: lampe.plaque})(scope)
 
 
 def own_hand(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand, Look.LAMPE: lampe.own_hand})(scope)
 
 
 def own_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_cards})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_cards, Look.LAMPE: lampe.own_cards})(scope)
 
 
 def playable_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.playable_cards})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.playable_cards, Look.LAMPE: lampe.playable_cards})(
+        scope
+    )
 
 
 def card_in_hand(person: Page, card: WireCard) -> Locator:
     suit, rank = card
-    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand})(person, suit, rank)
+    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand, Look.LAMPE: lampe.card_in_hand})(
+        person, suit, rank
+    )
 
 
 def drawn_cards_of(scope: Scope | Locator) -> list[WireCard]:
@@ -292,7 +302,12 @@ def strip_of(card: Locator) -> tuple[float, float]:
     """The point of a card's visible strip, where a drag takes hold."""
     box = card.bounding_box()
     assert box is not None
-    return box["x"] + INSIDE_THE_VISIBLE_STRIP["x"], box["y"] + INSIDE_THE_VISIBLE_STRIP["y"]
+    strip = on_its_look(
+        card.page,
+        Family.HAND,
+        {Look.TODAY: old_surface.INSIDE_THE_VISIBLE_STRIP, Look.LAMPE: lampe.INSIDE_THE_VISIBLE_STRIP},
+    )
+    return box["x"] + strip["x"], box["y"] + strip["y"]
 
 
 def height_of(card: Locator) -> float:
