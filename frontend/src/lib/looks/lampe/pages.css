@@ -100,3 +100,14 @@
         top: calc(250 * var(--u));
     }
 }
+
+/* On a screen too short for the sheet, the plate moves up under the header and scrolls inside itself when it is still
+   too tall, so the sentence and "Neuer Tisch" stay in reach; the room itself never scrolls. */
+@media (max-height: 480px) {
+    [data-look="lampe"] .page-plate {
+        top: calc(64 * var(--u));
+        max-height: calc(100% - 72 * var(--u));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}

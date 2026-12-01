@@ -44,6 +44,11 @@ MENU = text(SOURCE_LANGUAGE, "table.menu")
 LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
 TOO_MANY_STREAMS = text(SOURCE_LANGUAGE, "table.tooManyStreams")
 UNKNOWN_ID = "0" * 32
+SERVER_ERROR = 500
+ALMOST_WHOLE = 0.95
+VERY_SHORT_SCREEN = {"viewport": {"width": 360, "height": 260}, "is_mobile": True, "has_touch": True}
+LOAD_FAILED = text(SOURCE_LANGUAGE, "table.loadFailed")
+LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
 
 
 @pytest.fixture(scope="module")
@@ -149,6 +154,36 @@ def test_a_link_whose_table_is_gone_says_so_and_offers_a_new_table(
 
     expect(not_found_heading(person)).to_be_visible()
     expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
+
+
+@pytest.mark.parametrize("state", ["unknown table", "ended table", "failed load"])
+def test_the_page_states_keep_their_sentence_and_the_way_on_in_reach_on_a_very_short_screen(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    ended_table_path: str,
+    state: str,
+) -> None:
+    # The 404 and the 500 the browser logs for the table request are console errors, so only script errors are recorded.
+    person = record_page_errors(open_person(username="anna", **VERY_SHORT_SCREEN), page_errors, console=False)
+    path = f"{TABLE_PAGE_PREFIX}{UNKNOWN_ID}" if state == "unknown table" else ended_table_path
+    if state == "failed load":
+        person.route(f"**{TABLES_PATH}/*", lambda route: route.fulfill(status=SERVER_ERROR, body="{}"))
+    sentence = {
+        "unknown table": not_found_heading(person),
+        "ended table": person.get_by_role("heading", name=CLOSED_HEADING),
+        "failed load": person.get_by_role("heading", name=LOAD_FAILED),
+    }[state]
+
+    person.goto(f"{e2e_server.base_url}{path}")
+
+    reached = [sentence]
+    if state != "failed load":
+        reached.append(person.get_by_role("button", name=NEW_TABLE_BUTTON))
+    for place in reached:
+        place.scroll_into_view_if_needed()
+        expect(place).to_be_in_viewport(ratio=ALMOST_WHOLE)
+    expect(person.get_by_role("link", name=LOBBY)).to_be_in_viewport()
 
 
 def forget_table(server: RunningServer, table_id: str) -> None:
