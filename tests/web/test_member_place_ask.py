@@ -280,14 +280,14 @@ class TestTheWordToContinueAfterEveryResult:
         assert (view["awaits_you"], view["state"]["case"], view["state"]["continues"]) == (True, case, True)
 
     @pytest.mark.parametrize(
-        ("with_the_word", "view_after_the_result"),
+        ("with_the_word", "awaits_you", "case"),
         [
-            pytest.param(False, (True, "result"), id="without-the-word-the-view-waits-at-the-result"),
-            pytest.param(True, (False, None), id="with-the-word-the-chair-is-ready-and-the-view-rests"),
+            pytest.param(False, True, "result", id="without-the-word-the-view-waits-at-the-result"),
+            pytest.param(True, False, None, id="with-the-word-the-chair-is-ready-and-the-view-rests"),
         ],
     )
     def test_the_view_waits_at_a_result_only_without_the_word(
-        self, skat, agent, middlehand_auction, with_the_word, view_after_the_result
+        self, skat, agent, middlehand_auction, with_the_word, awaits_you, case
     ):
         table = middlehand_auction
         if with_the_word:
@@ -297,7 +297,8 @@ class TestTheWordToContinueAfterEveryResult:
 
         view = agent.view(table.table_id)
         chairs = {chair.occupant.account_id: chair.ready for chair in table.record.chairs}
-        assert (view["awaits_you"], view["state"].get("case")) == view_after_the_result
+        assert view["awaits_you"] is awaits_you
+        assert view["state"].get("case") == case
         assert chairs.pop(agent_account_id(skat)) is with_the_word
         assert not any(chairs.values())
 
