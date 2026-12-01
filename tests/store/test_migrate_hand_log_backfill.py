@@ -20,7 +20,7 @@ from tests.support.hand_log_scenes import (
 from tests.support.migrations import head_revision, revisions_from, served_revisions, upgrade_to
 from tests.support.seated_tables import seated_table
 from tests.support.step_tables import (
-    allow_saves_of_the_give_up_refusal,
+    allow_saves_of_a_newer_store,
     allow_saves_without_a_stamp,
     migrate_after_saves,
     stamped,
@@ -42,7 +42,7 @@ STAMPS = ("missing", "stale")
 def engine(unmigrated_engine):
     upgrade_to(unmigrated_engine, "0064")
     allow_saves_without_a_stamp(unmigrated_engine)
-    allow_saves_of_the_give_up_refusal(unmigrated_engine)
+    allow_saves_of_a_newer_store(unmigrated_engine)
     return unmigrated_engine
 
 
