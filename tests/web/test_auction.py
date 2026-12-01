@@ -79,15 +79,15 @@ class AuctionTable(Table):
 
 
 @pytest.fixture
-def table(skat):
+def auction_table(skat):
     return AuctionTable(skat)
 
 
 class TestAccepted:
-    def test_bids_and_answers_are_stored_in_order(self, table):
-        table.play_out([(MIDDLEHAND, BID, 18), (FOREHAND, HOLD), (MIDDLEHAND, BID, 20), (FOREHAND, PASS)])
+    def test_bids_and_answers_are_stored_in_order(self, auction_table):
+        auction_table.play_out([(MIDDLEHAND, BID, 18), (FOREHAND, HOLD), (MIDDLEHAND, BID, 20), (FOREHAND, PASS)])
 
-        assert table.record.progress.auction == (
+        assert auction_table.record.progress.auction == (
             Bid(MIDDLEHAND, 18),
             Hold(FOREHAND),
             Bid(MIDDLEHAND, 20),
@@ -119,37 +119,39 @@ class TestAccepted:
             pytest.param([(MIDDLEHAND, PASS), (REARHAND, PASS), (FOREHAND, PLAY)], FOREHAND, 18, id="forehand-plays"),
         ],
     )
-    def test_the_auction_ends_with_its_declarer_and_further_commands_are_over(self, table, script, declarer, value):
-        table.play_out(script)
+    def test_the_auction_ends_with_its_declarer_and_further_commands_are_over(
+        self, auction_table, script, declarer, value
+    ):
+        auction_table.play_out(script)
 
-        assert auction_of(table.record).result == Declared(declarer, value)
-        table.refused(table.at[REARHAND], PASS, None, OVER)
+        assert auction_of(auction_table.record).result == Declared(declarer, value)
+        auction_table.refused(auction_table.at[REARHAND], PASS, None, OVER)
 
-    def test_a_bidder_may_skip_values(self, table):
-        table.accepted(MIDDLEHAND, BID, 22)
+    def test_a_bidder_may_skip_values(self, auction_table):
+        auction_table.accepted(MIDDLEHAND, BID, 22)
 
-        assert table.record.progress.auction == (Bid(MIDDLEHAND, 22),)
+        assert auction_table.record.progress.auction == (Bid(MIDDLEHAND, 22),)
 
-    def test_an_accepted_step_answers_with_the_viewers_table_and_no_cache(self, table):
-        answer = table.accepted(MIDDLEHAND, BID, 18)
+    def test_an_accepted_step_answers_with_the_viewers_table_and_no_cache(self, auction_table):
+        answer = auction_table.accepted(MIDDLEHAND, BID, 18)
 
-        assert answer.json()["version"] == table.record.version
+        assert answer.json()["version"] == auction_table.record.version
         assert answer.headers["cache-control"] == "no-store"
 
 
 class TestRefused:
-    def test_forehand_cannot_open_the_auction(self, table):
-        table.refused(table.at[FOREHAND], PASS, None, NOT_YOUR_TURN)
+    def test_forehand_cannot_open_the_auction(self, auction_table):
+        auction_table.refused(auction_table.at[FOREHAND], PASS, None, NOT_YOUR_TURN)
 
     @pytest.mark.parametrize("value", [17, 265, 19])
-    def test_a_value_that_is_no_game_value_is_refused(self, table, value):
-        table.refused(table.at[MIDDLEHAND], BID, value, BidRefusal.INVALID_VALUE)
+    def test_a_value_that_is_no_game_value_is_refused(self, auction_table, value):
+        auction_table.refused(auction_table.at[MIDDLEHAND], BID, value, BidRefusal.INVALID_VALUE)
 
     @pytest.mark.parametrize("value", [20, 18])
-    def test_a_bid_not_above_the_standing_one_is_refused(self, table, value):
-        table.play_out([(MIDDLEHAND, BID, 20), (FOREHAND, HOLD)])
+    def test_a_bid_not_above_the_standing_one_is_refused(self, auction_table, value):
+        auction_table.play_out([(MIDDLEHAND, BID, 20), (FOREHAND, HOLD)])
 
-        table.refused(table.at[MIDDLEHAND], BID, value, BidRefusal.NOT_ABOVE_STANDING)
+        auction_table.refused(auction_table.at[MIDDLEHAND], BID, value, BidRefusal.NOT_ABOVE_STANDING)
 
     @pytest.mark.parametrize(
         "step",
@@ -160,19 +162,19 @@ class TestRefused:
             pytest.param((PLAY, None), id="play"),
         ],
     )
-    def test_a_passed_player_cannot_take_their_word_back(self, table, step):
-        table.accepted(MIDDLEHAND, PASS)
+    def test_a_passed_player_cannot_take_their_word_back(self, auction_table, step):
+        auction_table.accepted(MIDDLEHAND, PASS)
 
-        table.refused(table.at[MIDDLEHAND], *step, BidRefusal.ALREADY_PASSED)
+        auction_table.refused(auction_table.at[MIDDLEHAND], *step, BidRefusal.ALREADY_PASSED)
 
-    def test_the_bidder_cannot_answer_their_own_bid(self, table):
-        table.refused(table.at[MIDDLEHAND], HOLD, None, BidRefusal.WRONG_ACTION)
+    def test_the_bidder_cannot_answer_their_own_bid(self, auction_table):
+        auction_table.refused(auction_table.at[MIDDLEHAND], HOLD, None, BidRefusal.WRONG_ACTION)
 
-    def test_the_responder_cannot_bid_out_of_turn(self, table):
-        table.refused(table.at[FOREHAND], BID, 18, NOT_YOUR_TURN)
+    def test_the_responder_cannot_bid_out_of_turn(self, auction_table):
+        auction_table.refused(auction_table.at[FOREHAND], BID, 18, NOT_YOUR_TURN)
 
-    def test_a_member_without_a_chair_is_refused(self, table):
-        table.refused(table.watcher, BID, 18, Refusal.NOT_SEATED)
+    def test_a_member_without_a_chair_is_refused(self, auction_table):
+        auction_table.refused(auction_table.watcher, BID, 18, Refusal.NOT_SEATED)
 
     def test_a_table_without_a_hand_is_refused(self, skat):
         headers, _ = skat.member()
@@ -191,13 +193,13 @@ class TestRefused:
 
         assert answer.status_code == 404
 
-    def test_signed_out_is_refused_and_changes_nothing(self, table):
-        before = table.record
+    def test_signed_out_is_refused_and_changes_nothing(self, auction_table):
+        before = auction_table.record
 
-        answer = table.send(FETCH, PASS)
+        answer = auction_table.send(FETCH, PASS)
 
         assert answer.status_code == 401
-        assert table.record == before
+        assert auction_table.record == before
 
     @pytest.mark.parametrize(
         ("action", "extra"),
@@ -212,45 +214,45 @@ class TestRefused:
             pytest.param(BID, {VALUE_FIELD: 18, "action": BID}, id="bid-names-an-action"),
         ],
     )
-    def test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing(self, table, action, extra):
-        before = table.record
+    def test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing(self, auction_table, action, extra):
+        before = auction_table.record
 
-        answer = table.send(table.at[MIDDLEHAND], action, **extra)
+        answer = auction_table.send(auction_table.at[MIDDLEHAND], action, **extra)
 
         assert answer.status_code == 422
-        assert table.record == before
+        assert auction_table.record == before
 
 
 class TestAuctionPathWithoutAStep:
-    def test_a_post_to_the_auction_path_without_a_step_is_not_found(self, table):
-        before = table.record
+    def test_a_post_to_the_auction_path_without_a_step_is_not_found(self, auction_table):
+        before = auction_table.record
 
-        answer = table.skat.client.post(
-            f"{TABLES_PATH}/{table.table_id}/auction",
+        answer = auction_table.skat.client.post(
+            f"{TABLES_PATH}/{auction_table.table_id}/auction",
             json={"command_id": "step-0001", "version": before.version, "action": PASS},
-            headers={"origin": TEST_PUBLIC_ORIGIN, **table.at[MIDDLEHAND]},
+            headers={"origin": TEST_PUBLIC_ORIGIN, **auction_table.at[MIDDLEHAND]},
         )
 
         assert answer.status_code == 404
-        assert table.record == before
+        assert auction_table.record == before
 
 
 class TestRetry:
-    def test_a_repeated_acceptance_answers_the_same_and_changes_nothing(self, table):
-        version = table.record.version
-        first = table.send(table.at[MIDDLEHAND], BID, 18, command_id=SAME_COMMAND, version=version)
-        after_first = table.record
+    def test_a_repeated_acceptance_answers_the_same_and_changes_nothing(self, auction_table):
+        version = auction_table.record.version
+        first = auction_table.send(auction_table.at[MIDDLEHAND], BID, 18, command_id=SAME_COMMAND, version=version)
+        after_first = auction_table.record
 
-        again = table.send(table.at[MIDDLEHAND], BID, 18, command_id=SAME_COMMAND, version=version)
+        again = auction_table.send(auction_table.at[MIDDLEHAND], BID, 18, command_id=SAME_COMMAND, version=version)
 
         assert again.status_code == 200
         assert again.json() == first.json()
-        assert table.record == after_first
+        assert auction_table.record == after_first
 
-    def test_a_repeated_refusal_answers_the_same_refusal(self, table):
-        first = table.refused(table.at[FOREHAND], PASS, None, NOT_YOUR_TURN, command_id=SAME_COMMAND)
+    def test_a_repeated_refusal_answers_the_same_refusal(self, auction_table):
+        first = auction_table.refused(auction_table.at[FOREHAND], PASS, None, NOT_YOUR_TURN, command_id=SAME_COMMAND)
 
-        again = table.refused(table.at[FOREHAND], PASS, None, NOT_YOUR_TURN, command_id=SAME_COMMAND)
+        again = auction_table.refused(auction_table.at[FOREHAND], PASS, None, NOT_YOUR_TURN, command_id=SAME_COMMAND)
 
         assert again.json() == first.json()
 
@@ -262,74 +264,79 @@ class TestRetry:
             pytest.param((BID, 18), 1, id="another-version"),
         ],
     )
-    def test_the_same_id_with_another_body_is_refused_as_reused(self, table, step, version_offset):
-        version = table.record.version
-        table.accepted(MIDDLEHAND, BID, 18, command_id=SAME_COMMAND, version=version)
-        after_first = table.record
+    def test_the_same_id_with_another_body_is_refused_as_reused(self, auction_table, step, version_offset):
+        version = auction_table.record.version
+        auction_table.accepted(MIDDLEHAND, BID, 18, command_id=SAME_COMMAND, version=version)
+        after_first = auction_table.record
 
-        answer = table.send(table.at[MIDDLEHAND], *step, command_id=SAME_COMMAND, version=version + version_offset)
+        answer = auction_table.send(
+            auction_table.at[MIDDLEHAND], *step, command_id=SAME_COMMAND, version=version + version_offset
+        )
 
         assert answer.status_code == 409
         assert "reused" in answer.json()["detail"]
-        assert table.record == after_first
+        assert auction_table.record == after_first
 
-    def test_a_fresh_id_with_the_old_version_is_stale(self, table):
-        old_version = table.record.version
-        table.accepted(MIDDLEHAND, BID, 18)
+    def test_a_fresh_id_with_the_old_version_is_stale(self, auction_table):
+        old_version = auction_table.record.version
+        auction_table.accepted(MIDDLEHAND, BID, 18)
 
-        table.refused(table.at[FOREHAND], HOLD, None, STALE_VERSION, version=old_version)
+        auction_table.refused(auction_table.at[FOREHAND], HOLD, None, STALE_VERSION, version=old_version)
 
-    def test_a_retry_with_its_old_version_is_the_replay_not_stale(self, table):
-        old_version = table.record.version
-        table.accepted(MIDDLEHAND, BID, 18, command_id=SAME_COMMAND, version=old_version)
-        after_first = table.record
+    def test_a_retry_with_its_old_version_is_the_replay_not_stale(self, auction_table):
+        old_version = auction_table.record.version
+        auction_table.accepted(MIDDLEHAND, BID, 18, command_id=SAME_COMMAND, version=old_version)
+        after_first = auction_table.record
 
-        again = table.send(table.at[MIDDLEHAND], BID, 18, command_id=SAME_COMMAND, version=old_version)
+        again = auction_table.send(auction_table.at[MIDDLEHAND], BID, 18, command_id=SAME_COMMAND, version=old_version)
 
         assert again.status_code == 200
-        assert table.record == after_first
+        assert auction_table.record == after_first
 
 
 class TestOtherCommandsDuringAnAuction:
-    def test_standing_up_while_an_auction_runs_opens_the_chair_and_the_auction_stands_where_it_was(self, table):
-        table.accepted(MIDDLEHAND, BID, 18)
-        before = table.record
+    def test_standing_up_while_an_auction_runs_opens_the_chair_and_the_auction_stands_where_it_was(self, auction_table):
+        auction_table.accepted(MIDDLEHAND, BID, 18)
+        before = auction_table.record
         seat = next(seat for seat, position in positions_from(DEALER_SEAT).items() if position is MIDDLEHAND)
 
-        answer = table.skat.stand(table.at[MIDDLEHAND], table.table_id)
+        answer = auction_table.skat.stand(auction_table.at[MIDDLEHAND], auction_table.table_id)
 
         assert (answer.status_code, answer.json()["hand"]["waiting_seat"]) == (200, seat)
-        assert (table.record.hand, table.record.progress.auction) == (before.hand, before.progress.auction)
-        assert table.record.chairs[seat - 1].occupant is None
+        assert (auction_table.record.hand, auction_table.record.progress.auction) == (
+            before.hand,
+            before.progress.auction,
+        )
+        assert auction_table.record.chairs[seat - 1].occupant is None
 
-    def test_a_fourth_member_sitting_while_an_auction_runs_is_refused(self, table):
-        table.accepted(MIDDLEHAND, BID, 18)
-        before = table.record
+    def test_a_fourth_member_sitting_while_an_auction_runs_is_refused(self, auction_table):
+        auction_table.accepted(MIDDLEHAND, BID, 18)
+        before = auction_table.record
 
-        answer = table.skat.sit(table.watcher, table.table_id, 2)
+        answer = auction_table.skat.sit(auction_table.watcher, auction_table.table_id, 2)
 
         assert reason_of(answer) == "seat-taken"
-        assert table.record == before
+        assert auction_table.record == before
 
 
 class TestPassedIn:
-    def test_the_third_pass_ends_the_hand_and_says_passed_in_with_the_next_dealer(self, table):
-        table.play_out(PASSES[:2])
-        version = table.record.version
+    def test_the_third_pass_ends_the_hand_and_says_passed_in_with_the_next_dealer(self, auction_table):
+        auction_table.play_out(PASSES[:2])
+        version = auction_table.record.version
 
-        answer = table.accepted(*PASSES[2])
+        answer = auction_table.accepted(*PASSES[2])
 
         body = answer.json()
         assert body["hand"] is None
         assert body["passed_in"] == {"next_dealer_seat": next_dealer(DEALER_SEAT)}
-        assert table.record.hand is None
-        assert table.record.version == version + 1
+        assert auction_table.record.hand is None
+        assert auction_table.record.version == version + 1
         assert cards_in_text(answer.text) == set()
 
-    def test_a_reload_says_passed_in_with_the_next_dealer(self, table):
-        table.play_out(PASSES)
+    def test_a_reload_says_passed_in_with_the_next_dealer(self, auction_table):
+        auction_table.play_out(PASSES)
 
-        answer = table.skat.client.get(f"{TABLES_PATH}/{table.table_id}", headers=table.watcher)
+        answer = auction_table.skat.client.get(f"{TABLES_PATH}/{auction_table.table_id}", headers=auction_table.watcher)
 
         assert answer.json()["passed_in"] == {"next_dealer_seat": next_dealer(DEALER_SEAT)}
 
@@ -338,77 +345,79 @@ class TestPassedIn:
 
         assert skat.create(headers).json()["passed_in"] is None
 
-    def test_any_step_after_the_hand_ended_is_refused_as_no_hand(self, table):
-        table.play_out(PASSES)
+    def test_any_step_after_the_hand_ended_is_refused_as_no_hand(self, auction_table):
+        auction_table.play_out(PASSES)
 
-        table.refused(table.at[MIDDLEHAND], BID, 18, Refusal.NO_HAND)
+        auction_table.refused(auction_table.at[MIDDLEHAND], BID, 18, Refusal.NO_HAND)
 
-    def test_the_same_third_pass_again_is_the_same_answer_without_a_bump(self, table):
-        table.play_out(PASSES[:2])
-        version = table.record.version
-        first = table.send(table.at[FOREHAND], PASS, command_id=SAME_COMMAND, version=version)
-        record = table.record
+    def test_the_same_third_pass_again_is_the_same_answer_without_a_bump(self, auction_table):
+        auction_table.play_out(PASSES[:2])
+        version = auction_table.record.version
+        first = auction_table.send(auction_table.at[FOREHAND], PASS, command_id=SAME_COMMAND, version=version)
+        record = auction_table.record
 
-        again = table.send(table.at[FOREHAND], PASS, command_id=SAME_COMMAND, version=version)
+        again = auction_table.send(auction_table.at[FOREHAND], PASS, command_id=SAME_COMMAND, version=version)
 
         assert (first.status_code, again.status_code) == (200, 200)
         assert again.json() == first.json()
-        assert table.record == record
+        assert auction_table.record == record
 
-    def test_standing_up_works_again_and_no_next_dealer_is_named(self, table):
-        table.play_out(PASSES)
+    def test_standing_up_works_again_and_no_next_dealer_is_named(self, auction_table):
+        auction_table.play_out(PASSES)
 
-        answer = table.skat.stand(table.at[FOREHAND], table.table_id)
+        answer = auction_table.skat.stand(auction_table.at[FOREHAND], auction_table.table_id)
 
         assert answer.status_code == 200
         assert answer.json()["passed_in"] == {"next_dealer_seat": None}
 
-    def test_the_sit_that_fills_the_third_chair_deals_for_the_next_dealer_and_clears_the_auction(self, table):
-        table.play_out(PASSES)
+    def test_the_sit_that_fills_the_third_chair_deals_for_the_next_dealer_and_clears_the_auction(self, auction_table):
+        auction_table.play_out(PASSES)
         seat = next(seat for seat, position in positions_from(DEALER_SEAT).items() if position is FOREHAND)
-        table.skat.stand(table.at[FOREHAND], table.table_id)
-        version = table.record.version
+        auction_table.skat.stand(auction_table.at[FOREHAND], auction_table.table_id)
+        version = auction_table.record.version
 
-        answer = table.skat.sit(table.watcher, table.table_id, seat, command_id="command-fills")
+        answer = auction_table.skat.sit(auction_table.watcher, auction_table.table_id, seat, command_id="command-fills")
 
         assert answer.status_code == 200
         body = answer.json()
         assert body["passed_in"] is None
         assert body["hand"]["dealer_seat"] == next_dealer(DEALER_SEAT)
-        assert table.record.progress.auction == ()
-        assert table.record.version == version + 1
+        assert auction_table.record.progress.auction == ()
+        assert auction_table.record.version == version + 1
 
-    def test_the_new_hand_takes_a_bid_because_its_auction_starts_empty(self, table):
-        table.play_out(PASSES)
+    def test_the_new_hand_takes_a_bid_because_its_auction_starts_empty(self, auction_table):
+        auction_table.play_out(PASSES)
         seat = next(seat for seat, position in positions_from(DEALER_SEAT).items() if position is FOREHAND)
-        table.skat.stand(table.at[FOREHAND], table.table_id)
-        table.skat.sit(table.watcher, table.table_id, seat, command_id="command-fills")
-        table.seats[seat] = table.watcher
-        middle = next(s for s, position in positions_from(table.record.dealer).items() if position is MIDDLEHAND)
+        auction_table.skat.stand(auction_table.at[FOREHAND], auction_table.table_id)
+        auction_table.skat.sit(auction_table.watcher, auction_table.table_id, seat, command_id="command-fills")
+        auction_table.seats[seat] = auction_table.watcher
+        middle = next(
+            s for s, position in positions_from(auction_table.record.dealer).items() if position is MIDDLEHAND
+        )
 
-        answer = table.send(table.seats[middle], BID, 18)
+        answer = auction_table.send(auction_table.seats[middle], BID, 18)
 
         assert answer.status_code == 200, answer.text
-        assert table.record.progress.auction == (Bid(MIDDLEHAND, 18),)
+        assert auction_table.record.progress.auction == (Bid(MIDDLEHAND, 18),)
 
 
 class TestAuctionOnTheWire:
-    def auction_read_by(self, table, headers):
-        answer = table.skat.client.get(f"{TABLES_PATH}/{table.table_id}", headers=headers)
+    def auction_read_by(self, auction_table, headers):
+        answer = auction_table.skat.client.get(f"{TABLES_PATH}/{auction_table.table_id}", headers=headers)
         return answer.json()["hand"]["auction"]
 
-    def test_every_viewer_reads_the_auction_of_a_dealt_hand_and_only_the_middlehand_reads_values(self, table):
+    def test_every_viewer_reads_the_auction_of_a_dealt_hand_and_only_the_middlehand_reads_values(self, auction_table):
         middlehand_seat = positions_from(DEALER_SEAT)
         seat_of_middlehand = next(seat for seat, position in middlehand_seat.items() if position is MIDDLEHAND)
         seat_of_forehand = next(seat for seat, position in middlehand_seat.items() if position is FOREHAND)
 
         auctions = {
-            name: self.auction_read_by(table, headers)
+            name: self.auction_read_by(auction_table, headers)
             for name, headers in [
-                ("forehand", table.at[FOREHAND]),
-                ("middlehand", table.at[MIDDLEHAND]),
-                ("rearhand", table.at[REARHAND]),
-                ("watcher", table.watcher),
+                ("forehand", auction_table.at[FOREHAND]),
+                ("middlehand", auction_table.at[MIDDLEHAND]),
+                ("rearhand", auction_table.at[REARHAND]),
+                ("watcher", auction_table.watcher),
             ]
         }
 
@@ -435,23 +444,23 @@ class TestAuctionOnTheWire:
             "watcher": [],
         }
 
-    def test_every_viewer_reads_each_step_in_the_order_it_was_said(self, table):
-        table.play_out([(MIDDLEHAND, BID, 18), (FOREHAND, HOLD), (MIDDLEHAND, BID, 20), (FOREHAND, PASS)])
+    def test_every_viewer_reads_each_step_in_the_order_it_was_said(self, auction_table):
+        auction_table.play_out([(MIDDLEHAND, BID, 18), (FOREHAND, HOLD), (MIDDLEHAND, BID, 20), (FOREHAND, PASS)])
         seats = {position: seat for seat, position in positions_from(DEALER_SEAT).items()}
 
-        for headers in (table.at[FOREHAND], table.at[REARHAND], table.watcher):
-            assert self.auction_read_by(table, headers)["steps"] == [
+        for headers in (auction_table.at[FOREHAND], auction_table.at[REARHAND], auction_table.watcher):
+            assert self.auction_read_by(auction_table, headers)["steps"] == [
                 {"seat": seats[MIDDLEHAND], "action": "bid", "value": 18},
                 {"seat": seats[FOREHAND], "action": "hold", "value": 18},
                 {"seat": seats[MIDDLEHAND], "action": "bid", "value": 20},
                 {"seat": seats[FOREHAND], "action": "pass", "value": None},
             ]
 
-    def test_a_played_auction_answers_each_chairs_word_and_who_declared(self, table):
-        table.play_out([(MIDDLEHAND, PASS), (REARHAND, PASS), (FOREHAND, PLAY)])
+    def test_a_played_auction_answers_each_chairs_word_and_who_declared(self, auction_table):
+        auction_table.play_out([(MIDDLEHAND, PASS), (REARHAND, PASS), (FOREHAND, PLAY)])
         seats = {position: seat for seat, position in positions_from(DEALER_SEAT).items()}
 
-        auction = self.auction_read_by(table, table.watcher)
+        auction = self.auction_read_by(auction_table, auction_table.watcher)
 
         assert auction["turn_seat"] is None
         assert auction["facing_seat"] is None
