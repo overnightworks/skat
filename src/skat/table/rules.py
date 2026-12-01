@@ -646,7 +646,15 @@ def dealt_next(table: TableRecord, new_hand: NewHand) -> TableRecord:
     return dealt(table, new_hand, version=table.version + 1)
 
 
-def decide_sit(table: TableRecord, actor: Actor, seat: int, new_hand: NewHand | None, now: datetime) -> Decision:
+def decide_sit(
+    table: TableRecord,
+    actor: Actor,
+    seat: int,
+    new_hand: NewHand | None,
+    now: datetime,
+    *,
+    keep_days: int | None = None,
+) -> Decision:
     """The actor takes a free chair; a taken chair names its holder, and nobody holds two chairs.
 
     The sit that fills the last chair deals `new_hand` in the same version bump, unless a result is pending; then
@@ -664,7 +672,7 @@ def decide_sit(table: TableRecord, actor: Actor, seat: int, new_hand: NewHand | 
     holder = table.chairs[seat - 1].occupant
     if holder is not None:
         return Decision(table, Refusal.SEAT_TAKEN, holder.display_name)
-    occupant = Occupant(actor.account_id, actor.display_name, actor.kind, actor.owner_account)
+    occupant = Occupant(actor.account_id, actor.display_name, actor.kind, actor.owner_account, keep_days)
     seated = with_minute_started_at(with_occupant(table, seat, occupant), now)
     if new_hand is not None and sit_deals(table):
         seated = dealt(seated, new_hand, version=seated.version)

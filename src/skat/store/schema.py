@@ -428,6 +428,11 @@ chairs = Table(
     # The account that said it continues after each result: the word is read only while it is still `account_id`, since
     # a release that frees or reseats a chair without naming this column leaves it behind.
     Column("continue_account", Text),
+    # The days an agent's runner keeps what it remembers of its stay, as its accept named them: read only while
+    # `keep_account` is still `account_id`, since a release that frees or reseats a chair without naming these columns
+    # leaves them behind.
+    Column("keep_account", Text),
+    Column("keep_days", Integer),
     CheckConstraint("account_id IS NOT NULL OR NOT ready", name="chairs_ready_only_when_occupied"),
     CheckConstraint("array_position(held_in_hand, NULL) IS NULL", name="chairs_held_in_hand_has_no_null"),
     CheckConstraint("(account_id IS NULL) = (occupant_kind IS NULL)", name="chairs_kind_only_when_occupied"),

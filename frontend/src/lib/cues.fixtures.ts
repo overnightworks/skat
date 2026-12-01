@@ -46,6 +46,7 @@ export function chairsWithCards(cards: [number, number, number]): Chair[] {
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
     }));
 }
 

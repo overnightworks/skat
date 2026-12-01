@@ -17,7 +17,6 @@ from skat.web.mcp import (
     AUCTION_BID_TOOL,
     AUCTION_PLAY_TOOL,
     DECLARE_GAME_TOOL,
-    PLAY_CARD_TOOL,
     PUT_BACK_CARDS_TOOL,
     TAKE_SKAT_TOOL,
 )
@@ -128,23 +127,6 @@ class TestTheAnswersCarryTheNextAsk:
         taken = agent.take_step(TAKE_SKAT_TOOL, declarer, command_id="agent-take").json()
 
         assert taken["ask"] == agent.view(declarer.table_id)["state"]
-
-
-class TestDescriptions:
-    @pytest.mark.parametrize(
-        ("tool", "stage", "next_tool"),
-        [
-            pytest.param(TAKE_SKAT_TOOL, "choosing", PUT_BACK_CARDS_TOOL, id="take"),
-            pytest.param(PUT_BACK_CARDS_TOOL, "discarding", DECLARE_GAME_TOOL, id="put back"),
-            pytest.param(DECLARE_GAME_TOOL, "picked", PLAY_CARD_TOOL, id="declare"),
-        ],
-    )
-    def test_a_description_names_the_stage_it_fits_and_the_tool_that_comes_next(self, agent, tool, stage, next_tool):
-        listed = agent.offered_every_tool().request("tools/list")
-        tools = {each["name"]: each for each in listed.json()["result"]["tools"]}
-
-        assert f'"{stage}"' in tools[tool]["description"]
-        assert next_tool in tools[tool]["description"]
 
 
 class TestReadAsTheDeclarer:

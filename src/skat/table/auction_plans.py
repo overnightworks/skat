@@ -133,8 +133,16 @@ def decide_set_plan(table: TableRecord, actor: Actor, command: AuctionPlanComman
     return run_plans(Decision(replace(table, progress=replace(table.progress, plans=plans))))
 
 
-def sit_with_plans(table: TableRecord, actor: Actor, seat: int, new_hand: NewHand | None, now: datetime) -> Decision:
+def sit_with_plans(
+    table: TableRecord,
+    actor: Actor,
+    seat: int,
+    new_hand: NewHand | None,
+    now: datetime,
+    *,
+    keep_days: int | None = None,
+) -> Decision:
     """The sit of `decide_sit`, then the steps the plans of the seated players take when the sit ended the wait for a
     sitter: the one sit both a person's sit and an agent's accept go through.
     """
-    return run_plans(decide_sit(table, actor, seat, new_hand, now))
+    return run_plans(decide_sit(table, actor, seat, new_hand, now, keep_days=keep_days))

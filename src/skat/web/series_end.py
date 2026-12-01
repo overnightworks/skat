@@ -37,16 +37,8 @@ def create_series_end_router(tables: TableService, presence: Presence) -> APIRou
     async def agree_to_end_series(
         table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Say yes to ending a Skat table's series early, between games, as every seated member has the same say.
-
-        With no proposal standing this proposes the end, and you are the proposer; with one standing it adds your yes.
-        The series ends only when every seat has said yes; then `series.over` turns true and `series.standings` appears,
-        and no next hand follows. A seat that says no, or that stays silent for one minute after the proposal
-        (`series.end_proposal.answer_by`), counts as no: the proposal ends, the series runs on and
-        `series.end_refused_seats` names those seats until the next hand, which gives no new proposal before it. Use it
-        from the caller's chair when your table's view asks for it, or read_table shows a `series` that is not over and
-        no `hand`; `series.end_proposal` names the seat that proposed and the seats that said yes. Refused: not seated,
-        no series, the series is over, a hand runs, no game yet, a proposal was refused since the last hand.
+        """Say yes to ending a table's series early, between games. With no proposal standing this proposes the end; the
+        series ends only when every seat said yes, and a seat that says no or stays silent for a minute counts as no.
         """
         command = SeriesEndCommand(command_id=body.command_id, table_id=table_id)
         answer = await command_answer(
@@ -71,13 +63,7 @@ def _add_refuse_to_end_series(router: APIRouter, tables: TableService, presence:
     async def refuse_to_end_series(
         table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Say no to the proposal to end a Skat table's series early: the proposal ends, the series plays on and
-        `series.end_refused_seats` names your seat until the next hand.
-
-        Every seat must say yes for the series to end, and a seat silent for one minute after the proposal counts as no,
-        so saying nothing is a no too. Use it from the caller's chair when your table's view asks for it (its `request`
-        names the seat that proposed) or read_table shows `series.end_proposal`. Refused: not seated, no proposal.
-        """
+        """Say no to the proposal to end the series early: the proposal ends and the series plays on."""
         command = SeriesEndCommand(command_id=body.command_id, table_id=table_id)
         answer = await command_answer(
             partial(tables.refuse_to_end_series, actor_of(request), command), presence, table_id, response

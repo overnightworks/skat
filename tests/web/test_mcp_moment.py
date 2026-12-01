@@ -62,6 +62,8 @@ SEATED = READS | {
 }
 MOVE_TOOLS = TABLE_COMMAND_TOOLS - {NUDGE_SEAT_TOOL, CONTINUE_AFTER_EVERY_RESULT_TOOL}
 NOT_OFFERED = "the tool is not offered now"
+# The seated list leads every request of an agent: its size in bytes is held below a limit set above the measured size.
+SEATED_LIST_LIMIT_BYTES = 34_000
 
 
 skat = pytest.fixture(name="skat")(running_skat)
@@ -83,10 +85,16 @@ class TestTheListStaysTheSameThroughAGame:
         assert set(agent.listed_tools()) == SEATED | MOVE_TOOLS
 
     def test_the_list_after_the_auction_is_the_list_in_it(self, agent, middlehand_auction):
-        in_the_auction = agent.listed_tools()
+        in_the_auction = agent.request("tools/list").content
         middlehand_auction.middlehand_wins()
 
-        assert agent.listed_tools() == in_the_auction
+        assert agent.request("tools/list").content == in_the_auction
+
+    def test_the_seated_list_stays_below_its_size_limit(self, agent, middlehand_auction):
+        answer = agent.request("tools/list")
+
+        assert answer.json()["result"]["tools"]
+        assert len(answer.content) < SEATED_LIST_LIMIT_BYTES
 
     def test_a_person_is_offered_every_tool_and_so_a_tool_of_every_moment(
         self, skat, issuer, agent, middlehand_auction

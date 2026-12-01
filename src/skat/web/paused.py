@@ -60,12 +60,9 @@ def create_paused_router(tables: TableService, paused_table_days: int) -> APIRou
 
     @router.get(PAUSED_TABLES_PATH, openapi_extra=READ_PAUSED_TABLES_MARK)
     async def read_paused_tables(request: Request, response: Response) -> PausedTablesAnswer:
-        """Read the Skat tables on which a hand was dealt and where the caller holds a chair: for each its id for
-        read_table, the chairs in order with their names, the caller's own and the running totals, the game number
-        and series length (null for a table without a series), and the seat whose move the hand waits for or whether
-        a result waits, the instant the table ends (ends_at, UTC) and the name its opener had when he opened it
-        (opener_name, null for a table opened before the name was kept). The soonest end comes first. No card is in it.
-        An empty list means the caller holds no chair at a dealt table.
+        """Read the tables where a hand was dealt and you hold a chair: each with its id for read_table, its chairs,
+        totals, game number, whose move or result it waits for and when it ends, the soonest end first. No card is in
+        it.
         """
         response.headers["Cache-Control"] = "no-store"
         entries = await run_in_threadpool(tables.paused_tables, actor_of(request), paused_table_days)

@@ -206,22 +206,9 @@ def create_game_list_router(tables: TableService) -> APIRouter:
         openapi_extra=READ_SERIES_LIST_MARK,
     )
     async def read_series_list(table_id: str, response: Response) -> SeriesListAnswer:
-        """Read the list of finished games of one Skat table's current series, the same for every caller.
-
-        One entry per game played so far in it, in the order played, each with its `number` and its `kind`. A `declared`
-        entry has the `declarer_name` stored with the game (null for a game stored before names were kept), the
-        game, its `levels`, its `settled_value` and the declarer's `score`, which is negative for a lost game, the
-        `kontra_word`, the last word said or null, and the `bock_factor`, 1 outside a Bock game. A game with a word
-        has its list score doubled once per word said, and a Bock game's `score` is multiplied by its
-        `bock_factor`. A `ramsch` entry, played at a table with Ramsch when all three passed, has no declarer: it
-        names each seat's stored `name` and list `score` (the seat that lost carries the minus points, a Durchmarsch
-        the plus points), whether a seat took all ten tricks and won by it (`durchmarsch`), and whether a seat with
-        no trick doubled the loser's score (`jungfrau`). The seats' scores are multiplied by the entry's `bock_factor`,
-        1 outside a Bock game, and by its `push_factor`, what the `pushes` (0 to 3) of the skat pushed on unseen made
-        of them, 1 without pushes and at a table whose pushes do not double; a Durchmarsch's too unless the table
-        scores it flat. A hand everyone passed in at a
-        table without Ramsch leaves no entry. A 404 means no table has this id; a table that has ended answers the list
-        of its last series that has games, empty if it finished none.
+        """Read the finished games of a table's current series, in the order played, the same for every caller: each
+        entry has its `number` and `kind`, `declared` with the declarer, game, levels and `score` or `ramsch` with each
+        seat's `score`; scores include the Kontra words, Bock and pushes.
         """
         response.headers["Cache-Control"] = "no-store"
         entries = await run_in_threadpool(tables.series_list, table_id)

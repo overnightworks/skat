@@ -21,6 +21,7 @@ function chairOf(seat: number, name: string | null, kind: Chair["occupant_kind"]
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
     };
 }
 

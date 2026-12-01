@@ -37,14 +37,8 @@ def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
     async def agree_to_abort_hand(
         table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Say yes to aborting the running hand of a Skat table while one of its chairs is open.
-
-        A hand with an open chair (`hand.abortable` true, `hand.waiting_seat` set, whether a send-away or a stand-up
-        opened it) stands still and may be aborted by the seated players. The first yes proposes it and `hand.abort`
-        names the seats that said yes; once the yeses are more than half of the seated chairs (one of one, two of two)
-        the hand ends at once with no game-list entry and no result, counts as a deal and as a Bock game, and `aborted`
-        of read_table is set. A chair freed or taken meanwhile counts as it is then. Use it from the caller's chair when
-        read_table shows `hand.abortable`. Refused: not seated, no hand, no open chair.
+        """Say yes to aborting the running hand while one of its chairs is open. The first yes proposes it; the hand
+        ends once more than half of the seated chairs said yes.
         """
         command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
         return await command_answer(
@@ -60,12 +54,7 @@ def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
     async def refuse_to_abort_hand(
         table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Say no to the proposal to abort the running hand of a Skat table: the proposal goes and the hand keeps
-        waiting for a sitter.
-
-        Use it from the caller's chair when read_table shows `hand.abort`. Refused: not seated, no
-        proposal.
-        """
+        """Say no to the proposal to abort the running hand: the proposal goes."""
         command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
         return await command_answer(
             partial(tables.refuse_to_abort_hand, actor_of(request), command), presence, table_id, response

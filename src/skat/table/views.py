@@ -57,7 +57,10 @@ class ChairView:
 
     `turn_state` is what the chair's occupant last stated about its turns, the same for every viewer.
 
-    `continues` is the chair's standing word to continue after each result, shown to its own occupant alone."""
+    `continues` is the chair's standing word to continue after each result, shown to its own occupant alone.
+
+    `keep_days` is the days its agent's runner keeps what it remembers of its stay, as the agent's accept named them,
+    the same for every viewer; None on a chair whose occupant named none."""
 
     seat: int
     occupant_name: str | None
@@ -71,6 +74,7 @@ class ChairView:
     is_mine_to_return: bool
     turn_state: TurnStateView | None
     continues: bool
+    keep_days: int | None
 
 
 @dataclass(frozen=True)
@@ -406,6 +410,7 @@ def view_of(
                 is_mine_to_return=chair.seat == seat_to_return_to,
                 turn_state=turn_state_view_of(chair.turn_state, now),
                 continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
+                keep_days=None if chair.occupant is None else chair.occupant.keep_days,
             )
             for chair in table.chairs
         ),

@@ -73,6 +73,8 @@ LATER_COLUMNS = (
     "act_traceparents",
     "seated_at",
     "continue_account",
+    "keep_account",
+    "keep_days",
 )
 RUNNING_HAND_TABLES = ("tables", "chairs", "hand_cards", "auction_actions")
 

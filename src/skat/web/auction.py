@@ -122,13 +122,7 @@ def _add_bid(router: APIRouter, take_step: StepTaker) -> None:
     async def bid(
         table_id: TableIdInPath, body: BidRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Bid a value in the auction of a Skat table, on the caller's turn as the bidder.
-
-        Use it when your table's view asks for it, with its `version`, or `hand.auction.awaiting` in the answer of
-        read_table is "bid" and it is the caller's turn. The value is the ask's `next_bid` or a higher one of
-        `hand.auction.values`. Refused: a stale version, a value that is
-        not above the standing one, not the caller's turn.
-        """
+        """Bid a value in the auction, on your turn as the bidder: the ask's `next_bid` or higher."""
         return await take_step(table_id, body, request, response, AuctionAction.BID)
 
 
@@ -142,12 +136,7 @@ def _add_hold(router: APIRouter, take_step: StepTaker) -> None:
     async def hold(
         table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Hold the bid that stands in the auction of a Skat table, on the caller's turn as the responder.
-
-        Use it when your table's view asks for it, with its `version`, or `hand.auction.awaiting` in the answer of
-        read_table is "answer" and it is the caller's turn. Refused: a stale version, not the caller's turn, a hold
-        where a bid is awaited.
-        """
+        """Hold the bid that stands in the auction, on your turn as the responder."""
         return await take_step(table_id, body, request, response, AuctionAction.HOLD)
 
 
@@ -161,12 +150,7 @@ def _add_pass(router: APIRouter, take_step: StepTaker) -> None:
     async def pass_(
         table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Pass in the auction of a Skat table: the caller is out and takes no further step of it.
-
-        Use it on the caller's turn, whatever `hand.auction.awaiting` in the answer of read_table holds: no value of it
-        names a pass. Refused: a stale version, not the caller's turn, already
-        passed.
-        """
+        """Pass in the auction: you are out and take no further step of it."""
         return await take_step(table_id, body, request, response, AuctionAction.PASS)
 
 
@@ -180,11 +164,8 @@ def _add_play(router: APIRouter, take_step: StepTaker) -> None:
     async def play(
         table_id: TableIdInPath, body: _AuctionStepRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Play the lowest game value as the forehand, once both others passed, to end the auction of a Skat table.
-
-        This is the forehand's "Spielen" and no card: a card goes through play_card. Use it on the caller's turn when
-        your table's view asks for it or `hand.auction.awaiting` in the answer of read_table is "play". Refused: a
-        stale version, not the caller's turn.
+        """Say „Spielen“ as the forehand, once both others passed, to play the lowest game value. It is no card: a card
+        goes through play_card.
         """
         return await take_step(table_id, body, request, response, AuctionAction.PLAY)
 
@@ -199,14 +180,9 @@ def _add_plan(router: APIRouter, tables: TableService, presence: Presence) -> No
     async def plan(
         table_id: TableIdInPath, body: AuctionPlanRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Set, change or clear the caller's private plan for the auction of a Skat table: „halten bis“ as a limit,
-        fixed or ask, or „Weg“ ahead as a pass; null clears it.
-
-        The table steps for the caller as the plan says, in the same commit: a plan set on the caller's turn steps at
-        once, and a plan set off turn takes the caller's turns later without a version. A fixed limit passes above it,
-        an ask limit waits for the caller there. Only the caller's own view carries it. Refused: no hand, not seated, a
-        chair waiting for a sitter, the auction over, already passed, a limit that is no bid value or is below the
-        standing bid.
+        """Set, change or clear your private auction plan: „halten bis“ a limit, fixed or ask, or „Weg“ ahead as a pass;
+        null clears it. The table steps for you as the plan says: a fixed limit passes above it, an ask limit waits for
+        you there.
         """
         command = body.command_of(table_id)
         set_plan = partial(tables.set_auction_plan, actor_of(request), command)
