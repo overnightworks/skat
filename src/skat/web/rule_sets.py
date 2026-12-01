@@ -72,8 +72,7 @@ def create_rule_sets_router(rule_sets: RuleSetService) -> APIRouter:
     )
     async def save_rule_set(body: SaveRuleSetRequest, request: Request, response: Response) -> Response | RuleSetAnswer:
         """Save table options under a name as one of your rule sets; `{}` holds the official rules. The same name with
-        the same options changes nothing; with other options it is refused as `name-taken`. Opening a table with a set
-        copies its options.
+        the same options changes nothing. Opening a table with a set copies its options.
         """
         response.headers.update(NO_STORE)
         options = table_options_of(body.options)

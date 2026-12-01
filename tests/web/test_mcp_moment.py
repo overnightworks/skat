@@ -91,7 +91,10 @@ class TestTheListStaysTheSameThroughAGame:
         assert agent.request("tools/list").content == in_the_auction
 
     def test_the_seated_list_stays_below_its_size_limit(self, agent, middlehand_auction):
-        assert len(agent.request("tools/list").content) < SEATED_LIST_LIMIT_BYTES
+        answer = agent.request("tools/list")
+
+        assert answer.json()["result"]["tools"]
+        assert len(answer.content) < SEATED_LIST_LIMIT_BYTES
 
     def test_a_person_is_offered_every_tool_and_so_a_tool_of_every_moment(
         self, skat, issuer, agent, middlehand_auction
