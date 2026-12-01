@@ -2,7 +2,7 @@ import re
 import secrets
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final, Protocol, Self
 
 from skat.engine.bidding import BidRefusal
 from skat.engine.deal import SEATS
@@ -12,6 +12,7 @@ from skat.engine.schieberamsch import GrandHandRule, PushOptions, PushRefusal
 from skat.engine.tricks import PlayRefusal
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from datetime import datetime
 
     from skat.engine.bidding import AuctionStep
@@ -694,3 +695,43 @@ class Replay:
     table: TableRecord | EndedTable
     refusal: CommandRefusal | None = None
     holder: str | None = None
+
+
+class AddressedCommand(Protocol):
+    """A request the table runs: `command_id` is the client's key for retrying it, `table_id` names the table."""
+
+    @property
+    def command_id(self) -> str: ...
+
+    @property
+    def table_id(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class CommandKind[C: AddressedCommand]:
+    """A receipted table command, declared once beside its decision: the receipt's `name`, the receipt's `payload` of
+    a request, and how a request `decide`s a table, which reads the clock it is given only when it needs it.
+    """
+
+    name: str
+    payload: Callable[[C], str]
+    decide: Callable[[TableRecord, Actor, C, Callable[[], datetime]], Decision]
+
+
+def command_kind[C: AddressedCommand](
+    name: str, payload: Callable[[C], str], decide: Callable[[TableRecord, Actor, C], Decision]
+) -> CommandKind[C]:
+    """The kind of a command whose decision does not read the clock."""
+    return CommandKind(name, payload, lambda table, actor, command, _now: decide(table, actor, command))
+
+
+def clocked_command_kind[C: AddressedCommand](
+    name: str, payload: Callable[[C], str], decide: Callable[[TableRecord, Actor, C, datetime], Decision]
+) -> CommandKind[C]:
+    """The kind of a command whose decision takes the time; it reads the clock only when it decides."""
+    return CommandKind(name, payload, lambda table, actor, command, now: decide(table, actor, command, now()))
+
+
+def table_payload(command: AddressedCommand) -> str:
+    """The receipt's payload of a request that has no number a client could name: the table alone."""
+    return command.table_id
