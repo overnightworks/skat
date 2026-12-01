@@ -1,0 +1,8 @@
+claim_id = "7f9bf8194fb64daeb02d0b949e8016c8"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "f5d52ca9e67655f1bf4d91d5a00e936386eb9af2"
+branch = "claude/issue-964-agents-keep-period-at-the-chair"
+scope = ["docs/ARCHITECTURE.md", "frontend/src/lib/catalogs", "frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/chairs.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/wire.ts", "frontend/src/lib/words", "pyproject.toml", "src/skat/store/chair_rows.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/tables.py", "src/skat/table/auction_plans.py", "src/skat/table/member_place.py", "src/skat/table/records.py", "src/skat/table/rules.py", "src/skat/web/member_place.py", "src/skat/web/tables.py", "src/skat/web/words.py", "tests/e2e/support/listening_agent.py", "tests/e2e/test_calling_agents.py", "tests/store", "tests/table/test_service_member_place.py", "tests/web/support/agent.py", "tests/web/test_member_place.py", "uv.lock"]
+opened_commit = "98dbd399ed73e55312a6fc6afee5cea7118e7e43"
+whole_reason = "The keep period crosses from the accept through the stored chair to the new look's chair in one path; a split would leave a stored value nothing shows or a tag nothing fills."
