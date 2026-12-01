@@ -350,8 +350,12 @@ jobs:
       # that is missing would lower the joined total only by what that shard alone covers, so a missing shard fails here.
       - name: Require the coverage data of every shard
         run: |
+          set -euo pipefail
           for kind in unit e2e; do
-            for shard in $(yq ".jobs.${kind}-shard.strategy.matrix.shard[]" .github/workflows/ci.yml); do
+            shards=$(yq ".jobs.${kind}-shard.strategy.matrix.shard[]" .github/workflows/ci.yml) \
+              || { echo "::error::The ${kind} shard list could not be read"; exit 1; }
+            test -n "$shards" || { echo "::error::The ${kind} shard list is empty"; exit 1; }
+            for shard in $shards; do
               compgen -G ".coverage.${kind}-${shard}.*" > /dev/null \
                 || { echo "::error::The ${kind} shard ${shard} left no coverage data"; exit 1; }
             done
