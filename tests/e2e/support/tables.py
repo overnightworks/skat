@@ -190,12 +190,16 @@ def expect_the_own_chair_off_turn(person: Scope) -> None:
     )(person)
 
 
+def position_marks_of(person: Scope) -> Locator:
+    """The marks that tell each chair's position in the hand dealt."""
+    return on_its_look(
+        person, Family.CHAIRS, {Look.TODAY: old_surface.position_marks, Look.LAMPE: lampe.position_marks}
+    )(person)
+
+
 def expect_a_hand_dealt(person: Scope) -> None:
     """Every chair tells its position in the hand dealt."""
-    marks = on_its_look(
-        person, Family.CHAIRS, {Look.TODAY: old_surface.position_marks, Look.LAMPE: lampe.position_marks}
-    )
-    expect(marks(person)).to_have_count(3)
+    expect(position_marks_of(person)).to_have_count(3)
 
 
 def expect_every_page_to_show_the_turn_at(people: Iterable[Page], seat: int) -> None:
@@ -238,6 +242,10 @@ def mark_page(person: Page) -> None:
 def assert_never_reloaded(*people: Page) -> None:
     for person in people:
         assert person.evaluate("window.keptAcrossUpdates") is True
+
+
+def chairs_of(person: Scope) -> Locator:
+    return on_its_look(person, Family.CHAIRS, {Look.TODAY: old_surface.chairs, Look.LAMPE: lampe.chairs})(person)
 
 
 def chair_of(person: Scope, seat: int) -> Locator:

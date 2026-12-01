@@ -252,9 +252,17 @@ def card_in_hand(person: Page, card: WireCard) -> Locator:
     return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.card_in_hand})(person, suit, rank)
 
 
+def card_faces_of(scope: Scope | Locator) -> Locator:
+    """The card faces in `scope`, which both looks draw with the one card component."""
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.card_faces, Look.LAMPE: old_surface.card_faces})(
+        scope
+    )
+
+
 def drawn_cards_of(scope: Scope | Locator) -> list[WireCard]:
     """The suit and rank of each card face in `scope`, in the order the page draws them."""
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.cards_drawn})(scope)
+    drawn = card_faces_of(scope).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
+    return [(suit, rank) for suit, rank in drawn]
 
 
 def faces_of(scope: Scope | Locator) -> set[WireCard]:

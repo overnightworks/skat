@@ -107,6 +107,11 @@ def pass_marks(scope: Scope, seat: int | None = None) -> Locator:
     return scope.locator(PASS_MARK) if seat is None else in_chair(scope, seat, PASS_MARK)
 
 
+def expect_the_pass_said(scope: Scope, seat: int) -> None:
+    """The chair at `seat` says „Weg“ in its pass mark."""
+    expect(pass_marks(scope, seat)).to_contain_text(text(SOURCE_LANGUAGE, "bid.pass"))
+
+
 def bubbles(scope: Scope, seat: int) -> Locator:
     return in_chair(scope, seat, ".bubble")
 
@@ -116,8 +121,18 @@ def words_said(scope: Scope, seat: int | None = None) -> Locator:
     return scope.locator(".bubble .said") if seat is None else in_chair(scope, seat, ".bubble .said")
 
 
-def count_tags(scope: Scope) -> Locator:
+def count_tags(scope: Scope | Locator) -> Locator:
     return scope.locator(".count-tag")
+
+
+def dealer_marks(scope: Scope | Locator) -> Locator:
+    """The marks that name a chair as the one that gives."""
+    return scope.get_by_title(text(SOURCE_LANGUAGE, "table.dealer"), exact=True)
+
+
+def waits_marks(scope: Scope | Locator) -> Locator:
+    """The marks that say a chair waits for the viewer."""
+    return scope.get_by_title(text(SOURCE_LANGUAGE, "table.waitsForYou"), exact=True)
 
 
 def push_bubbles(scope: Scope) -> Locator:
@@ -197,12 +212,6 @@ def playable_cards(scope: Scope) -> Locator:
 
 def card_faces(scope: Scope | Locator) -> Locator:
     return scope.locator(".card-face")
-
-
-def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
-    """The suit and rank each face in `scope` shows, in the order the page draws them."""
-    drawn = card_faces(scope).evaluate_all("(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])")
-    return [(suit, rank) for suit, rank in drawn]
 
 
 def card_in_hand(scope: Scope, suit: str, rank: str) -> Locator:
@@ -285,11 +294,6 @@ REQUEST_AND_NOTICE = f"{REQUEST}, {SEAT_NOTICE}"
 KONTRA_KEY = ".copy.kontra"
 CALLOUT = ".callout"
 KONTRA_KEY_CALLOUT_AND_KEYS = f"{KONTRA_KEY}, {CALLOUT}, {ACTIONS} > :not(.anchored-overlay)"
-# What of a key moves: the key itself pops, the ring around it grows and fades, the sheen inside it runs.
-_MOTION_OF_A_KEY = """key => key.getAnimations({ subtree: true }).map(each => {
-    if (each.effect.target !== key) return "sheen";
-    return each.effect.pseudoElement === "::after" ? "ring" : "pop";
-})"""
 
 
 def requests(scope: Scope) -> Locator:
@@ -306,11 +310,6 @@ def note(scope: Scope) -> Locator:
 
 def own_hand_and_actions(scope: Scope) -> Locator:
     return scope.locator(f".own-hand, {ACTIONS}")
-
-
-def motion_of_a_key(key: Locator) -> list[str]:
-    """What of the key moves or holds where its motion ended, one word per animation."""
-    return key.evaluate(_MOTION_OF_A_KEY)
 
 
 RAMSCH_PLAQUE = ".plaque.ramsch"

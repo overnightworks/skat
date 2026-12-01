@@ -197,13 +197,23 @@ def pass_marks_of(person: Scope, seat: int | None = None) -> Locator:
     )
 
 
+PASS_SAID_READERS = {Look.TODAY: old_surface.expect_the_pass_said, Look.LAMPE: lampe.expect_the_pass_said}
+BUBBLE_READERS = {Look.TODAY: old_surface.bubbles, Look.LAMPE: lampe.bubbles}
+
+
+def expect_the_pass_said(person: Scope, seat: int) -> None:
+    on_its_look(person, Family.AUCTION, PASS_SAID_READERS)(person, seat)
+
+
 def bubble_of(person: Scope, seat: int) -> Locator:
-    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bubbles})(person, seat)
+    return on_its_look(person, Family.AUCTION, BUBBLE_READERS)(person, seat)
 
 
 def word_said_by(person: Scope, seat: int | None = None) -> Locator:
     """The auction word the chair at `seat` says, or every chair says, in a page or a frame."""
-    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.words_said})(person, seat)
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.words_said, Look.LAMPE: lampe.words_said})(
+        person, seat
+    )
 
 
 def chairs_out_of_the_auction(person: Scope) -> Locator:
@@ -240,6 +250,10 @@ def gives(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.gives", name=name)
 
 
+def bid_bar_of(person: Scope) -> Locator:
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_bar, Look.LAMPE: lampe.bid_bar})(person)
+
+
 def assert_no_controls(person: Page) -> None:
-    expect(on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_bar})(person)).to_have_count(0)
+    expect(bid_bar_of(person)).to_have_count(0)
     expect(pass_key(person)).to_have_count(0)

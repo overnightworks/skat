@@ -12,6 +12,7 @@
     import Hand from "./Hand.svelte";
     import Lamp from "./Lamp.svelte";
     import Plaque from "./Plaque.svelte";
+    import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
@@ -96,6 +97,9 @@
                 }}
             />
         {/each}
+        {#if scene.skat !== null}
+            <Skat skat={scene.skat} />
+        {/if}
         {#if scene.summary !== null}
             <Plaque summary={scene.summary} />
         {/if}
