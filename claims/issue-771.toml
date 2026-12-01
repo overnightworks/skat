@@ -1,8 +1,0 @@
-claim_id = "783971a833f847f489b7ab8cba702e2e"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "e5ec20d67fc1ce3682834b0c1bdbeaf81d4ff821"
-branch = "claude/issue-771-drop-0057-overlap-triggers"
-scope = ["docs/ARCHITECTURE.md", "src/skat/store", "tests/store"]
-opened_commit = "86e4ea3cd9c4d13988b9ec266c0ad01e804b485d"
-whole_reason = "One migration and its tests remove both 0057 overlap triggers."
