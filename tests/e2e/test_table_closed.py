@@ -232,21 +232,22 @@ def test_a_page_whose_table_is_forgotten_while_it_watches_learns_it_from_its_fai
     # The 404s the browser logs for the stream and its probe are the console errors, so only script errors are recorded.
     person = record_page_errors(open_person(username="anna", **PHONE), page_errors, console=False)
     held: list[Route] = []
+    forgotten = False
 
     def hold_the_stream(route: Route) -> None:
-        if route.request.resource_type == "eventsource":
-            held.append(route)
-        else:
+        if route.request.resource_type != "eventsource":
             route.continue_()
+        elif forgotten:
+            route.abort()
+        else:
+            held.append(route)
 
     person.route(f"**{TABLES_PATH}/*{TABLE_EVENTS_SUFFIX}", hold_the_stream)
-    # The stream is opened once the table page has loaded; it must be held before the table is forgotten, or no route
-    # is left to abort and the page never learns it from a failed stream.
-    with person.expect_request(lambda request: request.resource_type == "eventsource"):
-        path = open_new_table(person, e2e_server)
+    path = open_new_table(person, e2e_server)
     old_surface.expect_the_table_shown(person)
     forget_table(e2e_server, table_id_of(path))
-
+    # The page opens its stream when it likes: one opened from here on is cut at once, one already held is cut now.
+    forgotten = True
     for route in held:
         route.abort()
 
