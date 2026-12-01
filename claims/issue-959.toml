@@ -1,8 +1,0 @@
-claim_id = "ef58621c210547fe82f48817a75367e8"
-agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
-role = "builder"
-base = "06a0b299de82234c28a6cb6d4d8493a4a12af76c"
-branch = "claude/issue-959-the-client-reads-who-answers-a-request-a"
-scope = ["frontend/src/lib/closingTrick.fixtures.ts", "frontend/src/lib/cues.fixtures.ts", "frontend/src/lib/gameSheet.test.ts", "frontend/src/lib/gameSheet.ts", "frontend/src/lib/giveUp.fixtures.ts", "frontend/src/lib/giveUp.test.ts", "frontend/src/lib/giveUp.ts", "frontend/src/lib/kontra.test.ts", "frontend/src/lib/playView.test.ts", "frontend/src/lib/ramschView.test.ts", "frontend/src/lib/result.fixtures.ts", "frontend/src/lib/result.ts", "frontend/src/lib/series.fixtures.ts", "frontend/src/lib/series.test.ts", "frontend/src/lib/series.ts", "frontend/src/lib/wire.ts", "src/skat/engine/ramsch.py", "src/skat/table/awaiting.py", "src/skat/table/game_list.py", "src/skat/table/game_sheet.py", "src/skat/table/playing.py", "src/skat/table/views.py", "src/skat/web", "tests"]
-opened_commit = "0989d87b7f4cd469ae0af4cbc4c895f8125e5cc9"
-whole_reason = "Each fact moves from its TypeScript copies to one server owner through the answer models and the generated wire in one change, or the readers would have nothing to read."
