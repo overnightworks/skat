@@ -1,8 +1,0 @@
-claim_id = "5ea29917b05d4a279aeef3fcebde0939"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "a933f54f89faffeaef2b77087dd88825978fea41"
-branch = "claude/issue-1049-coverage-floor-in-fail-under"
-scope = [".github/workflows/ci.yml", "AGENTS.md", "Makefile", "pyproject.toml", "uv.lock"]
-opened_commit = "8b28825816cb666aeb28cc3eb1d575f9373aa4c1"
-whole_reason = "The floor's place, the way each shard collects and the join that judges are one change: any part alone leaves the floor unjudged or the shards unmeasured."
