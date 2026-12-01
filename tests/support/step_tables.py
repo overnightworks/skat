@@ -9,13 +9,23 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import MetaData, delete, insert, text, update
+from sqlalchemy.schema import CreateColumn
 
 from skat.engine.bidding import Bid
 from skat.engine.declaration import PutBack, TakeSkat
 from skat.engine.schieberamsch import DeclareGrandHand, Push, Take
+from skat.store.game_list import game_list
 from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import migrate
-from skat.store.schema import ANNOUNCEMENT_TEXT, GAME_TEXT, POSITION_TEXT, RANK_TEXT, SUIT_TEXT
+from skat.store.schema import (
+    ANNOUNCEMENT_TEXT,
+    GAME_TEXT,
+    POSITION_TEXT,
+    RANK_TEXT,
+    SUIT_TEXT,
+    rule_sets,
+    series,
+)
 from skat.table.auction import action_of
 from skat.table.member_view import act_traces
 
@@ -127,10 +137,11 @@ def allow_saves_without_a_stamp(engine: Engine) -> None:
 
 
 GIVE_UP_REFUSAL_COLUMNS = (
-    ("series", "give_up_refusing_costs_schneider", "boolean NOT NULL DEFAULT false"),
-    ("hands", "give_up_offer", "boolean NOT NULL DEFAULT false"),
-    ("hands", "give_up_demanded", "text NOT NULL DEFAULT 'none'"),
-    ("game_list", "demanded", "text NOT NULL DEFAULT 'none'"),
+    series.c.give_up_refusing_costs_schneider,
+    rule_sets.c.give_up_refusing_costs_schneider,
+    hands.c.give_up_offer,
+    hands.c.give_up_demanded,
+    game_list.c.demanded,
 )
 
 
@@ -139,8 +150,9 @@ def allow_saves_of_the_give_up_refusal(engine: Engine) -> None:
     adds; `migrate_after_saves` takes them away again before that migration adds them.
     """
     with engine.begin() as connection:
-        for table, column, definition in GIVE_UP_REFUSAL_COLUMNS:
-            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))  # noqa: S608 - fixed literals
+        for column in GIVE_UP_REFUSAL_COLUMNS:
+            definition = CreateColumn(column).compile(dialect=engine.dialect)
+            connection.execute(text(f"ALTER TABLE {column.table.name} ADD COLUMN {definition}"))  # noqa: S608 - the schema's columns
 
 
 def migrate_after_saves(engine: Engine) -> None:
@@ -148,8 +160,8 @@ def migrate_after_saves(engine: Engine) -> None:
     the migrations add them as the release before would find them missing.
     """
     with engine.begin() as connection:
-        for table, column, _ in GIVE_UP_REFUSAL_COLUMNS:
-            connection.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))  # noqa: S608 - fixed literals
+        for column in GIVE_UP_REFUSAL_COLUMNS:
+            connection.execute(text(f"ALTER TABLE {column.table.name} DROP COLUMN {column.name}"))  # noqa: S608 - the schema's columns
     migrate(engine)
 
 

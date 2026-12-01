@@ -1,4 +1,3 @@
-from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.bidding import Auction, Declared, PassedIn, auction_after
@@ -82,7 +81,7 @@ def _play_start(table: TableRecord) -> Playing | None:
     deal = played_deal_of(table)
     if deal is None or declared is None or declared.declaration is None:
         return None
-    return replace(start_play(declared, deal), demanded=table.progress.give_up_demanded)
+    return start_play(declared, deal, table.progress.give_up_demanded)
 
 
 def playing_of(table: TableRecord) -> Playing | None:

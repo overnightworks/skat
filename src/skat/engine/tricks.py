@@ -289,7 +289,7 @@ class PlayOutcome[GameState: TenTricks = Playing]:
     refusal: PlayRefusal | None = None
 
 
-def start_play(declared: Declaring, deal: Deal) -> Playing:
+def start_play(declared: Declaring, deal: Deal, demanded: Announcement = Announcement.NONE) -> Playing:
     _kind_of(declared)
     hands = {**deal.hands, declared.declarer: declared.hand}
     return Playing(
@@ -299,6 +299,7 @@ def start_play(declared: Declaring, deal: Deal) -> Playing:
         current=(),
         tricks=(),
         result=None,
+        demanded=demanded,
     )
 
 

@@ -31,7 +31,7 @@ from tests.support.stored_game import ended_at, save
 pytestmark = pytest.mark.postgres
 
 SCENES = {scene.name: scene for scene in scenes()}
-# A table of the release before the hand log cannot hold the refusal of a give-up.
+# A table of the release before the hand log cannot hold an offer or a refusal of a give-up.
 DEALT_SCENES = {
     name: scene for name, scene in SCENES.items() if scene.dealt and not scene.options.give_up.refusing_costs_schneider
 }
