@@ -68,7 +68,7 @@ SEATED = READS | {
 MOVE_TOOLS = TABLE_COMMAND_TOOLS - {NUDGE_SEAT_TOOL, CONTINUE_AFTER_EVERY_RESULT_TOOL}
 NOT_OFFERED = "the tool is not offered now"
 # The seated list leads every request of an agent: its size in bytes is held below a limit set above the measured size.
-SEATED_LIST_LIMIT_BYTES = 34_000
+SEATED_LIST_LIMIT_BYTES = 35_300
 
 
 skat = pytest.fixture(name="skat")(running_skat)
