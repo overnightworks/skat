@@ -20,6 +20,42 @@ function putBack(slot: HTMLElement): void {
     slot.style.removeProperty("--drag-y");
 }
 
+/** The primary pointer's hold on a card: where it pressed, and what it travelled until it let go. */
+function pointerHold() {
+    let hold = $state<{ card: Card; startX: number; startY: number } | null>(null);
+
+    const travelOf = (event: Press, from: { startX: number; startY: number }) => ({
+        dx: event.clientX - from.startX,
+        dy: event.clientY - from.startY,
+    });
+
+    return {
+        card: (): Card | null => hold?.card ?? null,
+
+        /** Whether the press took hold of `card`. */
+        press: (event: Press, card: Card): boolean => {
+            if (event.button !== 0 || !event.isPrimary) return false;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            hold = { card, startX: event.clientX, startY: event.clientY };
+            return true;
+        },
+
+        move: (event: Press): void => {
+            if (hold === null || !event.isPrimary) return;
+            const { dx, dy } = travelOf(event, hold);
+            slotOf(event).style.setProperty("--drag-x", `${String(dx)}px`);
+            slotOf(event).style.setProperty("--drag-y", `${String(dy)}px`);
+        },
+
+        letGo: (event: Press): { card: Card; dx: number; dy: number } | null => {
+            if (hold === null || !event.isPrimary) return null;
+            const taken = { card: hold.card, ...travelOf(event, hold) };
+            hold = null;
+            return taken;
+        },
+    };
+}
+
 /**
  * The drag of a hand's cards: a card pressed and moved follows the pointer through `--drag-x` and `--drag-y` of its
  * slot, a card moved upward past the threshold plays, and a short move, a cancel, a second finger or the secondary
@@ -27,7 +63,7 @@ function putBack(slot: HTMLElement): void {
  * the click that ends a mouse or pen drag taps nothing. Called while a component initialises.
  */
 export function cardDrag(held: () => readonly Card[]) {
-    let drag = $state<{ card: Card; startX: number; startY: number } | null>(null);
+    const hold = pointerHold();
     let dropped = $state<Card | null>(null);
     let clickEndsDrag = false;
 
@@ -35,47 +71,27 @@ export function cardDrag(held: () => readonly Card[]) {
         if (dropped !== null && !includesCard(held(), dropped)) dropped = null;
     });
 
-    const travelOf = (event: Press, from: { startX: number; startY: number }) => ({
-        dx: event.clientX - from.startX,
-        dy: event.clientY - from.startY,
-    });
-
-    function letGo(event: Press): { card: Card; dx: number; dy: number } | null {
-        if (drag === null || !event.isPrimary) return null;
-        const taken = { card: drag.card, ...travelOf(event, drag) };
-        drag = null;
-        return taken;
-    }
-
     return {
         /** Whether `card` follows the pointer or was dropped and awaits its play. */
         isRaised: (card: Card): boolean => {
-            const raised = drag?.card ?? dropped;
+            const raised = hold.card() ?? dropped;
             return raised !== null && includesCard([raised], card);
         },
 
         press: (event: Press, card: Card): void => {
-            if (event.button !== 0 || !event.isPrimary) return;
-            clickEndsDrag = false;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            drag = { card, startX: event.clientX, startY: event.clientY };
+            if (hold.press(event, card)) clickEndsDrag = false;
         },
 
-        move: (event: Press): void => {
-            if (drag === null || !event.isPrimary) return;
-            const { dx, dy } = travelOf(event, drag);
-            slotOf(event).style.setProperty("--drag-x", `${String(dx)}px`);
-            slotOf(event).style.setProperty("--drag-y", `${String(dy)}px`);
-        },
+        move: hold.move,
 
         cancel: (event: Press): void => {
             const slot = slotOf(event);
-            if (letGo(event) !== null) putBack(slot);
+            if (hold.letGo(event) !== null) putBack(slot);
         },
 
         release: async (event: Press, actions: CardActions): Promise<void> => {
             const slot = slotOf(event);
-            const taken = letGo(event);
+            const taken = hold.letGo(event);
             if (taken === null) return;
             const verdict = dragVerdict(taken, event.currentTarget.offsetHeight);
             // A touch drag sends no click, so only a mouse or pen drag leaves one to swallow.
