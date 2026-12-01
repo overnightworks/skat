@@ -450,7 +450,7 @@ class TestADeclineEndsTheInvitationAtOnce:
                 lambda table_id: {"place": {"kind": "table", "id": "not-a-table"}}, id="a-place-that-is-no-table"
             ),
             pytest.param(
-                lambda table_id: {"place": {"kind": "table", "id": "00000000-0000-0000-0000-000000000000"}},
+                lambda table_id: {"place": {"kind": "table", "id": "0" * 32}},
                 id="a-table-without-the-agents-row",
             ),
         ],
