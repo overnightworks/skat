@@ -464,14 +464,14 @@ class Presence:
             run.succeeded()
 
     async def _attendance_or_nobody(self, table_id: str) -> Attendance:
-        """Who is present at the table, or nobody when the roster cannot be read: the arrival then wakes the others,
-        which costs a read and shows nothing wrong.
+        """Who is present at the table, or only the agents whose lease runs here when the roster cannot be read: the
+        arrival then wakes the others, which costs a read and shows nothing wrong.
         """
         try:
             return await self.attendance(table_id)
         except Exception as failure:
             log.warning("presence_roster_read.failed", error_type=type(failure).__name__)
-            return NOBODY
+            return Attendance(frozenset(), self.live_leases())
 
     def unsubscribe(self, subscription: Subscription) -> bool:
         """Drop the stream's registration and its place in this process at once; true when it was still there.
