@@ -373,6 +373,36 @@ def _ended_view_of(table: EndedTable) -> TableView:
     )
 
 
+def _chair_views(
+    table: TableRecord,
+    viewer_account_id: str,
+    connected_accounts: frozenset[str],
+    chair_hands: dict[int, ChairHand],
+    now: datetime | None,
+) -> tuple[ChairView, ...]:
+    seat_to_return_to = seat_held_in_hand(table, viewer_account_id)
+    return tuple(
+        ChairView(
+            seat=chair.seat,
+            occupant_name=None if chair.occupant is None else chair.occupant.display_name,
+            occupant_kind=None if chair.occupant is None else chair.occupant.kind,
+            is_mine=_is_occupied_by(chair, viewer_account_id),
+            is_away=chair.occupant is not None
+            and chair.occupant.account_id != viewer_account_id
+            and chair.occupant.account_id not in connected_accounts,
+            ready=chair.ready,
+            hand=chair_hands.get(chair.seat),
+            total=_total_shown(table, chair),
+            former_holder_name=table.progress.former_holder_name(chair.seat),
+            is_mine_to_return=chair.seat == seat_to_return_to,
+            turn_state=turn_state_view_of(chair.turn_state, now),
+            continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
+            keep_days=None if chair.occupant is None else chair.occupant.keep_days,
+        )
+        for chair in table.chairs
+    )
+
+
 def view_of(
     table: TableRecord | EndedTable,
     viewer_account_id: str,
@@ -399,31 +429,11 @@ def view_of(
         return _ended_view_of(table)
     seated = {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}
     hand_view, chair_hands = _hand_views(table, viewer_account_id)
-    seat_to_return_to = seat_held_in_hand(table, viewer_account_id)
     return TableView(
         id=table.id.value,
         version=table.version,
         watchers=len(connected_accounts - seated),
-        chairs=tuple(
-            ChairView(
-                seat=chair.seat,
-                occupant_name=None if chair.occupant is None else chair.occupant.display_name,
-                occupant_kind=None if chair.occupant is None else chair.occupant.kind,
-                is_mine=_is_occupied_by(chair, viewer_account_id),
-                is_away=chair.occupant is not None
-                and chair.occupant.account_id != viewer_account_id
-                and chair.occupant.account_id not in connected_accounts,
-                ready=chair.ready,
-                hand=chair_hands.get(chair.seat),
-                total=_total_shown(table, chair),
-                former_holder_name=table.progress.former_holder_name(chair.seat),
-                is_mine_to_return=chair.seat == seat_to_return_to,
-                turn_state=turn_state_view_of(chair.turn_state, now),
-                continues=chair.continues and _is_occupied_by(chair, viewer_account_id),
-                keep_days=None if chair.occupant is None else chair.occupant.keep_days,
-            )
-            for chair in table.chairs
-        ),
+        chairs=_chair_views(table, viewer_account_id, connected_accounts, chair_hands, now),
         hand=hand_view,
         passed_in=_passed_in_view(table),
         aborted=_aborted_view(table),
