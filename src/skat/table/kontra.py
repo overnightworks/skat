@@ -9,7 +9,7 @@ from skat.table.hand_state import (
     playing_of,
     positions_the_first_card_waits_on,
 )
-from skat.table.records import Decision, NoWordSaid, Refusal
+from skat.table.records import CommandKind, Decision, NoWordSaid, Refusal, command_kind
 from skat.table.rules import acting_position
 
 if TYPE_CHECKING:
@@ -103,6 +103,9 @@ def decide_kontra(table: TableRecord, actor: Actor, command: KontraCommand) -> D
     said = WordSaid(position, command.word, len(table.progress.plays))
     words = (*table.progress.words, said)
     return Decision(replace(table, version=table.version + 1, progress=replace(table.progress, words=words)))
+
+
+SAY_KONTRA: Final[CommandKind[KontraCommand]] = command_kind(KONTRA_COMMAND, kontra_payload, decide_kontra)
 
 
 def _answered_no_word(table: TableRecord, position: Position, word: Word | KontraRefusal) -> Decision:

@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skat im Lampenlicht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@500;600;700;800&family=Fraunces:opsz,wght@9..144,700;9..144,800;9..144,900&display=swap" rel="stylesheet">
+<style>
+/* Bühne, Raum, Tisch, Plätze, Karten */
+.b{--raum1:#3a2616;--raum2:#0c0806;--filz1:#2f7d5f;--filz2:#0e3628;--holz1:#9a6236;--holz2:#3b1f0f;--mess1:#f8e09a;--mess2:#cfa044;--mess3:#7a5618;--tinte:#f7eedb;--leise:#c2b190;--licht:#ffdc8f;--ki:#86e0ee;--rueck1:#8a2230;--rueck2:#4c0e18;--flaeche:#1d1510;--gut:#9be38f;--schlecht:#ff7b6c;
+  --trank:#e2a62c;--schaum:#fff7dc;--fz:'Fraunces',Georgia,serif;--fu:'Figtree',system-ui,sans-serif;--fh:'Caveat','Segoe Script',cursive;
+  position:relative;overflow:hidden;overflow:clip;color:var(--tinte);font-family:var(--fu);font-size:14px;line-height:1.2;user-select:none;-webkit-user-select:none;background:var(--raum2);isolation:isolate}
+.b.strand{--trank:#ff7d45;--schaum:#ffd98a;--raum1:#2f9fb0;--raum2:#0a3644;--filz1:#2bb3b0;--filz2:#0d6f7c;--holz1:#e9d2a6;--holz2:#b08a56;--mess1:#fff3c9;--mess2:#ffb74a;--mess3:#b0641a;--licht:#fff1b8;--rueck1:#ff7d5c;--rueck2:#d94a3a;--flaeche:#0d3a48;--leise:#d5ecec;--ki:#fff59a}
+.b.keller{--trank:#8a4716;--schaum:#c98a3a;--raum1:#2a1030;--raum2:#050308;--filz1:#8e1c2c;--filz2:#3a0812;--holz1:#2b2b33;--holz2:#0c0c10;--mess1:#ffe9a8;--mess2:#e0b24f;--mess3:#6e4f14;--licht:#ff9bd0;--rueck1:#16161d;--rueck2:#050508;--flaeche:#120b16;--leise:#b9a9c2;--ki:#7df0ff}
+.b.phone{width:390px;height:844px;--kw:78px;--kh:114px;--tw:92px;--th:134px}
+.b.desk{width:1280px;height:800px;--kw:104px;--kh:152px;--tw:112px;--th:164px}
+.b *{box-sizing:border-box}
+:where(.b) button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.raum{position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 70% at var(--rx,50%) 8%,color-mix(in srgb,var(--licht) 34%,transparent),transparent 60%),radial-gradient(90% 60% at 50% 30%,var(--raum1),var(--raum2) 75%);transition:background .6s}
+.raum::after{content:"";position:absolute;inset:0;background:radial-gradient(100% 80% at 50% 45%,transparent 55%,#0009)}
+/* Lampe */
+.lampe{position:absolute;left:50%;top:-8px;width:120px;height:46px;margin-left:-60px;z-index:0;pointer-events:none}
+.lampe::before{content:"";position:absolute;left:50%;top:0;width:3px;height:14px;margin-left:-1.5px;background:#0008}
+.lampe::after{content:"";position:absolute;left:10px;right:10px;top:12px;height:26px;border-radius:50% 50% 8px 8px/100% 100% 8px 8px;background:linear-gradient(var(--mess2),var(--mess3));box-shadow:0 10px 30px 6px color-mix(in srgb,var(--licht) 60%,transparent),inset 0 -3px 0 var(--mess1)}
+/* Tisch */
+.tischraum{position:absolute;perspective:900px;perspective-origin:50% 0;pointer-events:none}
+.phone .tischraum{left:-34px;right:-34px;top:92px;height:540px}
+.desk .tischraum{left:70px;width:920px;top:118px;height:500px;perspective:1300px}
+.platte{position:absolute;inset:0;transform-origin:50% 100%;transform:rotateX(30deg);padding:16px;background:linear-gradient(175deg,var(--holz1),var(--holz2));box-shadow:inset 0 2px 0 #fff3,inset 0 -3px 6px #0008,0 26px 0 color-mix(in srgb,var(--holz2) 70%,#000),0 70px 60px #000c;pointer-events:auto}
+.phone .platte{border-radius:210px 210px 40px 40px/190px 190px 30px 30px}
+.desk .platte{border-radius:230px/210px;padding:20px}
+.platte::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(92deg,#0000 0 7px,#0001 7px 8px,#fff1 12px 13px);mix-blend-mode:overlay}
+.filz{position:relative;width:100%;height:100%;border-radius:inherit;background:radial-gradient(52% 44% at var(--lx,50%) var(--ly,38%),color-mix(in srgb,var(--licht) 50%,transparent),transparent 72%),radial-gradient(90% 90% at 50% 40%,var(--filz1),var(--filz2));box-shadow:inset 0 0 0 2px #0006,inset 0 10px 34px #000a,inset 0 -6px 20px #0006;transition:background .6s;overflow:hidden}
+.phone .filz{border-radius:196px 196px 28px 28px/176px 176px 20px 20px}
+.desk .filz{border-radius:212px/192px}
+.filz::before{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.naht{position:absolute;inset:14px;border-radius:inherit;border:1.5px dashed #fff2;pointer-events:none}
+/* Karten */
+.k{position:absolute;width:var(--kw);height:var(--kh);border-radius:calc(var(--kw)*.1);background:linear-gradient(155deg,#fffdf5 30%,#f1e9d6);box-shadow:0 0 0 1px #c9bfa6,0 1.5px 0 #b3a98f,0 3px 0 #9c9279,0 9px 14px #0007;color:var(--fk);font-family:var(--fz)}
+.k[data-f=k]{--fk:#17171a}.k[data-f=p]{--fk:#14793c}.k[data-f=h]{--fk:#d1202f}.k[data-f=c]{--fk:#e07f00}
+.k svg{fill:currentColor;display:block}
+.k .e{position:absolute;left:calc(var(--kw)*.07);top:calc(var(--kw)*.05);width:calc(var(--kw)*.34);display:flex;flex-direction:column;align-items:center;font-style:normal;line-height:.95}
+.k .e b{font-weight:800;font-size:calc(var(--kw)*.34);letter-spacing:-.06em;font-variant-numeric:lining-nums}
+.k .e svg{width:calc(var(--kw)*.27);height:calc(var(--kw)*.27);margin-top:calc(var(--kw)*.02)}
+.k .e.u{left:auto;top:auto;right:calc(var(--kw)*.07);bottom:calc(var(--kw)*.05);transform:rotate(180deg)}
+.k .m{position:absolute;left:50%;top:50%;width:calc(var(--kw)*.44);height:calc(var(--kw)*.44);transform:translate(-50%,-50%)}
+.k .m svg{width:100%;height:100%;filter:drop-shadow(0 1px 0 #0002)}
+.k.bild .m{width:calc(var(--kw)*.5);height:calc(var(--kh)*.56);border-radius:calc(var(--kw)*.08);border:1.5px solid currentColor;background:linear-gradient(color-mix(in srgb,currentColor 12%,#fff8e6),color-mix(in srgb,currentColor 26%,#fff8e6));display:grid;place-items:center;align-content:center;gap:2%}
+.k.bild .m b{font-weight:900;font-size:calc(var(--kw)*.36);line-height:.8}
+.k.bild .m svg{width:46%;height:auto;filter:none}
+.k.ass .m{width:calc(var(--kw)*.54);height:calc(var(--kw)*.54)}
+.k.ass .m::before{content:"";position:absolute;inset:-12%;border-radius:50%;border:1.5px solid currentColor;opacity:.35}
+.k.tr::after{content:"";position:absolute;left:0;right:0;top:0;border-radius:calc(var(--kw)*.1) calc(var(--kw)*.1) 0 0;height:calc(var(--kw)*.07);background:linear-gradient(90deg,var(--mess3),var(--mess2) 30%,var(--mess1) 50%,var(--mess2) 70%,var(--mess3));box-shadow:0 1px 0 #0003}
+.k.tr .e{top:calc(var(--kw)*.09)}
+.k.rueck,.rk{background:radial-gradient(circle at 50% 50%,var(--mess2) 0 9%,#0000 10%),repeating-linear-gradient(45deg,#0000 0 5px,#fff2 5px 6px),repeating-linear-gradient(-45deg,#0000 0 5px,#fff2 5px 6px),linear-gradient(160deg,var(--rueck1),var(--rueck2));box-shadow:inset 0 0 0 3px #fffbea,inset 0 0 0 4px var(--mess3),0 0 0 1px #c9bfa6,0 1.5px 0 #b3a98f,0 3px 0 #9c9279,0 9px 14px #0007}
+.k.rueck>*{display:none}
+/* Plätze */
+.platz{position:absolute;display:flex;gap:8px;align-items:center;z-index:3}
+.phone .platz{top:60px;width:176px}.phone .platz.links{left:8px}.phone .platz.rechts{right:8px;flex-direction:row-reverse;text-align:right}
+.desk .platz{top:74px;width:250px}.desk .platz.links{left:120px}.desk .platz.rechts{left:690px;flex-direction:row-reverse;text-align:right}
+.bild-r{position:relative;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:800 26px var(--fz);color:#2a1a08;background:radial-gradient(circle at 35% 30%,#ffe7b3,#e39b52);box-shadow:0 0 0 2.5px #0007,0 0 0 4px var(--holz1),0 6px 14px #0008}
+.desk .bild-r{width:76px;height:76px;font-size:34px}
+.platz.rechts .bild-r{background:radial-gradient(circle at 35% 30%,#d9f0ff,#6fa7d8)}
+.platz.ki .bild-r{border-radius:0;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);background:radial-gradient(circle at 40% 30%,#eaffff,var(--ki) 55%,#2a8fa3);box-shadow:none;filter:drop-shadow(0 0 0 #000) drop-shadow(0 5px 8px #0009)}
+.platz.ki .bild-r svg{width:58%;height:58%;fill:#063a45}
+.ring{position:absolute;inset:-9px;border-radius:50%;pointer-events:none;opacity:0}
+.dran>.bild-r .ring,.dran>.video .ring{opacity:1;background:conic-gradient(from 0deg,var(--licht),#0000 35%,#0000 65%,var(--licht));-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));animation:dreh 1.6s linear infinite;filter:drop-shadow(0 0 6px var(--licht))}
+.ki.dran .ring{background:conic-gradient(from 0deg,var(--ki),#0000 30%,var(--ki) 50%,#0000 80%,var(--ki));filter:drop-shadow(0 0 6px var(--ki))}
+@keyframes dreh{to{transform:rotate(360deg)}}
+.wer{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.rechts .wer{align-items:flex-end}
+.wer b{font:700 17px var(--fu);text-shadow:0 1px 2px #000;white-space:nowrap}.desk .wer b{font-size:20px}
+.zeile{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.rechts .zeile{justify-content:flex-end}
+.chip{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:10px;font-size:11.5px;font-weight:700;letter-spacing:.02em;background:#0008;box-shadow:inset 0 0 0 1px #fff2;white-space:nowrap}
+.chip svg{width:11px;height:11px;fill:currentColor}
+.chip.geber{padding:0;width:20px;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d2c0);color:#222;box-shadow:0 1px 0 #8a826f,0 2px 4px #0008;font:800 11px var(--fz)}
+.chip.allein{background:linear-gradient(var(--mess1),var(--mess2));color:#3a2500;box-shadow:0 1px 0 var(--mess3)}
+.chip.gegen{background:#0006;color:var(--leise)}
+.chip.kichip{background:color-mix(in srgb,var(--ki) 22%,#000a);color:var(--ki);box-shadow:inset 0 0 0 1px var(--ki)}
+.rest{position:absolute;top:calc(100% + 4px);display:flex;align-items:center;gap:6px;font:800 13px var(--fz);color:var(--leise)}
+.links .rest{left:6px}.rechts .rest{right:6px;flex-direction:row-reverse}
+.rest i{display:flex}.rest .rk{width:15px;height:22px;border-radius:2.5px;margin-left:-9px;box-shadow:inset 0 0 0 1px #fffbea,0 1px 2px #0008;transform:rotate(calc((var(--i) - 4)*3deg));transform-origin:50% 120%}
+.rest .rk:first-child{margin-left:0}
+.sagt{position:absolute;top:calc(100% + 30px);padding:6px 14px 7px;border-radius:16px;background:#fffaf0;color:#1c130a;font:800 24px/1 var(--fz);box-shadow:0 4px 0 #0003,0 8px 18px #0008;animation:plopp .35s cubic-bezier(.3,1.6,.5,1) both;z-index:4;white-space:nowrap}
+.links .sagt{left:26px;border-top-left-radius:4px}.rechts .sagt{right:26px;border-top-right-radius:4px}
+.sagt small{display:block;font:700 10.5px var(--fu);opacity:.6;margin-bottom:2px}
+.sagt.weg{background:#3a2c22;color:var(--leise);box-shadow:0 4px 0 #0005}
+@keyframes plopp{from{transform:scale(.3) translateY(-10px);opacity:0}}
+.denkt-b{position:absolute;top:calc(100% + 30px);display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:16px;background:color-mix(in srgb,var(--ki) 16%,#06181dee);box-shadow:inset 0 0 0 1.5px var(--ki),0 8px 18px #0008;color:var(--ki);font-weight:700;font-size:13px;z-index:4;white-space:nowrap}
+.links .denkt-b{left:20px}.rechts .denkt-b{right:20px}
+.denkt-b u{display:flex;gap:3px;text-decoration:none}.denkt-b u i{width:6px;height:6px;border-radius:50%;background:var(--ki);animation:huepf 1s infinite}.denkt-b u i:nth-child(2){animation-delay:.15s}.denkt-b u i:nth-child(3){animation-delay:.3s}
+@keyframes huepf{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.denkt-b .mk{position:relative;width:26px;height:20px}.denkt-b .mk .rk{position:absolute;left:6px;top:0;width:13px;height:19px;border-radius:2px;transform-origin:50% 130%;animation:faecher 1.4s ease-in-out infinite alternate}
+.denkt-b .mk .rk:nth-child(1){--a:-22deg}.denkt-b .mk .rk:nth-child(2){--a:0deg;animation-delay:.1s}.denkt-b .mk .rk:nth-child(3){--a:22deg;animation-delay:.2s}
+@keyframes faecher{from{transform:rotate(0)}to{transform:rotate(var(--a)) translateY(-2px)}}
+/* Lichtkegel der Lampe: schwenkt zu dem, der dran ist */
+.kegel{position:absolute;left:50%;top:10px;width:160%;height:80%;margin-left:-80%;z-index:2;pointer-events:none;transform-origin:50% 0;transform:rotate(var(--neig,0deg));transition:transform .7s cubic-bezier(.3,1.3,.5,1);background:conic-gradient(from 152deg at 50% 0,#0000 0deg,color-mix(in srgb,var(--licht) 36%,transparent) 20deg,color-mix(in srgb,var(--licht) 36%,transparent) 36deg,#0000 56deg,#0000 360deg);-webkit-mask:linear-gradient(#000,#0006 55%,#0000);mask:linear-gradient(#000,#0006 55%,#0000)}
+.desk .kegel{left:530px;width:1400px;margin-left:-700px;height:86%}
+/* Ein Glas auf seinem Deckel, von oben gesehen */
+.glas{position:absolute;left:5%;bottom:7%;width:74px;height:74px;border-radius:14px;background:#f6ecd4;box-shadow:0 2px 0 #cdbf9f,0 3px 0 #b9ab8b,0 8px 8px #0006;rotate:14deg;pointer-events:none}
+.glas::before{content:"";position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle at 42% 38%,var(--schaum) 0 38%,color-mix(in srgb,var(--schaum) 55%,var(--trank)) 39% 50%,var(--trank) 51% 78%,#fffd 79% 88%,#fff6 89%);box-shadow:0 4px 5px #0007,inset 0 0 0 1px #fff8}
+.desk .glas{left:10%;bottom:12%}
+</style>
+<style>
+/* Kopf, Spielmarke, Tasten */
+.kopf{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:6px;padding:0 8px;z-index:6}
+.desk .kopf{height:66px;padding:0 20px;gap:10px}
+.kopfmitte{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:6px}
+.rund{flex:none;width:40px;height:40px;border-radius:50%;background:#0008;box-shadow:inset 0 0 0 1px #fff3;display:grid;place-items:center}
+.rund svg{width:20px;height:20px;fill:var(--tinte)}.rund:active,.taste:active{transform:translateY(1px) scale(.97)}
+.marke{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 4px;border-radius:22px;background:linear-gradient(var(--mess1),var(--mess2));color:#2c1b00;box-shadow:inset 0 1px 0 #fff8,0 2px 0 var(--mess3),0 7px 14px #0009;min-width:0}
+.marke.leer{padding:0 16px;gap:8px}.marke.leer b{font:800 17px var(--fz)}.marke.leer small{font-size:12px;font-weight:700;opacity:.75}
+.marke .sz{flex:none;width:36px;height:36px;border-radius:50%;background:#fffaf0;display:grid;place-items:center;box-shadow:inset 0 2px 3px #0005}
+.marke .sz svg{width:22px;height:22px}.marke .sz em{font:900 22px var(--fz);font-style:normal}
+[data-f=k]>.sz,.tf[data-f=k]{color:#17171a}[data-f=p]>.sz,.tf[data-f=p]{color:#14793c}[data-f=h]>.sz,.tf[data-f=h]{color:#d1202f}[data-f=c]>.sz,.tf[data-f=c]{color:#e07f00}
+.marke svg{fill:currentColor}
+.marke .st{display:flex;flex-direction:column;min-width:0;white-space:nowrap}
+.marke .st b{font:800 17px/1.05 var(--fz)}.marke .st b i{font:700 12px var(--fu);font-style:normal;opacity:.8}
+.marke .st small{font-size:11px;font-weight:700;display:flex;align-items:center;gap:3px;opacity:.85}
+.tb{font:900 11px var(--fz);font-style:normal;background:#2c1b00;color:var(--mess1);border-radius:3px;padding:0 3px}
+.tf{display:inline-grid;width:15px;height:15px;border-radius:50%;background:#fffaf0;place-items:center}.tf svg{width:10px;height:10px}
+.mal{flex:none;margin:0 -8px 0 2px;width:44px;height:38px;border-radius:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 40% 30%,#e8505a,#a81b27);color:#fff;box-shadow:inset 0 0 0 2px #fff4,0 2px 0 #6d0f17;rotate:-5deg}
+.mal b{font:900 15px/1 var(--fz)}.mal small{font:800 8.5px/1 var(--fu);letter-spacing:.03em;text-transform:uppercase}
+.mal.re{background:radial-gradient(circle at 40% 30%,#5b8cf0,#1c44a3);box-shadow:inset 0 0 0 2px #fff4,0 2px 0 #0f2a6d}
+.stempel.re{background:radial-gradient(circle,#2f62d6 0 56%,#fff0 57% 61%,#2f62d6 62% 70%,#fff0 71%);font-size:44px}
+.rund.mitbock{width:auto;display:flex;gap:6px;padding:0 10px 0 10px;border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--licht)}
+.bock{display:flex;flex-direction:column;align-items:flex-start;color:var(--licht);white-space:nowrap}.bock b{font:800 12px/1 var(--fu)}.bock small{font:700 9.5px/1.1 var(--fu)}
+.phone .rund.ton{display:none}
+.taste{height:44px;padding:0 16px;border-radius:14px;font-weight:800;font-size:15px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #fff4;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.taste svg{width:14px;height:14px;fill:currentColor}
+.taste.haupt{background:linear-gradient(var(--mess1),var(--mess2));color:#2c1b00;box-shadow:inset 0 1px 0 #fff8,0 3px 0 var(--mess3),0 8px 16px #0007}
+.taste.klein{height:34px;font-size:13px;padding:0 10px;border-radius:11px}
+.taste.kit{color:var(--ki);box-shadow:inset 0 0 0 1.5px var(--ki)}
+.taste.weg{color:var(--leise)}
+.taste.kontra{background:linear-gradient(#e0424d,#a81b27);color:#fff;box-shadow:inset 0 1px 0 #fff5,0 3px 0 #650d15,0 0 0 0 #e0424d;animation:puls 1.6s infinite}
+.taste[disabled]{opacity:.35;pointer-events:none}.taste.breit{width:100%}
+.taste small{font-weight:700;font-size:11px;opacity:.75}
+@keyframes puls{50%{box-shadow:inset 0 1px 0 #fff5,0 3px 0 #650d15,0 0 0 8px #e0424d00}0%{box-shadow:inset 0 1px 0 #fff5,0 3px 0 #650d15,0 0 0 0 #e0424daa}}
+/* Stich, Stapel, Skat auf dem Filz */
+.stich{position:absolute;left:50%;top:41%;width:0;height:0}
+.tk,.fk{--kw:var(--tw);--kh:var(--th);left:0;top:0}
+.tk.sl{translate:-106% -86%;rotate:-11deg}.tk.sr{translate:6% -90%;rotate:10deg}.tk.sich{translate:-50% 2%;rotate:-3deg}
+.tk.neu{animation:lande .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes lande{from{scale:1.25;opacity:.2}}
+.tk.sieg{box-shadow:0 0 0 3px var(--mess1),0 0 26px 6px var(--licht),0 9px 14px #0007}
+.tk.unterwegs{box-shadow:0 0 0 1px #c9bfa6,0 40px 30px #0008;scale:1.12}
+.tk.unterwegs.sl{translate:-200% -160%;rotate:-38deg}
+.tk.unterwegs::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:-26px -22px 0 -4px #fff3,-52px -44px 0 -10px #fff2;pointer-events:none}
+.stapel{position:absolute;display:flex;align-items:center;font:800 17px var(--fz);color:var(--tinte)}
+.stapel .rk{width:34px;height:50px;border-radius:5px;margin-left:-28px;rotate:calc((var(--i) - 2)*7deg);box-shadow:inset 0 0 0 2px #fffbea,0 2px 4px #0007}
+.stapel .rk:first-child{margin-left:0}.stapel b{margin-left:8px;text-shadow:0 1px 3px #000}
+.sp-l{left:13%;top:20%}.sp-r{right:13%;top:20%;flex-direction:row-reverse}.sp-r b{margin:0 8px 0 0}.sp-ich{right:12%;bottom:8%}
+.desk .sp-ich{right:16%;bottom:14%}
+.fk.s1{left:50%;top:44%;translate:-108% -50%;rotate:-7deg}.fk.s2{left:50%;top:44%;translate:2% -50%;rotate:6deg}
+.schlitz{position:absolute;left:50%;top:44%;width:var(--tw);height:var(--th);border-radius:10px;border:2.5px dashed #fff6;display:grid;place-items:center;font:700 13px var(--fu);color:#fff9}
+.schlitz.s1{translate:-108% -50%;rotate:-4deg}.schlitz.s2{translate:2% -50%;rotate:4deg}
+.filztext{position:absolute;left:0;right:0;top:calc(44% + var(--th)*.62);text-align:center;font:700 15px var(--fu);color:#fffc;text-shadow:0 1px 2px #000}
+.deckel{position:absolute;width:86px;height:86px;border-radius:16px;background:radial-gradient(circle,#0000 58%,#b3202c22 59% 63%,#0000 64%),#f6ecd4;box-shadow:0 2px 0 #cdbf9f,0 4px 0 #b9ab8b,0 9px 12px #0007;font:700 25px/.85 var(--fh);color:#8c1c24;display:grid;place-items:center;text-align:center;padding:6px}
+.deckel small{display:block;font:700 10px var(--fu);color:#6b5a3a;margin-top:3px}
+.deckel.neu{animation:wurf .7s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes wurf{from{translate:var(--vx,0) var(--vy,300px);rotate:-540deg;scale:1.4;opacity:.4}}
+.stempel{position:absolute;left:50%;top:40%;translate:-50% -50%;rotate:-13deg;width:170px;height:170px;border-radius:50%;display:grid;place-items:center;font:900 30px var(--fz);letter-spacing:.04em;color:#fff;background:radial-gradient(circle,#d63340 0 56%,#fff0 57% 61%,#d63340 62% 70%,#fff0 71%);box-shadow:0 0 0 0 #fff0;filter:drop-shadow(0 8px 10px #0009);animation:stempeln .5s cubic-bezier(.3,1.7,.5,1) both;z-index:9}
+.stempel small{position:absolute;bottom:40px;font:800 12px var(--fu);letter-spacing:.02em}
+.stempel::after{content:"";position:absolute;inset:-30px;border-radius:50%;border:3px solid #fff8;animation:welle 1.2s ease-out infinite}
+@keyframes stempeln{from{scale:2.6;opacity:0}}@keyframes welle{from{scale:.6;opacity:.9}to{scale:1.25;opacity:0}}
+/* Hand und eigene Zeile */
+.hand{position:absolute;bottom:10px;height:var(--kh);z-index:7}
+.phone .hand{left:8px;width:374px;bottom:26px}.desk .hand{left:180px;width:700px;bottom:28px}
+.hk{bottom:0;transform-origin:50% 150%;transform:translateY(var(--t)) rotate(var(--d));transition:transform .16s,filter .16s,box-shadow .16s;cursor:pointer}
+.hk.legal{transform:translateY(calc(var(--t) - 18px)) rotate(var(--d));box-shadow:0 0 0 2px var(--mess1),0 0 18px 2px var(--licht),0 12px 16px #0008}
+.hk.nein{filter:brightness(.64) saturate(.8);transform:translateY(calc(var(--t) + 6px)) rotate(var(--d))}
+.hk.vor,.hk.gedrueckt{transform:translateY(calc(var(--t) - 34px)) rotate(var(--d));box-shadow:0 0 0 2.5px var(--ki),0 16px 18px #0009}
+.hk.gib{animation:gib .45s cubic-bezier(.2,.8,.3,1.15) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes gib{from{transform:translate(0,-420px) rotate(60deg) scale(.5);opacity:0}}
+.tab{position:absolute;left:0;top:-15px;height:17px;padding:0 6px;border-radius:6px 6px 0 0;background:linear-gradient(var(--mess1),var(--mess2));color:#3a2500;font:800 10px/17px var(--fu);text-decoration:none}
+.hk.vor::before{content:"vor";position:absolute;left:0;top:-15px;height:17px;padding:0 6px;border-radius:6px 6px 0 0;background:var(--ki);color:#063a45;font:800 10px/17px var(--fu)}
+.ich{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;min-height:40px}
+.b .ich{flex-wrap:wrap;gap:2px 8px}.b .ich .status{order:-1;flex:0 0 100%;font-size:16.5px}.b .ich>.zeile:first-of-type{flex:1}.b.desk .ich .status{font-size:18px}
+.ich>.zeile{flex-wrap:nowrap}
+.phone .ich{left:8px;right:8px;bottom:166px}.desk .ich{left:180px;width:700px;bottom:196px}
+.ich>.zeile b{font:800 16px var(--fu);margin-right:2px}.ich .status{flex:1;text-align:center;font:800 15px var(--fu);color:var(--licht);text-shadow:0 1px 3px #000;white-space:nowrap}
+.ich .status span{display:inline-block;padding:3px 12px 4px;border-radius:13px;background:#000a}.ich.dran .status span{animation:atme 1.4s ease-in-out infinite;box-shadow:inset 0 0 0 1.5px var(--licht)}@keyframes atme{50%{opacity:.6}}
+.rechtsb{flex-wrap:nowrap;gap:6px}.deckelt svg{fill:#f6ecd4;rotate:-12deg}
+/* Tafel */
+.tafel{position:absolute;z-index:6;border-radius:20px;padding:10px;background:color-mix(in srgb,var(--flaeche) 93%,transparent);box-shadow:inset 0 0 0 1px #fff3,inset 0 1px 0 #fff3,0 14px 30px #000b}
+.phone .tafel{left:8px;right:8px;bottom:238px}.desk .tafel{left:220px;width:620px;bottom:272px}
+.tafel.frei{background:none;box-shadow:none;text-align:center}
+.desk .kopfmitte{position:absolute;left:530px;top:11px;translate:-50% 0}.desk .kopf{justify-content:space-between}.desk .kopf .rund.ton{margin-left:0}.desk .kopf>.rund:nth-of-type(2){margin-left:auto}
+.desk .lampe{left:530px}
+</style>
+<style>
+/* Reizleiste */
+.reizkopf{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 4px}
+.steht{display:flex;align-items:baseline;gap:8px}.steht small{font-size:11.5px;font-weight:700;color:var(--leise)}
+.steht b{font:900 34px/1 var(--fz);color:var(--licht)}.steht em{font-style:normal;font-size:12.5px;font-weight:700}
+.grenze{font-size:12px;font-weight:700;color:var(--ki);padding:4px 8px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--ki);white-space:nowrap}
+.grenze.keine{color:var(--leise);box-shadow:inset 0 0 0 1px #fff3}
+.leiste{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:28px 2px 8px;margin-top:-2px}.leiste::-webkit-scrollbar{display:none}
+.w{position:relative;flex:none;width:42px;height:56px;border-radius:11px;background:#ffffff12;box-shadow:inset 0 0 0 1px #fff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .15s,background .15s}
+.desk .w{width:48px}
+.w b{font:800 20px/1 var(--fz)}.w i{height:13px;display:flex;align-items:center;gap:1px;font:800 10px var(--fu);font-style:normal;color:var(--leise)}
+.w i svg{width:11px;height:11px}.w i [data-f=k]{fill:#e8e8e8}.w i [data-f=p]{fill:#4fd07f}.w i [data-f=h]{fill:#ff6b74}.w i [data-f=c]{fill:#ffb347}
+.w.reicht{box-shadow:inset 0 0 0 1px #fff2,inset 0 -3px 0 var(--gut)}
+.w.vorbei{opacity:.28}
+.w.steht-w{background:#fffaf0;color:#1c130a}.w.steht-w i{color:#6b5a3a}
+.w.steht-w::before{content:attr(data-wer);position:absolute;top:-17px;left:50%;translate:-50% 0;padding:1px 6px;border-radius:7px;background:var(--licht);color:#2c1b00;font:800 10px var(--fu);white-space:nowrap}
+.w.wahl{background:linear-gradient(var(--mess1),var(--mess2));color:#2c1b00;transform:translateY(-7px) scale(1.1);box-shadow:0 3px 0 var(--mess3),0 8px 14px #0008;z-index:2}.w.wahl i{color:#5a3d00}
+.w.limit::after{content:"bis";position:absolute;top:-17px;left:50%;translate:-50% 0;padding:1px 6px;border-radius:7px;background:var(--ki);color:#063a45;font:800 10px var(--fu)}
+.w.zu{opacity:.45}
+.wahlz{display:flex;gap:6px;padding:2px 2px 0}.wahlz .taste{flex:1;padding:0 8px}.wahlz .taste.haupt{flex:1.4;font-size:18px;font-family:var(--fz)}
+.hinweis{padding:4px 6px 0;font-size:12px;font-weight:600;color:var(--leise);text-align:center}
+/* Ansagen */
+.spiele{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.sp{height:58px;border-radius:13px;background:#ffffff12;box-shadow:inset 0 0 0 1px #fff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:800 11px var(--fu);position:relative}
+.sp svg{width:22px;height:22px}.sp em{font:900 21px/22px var(--fz);font-style:normal}
+.sp [data-f=k]{fill:#f0f0f0}.sp [data-f=p]{fill:#4fd07f}.sp [data-f=h]{fill:#ff6b74}.sp [data-f=c]{fill:#ffb347}
+.sp.an{background:#fffaf0;color:#1c130a;box-shadow:0 3px 0 #b9ab8b,0 8px 14px #0008;transform:translateY(-4px)}
+.sp.an [data-f=k]{fill:#17171a}.sp.an [data-f=p]{fill:#14793c}.sp.an [data-f=h]{fill:#d1202f}.sp.an [data-f=c]{fill:#e07f00}
+.sp u{position:absolute;right:3px;top:2px;font:800 10px var(--fz);text-decoration:none;color:var(--leise)}.sp.an u{color:#6b5a3a}.sp.zuwenig u{color:var(--schlecht);text-decoration:line-through}
+.stufen{display:flex;gap:5px;margin-top:8px;min-height:36px}
+.stufe{flex:1;height:36px;border-radius:11px;background:#ffffff12;box-shadow:inset 0 0 0 1px #fff2;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:4px}
+.stufe::before{content:"";width:13px;height:13px;border-radius:4px;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.7}
+.stufe.an{background:var(--licht);color:#2c1b00}.stufe.an::before{content:"✓";font-size:12px;line-height:13px;box-shadow:none;opacity:1}
+.stufen .keine{flex:1;align-self:center;text-align:center;font-size:12px;font-weight:600;color:var(--leise)}
+.wertz{display:flex;align-items:baseline;gap:8px;margin:8px 4px}.wertz b{font:900 32px/1 var(--fz);color:var(--licht)}.wertz span{font-size:12.5px;font-weight:700;color:var(--leise);flex:1}
+.wertz em{font-style:normal;font-weight:800;font-size:13px;padding:3px 8px;border-radius:9px;white-space:nowrap}
+.wertz em.ok{background:color-mix(in srgb,var(--gut) 25%,#0000);color:var(--gut)}.wertz em.nein{background:color-mix(in srgb,var(--schlecht) 25%,#0000);color:var(--schlecht)}
+.zweier{display:flex;gap:8px}.zweier .taste{flex:1}
+/* Ergebnis, Verlauf, Liste */
+.blatt{position:absolute;inset:0;z-index:20;display:grid;place-items:end center;background:#000a;animation:auf .25s both}@keyframes auf{from{opacity:0}}
+.desk .blatt{place-items:center}
+.bogen{width:100%;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:14px 12px 16px;background:linear-gradient(color-mix(in srgb,var(--flaeche) 96%,#fff),var(--flaeche));box-shadow:inset 0 1px 0 #fff4,0 -10px 40px #000c;animation:hoch .35s cubic-bezier(.2,1.2,.4,1) both;scrollbar-width:none}
+.desk .bogen{width:980px;border-radius:24px;display:grid;grid-template-columns:1fr 1fr;gap:0 26px;padding:22px 26px}
+@keyframes hoch{from{translate:0 60px;opacity:0}}
+.urteil{display:flex;align-items:center;gap:12px}.urteil b{font:900 40px/1 var(--fz);color:var(--licht);letter-spacing:-.01em}
+.urteil.verloren b{color:var(--schlecht)}.urteil small{display:block;font-size:12.5px;font-weight:700;color:var(--leise);margin-bottom:3px}
+.urteil .punkt{margin-left:auto;font:900 34px var(--fz);padding:4px 14px;border-radius:16px;background:linear-gradient(var(--mess1),var(--mess2));color:#2c1b00;box-shadow:0 3px 0 var(--mess3);rotate:3deg}
+.balken{position:relative;display:flex;height:34px;margin:14px 0 4px;border-radius:10px;overflow:hidden;font:800 16px/34px var(--fz);box-shadow:inset 0 0 0 1px #fff3}
+.balken span{padding:0 10px;background:linear-gradient(var(--mess1),var(--mess2));color:#2c1b00;white-space:nowrap}.balken span+span{flex:1;text-align:right;background:#ffffff1a;color:var(--tinte)}
+.balken i{position:absolute;left:50.8%;top:0;bottom:0;width:2px;background:#000;box-shadow:0 0 0 1px #fff8}
+.balkent{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--leise)}.balkent u{text-decoration:none;color:var(--tinte)}
+.rechnung{margin:10px 0;padding:8px 10px;border-radius:12px;background:#0005;font-size:13px;font-weight:700;display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center}
+.rechnung s{text-decoration:none;padding:2px 7px;border-radius:7px;background:#fff1}.rechnung b{font:900 18px var(--fz);color:var(--licht);margin-left:auto}
+.bogen h3{margin:12px 0 6px;font:800 13px var(--fu);letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
+.vkopf,.vz{display:grid;grid-template-columns:22px 1fr 1fr 1fr 40px;align-items:center;gap:4px;text-align:center}
+.vkopf{font-size:11.5px;font-weight:800;color:var(--leise);margin-bottom:3px}
+.vz{height:27px;border-radius:8px;font:800 12px var(--fz)}.vz:nth-child(odd){background:#ffffff0a}.vz>em{font-style:normal;color:var(--leise)}
+.vz>b{text-align:right;padding-right:6px}.vz>b.gg{color:var(--leise)}
+.mk{display:inline-flex;align-items:center;justify-content:center;gap:1px;width:42px;height:22px;margin:auto;border-radius:5px;background:#fffaf0;font:800 13px var(--fz);position:relative}
+.mk svg{width:11px;height:11px;fill:currentColor}.mk[data-f=k]{color:#17171a}.mk[data-f=p]{color:#14793c}.mk[data-f=h]{color:#d1202f}.mk[data-f=c]{color:#e07f00}
+.mk.sieg{box-shadow:0 0 0 2px var(--mess2),0 0 10px var(--licht)}.mk.aus::before{content:"";position:absolute;left:-7px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--tinte)}
+.endtasten{display:flex;align-items:center;gap:10px;margin-top:12px}.endtasten .taste{flex:1}
+.schalter{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;white-space:nowrap}
+.schalter i{width:38px;height:22px;border-radius:11px;background:#fff2;position:relative;transition:background .2s}.schalter i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:translate .2s}
+.schalter.an i{background:var(--gut)}.schalter.an i::after{translate:16px 0}
+.papier{background:repeating-linear-gradient(#0000 0 27px,#9db7d255 27px 28px),#fbf6e6;color:#22304a;border-radius:6px;padding:10px 12px 14px;font:700 20px/28px var(--fh);box-shadow:0 2px 0 #d8cfb6,0 4px 0 #c9bfa6,0 14px 24px #000a;position:relative}
+.papier::before{content:"";position:absolute;left:0;right:0;top:-7px;height:12px;background:radial-gradient(circle at 8px 6px,#2a2a2a 0 3px,#0000 4px) 0 0/22px 12px}
+.papier h4{margin:0 0 0;font:800 12px/28px var(--fu);letter-spacing:.08em;text-transform:uppercase;color:#7a6a4a;display:flex;justify-content:space-between}
+.lz{display:grid;grid-template-columns:20px 1.5fr 1fr 1fr 1fr;gap:4px;text-align:right;height:28px;white-space:nowrap}.lz>:nth-child(2){text-align:left}
+.lz.lk{font:800 12px/28px var(--fu);color:#7a6a4a}.lz .minus{color:#b3202c}.lz svg{width:13px;height:13px;vertical-align:-1px;margin-right:2px}
+.lz [data-f=k]{fill:#17171a}.lz [data-f=p]{fill:#14793c}.lz [data-f=h]{fill:#d1202f}.lz [data-f=c]{fill:#e07f00}
+.lz.neu{background:#ffe9a855}.lz.summe{border-top:2px solid #22304a;font-size:23px}
+.lz i{font:800 9px var(--fu);font-style:normal;background:#22304a;color:#fbf6e6;padding:1px 4px;border-radius:4px;margin-left:3px;vertical-align:2px}
+.block{position:absolute;right:22px;top:150px;width:236px;z-index:4;rotate:1.6deg}
+/* Videoanruf */
+.video{position:relative;flex:none;border-radius:14px;overflow:visible;background:radial-gradient(80% 90% at 30% 20%,hsl(var(--ton) 45% 46%),hsl(var(--ton) 50% 16%));box-shadow:0 0 0 2.5px #000a,0 0 0 4.5px var(--holz1),0 10px 20px #000a}
+.phone .platz .video{width:150px;height:104px}.desk .platz .video{width:230px;height:150px}
+.video .sil{position:absolute;left:50%;bottom:0;width:66%;height:82%;translate:-50% 0;fill:hsl(var(--ton) 30% 72%);clip-path:inset(0 round 0 0 12px 12px)}
+.video .vname{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:7px;background:#000a;font-size:12px;font-weight:700}
+.video .ring{inset:-7px;border-radius:19px}.dran>.video .ring{-webkit-mask:none;mask:none;background:none;box-shadow:0 0 0 3px var(--licht),0 0 22px 4px var(--licht);animation:atme 1.4s infinite}
+.ki.dran>.video .ring{box-shadow:0 0 0 3px var(--ki),0 0 22px 4px var(--ki)}
+.video.kivid{background:radial-gradient(circle at 50% 45%,#12414c,#06181d)}.kikern{position:absolute;inset:0;display:grid;place-items:center}.kikern svg{width:42%;height:42%;fill:var(--ki);filter:drop-shadow(0 0 10px var(--ki));animation:atme 2.4s infinite}
+.pegel{position:absolute;right:7px;bottom:8px;display:flex;gap:2px;align-items:flex-end;height:14px}.pegel s{width:3px;background:var(--gut);border-radius:2px;animation:pegel .5s infinite alternate}.pegel s:nth-child(1){height:6px}.pegel s:nth-child(2){height:14px;animation-delay:.1s}.pegel s:nth-child(3){height:9px;animation-delay:.2s}
+@keyframes pegel{to{transform:scaleY(.4)}}.pegel s{transform-origin:50% 100%}
+.platz.imcall{flex-direction:column!important;align-items:flex-start;gap:5px;width:auto!important}.platz.rechts.imcall{align-items:flex-end}.imcall .wer>b{display:none}
+.phone .platz.imcall{top:58px}.desk .platz.imcall{top:70px}
+.video.selbst{width:40px;height:40px;border-radius:50%;overflow:hidden}.video.selbst .sil{clip-path:none}
+.callleiste{position:absolute;z-index:6;display:flex;align-items:center;gap:5px;padding:6px;border-radius:20px;background:#000b;box-shadow:inset 0 0 0 1px #fff2;font-size:11.5px;font-weight:800;white-space:nowrap}
+.phone .callleiste{left:50%;translate:-50% 0;top:56px;flex-direction:column;width:44px;padding:7px 0}.desk .callleiste{left:530px;translate:-50% 0;top:84px;padding:6px 8px 6px 14px;gap:8px}
+.callleiste .zeit{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.phone .callleiste .zeit{flex-direction:column;gap:2px;font-size:10.5px}
+.callleiste .rot{width:8px;height:8px;border-radius:50%;background:#ff4a4a;animation:atme 1.4s infinite}
+.callleiste .rund{width:30px;height:30px}.callleiste .rund svg{width:16px;height:16px}.desk .callleiste .rund{width:36px;height:36px}.callleiste .legeauf{background:#c22a2a}
+/* Kleinteile auf dem Filz */
+.plus{position:absolute;left:50%;top:4%;translate:-50% 0;font:900 46px/1 var(--fz);color:var(--licht);text-shadow:0 3px 0 #0008,0 0 24px var(--licht);animation:steig .9s cubic-bezier(.2,1.4,.4,1) both;text-align:center;z-index:9}
+.plus small{display:block;font:800 13px var(--fu);letter-spacing:.08em;text-transform:uppercase}
+@keyframes steig{from{translate:-50% 60px;scale:.4;opacity:0}}
+.fk.pack{box-shadow:inset 0 0 0 3px #fffbea,inset 0 0 0 4px var(--mess3),0 2px 0 #e8e0cc,0 4px 0 #cfc6b0,0 6px 0 #e8e0cc,0 8px 0 #cfc6b0,0 10px 0 #e8e0cc,0 12px 0 #b3a98f,0 22px 20px #0009;translate:-50% -60%;rotate:-8deg}
+.fk.flieg{left:50%;top:44%;box-shadow:inset 0 0 0 3px #fffbea,inset 0 0 0 4px var(--mess3),0 46px 30px #0007;animation:fliegt 1.1s cubic-bezier(.3,.1,.3,1) infinite}
+.fk.f1{--zx:-10%;--zy:150%;--zr:40deg;animation-delay:0s}.fk.f2{--zx:-40%;--zy:150%;--zr:-30deg;animation-delay:.18s}.fk.f3{--zx:-80%;--zy:150%;--zr:70deg;animation-delay:.36s}
+@keyframes fliegt{0%{translate:-260% -190%;rotate:-60deg;scale:.6;opacity:0}15%{opacity:1}100%{translate:var(--zx) var(--zy);rotate:var(--zr);scale:1.1;opacity:1}}
+.schritte{display:inline-flex;gap:6px;padding:6px;border-radius:18px;background:#000a}
+.schritte i{font:800 15px var(--fz);font-style:normal;padding:5px 12px;border-radius:12px;color:var(--leise)}
+.schritte .war{color:var(--tinte);background:#fff1}.schritte .ist{background:linear-gradient(var(--mess1),var(--mess2));color:#2c1b00;animation:atme 1s infinite}
+.ruft b{display:block;margin:2px 4px 8px;font-size:15px}.ruft .taste.kit{height:52px;flex-direction:column;gap:0;line-height:1.1}.ruft .taste.kit svg{position:absolute;margin-left:-74px}
+.link{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;border-radius:13px;background:#0006;font:600 13px ui-monospace,monospace;color:var(--leise)}.link span{flex:1;overflow:hidden;text-overflow:ellipsis}.link .taste{font-family:var(--fu)}
+.wartet .hand:empty::after{content:"Hier liegt gleich dein Blatt";position:absolute;inset:8px 30px;border-radius:14px;border:2px dashed #fff3;display:grid;place-items:center;color:#fff6;font-weight:700}
+.platz .bild-r.leer{background:none;box-shadow:inset 0 0 0 2.5px #fff6;border:0;color:#fff9;font:400 34px var(--fu);border-radius:50%;outline:2.5px dashed #fff6;outline-offset:-2.5px;box-shadow:none}
+.platz.frei .wer b{color:var(--leise)}.platz.frei{align-items:flex-start}.platz.frei .zeile{gap:5px}
+.phone .platz.frei .taste.klein{height:38px;padding:0 9px;font-size:12.5px}
+.nurbreit{display:none}.desk .nurbreit{display:block}
+/* Start */
+.start{position:absolute;inset:0;padding:16px 14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.desk .start{display:grid;grid-template-columns:480px 1fr;grid-template-rows:auto auto 1fr;gap:20px 44px;padding:34px 110px}
+.shead{display:flex;align-items:center;justify-content:space-between}.desk .shead{grid-column:1/3}
+.wort{font:900 46px/1 var(--fz);letter-spacing:-.02em;display:flex;align-items:center;gap:10px;color:var(--mess1);text-shadow:0 2px 0 var(--mess3),0 8px 20px #000}
+.wort span{display:flex;gap:3px}.wort i{width:22px;height:22px;border-radius:50%;background:#fffaf0;display:grid;place-items:center;box-shadow:0 2px 0 #0006}.wort svg{width:13px;height:13px}
+.wort [data-f=k]{fill:#17171a}.wort [data-f=p]{fill:#14793c}.wort [data-f=h]{fill:#d1202f}.wort [data-f=c]{fill:#e07f00}
+.gruss{text-align:right}.gruss small{display:block;font-size:12px;color:var(--leise);font-weight:600}.gruss b{font-size:17px}
+.auf{position:relative;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;min-height:112px;border-radius:26px;background:radial-gradient(120% 140% at 20% 0,var(--filz1),var(--filz2));box-shadow:inset 0 0 0 3px var(--mess2),inset 0 0 0 5px #0005,inset 0 12px 30px #0006,0 5px 0 var(--mess3),0 16px 30px #000a;overflow:hidden}
+.desk .auf{min-height:210px;padding:26px 30px;gap:26px}
+.auf b{display:block;font:900 25px/1.05 var(--fz)}.desk .auf b{font-size:38px}.auf small{display:block;margin-top:5px;font-size:13px;font-weight:600;color:#fffc}
+.auftisch{position:relative;flex:none;width:112px;height:86px}.desk .auftisch{width:170px;height:150px}
+.ak{--kw:54px;--kh:79px;left:26px;top:4px;transform-origin:50% 130%}.desk .ak{--kw:88px;--kh:128px;left:40px;top:8px}
+.ak.a1{rotate:-18deg}.ak.a2{rotate:0deg}.ak.a3{rotate:18deg}
+.start h2{margin:4px 2px 8px;font:800 12.5px var(--fu);letter-spacing:.08em;text-transform:uppercase;color:var(--leise)}
+.tkarte,.akarte{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 9px;margin-bottom:7px;border-radius:18px;background:#ffffff10;box-shadow:inset 0 0 0 1px #fff2,0 6px 14px #0005}
+.desk .tkarte,.desk .akarte{padding:14px 18px 14px 14px;margin-bottom:10px}.desk .stische{grid-column:2;grid-row:2/4}
+.tinfo{flex:1;min-width:0}.tinfo b{display:block;font-size:16.5px}.tinfo small{display:block;font-size:12px;font-weight:600;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tinfo em{font-style:normal;font-size:12px;font-weight:800;color:var(--tinte)}.tinfo em.frei{color:var(--gut)}
+.mini{position:relative;flex:none;width:62px;height:62px}.mini span{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(var(--filz1),var(--filz2));box-shadow:0 0 0 3px var(--holz1),0 3px 0 3px var(--holz2)}
+.stuhl{position:absolute;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--fz);font-style:normal;color:#2a1a08;background:radial-gradient(circle at 35% 30%,#ffe7b3,#e39b52);box-shadow:0 2px 4px #0008}
+.stuhl.s0{left:19px;bottom:-3px}.stuhl.s1{left:-3px;top:2px}.stuhl.s2{right:-3px;top:2px}
+.stuhl.kist{background:var(--ki);color:#063a45;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);font-size:9px}
+.stuhl.leer{background:#0000;outline:2px dashed var(--gut);outline-offset:-2px;color:var(--gut);box-shadow:none;font-size:15px}
+.akarte .platz{position:static;width:auto}.akarte .bild-r{width:46px;height:46px}.neuki{width:100%;color:var(--leise)}
+/* Bögen: Reaktionen, letzter Stich, Flug */
+.deckelwahl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;justify-items:center;padding:8px 0 14px}
+.deckelwahl .deckel{position:static;width:96px;height:96px;font-size:26px;transition:transform .15s}.deckelwahl .deckel:active{transform:scale(.92)}
+.desk .blatt.zu .bogen{display:block;width:520px}
+.klopftaste{font-size:16px}
+.klopfring{position:absolute;left:50%;bottom:6%;width:120px;height:120px;margin-left:-60px;border-radius:50%;border:4px solid #fff9;animation:welle .8s ease-out both}.klopfring.zwei{animation-delay:.13s}
+.drei{display:flex;justify-content:center;gap:12px;padding:6px 0 4px}.drei figure{margin:0;text-align:center}.drei figcaption{margin-top:8px;font-weight:800;font-size:13px}
+.k.gross{position:relative;--kw:92px;--kh:134px}.k.gross.sieg{box-shadow:0 0 0 3px var(--mess1),0 0 22px 4px var(--licht)}
+.flug{position:absolute;inset:0;z-index:15;pointer-events:none}.k.fl{transform-origin:50% 50%;box-shadow:0 0 0 1px #c9bfa6,0 30px 30px #0008}
+.rund.ton.aus{opacity:.4}
+.plus.gg{color:var(--leise);text-shadow:0 3px 0 #0008}
+.block{background:none}.block button{display:block;width:100%;text-align:left;font:inherit}
+.fk.s1,.fk.s2,.schlitz{top:38%}.desk .fk.s1,.desk .fk.s2,.desk .schlitz{top:30%}.filztext{top:calc(38% - var(--th)*.5 - 36px)}.desk .filztext{top:calc(30% - var(--th)*.5 - 38px)}
+.fk.zurueck,.fk[data-k]{cursor:pointer}
+.imcall .chip:not(.geber):not(.allein){background:#000c}.imcall .zeile{flex-wrap:nowrap}
+.desk .fk.s1,.desk .fk.s2,.desk .schlitz{top:23%}.desk .filztext{left:64%;right:4%;top:15%;text-align:left}
+</style>
+<style>
+html{background:#120d0a;color:#f3e9d6;font-family:'Figtree',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:hidden}
+#seite{max-width:1500px;margin:0 auto;padding:28px 16px 60px}
+.intro{max-width:820px}
+.ueber{margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#cfa044}
+.intro h1{margin:4px 0 12px;font:900 clamp(44px,9vw,84px)/.95 'Fraunces',Georgia,serif;letter-spacing:-.02em;color:#f8e09a;text-shadow:0 3px 0 #7a5618}
+.idee{margin:0 0 18px;font-size:17px;line-height:1.5;text-wrap:pretty}
+.wahl{display:flex;flex-wrap:wrap;gap:10px 18px}
+.gruppe{display:flex;align-items:center;gap:4px;padding:4px;border-radius:16px;background:#ffffff10}
+.gruppe span{padding:0 8px;font-size:12px;font-weight:700;color:#c2b190}
+.gruppe button,.reiter button{font:700 14px 'Figtree',system-ui,sans-serif;color:#f3e9d6;background:none;border:0;border-radius:12px;padding:9px 12px;cursor:pointer}
+.gruppe button.an,.reiter button.an{background:linear-gradient(#f8e09a,#cfa044);color:#2c1b00}
+.tipp{margin:14px 0 0;font-size:14px;line-height:1.45;color:#c2b190}
+.szene{margin-top:46px;padding-top:26px;border-top:1px solid #ffffff1c}
+.szene h2{margin:0;font:900 30px/1.1 'Fraunces',Georgia,serif;color:#f8e09a}
+.szene h2 small{font:800 14px 'Figtree',system-ui,sans-serif;color:#cfa044;margin-right:10px;vertical-align:4px}
+.szene>p{max-width:760px;margin:8px 0 12px;font-size:15.5px;line-height:1.5;color:#e3d7bf}
+.reiter{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;background:#ffffff10;margin-bottom:12px}
+.paar{display:flex;gap:22px;align-items:flex-start}
+.rahmen{position:relative;flex:none;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px #ffffff2a,0 24px 60px #000c;background:#000}
+.rahmen>.b{position:absolute;left:0;top:0;transform-origin:0 0}
+.fuss{margin-top:60px;font-size:13px;color:#8f8168}
+body.schmal .rahmen{display:none}body.schmal.zeig-phone .rahmen.fphone,body.schmal.zeig-desk .rahmen.fdesk{display:block}
+body.breit #formwahl{display:none}
+body.nur{background:#000}body.nur #seite{padding:0;max-width:none}body.nur .b{position:fixed;left:0;top:0}
+.ruht *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.b *,.b *::before,.b *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main id="seite">
+  <header class="intro">
+    <p class="ueber">Skat, neu gezeichnet · Richtung 2,5D</p>
+    <h1>Lampenlicht</h1>
+    <p class="idee">„Lampenlicht“ ist ein leicht gekippter Stammtisch aus Holz, Filz und Messing, über dem eine Lampe hängt, deren Licht immer zu dem wandert, der dran ist. Alles, was ein Spieler wissen muss, liegt als Ding auf dem Tisch – die Messingmarke nennt Spiel und Trumpf, die Plätze zeigen Position, Geber und Alleinspieler, erlaubte Karten heben sich ins Licht – und bleibt auf dem Handy lesbar, weil die eigene Hand flach und groß vor dem Tisch steht. Spaß macht es durch Gewicht und Geste: Karten fliegen und landen hörbar, Kontra knallt als Stempel auf den Filz, und statt Smileys wirft man sich Bierdeckel mit Skatsprüchen zu oder klopft auf den Tisch.</p>
+    <div class="wahl" role="group" aria-label="Darstellung">
+      <div class="gruppe" id="stilwahl"><span>Stil</span><button data-stil="" class="an">Stammtisch</button><button data-stil="strand">Strandbar</button><button data-stil="keller">Pokerkeller</button></div>
+      <div class="gruppe" id="formwahl"><span>Breite</span><button data-form="phone" class="an">Handy</button><button data-form="desk">Desktop</button></div>
+    </div>
+    <p class="tipp">Reizen (4), Skat und Ansagen (5) und Spielen (6) sind anklickbar; in jeder Tischszene gehen der Bierdeckel unten rechts, die Liste und der letzte Stich. Der erste Tipp schaltet den Ton ein.</p>
+  </header>
+  <div id="szenen"></div>
+  <footer class="fuss">Entwurf vom 28.11.2026 · alles DOM, CSS und ein wenig WebAudio · siehe die Notizen unten</footer>
+  <details id="notes" class="designer-notes"><summary>Notizen zum Entwurf (notes.md)</summary>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.55 ui-monospace,monospace;margin:12px 0 0"># Lampenlicht – Notizen zum Entwurf (Richtung 2,5D)
+
+Ein leicht gekippter Stammtisch aus Holz, Filz und Messing unter einer Lampe. Der Tisch liegt in der Tiefe, alles, was man lesen muss, steht aufrecht davor: die eigene Hand, die Plätze, die Spielmarke, die Tafeln.
+
+## Was daran Spaß macht
+
+- **Das Licht spielt mit.** Der Lichtkegel der Lampe und der helle Fleck auf dem Filz schwenken zu dem, der dran ist. Man spürt den Zug, bevor man ihn liest.
+- **Karten haben Gewicht.** Eine gespielte Karte hebt ab, wird im Flug größer, dreht sich in ihre Lage und landet mit einem kleinen Nachfedern und einem trockenen Schnippen. Der fertige Stich leuchtet beim Sieger auf, die Augen steigen als Zahl hoch („+11“), dann rutscht der Stich mit einem Wischen zu dem, der ihn gemacht hat, und liegt dort als Stapel mit Zähler.
+- **Reaktionen sind Gesten vom Stammtisch, keine Smileys.** Man wirft einen Bierdeckel mit einem Skatspruch auf den Filz („Stark!“, „Oma!“, „Hosen runter!“, „Na warte!“): er trudelt herein, bleibt ein paar Sekunden liegen und trägt den Namen des Werfers. Oder man klopft auf den Tisch: die Platte ruckt, die Karten hüpfen, zwei dumpfe Schläge.
+- **Große Momente knallen.** Kontra schlägt als roter Stempel auf den Filz, Re als blauer; die Spielmarke trägt danach ein Siegel „×2“ oder „×4“. Die Ansage steigt als Wort vom Tisch auf. Gewinnen gibt einen kleinen Dreiklang, Verlieren eine fallende Terz.
+- **Die KI ist eine Figur.** Ada sitzt als Sechseck mit Stern am Tisch. Wenn sie überlegt, fächert sie sichtbar drei Karten auf und zu.
+- **Dinge statt Felder.** Die Liste ist ein Skatblock mit Handschrift, das Ergebnis ein Bogen, der von unten hochfedert, der freie Stuhl ein gestrichelter Kreis, auf dem „Einladen“ und „KI rufen“ liegen. Ein Glas steht auf seinem Deckel am Tischrand.
+- **Stile tauschen die ganze Oberfläche.** Stammtisch, Strandbar und Pokerkeller sind nur andere Farbwerte für Raum, Holz, Filz, Messing, Kartenrücken, Licht und Getränk; Aufbau und Lesbarkeit bleiben gleich (oben auf der Seite umschaltbar).
+
+## Wie die Information lesbar bleibt
+
+- **Die eigene Hand ist nie gekippt.** Sie steht flach und groß am unteren Rand, sortiert zum Spiel, Trümpfe mit Messingkante. Erlaubte Karten heben sich ins Licht, die anderen sinken grau ab; eine vorgemerkte Karte steht mit Fahne „vor“ heraus, die zwei Karten aus dem Skat tragen eine Fahne „Skat“.
+- **Turnierfarben.** Kreuz schwarz, Pik grün, Herz rot, Karo orange: auf dem schmalen sichtbaren Streifen einer gefächerten Karte ist die Farbe ohne Zeichen erkennbar. Die Ecke trägt Rang und Zeichen groß.
+- **Die Spielmarke oben** nennt in einem Blick das Spiel, seine Stufen und den Trumpf („Trumpf B ♥“, „Trumpf B allein“, „kein Trumpf“), dazu das Siegel für Kontra oder Re. Die Bockrunde hängt an der Listentaste, weil sie zur Serie gehört.
+- **Die Plätze** zeigen Name, Position (Vorhand, Mittelhand, Hinterhand), den Geber als weißen Knopf „G“, „Allein · 33“ in Messing gegen zwei graue „Gegen“, die Zahl der Restkarten als kleinen Fächer, bei der KI „KI · von Jana“.
+- **Wer dran ist** zeigen vier Dinge zugleich: Lichtkegel, drehender Ring um das Bild, die Statuszeile in Worten („Du bist dran · Pik bedienen“) und die gehobenen Karten. Nie nur Farbe.
+- **Reizen auf einer Leiste.** Alle Werte liegen in einer Reihe: vorbei ist blass, der stehende Wert ist weiß mit dem Namen dessen, der ihn sagte, die grüne Kante mit Spielzeichen zeigt, wie weit das eigene Blatt trägt, das Limit trägt die Fahne „bis“. Eine Zahl antippen bietet „↑ 27 Sprung“ und „bis 27“; „Weg“ ist immer ein Tipp. Beim Hören stehen „Ja“, „bis X“, „Weg“.
+- **Ansagen in einer Reihe.** ♦ ♥ ♠ ♣ Grand Null, jede Taste mit ihrem Wert in der Ecke (durchgestrichen, wenn er das Reizgebot nicht deckt), darunter nur die Stufen des gewählten Spiels, darunter der Wert mit seiner Rechnung und dem Haken „reicht für 33“.
+- **Der Stich** liegt so, dass jede Karte aus der Richtung ihres Spielers kommt und ihre Ecke frei bleibt; die Karten auf dem Filz sind größer gezeichnet als die Hand, damit die Kippung sie nicht klein macht. Der letzte Stich öffnet auf Tipp als flacher Bogen mit Namen.
+- **Das Ende** ist ein Bogen: Urteil, Wert, Augenbalken mit der 61er-Marke, die Rechnung als Kette, der Verlauf als Tabelle (Spalte je Spieler, Punkt beim Ausspieler, Rahmen um die Siegerkarte, Augen am Rand), darunter „Weiter“ und der Schalter „immer weiter“.
+- **Bewegung verdeckt nichts und bremst nicht.** Ein Kartenflug dauert etwa 0,35 s, das Abräumen 0,4 s; während Gegner spielen, lässt sich schon eine Karte vormerken. Mit `prefers-reduced-motion` entfallen Flug, Wurf und Ruckeln, der Zustand springt direkt, Ring und Licht stehen still.
+
+## Im Videoanruf
+
+Jedes Video steht als aufrechtes, bildschirmparalleles Fenster am Stuhl: ein Rechteck mit runden Ecken für die Mitspieler, ein Kreis für das eigene Bild. Die Fenster liegen in der flachen Ebene vor dem Tisch und werden weder gekippt noch perspektivisch verzerrt; nur der Tisch dahinter hat Tiefe. Damit passt die Fläche zu einem Anruf, der nur solche Formen beschreibt. Position, Rolle und Restkarten liegen auf und unter dem Fenster, der Ring um das Fenster und der Lichtkegel zeigen den Zug. Eine KI bekommt statt eines Gesichts ein eigenes Bild mit Stern. Die Anruftasten (Mikrofon, Kamera, Auflegen) sitzen auf dem Handy als schmale Säule zwischen den beiden Fenstern.
+
+## Ton
+
+Im Prototyp spielt WebAudio, ohne Dateien; der erste Tipp weckt ihn, die Liste hat den Schalter „Ton“ (am Desktop auch die Taste oben rechts). Karte: kurzes gefiltertes Rauschen plus tiefer Tupfer (Schnippen und Auflegen). Stich abräumen: weiches Wischen. Klopfen: zwei dumpfe Schläge bei 90 Hz. Kontra, Re, Ansage: tiefer Schlag mit Rauschen (Stempel). Bierdeckel: Trudeln und ein Plopp bei der Landung. Sieg: steigender Dreiklang, Niederlage: fallende Töne. Für die echte App wären aufgenommene Karten-, Filz- und Holzgeräusche schöner; die Stellen und Längen stehen damit fest. Ton trägt nie allein eine Bedeutung.
+
+## Was der Bau kostet
+
+- **Technik.** Alles ist DOM, CSS und Inline-SVG, keine Bibliothek, kein WebGL, kein Canvas. Die Tiefe entsteht aus einer einzigen gekippten Ebene (`perspective` und `rotateX` auf der Tischplatte), aus Verläufen und Schatten. Das lässt sich in Svelte bauen: Tisch, Platz, Karte, Hand, Leiste, Ansage und Bogen sind gewöhnliche Komponenten; ob die heutigen Bauteile dafür taugen, habe ich nicht geprüft, weil der Auftrag den Blick in den heutigen Code ausschloss. Der Prototyp misst unkomprimiert rund 110 KB plus drei Schriften von Google Fonts (Fraunces, Figtree, Caveat).
+- **Arbeit.** Der größte Posten ist der Kartenflug zwischen der flachen Hand und der gekippten Tischebene: hier fliegt ein Abbild in einer flachen Ebene von Rechteck zu Rechteck und wird bei der Landung durch die echte Karte ersetzt. Dazu kommen die Kartenbilder (Bube, Dame, König sind hier nur Medaillons mit Buchstabe und Zeichen und verdienen eine gezeichnete Fassung), die drei Stile als Farbsätze und die Reaktionen. Regeln, Reizlogik und Tabellen ändern sich nicht.
+- **Handy, Leistung, Akku.** Im Ruhezustand bewegt sich nur der Ring dessen, der dran ist, und bei der KI drei kleine Karten; beides sind `transform`-Animationen auf eigener Ebene. Flug, Landung und Abräumen sind kurze `transform`- und `opacity`-Animationen. Es gibt keine dauernde Zeichenschleife wie bei einem 3D-Tisch, also keinen Dauerverbrauch. Teuer wären große weiche Schatten und Filter auf vielen Karten; der Entwurf nutzt harte gestapelte Schatten für die Kartendicke und nur wenige weiche. Der Filz hat eine kleine SVG-Körnung als Kachel; sie lässt sich auf schwachen Geräten weglassen.
+- **Videos im Anruf.** Die Videofenster sind normale `&lt;video&gt;`-Elemente in der flachen Ebene, ohne Transformation; Größe und Platz ändern sich je Breite (Handy 150 × 104, Desktop 230 × 150). Mehr als die Position am Stuhl braucht die Tischfläche vom Anruf nicht.
+- **Bewegung.** Alle Bewegungen laufen über die Web Animations API und CSS-Keyframes, mit einer einzigen Abfrage für reduzierte Bewegung. Die Zeiten sind kurz gehalten und blockieren keine Eingabe außer während des eigenen Kartenflugs.
+
+## Schwächster Punkt
+
+Die Tiefe ist gemalt, nicht gerechnet: Der Tisch hat einen festen Blickwinkel, und zwischen der flachen Hand und der gekippten Ebene sitzt eine Naht, die der Kartenflug überbrücken muss. Im Prototyp springt die Karte bei der Landung leicht, weil das fliegende Abbild die Kippung nur annähert. Auf dem Handy bleibt zudem die untere Filzhälfte oft leer, während oben Plätze, Sprechblasen und der hintere Tischrand eng stehen; im Anruf mit zwei Videofenstern wird diese Zone am dichtesten. Am Desktop liegt die Tafel zum Reizen und Ansagen mitten auf dem Filz und deckt dabei den unteren Rand des Skats oder der gedrückten Karten ab. Und die Bildkarten sind noch Platzhalter: ohne gezeichnete Buben, Damen und Könige wirkt das Blatt sauber, aber nicht kostbar.
+
+## Dateien
+
+- `lampenlicht.html` mit `stil.css`, `flaechen.css`, `tafeln.css`, `seite.css` und `karten.js`, `tisch.js`, `tafeln.js`, `szenen.js`, `ton.js`, `partie.js`, `spiel.js`, `seite.js`, alle in dieser einen Datei.
+- `shots/` (liegt nicht in dieser Datei): jede Szene als `NN-handy.png` (390 × 844) und `NN-desktop.png` (1280 × 800), Zustände einer Szene mit Buchstaben (`04a` du sagst mit Sprung, `04b` du hörst, `04c` Limit antwortet, `05a` aufnehmen, `05b` drücken und ansagen, `05c` Hand mit Stufen, `06a` du bist dran, `06b` Stich fliegt ein, `06c` Stich gewonnen, `07` Kontra gesagt, `07b` eigene Kontra-Taste, `08a` Ergebnis und Verlauf, `08b` Liste); `06a-handy-strand.png`, `06a-handy-keller.png` und die Desktop-Gegenstücke zeigen die Stile. Die Bilder sind auf 256 Farben verkleinert, damit der Ordner klein bleibt.
+- Eine einzelne Bühne ohne Seite: `lampenlicht.html?nur=06a&amp;form=phone` (oder `form=desk`, dazu `&amp;stil=strand` oder `&amp;stil=keller`).
+</pre></details>
+</main>
+<script>
+// Karten: Zeichen, Bau einer Karte, Skatregeln für das Beispielspiel.
+const FARBEN = { k: 'Kreuz', p: 'Pik', h: 'Herz', c: 'Karo' };
+const REIHE = ['A', '10', 'K', 'D', '9', '8', '7'];
+const NULLREIHE = ['A', 'K', 'D', 'B', '10', '9', '8', '7'];
+const AUGEN = { A: 11, 10: 10, K: 4, D: 3, B: 2, 9: 0, 8: 0, 7: 0 };
+const GRUNDWERT = { c: 9, h: 10, p: 11, k: 12, grand: 24 };
+const REIZWERTE = [18, 20, 22, 23, 24, 27, 30, 33, 35, 36, 40, 44, 45, 46, 48, 50, 54, 55, 59, 60, 63, 66, 70, 72, 77, 80, 81, 84, 88, 90, 96];
+const SPIELNAME = { c: 'Karo', h: 'Herz', p: 'Pik', k: 'Kreuz', grand: 'Grand', null: 'Null' };
+
+const ZEICHEN = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="f-h" viewBox="0 0 24 24"><path d="M12 21.5S3 15.6 3 9.3C3 6 5.4 3.8 8.2 3.8c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1C18.6 3.8 21 6 21 9.3c0 6.3-9 12.2-9 12.2z"/></symbol>
+<symbol id="f-c" viewBox="0 0 24 24"><path d="M12 1.8 20 12l-8 10.2L4 12z"/></symbol>
+<symbol id="f-p" viewBox="0 0 24 24"><path d="M12 2c2.6 3.9 8.5 6.8 8.5 11.7 0 2.5-1.9 4.3-4.3 4.3-1.3 0-2.4-.5-3.1-1.4.2 2 .9 3.7 2.3 5.4H8.6c1.4-1.7 2.1-3.4 2.3-5.4-.7.9-1.8 1.4-3.1 1.4-2.4 0-4.3-1.8-4.3-4.3C3.5 8.8 9.4 5.9 12 2z"/></symbol>
+<symbol id="f-k" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.5"/><circle cx="6.5" cy="13.7" r="4.5"/><circle cx="17.5" cy="13.7" r="4.5"/><path d="M12 10.5c.1 5-.7 8.6-3.3 11.5h6.6c-2.6-2.9-3.4-6.5-3.3-11.5z"/></symbol>
+<symbol id="b-K" viewBox="0 0 24 12"><path d="M2 11h20l1.5-9-5.5 4L12 0 6 6 .5 2z"/></symbol>
+<symbol id="b-D" viewBox="0 0 24 12"><path d="M2 11h20c0-4-2.5-6.5-5-7 .3 1.8-.7 3-2 3 .6-2.5-.8-5.5-3-7-2.2 1.5-3.6 4.5-3 7-1.3 0-2.3-1.2-2-3-2.5.5-5 3-5 7z"/></symbol>
+<symbol id="b-B" viewBox="0 0 24 12"><path d="M3 11h18v-2.5c-3-1-5-3.5-5.5-8.5C12 1.5 8 5 3 8.5z"/></symbol>
+<symbol id="z-ki" viewBox="0 0 24 24"><path d="M12 1.5l2.4 6.3 6.6 1.3-5 4.3 1.5 6.6-5.5-3.6-5.5 3.6L8 13.4 3 9.1l6.6-1.3z"/></symbol>
+<symbol id="z-stich" viewBox="0 0 24 24"><rect x="3" y="7" width="11" height="15" rx="2" opacity=".45"/><rect x="6.5" y="4.5" width="11" height="15" rx="2" opacity=".7"/><rect x="10" y="2" width="11" height="15" rx="2"/></symbol>
+<symbol id="z-liste" viewBox="0 0 24 24"><path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h10V7zm0 4v2h10v-2zm0 4v2h6v-2z"/></symbol>
+<symbol id="z-ton" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zm13-2.5v2.2a4 4 0 0 1 0 6.6v2.2a6 6 0 0 0 0-11z"/></symbol>
+<symbol id="z-deckel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/></symbol>
+<symbol id="z-mikro" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm-6 9a6 6 0 0 0 12 0h2a8 8 0 0 1-7 7.9V22h-2v-2.1A8 8 0 0 1 4 12z"/></symbol>
+<symbol id="z-kamera" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.5l5-3v11l-5-3V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="z-auflegen" viewBox="0 0 24 24"><path d="M12 9c-3.5 0-6.7 1-9.3 2.8a1 1 0 0 0-.4 1.2l1 2.6a1 1 0 0 0 1.2.6l3.3-1a1 1 0 0 0 .7-1v-2c2.3-.7 4.7-.7 7 0v2a1 1 0 0 0 .7 1l3.3 1a1 1 0 0 0 1.2-.6l1-2.6a1 1 0 0 0-.4-1.2C18.7 10 15.5 9 12 9z"/></symbol>
+<symbol id="z-kopf" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4.5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></symbol>
+</defs></svg>`;
+
+const fz = (f) => `<svg viewBox="0 0 24 24"><use href="#f-${f}"/></svg>`;
+const farbe = (id) => id[0];
+const rang = (id) => id.slice(1);
+const augen = (id) => AUGEN[rang(id)];
+
+function karte(id, kl = '', stil = '') {
+  if (!id) return `<div class="k rueck ${kl}" style="${stil}"></div>`;
+  const f = farbe(id), r = rang(id);
+  const bild = 'BDK'.includes(r);
+  const mitte = bild ? `<svg viewBox="0 0 24 12"><use href="#b-${r}"/></svg><b>${r}</b>${fz(f)}` : fz(f);
+  const ecke = `<b>${r}</b>${fz(f)}`;
+  return `<div class="k ${bild ? 'bild' : ''} ${r === 'A' ? 'ass' : ''} ${kl}" data-f="${f}" data-k="${id}" style="${stil}" aria-label="${FARBEN[f]} ${r}">
+<i class="e">${ecke}</i><span class="m">${mitte}</span><i class="e u">${ecke}</i></div>`;
+}
+
+// Trumpf und Ordnung je Spiel: 'k','p','h','c' Farbspiel, 'grand', 'null'.
+const istTrumpf = (id, spiel) => spiel !== 'null' && (rang(id) === 'B' || farbe(id) === spiel);
+const bedient = (id, spiel) => (istTrumpf(id, spiel) ? 'T' : farbe(id));
+const BUBEN = ['k', 'p', 'h', 'c'];
+function staerke(id, spiel) {
+  if (spiel === 'null') return 10 - NULLREIHE.indexOf(rang(id));
+  if (rang(id) === 'B') return 100 - BUBEN.indexOf(farbe(id));
+  return (farbe(id) === spiel ? 50 : 10) - REIHE.indexOf(rang(id));
+}
+function sortiere(hand, spiel) {
+  const gruppe = (id) => (istTrumpf(id, spiel) ? -1 : BUBEN.indexOf(farbe(id)));
+  return [...hand].sort((a, b) => gruppe(a) - gruppe(b) || staerke(b, spiel) - staerke(a, spiel));
+}
+function erlaubt(hand, stich, spiel) {
+  if (!stich.length) return hand;
+  const an = bedient(stich[0].k, spiel);
+  const passend = hand.filter((id) => bedient(id, spiel) === an);
+  return passend.length ? passend : hand;
+}
+function gewinner(stich, spiel) {
+  const an = bedient(stich[0].k, spiel);
+  let beste = stich[0];
+  for (const s of stich.slice(1)) {
+    const b = bedient(s.k, spiel);
+    const sticht = (b === 'T' && bedient(beste.k, spiel) !== 'T') || (b === bedient(beste.k, spiel) && staerke(s.k, spiel) > staerke(beste.k, spiel));
+    if ((b === an || b === 'T') && sticht) beste = s;
+  }
+  return beste.von;
+}
+function spitzen(hand, spiel) {
+  const folge = [...BUBEN.map((f) => f + 'B'), ...(spiel === 'grand' ? [] : REIHE.map((r) => spiel + r))];
+  const mit = hand.includes('kB');
+  let n = 0;
+  while (n < folge.length && hand.includes(folge[n]) === mit) n++;
+  return { n, mit };
+}
+// Spielwert beim Ansagen. stufen: Menge aus 'hand','schneider','schwarz','ouvert'.
+function spielwert(hand, spiel, stufen) {
+  const hat = (s) => stufen.has(s);
+  if (spiel === 'null') return { wert: hat('hand') ? (hat('ouvert') ? 59 : 35) : hat('ouvert') ? 46 : 23, text: 'fester Wert' };
+  const { n, mit } = spitzen(hand, spiel);
+  const stufe = 1 + (hat('hand') ? 1 : 0) + (hat('schneider') ? 2 : 0) + (hat('schwarz') ? 2 : 0) + (hat('ouvert') ? 1 : 0);
+  return { wert: (n + stufe) * GRUNDWERT[spiel], text: `${mit ? 'mit' : 'ohne'} ${n}, Spiel ${n + stufe} × ${GRUNDWERT[spiel]}` };
+}
+</script>
+<script>
+// Zeichnet eine Bühne (Tisch oder Start) aus einem Zustand.
+const POSNAME = { V: 'Vorhand', M: 'Mittelhand', H: 'Hinterhand' };
+const zch = (n) => `<svg viewBox="0 0 24 24"><use href="#z-${n}"/></svg>`;
+const LICHT = { l: ['20%', '24%', '24deg'], r: ['80%', '24%', '-24deg'], ich: ['50%', '84%', '0deg'], aus: ['50%', '40%', '0deg'] };
+
+function trumpfzeile(art) {
+  if (art === 'null') return 'kein Trumpf';
+  const buben = `<i class="tb">B</i>`;
+  return art === 'grand' ? `Trumpf ${buben} allein` : `Trumpf ${buben}<i class="tf" data-f="${art}">${fz(art)}</i>`;
+}
+
+function spielmarke(z) {
+  const s = z.spiel;
+  if (!s) return `<div class="marke leer"><b>${z.phase || 'Reizen'}</b><small>${z.phaseKlein || ''}</small></div>`;
+  const zeichenfeld = s.art === 'grand' ? '<em>G</em>' : s.art === 'null' ? '<em>N</em>' : fz(s.art);
+  const stufen = (s.stufen || []).join(' · ');
+  return `<div class="marke" data-f="${s.art}"><span class="sz">${zeichenfeld}</span>
+<span class="st"><b>${SPIELNAME[s.art]}${stufen ? ` <i>${stufen}</i>` : ''}</b><small>${trumpfzeile(s.art)}</small></span>
+${s.kontra ? `<span class="mal ${s.re ? 're' : ''}"><b>${s.re ? '×4' : '×2'}</b><small>${s.re ? 'Re' : 'Kontra'}</small></span>` : ''}</div>`;
+}
+
+function kopf(z) {
+  const k = z.kopf || {};
+  return `<header class="kopf">
+<button class="rund ${k.bock ? 'mitbock' : ''}" data-tat="liste" aria-label="Liste">${zch('liste')}${k.bock ? `<span class="bock"><b>Bock</b><small>${k.bock}</small></span>` : ''}</button>
+<div class="kopfmitte">${spielmarke(z)}</div>
+<button class="rund" data-tat="letzter" aria-label="Letzter Stich">${zch('stich')}</button>
+<button class="rund ton" data-tat="ton" aria-label="Ton">${zch('ton')}</button></header>`;
+}
+
+function videobild(p) {
+  const mensch = `<svg class="sil" viewBox="0 0 24 24"><use href="#z-kopf"/></svg>`;
+  return `<div class="video ${p.ki ? 'kivid' : ''}" style="--ton:${p.ton || 30}">${p.ki ? `<span class="kikern">${zch('ki')}</span>` : mensch}
+<span class="vname">${p.name}${p.stumm ? ' · stumm' : ''}</span><i class="ring"></i>${p.spricht ? '<i class="pegel"><s></s><s></s><s></s></i>' : ''}</div>`;
+}
+
+function platz(p, wo, z) {
+  if (!p) return '';
+  if (p.frei) {
+    return `<div class="platz ${wo} frei"><div class="bild-r leer">+</div><div class="wer"><b>Freier Stuhl</b>
+<div class="zeile"><button class="taste klein" data-tat="einladen">Einladen</button><button class="taste klein kit" data-tat="ki-rufen">${zch('ki')} KI rufen</button></div></div></div>`;
+  }
+  const rolle = p.rolle === 'allein' ? `<span class="chip allein">Allein · ${z.gereizt || 33}</span>` : p.rolle === 'gegen' ? `<span class="chip gegen">Gegen</span>` : '';
+  const kurz = z.call && z.form === 'phone';
+  const bild = z.call ? videobild(p) : `<div class="bild-r">${p.ki ? zch('ki') : p.name[0]}<i class="ring"></i></div>`;
+  const rest = p.rest == null ? '' : `<div class="rest"><i>${Array.from({ length: Math.min(p.rest, 10) }, (_, i) => `<s class="rk" style="--i:${i}"></s>`).join('')}</i>${p.rest}</div>`;
+  const sagt = p.denkt ? `<div class="denkt-b"><span class="mk"><s class="rk"></s><s class="rk"></s><s class="rk"></s></span>${p.denkt}<u><i></i><i></i><i></i></u></div>`
+    : p.sagt ? `<div class="sagt ${p.weg ? 'weg' : ''}">${p.sagtKlein ? `<small>${p.sagtKlein}</small>` : ''}${p.sagt}</div>` : '';
+  return `<div class="platz ${wo} ${p.ki ? 'ki' : ''} ${p.dran ? 'dran' : ''} ${z.call ? 'imcall' : ''}">${bild}
+<div class="wer"><b>${p.name}</b><div class="zeile">${p.ki ? `<span class="chip kichip">KI${p.von && !kurz ? ` · von ${p.von}` : ''}</span>` : ''}
+${p.pos ? `<span class="chip" title="${POSNAME[p.pos]}">${kurz ? `${p.pos}H` : POSNAME[p.pos]}</span>` : ''}${p.geber ? '<span class="chip geber" title="Geber">G</span>' : ''}${rolle}</div></div>${rest}${sagt}</div>`;
+}
+
+function stichHtml(stich = []) {
+  return stich.map((s, i) => karte(s.k, `tk s${s.von} ${s.kl || ''}`, `z-index:${i + 1}`)).join('');
+}
+
+function handHtml(z) {
+  const hand = z.hand || [];
+  const n = hand.length;
+  if (!n) return '';
+  const breit = z.form === 'desk' ? 700 : 374;
+  const kw = z.form === 'desk' ? 104 : 78;
+  const gruppen = hand.reduce((g, c, i) => g + (i && c.gruppe !== hand[i - 1].gruppe ? 1 : 0), 0);
+  const luecke = z.form === 'desk' ? 16 : n <= 8 ? 8 : 0;
+  const schritt = Math.min((breit - kw - gruppen * luecke) / Math.max(n - 1, 1), kw * 0.78);
+  let x = (breit - (kw + schritt * (n - 1) + gruppen * luecke)) / 2;
+  const mitte = (n - 1) / 2;
+  return hand.map((c, i) => {
+    if (i && c.gruppe !== hand[i - 1].gruppe) x += luecke;
+    const links = x;
+    x += schritt;
+    const dreh = (i - mitte) * (z.form === 'desk' ? 1.5 : 1.3);
+    const tief = (i - mitte) ** 2 * (z.form === 'desk' ? 0.55 : 0.5);
+    const marke = c.kl && c.kl.includes('skat') ? '<u class="tab">Skat</u>' : '';
+    return karte(c.k, `hk ${c.tr ? 'tr' : ''} ${c.kl || ''}`, `left:${links.toFixed(1)}px;--d:${dreh.toFixed(2)}deg;--t:${tief.toFixed(1)}px;z-index:${i + 1};--i:${i}`).replace('</div>', `${marke}</div>`);
+  }).join('');
+}
+
+function ichZeile(z) {
+  const p = z.plaetze.ich;
+  const rolle = p.rolle === 'allein' ? `<span class="chip allein">Allein · ${z.gereizt || 33}</span>` : p.rolle === 'gegen' ? '<span class="chip gegen">Gegen</span>' : '';
+  const tasten = (z.tasten || []).map((t) => `<button class="taste ${t.kl || ''}" data-tat="${t.tat}" ${t.aus ? 'disabled' : ''}>${t.text}</button>`).join('');
+  return `<div class="ich ${p.dran ? 'dran' : ''}">${z.call ? `<div class="video selbst" style="--ton:140"><svg class="sil" viewBox="0 0 24 24"><use href="#z-kopf"/></svg></div>` : ''}
+<div class="zeile"><b>Du</b>${p.pos ? `<span class="chip">${POSNAME[p.pos]}</span>` : ''}${p.geber ? '<span class="chip geber">G</span>' : ''}${rolle}</div>
+<div class="status">${z.status ? `<span>${z.status}</span>` : ''}</div><div class="zeile rechtsb">${tasten}<button class="rund deckelt" data-tat="reaktion" aria-label="Reaktion schicken">${zch('deckel')}</button></div></div>`;
+}
+
+function stapelHtml(z) {
+  return ['l', 'r', 'ich'].map((w) => {
+    const n = z.plaetze[w] && z.plaetze[w].stiche;
+    if (!n) return '';
+    return `<div class="stapel sp-${w}">${Array.from({ length: Math.min(n, 5) }, (_, i) => `<s class="rk" style="--i:${i}"></s>`).join('')}<b>${n}</b></div>`;
+  }).join('');
+}
+
+function zeichne(el, z) {
+  const dran = ['l', 'r', 'ich'].find((w) => z.plaetze && z.plaetze[w] && z.plaetze[w].dran) || 'aus';
+  el.className = `b ${z.form} ${el.dataset.stil || ''} ${z.call ? 'call' : ''} ${z.kl || ''}`;
+  el.style.setProperty('--lx', LICHT[dran][0]);
+  el.style.setProperty('--ly', LICHT[dran][1]);
+  el.style.setProperty('--neig', LICHT[dran][2]);
+  el.style.setProperty('--rx', z.form === 'desk' ? { l: '16%', r: '68%', ich: '41%', aus: '41%' }[dran] : LICHT[dran][0]);
+  if (z.ansicht === 'start') { el.innerHTML = `<div class="raum"></div>${z.html}`; return; }
+  el.innerHTML = `<div class="raum"></div><div class="lampe"></div><div class="kegel"></div>
+<div class="tischraum"><div class="platte"><div class="filz"><div class="naht"></div><div class="glas"></div>${stapelHtml(z)}${z.filz || ''}<div class="stich">${stichHtml(z.stich)}</div></div></div></div>
+${kopf(z)}${platz(z.plaetze.l, 'links', z)}${platz(z.plaetze.r, 'rechts', z)}
+${z.callleiste ? `<div class="callleiste"><span class="zeit"><i class="rot"></i>12:48</span><button class="rund" aria-label="Mikrofon">${zch('mikro')}</button><button class="rund" aria-label="Kamera">${zch('kamera')}</button><button class="rund legeauf" aria-label="Auflegen">${zch('auflegen')}</button></div>` : ''}
+${z.rail !== false && z.form === 'desk' && z.spiel ? `<aside class="block"><button data-tat="liste" aria-label="Liste öffnen">${listeHtml()}</button></aside>` : ''}
+${z.tafel ? `<div class="tafel ${z.tafelKl || ''}">${z.tafel}</div>` : ''}
+${ichZeile(z)}<div class="hand">${handHtml(z)}</div><div class="flug"></div>${z.blatt ? `<div class="blatt">${z.blatt}</div>` : ''}`;
+}
+</script>
+<script>
+// Tafeln: Reizleiste, Ansage, Ergebnis, Liste. Jede baut HTML aus einem kleinen Zustand.
+const NAME = { l: 'Jana', r: 'Ada', ich: 'Du' };
+const BLATT = ['kB', 'pB', 'hB', 'hA', 'h10', 'h8', 'pA', 'pK', 'c10', 'c7'];
+const SKAT = ['h9', 'kD'];
+const VERLAUF = [
+  { aus: 'r', r: 'p7', ich: 'pA', l: 'p8' }, { aus: 'ich', ich: 'kB', l: 'h7', r: 'hD' }, { aus: 'ich', ich: 'pB', l: 'hK', r: 'cB' },
+  { aus: 'ich', ich: 'pK', l: 'pD', r: 'p10' }, { aus: 'r', r: 'kA', ich: 'h9', l: 'k7' }, { aus: 'ich', ich: 'c7', l: 'cD', r: 'cA' },
+  { aus: 'r', r: 'cK', ich: 'h8', l: 'c9' }, { aus: 'ich', ich: 'hB', l: 'k9', r: 'c8' }, { aus: 'ich', ich: 'hA', l: 'p9', r: 'k8' },
+  { aus: 'ich', ich: 'h10', l: 'kK', r: 'k10' },
+];
+const FOLGE = { r: ['r', 'ich', 'l'], ich: ['ich', 'l', 'r'], l: ['l', 'r', 'ich'] };
+const zeichenKlein = (g) => (g === 'grand' ? 'G' : g === 'null' ? 'N' : `<svg viewBox="0 0 24 24" data-f="${g}"><use href="#f-${g}"/></svg>`);
+
+function reichweiten(hand) {
+  const m = new Map([[23, 'N'], [35, 'N H'], [46, 'N O']]);
+  for (const g of ['c', 'h', 'p', 'k', 'grand']) {
+    m.set(spielwert(hand, g, new Set()).wert, zeichenKlein(g));
+    const mitHand = spielwert(hand, g, new Set(['hand'])).wert;
+    if (!m.has(mitHand)) m.set(mitHand, `${zeichenKlein(g)}H`);
+  }
+  return m;
+}
+
+// r: { steht, wer, haelt, phase: 'sagen'|'hoeren'|'warten'|'ende', wahl, limit, text }
+function reizTafel(r) {
+  const marken = reichweiten(BLATT);
+  const naechster = REIZWERTE.find((v) => v > r.steht);
+  const wahl = r.wahl || (r.phase === 'sagen' ? naechster : r.limit);
+  const zellen = REIZWERTE.map((v) => {
+    const kl = [v < r.steht ? 'vorbei' : '', v === r.steht ? 'steht-w' : '', v === wahl && r.phase !== 'ende' ? 'wahl' : '', v === r.limit ? 'limit' : '', marken.has(v) ? 'reicht' : ''].join(' ');
+    return `<button class="w ${kl}" data-w="${v}" data-wer="${r.wer === 'ich' ? 'du' : NAME[r.wer]}"><b>${v}</b><i>${marken.get(v) || ''}</i></button>`;
+  }).join('');
+  const kopf = r.phase === 'hoeren'
+    ? `<span class="steht"><small>${NAME[r.wer]} sagt</small><b>${r.steht}</b><em>Hältst du?</em></span>`
+    : `<span class="steht"><small>Es steht</small><b>${r.steht}</b><em>${r.wer === 'ich' ? `von dir · ${NAME[r.haelt]} hält` : `von ${NAME[r.wer]}${r.haelt === 'ich' ? ' · du hältst' : ''}`}</em></span>`;
+  const grenze = r.limit ? `<span class="grenze">dein Limit: bis ${r.limit}</span>` : '<span class="grenze keine">kein Limit</span>';
+  const sprung = wahl !== naechster;
+  const tasten = r.phase === 'sagen'
+    ? `<button class="taste haupt" data-tat="sag" data-w="${wahl}">↑ ${wahl}${sprung ? ' <small>Sprung</small>' : ''}</button><button class="taste" data-tat="bis" data-w="${wahl}">bis ${wahl}</button><button class="taste weg" data-tat="weg">Weg</button>`
+    : r.phase === 'hoeren'
+      ? `<button class="taste haupt" data-tat="ja">Ja</button><button class="taste" data-tat="bis" data-w="${wahl || naechster}">bis ${wahl || naechster}</button><button class="taste weg" data-tat="weg">Weg</button>`
+      : r.phase === 'warten'
+        ? (r.limit && !r.wahl ? '<button class="taste" data-tat="limitweg">Limit löschen</button><button class="taste weg" data-tat="weg">Weg</button>' : `<button class="taste" data-tat="bis" data-w="${wahl}">bis ${wahl} vormerken</button>`)
+        : '<button class="taste haupt" data-tat="neu">Noch einmal reizen</button>';
+  return `<div class="reizkopf">${r.phase === 'ende' ? `<span class="steht"><b>${r.steht}</b><em>${r.text}</em></span>` : kopf}${grenze}</div>
+<div class="leiste">${zellen}</div><div class="wahlz">${tasten}</div>
+<div class="hinweis">${r.phase === 'ende' ? '' : r.phase === 'warten' && r.limit ? 'Dein Limit sagt und hält für dich, bis es erreicht ist.' : 'Grüne Kante: so weit trägt dein Blatt. Zahl antippen, dann sagen oder als Limit merken.'}</div>`;
+}
+
+const STUFEN = ['hand', 'schneider', 'schwarz', 'ouvert'];
+const STUFENNAME = { hand: 'Hand', schneider: 'Schneider', schwarz: 'Schwarz', ouvert: 'Ouvert' };
+function stufenFuer(spiel, handspiel) {
+  if (spiel === 'null') return handspiel ? ['hand', 'ouvert'] : ['ouvert'];
+  return handspiel ? STUFEN : [];
+}
+// a: { karten, spiel, handspiel, stufen: Set, gereizt, bereit }
+function ansageTafel(a) {
+  const moeglich = stufenFuer(a.spiel, a.handspiel);
+  const stufen = new Set([...a.stufen].filter((s) => moeglich.includes(s)));
+  if (a.handspiel) stufen.add('hand');
+  const w = spielwert(a.karten, a.spiel, stufen);
+  const spiele = ['c', 'h', 'p', 'k', 'grand', 'null'].map((g) => {
+    const wg = spielwert(a.karten, g, a.handspiel ? new Set(['hand']) : new Set()).wert;
+    return `<button class="sp ${g === a.spiel ? 'an' : ''} ${wg < a.gereizt ? 'zuwenig' : ''}" data-sp="${g}">${g === 'grand' ? '<em>G</em>' : g === 'null' ? '<em>N</em>' : `<svg viewBox="0 0 24 24" data-f="${g}"><use href="#f-${g}"/></svg>`}${SPIELNAME[g]}<u>${wg}</u></button>`;
+  }).join('');
+  const zeile = moeglich.length
+    ? moeglich.map((s) => `<button class="stufe ${stufen.has(s) ? 'an' : ''}" data-stufe="${s}" ${s === 'hand' ? 'disabled' : ''}>${STUFENNAME[s]}</button>`).join('')
+    : '<span class="keine">Mit Skat gibt es hier keine Stufen.</span>';
+  const reicht = w.wert >= a.gereizt;
+  return `<div class="spiele">${spiele}</div><div class="stufen">${zeile}</div>
+<div class="wertz"><b>${w.wert}</b><span>${w.text}</span><em class="${reicht ? 'ok' : 'nein'}">${reicht ? '✓ reicht für' : '✗ unter'} ${a.gereizt}</em></div>
+<button class="taste haupt breit" data-tat="ansagen" ${a.bereit && reicht ? '' : 'disabled'}>${a.bereit ? `${SPIELNAME[a.spiel]} ansagen` : 'Erst zwei Karten drücken'}</button>`;
+}
+
+function verlaufHtml(stiche, spiel) {
+  const zeilen = stiche.map((s, i) => {
+    const stich = FOLGE[s.aus].map((w) => ({ k: s[w], von: w }));
+    const sieger = gewinner(stich, spiel);
+    const summe = stich.reduce((n, c) => n + augen(c.k), 0);
+    const feld = (w) => `<span class="mk ${sieger === w ? 'sieg' : ''} ${s.aus === w ? 'aus' : ''}" data-f="${farbe(s[w])}">${rang(s[w])}${fz(farbe(s[w]))}</span>`;
+    return `<div class="vz"><em>${i + 1}</em>${feld('r')}${feld('ich')}${feld('l')}<b class="${sieger === 'ich' ? '' : 'gg'}">${summe}</b></div>`;
+  }).join('');
+  return `<div class="vkopf"><span></span><span>Ada</span><span>Du</span><span>Jana</span><span>Augen</span></div>${zeilen}`;
+}
+
+const SERIE = [
+  { spiel: 'p', wer: 'l', wert: 33 }, { spiel: 'grand', wer: 'r', wert: 72 }, { spiel: 'null', wer: 'ich', wert: -46 }, { spiel: 'h', wer: 'ich', wert: 40, neu: true },
+];
+function listeHtml() {
+  const stand = { r: 0, ich: 0, l: 0 };
+  const zeilen = SERIE.map((s, i) => {
+    stand[s.wer] += s.wert;
+    const feld = (w) => (s.wer === w ? `<span class="${stand[w] < 0 ? 'minus' : ''}">${stand[w]}</span>` : '<span>·</span>');
+    return `<div class="lz ${s.neu ? 'neu' : ''}"><span>${i + 1}</span><span>${zeichenKlein(s.spiel)} ${SPIELNAME[s.spiel]}${i === 2 ? '<i>Bock</i>' : ''}</span>${feld('r')}${feld('ich')}${feld('l')}</div>`;
+  }).join('');
+  const sum = (w) => `<span class="${stand[w] < 0 ? 'minus' : ''}">${stand[w]}</span>`;
+  return `<div class="papier"><h4><span>Liste</span><span>Spiel 4 von 12</span></h4>
+<div class="lz lk"><span>#</span><span>Spiel</span><span>Ada</span><span>Du</span><span>Jana</span></div>${zeilen}
+<div class="lz summe"><span></span><span>Stand</span>${sum('r')}${sum('ich')}${sum('l')}</div></div>`;
+}
+
+// e: { gewonnen, augen, gegen, text, wert, immer, nur }
+function endeBogen(e) {
+  const kopf = `<div class="urteil ${e.gewonnen ? '' : 'verloren'}"><div><small>Du allein · Herz · gereizt 33</small><b>${e.gewonnen ? 'Gewonnen' : 'Verloren'}</b></div><span class="punkt">${e.wert > 0 ? '+' : ''}${e.wert}</span></div>
+<div class="balken"><span style="width:${(e.augen / 120 * 100).toFixed(1)}%">${e.augen}</span><span>${120 - e.augen}</span><i></i></div>
+<div class="balkent"><span>deine Augen <u>(13 davon gedrückt)</u></span><span>61 gewinnt</span><span>Ada + Jana</span></div>
+<div class="rechnung"><s>mit 3</s><s>Spiel ${e.stufe || 4}</s>${(e.stufe || 4) > 4 ? '<s>Schneider</s>' : ''}${(e.stufe || 4) > 5 ? '<s>Schwarz</s>' : ''}<s>× Herz 10</s>${e.gewonnen ? '' : '<s>verloren × 2</s>'}<b>= ${e.wert}</b></div>`;
+  const tasten = `<div class="endtasten"><button class="taste haupt" data-tat="weiter">Weiter</button><button class="schalter ${e.immer ? 'an' : ''}" data-tat="immer"><i></i>immer weiter</button></div>`;
+  if (e.nur === 'liste') return `<div class="bogen" style="display:block"><h3>Die Liste</h3>${listeHtml()}${tasten}</div>`;
+  return `<div class="bogen"><div>${kopf}<div class="nurbreit"><h3>Die Liste</h3>${listeHtml()}</div></div>
+<div><h3>Spielverlauf · wer hat was gespielt</h3>${verlaufHtml(e.stiche || VERLAUF, 'h')}${tasten}</div></div>`;
+}
+</script>
+<script>
+// Die zehn Szenen als feste Zustände. Jede Funktion liefert den Zustand für zeichne().
+function handVon(ids, spiel, marken = {}) {
+  const ordnung = spiel || 'grand';
+  return sortiere(ids, ordnung).map((k) => ({ k, tr: !!spiel && istTrumpf(k, spiel), gruppe: bedient(k, ordnung), kl: marken[k] || '' }));
+}
+const sitz = (extra = {}) => ({
+  l: { name: 'Jana', pos: 'H', geber: true, ...(extra.l || {}) },
+  r: { name: 'Ada', ki: true, von: 'Jana', pos: 'V', ...(extra.r || {}) },
+  ich: { pos: 'M', ...(extra.ich || {}) },
+});
+const HERZ = { art: 'h', gereizt: 33 };
+const GEGENBLATT = ['pB', 'pA', 'p10', 'kA', 'k10', 'kK', 'hA', 'h9', 'c8', 'c7'];
+const SPIELBLATT = ['kB', 'pB', 'hB', 'hA', 'h10', 'h9', 'h8', 'pA', 'pK', 'c7'];
+const ohne = (ids, weg) => ids.filter((k) => !weg.includes(k));
+const rollen = (extra = {}) => sitz({ l: { rolle: 'gegen', ...(extra.l || {}) }, r: { rolle: 'gegen', ...(extra.r || {}) }, ich: { rolle: 'allein', ...(extra.ich || {}) } });
+const skatAufFilz = `${karte(null, 'fk s1')}${karte(null, 'fk s2')}`;
+const deckel = (text, von, stil, neu) => `<div class="deckel ${neu ? 'neu' : ''}" style="${stil}">${text}<small>${von}</small></div>`;
+
+function tischkarte(t) {
+  const stuhl = (s, i) => `<i class="stuhl s${i} ${s === '+' ? 'leer' : s === 'KI' ? 'kist' : ''}">${s}</i>`;
+  return `<article class="tkarte"><div class="mini"><span></span>${t.stuehle.map(stuhl).join('')}</div>
+<div class="tinfo"><b>${t.name}</b><small>${t.regeln}</small><em class="${t.frei ? 'frei' : ''}">${t.stand}</em></div>
+<button class="taste ${t.frei ? 'haupt' : ''} klein">${t.frei ? 'Setzen' : 'Zuschauen'}</button></article>`;
+}
+function startHtml() {
+  const tische = [
+    { name: 'Donnerstagsrunde', regeln: 'Offizielle Regeln', stand: 'Ein Stuhl frei', frei: true, stuehle: ['J', 'KI', '+'] },
+    { name: 'Küchentisch', regeln: 'mit Kontra, Bock und Ramsch', stand: 'spielt · Spiel 7 von 12', stuehle: ['M', 'T', 'KI'] },
+    { name: 'Omas Runde', regeln: 'Offizielle Regeln', stand: 'Zwei Stühle frei', frei: true, stuehle: ['R', '+', '+'] },
+  ];
+  const agent = (n, art, satz) => `<article class="akarte"><div class="platz ki"><div class="bild-r">${zch('ki')}</div></div><div class="tinfo"><b>${n}</b><small>${art}</small><em>${satz}</em></div><button class="taste kit klein">Rufen</button></article>`;
+  return `<div class="start"><header class="shead"><div class="wort">Skat<span>${['k', 'p', 'h', 'c'].map((f) => `<i data-f="${f}">${fz(f)}</i>`).join('')}</span></div>
+<div class="gruss"><small>Guten Abend</small><b>Kim</b></div></header>
+<button class="auf"><span class="auftisch"><i></i>${karte('kB', 'ak a1')}${karte('pB', 'ak a2')}${karte('hB', 'ak a3')}</span><span><b>Tisch aufmachen</b><small>Regeln wählen, Freunde oder KI einladen</small></span></button>
+<section class="stische"><h2>Offene Tische</h2>${tische.map(tischkarte).join('')}</section>
+<section class="sagenten"><h2>Meine KI-Mitspieler</h2>${agent('Ada', 'vorsichtig · zählt jede Karte mit', 'sitzt in der Donnerstagsrunde')}${agent('Otto', 'reizt gern hoch · liebt Grand', 'frei')}
+<button class="taste klein neuki">+ KI-Mitspieler anlegen</button></section></div>`;
+}
+
+const SZENEN = [
+  { nr: 1, titel: 'Start', text: 'Offene Tische, ein Tisch aufmachen, meine KI-Mitspieler: drei Dinge, eine Hauptsache.',
+    zu: [{ id: '01', name: 'Start', bau: () => ({ ansicht: 'start', html: startHtml() }) }] },
+  { nr: 2, titel: 'Der Tisch wartet', text: 'Der freie Stuhl selbst bietet „Einladen“ und „KI rufen“; die Karten liegen schon bereit.',
+    zu: [{ id: '02', name: 'Freier Stuhl', bau: () => ({
+      phase: 'Donnerstagsrunde', phaseKlein: 'wartet', plaetze: { l: { name: 'Jana' }, r: { frei: true }, ich: {} }, status: 'Ein Stuhl ist noch frei', kl: 'wartet',
+      filz: `${karte(null, 'fk s1 pack')}<div class="filztext">Sobald drei sitzen, wird gegeben.</div>`, tafelKl: 'rufen',
+      tafel: `<div class="ruft"><b>Wen rufst du auf den freien Stuhl?</b><div class="zweier"><button class="taste kit">${zch('ki')} Ada <small>vorsichtig</small></button><button class="taste kit">${zch('ki')} Otto <small>reizt hoch</small></button></div>
+<div class="link"><span>skat.example/t/donnerstag</span><button class="taste haupt klein" data-tat="einladen">Link teilen</button></div></div>` }) }] },
+  { nr: 3, titel: 'Das Geben', text: 'Jana gibt 3 – Skat 2 – 4 – 3; jedes Päckchen fliegt vom Geber über den Filz und fächert sich in die Hand.',
+    zu: [{ id: '03', name: 'Geben', bau: () => ({
+      phase: 'Jana gibt', phaseKlein: 'Spiel 4 von 12', plaetze: sitz({ l: { dran: true, rest: 7 }, r: { rest: 10 } }), status: 'Karten kommen …', kl: 'gibt',
+      filz: `${skatAufFilz}${karte(null, 'fk flieg f1')}${karte(null, 'fk flieg f2')}${karte(null, 'fk flieg f3')}<div class="filztext">Skat</div>`, tafelKl: 'frei',
+      tafel: '<div class="schritte"><i class="war">3</i><i class="war">Skat</i><i class="war">4</i><i class="ist">3</i></div>',
+      hand: handVon(BLATT.slice(0, 7), null).map((c) => ({ ...c, kl: 'gib' })) }) }] },
+  { nr: 4, titel: 'Reizen', text: 'Eine Leiste trägt alle Reizwerte: wer was gesagt hat, wie weit das eigene Blatt trägt, das private Limit – und der Sprung mit einem Tipp.',
+    spiel: 'reizen',
+    zu: [
+      { id: '04a', name: 'Du sagst · Sprung', bau: () => ({ phase: 'Reizen', phaseKlein: 'du sagst', plaetze: sitz({ r: { sagt: 'Ja', sagtKlein: 'auf deine 22', rest: 10 }, l: { rest: 10 }, ich: { dran: true } }), status: 'Du sagst',
+        filz: skatAufFilz, tafel: reizTafel({ steht: 22, wer: 'ich', haelt: 'r', phase: 'sagen', wahl: 27, limit: 40 }), hand: handVon(BLATT, null) }) },
+      { id: '04b', name: 'Du hörst', bau: () => ({ phase: 'Reizen', phaseKlein: 'du hörst', plaetze: sitz({ r: { sagt: 'Weg', weg: true, rest: 10 }, l: { sagt: '30', sagtKlein: 'sagt', rest: 10 }, ich: { dran: true } }), status: 'Du hörst',
+        filz: skatAufFilz, tafel: reizTafel({ steht: 30, wer: 'l', phase: 'hoeren' }), hand: handVon(BLATT, null) }) },
+      { id: '04c', name: 'Limit antwortet', bau: () => ({}) },
+    ] },
+  { nr: 5, titel: 'Skat, Drücken, Ansagen', text: 'Aufnehmen oder Hand; die zwei Karten aus dem Skat tragen eine Messingfahne; das Blatt sortiert sich zum angetippten Spiel und der Wert zeigt sofort, ob er das Reizgebot deckt.',
+    spiel: 'ansagen',
+    zu: [
+      { id: '05a', name: 'Aufnehmen?', bau: () => ({ phase: 'Dein Spiel', phaseKlein: 'gereizt 33', plaetze: sitz({ ich: { dran: true, rolle: 'allein' }, l: { rest: 10 }, r: { rest: 10 } }), status: 'Du spielst',
+        filz: `${skatAufFilz}<div class="filztext">Der Skat</div>`, tafel: '<div class="zweier"><button class="taste haupt" data-tat="aufnehmen">Skat aufnehmen</button><button class="taste" data-tat="handspiel">Hand spielen</button></div>', hand: handVon(BLATT, null) }) },
+      { id: '05b', name: 'Drücken und ansagen', bau: () => ({ phase: 'Dein Spiel', phaseKlein: 'gereizt 33', plaetze: sitz({ ich: { dran: true, rolle: 'allein' }, l: { rest: 10 }, r: { rest: 10 } }), status: 'Zwei drücken',
+        filz: `${karte('c10', 'fk s1')}${karte('kD', 'fk s2')}<div class="filztext">Gedrückt · antippen holt zurück</div>`,
+        tafel: ansageTafel({ karten: SPIELBLATT, spiel: 'h', handspiel: false, stufen: new Set(), gereizt: 33, bereit: true }), hand: handVon(SPIELBLATT, 'h', { h9: 'skat' }) }) },
+      { id: '05c', name: 'Hand mit Stufen', bau: () => ({ phase: 'Dein Spiel', phaseKlein: 'gereizt 33', plaetze: sitz({ ich: { dran: true, rolle: 'allein' }, l: { rest: 10 }, r: { rest: 10 } }), status: 'Handspiel',
+        filz: `${skatAufFilz}<div class="filztext">Der Skat bleibt liegen</div>`,
+        tafel: ansageTafel({ karten: BLATT, spiel: 'grand', handspiel: true, stufen: new Set(['schneider']), gereizt: 33, bereit: true }), hand: handVon(BLATT, 'grand') }) },
+    ] },
+  { nr: 6, titel: 'Spielen', text: 'Das Lampenlicht liegt bei dem, der dran ist; erlaubte Karten heben sich, die anderen sinken ins Dunkel; der Stich fliegt mit Gewicht und rutscht zum Sieger.',
+    spiel: 'spielen',
+    zu: [
+      { id: '06a', name: 'Du bist dran', bau: () => ({ spiel: HERZ, plaetze: rollen({ ich: { dran: true }, r: { rest: 9 }, l: { rest: 10 } }), status: 'Du bist dran · Pik bedienen',
+        stich: [{ k: 'p7', von: 'r' }], hand: handVon(SPIELBLATT, 'h', Object.fromEntries(SPIELBLATT.map((k) => [k, 'pA pK'.includes(k) ? 'legal' : 'nein']))) }) },
+      { id: '06b', name: 'Stich fliegt ein', bau: () => ({ spiel: HERZ, plaetze: rollen({ l: { dran: true, rest: 9 }, r: { rest: 9 } }), status: 'Jana legt',
+        stich: [{ k: 'p7', von: 'r' }, { k: 'pA', von: 'ich' }, { k: 'p8', von: 'l', kl: 'unterwegs' }], hand: handVon(ohne(SPIELBLATT, ['pA']), 'h') }) },
+      { id: '06c', name: 'Stich gewonnen', bau: () => ({ spiel: HERZ, plaetze: rollen({ ich: { dran: true, stiche: 2 }, r: { rest: 7 }, l: { rest: 7 } }), status: 'Dein Stich',
+        stich: [{ k: 'pB', von: 'ich', kl: 'sieg' }, { k: 'hK', von: 'l' }, { k: 'cB', von: 'r' }],
+        filz: `<div class="plus">+8<small>Augen</small></div>${deckel('Stark!', 'Jana', 'left:16%;top:56%;rotate:-16deg', true)}`, hand: handVon(ohne(SPIELBLATT, ['pA', 'kB', 'pB']), 'h') }) },
+    ] },
+  { nr: 7, titel: 'Kontra', text: 'Kontra knallt als Stempel auf den Filz, die Spielmarke trägt danach das Siegel ×2 und die eigene Taste wird zu „Re“; als Gegenspieler ist „Kontra“ eine lebende Taste. Die Bockrunde hängt an der Listentaste.',
+    zu: [{ id: '07', name: 'Kontra gesagt', bau: () => ({ spiel: { ...HERZ, kontra: true }, kopf: { bock: '2 von 3' }, plaetze: rollen({ r: { dran: true, rest: 10 }, l: { rest: 10, sagt: 'Kontra!' } }), status: 'Jana sagt Kontra',
+      filz: '<div class="stempel">KONTRA<small>von Jana · zählt doppelt</small></div>', tasten: [{ tat: 're', text: 'Re!', kl: 'kontra' }], hand: handVon(SPIELBLATT, 'h') }) },
+    { id: '07b', name: 'Deine Kontra-Taste', bau: () => ({ spiel: { art: 'p', gereizt: 22 }, gereizt: 22, plaetze: sitz({ l: { rolle: 'allein', rest: 10 }, r: { rolle: 'gegen', rest: 10, dran: true, denkt: 'Ada überlegt' }, ich: { rolle: 'gegen' } }), status: 'Jana spielt Pik · Kontra ist offen',
+      tasten: [{ tat: 'kontra', text: 'Kontra', kl: 'kontra' }], hand: handVon(GEGENBLATT, 'p') }) }] },
+  { nr: 8, titel: 'Das Ende der Runde', text: 'Urteil, Augenbalken mit der 61er-Marke, die Rechnung des Spielwerts, der Verlauf Stich für Stich und die Liste auf dem Skatblock.',
+    zu: [
+      { id: '08a', name: 'Ergebnis und Verlauf', bau: () => ({ spiel: HERZ, plaetze: rollen({ ich: { stiche: 8 }, r: { stiche: 2, rest: 0 }, l: { rest: 0 } }), status: '', blatt: endeBogen({ gewonnen: true, augen: 89, wert: 40 }) }) },
+      { id: '08b', name: 'Die Liste', bau: () => ({ spiel: HERZ, plaetze: rollen({ ich: { stiche: 8 }, r: { stiche: 2, rest: 0 }, l: { rest: 0 } }), status: '', blatt: endeBogen({ gewonnen: true, augen: 89, wert: 40, nur: 'liste', immer: true }) }) },
+    ] },
+  { nr: 9, titel: 'Der Tisch im Videoanruf', text: 'Jedes Video steht als aufrechtes Fenster am Stuhl, ein Rechteck mit runden Ecken oder ein Kreis, nie gekippt oder verzerrt; nur der Tisch dahinter hat Tiefe. Ring und Lampenlicht zeigen auch hier, wer dran ist, die KI hat ein eigenes Bild statt eines Gesichts.',
+    zu: [{ id: '09', name: 'Im Anruf', bau: () => ({ call: true, callleiste: true, spiel: HERZ, plaetze: rollen({ l: { dran: true, rest: 7, spricht: true, ton: 18 }, r: { rest: 7 }, ich: { stiche: 3 } }), status: 'Jana ist dran',
+      stich: [{ k: 'pK', von: 'ich' }], hand: handVon(ohne(SPIELBLATT, ['pA', 'kB', 'pB', 'pK']), 'h') }) }] },
+  { nr: 10, titel: 'Eine KI denkt nach', text: 'Ada ist als KI erkennbar an Sechseck, Stern und Farbe; beim Denken fächert sie sichtbar ihre Karten, und die vorgemerkte Karte wartet schon.',
+    zu: [{ id: '10', name: 'Ada überlegt', bau: () => ({ spiel: HERZ, plaetze: rollen({ r: { dran: true, rest: 7, denkt: 'Ada überlegt' }, l: { rest: 6 }, ich: { stiche: 3 } }), status: 'Ada ist dran',
+      stich: [{ k: 'pK', von: 'ich' }, { k: 'pD', von: 'l' }], hand: handVon(ohne(SPIELBLATT, ['pA', 'kB', 'pB', 'pK']), 'h', { h9: 'vor' }) }) }] },
+];
+</script>
+<script>
+// Ton aus WebAudio: kurze, trockene Geräusche. Stumm, bis der erste Tipp ihn einschaltet.
+const Ton = {
+  ctx: null, an: true,
+  wecke() { if (!this.ctx) { const K = window.AudioContext || window.webkitAudioContext; if (K) this.ctx = new K(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  rausch(dauer, freq, laut, q = 1) {
+    if (!this.ctx || !this.an) return;
+    const c = this.ctx, n = Math.floor(c.sampleRate * dauer), puffer = c.createBuffer(1, n, c.sampleRate), d = puffer.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const q1 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    q1.buffer = puffer; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = laut;
+    q1.connect(f).connect(g).connect(c.destination); q1.start();
+  },
+  klang(freq, dauer, laut, art = 'sine', wann = 0) {
+    if (!this.ctx || !this.an) return;
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + wann;
+    o.type = art; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dauer + 0.05);
+  },
+  karte() { this.rausch(0.09, 2600, 0.5, 0.8); this.klang(140, 0.08, 0.25, 'sine', 0.02); },
+  wisch() { this.rausch(0.28, 1200, 0.28, 0.5); },
+  tipp() { this.klang(660, 0.05, 0.08, 'triangle'); },
+  klopf() { [0, 0.13].forEach((w) => { this.klang(92, 0.16, 0.6, 'sine', w); this.klang(180, 0.05, 0.2, 'square', w); }); },
+  stempel() { this.klang(70, 0.3, 0.7, 'sine'); this.rausch(0.2, 500, 0.5, 0.6); },
+  sieg() { [523, 659, 784, 1047].forEach((f, i) => this.klang(f, 0.5, 0.14, 'triangle', i * 0.09)); },
+  schade() { [392, 330, 262].forEach((f, i) => this.klang(f, 0.5, 0.12, 'triangle', i * 0.14)); },
+  deckel() { this.rausch(0.35, 900, 0.2, 2); this.klang(210, 0.09, 0.3, 'sine', 0.3); },
+};
+</script>
+<script>
+// Die spielbare Partie: Herz, du allein gegen Ada und Jana. Regeln aus karten.js, Flug und Stich mit Gewicht.
+function partie(el, form) {
+  const ART = 'h';
+  const DREH = { l: -11, r: 10, ich: -3 };
+  let p;
+  const anfang = () => ({ haende: { ich: [...SPIELBLATT], r: ohne(VERLAUF.map((s) => s.r), ['p7']), l: VERLAUF.map((s) => s.l) }, stich: [{ k: 'p7', von: 'r' }],
+    dran: 'ich', stiche: { ich: 0, l: 0, r: 0 }, meine: 13, nr: 0, vor: null, verlauf: [], fest: false, ende: '' });
+
+  function hinweis() {
+    if (!p.stich.length) return 'Du spielst aus';
+    const an = bedient(p.stich[0].k, ART);
+    if (!p.haende.ich.some((k) => bedient(k, ART) === an)) return 'Du bist frei: stechen oder abwerfen';
+    return `Du bist dran · ${an === 'T' ? 'Trumpf' : FARBEN[an]} bedienen`;
+  }
+  function bild(ruhe) {
+    const ichDran = p.dran === 'ich' && !p.fest;
+    const erl = ichDran ? erlaubt(p.haende.ich, p.stich, ART) : [];
+    const marken = Object.fromEntries(p.haende.ich.map((k) => [k, ichDran ? (erl.includes(k) ? 'legal' : 'nein') : p.vor === k ? 'vor' : '']));
+    const platz = (w) => ({ dran: p.dran === w, rest: p.haende[w].length, stiche: p.stiche[w] || null });
+    zeichne(el, { form, spiel: HERZ, plaetze: rollen({ ich: { dran: p.dran === 'ich', stiche: p.stiche.ich || null }, l: platz('l'), r: { ...platz('r'), denkt: p.dran === 'r' && !ruhe ? 'Ada überlegt' : null } }),
+      status: p.ende ? '' : ichDran ? hinweis() : p.dran ? `${NAME[p.dran]} ist dran · Karte vormerken geht` : '', stich: p.stich, hand: handVon(p.haende.ich, ART, marken), blatt: p.ende });
+  }
+  function ort(knoten) {
+    const b = el.getBoundingClientRect(), s = b.width / el.offsetWidth, r = knoten.getBoundingClientRect();
+    return { x: (r.left - b.left) / s, y: (r.top - b.top) / s, w: r.width / s, h: r.height / s };
+  }
+  function fliege(id, wer, start, dann) {
+    const ziel = el.querySelector(`.tk[data-k="${id}"]`);
+    if (RUHIG || !start) { Ton.karte(); return dann(); }
+    const z = ort(ziel), zw = z.w / 1.26, zh = z.h / 1.11;
+    const von = wer === 'ich' ? start : { x: start.x + start.w / 2 - zw / 2, y: start.y + start.h / 2 - zh / 2, w: zw, h: zh };
+    const dx = z.x + z.w / 2 - (von.x + von.w / 2), dy = z.y + z.h / 2 - (von.y + von.h / 2);
+    const s0 = wer === 'ich' ? 1 : 0.3, sx = zw / von.w, sy = zh / von.h;
+    ziel.style.visibility = 'hidden';
+    const flug = el.querySelector('.flug');
+    flug.innerHTML = karte(id, 'fl', `left:${von.x}px;top:${von.y}px;--kw:${von.w}px;--kh:${von.h}px`);
+    flug.firstElementChild.animate([
+      { transform: `scale(${s0}) rotate(${wer === 'ich' ? 0 : DREH[wer] * 5}deg)`, opacity: wer === 'ich' ? 1 : 0.4 },
+      { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 34}px) scale(${(s0 + sx) / 2 * 1.22}) rotate(${DREH[wer] * 2}deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px,${dy}px) scale(${sx},${sy}) rotate(${DREH[wer]}deg)`, opacity: 1 },
+    ], { duration: 340, easing: 'cubic-bezier(.35,.5,.4,1)' }).finished.then(() => {
+      flug.innerHTML = ''; ziel.style.visibility = ''; ziel.classList.add('neu'); Ton.karte(); dann();
+    });
+  }
+  function lege(wer, id, start) {
+    p.fest = true;
+    p.haende[wer] = ohne(p.haende[wer], [id]);
+    p.stich.push({ k: id, von: wer });
+    if (wer === 'ich') p.vor = null;
+    p.dran = p.stich.length < 3 ? FOLGE[p.stich[0].von][p.stich.length] : null;
+    bild(true);
+    fliege(id, wer, start, () => (p.stich.length === 3 ? spaeter(650, stichFertig) : weiter()));
+  }
+  const legeMeine = (id) => lege('ich', id, ort(el.querySelector(`.hk[data-k="${id}"]`)));
+  function waehle(wer) {
+    const erl = erlaubt(p.haende[wer], p.stich, ART), plan = VERLAUF[p.nr] && VERLAUF[p.nr][wer];
+    return erl.includes(plan) ? plan : [...erl].sort((a, b) => augen(a) - augen(b) || staerke(a, ART) - staerke(b, ART))[0];
+  }
+  function weiter() {
+    p.fest = false;
+    if (p.dran === 'ich' && p.vor && !erlaubt(p.haende.ich, p.stich, ART).includes(p.vor)) p.vor = null;
+    bild();
+    if (p.dran === 'ich') { if (p.vor) { const id = p.vor; p.fest = true; spaeter(380, () => legeMeine(id)); } return; }
+    const wer = p.dran;
+    spaeter(wer === 'r' ? 1300 : 850, () => lege(wer, waehle(wer), ort(el.querySelector(`.platz.${wer === 'l' ? 'links' : 'rechts'} .bild-r`))));
+  }
+  function stichFertig() {
+    const sieger = gewinner(p.stich, ART), summe = p.stich.reduce((n, c) => n + augen(c.k), 0);
+    const karten = [...el.querySelectorAll('.tk')];
+    el.querySelector(`.tk.s${sieger}`).classList.add('sieg');
+    el.querySelector('.filz').insertAdjacentHTML('beforeend', `<div class="plus ${sieger === 'ich' ? '' : 'gg'}">${sieger === 'ich' ? '+' : ''}${summe}<small>${sieger === 'ich' ? 'Augen für dich' : `Augen an ${NAME[sieger]}`}</small></div>`);
+    Ton.klang(sieger === 'ich' ? 880 : 220, 0.25, 0.12, 'triangle');
+    spaeter(800, () => {
+      const hin = { ich: [0, 280], l: [-200, -240], r: [200, -240] }[sieger];
+      Ton.wisch();
+      Promise.all(karten.map((k, i) => k.animate([{}, { translate: `calc(-50% + ${hin[0]}px) ${hin[1]}px`, rotate: '0deg', scale: 0.3, opacity: 0.2 }],
+        { duration: RUHIG ? 1 : 380, delay: i * 35, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }).finished)).then(() => {
+        el.letzterStich = p.stich;
+        p.verlauf.push({ aus: p.stich[0].von, ...Object.fromEntries(p.stich.map((c) => [c.von, c.k])) });
+        p.stiche[sieger]++; if (sieger === 'ich') p.meine += summe;
+        p.stich = []; p.nr++; p.dran = sieger;
+        if (p.nr === 10) schluss(); else weiter();
+      });
+    });
+  }
+  function schluss() {
+    const gewonnen = p.meine >= 61, verlierer = Math.min(p.meine, 120 - p.meine);
+    const stufe = 4 + (verlierer <= 30 ? 1 : 0) + (p.stiche.ich === 0 || p.stiche.ich === 10 ? 1 : 0);
+    p.ende = endeBogen({ gewonnen, augen: p.meine, wert: gewonnen ? stufe * 10 : -2 * stufe * 10, stiche: p.verlauf, stufe });
+    p.fest = true; p.dran = null; bild();
+    if (gewonnen) Ton.sieg(); else Ton.schade();
+  }
+  el.onclick = (e) => {
+    if (allgemein(el, e)) return;
+    const t = e.target.closest('[data-tat]');
+    if (t && t.dataset.tat === 'weiter') { p = anfang(); el.letzterStich = null; return bild(); }
+    const k = e.target.closest('.hk');
+    if (!k || p.ende) return;
+    const id = k.dataset.k;
+    if (p.dran === 'ich' && !p.fest) {
+      if (erlaubt(p.haende.ich, p.stich, ART).includes(id)) return legeMeine(id);
+      Ton.klang(150, 0.12, 0.15, 'square');
+      if (!RUHIG) k.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '0 0' }], { duration: 180 });
+      return;
+    }
+    p.vor = p.vor === id ? null : id; Ton.tipp();
+    el.querySelectorAll('.hk').forEach((n) => n.classList.toggle('vor', n.dataset.k === p.vor));
+  };
+  p = anfang(); bild();
+}
+</script>
+<script>
+// Bedienung: Reaktionen, Liste, letzter Stich für jede Bühne; Reizen und Ansagen als kleine Abläufe.
+const RUHIG = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DECKEL = ['Stark!', 'Autsch!', 'Oma!', 'Hosen runter!', 'Prost!', 'Na warte!'];
+const spaeter = (ms, f) => setTimeout(f, RUHIG ? Math.min(ms, 120) : ms);
+
+function oeffne(el, html, kl = '') {
+  el.querySelectorAll('.blatt.zu').forEach((b) => b.remove());
+  el.insertAdjacentHTML('beforeend', `<div class="blatt zu ${kl}">${html}</div>`);
+}
+function reaktionsBogen() {
+  return `<div class="bogen" style="display:block"><h3>Wirf einen Bierdeckel</h3><div class="deckelwahl">${DECKEL.map((t, i) => `<button class="deckel" data-deckel="${t}" style="rotate:${(i % 3 - 1) * 5}deg">${t}</button>`).join('')}</div>
+<button class="taste breit klopftaste" data-tat="klopfen">✊ Auf den Tisch klopfen</button></div>`;
+}
+function letzterBogen(stich) {
+  const s = stich || FOLGE.r.map((w) => ({ k: VERLAUF[0][w], von: w }));
+  const sieger = gewinner(s, 'h');
+  return `<div class="bogen" style="display:block"><h3>Letzter Stich · ${sieger === 'ich' ? 'deiner' : `an ${NAME[sieger]}`} · ${s.reduce((n, c) => n + augen(c.k), 0)} Augen</h3>
+<div class="drei">${s.map((c) => `<figure>${karte(c.k, c.von === sieger ? 'gross sieg' : 'gross')}<figcaption>${NAME[c.von]}</figcaption></figure>`).join('')}</div></div>`;
+}
+function wirfDeckel(el, text, von = 'Du', seite = 0) {
+  const filz = el.querySelector('.filz');
+  if (!filz) return;
+  filz.insertAdjacentHTML('beforeend', deckel(text, von, `left:${28 + Math.random() * 30}%;top:${52 + Math.random() * 12}%;rotate:${-20 + Math.random() * 40}deg;--vx:${seite}px;--vy:${seite ? -220 : 320}px`, true));
+  const d = filz.lastElementChild;
+  Ton.deckel();
+  setTimeout(() => d.animate([{ opacity: 1 }, { opacity: 0, scale: 0.8 }], { duration: 500, fill: 'forwards' }).finished.then(() => d.remove()), 4200);
+}
+function klopfe(el) {
+  Ton.klopf();
+  const platte = el.querySelector('.platte');
+  if (platte && !RUHIG) platte.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 -2px' }, { translate: '0 4px' }, { translate: '0 0' }], { duration: 300 });
+  el.querySelectorAll('.tk,.fk,.deckel').forEach((k, i) => !RUHIG && k.animate([{ transform: 'translateY(0)' }, { transform: `translateY(-${6 + (i % 3) * 3}px) rotate(${i % 2 ? 2 : -2}deg)` }, { transform: 'translateY(0)' }], { duration: 280, delay: 20 * i }));
+  const filz = el.querySelector('.filz');
+  if (filz) { filz.insertAdjacentHTML('beforeend', '<i class="klopfring"></i><i class="klopfring zwei"></i>'); setTimeout(() => filz.querySelectorAll('.klopfring').forEach((r) => r.remove()), 900); }
+}
+// Tasten, die jede Bühne kennt. Gibt true zurück, wenn der Tipp verbraucht ist.
+function allgemein(el, e) {
+  Ton.wecke();
+  const blatt = e.target.closest('.blatt.zu');
+  const tat = (e.target.closest('[data-tat]') || { dataset: {} }).dataset.tat;
+  const wurf = e.target.closest('[data-deckel]');
+  if (wurf) { blatt.remove(); wirfDeckel(el, wurf.dataset.deckel); return true; }
+  if (tat === 'klopfen') { blatt.remove(); klopfe(el); return true; }
+  if (blatt) { if (e.target === blatt) blatt.remove(); return e.target === blatt; }
+  if (tat === 'liste') oeffne(el, `<div class="bogen" style="display:block"><h3>Die Liste</h3>${listeHtml()}<div class="endtasten"><button class="schalter ${Ton.an ? 'an' : ''}" data-tat="ton"><i></i>Ton</button></div></div>`);
+  else if (tat === 'kontra') { el.querySelector('.filz').insertAdjacentHTML('beforeend', '<div class="stempel">KONTRA<small>von dir · zählt doppelt</small></div>'); el.querySelector('.marke').insertAdjacentHTML('beforeend', '<span class="mal"><b>×2</b><small>Kontra</small></span>'); e.target.closest('.taste').disabled = true; Ton.stempel(); return true; }
+  else if (tat === 're') { const s = el.querySelector('.stempel'), m = el.querySelector('.mal'); if (s) { s.outerHTML = '<div class="stempel re">RE<small>von dir · zählt vierfach</small></div>'; } if (m) { m.className = 'mal re'; m.innerHTML = '<b>×4</b><small>Re</small>'; } e.target.closest('.taste').disabled = true; Ton.stempel(); return true; }
+  else if (tat === 'letzter') oeffne(el, letzterBogen(el.letzterStich));
+  else if (tat === 'reaktion') oeffne(el, reaktionsBogen());
+  else if (tat === 'ton') { Ton.an = !Ton.an; document.querySelectorAll('.rund.ton').forEach((b) => b.classList.toggle('aus', !Ton.an)); const s = e.target.closest('.schalter'); if (s) s.classList.toggle('an', Ton.an); }
+  else if (tat === 'immer') e.target.closest('.schalter').classList.toggle('an');
+  else if (tat === 'einladen') oeffne(el, '<div class="bogen" style="display:block"><h3>Einladen</h3><div class="link"><span>skat.example/t/donnerstag</span><button class="taste haupt klein">Kopiert ✓</button></div></div>');
+  else return false;
+  Ton.tipp();
+  return true;
+}
+
+function reizAblauf(el, form, start) {
+  let r;
+  const anfang = () => (start === '04b' ? { steht: 30, wer: 'l', haelt: 'ich', phase: 'hoeren', sagt: { r: ['Weg', true], l: ['30'] } }
+    : start === '04c' ? { steht: 30, wer: 'l', haelt: 'ich', phase: 'warten', limit: 40, sagt: { r: ['Weg', true] }, janaDran: true }
+      : { steht: 22, wer: 'ich', haelt: 'r', phase: 'sagen', wahl: 27, sagt: { r: ['Ja'] } });
+  const naechster = () => REIZWERTE.find((v) => v > r.steht);
+  const blase = (w) => (r.sagt[w] ? { sagt: r.sagt[w][0], weg: r.sagt[w][1] } : {});
+  function bild() {
+    const ichDran = r.phase === 'sagen' || r.phase === 'hoeren';
+    zeichne(el, { form, phase: 'Reizen', phaseKlein: r.phase === 'sagen' ? 'du sagst' : r.phase === 'hoeren' ? 'du hörst' : r.phase === 'ende' ? 'fertig' : 'warten',
+      plaetze: sitz({ r: { rest: 10, ...blase('r'), dran: r.adaDran, denkt: r.adaDran ? 'Ada überlegt' : null }, l: { rest: 10, ...blase('l'), dran: r.janaDran }, ich: { dran: ichDran } }),
+      status: r.phase === 'sagen' ? 'Du sagst' : r.phase === 'hoeren' ? 'Du hörst' : r.phase === 'ende' ? r.text : r.limit ? `Dein Limit bis ${r.limit} antwortet` : 'Warten …',
+      filz: skatAufFilz, tafel: reizTafel(r), hand: handVon(BLATT, null) });
+    const leiste = el.querySelector('.leiste'), steht = el.querySelector('.steht-w');
+    const rolle = () => { if (leiste && steht) leiste.scrollLeft = Math.max(0, steht.offsetLeft - 54); };
+    rolle(); requestAnimationFrame(rolle);
+  }
+  const ende = (text, steht = r.steht) => { r = { ...r, phase: 'ende', steht, text, adaDran: false, janaDran: false }; bild(); };
+  function janaSagt() {
+    r.janaDran = true; r.phase = 'warten'; bild();
+    spaeter(1000, () => {
+      const n = naechster();
+      if (n > 33) { r.sagt.l = ['Weg', true]; Ton.tipp(); return ende(`Du spielst · gereizt ${r.steht}`); }
+      r = { ...r, steht: n, wer: 'l', haelt: 'ich', janaDran: false, sagt: { ...r.sagt, l: [String(n)] }, wahl: null };
+      Ton.tipp();
+      if (r.limit) { r.phase = 'warten'; bild(); return spaeter(700, () => (n <= r.limit ? janaSagt() : ende('Jana spielt · dein Limit war erreicht'))); }
+      r.phase = 'hoeren'; bild();
+    });
+  }
+  function sage(v) {
+    r = { ...r, steht: v, wer: 'ich', haelt: 'r', phase: 'warten', wahl: null, adaDran: true, sagt: {} }; bild();
+    spaeter(1100, () => {
+      r.adaDran = false; Ton.tipp();
+      if (v <= 24) {
+        r.sagt.r = ['Ja'];
+        const n = naechster();
+        if (r.limit && n <= r.limit) { bild(); return spaeter(600, () => sage(n)); }
+        if (r.limit) return ende('Ada spielt · dein Limit war erreicht');
+        r.phase = 'sagen'; return bild();
+      }
+      r.sagt.r = ['Weg', true]; janaSagt();
+    });
+  }
+  el.onclick = (e) => {
+    if (allgemein(el, e)) return;
+    const w = e.target.closest('.w'), t = e.target.closest('[data-tat]');
+    if (w && r.phase !== 'ende' && +w.dataset.w > r.steht - (r.phase === 'hoeren' ? 1 : 0)) { r.wahl = +w.dataset.w; Ton.tipp(); return bild(); }
+    if (!t) return;
+    const tat = t.dataset.tat, v = +t.dataset.w;
+    if (tat === 'sag') sage(v);
+    else if (tat === 'ja') janaSagt();
+    else if (tat === 'weg') ende(`${r.wer === 'ich' ? 'Ada' : NAME[r.wer]} spielt · du bist weg`);
+    else if (tat === 'neu') { r = anfang(); bild(); }
+    else if (tat === 'limitweg') { r.limit = null; if (r.wer !== 'ich' && !r.janaDran) r.phase = 'hoeren'; bild(); }
+    else if (tat === 'bis') {
+      r.limit = v; r.wahl = null;
+      if (r.phase === 'sagen') return naechster() <= v ? sage(naechster()) : bild();
+      if (r.phase === 'hoeren') return r.steht <= v ? janaSagt() : ende('Jana spielt · dein Limit war erreicht');
+      bild();
+    }
+  };
+  r = anfang(); bild();
+  if (start === '04c') el.addEventListener('pointerdown', () => r.phase === 'warten' && r.janaDran && !r.laeuft && (r.laeuft = true) && janaSagt(), { once: true });
+}
+
+function ansageAblauf(el, form, start) {
+  let a;
+  const anfang = () => (start === '05b' ? { schritt: 'druecken', karten: [...BLATT, ...SKAT], gedrueckt: ['c10', 'kD'], spiel: 'h', stufen: new Set() }
+    : start === '05c' ? { schritt: 'hand', handspiel: true, karten: BLATT, gedrueckt: [], spiel: 'grand', stufen: new Set(['schneider']) }
+      : { schritt: 'wahl', karten: BLATT, gedrueckt: [], spiel: 'h', stufen: new Set() });
+  function bild() {
+    const hand = ohne(a.karten, a.gedrueckt);
+    const frei = a.schritt === 'wahl', fertig = a.schritt === 'fertig';
+    const liegt = a.schritt === 'druecken' || (fertig && !a.handspiel) ? [0, 1].map((i) => (a.gedrueckt[i] ? karte(fertig ? null : a.gedrueckt[i], `fk s${i + 1}`) : `<div class="schlitz s${i + 1}">drücken</div>`)).join('') : skatAufFilz;
+    const stufen = [...a.stufen, ...(a.handspiel ? ['hand'] : [])].filter((s) => stufenFuer(a.spiel, a.handspiel).includes(s));
+    zeichne(el, { form, phase: 'Dein Spiel', phaseKlein: 'gereizt 33', spiel: fertig ? { art: a.spiel, gereizt: 33, stufen: STUFEN.filter((s) => stufen.includes(s)).map((s) => STUFENNAME[s]) } : null,
+      plaetze: sitz({ ich: { dran: !fertig, rolle: 'allein' }, l: { rest: 10, rolle: fertig ? 'gegen' : null }, r: { rest: 10, rolle: fertig ? 'gegen' : null, dran: fertig } }),
+      status: frei ? 'Du spielst' : a.schritt === 'druecken' ? (a.gedrueckt.length === 2 ? 'Jetzt ansagen' : `Noch ${2 - a.gedrueckt.length} drücken`) : fertig ? 'Angesagt · Ada spielt aus' : 'Handspiel',
+      filz: `${liegt}<div class="filztext">${frei ? 'Der Skat' : a.schritt === 'druecken' ? 'Gedrückt · antippen holt zurück' : fertig ? '' : 'Der Skat bleibt liegen'}</div>${fertig ? `<div class="plus">${SPIELNAME[a.spiel]}!<small>angesagt</small></div>` : ''}`,
+      tafel: frei ? '<div class="zweier"><button class="taste haupt" data-tat="aufnehmen">Skat aufnehmen</button><button class="taste" data-tat="handspiel">Hand spielen</button></div>'
+        : fertig ? '<div class="zweier"><button class="taste haupt" data-tat="neu">Noch einmal von vorn</button></div>'
+          : ansageTafel({ karten: a.karten, spiel: a.spiel, handspiel: a.handspiel, stufen: a.stufen, gereizt: 33, bereit: a.schritt === 'hand' || a.gedrueckt.length === 2 }),
+      hand: handVon(hand, frei ? null : a.spiel, Object.fromEntries(SKAT.map((k) => [k, a.schritt === 'druecken' ? 'skat' : '']))) });
+  }
+  el.onclick = (e) => {
+    if (allgemein(el, e)) return;
+    const k = e.target.closest('.k'), sp = e.target.closest('.sp'), st = e.target.closest('.stufe'), t = e.target.closest('[data-tat]');
+    if (k && k.dataset.k && a.schritt === 'druecken') {
+      const id = k.dataset.k;
+      if (a.gedrueckt.includes(id)) a.gedrueckt = ohne(a.gedrueckt, [id]); else if (a.gedrueckt.length < 2) a.gedrueckt.push(id); else return;
+      Ton.karte();
+    } else if (sp) { a.spiel = sp.dataset.sp; Ton.wisch(); } else if (st) {
+      const s = st.dataset.stufe, i = STUFEN.indexOf(s);
+      if (a.spiel === 'null') { if (a.stufen.has(s)) a.stufen.delete(s); else a.stufen.add(s); }
+      else if (a.stufen.has(s)) STUFEN.slice(i).forEach((x) => a.stufen.delete(x)); else STUFEN.slice(1, i + 1).forEach((x) => a.stufen.add(x));
+      Ton.tipp();
+    } else if (t) {
+      const tat = t.dataset.tat;
+      if (tat === 'aufnehmen') { a = { ...a, schritt: 'druecken', karten: [...BLATT, ...SKAT] }; Ton.karte(); }
+      else if (tat === 'handspiel') { a = { ...a, schritt: 'hand', handspiel: true }; Ton.tipp(); }
+      else if (tat === 'ansagen') { a.schritt = 'fertig'; Ton.stempel(); }
+      else if (tat === 'neu') a = anfang();
+    } else return;
+    bild();
+  };
+  a = anfang(); bild();
+}
+
+const Spiel = {
+  starte(el, szene, zu, form) {
+    if (szene.spiel === 'reizen') return reizAblauf(el, form, zu.id);
+    if (szene.spiel === 'ansagen') return ansageAblauf(el, form, zu.id);
+    if (zu.id === '06a') return partie(el, form);
+    zeichne(el, { ...zu.bau(), form });
+    el.onclick = (e) => allgemein(el, e);
+  },
+};
+</script>
+<script>
+// Baut die Seite: jede Szene mit Reitern, Handy und Desktop; ?nur=06a&form=phone zeigt eine Bühne allein.
+const MASS = { phone: [390, 844], desk: [1280, 800] };
+const frage = new URLSearchParams(location.search);
+document.body.insertAdjacentHTML('afterbegin', ZEICHEN);
+
+function buehne(szene, zu, form, stil) {
+  const el = document.createElement('div');
+  el.dataset.stil = stil || '';
+  Spiel.starte(el, szene, zu, form);
+  return el;
+}
+
+function nurEine() {
+  const id = frage.get('nur'), form = frage.get('form') || 'phone';
+  const szene = SZENEN.find((s) => s.zu.some((z) => z.id === id));
+  document.body.className = 'nur';
+  document.getElementById('seite').replaceChildren(buehne(szene, szene.zu.find((z) => z.id === id), form, frage.get('stil')));
+}
+
+function passeAn() {
+  const breit = window.innerWidth >= 1000;
+  document.body.classList.toggle('breit', breit);
+  document.body.classList.toggle('schmal', !breit);
+  const platz = document.getElementById('szenen').clientWidth;
+  const hoehe = breit ? Math.min(700, (platz - 22) / (390 / 844 + 1280 / 800)) : 0;
+  document.querySelectorAll('.rahmen').forEach((r) => {
+    const [w, h] = MASS[r.dataset.form];
+    const s = breit ? hoehe / h : Math.min(1, platz / w);
+    r.style.width = `${w * s}px`; r.style.height = `${h * s}px`;
+    r.firstElementChild.style.transform = `scale(${s})`;
+  });
+}
+
+function baueSeite() {
+  const stil = () => document.querySelector('#stilwahl .an').dataset.stil;
+  const wurzel = document.getElementById('szenen');
+  const wacht = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ruht', !e.isIntersecting)), { rootMargin: '200px' });
+  for (const szene of SZENEN) {
+    const teil = document.createElement('section');
+    teil.className = 'szene';
+    teil.innerHTML = `<h2><small>Szene ${szene.nr}</small>${szene.titel}</h2><p>${szene.text}</p>
+${szene.zu.length > 1 ? `<div class="reiter">${szene.zu.map((z, i) => `<button data-i="${i}" class="${i ? '' : 'an'}">${z.name}</button>`).join('')}</div>` : ''}
+<div class="paar"><div class="rahmen fphone" data-form="phone"></div><div class="rahmen fdesk" data-form="desk"></div></div>`;
+    const fuelle = (i) => teil.querySelectorAll('.rahmen').forEach((r) => { r.replaceChildren(buehne(szene, szene.zu[i], r.dataset.form, stil())); wacht.observe(r); });
+    teil.addEventListener('click', (e) => {
+      const b = e.target.closest('.reiter button');
+      if (!b) return;
+      teil.querySelectorAll('.reiter button').forEach((x) => x.classList.toggle('an', x === b));
+      fuelle(+b.dataset.i); passeAn();
+    });
+    teil.fuelleNeu = () => fuelle(+(teil.querySelector('.reiter .an') || { dataset: { i: 0 } }).dataset.i);
+    fuelle(0);
+    wurzel.append(teil);
+  }
+  document.getElementById('stilwahl').addEventListener('click', (e) => {
+    if (!e.target.dataset || e.target.dataset.stil == null) return;
+    document.querySelectorAll('#stilwahl button').forEach((x) => x.classList.toggle('an', x === e.target));
+    document.querySelectorAll('.szene').forEach((t) => t.fuelleNeu()); passeAn();
+  });
+  document.getElementById('formwahl').addEventListener('click', (e) => {
+    if (!e.target.dataset || !e.target.dataset.form) return;
+    document.querySelectorAll('#formwahl button').forEach((x) => x.classList.toggle('an', x === e.target));
+    document.body.classList.remove('zeig-phone', 'zeig-desk'); document.body.classList.add(`zeig-${e.target.dataset.form}`);
+  });
+  document.body.classList.add('zeig-phone');
+  window.addEventListener('resize', passeAn);
+  passeAn();
+}
+
+if (frage.get('nur')) nurEine(); else baueSeite();
+</script>
+</body>
+</html>

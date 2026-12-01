@@ -54,6 +54,7 @@ class TestStoredOptions:
             TableOptions(True, FELIX.kontra, ramsch=RAMSCH.ramsch),
             TableOptions(give_up=GiveUpOptions(partner_agrees=True)),
             TableOptions(give_up=GiveUpOptions(any_time=True)),
+            TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True)),
         ],
     )
     def test_the_options_of_a_set_read_back_as_saved(self, service, options):

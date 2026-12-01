@@ -33,7 +33,7 @@ from skat.table.records import (
 )
 from skat.table.views import view_of
 from tests.support.open_chairs import ALL_PASS, PUSHING
-from tests.support.played_game import a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
+from tests.support.played_game import OFFERS, a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
 from tests.support.seated_tables import undealt_table
 from tests.support.stored_game import seated_table_id
 
@@ -97,6 +97,10 @@ def _next_card(table: TableRecord) -> TableRecord:
 
 def _played_out(table: TableRecord) -> TableRecord:
     return after_a_game(table, an_entry())
+
+
+def _refused(table: TableRecord) -> TableRecord:
+    return _in(table, give_up=None, give_up_demanded=Announcement.SCHNEIDER)
 
 
 def _aborted(table: TableRecord) -> TableRecord:
@@ -233,6 +237,22 @@ def _playing_scenes() -> tuple[HandScene, ...]:
                 NextStep("a no", lambda table: _in(table, give_up=GiveUpAsked(MIDDLEHAND, declined_by=FOREHAND))),
                 _PLAYED_OUT,
             ),
+        ),
+        HandScene(
+            "an opponent's give-up offered to the declarer",
+            lambda table: _declared(table, give_up=GiveUpAsked(FOREHAND, offer=True)),
+            (NextStep("a refusal", _refused), _PLAYED_OUT),
+            options=OFFERS,
+        ),
+        HandScene(
+            "a refused offer",
+            lambda table: _declared(table, give_up_demanded=Announcement.SCHNEIDER),
+            (
+                _A_CARD,
+                NextStep("another offer", lambda table: _in(table, give_up=GiveUpAsked(REARHAND, offer=True))),
+                _PLAYED_OUT,
+            ),
+            options=OFFERS,
         ),
         HandScene(
             "a half-agreed shortening",

@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import Actor, OccupantKind, SendAway, TableId, TurnStatement
 from skat.table.service import TableService
 from skat.table.turn_state import THINKING_CAP_SECONDS, TurnStateView
@@ -121,7 +122,8 @@ def test_a_move_made_after_a_statement_keeps_it():
         turn_seat_of(scene.service.view(ANNA, scene.table_id, streaming()).hand)
     ]
 
-    scene.service.take_auction_step(
+    scene.service.run(
+        AUCTION_STEP,
         on_turn,
         AuctionCommand("command-move", scene.table_id, version, AuctionAction.PASS, None),
         streaming(),

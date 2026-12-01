@@ -21,9 +21,10 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import StepLogRewrittenError
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.declaring import DeclaringCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.declaring import DECLARING_STEP, DeclaringCommand
 from skat.table.game_list import GameEnding, ListEntry, RamschEntry, standings_of
-from skat.table.playing import PlayCardCommand
+from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import CreateTable, OccupantKind
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -48,7 +49,7 @@ class Game(StoredHand):
 
     def bid(self, position, action, command_id, value=None):
         command = AuctionCommand(command_id, self.table_id, self.record.version, action, value)
-        return self.service.take_auction_step(self.actors[position], command, NOBODY_CONNECTED)
+        return self.service.run(AUCTION_STEP, self.actors[position], command, NOBODY_CONNECTED)
 
     def declared(self):
         self.bid(Position.MIDDLEHAND, AuctionAction.BID, "bid", 18)
@@ -56,13 +57,13 @@ class Game(StoredHand):
         self.bid(Position.REARHAND, AuctionAction.PASS, "rearhand-passes")
         declare = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
         command = DeclaringCommand("declare", self.table_id, self.record.version, declare)
-        self.service.take_declaring_step(self.actors[Position.MIDDLEHAND], command, NOBODY_CONNECTED)
+        self.service.run(DECLARING_STEP, self.actors[Position.MIDDLEHAND], command, NOBODY_CONNECTED)
         return self
 
     def play(self, position, card, command_id, version=None):
         version = self.record.version if version is None else version
         command = PlayCardCommand(command_id, self.table_id, version, card)
-        return self.service.play_card(self.actors[position], command, NOBODY_CONNECTED)
+        return self.service.run(PLAY_CARD, self.actors[position], command, NOBODY_CONNECTED)
 
     def played_to_the_last_card(self):
         for number in range(1, 30):
@@ -125,6 +126,7 @@ OUVERT_HAND = an_entry(
 
 GIVEN_UP = replace(END_OVER, ending=GameEnding.GIVEN_UP, ended_by_seat=2)
 THROWN_DOWN = replace(OUVERT_HAND, ending=GameEnding.THROWN_DOWN, ended_by_seat=3)
+REFUSED = replace(GIVEN_UP, demanded=Announcement.SCHNEIDER)
 
 
 def a_ramsch_entry(**numbers):
@@ -436,8 +438,8 @@ class TestTheList:
 
     @pytest.mark.parametrize(
         "entry",
-        [END_OVER, A_NULL, OUVERT_HAND, GIVEN_UP, THROWN_DOWN],
-        ids=["end-over", "null", "ouvert-hand", "given-up", "thrown-down"],
+        [END_OVER, A_NULL, OUVERT_HAND, GIVEN_UP, THROWN_DOWN, REFUSED],
+        ids=["end-over", "null", "ouvert-hand", "given-up", "thrown-down", "refused"],
     )
     def test_an_entry_reads_back_as_built_with_its_own_numbers_in_the_row(self, ended, transactions, engine, entry):
         record = ended.record
@@ -496,6 +498,21 @@ class TestTheList:
 
         row = stored_list_rows(engine, ended.table_id)[1]
         assert columns == (row.ending, row.ended_by_seat)
+
+    @pytest.mark.parametrize(
+        ("entry", "demanded"),
+        [(END_OVER, "none"), (REFUSED, "schneider"), (A_RAMSCH, "none")],
+        ids=["no-demand", "a-refusal", "a-ramsch-reads-none"],
+    )
+    def test_the_row_holds_the_demanded_level_as_text(self, ended, transactions, engine, entry, demanded):
+        record = ended.record
+
+        with transactions.begin() as transaction:
+            transaction.save_table(
+                replace(record, version=record.version + 1, game_list=(*record.game_list, entry)), played_at=None
+            )
+
+        assert stored_list_rows(engine, ended.table_id)[1].demanded == demanded
 
     def test_a_row_of_a_kind_this_release_does_not_know_raises_when_read(self, ended, engine):
         with engine.begin() as connection:

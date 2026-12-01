@@ -17,6 +17,7 @@ from skat.table.records import (
     Chair,
     EndProposal,
     GiveUpAsked,
+    GiveUpOptions,
     HandProgress,
     Occupant,
     OccupantKind,
@@ -31,6 +32,7 @@ from tests.support.seated_tables import a_table
 
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
 ANNA_BEN_CLEO = ("account-anna", "account-ben", "account-cleo")
+OFFERS = TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True))
 # How the window tells the deal that `table_in` seats and, alike, the known deal of `with_known_deal` in
 # `tests/support/payload_cards.py`: seat 2 deals, each position reads its own ten cards
 # and SKAT_TEXT is the skat the taker reads.
@@ -194,16 +196,24 @@ def asked_to_shorten(agreed_by: Position | None = None) -> TableRecord:
 
 
 def asked_by_an_opponent(
-    opponent: Position = Position.FOREHAND, options: TableOptions | None = None, *, open_play: bool = False
+    opponent: Position = Position.FOREHAND,
+    options: TableOptions | None = None,
+    *,
+    open_play: bool = False,
+    offer: bool = False,
 ) -> TableRecord:
     """The declared Herz Hand game where `opponent` gave up at a table whose partner must agree, and his partner has
-    not answered, or where he played open wrongly and the declarer has not answered.
+    not answered, or where he played open wrongly and the declarer has not answered, or where his give-up is an offer
+    the declarer has not answered.
     """
     options = options or TableOptions()
-    if not open_play:
+    if offer:
+        options = replace(options, give_up=replace(options.give_up, refusing_costs_schneider=True))
+    elif not open_play:
         options = replace(options, give_up=replace(options.give_up, partner_agrees=True))
     table = table_in(declared_herz_hand(), options)
-    return replace(table, progress=replace(table.progress, give_up=GiveUpAsked(opponent, open_play=open_play)))
+    asked = GiveUpAsked(opponent, open_play=open_play, offer=offer)
+    return replace(table, progress=replace(table.progress, give_up=asked))
 
 
 def with_agents(record: TableRecord, *seats: int, owner_account: str | None = None) -> TableRecord:

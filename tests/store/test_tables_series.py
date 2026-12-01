@@ -17,7 +17,8 @@ from skat.store.schema import StepLogRewrittenError, hand_cards, options_of, tab
 from skat.store.series import SeriesSettingsChangedError
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.ready import NewSeriesCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import (
     Ending,
     EndReason,
@@ -29,7 +30,8 @@ from skat.table.records import (
     TableId,
     TableOptions,
 )
-from skat.table.series_end import SeriesEndCommand
+from skat.table.rules import STAND_UP
+from skat.table.series_end import AGREE_TO_END_SERIES, REFUSE_TO_END_SERIES, SeriesEndCommand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
@@ -66,7 +68,7 @@ def pass_the_hand_in(service, transactions, table_id):
         command = AuctionCommand(
             f"pass-{record.version}-{step}", table_id, record.version + step, AuctionAction.PASS, None
         )
-        assert service.take_auction_step(by_position[position], command, streaming()).refusal is None
+        assert service.run(AUCTION_STEP, by_position[position], command, streaming()).refusal is None
 
 
 @pytest.fixture
@@ -99,7 +101,7 @@ def test_a_restart_between_deals_keeps_the_count_and_after_the_last_game_deals_n
 
 def test_a_stand_keeps_the_count_and_the_re_sit_that_deals_adds_one(service, transactions, table_id):
     pass_the_hand_in(service, transactions, table_id)
-    service.stand(THIRD_PLAYER, StandUp("command-stand", table_id), streaming())
+    service.run(STAND_UP, THIRD_PLAYER, StandUp("command-stand", table_id), streaming())
     assert series_of(transactions, table_id) == Series(3, 1)
 
     service.sit(THIRD_PLAYER, SitDown("command-sit-again", table_id, 3), streaming())
@@ -171,8 +173,11 @@ class TestNewSeries:
 
     def test_two_taps_leave_the_rows_and_deal_nothing(self, service, transactions, engine, ended_series):
         for seat in (1, 2):
-            service.start_new_series(
-                PEOPLE[seat], NewSeriesCommand(f"new-series-{seat}", ended_series, 1, 0), streaming(ALL_THREE)
+            service.run(
+                NEW_SERIES,
+                PEOPLE[seat],
+                NewSeriesCommand(f"new-series-{seat}", ended_series, 1, 0),
+                streaming(ALL_THREE),
             )
 
         assert service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is False
@@ -284,8 +289,8 @@ class TestNewSeries:
         service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE)))
         dealt = read(transactions, ended_series)
 
-        again = service.start_new_series(
-            OPENER, NewSeriesCommand("new-series-1", ended_series, 1, 0), streaming(ALL_THREE)
+        again = service.run(
+            NEW_SERIES, OPENER, NewSeriesCommand("new-series-1", ended_series, 1, 0), streaming(ALL_THREE)
         )
 
         assert again.refusal is None
@@ -338,14 +343,14 @@ def a_table_between_games(service, transactions):
 
 
 def say_yes(service, seat, table_id, service_for=None):
-    return (service_for or service).agree_to_end_series(
-        PEOPLE[seat], SeriesEndCommand(f"yes-{seat}-{table_id}", table_id), streaming(ALL_THREE)
+    return (service_for or service).run(
+        AGREE_TO_END_SERIES, PEOPLE[seat], SeriesEndCommand(f"yes-{seat}-{table_id}", table_id), streaming(ALL_THREE)
     )
 
 
 def say_no(service, seat, table_id, service_for=None):
-    return (service_for or service).refuse_to_end_series(
-        PEOPLE[seat], SeriesEndCommand(f"no-{seat}-{table_id}", table_id), streaming(ALL_THREE)
+    return (service_for or service).run(
+        REFUSE_TO_END_SERIES, PEOPLE[seat], SeriesEndCommand(f"no-{seat}-{table_id}", table_id), streaming(ALL_THREE)
     )
 
 

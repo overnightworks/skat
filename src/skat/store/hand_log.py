@@ -31,7 +31,7 @@ from sqlalchemy.dialects.postgresql import insert as upsert
 
 from skat.engine.bidding import Bid, Hold, Pass, Play
 from skat.engine.cards import Card
-from skat.engine.declaration import Declare, PutBack, TakeSkat
+from skat.engine.declaration import Announcement, Declare, PutBack, TakeSkat
 from skat.engine.kontra import Word, WordSaid
 from skat.engine.schieberamsch import DeclareGrandHand, Push, Put, Take
 from skat.engine.tricks import CardPlayed
@@ -149,6 +149,8 @@ hands = Table(
     Column("give_up_claim", Text),
     Column("give_up_agreed_by", Text),
     Column("give_up_open", Boolean, nullable=False, server_default=false()),
+    Column("give_up_offer", Boolean, nullable=False, server_default=false()),
+    Column("give_up_demanded", Text, nullable=False, server_default=ANNOUNCEMENT_TEXT[Announcement.NONE]),
     Column("shortening_refused_by", Text),
     Column("played_open", ARRAY(Text), nullable=False, server_default=text("'{}'")),
     Column("abort_yes_seats", ARRAY(SmallInteger), nullable=False, server_default=text("'{}'")),
@@ -156,6 +158,7 @@ hands = Table(
     Column("end_traceparent", Text),
     Column("stamp_version", Integer),
     *standing_checks("hands", "aborted"),
+    one_of("give_up_demanded", ANNOUNCEMENT_TEXT.values(), "hands_give_up_demanded_is_an_announcement"),
 )
 
 
@@ -165,6 +168,8 @@ _STANDING_COLUMNS: Final = (
     hands.c.give_up_claim,
     hands.c.give_up_agreed_by,
     hands.c.give_up_open,
+    hands.c.give_up_offer,
+    hands.c.give_up_demanded,
     hands.c.shortening_refused_by,
     hands.c.played_open,
     hands.c.abort_yes_seats,
@@ -370,6 +375,8 @@ def _standing_values(progress: HandProgress) -> dict[str, object]:
         "give_up_claim": None if shortening is None else ANNOUNCEMENT_TEXT[shortening.claim],
         "give_up_agreed_by": None if shortening is None else _text_of(shortening.agreed_by),
         "give_up_open": give_up is not None and give_up.open_play,
+        "give_up_offer": give_up is not None and give_up.offer,
+        "give_up_demanded": ANNOUNCEMENT_TEXT[progress.give_up_demanded],
         "shortening_refused_by": _text_of(progress.shortening_refused_by),
         "played_open": sorted(POSITION_TEXT[each] for each in progress.played_open),
         "abort_yes_seats": sorted(progress.abort_yes),
@@ -383,7 +390,7 @@ def _give_up_of(row: Row[*tuple[Any, ...]]) -> StandingRequest | None:
     asker = POSITION_OF_TEXT[row.give_up_asked_by]
     if row.give_up_claim is not None:
         return ShorteningAsked(asker, ANNOUNCEMENT_OF_TEXT[row.give_up_claim], _position_or_none(row.give_up_agreed_by))
-    return GiveUpAsked(asker, _position_or_none(row.give_up_declined_by), row.give_up_open)
+    return GiveUpAsked(asker, _position_or_none(row.give_up_declined_by), row.give_up_open, row.give_up_offer)
 
 
 def _standing_of(row: Row[*tuple[Any, ...]]) -> HandProgress:
@@ -392,6 +399,7 @@ def _standing_of(row: Row[*tuple[Any, ...]]) -> HandProgress:
         give_up=_give_up_of(row),
         shortening_refused_by=_position_or_none(row.shortening_refused_by),
         played_open=frozenset(POSITION_OF_TEXT[each] for each in row.played_open),
+        give_up_demanded=ANNOUNCEMENT_OF_TEXT[row.give_up_demanded],
         abort_yes=frozenset(row.abort_yes_seats),
         aborted=row.aborted,
     )

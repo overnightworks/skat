@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import pytest
 
 from skat.table.records import Actor, CreateTable, Ending, SitDown, StandUp, TableId
+from skat.table.rules import STAND_UP
 from skat.table.transactions import OccupiedChair, TableVersion
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
@@ -28,7 +29,7 @@ def test_an_accounts_live_tables_come_with_their_versions_in_id_order(service, t
     ended, left, *kept = opened
     other = open_table(service, BEN, "other")
     service.sit(ANNA, SitDown("sit-other", other.value, 2), NOBODY_CONNECTED)
-    service.stand(ANNA, StandUp("stand-left", left.value), NOBODY_CONNECTED)
+    service.run(STAND_UP, ANNA, StandUp("stand-left", left.value), NOBODY_CONNECTED)
     with transactions.begin() as transaction:
         transaction.end_table(ended, datetime(2026, 11, 9, 12, tzinfo=UTC), Ending.empty(DEFAULT_EMPTY_TABLE_SECONDS))
 

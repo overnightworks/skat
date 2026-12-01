@@ -21,9 +21,10 @@ from skat.engine.schieberamsch import PushingRule
 from skat.store.migrate import create_store_engine, migrate
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.hand_state import game_of, pushing_of
-from skat.table.playing import PlayCardCommand
-from skat.table.pushing import PushingCommand, PushingKind
+from skat.table.playing import PLAY_CARD, PlayCardCommand
+from skat.table.pushing import PUSHING_STEP, PushingCommand, PushingKind
 from skat.table.records import RamschOccasion, RamschSetting, RuleSetId, TableId, TableOptions
 from skat.table.rule_sets import SWITCH_ON_OPTIONS, RuleSet
 from skat.table.service import TableService
@@ -241,12 +242,12 @@ class StagedTable:
             command = AuctionCommand(
                 f"pass-{position.value}", self.table_id, self.record.version, AuctionAction.PASS, None
             )
-            self.service.take_auction_step(self.actors[position], command, streaming())
+            self.service.run(AUCTION_STEP, self.actors[position], command, streaming())
 
     def step(self, position, kind, cards=()):
         self._commands += 1
         command = PushingCommand(f"step-{self._commands}", self.table_id, self.record.version, kind, tuple(cards))
-        return self.service.take_pushing_step(self.actors[position], command, streaming())
+        return self.service.run(PUSHING_STEP, self.actors[position], command, streaming())
 
     # reads the migrated table through this file's own engine, not a stored hand
     def two_cards_to_put_back(self, position):
@@ -263,7 +264,7 @@ class StagedTable:
             command = PlayCardCommand(
                 f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
             )
-            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
+            assert self.service.run(PLAY_CARD, self.actors[state.turn], command, streaming()).refusal is None
 
     def result(self):
         return self.service.view(self.actors[Position.FOREHAND], self.table_id, streaming()).result

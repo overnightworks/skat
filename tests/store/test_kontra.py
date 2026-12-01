@@ -6,8 +6,8 @@ from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, Kontr
 from skat.store.hand_log import StepKind
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
-from skat.table.kontra import KontraCommand
-from skat.table.playing import GiveUpCommand
+from skat.table.kontra import SAY_KONTRA, KontraCommand
+from skat.table.playing import GIVE_UP, GiveUpCommand
 from skat.table.records import Actor, CreateTable, NoWordSaid, OccupantKind, SendAway, SitDown, TableOptions
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -27,7 +27,7 @@ def game(service, transactions, stored):
 
 def say(game, position, word, *, command_id, version=None, service=None):
     command = KontraCommand(command_id, game.table_id, game.record.version if version is None else version, word)
-    return (service or game.service).say_kontra(game.actors[position], command, streaming())
+    return (service or game.service).run(SAY_KONTRA, game.actors[position], command, streaming())
 
 
 def all_four_words(game):
@@ -103,7 +103,7 @@ def test_the_words_go_with_the_hand_and_the_entry_keeps_the_last_word_and_the_do
     all_four_words(game)
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
 
-    result = game.service.give_up(game.actors[MIDDLEHAND], command, streaming())
+    result = game.service.run(GIVE_UP, game.actors[MIDDLEHAND], command, streaming())
 
     assert result.refusal is None
     assert count_steps_of_kind(engine, StepKind.WORD) == 0
@@ -163,7 +163,7 @@ def test_the_answers_go_with_the_hand(game, engine):
     answer_no_word(game, FOREHAND, command_id="no-word")
     command = GiveUpCommand(command_id="give-up", table_id=game.table_id, version=game.record.version)
 
-    game.service.give_up(game.actors[MIDDLEHAND], command, streaming())
+    game.service.run(GIVE_UP, game.actors[MIDDLEHAND], command, streaming())
 
     assert count_rows(engine, "kontra_no_words") == 0
 
