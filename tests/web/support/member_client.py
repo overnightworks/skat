@@ -140,6 +140,14 @@ class MemberCalls:
         assert view is not None, f"the app shows this member no view of table {table_id}"
         return view.model_dump(mode="json")
 
+    def listed_skills(self):
+        """The entries of the app's skill listing, as the session reads them."""
+        return self._portal.call(self._session.list_skills).skills
+
+    def read_skill(self, uri):
+        """The skill at `uri`, once the session has proven its file against its entry."""
+        return self._portal.call(self._session.get_skill, uri)
+
     @contextmanager
     def listening(self, *, tools_list_changed=False):
         """A listen stream on the agent's standing, which delivers the views it lists too, and the change of the tool
