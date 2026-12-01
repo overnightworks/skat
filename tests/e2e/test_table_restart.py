@@ -113,7 +113,10 @@ def expect_back_at_the_table(table: PlayingTable, restart: Restart, names: list[
         expect(page.get_by_role("status").filter(has_text=RECONNECTING)).to_be_hidden(
             timeout=BACK_AT_THE_TABLE_MILLISECONDS
         )
-        expect(plaque_of(page)).to_have_text(restart.views_before[name].plaque, timeout=BACK_AT_THE_TABLE_MILLISECONDS)
+        # The plaque is read as it is drawn, so a look that sets its heading in capitals compares like with like.
+        expect(plaque_of(page)).to_have_text(
+            restart.views_before[name].plaque, timeout=BACK_AT_THE_TABLE_MILLISECONDS, use_inner_text=True
+        )
         assert view_of(page) == restart.views_before[name]
         # The session outlived the restart, so the page stayed the same document and signed in nowhere.
         assert page.evaluate("window.sameDocument") is True
