@@ -20,9 +20,11 @@ sys.path.insert(0, str(REPOSITORY / "src"))
 
 from skat.engine.bidding import VALID_BIDS, BidRefusal  # noqa: E402
 from skat.engine.bock import BockOverlap, BockTrigger  # noqa: E402
+from skat.engine.cards import DECK, Card, Rank, Suit  # noqa: E402
 from skat.engine.declaration import DeclarationRefusal  # noqa: E402
+from skat.engine.games import GameKind, Trump  # noqa: E402
 from skat.engine.kontra import KontraDeadline, KontraReach, KontraRefusal, KontraSayer, Word  # noqa: E402
-from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschScoring  # noqa: E402
+from skat.engine.ramsch import RAMSCH_PLAYS_AS, DurchmarschRule, JungfrauRule, RamschScoring  # noqa: E402
 from skat.engine.schieberamsch import GrandHandRule, PushingRule, PushRefusal  # noqa: E402
 from skat.engine.tricks import ALL_POINTS, PlayRefusal  # noqa: E402
 from skat.engine.value import Level  # noqa: E402
@@ -83,7 +85,7 @@ from skat.web.constants import (  # noqa: E402
     STREAM_HEARTBEAT_SECONDS,
     VERSION_FILE_PATH,
 )
-from skat.web.declaration_tokens import AnnouncementToken, GameToken  # noqa: E402
+from skat.web.declaration_tokens import GAME_TOKENS, AnnouncementToken, GameToken  # noqa: E402
 from skat.web.declaring import (  # noqa: E402
     TABLE_DECLARING_DECLARE_SUFFIX,
     TABLE_DECLARING_PUT_BACK_SUFFIX,
@@ -115,6 +117,8 @@ from skat.web.stopping import TABLE_STOP_PLAYING_SUFFIX  # noqa: E402
 from skat.web.style import TABLE_STYLE_SUFFIX  # noqa: E402
 from skat.web.table_options import options_answer_of  # noqa: E402
 from skat.web.table_tokens import (  # noqa: E402
+    RANK_TOKENS,
+    SUIT_TOKENS,
     AwaitingToken,
     PositionToken,
     RankToken,
@@ -352,6 +356,40 @@ def switch_on_options() -> str:
     return f"export const SWITCH_ON_OPTIONS = {literal(answer)} as const;\n"
 
 
+def trump_projection() -> str:
+    """Per game, its trumps and the ranks of a suit that is no trump, each highest first, as the engine plays them."""
+
+    def card_token(card: Card) -> str:
+        return f'["{SUIT_TOKENS[card.suit]}", "{RANK_TOKENS[card.rank]}"]'
+
+    def trumps(kind: GameKind) -> list[Card]:
+        return sorted(
+            (card for card in DECK if kind.playing_suit(card) is Trump.TRUMP), key=kind.strength, reverse=True
+        )
+
+    def plain_ranks(kind: GameKind) -> list[Rank]:
+        plain = next(suit for suit in reversed(Suit) if suit is not kind.suit)
+        cards = (card for card in DECK if card.suit is plain and kind.playing_suit(card) is plain)
+        return [card.rank for card in sorted(cards, key=kind.strength, reverse=True)]
+
+    def stacked(kind: GameKind) -> str:
+        cards = trumps(kind)
+        if not cards:
+            return f"    {GAME_TOKENS[kind]}: [],\n"
+        lines = "".join(f"        {card_token(card)},\n" for card in cards)
+        return f"    {GAME_TOKENS[kind]}: [\n{lines}    ],\n"
+
+    def ranks(kind: GameKind) -> str:
+        words = ", ".join(f'"{RANK_TOKENS[rank]}"' for rank in plain_ranks(kind))
+        return f"    {GAME_TOKENS[kind]}: [{words}],\n"
+
+    return (
+        f"export const TRUMPS = {{\n{''.join(map(stacked, GameKind))}}} as const;\n"
+        f"export const RANKS_OUTSIDE_TRUMP = {{\n{''.join(map(ranks, GameKind))}}} as const;\n"
+        f'export const RAMSCH_PLAYS_AS = "{GAME_TOKENS[RAMSCH_PLAYS_AS]}";\n'
+    )
+
+
 def path_constants() -> dict[str, str]:
     return {
         "AUTH_START_PATH": AUTH_START_PATH,
@@ -447,6 +485,7 @@ def render() -> str:
         + rule_set_name_max
         + stream_heartbeat
         + switch_on_options()
+        + trump_projection()
         + answer_types(ANSWER_ROOTS, ENUM_TUPLES)
     )
 

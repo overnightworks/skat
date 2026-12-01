@@ -1,0 +1,351 @@
+/* Unter der Lampe: the own hand and the plaque of the running game. The hand stands along the near edge, lower and
+   larger than a card on the felt, and the chair of the viewer sits above it, so a lifted card stays clear of the chair. */
+[data-look="lampe"] {
+    /* How much of a card shows above the screen's bottom edge, how far a lifted card rises, and a card's size. */
+    --peek: calc(92 * var(--u));
+    --lift: calc(34 * var(--u));
+    --card-width: calc(74 * var(--u));
+    --card-height: calc(var(--card-width) * 1.4);
+    --fan: 2.2deg;
+}
+
+[data-look="lampe"] .holding {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    height: calc(var(--peek) + env(safe-area-inset-bottom));
+    container-type: inline-size;
+    /* The step between two cards: they overlap by a third, and squeeze until the ten cards fit the width. */
+    --step: min(
+        calc(var(--card-width) * 0.62),
+        calc((100cqw - var(--card-width) - 16 * var(--u)) / max(1, var(--n) - 1))
+    );
+    --span: calc(var(--card-width) + (var(--n) - 1) * var(--step));
+}
+
+/* The scene says how many cards the hand holds and each card's place is its child number, so a card knows its place
+   in the fan without a style of its own. */
+[data-look="lampe"] .holding[data-count="1"] {
+    --n: 1;
+}
+
+[data-look="lampe"] .holding[data-count="2"] {
+    --n: 2;
+}
+
+[data-look="lampe"] .holding[data-count="3"] {
+    --n: 3;
+}
+
+[data-look="lampe"] .holding[data-count="4"] {
+    --n: 4;
+}
+
+[data-look="lampe"] .holding[data-count="5"] {
+    --n: 5;
+}
+
+[data-look="lampe"] .holding[data-count="6"] {
+    --n: 6;
+}
+
+[data-look="lampe"] .holding[data-count="7"] {
+    --n: 7;
+}
+
+[data-look="lampe"] .holding[data-count="8"] {
+    --n: 8;
+}
+
+[data-look="lampe"] .holding[data-count="9"] {
+    --n: 9;
+}
+
+[data-look="lampe"] .holding[data-count="10"] {
+    --n: 10;
+}
+
+[data-look="lampe"] .holding[data-count="11"] {
+    --n: 11;
+}
+
+[data-look="lampe"] .holding[data-count="12"] {
+    --n: 12;
+}
+
+[data-look="lampe"] .held:nth-child(1) {
+    --i: 0;
+}
+
+[data-look="lampe"] .held:nth-child(2) {
+    --i: 1;
+}
+
+[data-look="lampe"] .held:nth-child(3) {
+    --i: 2;
+}
+
+[data-look="lampe"] .held:nth-child(4) {
+    --i: 3;
+}
+
+[data-look="lampe"] .held:nth-child(5) {
+    --i: 4;
+}
+
+[data-look="lampe"] .held:nth-child(6) {
+    --i: 5;
+}
+
+[data-look="lampe"] .held:nth-child(7) {
+    --i: 6;
+}
+
+[data-look="lampe"] .held:nth-child(8) {
+    --i: 7;
+}
+
+[data-look="lampe"] .held:nth-child(9) {
+    --i: 8;
+}
+
+[data-look="lampe"] .held:nth-child(10) {
+    --i: 9;
+}
+
+[data-look="lampe"] .held:nth-child(11) {
+    --i: 10;
+}
+
+[data-look="lampe"] .held:nth-child(12) {
+    --i: 11;
+}
+
+[data-look="lampe"] .held {
+    --turn: calc((var(--i) - (var(--n) - 1) / 2) * var(--fan));
+    --rise: 0px;
+    position: absolute;
+    top: calc(var(--rise) * -1);
+    left: calc(50% - var(--span) / 2 + var(--i) * var(--step));
+    width: var(--card-width);
+    height: var(--card-height);
+    z-index: calc(var(--i) + 1);
+    transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) rotate(var(--turn));
+    transform-origin: 50% 170%;
+    transition:
+        top 0.14s ease-out,
+        filter 0.14s;
+}
+
+/* A card that may not go lies dimmed. */
+[data-look="lampe"] .held:not(.playable) {
+    filter: brightness(0.62) saturate(0.7);
+}
+
+[data-look="lampe"] .held.playable {
+    --rise: calc(12 * var(--u));
+}
+
+/* A lifted card keeps its place in the fan, so the cards after it stay under the finger: a tap on one of them moves
+   the lift instead of playing the card that rose. */
+[data-look="lampe"] .held.lifted {
+    --rise: var(--lift);
+}
+
+[data-look="lampe"] .held.dragging {
+    z-index: 60;
+    transition: none;
+}
+
+[data-look="lampe"] .face-key {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: calc(7 * var(--u));
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    touch-action: none;
+    filter: drop-shadow(0 calc(3 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5));
+}
+
+[data-look="lampe"] span.face-key {
+    cursor: default;
+}
+
+[data-look="lampe"] .face-key:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(2 * var(--u));
+}
+
+[data-look="lampe"] .face-key:disabled {
+    cursor: progress;
+}
+
+/* A trump carries a brass edge along its left side, which stays visible where the next card overlaps it. */
+[data-look="lampe"] .held[data-trump="true"] .face-key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: calc(7 * var(--u));
+    box-shadow:
+        inset calc(5 * var(--u)) 0 0 var(--brass),
+        inset 0 calc(4 * var(--u)) 0 0 var(--brass);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .holding .card-face {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+[data-look="lampe"] .holding .card-face .index {
+    font-family: var(--font-body);
+    font-size: 21px;
+    font-weight: 600;
+}
+
+[data-look="lampe"] .holding .card-face .index.ten {
+    font-size: 19px;
+    letter-spacing: -2px;
+}
+
+[data-look="lampe"] .holding .card-face .court {
+    font-family: var(--font-display);
+    font-size: 40px;
+    font-weight: 700;
+}
+
+/* The lifted card says that a second tap or a swipe up plays it. */
+[data-look="lampe"] .swipe {
+    position: absolute;
+    left: 50%;
+    top: calc(-22 * var(--u));
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+    border-radius: 50%;
+    color: var(--ink-dark);
+    background: var(--brass-hi);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .swipe svg {
+    width: 70%;
+    height: 70%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The chair of the viewer stands above the hand and its lifted card. */
+[data-look="lampe"]:has(.holding) .chair[data-place="near"] {
+    bottom: calc(var(--peek) + var(--lift) + 8 * var(--u) + env(safe-area-inset-bottom));
+}
+
+/* The bid panel stands above that chair, so the viewer sees her own seat while she bids. */
+[data-look="lampe"]:has(.holding) .bid {
+    bottom: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
+}
+
+/* What the card led asks the player on turn to follow, on the felt above the hand. */
+[data-look="lampe"] .follow {
+    position: absolute;
+    right: calc(12 * var(--u));
+    bottom: calc(var(--peek) + var(--lift) + 14 * var(--u) + env(safe-area-inset-bottom));
+    z-index: 7;
+    margin: 0;
+    padding: calc(6 * var(--u)) calc(14 * var(--u));
+    border-radius: calc(16 * var(--u));
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--hud);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+
+/* The running game: its name with its suit's sign, then each line of what is said of it. */
+[data-look="lampe"] .summary {
+    position: absolute;
+    left: 50%;
+    top: calc(184 * var(--u));
+    transform: translateX(-50%);
+    z-index: 8;
+    width: max-content;
+    max-width: calc(100% - 48 * var(--u));
+    padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(7 * var(--u));
+    border-radius: calc(14 * var(--u));
+    color: var(--ink);
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.4);
+}
+
+[data-look="lampe"] .summary p {
+    margin: calc(2 * var(--u)) 0 0;
+    font-size: calc(13 * var(--u));
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .summary .game {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: calc(19 * var(--u));
+    font-weight: 600;
+}
+
+[data-look="lampe"] .summary .sign {
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+    fill: var(--ink);
+}
+
+[data-look="lampe"] .summary .sign.herz,
+[data-look="lampe"] .summary .sign.karo {
+    fill: #ec7b6b;
+}
+
+[data-look="lampe"] .summary .announced {
+    font-family: var(--font-body);
+    font-size: calc(12 * var(--u));
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .summary b {
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .summary .wait {
+    color: var(--brass-hi);
+}
+
+/* On a desktop the cards grow with the room, and the felt begins lower, under the lamp. */
+@media (min-width: 960px) {
+    [data-look="lampe"] {
+        --peek: calc(124 * var(--u));
+        --lift: calc(42 * var(--u));
+        --card-width: calc(100 * var(--u));
+    }
+
+    [data-look="lampe"] .summary {
+        top: calc(214 * var(--u));
+    }
+}

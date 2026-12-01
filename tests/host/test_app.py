@@ -1,3 +1,4 @@
+import asyncio
 import signal
 import threading
 from contextlib import contextmanager
@@ -7,11 +8,12 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi.testclient import TestClient
 from starlette.requests import Request
+from tandem.testing import FakeWakeBus
 from webauth.config import WebAuthConfig, installed_web_auth_config
 from webauth.dependencies import session_id_from_request
 
 from skat.host.app import Clocks, create_app, end_with_sigterm
-from skat.table.records import Actor, CreateTable, EndReason, SitDown
+from skat.table.records import Actor, CreateTable, EndReason, SitDown, TableId
 from skat.table.service import TableService
 from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, HOME_PATH
 from skat.web.paused import PAUSED_TABLES_PATH
@@ -23,6 +25,7 @@ from tests.support.fake_issuer import FakeIssuer
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import FakeTableStore, in_memory_tables
 from tests.support.idle_presence import IdleScheduler
+from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.log_lines import lines_of, logged
@@ -39,6 +42,8 @@ from tests.web.support.skat import FakeTime
 if TYPE_CHECKING:
     from skat.web.settings import ServerSettings
 
+# What a loaded runner may take to run the scheduled note.
+NOTED_WITHIN_SECONDS = 10
 OPENER = Actor(account_id="account-anna", display_name="Anna")
 VISITOR = Actor(account_id="account-ben", display_name="Ben")
 THIRD = Actor(account_id="account-cleo", display_name="Cleo")
@@ -284,6 +289,70 @@ class TestCreateApp:
             pass
 
         assert [line["error_type"] for line in lines_of(lines, "stream_lapses.stopped")] == ["RuntimeError"]
+
+    def test_the_lapses_of_agents_leases_stop_being_served_before_the_presence_stops(self, sign_in_settings):
+        order = []
+
+        class ServingPlace(InMemoryAgentPlace):
+            async def serve_lapses(self, handle):
+                try:
+                    await super().serve_lapses(handle)
+                finally:
+                    order.append("the lapses stopped")
+
+        class StoppingScheduler(IdleScheduler):
+            """The presence's scheduler, whose timers the presence cancels as it stops."""
+
+            def cancel_all(self):
+                order.append("the presence stopped")
+
+        app = create_app(
+            sign_in_settings().settings,
+            page_build=fixture_page_build(),
+            tables=in_memory_tables(),
+            rule_sets=in_memory_rule_sets(),
+            stores=in_memory_stores(),
+            chair_scheduler=StoppingScheduler(),
+            **single_pod(place_store=ServingPlace()),
+        )
+
+        with TestClient(app):
+            pass
+
+        assert order == ["the lapses stopped", "the presence stopped"]
+
+    def test_every_resync_of_the_wake_channel_notes_the_undealt_tables_without_a_wait(self, sign_in_settings):
+        time = FakeTime()
+        store = FakeTableStore(clock=time.moment)
+        table_id = TableId(TableService(store).create(OPENER, CreateTable(command_id="command-open")).id)
+        store.clear_empty_since(table_id)
+        channel = FakeWakeBus().pod()
+        app = create_app(
+            sign_in_settings().settings,
+            page_build=fixture_page_build(),
+            tables=TableService(store),
+            rule_sets=in_memory_rule_sets(),
+            stores=in_memory_stores(),
+            clocks=Clocks(chair=time.clock),
+            chair_scheduler=time,
+            **single_pod(wake_channel=channel),
+        )
+
+        async def noted_after(resync):
+            """Runs the presence's timers until the table has its wait, after a resync of the channel where `resync`."""
+            if resync:
+                channel.resync()
+            async with asyncio.timeout(NOTED_WITHIN_SECONDS):
+                while store.empty_since_by_table.get(table_id.value) is None:
+                    await time.advance(0)
+                    await asyncio.sleep(0)
+
+        with TestClient(app) as client:
+            client.portal.call(noted_after, False)
+            store.clear_empty_since(table_id)
+            client.portal.call(noted_after, True)
+
+        assert store.empty_since_by_table[table_id.value] is not None
 
     def test_a_dealt_table_with_a_time_left_over_is_kept_by_the_sweeps(self, sign_in_settings):
         time = FakeTime()

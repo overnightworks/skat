@@ -644,9 +644,9 @@ def test_while_a_member_is_away_eingepasst_stays_without_a_dealer_until_they_ret
         expect(plate_of(person, away_seat)).to_contain_text(SEAT_AWAY)
         expect(pass_marks_of(person, away_seat)).to_have_count(1)
 
+    dealer = next_dealer(table)
     watch(returning, table.server, f"{TABLE_PAGE_PREFIX}{table.id}")
 
-    dealer = next_dealer(table)
     for person in (*present, returning):
         expect(person.get_by_text(gives(dealer[1]), exact=True)).to_be_visible()
     for person in (*present, returning):

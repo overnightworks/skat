@@ -10,7 +10,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.engine import make_url
 
 from skat.store.migrate import create_store_engine
-from skat.store.schema import next_deals, tables
+from skat.store.schema import chair_holds, next_deals, tables
 from skat.store.sign_in import PostgresSignInStores
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
@@ -18,7 +18,7 @@ from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.postgres import created_database
-from tests.support.redis import fresh_database_url, settle_wake_epoch
+from tests.support.redis import fresh_database_url, settle_agent_epoch, settle_lease_epochs
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
 from tests.support.skat_process import SkatProcess
@@ -26,7 +26,7 @@ from tests.support.table_rows import stored_value
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from datetime import timedelta
+    from datetime import datetime, timedelta
     from pathlib import Path
 
 FETCH = {"accept": "application/json"}
@@ -119,6 +119,16 @@ class Pods:
                 ).where(tables.c.id == table_id)
             ).one()
 
+    def stored_holds(self, table_id: str) -> frozenset[tuple[str, datetime]]:
+        """Each stored hold at the table, as its account and the deadline the store keeps."""
+        with self.engine.connect() as connection:
+            return frozenset(
+                tuple(row)
+                for row in connection.execute(
+                    select(chair_holds.c.account_id, chair_holds.c.due_at).where(chair_holds.c.table_id == table_id)
+                )
+            )
+
     def set_empty_since(self, table_id: str, since) -> None:
         """Store the table's time since when nobody was there, as a pod that is gone left it."""
         with self.engine.begin() as connection:
@@ -167,7 +177,7 @@ class Pods:
         """End the restart grace of the leases: the roster then vouches that nobody is at a table that lists nobody,
         where it would answer unsettled until the lease's lifetime has passed since the Redis database was filled.
         """
-        asyncio.run(settle_wake_epoch(self.redis_url))
+        asyncio.run(settle_lease_epochs(self.redis_url))
 
     def stop_both(self) -> None:
         """Stop both processes with SIGTERM, as a rollout does."""
@@ -200,6 +210,8 @@ def running_pods(postgres_template: str, directory: Path, **settings: str | int)
     """
     with created_database(postgres_template) as database_url:
         redis_url = fresh_database_url()
+        # A new Redis keeps agents' roster unsettled for a lease span, and an unsettled roster frees and ends nothing.
+        asyncio.run(settle_agent_epoch(redis_url))
         sign_in = build_sign_in_settings(
             directory, database_url=without_password(database_url), redis_url=redis_url, **settings
         )

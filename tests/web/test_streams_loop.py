@@ -7,19 +7,17 @@ from skat.web.streams import IDLE_HEARTBEAT, SourceMessage, StreamEvent, TableSo
 from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import in_memory_tables
-from tests.support.idle_presence import idle_presence
+from tests.support.idle_presence import AGENT_FACTS, idle_presence
+from tests.support.seated_tables import BEN, OPENER
 from tests.web.support.skat import UNKNOWN_ID
 from tests.web.support.streams import (
     NO_HEARTBEAT_SECONDS,
-    OPENER,
     SHORT_HEARTBEAT_SECONDS,
-    VISITOR,
     Admission,
     admitting,
     leased_reader,
     next_item,
     next_view,
-    opened_table_id,
     reader,
     run_on_a_loop_of_its_own,
     stream_of,
@@ -30,9 +28,6 @@ from tests.web.support.streams import (
 @pytest.fixture
 def service():
     return in_memory_tables()
-
-
-table_id = pytest.fixture(name="table_id")(opened_table_id)
 
 
 class TestStreamLoop:
@@ -135,7 +130,7 @@ class TestStreamLoop:
                 return await read_view(actor, connected)
 
             failing = stream_of(presence, service, OPENER, table_id, read_view=failing_on_the_second_read)
-            kept = stream_of(presence, service, VISITOR, table_id)
+            kept = stream_of(presence, service, BEN, table_id)
             await next_view(failing)
             await next_view(kept)
             guest = await presence.subscribe(table_id, "guest", lambda: None)
@@ -153,19 +148,19 @@ class TestStreamLoop:
 
 
 async def sat_down(service, presence, table_id):
-    service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
+    service.sit(BEN, SitDown("command-sit", table_id, 2), streaming())
 
 
 async def connected_a_watcher(service, presence, table_id):
-    await presence.subscribe(table_id, VISITOR.account_id, lambda: None)
+    await presence.subscribe(table_id, BEN.account_id, lambda: None)
 
 
 async def started_the_lease_of_a_sitter(service, presence, table_id):
-    presence.renew_lease(OPENER.account_id)
+    await presence.agent_heard(OPENER.account_id, AGENT_FACTS)
 
 
 async def started_the_lease_of_a_stranger(service, presence, table_id):
-    presence.renew_lease(VISITOR.account_id)
+    await presence.agent_heard(BEN.account_id, AGENT_FACTS)
 
 
 async def closed_the_table(service, presence, table_id):
@@ -177,7 +172,7 @@ async def stated_a_turn(service, presence, table_id):
 
 
 async def a_stranger_stated_a_turn(service, presence, table_id):
-    service.set_turn_state(VISITOR.account_id, table_id, "busy", False)
+    service.set_turn_state(BEN.account_id, table_id, "busy", False)
 
 
 async def did_nothing(service, presence, table_id):

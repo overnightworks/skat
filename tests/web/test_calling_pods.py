@@ -34,9 +34,7 @@ def felix(pods, issuer):
 
 @pytest.fixture
 def table_id(pods, felix):
-    created = pods[0].create(felix.headers)
-    pods[0].client.cookies.clear()
-    return created.json()["id"]
+    return pods[0].opened_table(felix.headers)
 
 
 @pytest.fixture(autouse=True)
@@ -131,53 +129,20 @@ def test_a_call_with_a_key_nobody_was_given_is_agent_unavailable(pods, issuer, f
         assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
 
 
-def test_a_record_that_is_gone_while_the_listener_stands_hides_the_agent_until_its_next_call_writes_it(
+def test_a_lease_that_is_gone_while_the_listener_stands_hides_the_agent_until_its_next_call_renews_it(
     pods, issuer, felix, table_id
 ):
     with listening(pods[0], issuer, felix, "Nova", NOVA) as nova:
-        pods[0].shared.records.forget(pods[0].stores.accounts.get(NOVA).id)
-        without_record = names_of_rows(pods[1], felix, table_id)
+        pods[0].shared.place_store.lose_leases()
+        without_lease = names_of_rows(pods[1], felix, table_id)
 
         nova.standing()
 
-        assert (without_record, names_of_rows(pods[1], felix, table_id)) == ([], ["Nova"])
+        assert (without_lease, names_of_rows(pods[1], felix, table_id)) == ([], ["Nova"])
 
 
-def test_a_listener_that_is_gone_while_its_record_stands_is_not_listed(pods, issuer, felix, table_id):
+def test_a_listener_that_is_gone_while_its_lease_runs_is_not_listed(pods, issuer, felix, table_id):
     with listening(pods[0], issuer, felix, "Nova", NOVA):
         pods[0].shared.place_store.lists_no_listener = True
 
         assert names_of_rows(pods[1], felix, table_id) == []
-
-
-def test_a_record_store_that_does_not_answer_offers_no_agent(pods, issuer, felix, table_id):
-    with listening(pods[0], issuer, felix, "Nova", NOVA):
-        pods[0].shared.records.fails_reads = True
-        while_down = names_of_rows(pods[1], felix, table_id)
-        pods[0].shared.records.fails_reads = False
-
-        assert (while_down, names_of_rows(pods[1], felix, table_id)) == ([], ["Nova"])
-
-
-def test_a_failed_write_of_the_record_lets_the_agents_call_through_and_lists_it_once_a_write_succeeds(
-    pods, issuer, felix, table_id
-):
-    pods[0].shared.records.fails_writes = True
-    with listening(pods[0], issuer, felix, "Nova", NOVA) as nova:
-        unlisted = names_of_rows(pods[1], felix, table_id)
-        pods[0].shared.records.fails_writes = False
-
-        standing = nova.standing()
-
-        assert (unlisted, "standings" in standing, names_of_rows(pods[1], felix, table_id)) == ([], True, ["Nova"])
-
-
-def test_a_failed_write_of_the_record_leaves_an_agent_with_an_earlier_record_listed_as_before(
-    pods, issuer, felix, table_id
-):
-    with listening(pods[0], issuer, felix, "Nova", NOVA) as nova:
-        pods[0].shared.records.fails_writes = True
-
-        standing = nova.standing()
-
-        assert ("standings" in standing, names_of_rows(pods[1], felix, table_id)) == (True, ["Nova"])

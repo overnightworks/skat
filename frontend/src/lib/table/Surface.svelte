@@ -10,6 +10,7 @@
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
     import { surfaceScene, told } from "./scene.ts";
+    import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
 
     // A running table on a look that draws the whole surface: the scene comes from the page's table, the look draws
@@ -19,13 +20,24 @@
     const look = lookUnderConstruction;
     const intents = $derived(surfaceIntents(table));
     const scene = $derived(
-        surfaceScene(table, tapCounts(), {
-            notice: seatNote()?.text ?? null,
-            planTakenBack: bidSentence(),
-            ...chairTalk,
-            waiting: lobbyWaiting.count,
-        }),
+        surfaceScene(
+            table,
+            tapCounts(),
+            {
+                notice: seatNote()?.text ?? null,
+                planTakenBack: bidSentence(),
+                ...chairTalk,
+                waiting: lobbyWaiting.count,
+            },
+            playTalk,
+        ),
     );
+
+    $effect(() => {
+        settleLift(table);
+    });
+
+    $effect(() => resetPlayTalk);
 </script>
 
 <CardSprite />

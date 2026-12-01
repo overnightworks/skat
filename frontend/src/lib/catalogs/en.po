@@ -1003,6 +1003,18 @@ msgctxt "play.swipeHint"
 msgid "Nochmal tippen oder hochwischen spielt die Karte"
 msgstr "Tap again or swipe up to play the card"
 
+msgctxt "play.handName"
+msgid "Deine Hand"
+msgstr "Your hand"
+
+msgctxt "play.followSuit"
+msgid "{suit} bedienen"
+msgstr "Follow {suit}"
+
+msgctxt "play.followTrump"
+msgid "Trumpf bedienen"
+msgstr "Follow trump"
+
 msgctxt "play.sideUs"
 msgid "Wir"
 msgstr "Us"

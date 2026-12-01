@@ -21,7 +21,7 @@ from tests.web.support.presence import (
     view_of_version,
 )
 from tests.web.support.series import agree_to_end, refuse_to_end
-from tests.web.support.skat import FakeTime, Skat, advance, seated_table, streams_of
+from tests.web.support.skat import FakeTime, Skat, advance, streams_of, three_seated_and_a_watcher
 
 FIRST_RESULT = 1
 
@@ -47,14 +47,14 @@ def stored_marks(server, table_id):
     return [chair.ready for chair in server.store.tables[table_id].chairs]
 
 
-table = pytest.fixture(name="table")(seated_table)
+seated = pytest.fixture(name="seated")(three_seated_and_a_watcher)
 
 
 class TestWeiter:
     def test_the_first_tap_marks_the_chair_for_every_viewer_bumps_the_version_once_and_deals_nothing(
-        self, server, table
+        self, server, seated
     ):
-        table_id, people = table
+        table_id, people = seated
         before = end_the_first_game(server.store, table_id)
         with streams_of(server, table_id, people) as streams:
             answer = weiter(server, people[0][0], table_id)
@@ -72,8 +72,8 @@ class TestWeiter:
         after = server.store.tables[table_id]
         assert (after.version, after.hand) == (before.version + 1, None)
 
-    def test_the_third_tap_with_all_connected_deals_at_once_and_clears_every_mark(self, server, table):
-        table_id, people = table
+    def test_the_third_tap_with_all_connected_deals_at_once_and_clears_every_mark(self, server, seated):
+        table_id, people = seated
         before = end_the_first_game(server.store, table_id, 1, 2)
         with streams_of(server, table_id, people) as streams:
             answer = weiter(server, people[2][0], table_id)
@@ -87,8 +87,8 @@ class TestWeiter:
                 assert (marks(view), view["result"]) == ([False] * 3, None)
                 assert view["hand"] is not None
 
-    def test_a_standing_end_proposal_holds_the_deal_the_third_tap_makes_until_a_no_ends_it(self, server, table):
-        table_id, people = table
+    def test_a_standing_end_proposal_holds_the_deal_the_third_tap_makes_until_a_no_ends_it(self, server, seated):
+        table_id, people = seated
         end_the_first_game(server.store, table_id, 2, 3)
         with streams_of(server, table_id, people):
             agree_to_end(server, people[0][0], table_id, "agree-0001")
@@ -100,8 +100,8 @@ class TestWeiter:
         assert (held.hand, held.series.end_proposal.proposer) == (None, 1)
         assert (refused.status_code, server.store.tables[table_id].hand is not None) == (200, True)
 
-    def test_a_tap_after_the_deal_deals_nothing_more(self, server, table):
-        table_id, people = table
+    def test_a_tap_after_the_deal_deals_nothing_more(self, server, seated):
+        table_id, people = seated
         end_the_first_game(server.store, table_id, 1, 2)
         with streams_of(server, table_id, people[:3]):
             weiter(server, people[2][0], table_id)
@@ -112,8 +112,8 @@ class TestWeiter:
         assert (late.status_code, late.json()["reason"]) == (409, Refusal.NO_RESULT)
         assert server.store.tables[table_id] == dealt
 
-    def test_a_second_tap_from_a_ready_chair_is_accepted_and_changes_nothing(self, server, table):
-        table_id, people = table
+    def test_a_second_tap_from_a_ready_chair_is_accepted_and_changes_nothing(self, server, seated):
+        table_id, people = seated
         end_the_first_game(server.store, table_id)
         weiter(server, people[0][0], table_id)
         marked = server.store.tables[table_id]
@@ -133,8 +133,8 @@ class TestWeiter:
             pytest.param("result", 4, FIRST_RESULT, Refusal.NOT_SEATED, id="a-watcher"),
         ],
     )
-    def test_a_refused_tap_names_its_reason_and_changes_nothing(self, server, table, state, seat, ordinal, reason):
-        table_id, people = table
+    def test_a_refused_tap_names_its_reason_and_changes_nothing(self, server, seated, state, seat, ordinal, reason):
+        table_id, people = seated
         if state == "result":
             end_the_first_game(server.store, table_id)
         elif state == "passed-in":
@@ -148,8 +148,8 @@ class TestWeiter:
         assert (answer.status_code, answer.json()["reason"]) == (409, reason)
         assert server.store.tables[table_id] == before
 
-    def test_a_tap_naming_another_series_is_refused_and_changes_nothing(self, server, table):
-        table_id, people = table
+    def test_a_tap_naming_another_series_is_refused_and_changes_nothing(self, server, seated):
+        table_id, people = seated
         end_the_first_game(server.store, table_id)
         record = server.store.tables[table_id]
         server.store.tables[table_id] = replace(record, series=replace(record.series, number=2))
@@ -172,8 +172,8 @@ class TestWeiter:
             pytest.param({"series": 0}, id="series-below-the-first"),
         ],
     )
-    def test_refuses_a_malformed_request_and_writes_nothing(self, server, table, body):
-        table_id, people = table
+    def test_refuses_a_malformed_request_and_writes_nothing(self, server, seated, body):
+        table_id, people = seated
         before = end_the_first_game(server.store, table_id)
 
         answer = weiter(server, people[0][0], table_id, **body)
@@ -188,8 +188,8 @@ class TestWeiter:
             pytest.param(TABLE_NEW_SERIES_SUFFIX, {"settings": 0}, id="neue-serie"),
         ],
     )
-    def test_a_tap_that_names_no_series_is_refused_and_writes_nothing(self, server, table, suffix, body):
-        table_id, people = table
+    def test_a_tap_that_names_no_series_is_refused_and_writes_nothing(self, server, seated, suffix, body):
+        table_id, people = seated
         before = end_the_first_game(server.store, table_id)
 
         answer = server.client.post(
@@ -201,13 +201,13 @@ class TestWeiter:
         assert answer.status_code == 422
         assert server.store.tables[table_id] == before
 
-    def test_an_unknown_table_is_not_found(self, server, table):
-        _, people = table
+    def test_an_unknown_table_is_not_found(self, server, seated):
+        _, people = seated
 
         assert weiter(server, people[0][0], "0" * 32).status_code == 404
 
-    def test_standing_up_takes_back_only_the_own_mark(self, server, table):
-        table_id, people = table
+    def test_standing_up_takes_back_only_the_own_mark(self, server, seated):
+        table_id, people = seated
         end_the_first_game(server.store, table_id, 1, 2, 3)
 
         answer = server.stand(people[0][0], table_id)
@@ -250,8 +250,8 @@ class TestRetry:
 
 
 class TestAway:
-    def test_an_away_member_delays_the_deal_until_their_stream_opens(self, server, table):
-        table_id, people = table
+    def test_an_away_member_delays_the_deal_until_their_stream_opens(self, server, seated):
+        table_id, people = seated
         before = end_the_first_game(server.store, table_id, 1, 3)
         with streams_of(server, table_id, [people[0], people[2]]):
             weiter(server, people[1][0], table_id)
@@ -262,8 +262,8 @@ class TestAway:
 
         assert (after.version, after.hand is not None) == (before.version + 2, True)
 
-    def test_an_away_member_s_hold_frees_nothing_between_games_and_deals_nothing(self, server, hold, time, table):
-        table_id, people = table
+    def test_an_away_member_s_hold_frees_nothing_between_games_and_deals_nothing(self, server, hold, time, seated):
+        table_id, people = seated
         end_the_first_game(server.store, table_id, 1, 2, 3)
         with streams_of(server, table_id, people[:1]):
             pass
@@ -280,8 +280,8 @@ class TestSitDuringAResult:
         ("ready_before", "deals"),
         [pytest.param((1, 2), True, id="the-others-ready"), pytest.param((1,), False, id="one-other-not-ready")],
     )
-    def test_the_sitter_counts_as_ready_and_the_deal_follows_once_all_are(self, server, table, ready_before, deals):
-        table_id, people = table
+    def test_the_sitter_counts_as_ready_and_the_deal_follows_once_all_are(self, server, seated, ready_before, deals):
+        table_id, people = seated
         end_the_first_game(server.store, table_id, *ready_before)
         server.stand(people[2][0], table_id)
         server.client.cookies.clear()

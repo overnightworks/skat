@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from agents.member import LEASE_SECONDS
 from logline import Outcome
 
 from skat.web.end_answers import EndAnswers
@@ -14,12 +13,11 @@ from skat.web.presence import (
     CHAIR_RELEASE_RETRY_SECONDS,
     HOLD_SWEEP_EVERY_SECONDS,
     PAUSE_SWEEP_EVERY_SECONDS,
-    AgentLease,
     Presence,
 )
 from skat.web.presence_commands import EmptyTable
 from skat.web.presence_line import EVENT, PresenceTimer
-from tests.support.idle_presence import idle_wakes, nothing_due, tell_no_standing
+from tests.support.idle_presence import AGENT_FACTS, idle_agent_leases, idle_wakes, nothing_due, tell_no_standing
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, Notes, chair_hold, connect, run
@@ -59,7 +57,7 @@ def timers(time, holds, deals, ends, lapses):
         chair_hold(time, holds),
         deals.port(),
         EmptyTable(ends.end, notes.note, ends.due, nothing_due),
-        AgentLease(LEASE_SECONDS, leases.seated_tables),
+        idle_agent_leases(seated_tables=leases.seated_tables),
         idle_wakes(),
         roster,
         EndAnswers(lapses.lapse),
@@ -89,7 +87,7 @@ def fail_the_next_runs(world, timer, count):
 def first_run(world, timer, leaving):
     presence, time = world.presence, world.time
     if timer is PresenceTimer.LEASE_SETTLE:
-        presence.renew_lease(MEMBER)
+        run(presence.agent_heard(MEMBER, AGENT_FACTS))
         run(time.advance(0))
     elif timer is PresenceTimer.NEXT_DEAL:
         run(presence.deal_now(TABLE))
@@ -145,7 +143,8 @@ def started(world, timer, failures):
     first_run(world, timer, leaving)
 
 
-TIMERS = list(PresenceTimer)
+# A lapse is handed over by the store, not timed by the presence: `test_presence_agent_lapse` covers its line.
+TIMERS = [timer for timer in PresenceTimer if timer is not PresenceTimer.LEASE_LAPSE]
 SWEEP_TIMERS = (PresenceTimer.HOLD_SWEEP, PresenceTimer.PAUSE_SWEEP, PresenceTimer.EMPTY_SWEEP)
 
 

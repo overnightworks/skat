@@ -71,19 +71,14 @@ wait_for_end = [["tests/e2e/test_table_home.py", "wait_for_end"]]
 [clones."tests/store/test_migrate.py"]
 "TestFromADealtTableAtRevisionNine.migrated" = [["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 "TestFromADealtTableAtRevisionNine.test_accepts_a_series_with_its_deals" = [["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.test_accepts_a_later_series_number_on_a_table_with_a_series"]]
-"TestFromADealtTableAtRevisionNine.test_the_old_table_has_no_series" = [["tests/store/test_migrate_give_up_asked.py", "TestFromALiveTableAtRevisionFourteen.test_reads_the_table_with_no_request"]]
 "TestFromAGameListRowAtRevisionTen.migrated" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.migrated"]]
-"TestFromAHandAtRevisionFour.migrated" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.migrated"], ["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 "TestFromAHandAtRevisionThree.migrated" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.migrated"], ["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
-"TestFromAHandAtRevisionThree.test_accepts_a_bid_with_its_value" = [["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.test_accepts_a_later_series_number_on_a_table_with_a_series"]]
 "TestFromALiveAndAnEndedTableAtRevisionTwelve.migrated" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.migrated"], ["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 "TestFromALiveTableAndAGameAtRevisionThirteen.migrated" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.migrated"]]
 "TestFromALiveTableAndAGameAtRevisionThirteen.test_the_table_plays_without_kontra_and_the_row_names_no_word" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.test_the_table_plays_without_bock_and_holds_no_pending_game_and_the_old_row_has_factor_1"]]
 "TestFromALiveTableAtRevisionEleven.migrated" = [["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
-"TestFromAPlayedCardAtRevisionSix.at_revision" = [["tests/store/test_migrate_ramsch.py", "TestFromALiveTableAndAGameAtRevisionTwenty.at_revision"]]
 "TestFromATableAtRevisionEight.migrated" = [["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 "TestFromATableAtRevisionEight.test_accepts_an_end_with_its_time_reason_and_wait" = [["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.test_accepts_a_later_series_number_on_a_table_with_a_series"]]
-"TestFromATableAtRevisionEight.test_reads_the_table_as_live" = [["tests/store/test_migrate_give_up_asked.py", "TestFromALiveTableAtRevisionFourteen.test_reads_the_table_with_no_request"]]
 "TestFromChairsAtRevisionSeven.migrated" = [["tests/store/test_migrate_bock.py", "TestFromALiveTableAndAGameAtRevisionSixteen.migrated"], ["tests/store/test_migrate_closed_end.py", "TestFromALiveTableAndAnEndedTableOfEachReasonAtTheRevisionBefore.migrated"], ["tests/store/test_migrate_occupant_kind.py", "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated"], ["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
 "TestFromChairsAtRevisionSeven.test_an_occupied_chair_may_be_ready" = [["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.test_accepts_a_later_series_number_on_a_table_with_a_series"]]
 
@@ -110,7 +105,6 @@ before_the_upgrade = [["tests/store/test_migrate_hand_abort.py", "before_the_upg
 
 [clones."tests/store/test_migrate_grand_hand.py"]
 "TestFromATableWithPushingAtRevisionThirtyTwo.test_every_old_table_and_set_reads_no_grand_hand_choice" = [["tests/store/test_migrate_pushing.py", "TestFromARamschTableAndItsListAtRevisionTwentySix.test_every_old_table_and_set_reads_no_pushing_rule"]]
-step = [["tests/store/test_migrate_pushing.py", "step"]]
 
 [clones."tests/store/test_migrate_occupant_kind.py"]
 "TestFromOccupiedAndFreeChairsAtRevisionSeventeen.migrated" = [["tests/store/test_migrate_rule_sets.py", "TestFromALiveTableAtRevisionFifteen.migrated"], ["tests/store/test_migrate_series_end.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionEighteen.migrated"], ["tests/store/test_migrate_series_number.py", "TestFromASeriesTableAndASeriesLessTableAtRevisionNineteen.migrated"]]
@@ -144,8 +138,6 @@ post_pass = [["tests/web/test_declaring.py", "post_declaring"]]
 list_rows = [["tests/web/test_ready_new_series.py", "entries_of"]]
 
 [clones."tests/web/test_auction.py"]
-"Table.__init__" = [["tests/web/test_declaring.py", "Table.__init__"]]
-"Table.refused" = [["tests/web/test_declaring.py", "Table.refused"]]
 "TestRefused.test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing" = [["tests/web/test_declaring.py", "TestContract.test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing"]]
 "TestRefused.test_an_unknown_table_answers_404" = [["tests/web/test_declaring.py", "TestContract.test_an_unknown_table_answers_404"]]
 "TestRefused.test_signed_out_is_refused_and_changes_nothing" = [["tests/web/test_declaring.py", "TestContract.test_signed_out_is_refused_and_changes_nothing"]]
@@ -197,25 +189,22 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/e2e/test_table_shorten.py" = { helpers = 2 }
 "tests/e2e/test_table_stream_alive.py" = { helpers = 2 }
 "tests/store/conftest.py" = { helpers = 1 }
-"tests/store/test_migrate.py" = { twins = 10, helpers = 1 }
+"tests/store/test_migrate.py" = { twins = 5 }
 "tests/store/test_migrate_felix_pushing.py" = { helpers = 1 }
 "tests/store/test_migrate_game_ending.py" = { helpers = 1 }
 "tests/store/test_migrate_ramsch.py" = { helpers = 1 }
 "tests/store/test_migrate_readiness.py" = { helpers = 1 }
-"tests/store/test_redis_clients_agent_records.py" = { helpers = 1 }
 "tests/store/test_tables.py" = { helpers = 1 }
 "tests/store/test_tables_hand_log.py" = { helpers = 1 }
 "tests/store/test_tables_series.py" = { helpers = 1 }
 "tests/support/fake_tables.py" = { helpers = 1 }
 "tests/support/faulty_tables.py" = { helpers = 1 }
 "tests/support/held_writes.py" = { helpers = 1 }
-"tests/web/conftest.py" = { helpers = 2 }
+"tests/web/conftest.py" = { helpers = 1 }
 "tests/web/support/playing.py" = { helpers = 1 }
-"tests/web/support/presence.py" = { helpers = 2 }
+"tests/web/support/presence.py" = { helpers = 1 }
 "tests/web/support/skat.py" = { helpers = 2 }
-"tests/web/test_auction.py" = { helpers = 1 }
 "tests/web/test_call_person_keys.py" = { helpers = 2 }
-"tests/web/test_declaring.py" = { helpers = 1 }
 "tests/web/test_member_place.py" = { helpers = 3 }
 "tests/web/test_member_place_asking.py" = { helpers = 2 }
 "tests/web/test_member_place_standing.py" = { helpers = 3 }

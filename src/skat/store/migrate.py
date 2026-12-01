@@ -93,6 +93,10 @@ def _alembic_config() -> Config:
     return config
 
 
+def migration_scripts() -> ScriptDirectory:
+    return ScriptDirectory.from_config(_alembic_config())
+
+
 def migrate(engine: Engine, operator_account_id: str | None = None) -> None:
     """Bring the database to head; concurrent runs wait for one another on a Postgres advisory lock. The operator's
     account id, when given, is the owner of the rule set a migration installs for him.
@@ -114,7 +118,7 @@ def migrate(engine: Engine, operator_account_id: str | None = None) -> None:
 @cache
 def _head_revision() -> str | None:
     """The newest revision, which the migration files fix for the life of the process."""
-    return ScriptDirectory.from_config(_alembic_config()).get_current_head()
+    return migration_scripts().get_current_head()
 
 
 def declares_contraction(script: Revision | None) -> bool:
@@ -123,6 +127,26 @@ def declares_contraction(script: Revision | None) -> bool:
     which carries no file; the one it hands in is a `Script`, which does.
     """
     return bool(getattr(getattr(script, "module", None), "CONTRACTS", False))
+
+
+def contraction_order_defect(scripts: ScriptDirectory, released: Collection[str]) -> str | None:
+    """The sentence that names how the revisions after the ones the last release held break the contraction order, or
+    None: a contraction is the first of them and the only one.
+    """
+    unreleased = [each for each in reversed(list(scripts.walk_revisions())) if each.revision not in released]
+    contractions = [each.revision for each in unreleased if declares_contraction(each)]
+    if not contractions:
+        return None
+    if len(contractions) > 1:
+        return (
+            f"Migrations {', '.join(contractions)} each declare CONTRACTS = True, but a release holds one contraction."
+        )
+    if unreleased[0].revision != contractions[0]:
+        return (
+            f"Migration {contractions[0]} declares CONTRACTS = True but is not the first of its release;"
+            f" {unreleased[0].revision} comes before it."
+        )
+    return None
 
 
 @dataclass(frozen=True)

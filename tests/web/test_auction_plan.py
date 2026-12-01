@@ -8,14 +8,13 @@ from contextlib import contextmanager
 
 import pytest
 
-from skat.engine.deal import Position, positions_from
+from skat.engine.deal import Position
 from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PLAN_SUFFIX
 from skat.web.mcp import AUCTION_PLAN_TOOL
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
-from tests.support.payload_cards import DEALER_SEAT, seated_three
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import person_steps
-from tests.web.support.playing import FOREHAND, StoredTable
+from tests.web.support.playing import FOREHAND, Table
 from tests.web.support.skat import FETCH, issuer_skat, unnamed_lines
 
 skat = pytest.fixture(name="skat")(issuer_skat)
@@ -24,16 +23,18 @@ LIMIT = {"kind": "limit", "value": 30, "mode": "fixed"}
 ASK_LIMIT = {"kind": "limit", "value": 18, "mode": "ask"}
 
 
-class Plans(StoredTable):
-    """A dealt table of three seated people, told apart by position."""
+class Plans(Table):
+    @property
+    def forehand(self):
+        return self.at[Position.FOREHAND]
 
-    def __init__(self, skat):
-        self.skat = skat
-        self.table_id, people = seated_three(skat)
-        by_position = {position: people[seat - 1][0] for seat, position in positions_from(DEALER_SEAT).items()}
-        self.forehand = by_position[Position.FOREHAND]
-        self.middlehand = by_position[Position.MIDDLEHAND]
-        self.onlooker = people[3][0]
+    @property
+    def middlehand(self):
+        return self.at[Position.MIDDLEHAND]
+
+    @property
+    def onlooker(self):
+        return self.watcher
 
     def send(self, headers, plan, command_id="plan-0001", **extra):
         return self.skat.client.post(

@@ -1,6 +1,6 @@
 import itertools
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
 
@@ -11,7 +11,7 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.seating import TABLE_STAND_SUFFIX
 from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
+from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
@@ -57,9 +57,13 @@ class AddressedSession(RawSession):
 
 
 class PlayingTable:
-    """A declared game, named or already declared on the page: the forehand leads, and every card is read by API."""
+    """A declared game, named or already declared on the page: the forehand leads, and every card is read by API.
 
-    def __init__(self, declaring: DeclaringTable, game: str | None) -> None:
+    `turn_shown` false leaves the lead's turn unawaited, for a first card that waits for a word on a look that puts
+    nobody on turn then.
+    """
+
+    def __init__(self, declaring: DeclaringTable, game: str | None, *, turn_shown: bool = True) -> None:
         self.declaring = declaring
         self.game = None if game is None else GameKind[game.upper()]
         declaring.sessions = {
@@ -82,7 +86,8 @@ class PlayingTable:
         chairs = self.view(self.declarer_seat)["chairs"]
         self.names = {chair["seat"]: chair["occupant_name"] for chair in chairs}
         self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
-        expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
+        if turn_shown:
+            expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
 
     def leave_the_last_trick_on_the_felt(self) -> None:
         leave_the_last_trick_on_the_felt(self.everyone)
@@ -204,6 +209,7 @@ def deal_playing_table(
     joiners: tuple[str, str] = DEFAULT_JOINERS,
     opener_name: str = DEFAULT_OPENER,
     running_points: bool = False,
+    turn_shown: bool = True,
 ) -> PlayingTable:
     table = declaring(
         open_person,
@@ -216,23 +222,29 @@ def deal_playing_table(
         opener_name=opener_name,
         running_points=running_points,
     )
-    return PlayingTable(table, game)
+    return PlayingTable(table, game, turn_shown=turn_shown)
 
 
 def tap(card: Locator) -> None:
-    on_its_look(card.page, Family.HAND, {Look.TODAY: old_surface.tap_card})(card)
+    card.click(position=INSIDE_THE_VISIBLE_STRIP)
+
+
+def plaque_of(scope: Scope) -> Locator:
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.plaque, Look.LAMPE: lampe.plaque})(scope)
 
 
 def own_hand(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_hand, Look.LAMPE: lampe.own_hand})(scope)
 
 
 def own_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_cards})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.own_cards, Look.LAMPE: lampe.own_cards})(scope)
 
 
 def playable_cards(scope: Scope) -> Locator:
-    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.playable_cards})(scope)
+    return on_its_look(scope, Family.HAND, {Look.TODAY: old_surface.playable_cards, Look.LAMPE: lampe.playable_cards})(
+        scope
+    )
 
 
 def card_in_hand(person: Page, card: WireCard) -> Locator:
@@ -295,3 +307,73 @@ def height_of(card: Locator) -> float:
     box = card.bounding_box()
     assert box is not None
     return box["height"]
+
+
+FIRST_FINGER = 0
+SECOND_FINGER = 1
+
+
+class Pointer:
+    """A finger or a mouse pressed on a page, moved in steps and let go."""
+
+    STEPS = 6
+
+    def __init__(self, person: Page, *, touch: bool) -> None:
+        self.person = person
+        self.touch = touch
+        self.cdp = person.context.new_cdp_session(person) if touch else None
+        self.at = (0.0, 0.0)
+        self.button: Literal["left", "right"] = "left"
+        self.second: tuple[float, float] | None = None
+
+    def _touch_event(self, kind: str, points: dict[int, tuple[float, float]]) -> None:
+        assert self.cdp is not None
+        self.cdp.send(
+            "Input.dispatchTouchEvent",
+            {"type": kind, "touchPoints": [{"x": x, "y": y, "id": finger} for finger, (x, y) in points.items()]},
+        )
+
+    def press(self, x: float, y: float, *, button: Literal["left", "right"] = "left") -> None:
+        self.at = (x, y)
+        self.button = button
+        if self.touch:
+            self._touch_event("touchStart", {FIRST_FINGER: self.at})
+        else:
+            self.person.mouse.move(x, y)
+            self.person.mouse.down(button=button)
+
+    def press_second_finger(self, x: float, y: float) -> None:
+        self.second = (x, y)
+        self._touch_event("touchStart", {FIRST_FINGER: self.at, SECOND_FINGER: self.second})
+
+    def move_second_finger_by(self, dy: float) -> None:
+        assert self.second is not None
+        x, y = self.second
+        for step in range(1, self.STEPS + 1):
+            self._touch_event("touchMove", {FIRST_FINGER: self.at, SECOND_FINGER: (x, y + dy * step / self.STEPS)})
+        self.second = (x, y + dy)
+
+    def lift_second_finger(self) -> None:
+        assert self.second is not None
+        self._touch_event("touchEnd", {SECOND_FINGER: self.second})
+        self.second = None
+
+    def move_by(self, dx: float, dy: float) -> None:
+        x, y = self.at
+        for step in range(1, self.STEPS + 1):
+            point = (x + dx * step / self.STEPS, y + dy * step / self.STEPS)
+            if self.touch:
+                self._touch_event("touchMove", {FIRST_FINGER: point})
+            else:
+                self.person.mouse.move(*point)
+        self.at = (x + dx, y + dy)
+
+    def release(self) -> None:
+        if self.touch:
+            self._touch_event("touchEnd", {})
+        else:
+            self.person.mouse.up(button=self.button)
+
+    def cancel(self) -> None:
+        assert self.touch
+        self._touch_event("touchCancel", {})

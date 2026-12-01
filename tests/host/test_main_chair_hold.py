@@ -9,10 +9,8 @@ from typing import TYPE_CHECKING
 
 import httpx2
 import pytest
-from sqlalchemy import select
 
 from skat.store.redis_clients import STREAM_LEASE_LASTS
-from skat.store.schema import chair_holds
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, LAPSE_SWEEP_EVERY, STREAM_RENEWAL_EVERY
 from tests.support.pods import Pods, running_pods
 
@@ -54,17 +52,6 @@ def leaver_at_a_new_table(pods: Pods) -> tuple[str, str, str]:
 
 def occupants(pods: Pods, table_id: str, cookie: str) -> list[str | None]:
     return [chair["occupant_name"] for chair in pods.table_at(pods.first, table_id, cookie)["chairs"]]
-
-
-def stored_holds(pods: Pods, table_id: str) -> frozenset[tuple[str, datetime]]:
-    """Each stored hold at the table, as its account and the deadline the store keeps."""
-    with pods.engine.connect() as connection:
-        return frozenset(
-            tuple(row)
-            for row in connection.execute(
-                select(chair_holds.c.account_id, chair_holds.c.due_at).where(chair_holds.c.table_id == table_id)
-            )
-        )
 
 
 def seconds_until_the_leaver_is_freed(pods: Pods, table_id: str, cookie: str, within: float) -> float:
@@ -122,14 +109,14 @@ def test_a_hold_stored_before_both_pods_restarted_frees_the_chair_at_its_deadlin
         next(e)
         stopped = time.monotonic()
         pods.stop_both()
-    stored = stored_holds(pods, table_id)
+    stored = pods.stored_holds(table_id)
     pods.start_both()
     started = time.monotonic()
 
     assert stored != frozenset()
 
     def holds_now() -> frozenset[tuple[str, datetime]]:
-        now_stored = stored_holds(pods, table_id)
+        now_stored = pods.stored_holds(table_id)
         assert now_stored in {stored, frozenset()}, "a start or a lapse stored the hold anew"
         return now_stored
 

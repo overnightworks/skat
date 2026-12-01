@@ -66,6 +66,10 @@ class FakeTime:
         self.callers.append(threading.get_ident())
         self._scheduled.append((self.now + delay, action, delay in SWEEP_SECONDS))
 
+    def store_timer(self, delay, action):
+        """A timer of a store the presence works through, not one of the presence: `pending` does not count it."""
+        self._scheduled.append((self.now + delay, action, True))
+
     def cancel_all(self):
         self._scheduled.clear()
 
@@ -146,7 +150,7 @@ class Skat:
             stores=self.stores,
             clocks=clocks,
             **app_options,
-            **single_pod(**(pod or {})),
+            **single_pod(chair_clock=chair_clock, chair_scheduler=app_options.get("chair_scheduler"), **(pod or {})),
         )
         self.config = installed_web_auth_config(self.app)
         self.client = TestClient(self.app, base_url=TEST_PUBLIC_ORIGIN, follow_redirects=False)
@@ -169,6 +173,12 @@ class Skat:
             json={"command_id": command_id, "series_length": series_length, **extra},
             headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
         )
+
+    def opened_table(self, headers):
+        """The id of a table a person opened and sits at, chair 1, with no session left on the client."""
+        table_id = self.create(headers).json()["id"]
+        self.client.cookies.clear()
+        return table_id
 
     def sit(self, headers, table_id, seat, command_id="command-sit", **extra):
         return self.client.post(
@@ -314,7 +324,7 @@ def restarted(skat, hold, **options):
     return Skat(lambda: hold, store=skat.store, stores=skat.stores, **options)
 
 
-def seated_table(server):
+def three_seated_and_a_watcher(server):
     """Anna, Ben and Cleo in seats 1 to 3, the fourth member Dora watching; returns the id and all four."""
     table_id, people = seated_three(server)
     server.client.cookies.clear()

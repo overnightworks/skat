@@ -21,11 +21,8 @@ from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, 
 from skat.web.seating import create_seating_router
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX
 from skat.web.style import TABLE_STYLE_SUFFIX
+from skat.web.table_tokens import AWAITING_TOKENS, POSITION_TOKENS, RANK_TOKENS, SUIT_TOKENS
 from skat.web.tables import (
-    AWAITING_TOKENS,
-    POSITION_TOKENS,
-    RANK_TOKENS,
-    SUIT_TOKENS,
     TABLE_PAGE_PREFIX,
     TABLE_SIT_SUFFIX,
     TABLE_STAND_SUFFIX,
@@ -35,7 +32,7 @@ from skat.web.tables import (
 from skat.web.wakes import AccountTopic
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.idle_presence import (
-    idle_agent_lease,
+    idle_agent_leases,
     idle_empty_table,
     idle_end_answers,
     idle_hold,
@@ -219,7 +216,7 @@ class RecordingPresence(Presence):
             idle_hold(),
             idle_next_deal(),
             idle_empty_table(),
-            idle_agent_lease(),
+            idle_agent_leases(),
             idle_wakes(),
             InMemoryLeases(),
             idle_end_answers(),

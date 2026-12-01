@@ -8,7 +8,9 @@ from skat.web.streams import IDLE_HEARTBEAT, StreamEvent, stream_messages
 from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import FakeTableStore
-from tests.web.support.lobby_scene import ANNA, BEN, CLEO, Scene, ids_of, next_mine, next_open
+from tests.support.idle_presence import AGENT_FACTS
+from tests.support.seated_tables import ANNA, BEN, CLEO
+from tests.web.support.lobby_scene import Scene, ids_of, next_mine, next_open
 from tests.web.support.streams import (
     SHORT_HEARTBEAT_SECONDS,
     admitting,
@@ -136,11 +138,11 @@ async def ben_opens_a_table(scene, table_id):
 
 
 async def the_lease_of_a_sitter_starts(scene, table_id):
-    scene.presence.renew_lease(ANNA.account_id)
+    await scene.presence.agent_heard(ANNA.account_id, AGENT_FACTS)
 
 
 async def the_lease_of_a_stranger_starts(scene, table_id):
-    scene.presence.renew_lease(BEN.account_id)
+    await scene.presence.agent_heard(BEN.account_id, AGENT_FACTS)
 
 
 async def anna_closes_the_table(scene, table_id):
