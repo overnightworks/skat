@@ -2,7 +2,7 @@ import argparse
 import logging
 import signal
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, TypedDict, Unpack
+from typing import TYPE_CHECKING, NotRequired, TypedDict, Unpack
 
 import logline
 import structlog
@@ -47,8 +47,9 @@ class UvicornOptions(TypedDict):
     host: str
     port: int
     proxy_headers: bool
-    log_config: None
     timeout_graceful_shutdown: int
+    ssl_keyfile: NotRequired[str]
+    ssl_certfile: NotRequired[str]
 
 
 def uvicorn_options(settings: ServerSettings) -> UvicornOptions:
@@ -56,7 +57,6 @@ def uvicorn_options(settings: ServerSettings) -> UvicornOptions:
         host=settings.host,
         port=settings.port,
         proxy_headers=False,
-        log_config=None,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
     )
 
@@ -78,7 +78,19 @@ class StreamsEndingServer(uvicorn.Server):
 
 
 def streams_ending_server(app: FastAPI, **options: Unpack[UvicornOptions]) -> StreamsEndingServer:
-    return StreamsEndingServer(uvicorn.Config(app, **options), app.state.stop_streams)
+    return StreamsEndingServer(
+        uvicorn.Config(
+            app,
+            host=options["host"],
+            port=options["port"],
+            proxy_headers=options["proxy_headers"],
+            log_config=None,
+            timeout_graceful_shutdown=options["timeout_graceful_shutdown"],
+            ssl_keyfile=options.get("ssl_keyfile"),
+            ssl_certfile=options.get("ssl_certfile"),
+        ),
+        app.state.stop_streams,
+    )
 
 
 def serve(app: FastAPI, **options: Unpack[UvicornOptions]) -> None:
