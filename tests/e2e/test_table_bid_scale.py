@@ -27,12 +27,14 @@ from tests.e2e.support.bidding import (
     own_plan,
     own_values,
     own_word,
+    pass_marks_of,
     plan_ahead,
+    standing_bid_read_aloud,
     step,
 )
 from tests.e2e.support.browser import abort_request
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
-from tests.e2e.support.tables import RECONNECT_MILLISECONDS, chair_of
+from tests.e2e.support.tables import RECONNECT_MILLISECONDS
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
@@ -46,8 +48,6 @@ HOLD = text(SOURCE_LANGUAGE, "bid.hold")
 PRESS_AND_HOLD = text(SOURCE_LANGUAGE, "bid.pressAndHold")
 ALL_VALUES = text(SOURCE_LANGUAGE, "bid.allValues")
 LOWEST_BID, SECOND_BID, THIRD_BID, *_, TOP_BID = VALID_BIDS
-PASS_MARK = ".mark.pass"
-STANDING_READ_ALOUD = ".counter .sr-only"
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 # The recordings a hearing seat has started with each thing it shows: a recording lasts longer than the table waits
 # between two words, so the voice leaves every word unsaid but the last and holds no word back.
@@ -234,7 +234,7 @@ def test_two_plans_words_show_one_by_one_alike_on_two_seats_the_voice_never_slow
     plan_ahead(table.middlehand, table, limit_at(THIRD_BID, PlanMode.ASK))
 
     for page in table.everyone:
-        expect(chair_of(page, fore).locator(PASS_MARK)).to_have_count(1, timeout=TOLD_WITHIN_MILLISECONDS)
+        expect(pass_marks_of(page, fore)).to_have_count(1, timeout=TOLD_WITHIN_MILLISECONDS)
     silent: dict[int, tuple[str | None, bool]] = {fore: (None, False), middle: (None, False), rear: (None, False)}
     word_by_word = [
         shown("", silent),
@@ -273,10 +273,10 @@ def test_a_seat_whose_stream_dropped_shows_the_auction_as_it_stands_and_follows_
 
     away.unroute(events, abort_request)
 
-    expect(away.locator(STANDING_READ_ALOUD)).to_have_text(str(LOWEST_BID), timeout=RECONNECT_MILLISECONDS)
+    expect(standing_bid_read_aloud(away)).to_have_text(str(LOWEST_BID), timeout=RECONNECT_MILLISECONDS)
     expect(away.get_by_text(duel_as_read_by(table, away, "rearhand", "middlehand"), exact=True)).to_have_count(1)
 
     step(table.rearhand, table, AuctionAction.BID, SECOND_BID)
 
-    expect(away.locator(STANDING_READ_ALOUD)).to_have_text(str(SECOND_BID))
+    expect(standing_bid_read_aloud(away)).to_have_text(str(SECOND_BID))
     assert page_errors == []

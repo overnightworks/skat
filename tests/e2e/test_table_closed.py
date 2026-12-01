@@ -22,6 +22,7 @@ from tests.e2e.support import old_surface
 from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page_errors
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
+from tests.e2e.support.series import game_list
 from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.table_menu import ACCOUNT
 from tests.e2e.support.tables import (
@@ -60,7 +61,6 @@ UNPLAYED_HEADING = text(SOURCE_LANGUAGE, "closed.unplayedDays", count=UNPLAYED_D
 NOT_FOUND_HEADING = text(SOURCE_LANGUAGE, "closed.notFound")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
-GAME_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 # A point of the room outside the centred panel, where a tap lands on the backdrop of the game sheet.
 BESIDE_THE_PANEL = (4, 4)
@@ -483,7 +483,7 @@ def test_the_sheet_of_a_game_of_the_closed_link_closes_by_its_way_back_by_escape
     person = record_page_errors(open_person(username="anna", server=server, **PHONE), page_errors)
     person.goto(f"{server.base_url}{path}")
     first_game = games_of(person).first
-    sheet = person.get_by_role("dialog", name=GAME_LIST, exact=True)
+    sheet = game_list(person)
 
     first_game.click()
     person.get_by_role("button", name=SHEET_BACK).click()

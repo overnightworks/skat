@@ -10,13 +10,12 @@ from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wa
 from tests.e2e.support.early_end import (
     CARDS_AFTER_TWO_TRICKS,
     NOTICE_MILLISECONDS,
-    OPEN_CARDS,
-    REQUEST,
     expect_the_page_to_show_every_card_played,
     expect_the_stamp,
     opponents,
+    request,
 )
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.hands import PlayingTable, deal_playing_table, open_hands
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import waiting_for
 from tests.e2e.support.table_menu import close_table_menu, menu_button
@@ -60,7 +59,7 @@ def deal_a_shortening(deal_a_game: Callable[..., PlayingTable]) -> Callable[...,
         expect_the_page_to_show_every_card_played(declarer, CARDS_AFTER_TWO_TRICKS)
         tap_the_shorten_row(declarer)
         for person in table.everyone:
-            expect(person.locator(REQUEST)).to_be_visible()
+            expect(request(person)).to_be_visible()
         return table
 
     return deal
@@ -123,7 +122,7 @@ def test_a_shortening_names_the_declarer_to_everyone_and_asks_each_opponent_yes_
     expect_no_answer_to_give(declarer)
     expect(unanswered(declarer)).to_have_count(2)
     for person in table.everyone:
-        expect(person.locator(OPEN_CARDS)).to_have_count(0)
+        expect(open_hands(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -157,9 +156,9 @@ def test_one_no_opens_the_declarers_cards_to_everyone_crosses_the_refuser_and_te
         if seat == table.declarer_seat:
             expect(person.get_by_title(OPEN_FOR_ALL, exact=True)).to_be_visible()
         else:
-            expect(person.locator(OPEN_CARDS)).to_have_count(1)
-        expect(person.locator(REQUEST)).to_have_count(0)
-    expect(table.watcher.locator(OPEN_CARDS)).to_have_count(1)
+            expect(open_hands(person)).to_have_count(1)
+        expect(request(person)).to_have_count(0)
+    expect(open_hands(table.watcher)).to_have_count(1)
     for person in table.everyone:
         expect(refusal_notice(person, table.names[refuser])).to_be_visible()
         expect(answer_mark(person, refuser, SAID_NO)).to_be_visible()
@@ -183,7 +182,7 @@ def test_a_reload_after_a_no_keeps_the_open_cards_and_the_cross_and_shows_no_not
     for person in table.everyone:
         expect(answer_mark(person, refuser, SAID_NO)).to_be_visible()
         expect(refusal_notice(person, table.names[refuser])).to_have_count(0)
-    expect(table.watcher.locator(OPEN_CARDS)).to_have_count(1)
+    expect(open_hands(table.watcher)).to_have_count(1)
     assert page_errors == []
 
 
@@ -199,7 +198,7 @@ def test_a_new_request_after_a_no_does_not_show_the_old_no(
     tap_the_shorten_row(declarer)
 
     for person in table.everyone:
-        expect(person.locator(REQUEST)).to_be_visible()
+        expect(request(person)).to_be_visible()
         expect(crosses(person)).to_have_count(0)
     expect(unanswered(declarer)).to_have_count(2)
     expect(table.pages[refuser].get_by_text(wants_to_shorten(table.names[table.declarer_seat]))).to_be_visible()
@@ -245,11 +244,11 @@ def test_a_reload_in_every_role_and_a_reconnect_keep_the_standing_request(
     table.declaring.step(table.declarer_seat, TABLE_SHORTEN_SUFFIX)
     first, second = opponents(table)
     for person in table.everyone:
-        expect(person.locator(REQUEST)).to_be_visible()
+        expect(request(person)).to_be_visible()
 
     for person in table.everyone:
         reload_and_wait(person)
-        expect(person.locator(REQUEST)).to_be_visible()
+        expect(request(person)).to_be_visible()
     watcher = table.watcher
     watcher.context.set_offline(True)
     watcher.context.set_offline(False)
@@ -270,7 +269,7 @@ def test_a_card_takes_the_request_back_on_every_page(
     table.play_out(1)
 
     for person in table.everyone:
-        expect(person.locator(REQUEST)).to_have_count(0)
+        expect(request(person)).to_have_count(0)
         expect(crosses(person)).to_have_count(0)
     assert page_errors == []
 
@@ -299,7 +298,7 @@ def test_no_key_while_the_declarer_still_declares_or_a_chair_is_open_or_a_reques
     table = deal_a_game(PHONE)
     declarer = table.pages[table.declarer_seat]
     table.declaring.step(table.declarer_seat, TABLE_SHORTEN_SUFFIX)
-    expect(declarer.locator(REQUEST)).to_be_visible()
+    expect(request(declarer)).to_be_visible()
     expect(menu_button(declarer, SHORTEN)).to_have_count(0)
 
     table.play_out(1)

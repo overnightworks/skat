@@ -1,14 +1,12 @@
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
-from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP
+from tests.e2e.support.hands import INSIDE_THE_VISIBLE_STRIP, felt_cards, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
 
 if TYPE_CHECKING:
@@ -18,12 +16,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-TRICK = text(SOURCE_LANGUAGE, "play.trick")
 MOTION = "no-preference"
-
-
-def felt_cards(page: Page) -> Locator:
-    return page.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
 
 
 def with_motion(own: Page) -> Page:
@@ -95,7 +88,7 @@ def test_the_viewers_own_card_tapped_twice_lies_on_the_felt_of_a_page_that_moves
     table = deal_a_game(PHONE)
     own = with_motion(table.pages[table.turn_seat()])
 
-    old_surface.own_cards(own).locator("button").first.tap(position=INSIDE_THE_VISIBLE_STRIP)
+    own_cards(own).locator("button").first.tap(position=INSIDE_THE_VISIBLE_STRIP)
     own.get_by_role("button", pressed=True).tap(position=INSIDE_THE_VISIBLE_STRIP)
 
     expect(felt_cards(own)).to_have_count(1)

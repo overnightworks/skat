@@ -13,7 +13,7 @@ from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.result_card import CARD, signed
+from tests.e2e.support.result_card import CARD, result_value, signed
 from tests.e2e.support.tables import TABLE_URL
 
 if TYPE_CHECKING:
@@ -78,6 +78,6 @@ def test_every_viewers_card_draws_the_kontra_word_and_the_score_the_answer_count
     for person in table.everyone:
         card = person.locator(CARD)
         expect(card.get_by_role("listitem").filter(has_text=chip)).to_be_visible()
-        expect(card.locator(".value")).to_have_text(signed(result["score"]))
+        expect(result_value(person)).to_have_text(signed(result["score"]))
         expect(card.get_by_text(game_step, exact=True)).to_be_visible()
     assert page_errors == []

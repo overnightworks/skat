@@ -12,23 +12,3 @@ reason = "TurnState and a chair's turn_state are read by no page code until #581
 path = "frontend/src/routes/(start)/lobby.ts"
 item = "#581"
 reason = "A lobby chair's turn_state is read by no page code until #581's page slice draws it."
-
-[[code]]
-path = "tests/e2e/support/tables.py"
-item = "#972"
-reason = "expect_nobody_on_turn, expect_the_turn_at_the_own_chair, expect_a_hand_dealt, lobby_entry and lobby_turn_chair are read by no test module until #972 moves the family modules onto the shared readers."
-
-[[code]]
-path = "tests/e2e/support/old_surface.py"
-item = "#972"
-reason = "expect_the_turn_at_the_own_chair is reached only through tables.py's reader, which no test module calls until #972."
-
-[[code]]
-path = "tests/e2e/support/audio.py"
-item = "#972"
-reason = "wait_for_more_voices_than and sea_starts are called by no test module until #972 moves the family modules onto the shared readers."
-
-[[code]]
-path = "tests/e2e/support/lampe.py"
-item = "#972"
-reason = "The lampe own-chair turn and position marks are reached only through tables.py's readers, which no test module calls until #972."

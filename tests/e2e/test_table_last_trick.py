@@ -11,12 +11,21 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.audio import VOICES_OF_ONE_CARD, tap, voices_started
 from tests.e2e.support.browser import hide_the_tab, record_page_errors
 from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, holds, passes, reload_and_wait
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
-from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_cards, turn_chair
+from tests.e2e.support.hands import (
+    PlayingTable,
+    deal_playing_table,
+    drawn_cards_of,
+    felt_cards,
+    pile_of,
+    pile_tricks_of,
+    room_in_motion,
+)
+from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_cards
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
+from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
-from tests.e2e.support.tables import chair_of, watch
+from tests.e2e.support.tables import chair_of, expect_nobody_on_turn, watch
 from tests.e2e.support.turn_key import SETTINGS_KEY, let_it_move
 
 if TYPE_CHECKING:
@@ -30,10 +39,6 @@ pytestmark = pytest.mark.e2e
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 DECIDING_TRICK = text(SOURCE_LANGUAGE, "result.decidingTrick")
-WEITER = text(SOURCE_LANGUAGE, "table.weiter")
-PILE = ".pile"
-# The room names its motion set while one is in force.
-MOVING_ROOM = ".room[data-motion]"
 CARDS_IN_A_TRICK = 3
 # The page owns how long a trick rests and glides; the clock is stepped this far at a time until a state shows.
 CLOCK_STEP_MILLISECONDS = 50
@@ -139,10 +144,6 @@ def open_watcher(
     return watcher
 
 
-def felt_cards(page: Page) -> Locator:
-    return page.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
-
-
 def last_trick_pile(page: Page) -> Locator:
     """The pile that holds the last trick, which a tap shows again."""
     return page.get_by_role("button", name=LAST_TRICK, exact=True)
@@ -170,20 +171,15 @@ def taker_of_the_last_trick(table: PlayingTable) -> int:
 def expect_the_piles(page: Page, table: PlayingTable) -> None:
     """Every seat's pile holds one back for each trick it has taken, and no seat that took none has a pile."""
     for taken in table.playing()["taken"]:
-        pile = page.locator(f"{PILE}[data-seat='{taken['seat']}']")
-        expect(pile).to_have_count(1 if taken["tricks"] else 0)
+        expect(pile_of(page, taken["seat"])).to_have_count(1 if taken["tricks"] else 0)
         if taken["tricks"]:
-            expect(pile.locator(".card")).to_have_count(taken["tricks"])
+            expect(pile_tricks_of(page, taken["seat"])).to_have_count(taken["tricks"])
 
 
 def expect_the_last_trick_on(page: Page, seat: int) -> None:
     """One pile alone shows the last trick again at a tap, and it lies at the chair of `seat`."""
     expect(last_trick_pile(page)).to_have_count(1)
     expect(chair_of(page, seat).get_by_role("button", name=LAST_TRICK, exact=True)).to_have_count(1)
-
-
-def expect_nobody_on_turn(page: Page) -> None:
-    expect(turn_chair(page)).to_have_count(0)
 
 
 def expect_the_result_only_after_the_last_trick_rested(watcher: Page) -> None:
@@ -214,7 +210,7 @@ def test_a_finished_trick_rests_then_lies_on_its_winners_pile_with_one_sweep_sou
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
     first_taker = taker_of_the_last_trick(table)
     expect_nobody_on_turn(watcher)
-    expect(watcher.locator(PILE)).to_have_count(0)
+    expect(pile_of(watcher)).to_have_count(0)
     sounded_before = len(voices_started(watcher))
 
     assert rest_until_piled(watcher) > 0
@@ -301,7 +297,7 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
 
     run_until(player, player.locator(RESULT_CARD), 1)
 
-    expect(player.get_by_role("button", name=WEITER, exact=True)).to_be_visible()
+    expect(weiter_key(player)).to_be_visible()
     assert page_errors == []
 
 
@@ -341,8 +337,7 @@ def test_a_tap_on_the_winners_pile_shows_the_last_trick_and_any_tap_or_the_next_
     expect(shown).to_have_count(1)
     faces = card_faces(shown)
     expect(faces).to_have_count(CARDS_IN_A_TRICK)
-    drawn = faces.evaluate_all("faces => faces.map(face => [face.dataset.suit, face.dataset.rank])")
-    assert [tuple(card) for card in drawn] == [(card["suit"], card["rank"]) for card in last["cards"]]
+    assert drawn_cards_of(shown) == [(card["suit"], card["rank"]) for card in last["cards"]]
 
     own_cards(seated).locator("button").first.click()
 
@@ -374,7 +369,7 @@ def test_with_liegen_lassen_the_trick_lies_until_the_next_lead_also_after_a_relo
 
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
     expect(last_trick_pile(watcher)).to_have_count(0)
-    expect(watcher.locator(PILE)).to_have_count(0)
+    expect(pile_of(watcher)).to_have_count(0)
     watcher.clock.run_for(FAR_PAST_ANY_SWEEP_MILLISECONDS)
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
 
@@ -424,7 +419,7 @@ def test_a_device_that_asks_for_reduced_motion_while_a_trick_lies_sees_it_piled(
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
 
     watcher.emulate_media(reduced_motion="reduce")
-    expect(watcher.locator(MOVING_ROOM)).to_have_count(0)
+    expect(room_in_motion(watcher)).to_have_count(0)
     rest_until_piled(watcher)
 
     expect_the_piles(watcher, table)

@@ -34,6 +34,7 @@ from tests.e2e.support.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.e2e.support.looks import Scope
     from tests.e2e.support.server import RunningServer
 
 PASS = text(SOURCE_LANGUAGE, "bid.pass")
@@ -180,10 +181,28 @@ def pass_key(person: Page) -> Locator:
     return person.get_by_role("button", name=PASS, exact=True)
 
 
+def pass_marks_of(person: Scope, seat: int | None = None) -> Locator:
+    """The pass mark of the chair at `seat`, or of every chair."""
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.pass_marks})(person, seat)
+
+
+def bubble_of(person: Scope, seat: int) -> Locator:
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bubbles})(person, seat)
+
+
+def word_said_by(person: Scope, seat: int | None = None) -> Locator:
+    """The auction word the chair at `seat` says, or every chair says, in a page or a frame."""
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.words_said})(person, seat)
+
+
+def chairs_out_of_the_auction(person: Scope) -> Locator:
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.chairs_out})(person)
+
+
+def standing_bid_read_aloud(person: Scope) -> Locator:
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.standing_bid_read_aloud})(person)
+
+
 def assert_no_controls(person: Page) -> None:
     expect(on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface.bid_bar})(person)).to_have_count(0)
     expect(pass_key(person)).to_have_count(0)
-
-
-def assert_page_fits(person: Page) -> None:
-    assert person.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

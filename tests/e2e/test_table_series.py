@@ -13,7 +13,6 @@ from tests.e2e.support import old_surface
 from tests.e2e.support.passed_in_series import (
     CHANGE,
     COMMAND_FAILED,
-    COUNT,
     MORE_GAMES,
     NEXT_LINE,
     NEXT_SHEET,
@@ -25,7 +24,18 @@ from tests.e2e.support.passed_in_series import (
 )
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
-from tests.e2e.support.result_card import MINUS, WAITING_FOR_PLAYERS, waiting_for
+from tests.e2e.support.result_card import MINUS, WAITING_FOR_PLAYERS, ready_marks, waiting_for, weiter_key
+from tests.e2e.support.series import (
+    game_list,
+    listed_games,
+    open_the_game,
+    series_count,
+    standing_name,
+    standing_note,
+    standing_place,
+    standing_rows,
+    standing_total,
+)
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
 
@@ -43,14 +53,11 @@ TRICKS_IN_A_GAME = 10
 PLAYS_IN_A_TRICK = 3
 SEATS = 3
 PUT_AWAY_PER_SEAT = 2
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 SHEET_SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
-STANDING = ".result.standing"
 SERIES_ENDED = text(SOURCE_LANGUAGE, "table.seriesEnded")
 END_SERIES = text(SOURCE_LANGUAGE, "table.endSeries")
 END_SERIES_SURE = text(SOURCE_LANGUAGE, "table.endSeriesSure")
-WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 STOP_PLAYING = text(SOURCE_LANGUAGE, "table.stopPlaying")
 RULE_SETS = text(SOURCE_LANGUAGE, "start.ruleSets")
@@ -62,7 +69,6 @@ YES = text(SOURCE_LANGUAGE, "table.yes")
 NO = text(SOURCE_LANGUAGE, "table.no")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 GONE = text(SOURCE_LANGUAGE, "table.seriesGone")
-TAPPED_WEITER = text(SOURCE_LANGUAGE, "table.readyMark")
 SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
 COASTER = text(SOURCE_LANGUAGE, "table.objectCoaster")
 # A point of the room outside the centred panel, where a tap lands on the backdrop of the list.
@@ -97,32 +103,8 @@ def answer_the_ask(person: Page, word: str) -> None:
     old_surface.requests(person).get_by_role("button", name=word, exact=True).click()
 
 
-def game_list(person: Page) -> Locator:
-    return person.get_by_role("dialog", name=SERIES_LIST)
-
-
-def listed_games(person: Page) -> Locator:
-    return game_list(person).get_by_role("listitem").get_by_role("button")
-
-
-def open_the_first_game(person: Page) -> Locator:
-    """The sheet of the series' first game, opened from the count and the list's one row."""
-    person.locator(COUNT).click()
-    listed_games(person).click()
-    title = text(SOURCE_LANGUAGE, "table.sheetTitle", number="1")
-    return game_list(person).get_by_role("group", name=title, exact=True)
-
-
-def ready_mark(person: Page, seat: int) -> Locator:
-    return chair_of(person, seat).get_by_title(TAPPED_WEITER, exact=True)
-
-
 def standings_heading(person: Page) -> Locator:
     return person.get_by_role("heading", name=SERIES_ENDED, exact=True)
-
-
-def weiter_key(person: Page) -> Locator:
-    return person.get_by_role("button", name=WEITER, exact=True)
 
 
 def new_series_key(person: Page) -> Locator:
@@ -157,17 +139,17 @@ def expect_the_proposal_asked(table: RamschTable) -> None:
 def expect_the_standings(person: Page, standings: list[dict[str, Any]], own_name: str | None) -> None:
     expect(standings_heading(person)).to_have_count(1)
     expect(old_surface.requests(person)).to_have_count(0)
-    expect(person.locator(COUNT)).to_have_count(0)
+    expect(series_count(person)).to_have_count(0)
     expect(weiter_key(person)).to_have_count(0)
-    rows = person.locator(f"{STANDING} .rank")
+    rows = standing_rows(person)
     expect(rows).to_have_count(len(standings))
     for index, standing in enumerate(standings):
         row = rows.nth(index)
-        expect(row.locator(".place")).to_have_text(str(standing["place"]))
+        expect(standing_place(row)).to_have_text(str(standing["place"]))
         name = YOU if standing["display_name"] == own_name else standing["display_name"]
-        expect(row.locator("b")).to_have_text(name)
-        expect(row.locator("small")).to_have_count(0)
-        expect(row.locator(".sum")).to_have_text(shown(standing["total"]))
+        expect(standing_name(row)).to_have_text(name)
+        expect(standing_note(row)).to_have_count(0)
+        expect(standing_total(row)).to_have_text(shown(standing["total"]))
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -181,13 +163,13 @@ def test_the_table_shows_no_game_count_before_the_first_deal_and_the_first_game_
     table = RamschTable(open_person, e2e_server, member_of, page_errors, form_factor, dealt=False)
     for person in table.everyone:
         old_surface.expect_the_table_shown(person)
-        expect(old_surface.series_count(person)).to_have_count(0)
+        expect(series_count(person)).to_have_count(0)
 
     sit_in(table.pages[2], 2)
     sit_in(table.pages[3], 3)
 
     for person in table.everyone:
-        expect(old_surface.series_count(person)).to_have_text(game_count(1))
+        expect(series_count(person)).to_have_text(game_count(1))
     assert page_errors == []
 
 
@@ -201,7 +183,7 @@ def test_the_list_of_the_first_game_says_nothing_is_finished(
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, form_factor)
     first = table.pages[1]
-    first.locator(COUNT).click()
+    series_count(first).click()
     nothing_finished = text(SOURCE_LANGUAGE, "table.seriesListEmpty")
     expect(game_list(first).get_by_text(nothing_finished, exact=True)).to_be_visible()
     first.keyboard.press("Escape")
@@ -219,18 +201,18 @@ def test_the_mark_counts_the_game_and_the_list_names_the_newest_game_first(
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, form_factor)
     for person in table.everyone:
-        expect(person.locator(COUNT)).to_have_text(game_count(1))
+        expect(series_count(person)).to_have_text(game_count(1))
 
     table.pass_all()
     table.play_out()
     table.ready_all()
 
     for person in table.everyone:
-        expect(person.locator(COUNT)).to_have_text(game_count(2))
+        expect(series_count(person)).to_have_text(game_count(2))
     table.pass_all()
     table.play_out()
     for person in table.everyone:
-        person.locator(COUNT).click()
+        series_count(person).click()
         # A row opens with the number of its game.
         expect(listed_games(person)).to_have_text([re.compile(r"^\s*2\D"), re.compile(r"^\s*1\D")])
         expect(listed_games(person).first).to_contain_text(RAMSCH)
@@ -251,7 +233,7 @@ def test_a_game_of_the_list_opens_with_every_seat_and_every_trick_and_the_way_ba
     table.pass_all()
     table.play_out()
     person = table.pages[1]
-    sheet = open_the_first_game(person)
+    sheet = open_the_game(person)
 
     tricks = sheet.get_by_role("listitem", name=TRICK)
     expect(tricks).to_have_count(TRICKS_IN_A_GAME)
@@ -295,7 +277,7 @@ def test_a_game_with_three_putters_names_every_putter_beside_the_skat(
         route.fulfill(json=sheet)
 
     person.route(f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}/*", three_putters)
-    sheet = open_the_first_game(person)
+    sheet = open_the_game(person)
 
     expect(sheet.get_by_text(SHEET_SKAT, exact=True)).to_be_visible()
     expect(sheet.get_by_role("img", name=PUT_BY)).to_have_count(SEATS)
@@ -316,10 +298,10 @@ def test_a_passed_in_hand_counts_and_a_passed_in_last_game_ends_the_series_with_
     table = PassedInTable(open_person, e2e_server, member_of, page_errors, form_factor)
     for game in (1, 2):
         for person in table.everyone:
-            expect(person.locator(COUNT)).to_have_text(game_count(game))
+            expect(series_count(person)).to_have_text(game_count(game))
         table.pass_all()
     for person in table.everyone:
-        expect(person.locator(COUNT)).to_have_text(game_count(3))
+        expect(series_count(person)).to_have_text(game_count(3))
     table.pass_all()
 
     for person in table.pages.values():
@@ -327,7 +309,7 @@ def test_a_passed_in_hand_counts_and_a_passed_in_last_game_ends_the_series_with_
         expect(weiter_key(person)).to_have_count(0)
     for person in table.everyone:
         expect(standings_heading(person)).to_have_count(1)
-        expect(person.locator(COUNT)).to_have_count(0)
+        expect(series_count(person)).to_have_count(0)
         expect(person.locator(NEXT_LINE)).to_contain_text(text(SOURCE_LANGUAGE, "rules.chipOfficial"))
     assert page_errors == []
 
@@ -368,14 +350,14 @@ def test_the_early_end_is_proposed_answered_and_ends_in_the_standings_until_all_
     new_series_key(first).click()
     new_series_key(second).click()
     for person in table.everyone:
-        expect(ready_mark(person, 1)).to_have_count(1)
-        expect(ready_mark(person, 2)).to_have_count(1)
+        expect(ready_marks(person, 1)).to_have_count(1)
+        expect(ready_marks(person, 2)).to_have_count(1)
         expect(standings_heading(person)).to_have_count(1)
     expect(first.get_by_text(waiting_for([table.names[3]]), exact=True)).to_be_visible()
 
     new_series_key(third).click()
     for person in table.everyone:
-        expect(person.locator(COUNT)).to_have_text(game_count(1))
+        expect(series_count(person)).to_have_text(game_count(1))
         expect(standings_heading(person)).to_have_count(0)
         expect(old_surface.chairs(person).get_by_role("button", name=f"{COASTER} 0", exact=True)).to_have_count(SEATS)
     assert page_errors == []
@@ -407,7 +389,7 @@ def test_the_series_end_offers_exactly_neue_serie_and_aufhoeren_and_aufhoeren_se
     new_series_key(first).click()
     for person in table.everyone:
         expect(person.get_by_text(ANSWER_CLOCK)).to_have_count(1)
-        expect(ready_mark(person, 1)).to_have_count(1)
+        expect(ready_marks(person, 1)).to_have_count(1)
 
     second.get_by_role("button", name=STOP_PLAYING, exact=True).click()
     lobby = re.compile(rf"^{re.escape(e2e_server.base_url)}/?$")
@@ -461,14 +443,14 @@ def test_a_seated_member_changes_the_next_series_and_the_save_takes_back_every_n
     longer = text(SOURCE_LANGUAGE, "table.seriesGames", count=SERIES_LENGTH + SERIES_LENGTH_STEP)
     for person in table.everyone:
         expect(person.locator(NEXT_LINE)).to_contain_text(longer)
-        expect(old_surface.chairs(person).get_by_title(TAPPED_WEITER, exact=True)).to_have_count(0)
+        expect(ready_marks(person)).to_have_count(0)
         expect(person.get_by_text(ANSWER_CLOCK)).to_have_count(0)
     expect(second.locator(NEXT_SHEET)).to_have_count(0)
 
     for person in table.pages.values():
         new_series_key(person).click()
     for person in table.everyone:
-        expect(person.locator(COUNT)).to_have_text(
+        expect(series_count(person)).to_have_text(
             text(SOURCE_LANGUAGE, "table.seriesCount", game="1", count=SERIES_LENGTH + SERIES_LENGTH_STEP),
         )
     assert page_errors == []
@@ -509,7 +491,7 @@ def test_a_list_the_server_cannot_read_says_so_and_a_tap_beside_the_panel_closes
     first = table.pages[1]
     first.route(f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}", refuse)
 
-    first.locator(COUNT).click()
+    series_count(first).click()
 
     expect(game_list(first).get_by_role("alert")).to_have_text(text(SOURCE_LANGUAGE, "table.seriesListFailed"))
     first.mouse.click(*BESIDE_THE_PANEL)
@@ -586,7 +568,7 @@ def test_a_neue_serie_stays_given_and_waits_for_players_when_the_last_silent_sea
         expect(person.get_by_text(WAITING_FOR_PLAYERS, exact=True)).to_be_visible()
         expect(new_series_key(person)).to_have_count(0)
     for seat in (1, 2):
-        expect(ready_mark(first, seat)).to_have_count(1)
+        expect(ready_marks(first, seat)).to_have_count(1)
     assert page_errors == []
 
 
