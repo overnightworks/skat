@@ -23,6 +23,7 @@ function chairs(): Chair[] {
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
         is_mine: seat === OPPONENT,
         is_away: false,
         ready: false,

@@ -30,6 +30,7 @@ describe("the table's seats and link", () => {
         is_mine_to_return: isMineToReturn,
         nudge: null,
         turn_state: null,
+        keep_days: null,
     });
 
     afterEach(() => {

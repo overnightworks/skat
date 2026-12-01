@@ -17,6 +17,7 @@ export function chairs(mine: number, changes: Record<number, Partial<Chair>> = {
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
         ...changes[seat],
     }));
 }

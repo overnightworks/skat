@@ -664,6 +664,14 @@ const translated = {
     "table.landmark": "Skat table",
     "table.chairFree": "Free chair",
     "table.chairAgent": "AI",
+    "table.chairKeeps": (count: number) => ({
+        zero: "remembers " + numberFormat.format(count) + " days",
+        one: "remembers " + numberFormat.format(count) + " day",
+        two: "remembers " + numberFormat.format(count) + " days",
+        few: "remembers " + numberFormat.format(count) + " days",
+        many: "remembers " + numberFormat.format(count) + " days",
+        other: "remembers " + numberFormat.format(count) + " days",
+    })[pluralRules.select(count)],
     "table.chairCards": (count: number) => ({
         zero: numberFormat.format(count) + " cards",
         one: numberFormat.format(count) + " card",

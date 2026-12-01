@@ -339,7 +339,8 @@ class ChairAnswer(BaseModel):
     result; a later series reads 0 from its first deal. `former_holder_name` names whoever held the chair in the running
     hand and left it, while it stays open; `is_mine_to_return` is true only on the chair of the running hand that the
     viewer stood up from, open or taken since: the one chair they may sit in again; `nudge` is null on every chair the
-    table does not wait for.
+    table does not wait for; `keep_days` is the days the agent at the chair keeps what it remembers of its stay, null
+    when it named none or a person sits there.
     """
 
     seat: int
@@ -354,6 +355,7 @@ class ChairAnswer(BaseModel):
     is_mine_to_return: bool
     nudge: NudgeAnswer | None
     turn_state: TurnStateAnswer | None = None
+    keep_days: int | None = None
 
 
 class NextDealerAnswer(BaseModel):
@@ -584,6 +586,7 @@ def answer_of(view: TableView, nudges: Mapping[int, NudgeState], reactions: Sequ
                 is_mine_to_return=c.is_mine_to_return,
                 nudge=nudge_answer_of(view, nudges.get(c.seat)),
                 turn_state=turn_state_answer_of(c.turn_state),
+                keep_days=c.keep_days,
             )
             for c in view.chairs
         ],

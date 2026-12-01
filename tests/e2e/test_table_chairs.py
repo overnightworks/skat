@@ -6,14 +6,23 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
+from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.mcp import SIT_DOWN_TOOL
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import answer_of, dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import deal_playing_table
+from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, McpAgent
-from tests.e2e.support.tables import open_new_table, plate_of, sit_in, sit_through_the_api, table_id_of
+from tests.e2e.support.tables import (
+    call_through_the_api,
+    open_new_table,
+    plate_of,
+    sit_in,
+    sit_through_the_api,
+    table_id_of,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -38,10 +47,16 @@ CANCEL = text(SOURCE_LANGUAGE, "table.sitQuestionCancel")
 SIT_DOWN = text(SOURCE_LANGUAGE, "table.sitDown")
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 AGENT_SEAT = 3
+KEPT_DAYS = 30
+INVITATION_WITHIN_SECONDS = 15
 
 
 def cards(count: int) -> str:
     return text(SOURCE_LANGUAGE, "table.chairCards", count=count)
+
+
+def keeps(days: int) -> str:
+    return text(SOURCE_LANGUAGE, "table.chairKeeps", count=days)
 
 
 def chair(person: Page, *facts: str) -> Locator:
@@ -85,6 +100,30 @@ def test_each_chair_tells_whether_the_viewer_a_person_an_agent_or_nobody_sits_th
 
     expect(chair(watcher, "anna", AWAY)).to_be_visible()
     expect(chair(watcher, "anna")).to_have_count(0)
+
+
+@pytest.mark.usefixtures("realm_reusing_refresh_tokens")
+def test_an_agent_that_named_its_keep_period_at_its_accept_shows_it_beside_the_ai_mark_and_in_the_chairs_name(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    felix = record_page_errors(open_person(username="felix", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors)
+    path = open_new_table(felix, e2e_server)
+    agent = ListeningAgent(e2e_server, member_of(felix).account.id, "Nova", "agent-subject-nova-keeps")
+    watcher = open_at(open_person, page_errors, felix.url, "dora")
+    try:
+        call_through_the_api(felix, e2e_server, path, "Nova", INVITATION_WITHIN_SECONDS)
+        agent.accept(agent.invitation_within(felix, INVITATION_WITHIN_SECONDS), keep_days=KEPT_DAYS)
+
+        for person in (felix, watcher):
+            nova = chair(person, "Nova", AGENT, keeps(KEPT_DAYS))
+            expect(nova).to_be_visible()
+            expect(nova).to_contain_text(keeps(KEPT_DAYS))
+        expect(chair(watcher, "felix")).to_be_visible()
+    finally:
+        agent.close()
 
 
 def test_in_the_auction_each_chair_tells_its_position_the_dealer_the_cards_left_and_whose_turn_it_is(
