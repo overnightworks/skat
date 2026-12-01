@@ -140,7 +140,13 @@ class PostgresSessionRecords:
         """The account's sessions, oldest first, with no session id and no token."""
         with self._connection() as connection:
             rows = connection.execute(
-                select(sessions)
+                select(
+                    sessions.c.created_at,
+                    sessions.c.expires_at,
+                    sessions.c.account_language,
+                    sessions.c.refresh_token.is_not(None).label("holds_refresh_token"),
+                    sessions.c.id_token.is_not(None).label("holds_id_token"),
+                )
                 .where(sessions.c.account_id == user_id)
                 .order_by(sessions.c.created_at, sessions.c.id_hash)
             )
@@ -149,8 +155,8 @@ class PostgresSessionRecords:
                     started_at=row.created_at,
                     expires_at=row.expires_at,
                     account_language=row.account_language,
-                    holds_refresh_token=row.refresh_token is not None,
-                    holds_id_token=row.id_token is not None,
+                    holds_refresh_token=row.holds_refresh_token,
+                    holds_id_token=row.holds_id_token,
                 )
                 for row in rows
             )
