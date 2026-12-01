@@ -185,6 +185,11 @@ def plaque(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".summary")
 
 
+def header_plaque(scope: Scope) -> Locator:
+    """The plaque as the header's badge holds it."""
+    return scope.get_by_role("main", name=TABLE).locator(".top .badge .summary")
+
+
 def own_hand(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("list", name=HAND)
 
@@ -279,6 +284,16 @@ def pile(scope: Scope, seat: int | None = None) -> Locator:
 def pile_tricks(scope: Scope, seat: int) -> Locator:
     """The tricks the pile of the chair at `seat` holds, one card each."""
     return pile(scope, seat).locator("i")
+
+
+def game_sign(scope: Scope) -> Locator:
+    """The sign of the game in play, behind the trick on the felt; the page hides it from a screen reader."""
+    return scope.get_by_role("main", name=TABLE).locator(".trick-sign")
+
+
+def trick_for_you(scope: Scope) -> Locator:
+    """The word on the felt for a trick the viewer takes; the page hides it from a screen reader."""
+    return scope.get_by_role("main", name=TABLE).locator(".for-you")
 
 
 def room_in_motion(scope: Scope) -> Locator:

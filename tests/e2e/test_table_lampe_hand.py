@@ -1,6 +1,7 @@
 """What the new look „Unter der Lampe“ draws of the own hand and of the game's plaque before its family's other
 regions turn on: the plaque of a game, of a Ramsch and of the waits, what the card led asks to follow, a card on its
-way, and where the result sheet stands and how the table says the result.
+way, and where the result sheet stands and how the table says the result; and what the trick's felt shows that
+today's surface does not: the game's sign, the word for a trick the viewer takes and the plaque in the header's badge.
 
 The module runs on `lampe` alone. When `lampe` draws the regions of the modules that prove these on today's surface
 (`test_table_declaring`, `test_table_kontra_first`, `test_table_bock`, `test_table_ramsch_stage`,
@@ -24,6 +25,7 @@ from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import (
     PlayingTable,
     deal_playing_table,
+    felt_cards,
     own_cards,
     plaque_of,
     playable_cards,
@@ -34,6 +36,9 @@ from tests.e2e.support.lampe import (
     announcement,
     expect_the_header_and_the_own_chair_in_the_viewport,
     expect_the_own_chair_in_view,
+    game_sign,
+    header_plaque,
+    trick_for_you,
 )
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import deal, factor, pushes
@@ -48,7 +53,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 CARDS_IN_A_HAND = 10
-SWIPE_HINT = text(SOURCE_LANGUAGE, "play.swipeHint")
+CARDS_IN_A_TRICK = 3
 FOLLOW = re.compile(
     "^("
     + text(SOURCE_LANGUAGE, "play.followTrump")
@@ -59,12 +64,12 @@ FOLLOW = re.compile(
 KONTRA = text(SOURCE_LANGUAGE, "kontra.kontra")
 RAMSCH = text(SOURCE_LANGUAGE, "table.ramsch")
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
+KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
+TRICK_FOR_YOU = text(SOURCE_LANGUAGE, "play.trickForYou")
 WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
 ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", count=7)).replace("7", r"\d+"))
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
-SHORT_MOVE_PIXELS = 20
 LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS = 60_000
-PAST_THE_THRESHOLD = 0.8
 
 
 def leading_pages(table: PlayingTable) -> tuple[Page, Page]:
@@ -275,6 +280,40 @@ def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
     for person in playing.pages.values():
         expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
         expect_the_own_chair_in_view(person)
+
+    playing.leave_the_last_trick_on_the_felt()
+    playing.play_out(CARDS_IN_A_TRICK + 1)
+    for person in playing.pages.values():
+        expect(felt_cards(person)).to_have_count(1)
+        expect_the_header_and_the_own_chair_in_the_viewport(person)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_reads_the_word_for_the_trick(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
+    table.leave_the_last_trick_on_the_felt()
+
+    table.play_out(CARDS_IN_A_TRICK)
+
+    taker = table.playing()["last_trick"]["taker_seat"]
+    for person in table.everyone:
+        expect(game_sign(person)).to_have_attribute("data-sign", "kreuz")
+        expect(header_plaque(person)).to_contain_text(KREUZ)
+        if person is table.pages[taker]:
+            expect(trick_for_you(person)).to_have_text(TRICK_FOR_YOU)
+        else:
+            expect(trick_for_you(person)).to_have_count(0)
+
+    table.play_out(1)
+
+    expect(trick_for_you(table.pages[taker])).to_have_count(0)
     assert page_errors == []
 
 

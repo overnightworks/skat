@@ -17,6 +17,8 @@ from tests.e2e.support.hands import (
     felt_cards,
     height_of,
     own_cards,
+    pile_of,
+    pile_tricks_of,
     plaque_of,
     strip_of,
     strip_point,
@@ -37,6 +39,7 @@ TRICK = text(SOURCE_LANGUAGE, "play.trick")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 CARDS_IN_A_HAND = 10
+CARDS_IN_A_TRICK = 3
 
 
 def lifted_card(person: Page) -> Locator:
@@ -186,6 +189,22 @@ def test_a_trick_is_played_on_the_page_and_every_viewer_sees_it(
     expect_on_the_felt(table, [(taker, table.led_card())])
     expect(own_cards(table.watcher)).to_have_count(0)
     expect(card_faces_of(table.watcher)).to_have_count(1)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_a_taken_trick_piles_beside_its_taker_for_every_viewer(
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    table = deal_a_game(form_factor)
+    table.leave_the_last_trick_on_the_felt()
+
+    table.play_out(CARDS_IN_A_TRICK + 1)
+
+    taker = table.playing()["last_trick"]["taker_seat"]
+    for person in table.everyone:
+        expect(pile_of(person)).to_have_count(1)
+        expect(pile_tricks_of(person, taker)).to_have_count(1)
     assert page_errors == []
 
 
