@@ -17,7 +17,7 @@ from tests.support.ended_tables import be_at_the_series_end
 from tests.support.fake_tables import FakeTableStore, numbered_service
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.log_lines import lines_of, logged
-from tests.support.seated_tables import SEATED, seated_table
+from tests.support.seated_tables import SEATED
 
 OPENER, VISITOR, _ = SEATED
 EVENT = "table_command.ended"
@@ -29,11 +29,6 @@ def store():
 
 
 service = pytest.fixture(name="service")(numbered_service)
-
-
-@pytest.fixture
-def table_id(service):
-    return seated_table(service, seats=1).value
 
 
 class TestTableCommandLine:

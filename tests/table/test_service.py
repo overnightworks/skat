@@ -206,11 +206,6 @@ class TestTableId:
         )
 
 
-@pytest.fixture
-def table_id(service):
-    return seated_table(service, seats=1).value
-
-
 def sit(service, actor, table_id, seat, command_id="command-sit"):
     return service.sit(actor, SitDown(command_id, table_id, seat), streaming())
 
