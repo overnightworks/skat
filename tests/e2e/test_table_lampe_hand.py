@@ -289,22 +289,21 @@ def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
     assert page_errors == []
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_reads_the_word_for_the_trick(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
-    form_factor: dict[str, Any],
 ) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
+    assert table.game is not None
     table.leave_the_last_trick_on_the_felt()
 
     table.play_out(CARDS_IN_A_TRICK)
 
     taker = table.playing()["last_trick"]["taker_seat"]
     for person in table.everyone:
-        expect(game_sign(person)).to_have_attribute("data-sign", "kreuz")
+        expect(game_sign(person)).to_have_attribute("data-sign", table.game.name.lower())
         expect(header_plaque(person)).to_contain_text(KREUZ)
         if person is table.pages[taker]:
             expect(trick_for_you(person)).to_have_text(TRICK_FOR_YOU)

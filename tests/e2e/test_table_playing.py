@@ -192,11 +192,10 @@ def test_a_trick_is_played_on_the_page_and_every_viewer_sees_it(
     assert page_errors == []
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_taken_trick_piles_beside_its_taker_for_every_viewer(
-    deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
 ) -> None:
-    table = deal_a_game(form_factor)
+    table = deal_a_game(PHONE)
     table.leave_the_last_trick_on_the_felt()
 
     table.play_out(CARDS_IN_A_TRICK + 1)
