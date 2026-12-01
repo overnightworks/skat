@@ -3,6 +3,6 @@ agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
 role = "builder"
 base = "5f593803d5d226d143be936c708a19818f6f152f"
 branch = "claude/issue-940-agent-continue-word"
-scope = ["docs/ARCHITECTURE.md", "src/skat/store/migrations/versions", "src/skat/store/standing.py", "src/skat/store/tables.py", "src/skat/table/ready.py", "src/skat/table/records.py", "src/skat/table/service.py", "src/skat/table/standing.py", "src/skat/web/ask_answer.py", "src/skat/web/mcp.py", "src/skat/web/standing.py", "tests/store", "tests/table", "tests/web"]
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/store/chair_rows.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/standing.py", "src/skat/store/tables.py", "src/skat/table/playing.py", "src/skat/table/ready.py", "src/skat/table/records.py", "src/skat/table/rules.py", "src/skat/table/service.py", "src/skat/table/standing.py", "src/skat/table/views.py", "src/skat/web/ask_answer.py", "src/skat/web/end_answers.py", "src/skat/web/mcp.py", "src/skat/web/presence.py", "src/skat/web/ready.py", "src/skat/web/series_end.py", "src/skat/web/standing.py", "src/skat/web/streams.py", "tests/store", "tests/table", "tests/web"]
 opened_commit = "f8f879785fe7a9614c2324ef543c3753d8c9c98c"
 whole_reason = "A stored word without its readers is dead data, and a tool without the store keeps nothing, so store, readers and tool are one change."
