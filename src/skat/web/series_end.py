@@ -57,6 +57,11 @@ def create_series_end_router(tables: TableService, presence: Presence) -> APIRou
             presence.end_answer_watch.watch(table_id, END_ANSWER_SECONDS)
         return answer
 
+    _add_refuse_to_end_series(router, tables, presence)
+    return router
+
+
+def _add_refuse_to_end_series(router: APIRouter, tables: TableService, presence: Presence) -> None:
     @router.post(
         TABLES_PATH + "/{table_id}" + TABLE_SERIES_END_REFUSE_SUFFIX,
         response_model=TableAnswer,
@@ -83,5 +88,3 @@ def create_series_end_router(tables: TableService, presence: Presence) -> APIRou
                 table_id, passed_in=answer.passed_in is not None, result=answer.result is not None
             )
         return answer
-
-    return router
