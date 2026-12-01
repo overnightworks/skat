@@ -3,9 +3,8 @@ from dataclasses import replace
 import pytest
 
 from skat.engine.bidding import Bid
-from skat.engine.bock import BockRounds
 from skat.engine.cards import DECK
-from skat.engine.deal import Deal, Position, positions_from
+from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import TakeSkat
 from skat.engine.tricks import CARDS_IN_A_GAME, CardPlayed, PlayRefusal
 from skat.table.awaiting import awaits_you
@@ -24,18 +23,10 @@ from skat.table.playing import (
 )
 from skat.table.ready import ReadyCommand, decide_ready
 from skat.table.records import (
-    Chair,
     GiveUpAsked,
     HandProgress,
-    Occupant,
-    OccupantKind,
     Refusal,
     Series,
-    TableId,
-    TableOptions,
-    TableRecord,
-    TableStyle,
-    Visibility,
     parsed_refusal,
 )
 from skat.table.rules import decide_sit, decide_stand, next_deal_due, waiting_seat_of
@@ -57,6 +48,7 @@ from tests.support.played_game import (
     asked_by_an_opponent,
     before_the_last_card,
     declared_herz_hand,
+    table_in,
     with_agents,
 )
 from tests.support.seated_tables import actor
@@ -70,30 +62,6 @@ FOREHAND_SEAT = 3
 
 def table_id():
     return "0123456789abcdef0123456789abcdef"
-
-
-def table_in(progress):
-    dealer = 2
-    seats = {position: seat for seat, position in positions_from(dealer).items()}
-    chairs = tuple(
-        Chair(seats[position], Occupant(f"account-{position.name.lower()}", position.name, OccupantKind.PERSON))
-        for position in (MIDDLEHAND, REARHAND, FOREHAND)
-    )
-    deal = Deal(forehand=DECK[0:10], middlehand=DECK[10:20], rearhand=DECK[20:30], skat=DECK[30:32])
-    return TableRecord(
-        id=TableId(table_id()),
-        version=TABLE_VERSION,
-        chairs=chairs,
-        dealer=dealer,
-        hand=deal,
-        progress=progress,
-        game_list=(),
-        series=None,
-        options=TableOptions(),
-        bock=BockRounds.start(),
-        visibility=Visibility.OPEN,
-        style=TableStyle.KLASSIK,
-    )
 
 
 def command_with(card, version=TABLE_VERSION):

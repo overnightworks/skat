@@ -24,22 +24,16 @@ from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.faulty_tables import BothReadBeforeEitherWrites
 from tests.support.postgres import stored_table
-from tests.support.seated_tables import send_away_by_opener, table_with_sitters
+from tests.support.seated_tables import MOZART, SEATED, send_away_by_opener, table_held_by_mozart
 
 pytestmark = pytest.mark.postgres
 
-OPENER = Actor(account_id="account-opener", display_name="Anna")
-VISITOR = Actor(account_id="account-visitor", display_name="Ben")
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
+OPENER, VISITOR, _ = SEATED
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 MOZARTS_SEAT = 3
 
 
-# this file's own opener, visitor and agent
-@pytest.fixture
-def table_id(service):
-    """A dealt table where Mozart, an agent, holds chair 3."""
-    return table_with_sitters(service, OPENER, (VISITOR, 2), (MOZART, MOZARTS_SEAT))
+table_id = pytest.fixture(name="table_id")(table_held_by_mozart)
 
 
 def book_row(engine):

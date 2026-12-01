@@ -11,7 +11,8 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.ready import ContinuesCommand
 from skat.table.records import Actor, OccupantKind, SitDown, StandUp
 from skat.table.rules import dealt_next, drawn_hand
-from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, save, seated_table
+from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
+from tests.support.stored_game import save
 from tests.support.table_rows import chair_columns, put_another_account_in_the_chair
 
 pytestmark = pytest.mark.postgres

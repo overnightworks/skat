@@ -9,22 +9,20 @@ import pytest
 from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, OccupantKind, SitDown, StandUp
-from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, save, seated_table
+from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
+from tests.support.stored_game import save
 from tests.support.table_rows import chair_columns, put_another_account_in_the_chair
 
 pytestmark = pytest.mark.postgres
 
 MEMBER = Actor(account_id="account-ben", display_name="Ben", kind=OccupantKind.AGENT)
 MEMBERS_SEAT = 2
-NEWCOMER_SEAT = 3
 KEPT_DAYS = 30
 
 
 @pytest.fixture
 def table_id(service, transactions, stored):
-    table_id = seated_table(service, "keep-days", seats=1)
-    service.sit(MEMBER, SitDown("sit-keep-days-2", table_id.value, MEMBERS_SEAT), NOBODY_CONNECTED)
-    service.sit(SEATED[2], SitDown("sit-keep-days-3", table_id.value, NEWCOMER_SEAT), NOBODY_CONNECTED)
+    table_id = seated_table(service, "keep-days", people=(MEMBER, SEATED[2]))
     table = stored(transactions, table_id.value)
     chair = table.chairs[MEMBERS_SEAT - 1]
     named = replace(chair, occupant=replace(chair.occupant, keep_days=KEPT_DAYS))

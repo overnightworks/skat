@@ -4,12 +4,10 @@ from dataclasses import replace
 import pytest
 
 from skat.engine.bidding import Pass
-from skat.engine.bock import BockRounds
 from skat.engine.deal import Position, deal
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.table.records import (
     Actor,
-    Chair,
     HandProgress,
     NewHand,
     NextSettings,
@@ -17,11 +15,8 @@ from skat.table.records import (
     OccupantKind,
     Refusal,
     Series,
-    TableId,
     TableOptions,
     TableRecord,
-    TableStyle,
-    Visibility,
 )
 from skat.table.rules import (
     Attendance,
@@ -45,6 +40,7 @@ from skat.table.rules import (
 )
 from tests.support.open_chairs import ready_seats
 from tests.support.played_game import SAT_AT, an_end_proposal, an_entry
+from tests.support.seated_tables import a_table, chairs_of
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
@@ -56,21 +52,7 @@ DRAWN = NewHand(dealer=2, hand=deal(random.Random(3)))  # noqa: S311 - a seeded 
 
 
 def table_with(*seated: tuple[int, Actor]) -> TableRecord:
-    occupants = {seat: Occupant(actor.account_id, actor.display_name, actor.kind) for seat, actor in seated}
-    return TableRecord(
-        TableId("0" * 32),
-        4,
-        tuple(Chair(seat, occupants.get(seat)) for seat in (1, 2, 3)),
-        dealer=None,
-        hand=None,
-        progress=HandProgress(),
-        game_list=(),
-        series=None,
-        options=TableOptions(),
-        bock=BockRounds.start(),
-        visibility=Visibility.OPEN,
-        style=TableStyle.KLASSIK,
-    )
+    return a_table(version=4, chairs=chairs_of(*seated))
 
 
 def occupants_of(table: TableRecord) -> list[str | None]:
