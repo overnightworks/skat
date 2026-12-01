@@ -48,6 +48,7 @@ export function tableBetweenGames(mine: number, series: Series | null, ready: nu
         result: null,
         passed_in: null,
         series,
+        series_number: series?.number ?? 1,
         aborted: null,
         options: null,
         style: null,

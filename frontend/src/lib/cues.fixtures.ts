@@ -105,6 +105,7 @@ export function table(
         version,
         chairs: chairsWithCards(cards),
         watchers: 0,
+        series_number: 1,
         reactions: [],
         hand: {
             dealer_seat: REARHAND,

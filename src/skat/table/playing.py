@@ -18,7 +18,15 @@ from skat.table.hand_state import (
     positions_the_first_card_waits_on,
 )
 from skat.table.ready import ready_continuing
-from skat.table.records import Decision, GiveUpAsked, HandProgress, Refusal, TableRecord
+from skat.table.records import (
+    Decision,
+    GiveUpAsked,
+    HandProgress,
+    Refusal,
+    ShorteningAsked,
+    StandingRequest,
+    TableRecord,
+)
 from skat.table.rules import acting_position, card_text
 
 if TYPE_CHECKING:
@@ -243,7 +251,8 @@ def decide_give_up(table: TableRecord, actor: Actor, command: GiveUpCommand) -> 
         return Decision(table, Refusal.REQUEST_PENDING) if waits else _declarer_gives_up(table, state, asked)
     if asked is None:
         return _opponent_gives_up(table, state, position)
-    return Decision(table) if waits and not asked.open_play else Decision(table, Refusal.REQUEST_PENDING)
+    standing_open_play = isinstance(asked, GiveUpAsked) and asked.open_play
+    return Decision(table) if waits and not standing_open_play else Decision(table, Refusal.REQUEST_PENDING)
 
 
 def _opponent_gives_up(table: TableRecord, state: Playing, position: Position) -> Decision:
@@ -252,16 +261,16 @@ def _opponent_gives_up(table: TableRecord, state: Playing, position: Position) -
     return _end_of(table, opponent_gives_up(state), GameEnding.GIVEN_UP, position)
 
 
-def _declarer_gives_up(table: TableRecord, state: Playing, asked: GiveUpAsked | None) -> Decision:
+def _declarer_gives_up(table: TableRecord, state: Playing, asked: StandingRequest | None) -> Decision:
     outcome = give_up(state, any_time=table.options.give_up.any_time)
     if outcome.refusal is not PlayRefusal.NEEDS_CONSENT:
         return _end_of(table, outcome, GameEnding.GIVEN_UP, state.declared.declarer)
     if asked is not None:
-        return Decision(table) if asked.claim is None else Decision(table, Refusal.REQUEST_PENDING)
+        return Decision(table, Refusal.REQUEST_PENDING) if isinstance(asked, ShorteningAsked) else Decision(table)
     return _with_request(table, GiveUpAsked(state.declared.declarer))
 
 
-def _with_request(table: TableRecord, asked: GiveUpAsked | None) -> Decision:
+def _with_request(table: TableRecord, asked: StandingRequest | None) -> Decision:
     return Decision(replace(table, version=table.version + 1, progress=replace(table.progress, give_up=asked)))
 
 
@@ -295,12 +304,16 @@ def decide_shorten(table: TableRecord, actor: Actor, command: ShortenCommand) ->
     if position is not state.declared.declarer:
         return Decision(table, Refusal.NOT_DECLARER)
     asked = table.progress.give_up
-    if asked is not None and (an_opponents_request_stands(state, asked) or asked.claim != command.claim):
+    if asked is not None and (
+        an_opponents_request_stands(state, asked)
+        or not isinstance(asked, ShorteningAsked)
+        or asked.claim != command.claim
+    ):
         return Decision(table, Refusal.REQUEST_PENDING)
     outcome = shorten(state, claim=command.claim)
     if outcome.refusal is PlayRefusal.CLAIM_OUT_OF_REACH:
         return Decision(table, outcome.refusal)
-    return Decision(table) if asked is not None else _with_request(table, GiveUpAsked(position, claim=command.claim))
+    return Decision(table) if asked is not None else _with_request(table, ShorteningAsked(position, command.claim))
 
 
 def play_open_payload(command: PlayOpenCommand) -> str:
@@ -344,7 +357,7 @@ def decline_give_up_payload(command: DeclineGiveUpCommand) -> str:
 
 def _answerer(
     table: TableRecord, actor: Actor, version: int
-) -> tuple[Playing, GiveUpAsked, Position] | Refusal | PlayRefusal:
+) -> tuple[Playing, StandingRequest, Position] | Refusal | PlayRefusal:
     """Who may answer a request: no hand, no chair, a stale version, the wrong phase, nothing asked, then an opponent
     for the declarer's request, the partner for an opponent's give-up and the declarer for an opponent's wrong open
     play.
@@ -358,7 +371,7 @@ def _answerer(
     asked = table.progress.give_up
     if asked is None:
         return Refusal.NO_REQUEST
-    if an_opponents_request_stands(state, asked) and asked.open_play:
+    if isinstance(asked, GiveUpAsked) and asked.open_play and an_opponents_request_stands(state, asked):
         return (state, asked, position) if position is state.declared.declarer else Refusal.NOT_DECLARER
     if position is state.declared.declarer:
         return PlayRefusal.NOT_AN_OPPONENT
@@ -378,22 +391,20 @@ def decide_agree_to_give_up(table: TableRecord, actor: Actor, command: AgreeToGi
     if not isinstance(answering, tuple):
         return Decision(table, answering)
     state, asked, position = answering
+    if isinstance(asked, ShorteningAsked):
+        return _agree_to_shortening(table, state, asked, position)
     if an_opponents_request_stands(state, asked):
         ending = GameEnding.PLAYED_OPEN if asked.open_play else GameEnding.GIVEN_UP
         return _end_of(table, opponent_gives_up(state), ending, asked.asker)
-    if asked.claim is not None:
-        return _agree_to_shortening(table, state, asked, position, asked.claim)
     return _end_of(table, give_up(state, consented=True), GameEnding.GIVEN_UP, asked.asker)
 
 
-def _agree_to_shortening(
-    table: TableRecord, state: Playing, asked: GiveUpAsked, position: Position, claim: Announcement
-) -> Decision:
+def _agree_to_shortening(table: TableRecord, state: Playing, asked: ShorteningAsked, position: Position) -> Decision:
     if asked.agreed_by is None:
-        return _with_request(table, GiveUpAsked(asked.asker, claim=claim, agreed_by=position))
+        return _with_request(table, ShorteningAsked(asked.asker, asked.claim, position))
     if asked.agreed_by is position:
         return Decision(table, Refusal.ALREADY_ANSWERED)
-    return _end_of(table, shorten(state, all_agreed=True, claim=claim), GameEnding.SHORTENED, asked.asker)
+    return _end_of(table, shorten(state, all_agreed=True, claim=asked.claim), GameEnding.SHORTENED, asked.asker)
 
 
 def decide_decline_give_up(table: TableRecord, actor: Actor, command: DeclineGiveUpCommand) -> Decision:
@@ -407,10 +418,10 @@ def decide_decline_give_up(table: TableRecord, actor: Actor, command: DeclineGiv
     if not isinstance(answering, tuple):
         return Decision(table, answering)
     state, asked, position = answering
+    if isinstance(asked, ShorteningAsked):
+        return _with_the_cards_open(table, position)
     if an_opponents_request_stands(state, asked):
         return _with_the_open_hand(table, asked.asker) if asked.open_play else _with_request(table, None)
-    if asked.claim is not None:
-        return _with_the_cards_open(table, position)
     if asked.declined_by is position:
         return Decision(table)
     if asked.declined_by is not None:
@@ -460,19 +471,13 @@ def _ended_declared(
 def _ended(table: TableRecord, entry: GameEntry, bock: BockRounds) -> TableRecord:
     """The hand ends: its cards and steps go, its entry joins the list and the chairs that continue are ready."""
     return ready_continuing(
-        TableRecord(
-            id=table.id,
+        replace(
+            table,
             version=table.version + 1,
-            chairs=table.chairs,
-            dealer=table.dealer,
             hand=None,
             progress=HandProgress(),
             game_list=(*table.game_list, entry),
-            series=table.series,
-            options=table.options,
             bock=bock,
-            visibility=table.visibility,
-            style=table.style,
         )
     )
 
@@ -499,7 +504,7 @@ def playing_view_of(
     viewer_positions: frozenset[Position],
     *,
     show_running_points: bool,
-    asked: GiveUpAsked | None,
+    asked: StandingRequest | None,
     shortening_refused_by: Position | None,
     played_open: frozenset[Position],
     kontra: KontraView | None,
@@ -537,20 +542,20 @@ def playing_view_of(
     )
 
 
-def _give_up_view_of(asked: GiveUpAsked | None, seats: dict[Position, int]) -> GiveUpView | None:
-    if asked is None or asked.claim is not None or asked.open_play:
+def _give_up_view_of(asked: StandingRequest | None, seats: dict[Position, int]) -> GiveUpView | None:
+    if not isinstance(asked, GiveUpAsked) or asked.open_play:
         return None
     return GiveUpView(seats[asked.asker], None if asked.declined_by is None else seats[asked.declined_by])
 
 
-def _shortening_view_of(asked: GiveUpAsked | None, seats: dict[Position, int]) -> ShorteningView | None:
-    if asked is None or asked.claim is None:
+def _shortening_view_of(asked: StandingRequest | None, seats: dict[Position, int]) -> ShorteningView | None:
+    if not isinstance(asked, ShorteningAsked):
         return None
     return ShorteningView(seats[asked.asker], asked.claim, None if asked.agreed_by is None else seats[asked.agreed_by])
 
 
-def _open_play_seat_of(asked: GiveUpAsked | None, seats: dict[Position, int]) -> int | None:
-    return None if asked is None or not asked.open_play else seats[asked.asker]
+def _open_play_seat_of(asked: StandingRequest | None, seats: dict[Position, int]) -> int | None:
+    return seats[asked.asker] if isinstance(asked, GiveUpAsked) and asked.open_play else None
 
 
 def _open_hands_of(

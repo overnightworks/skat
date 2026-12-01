@@ -318,19 +318,28 @@ class Chair:
 
 @dataclass(frozen=True)
 class GiveUpAsked:
-    """A request waiting for the other side's answer: who asked, the declarer or an opponent, and the opponent who said
-    no to the declarer's give-up.
-
-    The declarer's shortening has a `claim`, the level he demands, and the opponent who said yes so far in `agreed_by`;
-    it needs both yeses and ends with the first no. A give-up has no claim. An opponent's open play that the check found
-    wrong is asked of the declarer alone as `open_play`.
+    """A give-up waiting for the other side's answer: who asked, the declarer or an opponent, and the opponent who said
+    no to the declarer's give-up. An opponent's open play that the check found wrong is asked of the declarer alone as
+    `open_play`.
     """
 
     asker: Position
     declined_by: Position | None = None
-    claim: Announcement | None = None
-    agreed_by: Position | None = None
     open_play: bool = False
+
+
+@dataclass(frozen=True)
+class ShorteningAsked:
+    """The declarer's shortening waiting for the opponents' answer: the level he demands in `claim` and the opponent
+    who said yes so far in `agreed_by`; it needs both yeses and ends with the first no.
+    """
+
+    asker: Position
+    claim: Announcement
+    agreed_by: Position | None = None
+
+
+type StandingRequest = GiveUpAsked | ShorteningAsked
 
 
 type PushingStep = Take | Put | Push | DeclareGrandHand
@@ -417,7 +426,7 @@ class HandProgress:
     auction: tuple[AuctionStep, ...] = ()
     declaring: tuple[DeclaringStep, ...] = ()
     plays: tuple[CardPlayed, ...] = ()
-    give_up: GiveUpAsked | None = None
+    give_up: StandingRequest | None = None
     shortening_refused_by: Position | None = None
     played_open: frozenset[Position] = frozenset()
     words: tuple[WordSaid, ...] = ()

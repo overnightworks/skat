@@ -42,9 +42,7 @@ TABLE_NEXT_SETTINGS_SUFFIX: Final = "/next-settings"
 
 
 class SeriesRequest(CommandRequest):
-    """A client names the series it saw by its number, `series.number` in the table's answer: its chair comes from the
-    session.
-    """
+    """A client names the series it saw by its number: its chair comes from the session."""
 
     series: Annotated[int, Field(strict=True, ge=1)]
 

@@ -770,6 +770,7 @@ describe("the key of the agents that sit", () => {
         result: null,
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         options: null,
         style: null,

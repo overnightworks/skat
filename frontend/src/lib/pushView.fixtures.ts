@@ -49,6 +49,7 @@ export function table(
         result: null,
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         bock: null,
         ended: null,

@@ -43,19 +43,10 @@ def decide_agree_to_abort(table: TableRecord, actor: Actor) -> Decision:
         return Decision(table, Refusal.HAND_NOT_OPEN)
     if chair.seat in table.progress.abort_yes:
         return Decision(table)
-    agreed = TableRecord(
-        id=table.id,
+    agreed = replace(
+        table,
         version=table.version + 1,
-        chairs=table.chairs,
-        dealer=table.dealer,
-        hand=table.hand,
         progress=replace(table.progress, abort_yes=table.progress.abort_yes | {chair.seat}),
-        game_list=table.game_list,
-        series=table.series,
-        options=table.options,
-        bock=table.bock,
-        visibility=table.visibility,
-        style=table.style,
     )
     return Decision(aborted_hand(agreed) if abort_agreed(agreed) else agreed)
 

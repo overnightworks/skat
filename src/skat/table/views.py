@@ -24,7 +24,14 @@ from skat.table.kontra import kontra_view_of
 from skat.table.playing import PlayingView, playing_view_of
 from skat.table.pushing import PushingView, pushing_view_of
 from skat.table.records import CommandRefusal, EndedTable, EndReason, OccupantKind
-from skat.table.rules import hand_runs, next_settings_of, seat_held_in_hand, series_over, waiting_seat_of
+from skat.table.rules import (
+    hand_runs,
+    next_settings_of,
+    seat_held_in_hand,
+    series_number_of,
+    series_over,
+    waiting_seat_of,
+)
 from skat.table.turn_state import TurnStateView, turn_state_view_of
 
 if TYPE_CHECKING:
@@ -170,7 +177,7 @@ class SeriesView:
 @dataclass(frozen=True)
 class TableView:
     """A live table has no `ended`; an ended one has no chairs, watchers, hand, result, passed-in fact, series,
-    options, style or Bock games. A live table without Bock has no `bock`.
+    series number, options, style or Bock games. A live table without Bock has no `bock`.
     """
 
     id: str
@@ -182,6 +189,7 @@ class TableView:
     aborted: AbortedView | None
     result: ResultView | RamschResultView | None
     series: SeriesView | None
+    series_number: int | None
     options: TableOptions | None
     style: TableStyle | None
     bock: BockView | None
@@ -350,6 +358,7 @@ def _ended_view_of(table: EndedTable) -> TableView:
         aborted=None,
         result=None,
         series=None,
+        series_number=None,
         options=None,
         style=None,
         bock=None,
@@ -383,7 +392,8 @@ def view_of(
     after a played game it carries the result, the same for every viewer. A table with a series says which game of how
     many runs and whether the series is over, and carries the standings once it is. A table with Bock says how many Bock
     games are still to come and by what the running or next game's list score is multiplied.
-    An ended table holds nothing of a hand; it names who closed it only when it finished no game.
+    `series_number` counts a table with no series as in its first. An ended table holds nothing of a hand; it names who
+    closed it only when it finished no game.
     """
     if isinstance(table, EndedTable):
         return _ended_view_of(table)
@@ -419,6 +429,7 @@ def view_of(
         aborted=_aborted_view(table),
         result=result_view_of(table),
         series=_series_view(table),
+        series_number=series_number_of(table),
         options=table.options,
         style=table.style,
         bock=bock_view_of(table),

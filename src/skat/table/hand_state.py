@@ -12,7 +12,7 @@ from skat.engine.tricks import Playing, playing_after, start_play
 if TYPE_CHECKING:
     from skat.engine.deal import Deal, Position
     from skat.engine.ramsch import RamschPlaying
-    from skat.table.records import GiveUpAsked, TableRecord
+    from skat.table.records import StandingRequest, TableRecord
 
 
 def is_ramsch_round(table: TableRecord) -> bool:
@@ -119,7 +119,7 @@ def game_of(table: TableRecord) -> Playing | RamschPlaying | None:
     return ramsch_after(start_ramsch(stage.deal), table.progress.plays)
 
 
-def an_opponents_request_stands(state: Playing | RamschPlaying | None, asked: GiveUpAsked | None) -> bool:
+def an_opponents_request_stands(state: Playing | RamschPlaying | None, asked: StandingRequest | None) -> bool:
     """True when an opponent's request stands: his give-up waiting for his partner's yes at a table whose special rule
     wants it, or his wrong open play waiting for the declarer. No card, throw-down, Kontra word or give-up is taken
     until it is answered. A Ramsch and a game not played have none.

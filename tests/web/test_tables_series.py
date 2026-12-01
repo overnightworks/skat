@@ -59,6 +59,7 @@ class TestOpening:
             "new_series_answer_by": None,
             "next_settings": None,
         }
+        assert answer.json()["series_number"] == 1
 
     def test_a_table_opened_before_series_existed_reads_with_no_series_and_deals_on(self, skat):
         table_id, people = open_series(skat)
@@ -67,6 +68,12 @@ class TestOpening:
         assert series_of(read(skat, people[0][0], table_id)) is None
         play_through(skat, table_id, people, 2)
         assert series_of(read(skat, people[0][0], table_id)) is None
+
+    def test_a_table_with_no_series_answers_series_number_one(self, skat):
+        table_id, people = open_series(skat)
+        skat.store.tables[table_id] = replace(skat.store.tables[table_id], series=None)
+
+        assert read(skat, people[0][0], table_id).json()["series_number"] == 1
 
     def test_refuses_a_create_request_with_no_length_and_stores_nothing(self, skat):
         headers, _ = skat.member()

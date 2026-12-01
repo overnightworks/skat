@@ -23,7 +23,7 @@ from skat.table.playing import (
     ShortenCommand,
     ThrowDownCommand,
 )
-from skat.table.records import CreateTable, GiveUpAsked, GiveUpOptions, Refusal, TableOptions
+from skat.table.records import CreateTable, GiveUpAsked, GiveUpOptions, Refusal, ShorteningAsked, TableOptions
 from skat.table.service import TableService
 from tests.support.faulty_tables import (
     WAIT_DEADLINE_SECONDS,
@@ -280,8 +280,8 @@ def test_an_unanswered_shortening_and_a_yes_are_read_back_by_a_new_service_and_t
     restarted_engine = create_store_engine(database_url)
     try:
         restarted = PostgresTableTransactions(restarted_engine)
-        assert stored(restarted, game.table_id).progress.give_up == GiveUpAsked(
-            Position.MIDDLEHAND, claim=Announcement.SCHNEIDER, agreed_by=Position.FOREHAND
+        assert stored(restarted, game.table_id).progress.give_up == ShorteningAsked(
+            Position.MIDDLEHAND, Announcement.SCHNEIDER, Position.FOREHAND
         )
         second = AgreeToGiveUpCommand(command_id="second-yes", table_id=game.table_id, version=game.record.version)
         result = TableService(restarted).agree_to_give_up(game.actors[Position.REARHAND], second, nobody_connected())
