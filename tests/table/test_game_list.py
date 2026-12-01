@@ -228,6 +228,16 @@ class TestTheResult:
         assert attrgetter("multiplier", "list_bonus", "announcement_missed")(result) == reckoning
         assert tuple(gain.seat for gain in result.gains) == (DECLARER_SEAT, 2, 3)
 
+    def test_a_missed_demand_counts_as_a_missed_announcement(self):
+        lost = (30, 24)
+        demanded = replace(played(KREUZ, MIT_TWO, lost, hand=True), demanded=Announcement.SCHNEIDER)
+        announced = played(KREUZ, MIT_TWO, lost, hand=True, announcement=Announcement.SCHNEIDER)
+
+        result = result_view_of(pending_result(demanded))
+
+        assert result.announcement_missed
+        assert result.announcement_missed == result_view_of(pending_result(announced)).announcement_missed
+
     @pytest.mark.parametrize(
         ("game", "won"),
         [
