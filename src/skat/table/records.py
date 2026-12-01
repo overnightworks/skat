@@ -2,22 +2,23 @@ import re
 import secrets
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final, Protocol, Self
 
 from skat.engine.bidding import BidRefusal
 from skat.engine.deal import SEATS
-from skat.engine.declaration import DeclarationRefusal
+from skat.engine.declaration import Announcement, DeclarationRefusal
 from skat.engine.kontra import KontraOptions, KontraRefusal
 from skat.engine.schieberamsch import GrandHandRule, PushOptions, PushRefusal
 from skat.engine.tricks import PlayRefusal
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from datetime import datetime
 
     from skat.engine.bidding import AuctionStep
     from skat.engine.bock import BockOptions, BockRounds
     from skat.engine.deal import Deal, Position
-    from skat.engine.declaration import Announcement, DeclaringStep
+    from skat.engine.declaration import DeclaringStep
     from skat.engine.kontra import Word, WordSaid
     from skat.engine.ramsch import RamschOptions
     from skat.engine.schieberamsch import DeclareGrandHand, Push, PushingRule, Put, Take
@@ -136,15 +137,17 @@ class RamschSetting:
 
 @dataclass(frozen=True)
 class GiveUpOptions:
-    """The special rules of giving up a table may play instead of ISkO 4.4; both off is the ISkO.
+    """The special rules of giving up a table may play instead of ISkO 4.4; all off is the ISkO.
 
     `partner_agrees` lets a defender's give-up end the game only with his partner's yes, where the ISkO ends it at once.
     `any_time` lets the declarer give up freely whatever cards he holds, where the ISkO wants an opponent's yes once he
-    holds fewer than nine.
+    holds fewer than nine. `refusing_costs_schneider` makes a defender's give-up an offer the declarer may refuse, which
+    raises the level the game is won at by one step, where the ISkO ends the game at once.
     """
 
     partner_agrees: bool = False
     any_time: bool = False
+    refusing_costs_schneider: bool = False
 
 
 @dataclass(frozen=True)
@@ -320,12 +323,13 @@ class Chair:
 class GiveUpAsked:
     """A give-up waiting for the other side's answer: who asked, the declarer or an opponent, and the opponent who said
     no to the declarer's give-up. An opponent's open play that the check found wrong is asked of the declarer alone as
-    `open_play`.
+    `open_play`, and an opponent's give-up that the declarer may refuse as `offer`.
     """
 
     asker: Position
     declined_by: Position | None = None
     open_play: bool = False
+    offer: bool = False
 
 
 @dataclass(frozen=True)
@@ -415,7 +419,8 @@ class HandProgress:
     `shortening_refused_by` is the opponent whose no to the declarer's shortening left his cards open for the rest of
     the hand; a card keeps it and the end of the hand or a deal clears it. `played_open` is the opponents whose wrong
     open play the declarer answered with a demand to play on: their cards stay open for the rest of the hand the same
-    way.
+    way. `give_up_demanded` is the level the declarer's refusals of an opponent's give-up raised, which the game is won
+    at beside its declaration's announcement; it lives the same way, and none is no demand.
 
     `aborted` says the hand ended by a vote to abort it; such a hand keeps no step, and the next deal clears the end.
 
@@ -429,6 +434,7 @@ class HandProgress:
     give_up: StandingRequest | None = None
     shortening_refused_by: Position | None = None
     played_open: frozenset[Position] = frozenset()
+    give_up_demanded: Announcement = Announcement.NONE
     words: tuple[WordSaid, ...] = ()
     no_words: frozenset[NoWordSaid] = frozenset()
     pushing: tuple[PushingStep, ...] = ()
@@ -694,3 +700,43 @@ class Replay:
     table: TableRecord | EndedTable
     refusal: CommandRefusal | None = None
     holder: str | None = None
+
+
+class AddressedCommand(Protocol):  # pragma: no cover - a port's method bodies are signatures; the commands run
+    """A request the table runs: `command_id` is the client's key for retrying it, `table_id` names the table."""
+
+    @property
+    def command_id(self) -> str: ...
+
+    @property
+    def table_id(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class CommandKind[C: AddressedCommand]:
+    """A receipted table command, declared once beside its decision: the receipt's `name`, the receipt's `payload` of
+    a request, and how a request `decide`s a table, which reads the clock it is given only when it needs it.
+    """
+
+    name: str
+    payload: Callable[[C], str]
+    decide: Callable[[TableRecord, Actor, C, Callable[[], datetime]], Decision]
+
+
+def command_kind[C: AddressedCommand](
+    name: str, payload: Callable[[C], str], decide: Callable[[TableRecord, Actor, C], Decision]
+) -> CommandKind[C]:
+    """The kind of a command whose decision does not read the clock."""
+    return CommandKind(name, payload, lambda table, actor, command, _now: decide(table, actor, command))
+
+
+def clocked_command_kind[C: AddressedCommand](
+    name: str, payload: Callable[[C], str], decide: Callable[[TableRecord, Actor, C, datetime], Decision]
+) -> CommandKind[C]:
+    """The kind of a command whose decision takes the time; it reads the clock only when it decides."""
+    return CommandKind(name, payload, lambda table, actor, command, now: decide(table, actor, command, now()))
+
+
+def table_payload(command: AddressedCommand) -> str:
+    """The receipt's payload of a request that has no number a client could name: the table alone."""
+    return command.table_id

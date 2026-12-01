@@ -14,6 +14,7 @@ from skat.engine.ramsch import (
 from skat.store.hand_log import StepKind
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import RamschOccasion, RamschSetting, TableId, TableOptions
 from tests.support.attendance import streaming
 from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, restarted, seated_table_id
@@ -45,7 +46,7 @@ class RamschTable(StoredHand):
             command = AuctionCommand(
                 f"pass-{position.value}", self.table_id, self.record.version, AuctionAction.PASS, None
             )
-            service.take_auction_step(self.actors[position], command, streaming())
+            service.run(AUCTION_STEP, self.actors[position], command, streaming())
 
 
 @pytest.mark.parametrize("occasion", list(RamschOccasion))

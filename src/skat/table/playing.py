@@ -1,10 +1,18 @@
 import copy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, Protocol
 
 from skat.engine.cards import DECK
 from skat.engine.deal import seats_from
-from skat.engine.giving_up import give_up, opponent_gives_up, opponent_plays_open, shorten, throw_down
+from skat.engine.giving_up import (
+    give_up,
+    give_up_is_an_offer,
+    opponent_gives_up,
+    opponent_plays_open,
+    refuse_give_up,
+    shorten,
+    throw_down,
+)
 from skat.engine.kontra import KontraRefusal
 from skat.engine.ramsch import RamschPlayedOut, RamschPlaying, play_ramsch_card
 from skat.engine.tricks import CardPlayed, Ending, Playing, PlayRefusal, play_card, tricks_taken_by
@@ -20,6 +28,7 @@ from skat.table.hand_state import (
 )
 from skat.table.ready import ready_continuing
 from skat.table.records import (
+    CommandKind,
     Decision,
     GiveUpAsked,
     HandProgress,
@@ -27,8 +36,19 @@ from skat.table.records import (
     ShorteningAsked,
     StandingRequest,
     TableRecord,
+    command_kind,
 )
-from skat.table.rules import acting_position, card_text
+from skat.table.rules import (
+    AGREE_TO_GIVE_UP_COMMAND,
+    DECLINE_GIVE_UP_COMMAND,
+    GIVE_UP_COMMAND,
+    PLAY_CARD_COMMAND,
+    PLAY_OPEN_COMMAND,
+    SHORTEN_COMMAND,
+    THROW_DOWN_COMMAND,
+    acting_position,
+    card_text,
+)
 
 if TYPE_CHECKING:
     from skat.engine.bock import BockRounds
@@ -110,6 +130,21 @@ class DeclineGiveUpCommand:
     version: int
 
 
+class VersionedCommand(Protocol):  # pragma: no cover - a port's method bodies are signatures; the commands run
+    """A request that names the table and the version of it that the client saw."""
+
+    @property
+    def table_id(self) -> str: ...
+
+    @property
+    def version(self) -> int: ...
+
+
+def version_payload(command: VersionedCommand) -> str:
+    """The receipt's payload: a retry repeats its original version, so another version is another request."""
+    return f"{command.table_id}:{command.version}"
+
+
 @dataclass(frozen=True)
 class LastTrick:
     """The last completed trick: its cards in playing order from the seat that led it, and who took it."""
@@ -129,12 +164,13 @@ class TakenTricks:
 
 @dataclass(frozen=True)
 class GiveUpView:
-    """A give-up waiting for the other side's answer, by seat: who asked, and the opponent who said no to the
-    declarer's.
+    """A give-up waiting for the other side's answer, by seat: who asked, the opponent who said no to the declarer's,
+    and whether it is an opponent's give-up that the declarer alone answers, with a refusal that raises the level.
     """
 
     asking_seat: int
     declined_seat: int | None
+    offer: bool = False
 
 
 @dataclass(frozen=True)
@@ -225,20 +261,16 @@ def card_played(
     return play_card(state, position, card)
 
 
-def give_up_payload(command: GiveUpCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
 def decide_give_up(table: TableRecord, actor: Actor, command: GiveUpCommand) -> Decision:
     """The caller gives up for his side: no hand, no chair, a stale version, the wrong phase, another request waiting.
 
     The declarer's give-up is decided last by the engine, which says whether the game ends at once, freely at any
     time at a table whose special rule says so. Where it asks for consent, the request is stored and the opponents are
     asked; a request already standing changes nothing. An opponent's give-up ends the game at once and binds his
-    partner (ISkO 4.4.3); at a table whose special rule wants the partner's yes it is stored and the partner is asked,
-    and while it stands either opponent's give-up changes nothing. While an opponent's wrong open play waits for the
-    declarer, every give-up is refused as pending.
+    partner (ISkO 4.4.3), unless the engine says it is an offer at a table whose special rule makes a refusal cost
+    Schneider: then it is stored and the declarer is asked. At a table whose special rule wants the partner's yes it is
+    stored first and the partner is asked, and while it stands either opponent's give-up changes nothing. While an
+    opponent's wrong open play waits for the declarer, every give-up is refused as pending.
     """
     position = acting_position(table, actor, command.version)
     if isinstance(position, Refusal):
@@ -259,7 +291,16 @@ def decide_give_up(table: TableRecord, actor: Actor, command: GiveUpCommand) -> 
 def _opponent_gives_up(table: TableRecord, state: Playing, position: Position) -> Decision:
     if table.options.give_up.partner_agrees:
         return _with_request(table, GiveUpAsked(position))
-    return _end_of(table, opponent_gives_up(state), GameEnding.GIVEN_UP, position)
+    return _gives_up_binding_both(table, state, position)
+
+
+def _gives_up_binding_both(table: TableRecord, state: Playing, asker: Position) -> Decision:
+    """An opponent's give-up that binds both opponents: an offer to the declarer where the engine says it is one at
+    this table, else the end of the game.
+    """
+    if give_up_is_an_offer(state, refusing_costs_schneider=table.options.give_up.refusing_costs_schneider):
+        return _with_request(table, GiveUpAsked(asker, offer=True))
+    return _end_of(table, opponent_gives_up(state), GameEnding.GIVEN_UP, asker)
 
 
 def _declarer_gives_up(table: TableRecord, state: Playing, asked: StandingRequest | None) -> Decision:
@@ -277,6 +318,15 @@ def _with_request(table: TableRecord, asked: StandingRequest | None) -> Decision
 
 def _with_the_cards_open(table: TableRecord, refused_by: Position) -> Decision:
     progress = replace(table.progress, give_up=None, shortening_refused_by=refused_by)
+    return Decision(replace(table, version=table.version + 1, progress=progress))
+
+
+def _with_the_demand(table: TableRecord, state: Playing) -> Decision:
+    """The declarer refused an offer: the request ends and the level the engine names is demanded from now on."""
+    refusing = table.options.give_up.refusing_costs_schneider
+    outcome = refuse_give_up(state, refusing_costs_schneider=refusing)
+    assert outcome.refusal is None  # noqa: S101 - an offer stands only where the engine's next level can be reached
+    progress = replace(table.progress, give_up=None, give_up_demanded=outcome.state.demanded)
     return Decision(replace(table, version=table.version + 1, progress=progress))
 
 
@@ -317,11 +367,6 @@ def decide_shorten(table: TableRecord, actor: Actor, command: ShortenCommand) ->
     return Decision(table) if asked is not None else _with_request(table, ShorteningAsked(position, command.claim))
 
 
-def play_open_payload(command: PlayOpenCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
 def decide_play_open(table: TableRecord, actor: Actor, command: PlayOpenCommand) -> Decision:
     """An opponent plays open, at any moment: no hand, no chair, a stale version, the wrong phase, a request waiting,
     then the engine's exact search under the table's row lock, which refuses the declarer.
@@ -346,22 +391,12 @@ def decide_play_open(table: TableRecord, actor: Actor, command: PlayOpenCommand)
     return _with_request(table, GiveUpAsked(position, open_play=True))
 
 
-def agree_to_give_up_payload(command: AgreeToGiveUpCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
-def decline_give_up_payload(command: DeclineGiveUpCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
 def _answerer(
     table: TableRecord, actor: Actor, version: int
 ) -> tuple[Playing, StandingRequest, Position] | Refusal | PlayRefusal:
     """Who may answer a request: no hand, no chair, a stale version, the wrong phase, nothing asked, then an opponent
     for the declarer's request, the partner for an opponent's give-up and the declarer for an opponent's wrong open
-    play.
+    play or an offer.
     """
     position = acting_position(table, actor, version)
     if isinstance(position, Refusal):
@@ -372,7 +407,11 @@ def _answerer(
     asked = table.progress.give_up
     if asked is None:
         return Refusal.NO_REQUEST
-    if isinstance(asked, GiveUpAsked) and asked.open_play and an_opponents_request_stands(state, asked):
+    if (
+        isinstance(asked, GiveUpAsked)
+        and (asked.open_play or asked.offer)
+        and an_opponents_request_stands(state, asked)
+    ):
         return (state, asked, position) if position is state.declared.declarer else Refusal.NOT_DECLARER
     if position is state.declared.declarer:
         return PlayRefusal.NOT_AN_OPPONENT
@@ -383,10 +422,11 @@ def _answerer(
 
 def decide_agree_to_give_up(table: TableRecord, actor: Actor, command: AgreeToGiveUpCommand) -> Decision:
     """The other side says yes: the game ends as the engine settles the give-up, by the seat that asked; the partner's
-    yes to an opponent's give-up and the declarer's yes to an opponent's wrong open play settle it as the opponents'
-    give-up, written as given up or played open. The declarer's
-    shortening needs both opponents' yes: the first is kept, the same opponent's again is refused as already
-    answered, and the other's ends the game as the engine settles the shortening.
+    yes to an opponent's give-up, where the engine says it is an offer, makes it the declarer's offer instead. The
+    declarer's yes to an offer or to an opponent's wrong open play settles it as the opponents' give-up, written as
+    given up or played open. The declarer's shortening needs both opponents' yes: the first is kept, the same
+    opponent's again is refused as already answered, and the other's ends the game as the engine settles the
+    shortening.
     """
     answering = _answerer(table, actor, command.version)
     if not isinstance(answering, tuple):
@@ -395,8 +435,11 @@ def decide_agree_to_give_up(table: TableRecord, actor: Actor, command: AgreeToGi
     if isinstance(asked, ShorteningAsked):
         return _agree_to_shortening(table, state, asked, position)
     if an_opponents_request_stands(state, asked):
-        ending = GameEnding.PLAYED_OPEN if asked.open_play else GameEnding.GIVEN_UP
-        return _end_of(table, opponent_gives_up(state), ending, asked.asker)
+        if asked.open_play:
+            return _end_of(table, opponent_gives_up(state), GameEnding.PLAYED_OPEN, asked.asker)
+        if asked.offer:
+            return _end_of(table, opponent_gives_up(state), GameEnding.GIVEN_UP, asked.asker)
+        return _gives_up_binding_both(table, state, asked.asker)
     return _end_of(table, give_up(state, consented=True), GameEnding.GIVEN_UP, asked.asker)
 
 
@@ -410,8 +453,9 @@ def _agree_to_shortening(table: TableRecord, state: Playing, asked: ShorteningAs
 
 def decide_decline_give_up(table: TableRecord, actor: Actor, command: DeclineGiveUpCommand) -> Decision:
     """The other side says no. The partner's no to an opponent's give-up keeps the game going: the request ends. The
-    declarer's no to an opponent's wrong open play ends the request too and leaves that opponent's cards open for the
-    rest of the hand. An opponent's no to the declarer's give-up keeps the request for the other opponent, whose no
+    declarer's no to an offer is a refusal: the game goes on and is won at the next level, which the engine names. His
+    no to an opponent's wrong open play ends the request and leaves that opponent's cards open for the rest of the
+    hand. An opponent's no to the declarer's give-up keeps the request for the other opponent, whose no
     ends it; a second no of the same opponent changes nothing. An opponent's no to the declarer's shortening ends it at
     once, and the game goes on scored by its play alone, with the declarer's cards open for the rest of the hand.
     """
@@ -422,17 +466,14 @@ def decide_decline_give_up(table: TableRecord, actor: Actor, command: DeclineGiv
     if isinstance(asked, ShorteningAsked):
         return _with_the_cards_open(table, position)
     if an_opponents_request_stands(state, asked):
-        return _with_the_open_hand(table, asked.asker) if asked.open_play else _with_request(table, None)
+        if asked.open_play:
+            return _with_the_open_hand(table, asked.asker)
+        return _with_the_demand(table, state) if asked.offer else _with_request(table, None)
     if asked.declined_by is position:
         return Decision(table)
     if asked.declined_by is not None:
         return _with_request(table, None)
     return _with_request(table, GiveUpAsked(asked.asker, position))
-
-
-def throw_down_payload(command: ThrowDownCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
 
 
 def decide_throw_down(table: TableRecord, actor: Actor, command: ThrowDownCommand) -> Decision:
@@ -448,6 +489,19 @@ def decide_throw_down(table: TableRecord, actor: Actor, command: ThrowDownComman
     if an_opponents_request_stands(state, table.progress.give_up):
         return Decision(table, Refusal.REQUEST_PENDING)
     return _end_of(table, throw_down(state, position), GameEnding.THROWN_DOWN, position)
+
+
+PLAY_CARD: Final[CommandKind[PlayCardCommand]] = command_kind(PLAY_CARD_COMMAND, card_payload, decide_card)
+GIVE_UP: Final[CommandKind[GiveUpCommand]] = command_kind(GIVE_UP_COMMAND, version_payload, decide_give_up)
+SHORTEN: Final[CommandKind[ShortenCommand]] = command_kind(SHORTEN_COMMAND, shorten_payload, decide_shorten)
+PLAY_OPEN: Final[CommandKind[PlayOpenCommand]] = command_kind(PLAY_OPEN_COMMAND, version_payload, decide_play_open)
+AGREE_TO_GIVE_UP: Final[CommandKind[AgreeToGiveUpCommand]] = command_kind(
+    AGREE_TO_GIVE_UP_COMMAND, version_payload, decide_agree_to_give_up
+)
+DECLINE_GIVE_UP: Final[CommandKind[DeclineGiveUpCommand]] = command_kind(
+    DECLINE_GIVE_UP_COMMAND, version_payload, decide_decline_give_up
+)
+THROW_DOWN: Final[CommandKind[ThrowDownCommand]] = command_kind(THROW_DOWN_COMMAND, version_payload, decide_throw_down)
 
 
 def _end_of(table: TableRecord, outcome: PlayOutcome, ending: GameEnding, ended_by: Position) -> Decision:
@@ -546,7 +600,9 @@ def playing_view_of(
 def _give_up_view_of(asked: StandingRequest | None, seats: dict[Position, int]) -> GiveUpView | None:
     if not isinstance(asked, GiveUpAsked) or asked.open_play:
         return None
-    return GiveUpView(seats[asked.asker], None if asked.declined_by is None else seats[asked.declined_by])
+    return GiveUpView(
+        seats[asked.asker], None if asked.declined_by is None else seats[asked.declined_by], offer=asked.offer
+    )
 
 
 def _shortening_view_of(asked: StandingRequest | None, seats: dict[Position, int]) -> ShorteningView | None:

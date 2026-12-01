@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from skat.engine.deal import Position, positions_from
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.auction_plans import AuctionPlanCommand
+from skat.table.auction_plans import AUCTION_PLAN, AUCTION_STEP, AuctionPlanCommand
 from skat.table.records import Actor, AuctionPlan, TableRecord
 from tests.support.attendance import streaming
 from tests.support.seated_tables import seated_table
@@ -58,11 +58,11 @@ class Seated:
             action=action,
             value=value,
         )
-        return self.service.take_auction_step(actor, command, streaming())
+        return self.service.run(AUCTION_STEP, actor, command, streaming())
 
     def plan(self, actor: Actor, plan: AuctionPlan | None, *, command_id: str = FIRST_COMMAND):
         command = AuctionPlanCommand(command_id=command_id, table_id=self.table_id, plan=plan)
-        return self.service.set_auction_plan(actor, command, streaming())
+        return self.service.run(AUCTION_PLAN, actor, command, streaming())
 
 
 def open_table(service: TableService) -> str:

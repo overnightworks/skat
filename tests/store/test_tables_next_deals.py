@@ -13,6 +13,7 @@ from sqlalchemy import func, insert, select, update
 from skat.engine.deal import Position, positions_from
 from skat.store.schema import next_deals, tables
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import Ending, EndReason
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS, dealt_next, drawn_hand
 from skat.table.service import TableService
@@ -44,7 +45,7 @@ def pass_in(service, transactions, stored, table_id):
             action=AuctionAction.PASS,
             value=None,
         )
-        assert service.take_auction_step(SEATED[seat - 1], command, NOBODY_CONNECTED).refusal is None
+        assert service.run(AUCTION_STEP, SEATED[seat - 1], command, NOBODY_CONNECTED).refusal is None
 
 
 class RosterCannotSayError(Exception):

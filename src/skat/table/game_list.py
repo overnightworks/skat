@@ -4,11 +4,12 @@ from typing import TYPE_CHECKING
 
 from skat.engine.bock import bock_factor, bock_settlement
 from skat.engine.deal import SEATS, positions_from, seats_from
+from skat.engine.declaration import Announcement
 from skat.engine.kontra import KontraReach, doubled_reckoning, doubled_settlement
 from skat.engine.ramsch import ramsch_rules_of, reckon_ramsch
 from skat.engine.schieberamsch import push_factor
 from skat.engine.score import Reckoning, Settlement, announcement_missed, overbid, settle
-from skat.engine.tricks import opponents_points_of
+from skat.engine.tricks import announcement_in_force, opponents_points_of
 from skat.engine.value import Breakdown, breakdown_of, value_of
 from skat.table.hand_state import pushing_of
 from skat.table.rules import result_pending
@@ -45,8 +46,10 @@ class ListEntry:
     seat's kind. The score
     is the list score with the Bock factor and the doubling applied; `bock_factor` is 1 outside a Bock game and
     `kontra_word` the last word said, None for a game without one. `ended_by_seat` is the seat whose give-up or
-    throw-down ended the game, None exactly when the game was played out. `cards` are the game's cards while the entry
-    waits to be saved and None once read back; they stay out of the comparison, so a stored entry equals its record.
+    throw-down ended the game, None exactly when the game was played out. `demanded` is the level the declarer's
+    refusals of a give-up raised, beside the declaration's announcement, and none is no demand. `cards` are the
+    game's cards while the entry waits to be saved and None once read back; they stay out of the comparison, so a
+    stored entry equals its record.
     """
 
     seat_accounts: tuple[str, str, str]
@@ -67,6 +70,7 @@ class ListEntry:
     bock_factor: int
     ending: GameEnding
     ended_by_seat: int | None
+    demanded: Announcement = Announcement.NONE
     cards: GameCards | None = field(default=None, compare=False)
 
     @property
@@ -74,12 +78,23 @@ class ListEntry:
         return opponents_points_of(self.declarer_points)
 
     @property
+    def announcement(self) -> Announcement:
+        """The level in force: the declaration's announcement or the demand, the higher."""
+        return announcement_in_force(self.declaration.announcement, self.demanded)
+
+    @property
     def overbid(self) -> bool:
         return overbid(self.game_value, self.bid)
 
     @property
     def breakdown(self) -> Breakdown:
-        return breakdown_of(self.declaration, self.matadors, schneider=self.schneider, schwarz=self.schwarz)
+        return breakdown_of(
+            self.declaration,
+            self.matadors,
+            schneider=self.schneider,
+            schwarz=self.schwarz,
+            announcement=self.announcement,
+        )
 
     @property
     def levels(self) -> tuple[Level, ...]:
@@ -178,6 +193,7 @@ def list_entry_of(
         bock_factor=bock_factor_of(table),
         ending=ending,
         ended_by_seat=None if ended_by is None else seats[ended_by],
+        demanded=played.demanded,
     )
 
 
@@ -432,7 +448,7 @@ def result_view_of(table: TableRecord) -> ResultView | RamschResultView | None:
         levels=breakdown.levels,
         multiplier=breakdown.multiplier,
         list_bonus=reckoning.declarer - entry.score,
-        announcement_missed=announcement_missed(entry.declaration.announcement, won=entry.won, overbid=entry.overbid),
+        announcement_missed=announcement_missed(entry.announcement, won=entry.won, overbid=entry.overbid),
         won=entry.won,
         doubled=not entry.won,
         overbid=entry.overbid,

@@ -12,9 +12,9 @@ from skat.store.migrate import create_store_engine, migrate
 from skat.store.schema import metadata
 from skat.store.tables import PostgresTableTransactions
 from skat.table.game_list import bock_factor_of
-from skat.table.ready import NewSeriesCommand
+from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import Actor, EndedTable, Series, TableId
-from skat.table.series_end import END_ANSWER_SECONDS, SeriesEndCommand, answer_left
+from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand, answer_left
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.migrations import list_row, migrated_from, only_row, run_in_transaction
@@ -278,7 +278,7 @@ class TestFromTablesAtTheRevisionBefore:
         assert (standing.proposer, standing.agreed) == (1, frozenset({1, 2}))
         assert timedelta(0) < answer_left(standing.asked_at, datetime.now(UTC)) <= timedelta(seconds=END_ANSWER_SECONDS)
 
-        answer = service.agree_to_end_series(PEOPLE[3], SeriesEndCommand("yes-3", PROPOSED), streaming(ALL_THREE))
+        answer = service.run(AGREE_TO_END_SERIES, PEOPLE[3], SeriesEndCommand("yes-3", PROPOSED), streaming(ALL_THREE))
 
         assert answer.refusal is None
         assert series_row(migrated, PROPOSED, 1)[2:5] == (True, None, None)
@@ -287,7 +287,7 @@ class TestFromTablesAtTheRevisionBefore:
         before = stored_table(migrated, BOCKED)
         assert (before.bock, bock_factor_of(before)) == (BockRounds((3,), 1), 2)
 
-        service.agree_to_end_series(PEOPLE[3], SeriesEndCommand("yes-3", BOCKED), streaming(ALL_THREE))
+        service.run(AGREE_TO_END_SERIES, PEOPLE[3], SeriesEndCommand("yes-3", BOCKED), streaming(ALL_THREE))
 
         assert stored_table(migrated, BOCKED).bock == BockRounds.start()
         assert series_row(migrated, BOCKED, 1)[5:7] == ([], 0)
@@ -297,7 +297,7 @@ class TestFromTablesAtTheRevisionBefore:
     ):
         assert stored_table(migrated, EARLY).series == Series(LENGTH, 7, number=2, ended_early=True)
         for seat, person in PEOPLE.items():
-            service.start_new_series(person, NewSeriesCommand(f"new-{seat}", EARLY, 2, 0), streaming(ALL_THREE))
+            service.run(NEW_SERIES, person, NewSeriesCommand(f"new-{seat}", EARLY, 2, 0), streaming(ALL_THREE))
 
         assert service.deal_next(TableId(EARLY), nullcontext(streaming(ALL_THREE))) is True
         dealt = stored_table(migrated, EARLY)

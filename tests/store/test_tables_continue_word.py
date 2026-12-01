@@ -8,9 +8,9 @@ import pytest
 
 from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
-from skat.table.ready import ContinuesCommand
+from skat.table.ready import CONTINUE_AFTER_RESULTS, ContinuesCommand
 from skat.table.records import Actor, OccupantKind, SitDown, StandUp
-from skat.table.rules import dealt_next, drawn_hand
+from skat.table.rules import STAND_UP, dealt_next, drawn_hand
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
 from tests.support.stored_game import save
 from tests.support.table_rows import chair_columns, put_another_account_in_the_chair
@@ -31,8 +31,11 @@ def table_id(service):
 
 
 def say_continue(service, table_id, actor=MEMBER):
-    return service.continue_after_results(
-        actor, ContinuesCommand(f"continue-{actor.account_id}", table_id.value), NOBODY_CONNECTED
+    return service.run(
+        CONTINUE_AFTER_RESULTS,
+        actor,
+        ContinuesCommand(f"continue-{actor.account_id}", table_id.value),
+        NOBODY_CONNECTED,
     )
 
 
@@ -62,7 +65,7 @@ def test_the_word_goes_when_its_chair_is_freed_and_the_next_sitter_has_none(
 ):
     say_continue(service, table_id)
 
-    service.stand(MEMBER, StandUp("stand-member", table_id.value), NOBODY_CONNECTED)
+    service.run(STAND_UP, MEMBER, StandUp("stand-member", table_id.value), NOBODY_CONNECTED)
 
     assert chair_columns(engine, table_id.value, chairs.c.continue_account)[MEMBERS_SEAT] == (None,)
     service.sit(MEMBER, SitDown("sit-member-again", table_id.value, MEMBERS_SEAT), NOBODY_CONNECTED)

@@ -16,9 +16,10 @@ from skat.engine.tricks import play_card
 from skat.store.hand_log import StepKind
 from skat.store.migrate import create_store_engine
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.hand_state import game_of, pushing_of
-from skat.table.playing import PlayCardCommand
-from skat.table.pushing import PushingCommand, PushingKind
+from skat.table.playing import PLAY_CARD, PlayCardCommand
+from skat.table.pushing import PUSHING_STEP, PushingCommand, PushingKind
 from skat.table.records import RamschOccasion, RamschSetting, TableOptions
 from tests.support.attendance import streaming
 from tests.support.stored_game import (
@@ -55,7 +56,7 @@ class StageTable(StoredHand):
             command = AuctionCommand(
                 f"pass-{position.value}", self.table_id, self.record.version, AuctionAction.PASS, None
             )
-            service.take_auction_step(self.actors[position], command, streaming())
+            service.run(AUCTION_STEP, self.actors[position], command, streaming())
         self._commands = 0
 
     def step(self, position, kind, cards=(), *, command_id=None, service=None):
@@ -63,7 +64,7 @@ class StageTable(StoredHand):
         command = PushingCommand(
             command_id or f"step-{self._commands}", self.table_id, self.record.version, kind, tuple(cards)
         )
-        return (service or self.service).take_pushing_step(self.actors[position], command, streaming())
+        return (service or self.service).run(PUSHING_STEP, self.actors[position], command, streaming())
 
     # reads the table this file's stage table holds, not a migrated one
     def two_cards_to_put_back(self, position):
@@ -235,7 +236,7 @@ def test_a_grand_hand_declared_in_the_stage_survives_a_restart_is_played_and_lis
             command = PlayCardCommand(
                 f"card-{len(table.record.progress.plays)}", table.table_id, table.record.version, card
             )
-            assert again.play_card(table.actors[state.turn], command, streaming()).refusal is None
+            assert again.run(PLAY_CARD, table.actors[state.turn], command, streaming()).refusal is None
         with engine.connect() as connection:
             row = connection.execute(text("SELECT kind, game, hand, announcement, pushes FROM game_list")).one()
         steps = count_steps_of_kind(engine, *PUSHING_STEPS)

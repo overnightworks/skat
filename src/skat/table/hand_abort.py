@@ -7,7 +7,7 @@ import copy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
-from skat.table.records import Decision, Refusal, TableRecord
+from skat.table.records import CommandKind, Decision, Refusal, TableRecord, command_kind, table_payload
 from skat.table.rules import abort_agreed, aborted_hand, hand_runs, seat_of, waiting_seat_of
 
 if TYPE_CHECKING:
@@ -23,11 +23,6 @@ class AbortVoteCommand:
 
     command_id: str
     table_id: str
-
-
-def abort_vote_payload(command: AbortVoteCommand) -> str:
-    """The receipt's payload: the table alone, because a proposal has no number a client could name."""
-    return command.table_id
 
 
 def decide_agree_to_abort(table: TableRecord, actor: Actor) -> Decision:
@@ -60,3 +55,11 @@ def decide_refuse_to_abort(table: TableRecord, actor: Actor) -> Decision:
         return Decision(table, Refusal.NO_PROPOSAL)
     cleared = replace(table.progress, abort_yes=frozenset())
     return Decision(replace(table, version=table.version + 1, progress=cleared))
+
+
+AGREE_TO_ABORT: Final[CommandKind[AbortVoteCommand]] = command_kind(
+    AGREE_TO_ABORT_COMMAND, table_payload, lambda table, actor, _command: decide_agree_to_abort(table, actor)
+)
+REFUSE_TO_ABORT: Final[CommandKind[AbortVoteCommand]] = command_kind(
+    REFUSE_TO_ABORT_COMMAND, table_payload, lambda table, actor, _command: decide_refuse_to_abort(table, actor)
+)

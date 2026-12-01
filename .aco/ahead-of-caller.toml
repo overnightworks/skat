@@ -16,9 +16,19 @@ reason = "A lobby chair's turn_state is read by no page code until #581's page s
 [[code]]
 path = "src/skat/engine/giving_up.py"
 item = "#815"
-reason = "give_up_is_an_offer and refuse_give_up are reached by no table code until #815's table slice passes the variant's switch."
+reason = "give_up_is_an_offer and refuse_give_up are reached only by a table with the variant's switch on, which no route can set until #815's next slice."
 
 [[code]]
 path = "src/skat/engine/tricks.py"
 item = "#815"
-reason = "next_announcement is reached only by the refusal of #815's variant, which no table code calls until its table slice."
+reason = "next_announcement is reached only by the refusal of #815's variant, which no route can set until its next slice."
+
+[[code]]
+path = "src/skat/table/playing.py"
+item = "#815"
+reason = "The offer and the refusal are reached only by a table with the variant's switch on, which no route can set until #815's next slice."
+
+[[code]]
+path = "src/skat/table/awaiting.py"
+item = "#815"
+reason = "The declarer's branch for an offer is reached only by a table with the variant's switch on, which no route can set until #815's next slice."

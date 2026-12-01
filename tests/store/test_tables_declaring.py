@@ -12,7 +12,8 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import StepLogRewrittenError
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.declaring import DeclaringCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.declaring import DECLARING_STEP, DeclaringCommand
 from skat.table.records import Refusal
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -55,7 +56,7 @@ class Hand:
         command = AuctionCommand(
             command_id=command_id, table_id=self.table_id, version=version, action=action, value=value
         )
-        self.service.take_auction_step(self.actors[position], command, streaming())
+        self.service.run(AUCTION_STEP, self.actors[position], command, streaming())
 
     def twelve_cards(self):
         record = self.stored(self.transactions, self.table_id)
@@ -69,7 +70,7 @@ class Hand:
             version=record.version if version is None else version,
             step=step,
         )
-        return (service or self.service).take_declaring_step(self.actors[Position.MIDDLEHAND], command, streaming())
+        return (service or self.service).run(DECLARING_STEP, self.actors[Position.MIDDLEHAND], command, streaming())
 
     def steps(self):
         return self.stored(self.transactions, self.table_id).progress.declaring

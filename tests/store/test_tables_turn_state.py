@@ -10,7 +10,7 @@ import pytest
 from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import StandUp
-from skat.table.rules import with_occupant
+from skat.table.rules import STAND_UP, with_occupant
 from skat.table.service import TableService
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table
 from tests.support.table_rows import (
@@ -81,7 +81,7 @@ def test_stating_leaves_the_stored_version_alone(service, transactions, stored, 
 def test_a_move_saved_after_a_statement_keeps_it(service, transactions, stored, table_id):
     service.set_turn_state(MEMBER.account_id, table_id.value, "busy", False)
 
-    service.stand(OPENER, StandUp("stand-opener", table_id.value), NOBODY_CONNECTED)
+    service.run(STAND_UP, OPENER, StandUp("stand-opener", table_id.value), NOBODY_CONNECTED)
 
     assert statement_of(stored, transactions, table_id).stopped == "busy"
     assert stored(transactions, table_id.value).chairs[OPENERS_SEAT - 1].occupant is None
@@ -109,7 +109,7 @@ def test_the_columns_are_cleared_when_the_seat_ends(service, engine, table_id):
     service.set_turn_state(MEMBER.account_id, table_id.value, "busy", False)
     assert statement_columns(engine, table_id)[MEMBERS_SEAT][0] == MEMBER.account_id
 
-    service.stand(MEMBER, StandUp("stand-member", table_id.value), NOBODY_CONNECTED)
+    service.run(STAND_UP, MEMBER, StandUp("stand-member", table_id.value), NOBODY_CONNECTED)
 
     assert statement_columns(engine, table_id)[MEMBERS_SEAT] == (None, None, None, None)
 
@@ -122,7 +122,7 @@ def test_a_statement_of_an_account_that_no_longer_sits_there_is_not_read_and_the
 
     assert statement_of(stored, transactions, table_id) is None
 
-    service.stand(OPENER, StandUp("stand-opener", table_id.value), NOBODY_CONNECTED)
+    service.run(STAND_UP, OPENER, StandUp("stand-opener", table_id.value), NOBODY_CONNECTED)
 
     assert statement_columns(engine, table_id)[MEMBERS_SEAT] == (None, None, None, None)
 
