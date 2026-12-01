@@ -24,9 +24,7 @@ SeriesLengthRequest = Annotated[
 
 
 class KontraOptionsRequest(BaseModel):
-    """The opener names all three Kontra choices or none: the program defaults none of them. The deadline is the
-    player's own next card, or the first card of the hand, which waits for each word or decline.
-    """
+    """The opener names all three Kontra choices or none."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -36,7 +34,7 @@ class KontraOptionsRequest(BaseModel):
 
 
 class BockOptionsRequest(BaseModel):
-    """The opener names the triggers, at least one and none twice, and what a trigger does inside a Bock round."""
+    """The opener names the triggers, at least one and none twice, and their overlap."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -53,9 +51,7 @@ class BockOptionsRequest(BaseModel):
 
 
 class PushingOptionsRequest(BaseModel):
-    """What a take, a push and the cards put back do in a Ramsch, and whether a seat may declare a Grand Hand instead;
-    left out, `grand_hand` is off.
-    """
+    """What a take, a push and the cards put back do in a Ramsch; `grand_hand` is off when left out."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -64,10 +60,7 @@ class PushingOptionsRequest(BaseModel):
 
 
 class RamschOptionsRequest(BaseModel):
-    """The opener names all four Ramsch choices or none: the program defaults none of them. The table plays a Ramsch
-    for a hand all three pass, in a Ramsch round of three games with no auction after each Bock round, or both, as
-    `occasion` says. `pushing` is the one optional choice: left out, the Ramsch has no stage of takes and pushes.
-    """
+    """The opener names `occasion`, `scoring`, `jungfrau` and `durchmarsch` or none; `pushing` is optional."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -79,7 +72,7 @@ class RamschOptionsRequest(BaseModel):
 
 
 class GiveUpOptionsRequest(BaseModel):
-    """The special rules of giving up, each a switch; left out, a rule is off and the table gives up by ISkO 4.4."""
+    """The special rules of giving up, each a switch, off when left out."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -88,7 +81,7 @@ class GiveUpOptionsRequest(BaseModel):
 
 
 class OptionsRequest(BaseModel):
-    """The rule options an opener sets; every later option joins this record."""
+    """The rule options an opener sets."""
 
     model_config = ConfigDict(extra="forbid")
 

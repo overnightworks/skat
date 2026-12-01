@@ -59,10 +59,7 @@ def create_rule_sets_router(rule_sets: RuleSetService) -> APIRouter:
 
     @router.get(RULE_SETS_PATH, openapi_extra=READ_RULE_SETS_MARK)
     async def read_rule_sets(request: Request, response: Response) -> RuleSetsAnswer:
-        """Read the caller's own saved rule sets, ordered by name: each with its id, its name and the table options it
-        holds, in the same shape as a table's `options`. A rule set belongs to the account that saved it; nobody else
-        reads it.
-        """
+        """Read your saved rule sets, ordered by name: each with its id, its name and the table options it holds."""
         response.headers.update(NO_STORE)
         held = await run_in_threadpool(rule_sets.sets, actor_of(request))
         return RuleSetsAnswer(sets=[rule_set_answer_of(each) for each in held])
@@ -74,11 +71,8 @@ def create_rule_sets_router(rule_sets: RuleSetService) -> APIRouter:
         openapi_extra=SAVE_RULE_SET_MARK,
     )
     async def save_rule_set(body: SaveRuleSetRequest, request: Request, response: Response) -> Response | RuleSetAnswer:
-        """Save the given table options under a name as one of the caller's own rule sets, and answer the set.
-        `options` takes the same fields as a table's `options`; `{}` holds the official rules. Saving a name the
-        caller already holds with the same options answers that set again and changes nothing; with other options it
-        is refused with the reason `name-taken`, and nothing changes. A set is copied into a table when the table is
-        opened with its options; changing the set later never changes such a table.
+        """Save table options under a name as one of your rule sets; `{}` holds the official rules. The same name with
+        the same options changes nothing. Opening a table with a set copies its options.
         """
         response.headers.update(NO_STORE)
         options = table_options_of(body.options)

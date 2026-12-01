@@ -35,14 +35,8 @@ def create_stopping_router(tables: TableService, presence: Presence) -> APIRoute
     async def stop_playing(
         table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Say „Aufhören“ after a Skat table's series has ended: the table ends for everyone at once, every page returns
-        to the lobby, and the table's link then shows the final standings and the games.
-
-        This is the answer to „Neue Serie“ for a seat that does not want to play on; a seat that stays silent for one
-        minute after the first „Neue Serie“ ends the table the same way (`series.new_series_answer_by`). Use it when
-        your table's view asks for it or read_table shows `series.over: true`. The answer is the ended table
-        (`ended.reason` is `closed` and `closed_by_name` is null). A retry of the same call answers the ended table.
-        Refused: not seated, no series, the series is not over; a refusal leaves the table as it was and spends nothing.
+        """Say „Aufhören“ after a table's series has ended: the table ends for everyone and every page returns to the
+        lobby. It is the answer to „Neue Serie“ for a seat that does not want to play on.
         """
         command = StopPlaying(command_id=body.command_id, table_id=table_id)
         answer = await command_answer(
