@@ -73,6 +73,12 @@
     color: var(--ink-2);
 }
 
+/* The sheet the button opens is drawn for the dark stage: its cream choices take the sheet's own dark ink, not the
+   lamp's light one. */
+[data-look="lampe"] .page-plate .sheet {
+    --ink: #14181d;
+}
+
 /* The button that opens another table is the sheet's own, redrawn in the lamp's brass. */
 [data-look="lampe"] .page-plate .new-table button {
     min-height: max(44px, calc(52 * var(--u)));
