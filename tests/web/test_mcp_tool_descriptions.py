@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from skat.web.ask_answer import AfterActAnswer
 from skat.web.game_list import SeriesListAnswer
-from skat.web.mcp import READ_SERIES_LIST_TOOL, READ_TABLE_TOOL
+from skat.web.mcp import DECLARE_GAME_TOOL, READ_SERIES_LIST_TOOL, READ_TABLE_TOOL, TAKE_SKAT_TOOL
 from skat.web.tables import TableAnswer
 from tests.web.support.skat import issuer_skat
 
@@ -116,3 +116,9 @@ class TestToolDescriptions:
             if "stored token" in description
         }
         assert speaking == set()
+
+    def test_declare_game_names_take_skat_as_the_step_after_which_hand_no_longer_holds(self, agent):
+        tools = agent.offered_every_tool().request("tools/list").json()["result"]["tools"]
+
+        description = next(tool["description"] for tool in tools if tool["name"] == DECLARE_GAME_TOOL)
+        assert TAKE_SKAT_TOOL in description
