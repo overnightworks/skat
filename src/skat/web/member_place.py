@@ -118,7 +118,10 @@ ACCEPT_INVITATION_DECLARATION: Final = ToolDeclaration(
 
 DECLINE_INVITATION_DECLARATION: Final = ToolDeclaration(
     name=DECLINE_INVITATION_TOOL,
-    description="Decline an invitation of your standing as busy; it ends at once and needs no lease. Refused as stale when it no longer stands.",
+    description=(
+        "Decline an invitation of your standing as busy; it ends at once and needs no lease. "
+        "Refused as stale when it no longer stands."
+    ),
     parameters=tool_parameters(DeclineInvitationArguments),
     effect=ToolEffect.SIDE_EFFECTING,
 )
