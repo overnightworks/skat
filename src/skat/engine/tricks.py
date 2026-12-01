@@ -95,7 +95,8 @@ def next_announcement(announcement: Announcement) -> Announcement | None:
 
 
 def announcement_in_force(announced: Announcement, demanded: Announcement) -> Announcement:
-    """The level every decision of the game reads: the declared announcement or the opponents' demand, the higher."""
+    """The level every decision of the game reads: the declared announcement or the level
+    the declarer's refusals of a give-up raised, the higher."""
     return max(announced, demanded, key=lambda each: each.rank)
 
 
