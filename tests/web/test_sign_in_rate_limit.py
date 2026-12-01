@@ -14,6 +14,7 @@ from skat.web.constants import (
     AUTH_CALLBACK_PATH,
     AUTH_START_PATH,
     BACKCHANNEL_LOGOUT_PATH,
+    HEALTH_LIVE_PATH,
     HEALTH_PATH,
     LOGIN_PATH,
     LOGOUT_PATH,
@@ -236,6 +237,9 @@ class TestARedisThatCannotAnswer:
         assert [response.status_code for response in refused] == [HTTPStatus.SERVICE_UNAVAILABLE] * 3
         assert all("retry-after" in response.headers for response in refused)
         assert browser.get(HEALTH_PATH).status_code == HTTPStatus.OK
+        assert [browser.request(method, HEALTH_LIVE_PATH).status_code for method in ("GET", "HEAD")] == [
+            HTTPStatus.OK
+        ] * 2
 
 
 class TestExemptions:
@@ -252,6 +256,7 @@ class TestExemptions:
         assert browser.get(LOGIN_PATH).status_code == HTTPStatus.TOO_MANY_REQUESTS
         assert browser.get(AUTH_START_PATH).status_code == HTTPStatus.SEE_OTHER
         assert browser.get(HEALTH_PATH).status_code == HTTPStatus.OK
+        assert browser.get(HEALTH_LIVE_PATH).status_code == HTTPStatus.OK
         assert exhausted_default.post_malformed_logout_token(browser) != HTTPStatus.TOO_MANY_REQUESTS
 
     def test_the_health_check_answers_its_503_after_the_default_budget_is_spent(self, make_deployment):
