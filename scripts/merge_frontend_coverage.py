@@ -17,7 +17,7 @@ from pathlib import Path
 SOURCE_PREFIX = "frontend/src/"
 SOURCE_FILE = "SF:"
 END_OF_RECORD = "end_of_record"
-PART_NAME = re.compile(r"browser-coverage-(\d+)-of-(\d+)")
+PART_NAME = re.compile(r"browser-coverage-(0|[1-9]\d*)-of-([1-9]\d*)")
 PART_REPORT = "lcov.info"
 PART_SOURCES = "sources-with-code.txt"
 MISSED_HITS = ("0", "-")
