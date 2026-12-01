@@ -1,5 +1,4 @@
 import json
-import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
@@ -7,16 +6,16 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import Locator, Page, Request, Route, expect
-from sqlalchemy import delete, select, update
+from playwright.sync_api import Locator, Page, expect
+from sqlalchemy import select, update
 
 from skat.store.game_list import append_game_list
-from skat.store.schema import metadata, tables
+from skat.store.schema import tables
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import OccupantKind
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
-from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLES_PATH
+from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page_errors
@@ -24,10 +23,10 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.series import game_list
 from tests.e2e.support.server import skat_on_new_database
-from tests.e2e.support.table_menu import ACCOUNT
 from tests.e2e.support.tables import (
     assert_never_reloaded,
     click_new_table,
+    events_requests_of,
     mark_page,
     open_new_table,
     sit_in,
@@ -80,43 +79,6 @@ def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServ
         yield server
 
 
-# waits for this file's own ENDS_WITHIN_SECONDS, which the other file's copy reads as its own constant
-def wait_for_end(server: RunningServer, table_id: str) -> None:
-    deadline = time.monotonic() + ENDS_WITHIN_SECONDS
-    while time.monotonic() < deadline:
-        with server.engine.connect() as connection:
-            if connection.execute(select(tables.c.ended_at).where(tables.c.id == table_id)).scalar_one() is not None:
-                return
-        time.sleep(POLL_SECONDS)
-    pytest.fail(f"table {table_id} did not end")
-
-
-@pytest.fixture(scope="module")
-def ended_table_path(e2e_server: RunningServer) -> str:
-    """The link of a table nobody ever watched, which ended after the wait."""
-    member = seed_member(
-        e2e_server.stores, e2e_server.config, account=new_account(e2e_server.stores, e2e_server.config)
-    )
-    created = json.loads(
-        RawSession(e2e_server, member).post(TABLES_PATH, {"command_id": "closed-create-0001", "series_length": 36})
-    )
-    wait_for_end(e2e_server, created["id"])
-    return f"{TABLE_PAGE_PREFIX}{created['id']}"
-
-
-def events_requests_of(person: Page) -> list[str]:
-    """The requests for a table's stream; the start page's own list stream is none of them."""
-    requests: list[str] = []
-
-    def record(request: Request) -> None:
-        path = urlsplit(request.url).path
-        if path.startswith(f"{TABLES_PATH}/") and path.endswith(TABLE_EVENTS_SUFFIX):
-            requests.append(request.url)
-
-    person.on("request", record)
-    return requests
-
-
 def standings_of(person: Page) -> Locator:
     """The rows of the standings, one per seat; a row of the games is a button."""
     return person.get_by_role("listitem").filter(has_not=person.get_by_role("button"))
@@ -124,166 +86,6 @@ def standings_of(person: Page) -> Locator:
 
 def games_of(person: Page) -> Locator:
     return person.get_by_role("listitem").get_by_role("button")
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_old_link_of_an_ended_table_shows_the_wait_and_a_menu_of_the_account_alone_and_opens_no_seat_or_stream(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    ended_table_path: str,
-    form_factor: dict[str, Any],
-) -> None:
-    person = record_page_errors(open_person(username="anna", **form_factor), page_errors)
-    requests = events_requests_of(person)
-
-    person.goto(f"{e2e_server.base_url}{ended_table_path}")
-
-    expect(person.get_by_role("heading", name=CLOSED_HEADING)).to_be_visible()
-    expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
-    for absent in (
-        text(SOURCE_LANGUAGE, "table.sitDown"),
-        text(SOURCE_LANGUAGE, "table.reconnecting"),
-    ):
-        expect(person.get_by_text(absent)).to_be_hidden()
-    expect(watchers_of(person)).to_have_count(0)
-    for legal in LEGAL_NAMES:
-        expect(person.get_by_role("link", name=legal, exact=True)).to_have_count(0)
-    person.get_by_role("button", name=MENU, exact=True).click()
-    menu = person.get_by_role("dialog", name=MENU, exact=True)
-    expect(menu.get_by_role("button")).to_have_count(1)
-    menu.get_by_role("button", name=ACCOUNT, exact=True).click()
-    account = person.get_by_role("dialog", name=ACCOUNT, exact=True)
-    for legal in LEGAL_NAMES:
-        expect(account.get_by_role("link", name=legal, exact=True)).to_be_visible()
-    assert requests == []
-
-
-def test_a_page_whose_stream_arrives_after_the_wait_shows_the_closed_face_and_asks_for_no_stream_again(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
-) -> None:
-    person = record_page_errors(open_person(username="anna", **PHONE), page_errors)
-    held: list[Route] = []
-    wait_is_up: list[bool] = []
-
-    def hold_the_stream_until_the_wait_is_up(route: Route) -> None:
-        if wait_is_up:
-            route.continue_()
-        else:
-            held.append(route)
-
-    requests = events_requests_of(person)
-    person.route(f"**{TABLES_PATH}/*{TABLE_EVENTS_SUFFIX}", hold_the_stream_until_the_wait_is_up)
-    path = open_new_table(person, e2e_server)
-    old_surface.expect_the_table_shown(person)
-    wait_for_end(e2e_server, table_id_of(path))
-    wait_is_up.append(True)
-
-    for route in held:
-        route.continue_()
-
-    expect(person.get_by_role("heading", name=CLOSED_HEADING)).to_be_visible()
-    expect(person.get_by_text(text(SOURCE_LANGUAGE, "table.reconnecting"))).to_be_hidden()
-    person.wait_for_timeout(RECONNECT_WINDOW_MILLISECONDS)
-    assert len(requests) == 1
-
-
-def test_a_new_table_opens_from_the_closed_face(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], ended_table_path: str
-) -> None:
-    person = record_page_errors(open_person(username="anna", **PHONE), page_errors)
-    person.goto(f"{e2e_server.base_url}{ended_table_path}")
-
-    click_new_table(person)
-
-    expect(person.get_by_text(text(SOURCE_LANGUAGE, "table.waitingForPlayers"))).to_be_visible()
-    assert urlsplit(person.url).path != ended_table_path
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_link_whose_table_is_gone_says_so_and_offers_a_new_table(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
-) -> None:
-    # The 404 the browser logs for the table request is the console error, so only script errors are recorded.
-    person = record_page_errors(open_person(username="anna", **form_factor), page_errors, console=False)
-
-    person.goto(f"{e2e_server.base_url}{TABLE_PAGE_PREFIX}{UNKNOWN_ID}")
-
-    expect(person.get_by_role("heading", name=NOT_FOUND_HEADING)).to_be_visible()
-    expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
-
-
-def forget_table(server: RunningServer, table_id: str) -> None:
-    """Removes the table and everything stored for it, the way the server's own forgetting of an old table does."""
-    with server.engine.begin() as connection:
-        for stored in reversed(metadata.sorted_tables):
-            if stored is not tables and "table_id" in stored.c:
-                connection.execute(delete(stored).where(stored.c.table_id == table_id))
-        connection.execute(delete(tables).where(tables.c.id == table_id))
-
-
-def test_a_page_whose_table_is_forgotten_while_it_watches_learns_it_from_its_failed_stream_and_shows_it_gone(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    expected_request_failures: list[str],
-) -> None:
-    expected_request_failures.append(f"{e2e_server.base_url}{TABLES_PATH}/")
-    # The 404s the browser logs for the stream and its probe are the console errors, so only script errors are recorded.
-    person = record_page_errors(open_person(username="anna", **PHONE), page_errors, console=False)
-    held: list[Route] = []
-    forgotten = False
-
-    def hold_the_stream(route: Route) -> None:
-        if route.request.resource_type != "eventsource":
-            route.continue_()
-        elif forgotten:
-            route.abort()
-        else:
-            held.append(route)
-
-    person.route(f"**{TABLES_PATH}/*{TABLE_EVENTS_SUFFIX}", hold_the_stream)
-    path = open_new_table(person, e2e_server)
-    old_surface.expect_the_table_shown(person)
-    forget_table(e2e_server, table_id_of(path))
-    # The page opens its stream when it likes: one opened from here on is cut at once, one already held is cut now.
-    forgotten = True
-    for route in held:
-        route.abort()
-
-    expect(person.get_by_role("heading", name=NOT_FOUND_HEADING)).to_be_visible()
-    expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
-    expect(person.get_by_text(text(SOURCE_LANGUAGE, "table.reconnecting"))).to_be_hidden()
-
-
-def test_a_page_whose_account_holds_as_many_streams_as_it_may_says_so_and_keeps_the_table(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    expected_request_failures: list[str],
-) -> None:
-    expected_request_failures.append(f"{e2e_server.base_url}{TABLES_PATH}/")
-    # The 429s the browser logs for the stream and its probe are the console errors, so only script errors are recorded.
-    person = record_page_errors(open_person(username="anna", **PHONE), page_errors, console=False)
-    held: list[Route] = []
-
-    def hold_the_stream(route: Route) -> None:
-        if route.request.resource_type == "eventsource":
-            held.append(route)
-        else:
-            route.continue_()
-
-    events = f"**{TABLES_PATH}/*{TABLE_EVENTS_SUFFIX}"
-    person.route(events, hold_the_stream)
-    open_new_table(person, e2e_server)
-    old_surface.expect_the_table_shown(person)
-    person.route(events, lambda route: route.fulfill(status=HTTPStatus.TOO_MANY_REQUESTS))
-
-    for route in held:
-        route.abort()
-
-    expect(person.get_by_text(TOO_MANY_STREAMS)).to_be_visible()
-    old_surface.expect_the_table_shown(person)
 
 
 def played_longer_ago_than_the_days(server: RunningServer, table_id: str) -> None:

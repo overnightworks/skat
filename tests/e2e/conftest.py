@@ -99,6 +99,7 @@ FAMILY_OF_MODULE = {
     "test_table_chair_moves": frozenset({Family.SEATS, Family.FRAME}),
     "test_table_chairs": frozenset({Family.CHAIRS}),
     "test_table_closed": frozenset({Family.SEATS, Family.HAND, Family.SERIES, Family.FRAME, Family.PAGE_STATES}),
+    "test_table_closed_face": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
     "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.REACTIONS}),
     "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
     "test_table_declaring": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.RESULT}),
@@ -159,7 +160,17 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION, Family.RESULT}),
+    Look.LAMPE: frozenset(
+        {
+            Family.CHAIRS,
+            Family.SEATS,
+            Family.HAND,
+            Family.FRAME,
+            Family.AUCTION,
+            Family.RESULT,
+            Family.PAGE_STATES,
+        }
+    ),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a

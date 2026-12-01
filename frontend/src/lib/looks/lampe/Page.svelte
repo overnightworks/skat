@@ -11,9 +11,11 @@
     import Lamp from "./Lamp.svelte";
     import LobbyKey from "./LobbyKey.svelte";
 
-    // The room while the page shows no running table: the lamp over an empty felt, with the lobby key and the menu in
-    // reach. A table that is missing or ended says so on a plate over the felt and offers another; a load that failed
-    // says so and what to do. What the page says aloud is said by lib/table/, so the plate only draws it.
+    // The room while the page shows no running table: the lamp over an empty felt, with the lobby key in reach and,
+    // once the page knows there is no table to play at, the menu. A menu that opened while the table loads would close
+    // as the table arrives, so the loading room has none. A table that is missing or ended says so on a plate over
+    // the felt and offers another; a load that failed says so and what to do. What the page says aloud is said by
+    // lib/table/, so the plate only draws it.
     const { look, scene, kitWords }: { look: SurfaceLook; scene: PageScene; kitWords: KitWords } = $props();
 
     const page = $derived(scene.page);
@@ -27,9 +29,11 @@
         <header class="top">
             <LobbyKey lobby={scene.lobby} />
             <Badge><b>{words[look.name]}</b></Badge>
-            <div class="tools">
-                <TableMenu table={null} {kitWords} />
-            </div>
+            {#if page.kind !== "loading"}
+                <div class="tools">
+                    <TableMenu table={null} {kitWords} />
+                </div>
+            {/if}
         </header>
         {#if page.kind !== "loading"}
             <section class="page-plate" data-page={page.kind}>

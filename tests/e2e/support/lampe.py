@@ -14,7 +14,7 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import ResultLine
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Locator
+    from playwright.sync_api import Locator, Page
 
     from tests.e2e.support.looks import Scope
 
@@ -224,5 +224,33 @@ def card_faces(scope: Scope) -> Locator:
 
 
 def announcement(scope: Scope) -> Locator:
-    """What the table says aloud: the page's one live region."""
-    return scope.get_by_role("status")
+    """What the table says aloud: the live region of its sentences."""
+    return scope.locator(".table-announcement")
+
+
+# An in-page recorder of the sentences the announcement says: each text it takes after it said none.
+RECORD_THE_ANNOUNCEMENT = """() => {
+    const region = document.querySelector('.table-announcement');
+    window.announced = [];
+    let before = '';
+    new MutationObserver(() => {
+        const now = region.textContent;
+        if (now !== '' && now !== before) window.announced.push(now);
+        before = now;
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+}"""
+
+
+def announced(scope: Page) -> list[str]:
+    """The sentences the announcement said since `RECORD_THE_ANNOUNCEMENT` ran, in order."""
+    return scope.evaluate("() => window.announced")
+
+
+def bar_links(scope: Scope) -> Locator:
+    """The links of the header at the head of the table page."""
+    return scope.get_by_role("main", name=TABLE).locator("header").get_by_role("link")
+
+
+def status_line(scope: Scope) -> Locator:
+    """What a lost line says: the live region of the connection, empty while the line stands."""
+    return scope.locator(".table-status")

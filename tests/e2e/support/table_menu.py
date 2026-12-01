@@ -54,7 +54,8 @@ def open_table_menu(person: Page | FrameLocator) -> Locator:
 def close_table_menu(person: Page) -> None:
     """The table's menu closed by Escape, the way a person dismisses it."""
     person.keyboard.press("Escape")
-    expect(on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu})(person)).to_be_hidden()
+    menu = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
+    expect(menu).to_be_hidden()
 
 
 def menu_button(person: Page | FrameLocator, name: str) -> Locator:

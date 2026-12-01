@@ -6,12 +6,15 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
+import pytest
 from playwright.sync_api import Locator, expect
+from sqlalchemy import select
 
+from skat.store.schema import tables
 from skat.table.records import SERIES_LENGTH_DEFAULT, TABLE_ID_PATTERN
 from skat.web.calling import TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
 from skat.web.rule_sets import RULE_SETS_PATH
-from skat.web.tables import TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON
@@ -21,7 +24,7 @@ from tests.e2e.support.looks import Family, Look, on_its_look
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-    from playwright.sync_api import Page
+    from playwright.sync_api import Page, Request
 
     from tests.e2e.support.looks import Scope
     from tests.e2e.support.raw_http import RawSession
@@ -35,6 +38,7 @@ NEW_SERIES = text(SOURCE_LANGUAGE, "table.newSeries")
 RECONNECT_MILLISECONDS = 15_000
 # A request on a connection the server closed for idling meets a reset; Playwright retries only that error.
 RESET_RETRIES = 3
+TABLE_END_POLL_SECONDS = 0.2
 TABLE_URL = re.compile(rf"{re.escape(TABLE_PAGE_PREFIX)}{TABLE_ID_PATTERN}$")
 
 
@@ -63,6 +67,30 @@ def open_from_the_page(person: Page, server: RunningServer, path: str) -> None:
     aborts it; a navigation the page starts itself is taken and re-issued.
     """
     person.evaluate("address => location.assign(address)", f"{server.base_url}{path}")
+
+
+def wait_for_table_end(server: RunningServer, table_id: str, within_seconds: float) -> None:
+    """Waits until the server has ended the table, which it does by itself after the wait its settings name."""
+    deadline = time.monotonic() + within_seconds
+    while time.monotonic() < deadline:
+        with server.engine.connect() as connection:
+            if connection.execute(select(tables.c.ended_at).where(tables.c.id == table_id)).scalar_one() is not None:
+                return
+        time.sleep(TABLE_END_POLL_SECONDS)
+    pytest.fail(f"table {table_id} did not end")
+
+
+def events_requests_of(person: Page) -> list[str]:
+    """The requests for a table's stream, from now on; the start page's own list stream is none of them."""
+    requests: list[str] = []
+
+    def record(request: Request) -> None:
+        path = urlsplit(request.url).path
+        if path.startswith(f"{TABLES_PATH}/") and path.endswith(TABLE_EVENTS_SUFFIX):
+            requests.append(request.url)
+
+    person.on("request", record)
+    return requests
 
 
 def open_start_page(person: Page, server: RunningServer) -> Page:
@@ -145,26 +173,54 @@ def sit_through_the_api(person: Page, server: RunningServer, path: str, seat: in
     assert answer.ok, answer.text()
 
 
+_CHAIRS = {Look.TODAY: old_surface.chairs, Look.LAMPE: lampe.chairs}
+_OWN_CHAIR = {Look.TODAY: old_surface.own_chair, Look.LAMPE: lampe.own_chair}
+_TABLE_SHOWN = {Look.TODAY: old_surface.expect_the_table_shown, Look.LAMPE: lampe.expect_the_table_shown}
+_TURN_AT = {Look.TODAY: old_surface.expect_the_turn_at, Look.LAMPE: lampe.expect_the_turn_at}
+_TURN_CHAIR = {Look.TODAY: old_surface.turn_chair, Look.LAMPE: lampe.turn_chair}
+_TURN_AT_THE_OWN_CHAIR = {
+    Look.TODAY: old_surface.expect_the_turn_at_the_own_chair,
+    Look.LAMPE: lampe.expect_the_turn_at_the_own_chair,
+}
+_OWN_CHAIR_OFF_TURN = {
+    Look.TODAY: old_surface.expect_the_own_chair_off_turn,
+    Look.LAMPE: lampe.expect_the_own_chair_off_turn,
+}
+_POSITION_MARKS = {Look.TODAY: old_surface.position_marks, Look.LAMPE: lampe.position_marks}
+_OWN_SEAT = {Look.TODAY: old_surface.own_seat, Look.LAMPE: lampe.own_seat}
+_OWN_CHAIR_AT = {Look.TODAY: old_surface.expect_the_own_chair_at, Look.LAMPE: lampe.expect_the_own_chair_at}
+_WATCHERS = {Look.TODAY: old_surface.watchers, Look.LAMPE: lampe.watchers}
+_PLATE = {Look.TODAY: old_surface.plate, Look.LAMPE: lampe.plate}
+_CHAIR = {Look.TODAY: old_surface.chair, Look.LAMPE: lampe.chair}
+
+
+def chairs_of(person: Scope) -> Locator:
+    """The chairs the page draws, which a page without a table draws none of."""
+    return on_its_look(person, Family.CHAIRS, _CHAIRS)(person)
+
+
+def bar_links_of(person: Scope) -> Locator:
+    """The links of the bar at the head of the page: the lobby key, and nothing else that leads away."""
+    return on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.bar_links, Look.LAMPE: lampe.bar_links})(person)
+
+
+def own_chair_of(person: Scope) -> Locator:
+    """The viewer's own chair, which a watcher has none of."""
+    return on_its_look(person, Family.CHAIRS, _OWN_CHAIR)(person)
+
+
 def expect_the_table_shown(person: Scope) -> None:
     """The page has drawn the table its stream brought."""
-    on_its_look(
-        person,
-        Family.CHAIRS,
-        {Look.TODAY: old_surface.expect_the_table_shown, Look.LAMPE: lampe.expect_the_table_shown},
-    )(person)
+    on_its_look(person, Family.CHAIRS, _TABLE_SHOWN)(person)
 
 
 def expect_the_turn_at(person: Scope, seat: int) -> None:
-    on_its_look(
-        person, Family.CHAIRS, {Look.TODAY: old_surface.expect_the_turn_at, Look.LAMPE: lampe.expect_the_turn_at}
-    )(person, seat)
+    on_its_look(person, Family.CHAIRS, _TURN_AT)(person, seat)
 
 
 def turn_chair_of(person: Scope) -> Locator:
     """The chairs the page marks on turn."""
-    return on_its_look(person, Family.CHAIRS, {Look.TODAY: old_surface.turn_chair, Look.LAMPE: lampe.turn_chair})(
-        person
-    )
+    return on_its_look(person, Family.CHAIRS, _TURN_CHAIR)(person)
 
 
 def expect_nobody_on_turn(person: Scope) -> None:
@@ -172,30 +228,16 @@ def expect_nobody_on_turn(person: Scope) -> None:
 
 
 def expect_the_turn_at_the_own_chair(person: Scope) -> None:
-    on_its_look(
-        person,
-        Family.CHAIRS,
-        {
-            Look.TODAY: old_surface.expect_the_turn_at_the_own_chair,
-            Look.LAMPE: lampe.expect_the_turn_at_the_own_chair,
-        },
-    )(person)
+    on_its_look(person, Family.CHAIRS, _TURN_AT_THE_OWN_CHAIR)(person)
 
 
 def expect_the_own_chair_off_turn(person: Scope) -> None:
-    on_its_look(
-        person,
-        Family.CHAIRS,
-        {Look.TODAY: old_surface.expect_the_own_chair_off_turn, Look.LAMPE: lampe.expect_the_own_chair_off_turn},
-    )(person)
+    on_its_look(person, Family.CHAIRS, _OWN_CHAIR_OFF_TURN)(person)
 
 
 def expect_a_hand_dealt(person: Scope) -> None:
     """Every chair tells its position in the hand dealt."""
-    marks = on_its_look(
-        person, Family.CHAIRS, {Look.TODAY: old_surface.position_marks, Look.LAMPE: lampe.position_marks}
-    )
-    expect(marks(person)).to_have_count(3)
+    expect(on_its_look(person, Family.CHAIRS, _POSITION_MARKS)(person)).to_have_count(3)
 
 
 def expect_every_page_to_show_the_turn_at(people: Iterable[Page], seat: int) -> None:
@@ -206,29 +248,43 @@ def expect_every_page_to_show_the_turn_at(people: Iterable[Page], seat: int) -> 
 
 
 def own_seat(person: Scope) -> int:
-    return on_its_look(person, Family.CHAIRS, {Look.TODAY: old_surface.own_seat, Look.LAMPE: lampe.own_seat})(person)
+    return on_its_look(person, Family.CHAIRS, _OWN_SEAT)(person)
 
 
 def expect_the_own_chair_at(person: Scope, seat: int) -> None:
-    on_its_look(
-        person,
-        Family.CHAIRS,
-        {Look.TODAY: old_surface.expect_the_own_chair_at, Look.LAMPE: lampe.expect_the_own_chair_at},
-    )(person, seat)
+    on_its_look(person, Family.CHAIRS, _OWN_CHAIR_AT)(person, seat)
 
 
 def watchers_of(person: Page) -> Locator:
     """The count of people who watch, which a page shows only from a table its own stream brought."""
-    return on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.watchers, Look.LAMPE: lampe.watchers})(person)
+    return on_its_look(person, Family.SEATS, _WATCHERS)(person)
 
 
 def plate_of(person: Scope, seat: int) -> Locator:
-    return on_its_look(person, Family.CHAIRS, {Look.TODAY: old_surface.plate, Look.LAMPE: lampe.plate})(person, seat)
+    return on_its_look(person, Family.CHAIRS, _PLATE)(person, seat)
 
 
 def sit_in(person: Scope, seat: int) -> None:
     """The person taps the key of the free chair at `seat`; while a hand runs a question follows."""
     chair_of(person, seat).get_by_role("button", name=SIT_DOWN).click()
+
+
+# Keeps every stream the page opens, so a test can drop them as a network that cuts them would.
+KEEP_THE_STREAMS = """(() => {
+    const Native = window.EventSource;
+    window.tableStreams = [];
+    window.EventSource = class extends Native {
+        constructor(...given) {
+            super(...given);
+            window.tableStreams.push(this);
+        }
+    };
+})();"""
+
+
+def drop_the_streams(person: Page) -> None:
+    """Every stream the page opened fails at once, as when the network cuts it; the page then asks again by itself."""
+    person.evaluate("() => window.tableStreams.forEach((stream) => stream.dispatchEvent(new Event('error')))")
 
 
 def mark_page(person: Page) -> None:
@@ -241,7 +297,7 @@ def assert_never_reloaded(*people: Page) -> None:
 
 
 def chair_of(person: Scope, seat: int) -> Locator:
-    return on_its_look(person, Family.CHAIRS, {Look.TODAY: old_surface.chair, Look.LAMPE: lampe.chair})(person, seat)
+    return on_its_look(person, Family.CHAIRS, _CHAIR)(person, seat)
 
 
 def lobby_entry(person: Page, path: str) -> Locator:

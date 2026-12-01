@@ -17,6 +17,7 @@ from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
     RECONNECT_MILLISECONDS,
     assert_never_reloaded,
+    bar_links_of,
     mark_page,
     open_new_table,
     watch,
@@ -99,7 +100,7 @@ def test_a_seated_table_offers_the_lobby_button_as_its_bars_only_link(
     open_new_table(person, e2e_server)
 
     expect(lobby_of(person)).to_have_attribute("href", "/")
-    expect(person.get_by_role("banner").get_by_role("link")).to_have_count(1)
+    expect(bar_links_of(person)).to_have_count(1)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
