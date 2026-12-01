@@ -165,7 +165,6 @@ settings:
 overrides:
   deepmerge: '-'
   minimatch: ^11.0.1
-  cross-spawn: ^7.1.0
 
 patchedDependencies:
   '@sveltejs/vite-plugin-svelte@7.3.1': 7d619b4d4c0c3ed08e99a6d24c6486ca48d565aa699af8fe9dc0383dbc60f4fa
