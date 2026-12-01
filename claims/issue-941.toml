@@ -1,0 +1,8 @@
+claim_id = "ca431ed6f36046ab813b7b7d826b0fce"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "f5d52ca9e67655f1bf4d91d5a00e936386eb9af2"
+branch = "claude/issue-941-the-seated-tool-list-reads-shorter"
+scope = ["src/skat/web/abort.py", "src/skat/web/auction.py", "src/skat/web/declaring.py", "src/skat/web/game_list.py", "src/skat/web/kontra.py", "src/skat/web/member_place.py", "src/skat/web/nudging.py", "src/skat/web/paused.py", "src/skat/web/playing.py", "src/skat/web/pushing.py", "src/skat/web/reacting.py", "src/skat/web/ready.py", "src/skat/web/rule_sets.py", "src/skat/web/seating.py", "src/skat/web/series_end.py", "src/skat/web/stopping.py", "src/skat/web/tables.py", "tests/web/test_mcp.py", "tests/web/test_mcp_moment.py"]
+opened_commit = "4e843e8ee3f9ad641c932c53b3aa974feb4d5fe9"
+whole_reason = "One list with one pinned size: shortening part of it leaves the size unproven."
