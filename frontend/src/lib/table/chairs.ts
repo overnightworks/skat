@@ -45,6 +45,12 @@ function auctionFact(who: string, auction: ChairAuction, mine: boolean): string 
     return auction.out ? words["table.pass"] : null;
 }
 
+// Whether the chair is ready for the next deal, when the table asks; null when it does not.
+function readyFact(ready: boolean | null): string | null {
+    if (ready === null) return null;
+    return ready ? words["table.readyMark"] : words["table.notReadyMark"];
+}
+
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
 function nameOf(
     sitter: Sitter,
@@ -64,7 +70,7 @@ function nameOf(
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
         auctionFact(who, auction, mine),
-        ready === null ? null : words[ready ? "table.readyMark" : "table.notReadyMark"],
+        readyFact(ready),
         auction.waits ? words["table.waitsForYou"] : null,
         onTurn ? words["table.chairOnTurn"] : null,
     ];
