@@ -296,14 +296,14 @@ class _AgentHearingFront:
 
     def __init__(self, front: ASGIApp, agent_heard: Callable[[str, AgentFacts], Awaitable[None]]) -> None:
         self._front = front
-        self._agent_heard = agent_heard
+        self._hear_agent = agent_heard
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         set_route(scope, MCP_ENDPOINT_PATH)
         person = resource_person(HTTPConnection(scope))
         if person.agent is not None:
             try:
-                await self._agent_heard(person.id, person.agent)
+                await self._hear_agent(person.id, person.agent)
             except PlaceStoreError:
                 await Response(status_code=HTTPStatus.SERVICE_UNAVAILABLE)(scope, receive, send)
                 return
