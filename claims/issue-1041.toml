@@ -1,7 +1,0 @@
-claim_id = "824526b9c681477682ef3f01203a808d"
-agent = "Claude c4ac3055-f256-4166-b1d8-53dfce2fe14a"
-role = "builder"
-base = "65f8d8d62f53ab2fb62e0e6f1a8173d4bd6b7bc6"
-branch = "claude/issue-1041-expand-check-new-column-checks"
-scope = ["docs/ARCHITECTURE.md", "tests/store/test_migrations_expand.py", "tests/support/schema_contractions.py"]
-opened_commit = "591c8745a04710ae08f6c521614e9d7b396ec11d"
