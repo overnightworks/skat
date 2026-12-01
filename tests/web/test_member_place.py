@@ -440,6 +440,21 @@ class TestADeclineEndsTheInvitationAtOnce:
         assert chairs_of(skat, table_id)[1] is None
         assert standing_of(agent) == []
 
+    def test_a_listening_agent_is_told_when_its_invitation_is_declined_and_reads_it_gone(
+        self, invite, agent, owner, table_id
+    ):
+        with agent.listening() as frames:
+            offer = invite(agent, table_id, owner)
+            assert next(frames)["method"] == UPDATED
+
+            declined = agent.decline(table_id, offer)
+            told = next(frames)
+            after = standing_of(agent)
+
+        assert not declined.is_error, declined.text
+        assert told["method"] == UPDATED
+        assert after == []
+
     @pytest.mark.parametrize(
         "changes",
         [
@@ -467,13 +482,15 @@ class TestADeclineEndsTheInvitationAtOnce:
         assert stored(skat) == before
         assert [standing["state"] for standing in standing_of(agent)] == ["invited"]
 
-    def test_a_decline_of_an_ended_invitation_is_refused_as_stale(self, invite, agent, owner, table_id):
+    def test_a_decline_of_an_ended_invitation_is_refused_as_stale(self, invite, skat, agent, owner, table_id):
         offer = invite(agent, table_id, owner)
         agent.decline(table_id, offer)
+        before = stored(skat)
 
         again = agent.decline(table_id, offer)
 
         assert (again.is_error, again.json()) == (True, STALE)
+        assert stored(skat) == before
 
     def test_a_decline_of_an_invitation_that_ran_out_is_refused_as_stale(
         self, invite, skat, time, agent, owner, table_id
