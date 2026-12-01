@@ -11,6 +11,9 @@
 
     const sitter = $derived(chair.sitter);
     const away = $derived(sitter.kind !== "free" && sitter.away);
+    const keep = $derived(
+        sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
+    );
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
@@ -72,8 +75,11 @@
                 </span>
             {/if}
         </span>
-        {#if gives || chair.onTurn || chair.auction.waits || chair.auction.out}
+        {#if keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out}
             <span class="tags" aria-hidden="true">
+                {#if keep !== null}
+                    <span class="tag keep">{keep}</span>
+                {/if}
                 {#if gives}
                     <span class="tag dealer">{words["table.dealer"]}</span>
                 {/if}

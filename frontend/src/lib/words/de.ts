@@ -570,6 +570,7 @@ export type Words = {
     readonly "table.landmark": string;
     readonly "table.chairFree": string;
     readonly "table.chairAgent": string;
+    readonly "table.chairKeeps": (count: number) => string;
     readonly "table.chairCards": (count: number) => string;
     readonly "table.chairOnTurn": string;
     readonly "look.lampeName": string;
@@ -1239,6 +1240,14 @@ export const words: Words = {
     "table.landmark": "Skattisch",
     "table.chairFree": "Freier Platz",
     "table.chairAgent": "KI",
+    "table.chairKeeps": (count: number) => ({
+        zero: "merkt sich " + numberFormat.format(count) + " Tage",
+        one: "merkt sich " + numberFormat.format(count) + " Tag",
+        two: "merkt sich " + numberFormat.format(count) + " Tage",
+        few: "merkt sich " + numberFormat.format(count) + " Tage",
+        many: "merkt sich " + numberFormat.format(count) + " Tage",
+        other: "merkt sich " + numberFormat.format(count) + " Tage",
+    })[pluralRules.select(count)],
     "table.chairCards": (count: number) => ({
         zero: numberFormat.format(count) + " Karten",
         one: numberFormat.format(count) + " Karte",

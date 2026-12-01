@@ -2305,7 +2305,6 @@ msgctxt "table.refusedToEndMany"
 msgid "{names} möchten weiterspielen"
 msgstr "{names} want to play on"
 
-
 msgctxt "table.newLook"
 msgid "Neuer Look (im Bau)"
 msgstr "New look (under construction)"
@@ -2322,6 +2321,14 @@ msgctxt "table.chairAgent"
 msgid "KI"
 msgstr "AI"
 
+msgctxt "table.chairKeeps.one"
+msgid "merkt sich {count} Tag"
+msgstr "remembers {count} day"
+
+msgctxt "table.chairKeeps.other"
+msgid "merkt sich {count} Tage"
+msgstr "remembers {count} days"
+
 msgctxt "table.chairCards.one"
 msgid "{count} Karte"
 msgstr "{count} card"
@@ -2337,3 +2344,4 @@ msgstr "on turn"
 msgctxt "look.lampeName"
 msgid "Unter der Lampe"
 msgstr "Under the lamp"
+

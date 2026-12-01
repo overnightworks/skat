@@ -194,6 +194,7 @@ function chair(seat: number, changes: Partial<Chair> = {}): Chair {
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
         ...changes,
     };
 }
@@ -289,6 +290,7 @@ describe("the scene of a passed-in hand", () => {
         is_mine_to_return: false,
         nudge: null,
         turn_state: null,
+        keep_days: null,
         ...changes,
     });
     const all = [chairOf(FOREHAND), chairOf(MIDDLEHAND), chairOf(REARHAND)];
@@ -344,6 +346,7 @@ describe("what the others see while the declarer decides", () => {
             is_mine_to_return: false,
             nudge: null,
             turn_state: null,
+            keep_days: null,
             ...(seat === MIDDLEHAND ? changes : {}),
         }));
     const tableAt = (
@@ -516,6 +519,7 @@ describe("the marks while a chair of the running hand is open", () => {
             is_mine_to_return: false,
             nudge: null,
             turn_state: null,
+            keep_days: null,
         })),
         watchers: 0,
         reactions: [],

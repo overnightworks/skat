@@ -112,9 +112,15 @@ class ListeningAgent:
         uri = place_window_uri(PlaceRef(kind="table", id=table_id))
         return json.loads(self._run(self._client.read_resource(uri)).contents[0].text)
 
-    def accept(self, standing: dict[str, Any]) -> dict[str, Any]:
+    def accept(self, standing: dict[str, Any], **named: Any) -> dict[str, Any]:
+        """Accepts the invitation of `standing`, with the optional arguments the agent `named`, such as `keep_days`."""
         invitation = standing["invitation"]
-        arguments = {"place": standing["place"], "invitation": invitation["id"], "epoch": invitation["epoch"]}
+        arguments = {
+            "place": standing["place"],
+            "invitation": invitation["id"],
+            "epoch": invitation["epoch"],
+            **named,
+        }
         result = self._run(self._client.call_tool(ACCEPT_INVITATION_TOOL, arguments))
         text = result.content[0].text
         assert not result.is_error, text

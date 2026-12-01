@@ -21,6 +21,7 @@ const chair = (seat: number, isMine: boolean): Chair => ({
     is_mine_to_return: false,
     nudge: null,
     turn_state: null,
+    keep_days: null,
 });
 
 describe("what a thrown emote shows on the felt", () => {

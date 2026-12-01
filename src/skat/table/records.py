@@ -263,12 +263,16 @@ def parsed_refusal(token: str) -> CommandRefusal:
 
 @dataclass(frozen=True)
 class Occupant:
-    """Who sits in a chair; an agent's `owner_account` is who it works for, kept only while it holds the chair."""
+    """Who sits in a chair; an agent's `owner_account` is who it works for and its `keep_days` the days its runner
+    keeps what it remembers of its stay, as its accept named them, None when it named none. Both are kept only while it
+    holds the chair.
+    """
 
     account_id: str
     display_name: str
     kind: OccupantKind
     owner_account: str | None = None
+    keep_days: int | None = None
 
     @property
     def is_agent(self) -> bool:

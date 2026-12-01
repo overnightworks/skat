@@ -2319,6 +2319,14 @@ msgctxt "table.chairAgent"
 msgid "KI"
 msgstr ""
 
+msgctxt "table.chairKeeps.one"
+msgid "merkt sich {count} Tag"
+msgstr ""
+
+msgctxt "table.chairKeeps.other"
+msgid "merkt sich {count} Tage"
+msgstr ""
+
 msgctxt "table.chairCards.one"
 msgid "{count} Karte"
 msgstr ""
