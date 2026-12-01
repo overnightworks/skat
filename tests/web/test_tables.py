@@ -35,7 +35,7 @@ from skat.web.tables import (
 from skat.web.wakes import AccountTopic
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.idle_presence import (
-    idle_agent_lease,
+    idle_agent_leases,
     idle_empty_table,
     idle_end_answers,
     idle_hold,
@@ -219,7 +219,7 @@ class RecordingPresence(Presence):
             idle_hold(),
             idle_next_deal(),
             idle_empty_table(),
-            idle_agent_lease(),
+            idle_agent_leases(),
             idle_wakes(),
             InMemoryLeases(),
             idle_end_answers(),

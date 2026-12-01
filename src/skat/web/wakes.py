@@ -155,10 +155,17 @@ class SharedWakes:
         await asyncio.gather(*self._pending)
 
     @asynccontextmanager
-    async def following(self, wakes: WakeList) -> AsyncGenerator[None]:
+    async def following(self, wakes: WakeList, *, resynced: Callable[[], None]) -> AsyncGenerator[None]:
         """Follow the channel into `wakes` while the body runs. Before the subscription is confirmed a channel failure
         refuses the start, as does no confirmation within `STARTUP_SECONDS`; after it a failure ends the process.
+
+        At every confirmation of the subscription, the first and each after a reconnect, every stream is woken and
+        `resynced` is called, on the event loop's thread, to re-read what the pod serves.
         """
+
+        def resync() -> None:
+            wakes.wake_all()
+            resynced()
 
         def wake_locally(wake: Wake) -> None:
             if (topic := _topic_of(wake.address)) is not None:
@@ -168,7 +175,7 @@ class SharedWakes:
             try:
                 await stack.enter_async_context(
                     self._channel.following(
-                        on_resync=wakes.wake_all,
+                        on_resync=resync,
                         on_wake=wake_locally,
                         on_failed=lambda _failure: self._end_process(),
                         ready_within=timedelta(seconds=STARTUP_SECONDS),

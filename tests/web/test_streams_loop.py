@@ -7,7 +7,7 @@ from skat.web.streams import IDLE_HEARTBEAT, SourceMessage, StreamEvent, TableSo
 from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import in_memory_tables
-from tests.support.idle_presence import idle_presence
+from tests.support.idle_presence import AGENT_FACTS, idle_presence
 from tests.web.support.skat import UNKNOWN_ID
 from tests.web.support.streams import (
     NO_HEARTBEAT_SECONDS,
@@ -161,11 +161,11 @@ async def connected_a_watcher(service, presence, table_id):
 
 
 async def started_the_lease_of_a_sitter(service, presence, table_id):
-    presence.renew_lease(OPENER.account_id)
+    await presence.agent_heard(OPENER.account_id, AGENT_FACTS)
 
 
 async def started_the_lease_of_a_stranger(service, presence, table_id):
-    presence.renew_lease(VISITOR.account_id)
+    await presence.agent_heard(VISITOR.account_id, AGENT_FACTS)
 
 
 async def closed_the_table(service, presence, table_id):

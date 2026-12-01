@@ -66,6 +66,10 @@ class FakeTime:
         self.callers.append(threading.get_ident())
         self._scheduled.append((self.now + delay, action, delay in SWEEP_SECONDS))
 
+    def store_timer(self, delay, action):
+        """A timer of a store the presence works through, not one of the presence: `pending` does not count it."""
+        self._scheduled.append((self.now + delay, action, True))
+
     def cancel_all(self):
         self._scheduled.clear()
 
@@ -146,7 +150,7 @@ class Skat:
             stores=self.stores,
             clocks=clocks,
             **app_options,
-            **single_pod(**(pod or {})),
+            **single_pod(chair_clock=chair_clock, chair_scheduler=app_options.get("chair_scheduler"), **(pod or {})),
         )
         self.config = installed_web_auth_config(self.app)
         self.client = TestClient(self.app, base_url=TEST_PUBLIC_ORIGIN, follow_redirects=False)

@@ -6,7 +6,7 @@ import pytest
 
 from skat.store.redis_clients import shared_stream_leases
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
-from tests.support.redis import settle_wake_epoch
+from tests.support.redis import settle_lease_epochs
 from tests.web.support.presence import TABLE
 
 pytestmark = pytest.mark.redis
@@ -23,7 +23,7 @@ def run():
 def leases(redis_url, run):
     """The shared leases on a Redis whose restart grace is over: a roster without a person then means they are gone."""
 
-    run(settle_wake_epoch(redis_url))
+    run(settle_lease_epochs(redis_url))
     return shared_stream_leases(redis_url)
 
 

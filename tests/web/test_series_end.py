@@ -643,6 +643,7 @@ class TestTheMinuteOfNewSeries:
         timers_before = time.pending
 
         assert skat.sit(ended.watcher, ended.table_id, 3, command_id="sit-watcher").status_code == 200
+        skat.client.portal.call(time.advance, 0)
 
         assert time.pending == timers_before
         skat.client.portal.call(time.advance, END_ANSWER_SECONDS * 2)

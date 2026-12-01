@@ -39,7 +39,15 @@ class Pod:
         self.shared = SharedWakes(self.channel, end_process=self.ended.set)
         self.wake_list = WakeList(self.shared.publish)
         self.woken: dict[str, int] = {}
+        self.resynced = 0
         self._arrived = asyncio.Event()
+
+    def following(self):
+        """The pod following its channel into its wake list, counting each time the channel asks it to read again."""
+        return self.shared.following(self.wake_list, resynced=self._count_resync)
+
+    def _count_resync(self):
+        self.resynced += 1
 
     def listen(self, name, *topics):
         def wake():
@@ -63,7 +71,7 @@ def run_pods(channels: Sequence[WakeChannel], scenario: Callable[..., Awaitable[
         pods = [Pod(channel) for channel in channels]
         async with AsyncExitStack() as stack:
             for pod in pods:
-                await stack.enter_async_context(pod.shared.following(pod.wake_list))
+                await stack.enter_async_context(pod.following())
             await scenario(*pods)
 
     asyncio.run(run())

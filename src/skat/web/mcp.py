@@ -14,10 +14,11 @@ import warnings
 from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
+from http import HTTPStatus
 from importlib.resources import files
 from typing import TYPE_CHECKING, Final
 
-from agents.mcp_server import McpPersonFront, OfferedTools, PersonTool, route_tools
+from agents.mcp_server import McpPersonFront, OfferedTools, PersonTool, PlaceStoreError, route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from agents.skills import SkillFile, load_skill
@@ -25,6 +26,7 @@ from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_
 from logline import set_route
 from pydantic import BaseModel
 from starlette.requests import HTTPConnection
+from starlette.responses import Response
 from starlette.routing import Route
 from webauth.middleware.bearer_gate import (
     BearerGate,
@@ -289,18 +291,22 @@ class _AgentHearingFront:
 
     Every call that reaches here counts, a refusal by the front included: only the token's holder can make one. The
     routes a tool calls in-process do not pass through here, so a request is heard once. A person's token is heard by
-    nobody.
+    nobody. A call whose renewal the store could not keep answers 503 and does not run.
     """
 
     def __init__(self, front: ASGIApp, agent_heard: Callable[[str, AgentFacts], Awaitable[None]]) -> None:
         self._front = front
-        self._agent_heard = agent_heard
+        self._hear_agent = agent_heard
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         set_route(scope, MCP_ENDPOINT_PATH)
         person = resource_person(HTTPConnection(scope))
         if person.agent is not None:
-            await self._agent_heard(person.id, person.agent)
+            try:
+                await self._hear_agent(person.id, person.agent)
+            except PlaceStoreError:
+                await Response(status_code=HTTPStatus.SERVICE_UNAVAILABLE)(scope, receive, send)
+                return
         marker = token_carries_agent_facts.set(person.agent)
         try:
             await self._front(scope, receive, send)

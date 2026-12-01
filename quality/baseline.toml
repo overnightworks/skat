@@ -202,7 +202,6 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/store/test_migrate_game_ending.py" = { helpers = 1 }
 "tests/store/test_migrate_ramsch.py" = { helpers = 1 }
 "tests/store/test_migrate_readiness.py" = { helpers = 1 }
-"tests/store/test_redis_clients_agent_records.py" = { helpers = 1 }
 "tests/store/test_tables.py" = { helpers = 1 }
 "tests/store/test_tables_hand_log.py" = { helpers = 1 }
 "tests/store/test_tables_series.py" = { helpers = 1 }
@@ -211,7 +210,7 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/support/held_writes.py" = { helpers = 1 }
 "tests/web/conftest.py" = { helpers = 2 }
 "tests/web/support/playing.py" = { helpers = 1 }
-"tests/web/support/presence.py" = { helpers = 2 }
+"tests/web/support/presence.py" = { helpers = 1 }
 "tests/web/support/skat.py" = { helpers = 2 }
 "tests/web/test_auction.py" = { helpers = 1 }
 "tests/web/test_call_person_keys.py" = { helpers = 2 }
