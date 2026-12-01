@@ -54,11 +54,12 @@
                 {/if}
                 <span class="game-name">{card.view.gameLine}</span>
                 {#if card.view.stamp !== null}
+                    {@const stamp = card.view.stamp}
                     <span class="stamp">
-                        {#if card.view.stamp.face !== null}
-                            <span class="by" aria-hidden="true">{card.view.stamp.face}</span>
+                        {#if stamp.face !== null}
+                            <span class="by" aria-hidden="true">{stamp.face}</span>
                         {/if}
-                        {card.view.stamp.word}
+                        <span>{stamp.word}</span>
                     </span>
                 {/if}
             {:else}
