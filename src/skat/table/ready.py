@@ -1,3 +1,4 @@
+import copy
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final
@@ -134,7 +135,7 @@ def decide_continues(table: TableRecord, actor: Actor) -> Decision:
     if chair.continues:
         return Decision(table)
     chairs = tuple(replace(each, continues=True) if each.seat == chair.seat else each for each in table.chairs)
-    word_said = replace(table, version=table.version + 1, chairs=chairs)
+    word_said = copy.replace(table, version=table.version + 1, chairs=chairs)
     return Decision(ready_continuing(word_said) if result_pending(table) else word_said)
 
 
@@ -147,7 +148,7 @@ def ready_continuing(table: TableRecord) -> TableRecord:
     if series_over(table):
         return table
     chairs = tuple(replace(chair, ready=True) if chair.continues else chair for chair in table.chairs)
-    return replace(table, chairs=chairs)
+    return copy.replace(table, chairs=chairs)
 
 
 def decide_new_series(table: TableRecord, actor: Actor, command: NewSeriesCommand, now: datetime) -> Decision:
