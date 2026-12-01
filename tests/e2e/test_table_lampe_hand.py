@@ -16,6 +16,7 @@ import pytest
 from playwright.sync_api import Page, Route, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
+from skat.web.declaration_tokens import GAME_TOKENS
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_GRAND_HAND_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -303,7 +304,7 @@ def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_r
 
     taker = table.playing()["last_trick"]["taker_seat"]
     for person in table.everyone:
-        expect(game_sign(person)).to_have_attribute("data-sign", table.game.name.lower())
+        expect(game_sign(person)).to_have_attribute("data-sign", GAME_TOKENS[table.game])
         expect(header_plaque(person)).to_contain_text(KREUZ)
         if person is table.pages[taker]:
             expect(trick_for_you(person)).to_have_text(TRICK_FOR_YOU)
