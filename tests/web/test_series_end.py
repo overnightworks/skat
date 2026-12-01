@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from skat.host.app import END_ANSWER_RECOVERY_SECONDS, ServerRounds
-from skat.table.ready import NewSeriesCommand
+from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import Actor, EndReason, Refusal, Series, TableId, TableRecord
-from skat.table.series_end import END_ANSWER_SECONDS, SeriesEndCommand
+from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand
 from skat.table.service import TableService
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.settings import DEFAULT_STREAMS_PER_ACCOUNT
@@ -608,7 +608,8 @@ class TestTheMinuteOfNewSeries:
 
         late = TableService(skat.store, now=lambda: time.moment() + timedelta(seconds=2))
 
-        answered = late.start_new_series(
+        answered = late.run(
+            NEW_SERIES,
             Actor(account_id=ended.record.chairs[1].occupant.account_id, display_name="Ben"),
             NewSeriesCommand("tap-late", ended.table_id, 1, 0),
             streaming(),
@@ -617,7 +618,8 @@ class TestTheMinuteOfNewSeries:
 
     def tap_on_another_pod(self, skat, table, seat, time):
         """A tap that no timer of this server's presence heard of."""
-        return TableService(skat.store, now=time.moment).start_new_series(
+        return TableService(skat.store, now=time.moment).run(
+            NEW_SERIES,
             Actor(account_id=table.record.chairs[seat - 1].occupant.account_id, display_name=f"Seat {seat}"),
             NewSeriesCommand(f"tap-pod-{seat}", table.table_id, 1, 0),
             streaming(),
@@ -669,7 +671,8 @@ class TestTheMinuteOfAProposalFoundInTheStore:
     def test_a_proposal_whose_timer_ran_on_a_pod_that_is_gone_ends_while_the_server_runs(self, skat, time, mid_series):
         first = mid_series.record.chairs[0].occupant
         another_pod = TableService(skat.store, now=time.moment)
-        answered = another_pod.agree_to_end_series(
+        answered = another_pod.run(
+            AGREE_TO_END_SERIES,
             Actor(account_id=first.account_id, display_name=first.display_name),
             SeriesEndCommand("command-yes-elsewhere", mid_series.table_id),
             streaming(frozenset(accounts_of(mid_series))),

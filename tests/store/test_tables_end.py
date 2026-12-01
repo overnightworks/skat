@@ -9,8 +9,8 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from skat.engine.deal import positions_from
 from skat.store.schema import tables
-from skat.table.playing import PlayCardCommand
-from skat.table.ready import NewSeriesCommand
+from skat.table.playing import PLAY_CARD, PlayCardCommand
+from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import (
     CreateTable,
     EndedTable,
@@ -543,7 +543,7 @@ class SeriesEndRace:
     def third_seats_new_series(self):
         command = NewSeriesCommand("new-series-3", self.table_id.value, 2, 0)
         service = TableService(self.transactions, now=lambda: STOPPED_AT)
-        return WorkInAThread(lambda: service.start_new_series(SEATED[2], command, streaming()))
+        return WorkInAThread(lambda: service.run(NEW_SERIES, SEATED[2], command, streaming()))
 
     def settle(self, ending, answer):
         ending.start()
@@ -657,7 +657,7 @@ class Rivals:
         transactions = self.transactions if holding is None else HoldingAfterSave(self.transactions, holding)
         command = PlayCardCommand("card-rival", self.table_id.value, self.stored().version, self.next_card)
         return WorkInAThread(
-            lambda: unplayed_service(transactions).play_card(self.card_player, command, streaming(self.everyone))
+            lambda: unplayed_service(transactions).run(PLAY_CARD, self.card_player, command, streaming(self.everyone))
         )
 
     def settle(self, first, second):

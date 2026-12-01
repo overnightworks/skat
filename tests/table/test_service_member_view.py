@@ -14,9 +14,10 @@ from agents.member import Invitation
 from skat.engine.deal import Position
 from skat.table.acts import ActKind, next_seq_of
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.member_place import Acceptance
-from skat.table.playing import AgreeToGiveUpCommand, GiveUpCommand
-from skat.table.ready import ReadyCommand
+from skat.table.playing import AGREE_TO_GIVE_UP, GIVE_UP, AgreeToGiveUpCommand, GiveUpCommand
+from skat.table.ready import MARK_READY, ReadyCommand
 from skat.table.records import (
     Actor,
     CreateTable,
@@ -32,7 +33,8 @@ from skat.table.records import (
     TableId,
     TableOptions,
 )
-from skat.table.series_end import END_ANSWER_SECONDS, SeriesEndCommand
+from skat.table.rules import STAND_UP
+from skat.table.series_end import END_ANSWER_SECONDS, REFUSE_TO_END_SERIES, SeriesEndCommand
 from skat.table.service import TableService
 from skat.table.transactions import TableVersion
 from tests.support.attendance import streaming
@@ -217,8 +219,11 @@ class TestTheTracesAMemberReads:
         self.bid_in_the_trace_of(scene, "trace-of-the-bid")
         holder = actor_of(Position.FOREHAND)
         scene.trace = "trace-of-the-hold"
-        scene.service.take_auction_step(
-            holder, AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None), streaming()
+        scene.service.run(
+            AUCTION_STEP,
+            holder,
+            AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None),
+            streaming(),
         )
 
         assert self.traced_acts(scene)[1:] == [(ActKind.BID, "trace-of-the-bid"), (ActKind.HOLD, "trace-of-the-hold")]
@@ -228,8 +233,11 @@ class TestTheTracesAMemberReads:
         self.bid_in_the_trace_of(scene, "trace-of-the-bid")
         scene.trace = None
         holder = actor_of(Position.FOREHAND)
-        scene.service.take_auction_step(
-            holder, AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None), streaming()
+        scene.service.run(
+            AUCTION_STEP,
+            holder,
+            AuctionCommand("hold", scene.table_id, scene.table.version, AuctionAction.HOLD, None),
+            streaming(),
         )
 
         assert self.traced_acts(scene)[1:] == [(ActKind.BID, "trace-of-the-bid"), (ActKind.HOLD, None)]
@@ -318,7 +326,7 @@ class TestTheAgentInAChair:
         assert scene.service.agent_in_chair(scene.table_id, seat) == account
 
     def test_is_nobody_at_a_free_chair(self, scene):
-        scene.service.stand(MOZART, StandUp("command-stand", scene.table_id), streaming())
+        scene.service.run(STAND_UP, MOZART, StandUp("command-stand", scene.table_id), streaming())
 
         assert scene.service.agent_in_chair(scene.table_id, 2) is None
 
@@ -337,28 +345,28 @@ class TestTheAgentInAChair:
 
 def auction_bid(service, actor, table_id, version):
     command = AuctionCommand("act", table_id, version, AuctionAction.BID, 18)
-    return service.take_auction_step(actor, command, streaming())
+    return service.run(AUCTION_STEP, actor, command, streaming())
 
 
 def auction_pass(service, actor, table_id, version):
     command = AuctionCommand("act", table_id, version, AuctionAction.PASS, None)
-    return service.take_auction_step(actor, command, streaming())
+    return service.run(AUCTION_STEP, actor, command, streaming())
 
 
 def agree_to_give_up(service, actor, table_id, version):
-    return service.agree_to_give_up(actor, AgreeToGiveUpCommand("act", table_id, version), streaming())
+    return service.run(AGREE_TO_GIVE_UP, actor, AgreeToGiveUpCommand("act", table_id, version), streaming())
 
 
 def give_up(service, actor, table_id, version):
-    return service.give_up(actor, GiveUpCommand("act", table_id, version), streaming())
+    return service.run(GIVE_UP, actor, GiveUpCommand("act", table_id, version), streaming())
 
 
 def continue_after_result(service, actor, table_id, version):
-    return service.mark_ready(actor, ReadyCommand("act", table_id, 1, 1), streaming())
+    return service.run(MARK_READY, actor, ReadyCommand("act", table_id, 1, 1), streaming())
 
 
 def refuse_to_end(service, actor, table_id, version):
-    return service.refuse_to_end_series(actor, SeriesEndCommand("act", table_id), streaming())
+    return service.run(REFUSE_TO_END_SERIES, actor, SeriesEndCommand("act", table_id), streaming())
 
 
 class TestTheAcceptedActsNoFlowDrivesRaiseTheRevision:
@@ -445,11 +453,11 @@ class TestTheSignalOfACommit:
         assert [accounts for _, accounts, _ in scene.signals] == [{"account-rearhand", "account-forehand"}]
         scene.signals.clear()
 
-        stale = scene.service.take_auction_step(
-            seat, AuctionCommand("stale", scene.table_id, 99, AuctionAction.BID, 18), streaming()
+        stale = scene.service.run(
+            AUCTION_STEP, seat, AuctionCommand("stale", scene.table_id, 99, AuctionAction.BID, 18), streaming()
         )
         replay = continue_after_result(scene.service, seat, scene.table_id, 0)
-        second_tap = scene.service.mark_ready(seat, ReadyCommand("another", scene.table_id, 1, 1), streaming())
+        second_tap = scene.service.run(MARK_READY, seat, ReadyCommand("another", scene.table_id, 1, 1), streaming())
 
         assert (stale.refusal is not None, replay.refusal, second_tap.refusal) == (True, None, None)
         assert scene.signals == []
@@ -470,7 +478,7 @@ class TestTheSignalOfACommit:
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
         scene.signals.clear()
 
-        scene.service.stand(ANNA, StandUp("command-stand", scene.table_id), streaming())
+        scene.service.run(STAND_UP, ANNA, StandUp("command-stand", scene.table_id), streaming())
 
         assert [accounts for _, accounts, _ in scene.signals] == [{MOZART.account_id}]
 
@@ -493,7 +501,7 @@ class TestTheSignalOfACommit:
         scene = Scene()
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
-        scene.service.stand(ANNA, StandUp("command-anna-stand", scene.table_id), streaming())
+        scene.service.run(STAND_UP, ANNA, StandUp("command-anna-stand", scene.table_id), streaming())
         scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), streaming())
         scene.signals.clear()
 
@@ -604,7 +612,7 @@ def _an_accepted_invitation(scene):
 def _a_freed_chair(scene):
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
     scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
-    scene.service.stand(ANNA, StandUp("command-anna-stand", scene.table_id), streaming())
+    scene.service.run(STAND_UP, ANNA, StandUp("command-anna-stand", scene.table_id), streaming())
     scene.service.sit(BACH, SitDown("command-bach", scene.table_id, 3), streaming())
     scene.store.hold_due(scene.table_id, MOZART.account_id)
     return lambda: scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))

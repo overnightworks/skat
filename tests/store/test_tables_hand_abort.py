@@ -9,8 +9,10 @@ from sqlalchemy import text
 
 from skat.engine.deal import Position, positions_from
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.hand_abort import AbortVoteCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.hand_abort import AGREE_TO_ABORT, AbortVoteCommand
 from skat.table.records import Actor, OccupantKind, SitDown, StandUp
+from skat.table.rules import STAND_UP
 from tests.support.attendance import streaming
 from tests.support.open_chairs import RAMSCH
 from tests.support.played_game import an_entry
@@ -29,8 +31,8 @@ table_id = pytest.fixture(name="table_id")(table_held_by_mozart)
 
 
 def agree(service, voter, table_id):
-    return service.agree_to_abort_hand(
-        voter, AbortVoteCommand(f"command-agree-{voter.display_name}", table_id), streaming()
+    return service.run(
+        AGREE_TO_ABORT, voter, AbortVoteCommand(f"command-agree-{voter.display_name}", table_id), streaming()
     )
 
 
@@ -68,7 +70,7 @@ class TestARestartInEachState:
         table_id = seated_table_id(service)
         earlier = replace(stored(transactions, table_id), game_list=(an_entry(),))
         save(transactions, earlier)
-        service.stand(person("Cleo"), StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, person("Cleo"), StandUp("command-stand", table_id), streaming())
 
         agree(service, person("Anna"), table_id)
         agree(service, person("Ben"), table_id)
@@ -108,9 +110,9 @@ class TestTheAbortedHand:
         version = record.version
         for position in (Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND):
             command = AuctionCommand(f"pass-{position.value}", table_id, version, AuctionAction.PASS, None)
-            version = service.take_auction_step(by_position[position], command, streaming()).view.version
+            version = service.run(AUCTION_STEP, by_position[position], command, streaming()).view.version
         assert count_steps_of_kind(engine, *AUCTION_STEPS) == 3
-        service.stand(person("Cleo"), StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, person("Cleo"), StandUp("command-stand", table_id), streaming())
 
         agree(service, person("Anna"), table_id)
         agree(service, person("Ben"), table_id)

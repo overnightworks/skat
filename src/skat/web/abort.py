@@ -1,21 +1,13 @@
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
-from fastapi import APIRouter, Request, Response
-
-from skat.table.hand_abort import AbortVoteCommand
+from skat.table.hand_abort import AGREE_TO_ABORT, REFUSE_TO_ABORT, AbortVoteCommand
+from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import AGREE_TO_ABORT_HAND_MARK, REFUSE_TO_ABORT_HAND_MARK
-from skat.web.tables import (
-    COMMAND_RESPONSES,
-    TABLES_PATH,
-    CommandRequest,
-    TableAnswer,
-    TableIdInPath,
-    actor_of,
-    command_answer,
-)
+from skat.web.tables import CommandRequest, TableIdInPath  # noqa: TC001 - FastAPI reads the mapping's parameter types at runtime
 
 if TYPE_CHECKING:
+    from fastapi import APIRouter
+
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -25,39 +17,19 @@ TABLE_ABORT_AGREE_SUFFIX: Final = "/abort/agree"
 TABLE_ABORT_REFUSE_SUFFIX: Final = "/abort/refuse"
 
 
+@command_route(TABLE_ABORT_AGREE_SUFFIX, AGREE_TO_ABORT, AGREE_TO_ABORT_HAND_MARK)
+def agree_to_abort_hand(table_id: TableIdInPath, body: CommandRequest) -> AbortVoteCommand:
+    """Say yes to aborting the running hand while one of its chairs is open. The first yes proposes it; the hand
+    ends once more than half of the seated chairs said yes.
+    """
+    return AbortVoteCommand(command_id=body.command_id, table_id=table_id)
+
+
+@command_route(TABLE_ABORT_REFUSE_SUFFIX, REFUSE_TO_ABORT, REFUSE_TO_ABORT_HAND_MARK)
+def refuse_to_abort_hand(table_id: TableIdInPath, body: CommandRequest) -> AbortVoteCommand:
+    """Say no to the proposal to abort the running hand: the proposal goes."""
+    return AbortVoteCommand(command_id=body.command_id, table_id=table_id)
+
+
 def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
-    router = APIRouter()
-
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_ABORT_AGREE_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=AGREE_TO_ABORT_HAND_MARK,
-    )
-    async def agree_to_abort_hand(
-        table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Say yes to aborting the running hand while one of its chairs is open. The first yes proposes it; the hand
-        ends once more than half of the seated chairs said yes.
-        """
-        command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
-        return await command_answer(
-            partial(tables.agree_to_abort_hand, actor_of(request), command), presence, table_id, response
-        )
-
-    @router.post(
-        TABLES_PATH + "/{table_id}" + TABLE_ABORT_REFUSE_SUFFIX,
-        response_model=TableAnswer,
-        responses=COMMAND_RESPONSES,
-        openapi_extra=REFUSE_TO_ABORT_HAND_MARK,
-    )
-    async def refuse_to_abort_hand(
-        table_id: TableIdInPath, body: CommandRequest, request: Request, response: Response
-    ) -> Response | TableAnswer:
-        """Say no to the proposal to abort the running hand: the proposal goes."""
-        command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
-        return await command_answer(
-            partial(tables.refuse_to_abort_hand, actor_of(request), command), presence, table_id, response
-        )
-
-    return router
+    return command_router(tables, presence, agree_to_abort_hand, refuse_to_abort_hand)

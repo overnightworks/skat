@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import (
     Actor,
     CreateTable,
@@ -19,6 +20,7 @@ from skat.table.records import (
     StandUp,
     TableId,
 )
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
@@ -48,7 +50,8 @@ def book_row(engine):
 
 def pass_as(service, person, table_id):
     version = service.view(person, table_id, streaming()).version
-    return service.take_auction_step(
+    return service.run(
+        AUCTION_STEP,
         person,
         AuctionCommand(f"command-pass-{person.display_name}", table_id, version, AuctionAction.PASS, None),
         streaming(),
@@ -92,7 +95,7 @@ class TestAnOpenChairBesideAStoredHand:
 
 
 def stand_up(service, person, table_id, command_id="command-stand"):
-    return service.stand(person, StandUp(command_id, table_id), streaming())
+    return service.run(STAND_UP, person, StandUp(command_id, table_id), streaming())
 
 
 class TestTheSeatMarkAcrossTheStore:

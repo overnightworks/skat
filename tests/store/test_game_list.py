@@ -21,9 +21,10 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import StepLogRewrittenError
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.declaring import DeclaringCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.declaring import DECLARING_STEP, DeclaringCommand
 from skat.table.game_list import GameEnding, ListEntry, RamschEntry, standings_of
-from skat.table.playing import PlayCardCommand
+from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import CreateTable, OccupantKind
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -48,7 +49,7 @@ class Game(StoredHand):
 
     def bid(self, position, action, command_id, value=None):
         command = AuctionCommand(command_id, self.table_id, self.record.version, action, value)
-        return self.service.take_auction_step(self.actors[position], command, NOBODY_CONNECTED)
+        return self.service.run(AUCTION_STEP, self.actors[position], command, NOBODY_CONNECTED)
 
     def declared(self):
         self.bid(Position.MIDDLEHAND, AuctionAction.BID, "bid", 18)
@@ -56,13 +57,13 @@ class Game(StoredHand):
         self.bid(Position.REARHAND, AuctionAction.PASS, "rearhand-passes")
         declare = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
         command = DeclaringCommand("declare", self.table_id, self.record.version, declare)
-        self.service.take_declaring_step(self.actors[Position.MIDDLEHAND], command, NOBODY_CONNECTED)
+        self.service.run(DECLARING_STEP, self.actors[Position.MIDDLEHAND], command, NOBODY_CONNECTED)
         return self
 
     def play(self, position, card, command_id, version=None):
         version = self.record.version if version is None else version
         command = PlayCardCommand(command_id, self.table_id, version, card)
-        return self.service.play_card(self.actors[position], command, NOBODY_CONNECTED)
+        return self.service.run(PLAY_CARD, self.actors[position], command, NOBODY_CONNECTED)
 
     def played_to_the_last_card(self):
         for number in range(1, 30):

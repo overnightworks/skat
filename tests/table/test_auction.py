@@ -31,8 +31,10 @@ from skat.table.auction import (
     auction_view_of,
     step_of,
 )
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.hand_state import auction_of
 from skat.table.records import Actor, Occupant, Refusal, SitDown, StandUp, parsed_refusal
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.seated_auction import ANNA, BEN, DORA, Seated, open_table, seat_three
@@ -46,7 +48,7 @@ class TestRefusalOrder:
         table_id = open_table(service)
         command = AuctionCommand("command-1", table_id, 1, AuctionAction.PASS, None)
 
-        result = service.take_auction_step(BEN, command, streaming())
+        result = service.run(AUCTION_STEP, BEN, command, streaming())
 
         assert result is not None
         assert result.refusal is Refusal.NO_HAND
@@ -188,7 +190,7 @@ class TestPassedIn:
     def test_standing_up_works_again_and_the_next_dealer_is_gone(self, seated: Seated) -> None:
         pass_in(seated)
 
-        result = seated.service.stand(seated.forehand, StandUp("stand", seated.table_id), streaming())
+        result = seated.service.run(STAND_UP, seated.forehand, StandUp("stand", seated.table_id), streaming())
 
         assert result.refusal is None
         assert result.view.passed_in is not None
@@ -200,7 +202,7 @@ class TestPassedIn:
         seated = seat_three(TableService(store, random_source=AlwaysDrawsSeatOne()), store)
         first_dealer = seated.table().dealer
         pass_in(seated)
-        seated.service.stand(seated.forehand, StandUp("stand", seated.table_id), streaming())
+        seated.service.run(STAND_UP, seated.forehand, StandUp("stand", seated.table_id), streaming())
         version = seated.table().version
 
         result = seated.service.sit(DORA, SitDown("fills-the-third", seated.table_id, 2), streaming())
@@ -215,7 +217,7 @@ class TestPassedIn:
     def test_the_new_hand_starts_a_fresh_auction(self, store: FakeTableStore) -> None:
         seated = seat_three(TableService(store, random_source=AlwaysDrawsSeatOne()), store)
         pass_in(seated)
-        seated.service.stand(seated.forehand, StandUp("stand", seated.table_id), streaming())
+        seated.service.run(STAND_UP, seated.forehand, StandUp("stand", seated.table_id), streaming())
         seated.service.sit(DORA, SitDown("fills-the-third", seated.table_id, 2), streaming())
         new_middlehand = ANNA
 

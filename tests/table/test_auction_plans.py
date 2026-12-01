@@ -11,7 +11,7 @@ import pytest
 from skat.engine.bidding import VALID_BIDS, Bid, BidRefusal, Hold, Pass
 from skat.engine.deal import Position
 from skat.table.auction import AuctionAction, AuctionWord
-from skat.table.auction_plans import AuctionPlanCommand, plan_payload, run_plans
+from skat.table.auction_plans import AUCTION_PLAN, AuctionPlanCommand, plan_payload, run_plans
 from skat.table.hand_state import auction_of
 from skat.table.member_place import Acceptance
 from skat.table.records import (
@@ -27,7 +27,7 @@ from skat.table.records import (
     StandUp,
     TableId,
 )
-from skat.table.rules import CommandIdReusedError, dealt, drawn_hand, with_occupant
+from skat.table.rules import STAND_UP, CommandIdReusedError, dealt, drawn_hand, with_occupant
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.seated_auction import ANNA, BEN, DORA, Seated, open_table
@@ -245,7 +245,7 @@ class TestTheSitThatEndsTheWait:
         """
         play_out(seated, [(MIDDLEHAND, BID, 18)])
         open_seat = seated.seat_of(seated.rearhand)
-        seated.service.stand(seated.rearhand, StandUp("stand", seated.table_id), streaming())
+        seated.service.run(STAND_UP, seated.rearhand, StandUp("stand", seated.table_id), streaming())
         planned = frozenset({SeatPlan(seated.seat_of(seated.forehand), BidLimit(20, FIXED))})
         table = seated.table()
         seated.store.tables[seated.table_id] = replace(table, progress=replace(table.progress, plans=planned))
@@ -300,7 +300,7 @@ class TestRefusals:
         if scene == "declared":
             play_out(seated, [(MIDDLEHAND, BID, 18), (FOREHAND, PASS), (REARHAND, PASS)])
         if scene == "open-chair":
-            seated.service.stand(seated.rearhand, StandUp("stand", seated.table_id), streaming())
+            seated.service.run(STAND_UP, seated.rearhand, StandUp("stand", seated.table_id), streaming())
         before = seated.table()
 
         result = seated.plan(actor_at(seated, owner), plan)
@@ -314,7 +314,7 @@ class TestRefusals:
         service.sit(BEN, SitDown("command-ben", table_id, 2), streaming())
         command = AuctionPlanCommand("plan-1", table_id, PassAhead())
 
-        no_hand = service.set_auction_plan(BEN, command, streaming())
+        no_hand = service.run(AUCTION_PLAN, BEN, command, streaming())
 
         assert no_hand.refusal is Refusal.NO_HAND
 
@@ -415,7 +415,7 @@ class TestThePlanEnds:
         seat = seated.seat_of(seated.forehand)
         plan_as(seated, REARHAND, BidLimit(30, ASK), command_id="plan-rear")
 
-        seated.service.stand(seated.forehand, StandUp("stand", seated.table_id), streaming())
+        seated.service.run(STAND_UP, seated.forehand, StandUp("stand", seated.table_id), streaming())
         if someone_sits:
             returning = seated.forehand if the_same_account else DORA
             seated.service.sit(returning, SitDown("sit", seated.table_id, seat), streaming())

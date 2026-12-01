@@ -4,7 +4,17 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from skat.table.game_list import result_view_of
-from skat.table.records import CreateTable, Decision, NextSettings, Refusal, TableOptions
+from skat.table.records import (
+    CommandKind,
+    CreateTable,
+    Decision,
+    NextSettings,
+    Refusal,
+    TableOptions,
+    clocked_command_kind,
+    command_kind,
+    table_payload,
+)
 from skat.table.rules import (
     create_payload,
     next_settings_of,
@@ -44,11 +54,6 @@ class ContinuesCommand:
 
     command_id: str
     table_id: str
-
-
-def continues_payload(command: ContinuesCommand) -> str:
-    """The receipt's payload: the table alone, because the word has no number a client could name."""
-    return command.table_id
 
 
 def ready_payload(command: ReadyCommand) -> str:
@@ -208,6 +213,18 @@ def decide_change_next_settings(
     series = replace(table.series, next_settings=saved, new_series_asked_at=None)
     chairs = tuple(replace(each, ready=False) for each in table.chairs)
     return Decision(copy.replace(table, version=table.version + 1, chairs=chairs, series=series))
+
+
+MARK_READY: Final[CommandKind[ReadyCommand]] = command_kind(READY_COMMAND, ready_payload, decide_ready)
+CONTINUE_AFTER_RESULTS: Final[CommandKind[ContinuesCommand]] = command_kind(
+    CONTINUES_COMMAND, table_payload, lambda table, actor, _command: decide_continues(table, actor)
+)
+NEW_SERIES: Final[CommandKind[NewSeriesCommand]] = clocked_command_kind(
+    NEW_SERIES_COMMAND, new_series_payload, decide_new_series
+)
+NEXT_SETTINGS: Final[CommandKind[NextSettingsCommand]] = clocked_command_kind(
+    NEXT_SETTINGS_COMMAND, next_settings_payload, decide_change_next_settings
+)
 
 
 def _marked(table: TableRecord, chair: Chair) -> Decision:

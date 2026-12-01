@@ -11,8 +11,10 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import StepLogRewrittenError
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.hand_state import auction_of
 from skat.table.records import Actor, HandProgress, Refusal, SitDown, StandUp
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
@@ -66,7 +68,7 @@ class Hand:
             action=action,
             value=value,
         )
-        return (service or self.service).take_auction_step(self.actors[position], command, NOBODY_CONNECTED)
+        return (service or self.service).run(AUCTION_STEP, self.actors[position], command, NOBODY_CONNECTED)
 
     def steps(self):
         return self.stored(self.transactions, self.table_id).progress.auction
@@ -174,7 +176,7 @@ def test_a_stand_up_between_hands_keeps_the_steps_and_the_filling_sit_replaces_t
     pass_in(hand)
     standing = hand.actors[Position.FOREHAND]
     seat = next(chair.seat for chair in old.chairs if chair.occupant.account_id == standing.account_id)
-    hand.service.stand(standing, StandUp("stand", hand.table_id), NOBODY_CONNECTED)
+    hand.service.run(STAND_UP, standing, StandUp("stand", hand.table_id), NOBODY_CONNECTED)
     assert auction_of(stored(transactions, hand.table_id)).result == PassedIn()
     assert count_steps(engine) == 3
     version = stored(transactions, hand.table_id).version
@@ -197,7 +199,7 @@ def test_the_auction_of_the_new_hand_starts_empty_in_the_store(hand, engine, tra
     pass_in(hand)
     standing = hand.actors[Position.FOREHAND]
     seat = next(chair.seat for chair in old.chairs if chair.occupant.account_id == standing.account_id)
-    hand.service.stand(standing, StandUp("stand", hand.table_id), NOBODY_CONNECTED)
+    hand.service.run(STAND_UP, standing, StandUp("stand", hand.table_id), NOBODY_CONNECTED)
     hand.service.sit(DORA, SitDown("fills-the-third", hand.table_id, seat), NOBODY_CONNECTED)
     after = stored(transactions, hand.table_id)
     seated_by_seat = {chair.seat: chair.occupant for chair in after.chairs}
@@ -208,7 +210,7 @@ def test_the_auction_of_the_new_hand_starts_empty_in_the_store(hand, engine, tra
     )
     command = AuctionCommand("new-bid", hand.table_id, after.version, AuctionAction.BID, 18)
 
-    result = hand.service.take_auction_step(new_middlehand, command, NOBODY_CONNECTED)
+    result = hand.service.run(AUCTION_STEP, new_middlehand, command, NOBODY_CONNECTED)
 
     assert result.refusal is None
     assert hand.steps() == (Bid(Position.MIDDLEHAND, 18),)
