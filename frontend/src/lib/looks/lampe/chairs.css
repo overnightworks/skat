@@ -239,6 +239,45 @@
     box-shadow: 0 0 calc(14 * var(--u)) rgba(255, 210, 120, 0.7);
 }
 
+/* Whether the sitter has tapped „Weiter“ while the result stands: a brass check, or three quiet dots while she has not. */
+[data-look="lampe"] .ready {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(30 * var(--u));
+    height: calc(20 * var(--u));
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .ready[data-ready="false"] {
+    color: var(--ink-2);
+    background: none;
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 210, 0.3);
+}
+
+[data-look="lampe"] .ready svg {
+    width: calc(14 * var(--u));
+    height: calc(14 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .ready .dots {
+    display: inline-flex;
+    gap: calc(3 * var(--u));
+}
+
+[data-look="lampe"] .ready .dots i {
+    width: calc(4 * var(--u));
+    height: calc(4 * var(--u));
+    border-radius: 50%;
+    background: currentColor;
+}
+
 [data-look="lampe"] .away {
     color: var(--ink-2);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);

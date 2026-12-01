@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.looks import ResultLine
 
 if TYPE_CHECKING:
     from playwright.sync_api import Locator
@@ -21,6 +22,9 @@ TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
+RESULT = text(SOURCE_LANGUAGE, "result.cardName")
+WEITER = text(SOURCE_LANGUAGE, "table.weiter")
+READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
 _SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
@@ -216,3 +220,53 @@ def own_cards(scope: Scope) -> Locator:
 def playable_cards(scope: Scope) -> Locator:
     """The cards of the own hand that take a tap: only these are keys."""
     return own_hand(scope).get_by_role("button")
+
+
+def result_card(scope: Scope) -> Locator:
+    """The result sheet, a region named by the scene."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("region", name=RESULT)
+
+
+# Where each part of the card stands inside it; a row's parts inside the row.
+RESULT_LINES = {
+    ResultLine.HEADING: "h2",
+    ResultLine.VALUE: ".value",
+    ResultLine.DOUBLING: ".twice",
+    ResultLine.EQUATION: ".eq",
+    ResultLine.LIST: ".steps",
+    ResultLine.GAME: ".game-name",
+    ResultLine.SUB: ".game-line",
+    ResultLine.MISSED: ".note.missed",
+    ResultLine.RAISE: ".note.raise",
+    ResultLine.STAMP: ".stamp",
+    ResultLine.STAMP_AUTHOR: ".stamp .by",
+    ResultLine.DECIDING: ".deciding .dealt",
+    ResultLine.SEAL: ".deciding .seal",
+    ResultLine.CHIPS: ".chips li",
+    ResultLine.EYES: ".eyes",
+    ResultLine.EYE_COUNTS: ".counts span",
+    ResultLine.ROW: ".gain",
+    ResultLine.NAME: ".player-name",
+    ResultLine.GAIN: ".amount",
+    ResultLine.GONE: ".player-name em",
+}
+
+
+def weiter_key(scope: Scope) -> Locator:
+    return result_card(scope).get_by_role("button", name=WEITER, exact=True)
+
+
+def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
+    """The chairs whose name tells that their sitter tapped „Weiter“, or the chair at `seat` when it does."""
+    ready = scope.get_by_role("main", name=TABLE).get_by_role("group", name=READY_MARK)
+    return ready if seat is None else ready.and_(scope.locator(f"[{_SEAT}='{seat}']"))
+
+
+def card_faces(scope: Scope) -> Locator:
+    """The card faces on the table, which a game's end leaves none of unless its deciding trick is drawn."""
+    return scope.get_by_role("main", name=TABLE).locator(".card-face")
+
+
+def announcement(scope: Scope) -> Locator:
+    """What the table says aloud: the page's one live region."""
+    return scope.get_by_role("status")

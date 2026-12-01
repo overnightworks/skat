@@ -7,7 +7,9 @@ import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
-import { surfaceScene, told, type Said } from "./scene.ts";
+import { seriesAt } from "#lib/series.fixtures.ts";
+import { LOST_GAME, table as withResult } from "#lib/result.fixtures.ts";
+import { seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 
 // A hand in its auction with every card still held; `changes` are what a case is about.
 function inHand(changes: Partial<Hand> = {}): Table {
@@ -116,6 +118,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                ready: null,
                 auction: SAYS_NOTHING,
                 free: null,
                 name: "Anna",
@@ -128,6 +131,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                ready: null,
                 auction: SAYS_NOTHING,
                 free: null,
                 name: "Karl, KI",
@@ -140,6 +144,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                ready: null,
                 auction: SAYS_NOTHING,
                 free: "take",
                 name: "Freier Platz",
@@ -238,6 +243,30 @@ describe("chairScenes", () => {
             { seat: MIDDLEHAND, place: "near" },
         ]);
     });
+
+    it.each([
+        { who: "the sitter who tapped", seat: 1, mark: words["table.readyMark"], ready: true },
+        { who: "a sitter who has not tapped yet", seat: 2, mark: words["table.notReadyMark"], ready: false },
+    ])("tells $who in the chair's name while the result stands", ({ seat, mark, ready }) => {
+        const chair = chairScenes(withResult(3, {}, { 1: { ready: true } })).find((each) => each.seat === seat);
+
+        expect(chair).toMatchObject({ ready });
+        expect(chair?.name).toContain(mark);
+    });
+
+    it("tells no tap of a free chair and none while no result stands", () => {
+        const free = chairScenes(withResult(3, {}, { 2: { occupant_name: null, occupant_kind: null } }));
+
+        expect(free.find((each) => each.seat === 2)).toMatchObject({ ready: null });
+        expect(chairScenes(withResult(3, null)).map((each) => each.ready)).toEqual([null, null, null]);
+    });
+
+    it("tells no tap while the series' end takes the result's place", () => {
+        const proposal = { proposer_seat: 2, agreed_seats: [2], answer_by: "2026-11-19T12:01:00Z" };
+        const asking = { ...withResult(3, {}), series: seriesAt({ end_proposal: proposal }) };
+
+        expect(chairScenes(asking).map((each) => each.ready)).toEqual([null, null, null]);
+    });
 });
 
 describe("surfaceScene", () => {
@@ -262,6 +291,7 @@ describe("surfaceScene", () => {
             cardUnderWay: false,
             follow: null,
             summary: null,
+            result: null,
             lobby: expect.anything() as unknown,
             rules: expect.any(Array) as unknown,
             auction: auctionOf(BETWEEN_HANDS),
@@ -341,5 +371,28 @@ describe("surfaceScene", () => {
         expect(told(back)).toBe("Dein Limit ist weg");
         expect(told(failed)).toBe("Nein");
         expect(surfaceScene(BETWEEN_HANDS, {}, SAID).planTakenBack).toBeNull();
+    });
+
+    it("says the result's sentence while it stands and no sentence of the chairs, once", () => {
+        const input = { counted: 3, still: null, said: 3, sentFrom: null };
+        const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, undefined, input);
+        const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, undefined, { ...input, said: null });
+
+        expect(told(appeared)).toBe(appeared.result?.sentence);
+        expect(told(later)).toBeNull();
+    });
+
+    it("says both the result's sentence and the chairs' sentence, the chairs' picked by their order", () => {
+        const input = { counted: 3, still: null, said: 3, sentFrom: null };
+        const both = surfaceScene(
+            withResult(3, {}),
+            {},
+            { ...SAID, notice: "Anna sitzt", note: "Nein" },
+            undefined,
+            input,
+        );
+
+        expect(told(both)).toBe(`${both.result?.sentence ?? ""}. Nein`);
+        expect(seatSentence(both)).toBe("Nein");
     });
 });

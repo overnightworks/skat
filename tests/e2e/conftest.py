@@ -136,7 +136,7 @@ FAMILY_OF_MODULE = {
     "test_table_result": frozenset(
         {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
-    "test_table_result_count": frozenset({Family.RESULT, Family.REACTIONS}),
+    "test_table_result_count": frozenset({Family.RESULT}),
     "test_table_rules": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
     "test_table_seats": frozenset({Family.SEATS}),
     "test_table_series": frozenset({Family.SEATS, Family.RESULT, Family.SERIES, Family.FRAME}),
@@ -158,7 +158,9 @@ FAMILY_OF_MODULE = {
 # The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE},
-    Look.LAMPE: frozenset({Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION, Family.DEAL}),
+    Look.LAMPE: frozenset(
+        {Family.CHAIRS, Family.SEATS, Family.HAND, Family.FRAME, Family.AUCTION, Family.DEAL, Family.RESULT}
+    ),
 }
 
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a
@@ -375,6 +377,16 @@ def look() -> Look:
     return Look.TODAY
 
 
+def close_after_routes_finish(contexts: list[BrowserContext]) -> None:
+    """A route handler still fetching when a context closes makes the plugin's trace stop raise, whether or not a trace
+    is kept; unrouting waits for the running handlers first.
+    """
+    for context in contexts:
+        for page in context.pages:
+            page.unroute_all(behavior="ignoreErrors")
+        context.close()
+
+
 @pytest.fixture
 def open_person(
     new_context: Callable[..., BrowserContext],
@@ -403,7 +415,8 @@ def open_person(
     ) -> Page:
         person_number = next(person_address_offsets)
         person_address = PERSON_ADDRESS_BASE + person_number
-        # The plugin's factory traces the context, so a failing test leaves its trace in the output directory.
+        # The plugin's factory traces the context where `--tracing` asks for it; only there does a failing test
+        # leave its trace in the output directory.
         # A measured card is not in motion: a test that needs motion names "no-preference" itself.
         # Every context asks for the source language unless a test names another, so the suite stays in it when a
         # further catalog lands; the factory merges the session's context arguments, so the locale lives here.
@@ -430,8 +443,7 @@ def open_person(
 
     yield open_page
     browser_coverage.write()
-    for context in contexts:
-        context.close()
+    close_after_routes_finish(contexts)
     assert failed_requests == []
 
 

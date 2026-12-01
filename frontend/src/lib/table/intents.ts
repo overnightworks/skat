@@ -19,6 +19,8 @@ import {
     tapFreeChair,
 } from "./chairTalk.svelte.ts";
 import { sendCard, tapCard } from "./playTalk.svelte.ts";
+import { sendStep } from "./stepSent.svelte.ts";
+import { weiter } from "../../routes/(start)/seriesCommands.ts";
 
 /** What a person may do at the table through a look. */
 export interface TableIntents {
@@ -54,6 +56,8 @@ export interface SurfaceIntents extends TableIntents {
     lift: (card: Card) => void;
     /** A card moved up past the threshold plays at once; false when the play was refused and the card stays. */
     play: (card: Card) => Promise<boolean>;
+    /** „Weiter“, or „Neue Serie“ after the series' last game: the person is ready for the next deal. */
+    weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
     copyLink: () => void;
 }
@@ -112,6 +116,9 @@ export function surfaceIntents(table: Table): SurfaceIntents {
             tapCard(table.id, table, card, tellOnTheNote);
         },
         play: (card) => sendCard(table.id, table, card, tellOnTheNote),
+        weiter: () => {
+            void sendStep(table, weiter(table.id, table));
+        },
         copyLink: () => {
             void copyLinkAndSay(table.id);
         },

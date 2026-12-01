@@ -3,7 +3,7 @@
     import BidControl from "#lib/table/BidControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
-    import { told, type SurfaceScene } from "#lib/table/scene.ts";
+    import { seatSentence, type SurfaceScene } from "#lib/table/scene.ts";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
@@ -13,6 +13,7 @@
     import Lamp from "./Lamp.svelte";
     import Plaque from "./Plaque.svelte";
     import Skat from "./Skat.svelte";
+    import Result from "./Result.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
     // everything a person reads stands upright. The room is measured in one unit that grows with the screen.
@@ -23,7 +24,7 @@
         kitWords,
     }: { look: SurfaceLook; scene: SurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
 
-    const notice = $derived(told(scene));
+    const notice = $derived(seatSentence(scene));
 </script>
 
 <main class="lampe" data-look="lampe" aria-label={scene.name}>
@@ -101,6 +102,9 @@
         {/if}
         {#if scene.summary !== null}
             <Plaque summary={scene.summary} />
+        {/if}
+        {#if scene.result !== null}
+            <Result result={scene.result} {intents} />
         {/if}
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />

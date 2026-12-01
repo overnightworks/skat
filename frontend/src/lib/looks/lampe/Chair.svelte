@@ -75,13 +75,22 @@
                 </span>
             {/if}
         </span>
-        {#if keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out}
+        {#if keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null}
             <span class="tags" aria-hidden="true">
                 {#if keep !== null}
                     <span class="tag keep">{keep}</span>
                 {/if}
                 {#if gives}
                     <span class="tag dealer">{words["table.dealer"]}</span>
+                {/if}
+                {#if chair.ready !== null}
+                    <span class="tag ready" data-ready={chair.ready}>
+                        {#if chair.ready}
+                            <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                        {:else}
+                            <span class="dots"><i></i><i></i><i></i></span>
+                        {/if}
+                    </span>
                 {/if}
                 {#if chair.onTurn}
                     <span class="tag turn">{words["table.chairOnTurn"]}</span>

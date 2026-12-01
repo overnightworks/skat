@@ -827,6 +827,10 @@ msgctxt "result.decidingTrick"
 msgid "Entscheidender Stich"
 msgstr "Deciding trick"
 
+msgctxt "result.cardName"
+msgid "Ergebnis"
+msgstr "Result"
+
 msgctxt "result.declarerWins"
 msgid "{name} gewinnt"
 msgstr "{name} wins"

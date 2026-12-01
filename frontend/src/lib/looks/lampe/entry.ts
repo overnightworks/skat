@@ -7,6 +7,7 @@ import "./faces.css";
 import "./auction.css";
 import "./hand.css";
 import "./skat.css";
+import "./result.css";
 import Table from "./Table.svelte";
 
 const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table };

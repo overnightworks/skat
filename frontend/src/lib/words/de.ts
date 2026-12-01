@@ -200,6 +200,7 @@ export type Words = {
     readonly "result.shortened": string;
     readonly "result.playedOpen": string;
     readonly "result.decidingTrick": string;
+    readonly "result.cardName": string;
     readonly "result.declarerWins": (gaps: { readonly name: string }) => string;
     readonly "result.declarerLoses": (gaps: { readonly name: string }) => string;
     readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => string;
@@ -852,6 +853,7 @@ export const words: Words = {
     "result.shortened": "Abgekürzt",
     "result.playedOpen": "Offen gespielt",
     "result.decidingTrick": "Entscheidender Stich",
+    "result.cardName": "Ergebnis",
     "result.declarerWins": (gaps: { readonly name: string }) => gaps.name + " gewinnt",
     "result.declarerLoses": (gaps: { readonly name: string }) => gaps.name + " verliert",
     "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,
