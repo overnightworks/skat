@@ -226,7 +226,7 @@ def deal_playing_table(
 
 
 def tap(card: Locator) -> None:
-    old_surface.tap_card(card)
+    card.click(position=INSIDE_THE_VISIBLE_STRIP)
 
 
 def plaque_of(scope: Scope) -> Locator:
@@ -300,12 +300,7 @@ def strip_of(card: Locator) -> tuple[float, float]:
     """The point of a card's visible strip, where a drag takes hold."""
     box = card.bounding_box()
     assert box is not None
-    strip = on_its_look(
-        card.page,
-        Family.HAND,
-        {Look.TODAY: old_surface.INSIDE_THE_VISIBLE_STRIP, Look.LAMPE: lampe.INSIDE_THE_VISIBLE_STRIP},
-    )
-    return box["x"] + strip["x"], box["y"] + strip["y"]
+    return box["x"] + INSIDE_THE_VISIBLE_STRIP["x"], box["y"] + INSIDE_THE_VISIBLE_STRIP["y"]
 
 
 def height_of(card: Locator) -> float:
