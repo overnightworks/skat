@@ -186,7 +186,7 @@ def _build_web_auth(
             content_security_policy=_content_security_policy(page_build, call_origin),
             cache_control_rules=(CacheControlRule(paths=NO_CACHE_PATH_RULES, value="no-cache"),),
         ),
-        # The probe paths are the edge's readiness probe.
+        # The probe paths are the edge probes, readiness and liveness.
         rate_limit=RateLimitPolicy(exempt=PathRules(exact=PROBE_PATHS)),
         gate=session_gate(),
     )

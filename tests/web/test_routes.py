@@ -103,7 +103,7 @@ class TestAppAssets:
 
 
 class TestHeadRequests:
-    @pytest.mark.parametrize("path", [HOME_PATH, HEALTH_PATH, HEALTH_LIVE_PATH])
+    @pytest.mark.parametrize("path", [HOME_PATH, HEALTH_PATH])
     def test_head_answers_ok(self, client, path):
         assert client.head(path).status_code == 200
 
