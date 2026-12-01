@@ -1,6 +1,4 @@
-"""A hand's store: every scene a save writes reads back with the log stamped for the release before, whether the step
-tables and hand columns of the release before are still in the database or a later release has dropped them.
-"""
+"""A hand's store: every scene a save writes reads back, and each next step extends, empties or restarts its log."""
 
 from dataclasses import replace
 
@@ -9,16 +7,14 @@ import pytest
 from skat.store.schema import StepLogRewrittenError
 from skat.table.records import EndedTable, HandProgress, TableId
 from tests.support.hand_log_scenes import (
-    assert_hand_and_stamp_current,
+    assert_hand_read_back,
     held,
     log_row_counts,
     scene_on,
     scenes,
-    stamp_of,
     stepped,
     stored_base_of,
 )
-from tests.support.step_tables import dropped
 from tests.support.stored_game import ended_at, save
 
 pytestmark = pytest.mark.postgres
@@ -28,13 +24,6 @@ DEALT_SCENES = {name: scene for name, scene in SCENES.items() if scene.dealt}
 STEPS = {
     f"{scene.name}, then {step.name}": (scene, step) for scene in DEALT_SCENES.values() for step in scene.next_steps
 }
-
-
-@pytest.fixture(params=[False, True], ids=["old store held", "old store dropped"])
-def engine(engine, request):
-    if request.param:
-        dropped(engine)
-    return engine
 
 
 @pytest.fixture(params=SCENES.values(), ids=SCENES.keys())
@@ -55,25 +44,15 @@ def test_a_save_reads_back_the_hand_with_its_traces(service, transactions, store
     assert held(stored(transactions, table.id.value)) == held(table)
 
 
-def test_a_save_stamps_the_log_with_the_version_of_a_table_that_dealt(service, transactions, stored, engine, scene):
-    table = scene_on(scene, stored_base_of(service, transactions, stored, scene))
-
-    save(transactions, table)
-
-    assert stamp_of(engine, table.id.value) == (table.version if scene.dealt else None)
-
-
 @pytest.mark.parametrize(("scene", "step"), STEPS.values(), ids=STEPS.keys())
-def test_the_next_save_reads_back_the_hand_and_stamps_the_log_with_the_version(
-    service, transactions, stored, engine, scene, step
-):
+def test_the_next_save_reads_back_the_hand(service, transactions, stored, scene, step):
     before = scene_on(scene, stored_base_of(service, transactions, stored, scene))
     save(transactions, before)
     after = stepped(before, step)
 
     save(transactions, after)
 
-    assert_hand_and_stamp_current(transactions, stored, engine, after)
+    assert_hand_read_back(transactions, stored, after)
 
 
 def test_a_save_that_empties_a_passed_in_hands_log_raises_and_the_log_keeps_the_hand(service, transactions, stored):

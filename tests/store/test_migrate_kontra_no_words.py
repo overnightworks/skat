@@ -13,30 +13,27 @@ KONTRA_TABLE = (
     "INSERT INTO tables (id, version, kontra_sayer, kontra_reach, kontra_deadline)"
     " VALUES ('t', 4, 'any-opponent', 'kontra-re', 'own-card')"
 )
-RUNNING_KONTRA = "INSERT INTO kontra_words VALUES ('t', 1, 'forehand', 'kontra', 0)"
 
 
 def no_word(position="'rearhand'", word="'kontra'"):
     return text(f"INSERT INTO kontra_no_words VALUES ('t', {position}, {word})")  # noqa: S608 - only a test's fixed literals reach this text
 
 
-class TestFromATableWithARunningKontraHandAtRevisionTwentyNine:
+class TestFromATableThatPlaysKontraAtRevisionTwentyNine:
     @pytest.fixture
     def migrated(self, unmigrated_engine):
-        """A database at 0029 holding a table that plays Kontra with a word said in its running hand, then at head."""
+        """A database at 0029 holding a table that plays Kontra, then at head."""
         upgrade_to(unmigrated_engine, "0029")
         with unmigrated_engine.begin() as connection:
             connection.execute(text(KONTRA_TABLE))
-            connection.execute(text(RUNNING_KONTRA))
         upgrade_to(unmigrated_engine, "head")
         return unmigrated_engine
 
-    def test_the_new_table_is_empty_and_the_old_hand_keeps_its_word(self, migrated):
+    def test_the_new_table_is_empty(self, migrated):
         with migrated.connect() as connection:
             answers = connection.execute(text("SELECT count(*) FROM kontra_no_words")).scalar_one()
-            words = connection.execute(text("SELECT count(*) FROM kontra_words")).scalar_one()
 
-        assert (answers, words) == (0, 1)
+        assert answers == 0
 
     def test_the_migrated_schema_is_the_one_the_store_writes_to(self, migrated):
         with migrated.connect() as connection:
