@@ -24,6 +24,8 @@
         () => part,
         () => auction,
     );
+    // Svelte wraps a handler written as a member in a function of its own; the bound arrow goes in as it stands.
+    const { release } = bid;
 
     // The ring fills in the time the hold takes.
     function fillsWhileHeld(ring: HTMLElement): void {
@@ -153,9 +155,9 @@
                             onpointerdown={() => {
                                 bid.press(each);
                             }}
-                            onpointerup={bid.release}
-                            onpointerleave={bid.release}
-                            onpointercancel={bid.release}
+                            onpointerup={release}
+                            onpointerleave={release}
+                            onpointercancel={release}
                             onclick={(event) => {
                                 bid.tap(each, event.detail);
                             }}
