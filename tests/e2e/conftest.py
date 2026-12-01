@@ -376,6 +376,16 @@ def look() -> Look:
     return Look.TODAY
 
 
+def close_after_routes_finish(contexts: list[BrowserContext]) -> None:
+    """A route handler still fetching when a context closes makes the plugin's trace stop raise, whether or not a trace
+    is kept; unrouting waits for the running handlers first.
+    """
+    for context in contexts:
+        for page in context.pages:
+            page.unroute_all(behavior="ignoreErrors")
+        context.close()
+
+
 @pytest.fixture
 def open_person(
     new_context: Callable[..., BrowserContext],
@@ -432,12 +442,7 @@ def open_person(
 
     yield open_page
     browser_coverage.write()
-    for context in contexts:
-        # A route handler still fetching when the context closes makes the plugin's trace stop raise, whether or not a
-        # trace is kept; unrouting waits for the running handlers first.
-        for page in context.pages:
-            page.unroute_all(behavior="ignoreErrors")
-        context.close()
+    close_after_routes_finish(contexts)
     assert failed_requests == []
 
 
