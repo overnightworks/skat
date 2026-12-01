@@ -1,0 +1,8 @@
+claim_id = "57489306deab4ea8a139665b17cceb09"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "345db69c186a4a87cf42b77f98f1cbe361d9b328"
+branch = "claude/issue-972-family-modules-read-through-support"
+scope = [".aco/ahead-of-caller.toml", "tests/e2e"]
+opened_commit = "f560bbf5c1cce137917f6e04a38f6490c4f7cb80"
+whole_reason = "One shared reader replaces its copies across several family modules at once; split per module, each slice would leave the copies and the helper side by side."
