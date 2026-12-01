@@ -3,6 +3,6 @@ agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
 role = "builder"
 base = "f5caf2ed654fcd168a62b806bdf1a801712f3306"
 branch = "claude/issue-820-busy-agent-declines"
-scope = ["src/skat/store/member_book.py", "src/skat/table/member_place.py", "src/skat/table/service.py", "src/skat/web/calling.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "tests/table/test_service_member_place.py", "tests/web/test_calling.py", "tests/web/test_member_place.py"]
+scope = ["docs/ARCHITECTURE.md", "src/skat/store/member_book.py", "src/skat/table/member_place.py", "src/skat/table/service.py", "src/skat/web/calling.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "tests/table/test_service_member_place.py", "tests/web/support/agent.py", "tests/web/test_calling.py", "tests/web/test_mcp.py", "tests/web/test_mcp_moment.py", "tests/web/test_member_place.py"]
 opened_commit = "3fdc16fbe74ed918bde2490310260c25ffdbbc82"
 whole_reason = "The tool, the invitation's end and the control's outcome are one flow from the agent to the person."
