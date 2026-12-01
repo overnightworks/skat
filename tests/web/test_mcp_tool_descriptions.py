@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from skat.web.ask_answer import AfterActAnswer
 from skat.web.game_list import SeriesListAnswer
-from skat.web.mcp import READ_SERIES_LIST_TOOL, READ_TABLE_TOOL
+from skat.web.mcp import DECLARE_GAME_TOOL, READ_SERIES_LIST_TOOL, READ_TABLE_TOOL, TAKE_SKAT_TOOL
 from skat.web.tables import TableAnswer
 from tests.web.support.skat import issuer_skat
 
@@ -31,8 +31,8 @@ def models_in(annotation: object) -> list[type[BaseModel]]:
     return [model for argument in get_args(annotation) for model in models_in(argument)]
 
 
-def backticked_names_in(tool: dict) -> set[str]:
-    return {name for quoted in re.findall(r"`([^`]+)`", json.dumps(tool)) for name in quoted.split(".")}
+def backticked_names_in(text: str) -> set[str]:
+    return {name for quoted in re.findall(r"`([^`]+)`", text) for name in quoted.split(".")}
 
 
 def names_declared_in(schema: object) -> set[str]:
@@ -43,6 +43,17 @@ def names_declared_in(schema: object) -> set[str]:
         return set()
     own = set(schema.get("properties", {})) | set(schema.get("enum", [])) | {schema.get("const")} - {None}
     return own | {name for value in schema.values() for name in names_declared_in(value)}
+
+
+def descriptions_in(schema: object, *, only_tokens: bool = False) -> list[str]:
+    """Every description in the schema, nested objects included; only those of a token argument when asked."""
+    if isinstance(schema, list):
+        return [text for item in schema for text in descriptions_in(item, only_tokens=only_tokens)]
+    if not isinstance(schema, dict):
+        return []
+    described = isinstance(schema.get("description"), str) and (not only_tokens or "enum" in schema)
+    own = [schema["description"]] if described else []
+    return own + [text for value in schema.values() for text in descriptions_in(value, only_tokens=only_tokens)]
 
 
 class TestToolDescriptions:
@@ -60,7 +71,8 @@ class TestToolDescriptions:
         naming = {
             tool["name"]: named
             for tool in answer.json()["result"]["tools"]
-            if tool["name"] != READ_TABLE_TOOL and (named := backticked_names_in(tool) & table_fields - own_names(tool))
+            if tool["name"] != READ_TABLE_TOOL
+            and (named := backticked_names_in(json.dumps(tool)) & table_fields - own_names(tool))
         }
         assert naming == {}
 
@@ -74,3 +86,39 @@ class TestToolDescriptions:
         ]
         assert versions
         assert all(READ_TABLE_TOOL in description for description in versions)
+
+    def test_a_token_argument_description_names_only_tokens_its_schema_accepts(self, agent):
+        tools = agent.offered_every_tool().request("tools/list").json()["result"]["tools"]
+
+        tool_names = {tool["name"] for tool in tools}
+        naming = {
+            tool["name"]: unknown
+            for tool in tools
+            if (
+                unknown := {
+                    name
+                    for description in descriptions_in(tool["inputSchema"], only_tokens=True)
+                    for name in backticked_names_in(description)
+                }
+                - names_declared_in(tool["inputSchema"])
+                - tool_names
+            )
+        }
+        assert naming == {}
+
+    def test_no_argument_description_speaks_of_a_stored_token(self, agent):
+        tools = agent.offered_every_tool().request("tools/list").json()["result"]["tools"]
+
+        speaking = {
+            tool["name"]
+            for tool in tools
+            for description in descriptions_in(tool["inputSchema"])
+            if "stored token" in description
+        }
+        assert speaking == set()
+
+    def test_declare_game_names_take_skat_as_the_step_after_which_hand_no_longer_holds(self, agent):
+        tools = agent.offered_every_tool().request("tools/list").json()["result"]["tools"]
+
+        description = next(tool["description"] for tool in tools if tool["name"] == DECLARE_GAME_TOOL)
+        assert TAKE_SKAT_TOOL in description
