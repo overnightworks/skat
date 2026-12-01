@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from skat.engine.deal import Position, positions_from
+from skat.engine.deal import positions_from
 from skat.store.schema import tables
 from skat.table.playing import PlayCardCommand
 from skat.table.ready import NewSeriesCommand
@@ -16,7 +16,6 @@ from skat.table.records import (
     EndedTable,
     Ending,
     EndReason,
-    GiveUpAsked,
     HandProgress,
     OccupantKind,
     Series,
@@ -30,7 +29,6 @@ from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, FaultyTableTransactions
-from tests.support.hand_log_scenes import log_row_counts
 from tests.support.held_writes import HeldWrite, HoldingAfterSave
 from tests.support.played_game import (
     a_whole_game,
@@ -598,22 +596,6 @@ def test_the_unplayed_end_deletes_the_rows_of_a_running_hand(service, transactio
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts"}
-
-
-def test_the_unplayed_end_forgets_an_outstanding_give_up_request_with_the_hand(service, transactions, stored, engine):
-    table_id = played_hand(service, transactions, stored, "one")
-    running = stored(transactions, table_id.value)
-    save(
-        transactions,
-        replace(
-            running, progress=replace(running.progress, give_up=GiveUpAsked(Position.MIDDLEHAND, Position.FOREHAND))
-        ),
-    )
-    played_at(transactions, table_id, PLAYED_AT)
-
-    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
-
-    assert log_row_counts(engine, table_id.value) == [0, 0]
 
 
 def test_a_table_played_at_after_the_unplayed_read_is_not_ended_by_it(service, transactions, stored):

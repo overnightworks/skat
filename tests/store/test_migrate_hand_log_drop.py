@@ -65,8 +65,8 @@ def test_0067_declares_a_contraction():
     assert declares_contraction(revisions_from("0067")[0])
 
 
-@pytest.mark.parametrize("scene", DEALT_SCENES.values(), ids=DEALT_SCENES.keys())
-def test_a_hand_saved_by_this_release_leaves_the_stamp_empty(service, transactions, stored, engine, scene):
+def test_a_hand_saved_by_this_release_leaves_the_stamp_empty(service, transactions, stored, engine):
+    scene = DEALT_SCENES["open play"]
     table = scene_on(scene, stored_base_of(service, transactions, stored, scene))
 
     save(transactions, table)

@@ -4,7 +4,7 @@ state.
 A step's ordinal is the slot of its act, so the steps follow the acts' order: the deal first, then the auction, the
 pushing stage and the declaring, then the cards with each word in the order it was said. A word therefore carries no
 count of the cards before it: the card rows before it are that count. A table that has dealt has one `hands` row.
-Its `stamp_version` column is no longer written or read, and no statement names it, so a later release drops it.
+No statement writes, reads or names its `stamp_version` column, so a later release drops it.
 """
 
 from dataclasses import asdict, dataclass, replace
