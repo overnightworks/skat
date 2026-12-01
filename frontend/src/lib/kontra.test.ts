@@ -90,6 +90,7 @@ function table(version: number, playingKontra: Kontra | null | "no hand"): Table
         result: null,
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         ended: null,
         options: null,

@@ -19,7 +19,7 @@ from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put
 from skat.table.acts import acts_of
 from skat.table.hand_state import pushing_of
 from skat.table.member_view import traces_after, traces_of_acts
-from skat.table.records import GiveUpAsked, HandProgress, Series, TableOptions, TableRecord
+from skat.table.records import GiveUpAsked, HandProgress, Series, ShorteningAsked, TableOptions, TableRecord
 from skat.table.views import view_of
 from tests.support.open_chairs import ALL_PASS, PUSHING
 from tests.support.played_game import a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
@@ -222,9 +222,7 @@ def _playing_scenes() -> tuple[HandScene, ...]:
         ),
         HandScene(
             "a half-agreed shortening",
-            lambda table: _declared(
-                table, give_up=GiveUpAsked(MIDDLEHAND, claim=Announcement.NONE, agreed_by=FOREHAND)
-            ),
+            lambda table: _declared(table, give_up=ShorteningAsked(MIDDLEHAND, Announcement.NONE, FOREHAND)),
             (
                 NextStep("a refusal", lambda table: _in(table, give_up=None, shortening_refused_by=REARHAND)),
                 _PLAYED_OUT,
