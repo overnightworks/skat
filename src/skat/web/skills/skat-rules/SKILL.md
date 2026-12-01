@@ -22,7 +22,7 @@ A bid is a game value from the bid ladder (18, 20, 22, 23, 24, 27, 30, ...: ever
 1. Middlehand bids to forehand. Forehand holds (keeps up the standing bid) or passes; after a hold middlehand bids higher or passes. Whoever passes is out.
 2. The one left then answers rearhand, who bids to him in the same way.
 3. The one left after both rounds is the declarer at the standing bid. If nobody bid, forehand may play at 18 ("Spielen") or pass.
-4. If all three pass, the hand is passed in: no game is played and the deal moves on; a table with Ramsch on plays a Ramsch instead (below).
+4. If all three pass, the hand is passed in: no game is played and the deal moves on; a table whose Ramsch `occasion` is `passed-in` or `passed-in-and-bock-rounds` plays a Ramsch instead (below).
 
 A bid promises a game worth at least that value.
 
