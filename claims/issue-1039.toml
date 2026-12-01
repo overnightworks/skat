@@ -1,8 +1,0 @@
-claim_id = "e9a20c2f96134d73a52953ed5ce1930f"
-agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
-role = "builder"
-base = "b278e9349202d9fc00661aa10c09989508e1038e"
-branch = "claude/issue-1039-wait-clock-and-nudges-stored"
-scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "src/skat/host/app.py", "src/skat/store/chair_rows.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/tables.py", "src/skat/table", "src/skat/web/ask_answer.py", "src/skat/web/member_place.py", "src/skat/web/nudging.py", "src/skat/web/presence.py", "src/skat/web/seating.py", "src/skat/web/streams.py", "src/skat/web/tables.py", "src/skat/web/waits.py"]
-opened_commit = "3c0f6386b45fd5264f834dfe823027e64c270892"
-whole_reason = "The nudge's minute and its count are keyed by one stored version stamp: the clock without the nudges would leave a per-pod object holding half a nudge and cost a second migration."
