@@ -4,11 +4,10 @@ state.
 A step's ordinal is the slot of its act, so the steps follow the acts' order: the deal first, then the auction, the
 pushing stage and the declaring, then the cards with each word in the order it was said. A word therefore carries no
 count of the cards before it: the card rows before it are that count. A table that has dealt has one `hands` row,
-written for the version in its `stamp_version`; a release that moves the table without writing the row leaves that
-stamp behind the table's version.
+written for the version in its `stamp_version`, which the release before reads the log by: it takes the log only while
+the stamp equals the table's version.
 """
 
-import copy
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Final
@@ -187,10 +186,11 @@ def _position(position: Position) -> str:
     return POSITION_TEXT[position]
 
 
-def _with_two_cards(row: StepRow, cards: tuple[Card, ...]) -> StepRow:
+def _two_cards_row(kind: StepKind, position: str | None, cards: tuple[Card, ...]) -> StepRow:
     first, second = cards
-    return copy.replace(
-        row,
+    return StepRow(
+        kind,
+        position,
         suit=SUIT_TEXT[first.suit],
         rank=RANK_TEXT[first.rank],
         second_suit=SUIT_TEXT[second.suit],
@@ -206,12 +206,12 @@ def _row_of(step: _Step) -> StepRow:
         case TakeSkat():
             return StepRow(StepKind.TAKE_SKAT)
         case PutBack():
-            return _with_two_cards(StepRow(StepKind.PUT_BACK), step.cards)
+            return _two_cards_row(StepKind.PUT_BACK, None, step.cards)
         case Declare():
             game, announcement = GAME_TEXT[step.kind], ANNOUNCEMENT_TEXT[step.announcement]
             return StepRow(StepKind.DECLARE, game=game, hand=step.hand, ouvert=step.ouvert, announcement=announcement)
         case Put():
-            return _with_two_cards(StepRow(StepKind.STAGE_PUT, _position(step.position)), step.cards)
+            return _two_cards_row(StepKind.STAGE_PUT, _position(step.position), step.cards)
         case Take() | Push() | DeclareGrandHand():
             return StepRow(_STAGE_KINDS[type(step)], _position(step.position))
         case CardPlayed():
@@ -373,20 +373,18 @@ def _give_up_of(row: Row[Any]) -> StandingRequest | None:
     return GiveUpAsked(asker, _position_or_none(row.give_up_declined_by), row.give_up_open)
 
 
-def standing_of(row: Row[Any], *, aborted: bool) -> HandProgress:
-    """The hand's standing state, on a hand with no step, from a row with the columns `hands` and the table row both
-    name alike; `aborted` is the one they name apart.
-    """
+def _standing_of(row: Row[Any]) -> HandProgress:
+    """The hand's standing state, on a hand with no step, from its `hands` row."""
     return HandProgress(
         give_up=_give_up_of(row),
         shortening_refused_by=_position_or_none(row.shortening_refused_by),
         played_open=frozenset(POSITION_OF_TEXT[each] for each in row.played_open),
         abort_yes=frozenset(row.abort_yes_seats),
-        aborted=aborted,
+        aborted=row.aborted,
     )
 
 
-def read_log(connection: Connection, table_id: str) -> tuple[StepRow, ...]:
+def _read_log(connection: Connection, table_id: str) -> tuple[StepRow, ...]:
     rows = connection.execute(
         select(hand_steps).where(hand_steps.c.table_id == table_id).order_by(hand_steps.c.ordinal)
     )
@@ -410,28 +408,27 @@ def read_log(connection: Connection, table_id: str) -> tuple[StepRow, ...]:
     )
 
 
-def stamped_hand(connection: Connection, table_id: str) -> Row[Any] | None:
-    """The table's `hands` row while it was written for the table's version; None when another release moved the
-    table since, or the table never dealt.
+def read_hand_log(connection: Connection, table_id: str) -> tuple[HandProgress, EntryTraces]:
+    """The table's hand as its `hands` row and its log hold it, with the traces of its steps and its end but not the
+    version's, which the table row holds; a table that never dealt holds neither and reads as no hand.
     """
-    return connection.execute(
-        select(hands)
-        .join(tables, tables.c.id == hands.c.table_id)
-        .where(hands.c.table_id == table_id, hands.c.stamp_version == tables.c.version)
-    ).one_or_none()
+    standing = connection.execute(select(hands).where(hands.c.table_id == table_id)).one_or_none()
+    if standing is None:
+        return HandProgress(), EntryTraces()
+    return decoded(_read_log(connection, table_id), _standing_of(standing), standing.end_traceparent)
 
 
 def save_hand_log(connection: Connection, table: TableRecord, *, rewrite: bool) -> None:
     """Store the table's hand in the log and stamp its `hands` row with the table's version. The log appends the steps
     not yet stored, and stored steps that are no prefix of the hand's raise; `rewrite` deletes the stored ones first,
-    for a new hand, a hand whose end forgets its steps, and a log another release left behind. A table with no hand
-    and no step leaves a stored deal that took no step alone, as it leaves the dealt cards.
+    for a new hand and a hand whose end forgets its steps. A table with no hand and no step leaves a stored deal that
+    took no step alone, as it leaves the dealt cards.
     """
     table_id = table.id.value
     log = encoded(table)
     if rewrite:
         connection.execute(delete(hand_steps).where(hand_steps.c.table_id == table_id))
-    stored = () if rewrite else read_log(connection, table_id)
+    stored = () if rewrite else _read_log(connection, table_id)
     deal_alone = not log and len(stored) == 1
     fresh = () if deal_alone else unstored_steps(table_id, stored, log)
     if fresh:
@@ -442,7 +439,11 @@ def save_hand_log(connection: Connection, table: TableRecord, *, rewrite: bool) 
         connection.execute(insert(hand_steps), rows)
     if table.dealer is None:
         return
-    values = {**standing_values(table.progress), "end_traceparent": table.traces.ending, "stamp_version": table.version}
+    values = {
+        **standing_values(table.progress),
+        "end_traceparent": table.traces.ending,
+        "stamp_version": table.version,
+    }
     written = upsert(hands).values(table_id=table_id, **values)
     connection.execute(written.on_conflict_do_update(index_elements=[hands.c.table_id], set_=values))
 

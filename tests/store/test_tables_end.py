@@ -52,7 +52,7 @@ from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_sessio
 
 pytestmark = pytest.mark.postgres
 
-HAND_TABLES = ("hand_cards", "auction_actions", "declaring_steps", "played_cards")
+HAND_TABLES = ("hand_cards", "hand_steps", "hands")
 
 
 def played_hand(service, transactions, stored, name):
