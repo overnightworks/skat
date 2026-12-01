@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from skat.engine.cards import DECK
-from skat.engine.deal import Position, positions_from
+from skat.engine.deal import Position
 from skat.engine.declaration import Announcement, Declaration, DeclarationRefusal, Declare, PutBack, TakeSkat
 from skat.engine.games import GameKind
 from skat.table.hand_state import declaring_of
@@ -16,20 +16,19 @@ from skat.web.declaring import (
     TABLE_DECLARING_PUT_BACK_SUFFIX,
     TABLE_DECLARING_TAKE_SUFFIX,
 )
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS, TABLE_EVENTS_SUFFIX, TABLES_PATH
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.payload_cards import (
-    DEALER_SEAT,
     FOREHAND_CARDS,
     KNOWN_DEAL,
     MIDDLEHAND_CARDS,
     REARHAND_CARDS,
     SKAT_CARDS,
     cards_in_text,
-    seated_three,
     wire_cards,
 )
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.playing import StoredTable, ViewedAtATable, declared_body, reason_of
+from tests.web.support.playing import Table, ViewedAtATable, declared_body, reason_of
 from tests.web.support.skat import FETCH, UNKNOWN_ID, message_at_version, message_body
 
 if TYPE_CHECKING:
@@ -71,16 +70,8 @@ def post_declaring(skat, headers, table_id, *, command_id, version, suffix, **fi
     )
 
 
-class Table(StoredTable):
-    """A dealt table with its people told apart by position, and the watcher left over."""
-
-    def __init__(self, skat):
-        self.skat = skat
-        self.table_id, people = seated_three(skat)
-        by_seat = {seat: people[seat - 1][0] for seat in (1, 2, 3)}
-        self.at = {position: by_seat[seat] for seat, position in positions_from(DEALER_SEAT).items()}
-        self.watcher = people[3][0]
-        self.same_command = "command-same"
+class DeclaringTable(Table):
+    same_command = "command-same"
 
     @property
     def steps(self):
@@ -124,12 +115,7 @@ class Table(StoredTable):
         return answer
 
     def refused(self, headers, suffix, reason, **fields):
-        before = self.record
-        answer = self.send(headers, suffix, **fields)
-        assert answer.status_code == 409, answer.text
-        assert reason_of(answer) == reason
-        assert self.record == before
-        return answer
+        return self.refused_by(reason, lambda: self.send(headers, suffix, **fields))
 
     def picked(self):
         self.accepted(TAKE)
@@ -156,16 +142,15 @@ class Table(StoredTable):
         return first
 
 
-# this file's own Table, not the conftest's
 @pytest.fixture
-def table(skat):
-    return Table(skat)
+def declaring_table(skat):
+    return DeclaringTable(skat)
 
 
 @pytest.fixture
-def won(table):
-    table.middlehand_wins_at(20)
-    return table
+def won(declaring_table):
+    declaring_table.middlehand_wins_at(20)
+    return declaring_table
 
 
 @pytest.fixture
@@ -212,13 +197,15 @@ class TestAccepted:
 
         assert picked.declaration == Declaration(GameKind.NULL, hand=False, ouvert=True, announcement=Announcement.NONE)
 
-    def test_a_null_below_the_bid_is_accepted_after_a_bid_of_twenty_four(self, table):
-        table.middlehand_wins_at(24)
-        table.picked()
+    def test_a_null_below_the_bid_is_accepted_after_a_bid_of_twenty_four(self, declaring_table):
+        declaring_table.middlehand_wins_at(24)
+        declaring_table.picked()
 
-        table.accepted(DECLARE, **declared_body(GameToken.NULL))
+        declaring_table.accepted(DECLARE, **declared_body(GameToken.NULL))
 
-        assert table.declaration == Declaration(GameKind.NULL, hand=False, ouvert=False, announcement=Announcement.NONE)
+        assert declaring_table.declaration == Declaration(
+            GameKind.NULL, hand=False, ouvert=False, announcement=Announcement.NONE
+        )
 
 
 class TestRefusedByTheEngine:
@@ -292,9 +279,9 @@ class TestRefusedByTheEngine:
         ],
     )
     def test_the_rules_refuse_the_step_by_name(self, request, arrangement, suffix, fields, reason):
-        table = request.getfixturevalue(arrangement)
+        declaring_table = request.getfixturevalue(arrangement)
 
-        table.refused(table.at[MIDDLEHAND], suffix, reason, **fields)
+        declaring_table.refused(declaring_table.at[MIDDLEHAND], suffix, reason, **fields)
 
     @pytest.mark.parametrize(
         ("suffix", "fields"),
@@ -317,15 +304,15 @@ class TestRefusedByTheTable:
     def test_a_watcher_is_not_seated(self, won):
         won.refused(won.watcher, TAKE, Refusal.NOT_SEATED)
 
-    def test_during_the_auction_the_step_is_the_wrong_phase(self, table):
-        table.refused(table.at[MIDDLEHAND], TAKE, Refusal.WRONG_PHASE)
+    def test_during_the_auction_the_step_is_the_wrong_phase(self, declaring_table):
+        declaring_table.refused(declaring_table.at[MIDDLEHAND], TAKE, Refusal.WRONG_PHASE)
 
-    def test_a_passed_in_hand_has_no_declarer(self, table):
-        table.auction_step(MIDDLEHAND, TABLE_AUCTION_PASS_SUFFIX)
-        table.auction_step(REARHAND, TABLE_AUCTION_PASS_SUFFIX)
-        table.auction_step(FOREHAND, TABLE_AUCTION_PASS_SUFFIX)
+    def test_a_passed_in_hand_has_no_declarer(self, declaring_table):
+        declaring_table.auction_step(MIDDLEHAND, TABLE_AUCTION_PASS_SUFFIX)
+        declaring_table.auction_step(REARHAND, TABLE_AUCTION_PASS_SUFFIX)
+        declaring_table.auction_step(FOREHAND, TABLE_AUCTION_PASS_SUFFIX)
 
-        table.refused(table.at[FOREHAND], TAKE, Refusal.NO_HAND)
+        declaring_table.refused(declaring_table.at[FOREHAND], TAKE, Refusal.NO_HAND)
 
     def test_no_hand_is_named_before_not_seated_and_a_stale_version(self, skat):
         opener, _ = skat.member()
@@ -339,13 +326,15 @@ class TestRefusedByTheTable:
     def test_not_seated_is_named_before_a_stale_version(self, won):
         won.refused(won.watcher, TAKE, Refusal.NOT_SEATED, version=won.record.version - 1)
 
-    def test_a_stale_version_is_named_before_the_wrong_phase(self, table):
-        table.auction_step(MIDDLEHAND, TABLE_AUCTION_BID_SUFFIX, 18)
+    def test_a_stale_version_is_named_before_the_wrong_phase(self, declaring_table):
+        declaring_table.auction_step(MIDDLEHAND, TABLE_AUCTION_BID_SUFFIX, 18)
 
-        table.refused(table.at[MIDDLEHAND], TAKE, Refusal.STALE_VERSION, version=table.record.version - 1)
+        declaring_table.refused(
+            declaring_table.at[MIDDLEHAND], TAKE, Refusal.STALE_VERSION, version=declaring_table.record.version - 1
+        )
 
-    def test_the_wrong_phase_is_named_before_not_the_declarer(self, table):
-        table.refused(table.at[REARHAND], TAKE, Refusal.WRONG_PHASE)
+    def test_the_wrong_phase_is_named_before_not_the_declarer(self, declaring_table):
+        declaring_table.refused(declaring_table.at[REARHAND], TAKE, Refusal.WRONG_PHASE)
 
     def test_not_the_declarer_is_named_before_the_engines_reason(self, won):
         won.refused(won.at[FOREHAND], PUT_BACK, Refusal.NOT_DECLARER, **two_of_the_twelve())
@@ -522,7 +511,7 @@ KEPT_WITH_THE_SKAT = (*MIDDLEHAND_CARDS[2:], *SKAT_CARDS)
 class Moment:
     """A point in a hand and what its answer holds; `declarer_cards` are the middlehand's, who wins here."""
 
-    reach: Callable[[Table], None]
+    reach: Callable[[DeclaringTable], None]
     stage: str | None = None
     declarer_cards: tuple[object, ...] = MIDDLEHAND_CARDS
     skat_count: int = SKAT_SIZE_ON_THE_TABLE
@@ -543,56 +532,56 @@ class Moment:
         }
 
 
-def auction_running(table):
-    table.auction_step(MIDDLEHAND, TABLE_AUCTION_BID_SUFFIX, 18)
+def auction_running(declaring_table):
+    declaring_table.auction_step(MIDDLEHAND, TABLE_AUCTION_BID_SUFFIX, 18)
 
 
-def passed_in(table):
-    table.auction_step(MIDDLEHAND, TABLE_AUCTION_PASS_SUFFIX)
-    table.auction_step(REARHAND, TABLE_AUCTION_PASS_SUFFIX)
-    table.auction_step(FOREHAND, TABLE_AUCTION_PASS_SUFFIX)
+def passed_in(declaring_table):
+    declaring_table.auction_step(MIDDLEHAND, TABLE_AUCTION_PASS_SUFFIX)
+    declaring_table.auction_step(REARHAND, TABLE_AUCTION_PASS_SUFFIX)
+    declaring_table.auction_step(FOREHAND, TABLE_AUCTION_PASS_SUFFIX)
 
 
-def won_at_twenty(table):
-    table.middlehand_wins_at(20)
+def won_at_twenty(declaring_table):
+    declaring_table.middlehand_wins_at(20)
 
 
-def taken(table):
-    won_at_twenty(table)
-    table.accepted(TAKE)
+def taken(declaring_table):
+    won_at_twenty(declaring_table)
+    declaring_table.accepted(TAKE)
 
 
-def put_back_two_of_the_dealt(table):
-    taken(table)
-    table.accepted(PUT_BACK, **two_of_the_twelve())
+def put_back_two_of_the_dealt(declaring_table):
+    taken(declaring_table)
+    declaring_table.accepted(PUT_BACK, **two_of_the_twelve())
 
 
-def put_back_the_skat(table):
-    taken(table)
-    table.accepted(PUT_BACK, **cards_body(*SKAT_CARDS))
+def put_back_the_skat(declaring_table):
+    taken(declaring_table)
+    declaring_table.accepted(PUT_BACK, **cards_body(*SKAT_CARDS))
 
 
-def declared(table):
-    put_back_two_of_the_dealt(table)
-    table.accepted(DECLARE, **any_declaration())
+def declared(declaring_table):
+    put_back_two_of_the_dealt(declaring_table)
+    declaring_table.accepted(DECLARE, **any_declaration())
 
 
-def declared_hand(table):
-    won_at_twenty(table)
-    table.accepted(DECLARE, **hand_declaration())
+def declared_hand(declaring_table):
+    won_at_twenty(declaring_table)
+    declaring_table.accepted(DECLARE, **hand_declaration())
 
 
-def declared_ouvert_hand(table):
-    won_at_twenty(table)
-    table.accepted(
+def declared_ouvert_hand(declaring_table):
+    won_at_twenty(declaring_table)
+    declaring_table.accepted(
         DECLARE,
         **declared_body(GameToken.GRAND, hand=True, ouvert=True, announcement=AnnouncementToken.SCHWARZ),
     )
 
 
-def declared_null_ouvert_after_pickup(table):
-    put_back_two_of_the_dealt(table)
-    table.accepted(DECLARE, **declared_body(GameToken.NULL, ouvert=True))
+def declared_null_ouvert_after_pickup(declaring_table):
+    put_back_two_of_the_dealt(declaring_table)
+    declaring_table.accepted(DECLARE, **declared_body(GameToken.NULL, ouvert=True))
 
 
 PICKED = "picked"
@@ -644,21 +633,23 @@ def assert_holds_the_moment(raw, moment, viewer):
 
 class TestEveryViewersAnswer:
     @pytest.mark.parametrize(("moment", "viewer"), EVERY_VIEWER_AT_EVERY_MOMENT)
-    def test_the_read_and_a_new_streams_first_message_hold_exactly_what_the_moment_allows(self, table, moment, viewer):
-        moment.reach(table)
+    def test_the_read_and_a_new_streams_first_message_hold_exactly_what_the_moment_allows(
+        self, declaring_table, moment, viewer
+    ):
+        moment.reach(declaring_table)
 
-        headers = viewer.headers_at(table)
+        headers = viewer.headers_at(declaring_table)
 
-        assert_holds_the_moment(table.read(headers), moment, viewer)
-        assert_holds_the_moment(table.first_stream_message(headers), moment, viewer)
+        assert_holds_the_moment(declaring_table.read(headers), moment, viewer)
+        assert_holds_the_moment(declaring_table.first_stream_message(headers), moment, viewer)
 
     @pytest.mark.parametrize(("moment", "viewer"), EVERY_VIEWER_AT_EVERY_MOMENT)
-    def test_a_reload_and_a_new_stream_give_the_same_view(self, table, moment, viewer):
-        moment.reach(table)
-        headers = viewer.headers_at(table)
+    def test_a_reload_and_a_new_stream_give_the_same_view(self, declaring_table, moment, viewer):
+        moment.reach(declaring_table)
+        headers = viewer.headers_at(declaring_table)
 
-        reloads = [message_body(table.read(headers)), message_body(table.read(headers))]
-        streamed = message_body(table.first_stream_message(headers))
+        reloads = [message_body(declaring_table.read(headers)), message_body(declaring_table.read(headers))]
+        streamed = message_body(declaring_table.first_stream_message(headers))
 
         assert [body["hand"] for body in reloads] == [streamed["hand"], streamed["hand"]]
         assert [[chair["hand"] for chair in body["chairs"]] for body in reloads] == [
@@ -680,15 +671,15 @@ class TestEveryViewersAnswer:
         ],
     )
     def test_an_accepted_step_sends_every_open_stream_a_fresh_snapshot_after_the_commit(
-        self, table, before, suffix, fields, after
+        self, declaring_table, before, suffix, fields, after
     ):
-        before(table)
-        next_version = table.record.version + 1
+        before(declaring_table)
+        next_version = declaring_table.record.version + 1
         with (
-            table.stream(DECLARER.headers_at(table)) as declarer_stream,
-            table.stream(FOREHAND_OPPONENT.headers_at(table)) as forehand_stream,
-            table.stream(REARHAND_OPPONENT.headers_at(table)) as rearhand_stream,
-            table.stream(WATCHER.headers_at(table)) as watcher_stream,
+            declaring_table.stream(DECLARER.headers_at(declaring_table)) as declarer_stream,
+            declaring_table.stream(FOREHAND_OPPONENT.headers_at(declaring_table)) as forehand_stream,
+            declaring_table.stream(REARHAND_OPPONENT.headers_at(declaring_table)) as rearhand_stream,
+            declaring_table.stream(WATCHER.headers_at(declaring_table)) as watcher_stream,
         ):
             lines = [
                 stream.iter_lines() for stream in (declarer_stream, forehand_stream, rearhand_stream, watcher_stream)
@@ -696,7 +687,7 @@ class TestEveryViewersAnswer:
             for stream_lines in lines:
                 next(stream_lines)
 
-            table.accepted(suffix, **fields)
+            declaring_table.accepted(suffix, **fields)
             fresh = [message_at_version(stream_lines, next_version) for stream_lines in lines]
 
         for raw, viewer in zip(fresh, EVERY_VIEWER, strict=True):
@@ -714,11 +705,11 @@ class TestEveryViewersAnswer:
         assert cards_in_text(answer.text) == set()
 
     @pytest.mark.parametrize("viewer", EVERY_VIEWER, ids=lambda viewer: viewer.name)
-    def test_a_passed_in_hand_is_null_on_the_read_and_the_stream_and_names_no_card(self, table, viewer):
-        passed_in(table)
-        headers = viewer.headers_at(table)
+    def test_a_passed_in_hand_is_null_on_the_read_and_the_stream_and_names_no_card(self, declaring_table, viewer):
+        passed_in(declaring_table)
+        headers = viewer.headers_at(declaring_table)
 
-        read, first = table.read(headers), table.first_stream_message(headers)
+        read, first = declaring_table.read(headers), declaring_table.first_stream_message(headers)
 
         assert [message_body(read)["hand"], message_body(first)["hand"]] == [None, None]
         assert [cards_in_text(read), cards_in_text(first)] == [set(), set()]
