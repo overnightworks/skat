@@ -38,12 +38,14 @@ def scripts_with(extra_versions: Path) -> ScriptDirectory:
     return ScriptDirectory.from_config(_config(extra_versions))
 
 
+def released_revisions() -> frozenset[str]:
+    """The revisions Skat's own migrations hold, which stand for those of a release."""
+    return frozenset(each.revision for each in ScriptDirectory.from_config(_config()).walk_revisions())
+
+
 def revisions_with(extra_versions: Path) -> tuple[ScriptDirectory, frozenset[str]]:
-    """`scripts_with(extra_versions)` and the revisions Skat's own migrations hold, which stand for those of a
-    release.
-    """
-    released = frozenset(each.revision for each in ScriptDirectory.from_config(_config()).walk_revisions())
-    return scripts_with(extra_versions), released
+    """`scripts_with(extra_versions)` and `released_revisions()`."""
+    return scripts_with(extra_versions), released_revisions()
 
 
 def revision_before_head():

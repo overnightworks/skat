@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from scripts import check_contraction_order
-from tests.support.migrations import FixtureRevision, revisions_with, scripts_with, write_revisions
+from tests.support.migrations import FixtureRevision, released_revisions, scripts_with, write_revisions
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -50,8 +50,7 @@ def new_repository(tmp_path: Path) -> Path:
 def released_repository(tmp_path: Path) -> Path:
     """A repository whose tag v2026.1.1 holds Skat's own revisions."""
     repository = new_repository(tmp_path)
-    _, released = revisions_with(tmp_path)
-    release(repository, "v2026.1.1", released)
+    release(repository, "v2026.1.1", released_revisions())
     return repository
 
 
@@ -86,8 +85,7 @@ def test_the_newest_tag_by_version_order_is_the_last_release(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repository = new_repository(tmp_path)
-    _, released = revisions_with(tmp_path)
-    release(repository, "v2026.1.10", released)
+    release(repository, "v2026.1.10", released_revisions())
     release(repository, "v2026.1.9", frozenset())
 
     assert check_after(tmp_path, EXPANDING, CONTRACTING) == 1
