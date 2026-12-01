@@ -19,8 +19,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from playwright.sync_api import Error as PlaywrightError
-
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 
@@ -129,7 +127,8 @@ class FailureRecord:
             return "closed"
         try:
             state = timeline.page.evaluate(PAGE_STATE_SCRIPT)
-        except PlaywrightError as error:
+        # A route handler's failed expectation surfaces from this read, and the record must not stop the report.
+        except Exception as error:
             return f"unreadable ({type(error).__name__})"
         return (
             f"url {state['url']}, performance.now() {state['now']:.3f}s, "

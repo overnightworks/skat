@@ -204,12 +204,10 @@ class RunningServer:
             )
             self.config = installed_web_auth_config(app)
             key_file, certificate_file = self._tls_files
-            self._server = streams_ending_server(
-                app,
-                **uvicorn_options(self._loopback.sign_in.settings),
-                ssl_keyfile=str(key_file),
-                ssl_certfile=str(certificate_file),
-            )
+            options = uvicorn_options(self._loopback.sign_in.settings)
+            options["ssl_keyfile"] = str(key_file)
+            options["ssl_certfile"] = str(certificate_file)
+            self._server = streams_ending_server(app, **options)
             self._thread = threading.Thread(target=self._server.run, args=([listener],), daemon=True)
             self._thread.start()
         except BaseException:

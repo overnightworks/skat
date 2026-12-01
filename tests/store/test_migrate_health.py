@@ -19,6 +19,7 @@ from tests.support.migrations import head_revision, serve_only
 pytestmark = pytest.mark.postgres
 
 WELL_PAST_THE_DEADLINE_SECONDS = 30
+SHORT_DEADLINE_SECONDS = 1
 CHUNK_BYTES = 1024
 DECLINE_ENCRYPTION = b"N"
 AUTHENTICATION_OK = b"R\x00\x00\x00\x08\x00\x00\x00\x00"
@@ -123,11 +124,10 @@ class TestDatabaseHealth:
 
         assert health.ready is False
 
-    def test_a_probe_the_deadline_cut_off_leaves_no_connection_open(self, silent_database, monkeypatch):
-        monkeypatch.setattr(migrate_module, "HEALTH_DEADLINE_SECONDS", 1)
+    def test_a_probe_the_deadline_cut_off_leaves_no_connection_open(self, silent_database):
         silent, engine = silent_database
 
-        database_health(engine)
+        database_health(engine, deadline_seconds=SHORT_DEADLINE_SECONDS)
 
         engine.dispose()
         client, _ = silent.accept()
@@ -136,13 +136,12 @@ class TestDatabaseHealth:
             while client.recv(CHUNK_BYTES):
                 continue
 
-    def test_a_query_the_deadline_cut_off_leaves_no_connection_open(self, silent_database, monkeypatch):
-        monkeypatch.setattr(migrate_module, "HEALTH_DEADLINE_SECONDS", 1)
+    def test_a_query_the_deadline_cut_off_leaves_no_connection_open(self, silent_database):
         silent, engine = silent_database
         executor = ThreadPoolExecutor(max_workers=1)
 
         try:
-            probe = executor.submit(database_health, engine)
+            probe = executor.submit(database_health, engine, SHORT_DEADLINE_SECONDS)
             client, _ = silent.accept()
             with client:
                 greet_and_go_silent(client)
@@ -155,30 +154,32 @@ class TestDatabaseHealth:
         assert (health.serves_queries, health.ready) == (False, False)
 
     def test_a_database_that_connected_and_then_stops_answering_is_given_up_on_at_the_deadline(
-        self, database_url, relay_in_front_of, monkeypatch
+        self, database_url, relay_in_front_of
     ):
-        monkeypatch.setattr(migrate_module, "HEALTH_DEADLINE_SECONDS", 1)
         relay = relay_in_front_of(database_url)
         engine = create_store_engine(relay.url)
         relay.stall()
         executor = ThreadPoolExecutor(max_workers=1)
 
         try:
-            health = executor.submit(database_health, engine).result(timeout=WELL_PAST_THE_DEADLINE_SECONDS)
+            health = executor.submit(database_health, engine, SHORT_DEADLINE_SECONDS).result(
+                timeout=WELL_PAST_THE_DEADLINE_SECONDS
+            )
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
 
         assert (health.serves_queries, health.ready) == (False, False)
 
     def test_a_database_whose_hostname_never_resolves_is_given_up_on_at_the_deadline(self, monkeypatch):
-        monkeypatch.setattr(migrate_module, "HEALTH_DEADLINE_SECONDS", 1)
         resolver_released = threading.Event()
         monkeypatch.setattr(socket, "getaddrinfo", lambda *_arguments, **_keywords: resolver_released.wait())
         engine = create_store_engine("postgresql://skat:secret@database.invalid:5432/skat")
         executor = ThreadPoolExecutor(max_workers=1)
 
         try:
-            health = executor.submit(database_health, engine).result(timeout=WELL_PAST_THE_DEADLINE_SECONDS)
+            health = executor.submit(database_health, engine, SHORT_DEADLINE_SECONDS).result(
+                timeout=WELL_PAST_THE_DEADLINE_SECONDS
+            )
         finally:
             resolver_released.set()
             executor.shutdown(wait=False, cancel_futures=True)

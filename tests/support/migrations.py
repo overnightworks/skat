@@ -33,12 +33,19 @@ def head_revision():
     return ScriptDirectory.from_config(_config()).get_current_head()
 
 
+def scripts_with(extra_versions: Path) -> ScriptDirectory:
+    """The scripts of Skat's own migrations extended by the revision files in `extra_versions`."""
+    return ScriptDirectory.from_config(_config(extra_versions))
+
+
+def released_revisions() -> frozenset[str]:
+    """The revisions Skat's own migrations hold, which stand for those of a release."""
+    return frozenset(each.revision for each in ScriptDirectory.from_config(_config()).walk_revisions())
+
+
 def revisions_with(extra_versions: Path) -> tuple[ScriptDirectory, frozenset[str]]:
-    """The scripts of Skat's own migrations extended by the revision files in `extra_versions`, and the revisions
-    Skat's own migrations hold, which stand for those of a release.
-    """
-    released = frozenset(each.revision for each in ScriptDirectory.from_config(_config()).walk_revisions())
-    return ScriptDirectory.from_config(_config(extra_versions)), released
+    """`scripts_with(extra_versions)` and `released_revisions()`."""
+    return scripts_with(extra_versions), released_revisions()
 
 
 def revision_before_head():

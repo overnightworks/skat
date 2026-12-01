@@ -65,9 +65,8 @@ def assert_dealt_once_and_the_pause_spent(pods: Pods, table_id: str, version: in
 def test_a_passed_in_table_is_dealt_once_between_the_pause_and_the_sweep_after_it(pods):
     table_id, cookies = pods.three_seated()
     with streaming(pods, pods.first, table_id, cookies):
-        pods.pass_hand_in(pods.first, table_id, cookies)
+        version = pods.pass_hand_in(pods.first, table_id, cookies)
         passed = time.monotonic()
-        version = pods.table_row(table_id).version
         assert pods.next_deal_due_at(table_id) is not None
 
         wait_until_dealt(pods, table_id, version)
@@ -80,8 +79,7 @@ def test_a_stream_opening_during_the_pause_neither_moves_it_nor_stretches_it(pod
     table_id, cookies = pods.three_seated()
     onlooker = pods.member()[0]
     with streaming(pods, pods.first, table_id, cookies):
-        pods.pass_hand_in(pods.first, table_id, cookies)
-        version = pods.table_row(table_id).version
+        version = pods.pass_hand_in(pods.first, table_id, cookies)
         due_at = pods.next_deal_due_at(table_id)
 
         with streaming(pods, pods.second, table_id, [onlooker]):
@@ -95,8 +93,7 @@ def test_a_player_away_at_the_due_time_loses_the_pause_and_the_return_starts_a_n
     table_id, cookies = pods.three_seated()
     with streaming(pods, pods.first, table_id, cookies[:2]):
         with streaming(pods, pods.first, table_id, cookies[2:]):
-            pods.pass_hand_in(pods.first, table_id, cookies)
-        version = pods.table_row(table_id).version
+            version = pods.pass_hand_in(pods.first, table_id, cookies)
 
         while pods.next_deal_due_at(table_id) is not None:
             time.sleep(POLL_SECONDS)
@@ -111,8 +108,7 @@ def test_a_player_away_at_the_due_time_loses_the_pause_and_the_return_starts_a_n
 def test_a_pod_killed_during_the_pause_leaves_the_deal_to_the_other_pod_once(pods):
     table_id, cookies = pods.three_seated()
     with streaming(pods, pods.first, table_id, cookies):
-        pods.pass_hand_in(pods.first, table_id, cookies)
-        version = pods.table_row(table_id).version
+        version = pods.pass_hand_in(pods.first, table_id, cookies)
         due_at = pods.next_deal_due_at(table_id)
         pods.first.kill()
 
@@ -128,8 +124,7 @@ def test_both_pods_restarted_during_the_pause_keep_its_deadline_and_deal_once(po
     # Held from before the hand ends: no sweep drops the pause while the pods restart and the players return.
     with pods.next_deals_held() as release:
         with streaming(pods, pods.first, table_id, cookies):
-            pods.pass_hand_in(pods.first, table_id, cookies)
-            version = pods.table_row(table_id).version
+            version = pods.pass_hand_in(pods.first, table_id, cookies)
             due_at = pods.next_deal_due_at(table_id)
             pods.stop_both()
         pods.start_both()
