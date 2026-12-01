@@ -6,6 +6,7 @@ import {
     decidingPlaque,
     duelOf,
     passedInScene,
+    standingSaidBy,
     type ChairMarks,
     type DecidingPlaque,
 } from "#lib/auctionMarks.ts";
@@ -198,6 +199,39 @@ function chair(seat: number, changes: Partial<Chair> = {}): Chair {
     };
 }
 
+describe("who said the value that stands", () => {
+    it.each([
+        { name: "nobody before the first bid", state: auction({}), seat: null },
+        { name: "the chair that bid it", state: middlehandBid18, seat: MIDDLEHAND },
+        {
+            name: "the bidder, not the chair that held it",
+            state: auction({
+                standing: 20,
+                steps: [
+                    { seat: MIDDLEHAND, action: "bid", value: 20 },
+                    { seat: FOREHAND, action: "hold", value: 20 },
+                ],
+            }),
+            seat: MIDDLEHAND,
+        },
+        {
+            name: "the latest bidder after an outbid",
+            state: auction({
+                standing: 23,
+                steps: [
+                    { seat: MIDDLEHAND, action: "bid", value: 20 },
+                    { seat: FOREHAND, action: "hold", value: 20 },
+                    { seat: MIDDLEHAND, action: "pass", value: null },
+                    { seat: REARHAND, action: "bid", value: 23 },
+                ],
+            }),
+            seat: REARHAND,
+        },
+    ] satisfies { name: string; state: Auction; seat: number | null }[])("is $name", ({ state, seat }) => {
+        expect(standingSaidBy(state)).toBe(seat);
+    });
+});
+
 describe("who bids against whom", () => {
     const chairs = [FOREHAND, MIDDLEHAND, REARHAND].map((seat) => ({ seat }) as Chair);
     const seatsOf = (state: Auction): number[] | undefined => {
@@ -328,6 +362,7 @@ describe("what the others see while the declarer decides", () => {
         reactions: [],
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         options: null,
         style: null,
@@ -488,6 +523,7 @@ describe("the marks while a chair of the running hand is open", () => {
             keep_days: null,
         })),
         watchers: 0,
+        series_number: 1,
         reactions: [],
         passed_in: null,
         series: null,

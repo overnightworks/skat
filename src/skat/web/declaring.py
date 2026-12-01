@@ -108,8 +108,8 @@ def _add_declare(router: APIRouter, take_step: StepTaker) -> None:
     async def declare(
         table_id: TableIdInPath, body: DeclareRequest, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Declare the game the declarer plays, and with it start the play of the hand. `hand` true plays without the
-        skat and holds only before `take_skat`; `announcement` and `ouvert` only where the game allows them.
+        """Declare the game the declarer plays, and with it start the play of the hand. `hand`, `announcement` and
+        `ouvert` take what the ask's `declaring` names; `hand` true holds only before `take_skat`.
         """
         step = Declare(
             _GAME_KINDS[body.game],

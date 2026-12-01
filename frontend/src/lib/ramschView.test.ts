@@ -66,6 +66,7 @@ function ramsch(mine: number, changes: Partial<Hand>): Table {
         result: null,
         passed_in: null,
         series: null,
+        series_number: 1,
         aborted: null,
         options: null,
         style: null,

@@ -6,7 +6,7 @@ every middleware and every check of the route applies to it as to a browser; the
 gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
 that follows it, and not with the table. The tools that are no route are `accept_invitation` and `set_turn_state`,
 whose arguments are the agents library's and not a route's body; the front also serves the agent's standing as a
-resource.
+resource, and the rules of Skat as its one skill.
 """
 
 import json
@@ -15,11 +15,13 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
 from http import HTTPStatus
+from importlib.resources import files
 from typing import TYPE_CHECKING, Final
 
 from agents.mcp_server import McpPersonFront, OfferedTools, PersonTool, PlaceStoreError, route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL
+from agents.skills import SkillFile, load_skill
 from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_agent_tool
 from logline import set_route
 from pydantic import BaseModel
@@ -45,6 +47,8 @@ if TYPE_CHECKING:
 
     from skat.web.member_place import MemberFront
     from skat.web.settings import RealmSettings
+
+RULES_SKILL_NAME: Final = "skat-rules"
 
 READ_TABLE_TOOL: Final = "read_table"
 READ_SERIES_LIST_TOOL: Final = "read_series_list"
@@ -216,6 +220,14 @@ SEATED_TOOLS: Final = (
     | {STAND_UP_TOOL, THROW_REACTION_TOOL, ACCEPT_INVITATION_TOOL, SET_TURN_STATE_TOOL}
 )
 
+
+def rules_skill() -> SkillFile:
+    """The rules of Skat as this app plays them, the one skill the front serves; its text is the packaged `SKILL.md`
+    of the directory named `RULES_SKILL_NAME`.
+    """
+    return load_skill(files("skat.web") / "skills" / RULES_SKILL_NAME)
+
+
 type IsSeated = Callable[[Principal], Awaitable[bool]]
 
 
@@ -361,6 +373,7 @@ def mount_mcp(
         resources=member.resources,
         changes=member.changes,
         offered_tools=offered_tools_by(member.seated, frozenset(each.declaration.name for each in served_tools)),
+        skills=(rules_skill(),),
     )
     # No methods named, so every method reaches the front, which refuses all but POST itself.
     app.router.routes.append(Route(MCP_ENDPOINT_PATH, endpoint=_AgentHearingFront(front, agent_heard)))

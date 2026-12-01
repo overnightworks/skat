@@ -2,6 +2,7 @@ import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Position, Table } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
+import { auctionOf, type AuctionScene, type ChairAuction } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 
@@ -10,6 +11,7 @@ export type { Reaction } from "../../routes/(start)/reaction.ts";
 export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
+export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, Standing } from "./auction.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
 export interface TableScene {
@@ -47,6 +49,8 @@ export interface ChairScene {
     /** None between hands. */
     readonly hand: ChairHand | null;
     readonly onTurn: boolean;
+    /** What the chair says of the auction. */
+    readonly auction: ChairAuction;
     /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */
     readonly free: FreeChair | null;
     /** The chair's accessible name, which tells every fact above. */
@@ -68,6 +72,8 @@ export interface Said {
     /** What could not be sent, or another page's word about the last step. */
     readonly note: string;
     readonly asking: number | null;
+    /** What the bid control says of a plan it took back, empty while nothing. */
+    readonly planTakenBack: string;
 }
 
 /** The whole table for a look that draws the whole surface. Its root is the page's main landmark and carries `name`. */
@@ -89,6 +95,10 @@ export interface SurfaceScene extends TableScene {
     readonly taken: string | null;
     /** The sentence that says a command could not be sent, while it stands. */
     readonly note: string | null;
+    /** The auction: what stands on the felt and the viewer's bid control. */
+    readonly auction: AuctionScene;
+    /** The sentence that says a plan was taken back, while it stands. */
+    readonly planTakenBack: string | null;
 }
 
 function questionOf(table: Table, asking: number | null): SitQuestion | null {
@@ -109,12 +119,14 @@ export function surfaceScene(table: Table, taps: TableScene["taps"], said: Said)
         notice: said.notice,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
+        auction: auctionOf(table),
+        planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
     };
 }
 
-/** The one sentence the table says aloud and a look draws for the eye: who got a taken chair, else what could not be sent, else who left or sat. */
+/** The one sentence the table says aloud and a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
 export function told(scene: SurfaceScene): string | null {
-    return scene.taken ?? scene.note ?? scene.notice;
+    return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
 }
 
 /**

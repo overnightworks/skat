@@ -22,6 +22,7 @@ from skat.table.records import (
     OccupantKind,
     PlayedSeries,
     Series,
+    ShorteningAsked,
     TableId,
     TableOptions,
     TableRecord,
@@ -194,7 +195,7 @@ def asked_by_the_declarer(declined_by: Position | None = None) -> TableRecord:
 def asked_to_shorten(agreed_by: Position | None = None) -> TableRecord:
     """The declared Herz Hand game where the declarer asked the opponents to shorten it, `agreed_by` having agreed."""
     table = table_in(declared_herz_hand())
-    asked = GiveUpAsked(Position.MIDDLEHAND, claim=Announcement.NONE, agreed_by=agreed_by)
+    asked = ShorteningAsked(Position.MIDDLEHAND, Announcement.NONE, agreed_by)
     return replace(table, progress=replace(table.progress, give_up=asked))
 
 

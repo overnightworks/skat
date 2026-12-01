@@ -8,7 +8,7 @@
     import { abortView } from "#lib/abort.ts";
     import { grumblingAt, ring, stopRinging } from "#lib/bell.svelte.ts";
     import { tableShowing, type DecidingTrick, type Presenter } from "#lib/closingHand.ts";
-    import { springsUp, stampBetween, type BidSaid } from "#lib/cues.ts";
+    import { springsUp, stampBetween } from "#lib/cues.ts";
     import { browserCallHost, callStartAddress, isFramedInCallMode, readCallOrigin } from "#lib/callFrame.ts";
     import {
         answerGiveUp,
@@ -112,6 +112,7 @@
     import { askedChair } from "#lib/table/choice.ts";
     import { tableIntents } from "#lib/table/intents.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
+    import { bidsSaid, resetBidsSaid, tellBidsSaid } from "#lib/table/bidsSaid.svelte.ts";
     import Surface from "#lib/table/Surface.svelte";
     import { beatOf, receiveReactions, resetReactions, tapCounts } from "#lib/tableReactions.svelte.ts";
     import { armSound, soundForCues } from "#lib/tableSound.ts";
@@ -175,8 +176,6 @@
     let playedThisHand = $state<Card[]>([]);
     // The latest word said at this table in the running hand, which the stamp shows for a moment.
     let stamp = $state<Stamp | null>(null);
-    // The bids of the latest update that brought any, whose bubbles spring up; a table shown as it stands has none.
-    let bidsSaid = $state<BidSaid[]>([]);
     let wonTimer: ReturnType<typeof setTimeout> | undefined;
     // The version of the latest streamed table, which the control that calls agents follows.
     let streamedVersion = $state<number | null>(null);
@@ -197,8 +196,7 @@
         stamp = stampBetween(previous, table) ?? stamp;
         soundForCues(cues, table, saidWithinSeconds);
         receiveReactions(reactionsBetween(previous, table));
-        const said = cues.filter((cue) => cue.kind === "bid-said");
-        if (previous === undefined || said.length > 0) bidsSaid = said;
+        tellBidsSaid(previous, cues);
         for (const cue of cues) {
             if (cue.kind === "card-played") {
                 playedThisHand = [...playedThisHand, cue.card];
@@ -242,7 +240,7 @@
         resetChairTalk();
         playedThisHand = [];
         stamp = null;
-        bidsSaid = [];
+        resetBidsSaid();
         resetStage();
         stopRinging();
         resetReactions();
@@ -524,7 +522,7 @@
                         </div>
                     {/if}
                 {:else if !outcome.table.hand?.declaring}
-                    <WaitingPlaque table={outcome.table} {passedIn} {waits} said={bidsSaid} />
+                    <WaitingPlaque table={outcome.table} {passedIn} {waits} said={bidsSaid()} />
                 {/if}
                 <div class="felt-paint" aria-hidden="true" data-call-backdrop></div>
                 <div class="felt">
@@ -629,7 +627,7 @@
                                         <SpeechBubble
                                             bubble={grumblingAt(chair.seat) === null ? marks.bubble : null}
                                             initial={chair.occupant_name.slice(0, 1)}
-                                            fresh={springsUp(bidsSaid, chair.seat, marks.bubble)}
+                                            fresh={springsUp(bidsSaid(), chair.seat, marks.bubble)}
                                         />
                                         <RamschMarks marks={ramschMark} initial={chair.occupant_name.slice(0, 1)} />
                                         <NudgeBell
@@ -704,7 +702,7 @@
                 <DeclareControls {id} table={outcome.table} bind:picking={declarePicking} bind:note={chairTalk.note} />
                 <PushControls {id} table={outcome.table} bind:picking={pushPicking} bind:note={chairTalk.note} />
                 <PlayControls {id} table={outcome.table} bind:playing bind:note={chairTalk.note} />
-                <BidControls {id} table={outcome.table} bind:note={chairTalk.note} />
+                <BidControls table={outcome.table} />
                 <div class="controls" class:held={giveUp?.cardsHeld === true || wait?.held(ownChair?.seat)}>
                     {#if ownCards.length > 0}
                         <OwnHand cards={ownCards} game={declaredGame} {picking} {playing} />

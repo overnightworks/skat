@@ -1,7 +1,7 @@
 import json
 from typing import TYPE_CHECKING, Any
 
-from tests.e2e.support import old_surface
+from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
@@ -22,12 +22,20 @@ WATCHING_THE_AUCTION = """() => {
     }).observe(document.querySelector(STAGE), {
         subtree: true, childList: true, characterData: true, attributes: true,
     });
-}""".replace("AUCTION_AS_SHOWN", old_surface.AUCTION_AS_SHOWN).replace("STAGE", json.dumps(old_surface.STAGE))
+}"""
+
+
+def watching_the_auction(auction_as_shown: str, stage: str) -> str:
+    return WATCHING_THE_AUCTION.replace("AUCTION_AS_SHOWN", auction_as_shown).replace("STAGE", json.dumps(stage))
 
 
 def watch_the_auction(page: Page) -> None:
     """Keeps what `page` shows of its auction from now on, each time it changes."""
-    page.evaluate(on_its_look(page, Family.AUCTION, {Look.TODAY: WATCHING_THE_AUCTION}))
+    watching = {
+        Look.TODAY: watching_the_auction(old_surface.AUCTION_AS_SHOWN, old_surface.STAGE),
+        Look.LAMPE: watching_the_auction(lampe.AUCTION_AS_SHOWN, lampe.STAGE),
+    }
+    page.evaluate(on_its_look(page, Family.AUCTION, watching))
 
 
 def auction_shown(page: Page) -> list[dict[str, Any]]:
