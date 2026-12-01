@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 
 from skat.table.records import Actor, SitDown, StandUp, TableId
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from skat.web.presence import Presence
 from skat.web.stream_holder import StreamHolder
@@ -240,7 +241,7 @@ class TestLostNotification:
             first = await next_view(stream)
             service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
             recovered = await next_view(stream)
-            service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+            service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
             stood = await next_view(stream)
             await stream.aclose()
             return first, recovered, stood

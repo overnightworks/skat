@@ -9,6 +9,7 @@ import pytest
 from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, OccupantKind, SitDown, StandUp
+from skat.table.rules import STAND_UP
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
 from tests.support.stored_game import save
 from tests.support.table_rows import chair_columns, put_another_account_in_the_chair
@@ -49,7 +50,7 @@ def test_the_period_is_stored_for_its_seat_and_survives_a_restart(engine, stored
 def test_the_period_goes_when_its_chair_is_freed_and_the_next_sitter_has_none(
     service, engine, transactions, stored, table_id
 ):
-    service.stand(MEMBER, StandUp("stand-member", table_id.value), NOBODY_CONNECTED)
+    service.run(STAND_UP, MEMBER, StandUp("stand-member", table_id.value), NOBODY_CONNECTED)
 
     assert chair_columns(engine, table_id.value, chairs.c.keep_account, chairs.c.keep_days)[MEMBERS_SEAT] == (
         None,

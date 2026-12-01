@@ -1,9 +1,15 @@
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi import APIRouter, Request, Response
 
 from skat.table.playing import (
+    AGREE_TO_GIVE_UP,
+    DECLINE_GIVE_UP,
+    GIVE_UP,
+    PLAY_CARD,
+    PLAY_OPEN,
+    SHORTEN,
+    THROW_DOWN,
     AgreeToGiveUpCommand,
     DeclineGiveUpCommand,
     GiveUpCommand,
@@ -32,18 +38,12 @@ from skat.web.tables import (
     TableAnswer,
     TableIdInPath,
     TableVersion,
-    actor_of,
     card_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from skat.table.records import Actor
-    from skat.table.rules import Attendance
     from skat.table.service import TableService
-    from skat.table.views import CommandResult
     from skat.web.presence import Presence
 
 # A card played on a table: `TABLES_PATH/{table_id}` plus this.
@@ -132,12 +132,7 @@ def _add_play_card(router: APIRouter, tables: TableService, presence: Presence) 
         command = PlayCardCommand(
             command_id=body.command_id, table_id=table_id, version=body.version, card=card_of(body)
         )
-        return await command_answer(
-            partial(tables.play_card, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
+        return await run_answer(tables, PLAY_CARD, command, request, presence, response)
 
 
 def _add_give_up(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -154,12 +149,7 @@ def _add_give_up(router: APIRouter, tables: TableService, presence: Presence) ->
         options decide whether it ends at once or another seat is asked first.
         """
         command = GiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await command_answer(
-            partial(tables.give_up, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
+        return await run_answer(tables, GIVE_UP, command, request, presence, response)
 
 
 def _add_shorten(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -181,24 +171,7 @@ def _add_shorten(router: APIRouter, tables: TableService, presence: Presence) ->
             version=body.version,
             claim=ANNOUNCEMENTS_OF_TOKEN[body.claim],
         )
-        return await command_answer(
-            partial(tables.shorten, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
-
-
-async def _actor_command_answer[Command](
-    run: Callable[[Actor, Command, Attendance], CommandResult | None],
-    command: Command,
-    request: Request,
-    presence: Presence,
-    table_id: str,
-    response: Response,
-) -> Response | TableAnswer:
-    """`command_answer` for a command the request's session actor gives."""
-    return await command_answer(partial(run, actor_of(request), command), presence, table_id, response)
+        return await run_answer(tables, SHORTEN, command, request, presence, response)
 
 
 def _add_play_open(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -214,14 +187,8 @@ def _add_play_open(router: APIRouter, tables: TableService, presence: Presence) 
         """Play open as an opponent: show that the declarer can take no further trick. If so, the game ends for the
         opponents; if not, the declarer is asked (agree_to_give_up or decline_give_up).
         """
-        return await _actor_command_answer(
-            tables.play_open,
-            PlayOpenCommand(command_id=body.command_id, table_id=table_id, version=body.version),
-            request,
-            presence,
-            table_id,
-            response,
-        )
+        command = PlayOpenCommand(command_id=body.command_id, table_id=table_id, version=body.version)
+        return await run_answer(tables, PLAY_OPEN, command, request, presence, response)
 
 
 def _add_agree_to_give_up(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -238,12 +205,7 @@ def _add_agree_to_give_up(router: APIRouter, tables: TableService, presence: Pre
         undone.
         """
         command = AgreeToGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await command_answer(
-            partial(tables.agree_to_give_up, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
+        return await run_answer(tables, AGREE_TO_GIVE_UP, command, request, presence, response)
 
 
 def _add_decline_give_up(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -260,12 +222,7 @@ def _add_decline_give_up(router: APIRouter, tables: TableService, presence: Pres
         made.
         """
         command = DeclineGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await command_answer(
-            partial(tables.decline_give_up, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
+        return await run_answer(tables, DECLINE_GIVE_UP, command, request, presence, response)
 
 
 def _add_throw_down(router: APIRouter, tables: TableService, presence: Presence) -> None:
@@ -282,9 +239,4 @@ def _add_throw_down(router: APIRouter, tables: TableService, presence: Presence)
         completed tricks, the rest counts for the other side.
         """
         command = ThrowDownCommand(command_id=body.command_id, table_id=table_id, version=body.version)
-        return await command_answer(
-            partial(tables.throw_down, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
+        return await run_answer(tables, THROW_DOWN, command, request, presence, response)

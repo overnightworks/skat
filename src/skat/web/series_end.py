@@ -1,9 +1,8 @@
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi import APIRouter, Request, Response
 
-from skat.table.series_end import END_ANSWER_SECONDS, SeriesEndCommand
+from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, REFUSE_TO_END_SERIES, SeriesEndCommand
 from skat.web.mcp import AGREE_TO_END_SERIES_MARK, REFUSE_TO_END_SERIES_MARK
 from skat.web.tables import (
     COMMAND_RESPONSES,
@@ -11,8 +10,7 @@ from skat.web.tables import (
     CommandRequest,
     TableAnswer,
     TableIdInPath,
-    actor_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -41,9 +39,7 @@ def create_series_end_router(tables: TableService, presence: Presence) -> APIRou
         series ends only when every seat said yes, and a seat that says no or stays silent for a minute counts as no.
         """
         command = SeriesEndCommand(command_id=body.command_id, table_id=table_id)
-        answer = await command_answer(
-            partial(tables.agree_to_end_series, actor_of(request), command), presence, table_id, response
-        )
+        answer = await run_answer(tables, AGREE_TO_END_SERIES, command, request, presence, response)
         # Another timer for the same proposal finds its minute not over yet, or the proposal gone.
         if isinstance(answer, TableAnswer) and answer.series is not None and answer.series.end_proposal is not None:
             presence.end_answer_watch.watch(table_id, END_ANSWER_SECONDS)
@@ -65,9 +61,7 @@ def _add_refuse_to_end_series(router: APIRouter, tables: TableService, presence:
     ) -> Response | TableAnswer:
         """Say no to the proposal to end the series early: the proposal ends and the series plays on."""
         command = SeriesEndCommand(command_id=body.command_id, table_id=table_id)
-        answer = await command_answer(
-            partial(tables.refuse_to_end_series, actor_of(request), command), presence, table_id, response
-        )
+        answer = await run_answer(tables, REFUSE_TO_END_SERIES, command, request, presence, response)
         # The proposal held the next deal back; a replay asks again, so a deal lost after the first commit follows.
         if isinstance(answer, TableAnswer):
             await presence.deal_after_hand(

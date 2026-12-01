@@ -1,5 +1,4 @@
 from collections.abc import Awaitable, Callable
-from functools import partial
 from typing import TYPE_CHECKING, Annotated, Final
 
 from fastapi import APIRouter, Request, Response
@@ -7,7 +6,7 @@ from pydantic import Field
 
 from skat.engine.declaration import SKAT_SIZE
 from skat.engine.tricks import TRICKS_IN_A_GAME
-from skat.table.pushing import PushingCommand, PushingKind
+from skat.table.pushing import PUSHING_STEP, PushingCommand, PushingKind
 from skat.web.mcp import (
     RAMSCH_DECLARE_GRAND_HAND_MARK,
     RAMSCH_PUSH_SKAT_MARK,
@@ -22,9 +21,8 @@ from skat.web.tables import (
     TableAnswer,
     TableIdInPath,
     TableVersion,
-    actor_of,
     card_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -68,9 +66,7 @@ def _step_taker(tables: TableService, presence: Presence) -> StepTaker:
         command = PushingCommand(
             command_id=body.command_id, table_id=table_id, version=body.version, kind=kind, cards=cards
         )
-        return await command_answer(
-            partial(tables.take_pushing_step, actor_of(request), command), presence, table_id, response
-        )
+        return await run_answer(tables, PUSHING_STEP, command, request, presence, response)
 
     return take_step
 

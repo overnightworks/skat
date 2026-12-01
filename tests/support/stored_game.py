@@ -12,9 +12,10 @@ from skat.store.hand_log import StepKind, hand_steps
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.declaring import DeclaringCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.declaring import DECLARING_STEP, DeclaringCommand
 from skat.table.hand_state import game_of, playing_of
-from skat.table.playing import PlayCardCommand
+from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import Actor, Ending, TableOptions
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
@@ -125,7 +126,7 @@ class StoredHand(PlaysOfRecord):
             command = PlayCardCommand(
                 f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
             )
-            assert self.service.play_card(self.actors[state.turn], command, streaming()).refusal is None
+            assert self.service.run(PLAY_CARD, self.actors[state.turn], command, streaming()).refusal is None
 
 
 class Game(StoredHand):
@@ -139,7 +140,8 @@ class Game(StoredHand):
         self._auction(Position.FOREHAND, AuctionAction.PASS, None, "forehand-passes")
         self._auction(Position.REARHAND, AuctionAction.PASS, None, "rearhand-passes")
         declare = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
-        self.service.take_declaring_step(
+        self.service.run(
+            DECLARING_STEP,
             self.actors[Position.MIDDLEHAND],
             DeclaringCommand(command_id="declare", table_id=table_id, version=self.record.version, step=declare),
             streaming(),
@@ -149,7 +151,7 @@ class Game(StoredHand):
         command = AuctionCommand(
             command_id=command_id, table_id=self.table_id, version=self.record.version, action=action, value=value
         )
-        self.service.take_auction_step(self.actors[position], command, streaming())
+        self.service.run(AUCTION_STEP, self.actors[position], command, streaming())
 
     def send(self, position, card, *, command_id, version=None, service=None):
         command = PlayCardCommand(
@@ -158,7 +160,7 @@ class Game(StoredHand):
             version=self.record.version if version is None else version,
             card=card,
         )
-        return (service or self.service).play_card(self.actors[position], command, streaming())
+        return (service or self.service).run(PLAY_CARD, self.actors[position], command, streaming())
 
     def play_legally(self, number, start=1):
         for offset in range(number):

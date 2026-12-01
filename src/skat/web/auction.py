@@ -1,12 +1,11 @@
 from collections.abc import Awaitable, Callable
-from functools import partial
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.auction_plans import AuctionPlanCommand
+from skat.table.auction_plans import AUCTION_PLAN, AUCTION_STEP, AuctionPlanCommand
 from skat.table.records import AuctionPlan, BidLimit, PassAhead, PlanMode
 from skat.web.mcp import (
     AUCTION_BID_MARK,
@@ -23,8 +22,7 @@ from skat.web.tables import (
     TableAnswer,
     TableIdInPath,
     TableVersion,
-    actor_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -102,12 +100,7 @@ def _step_taker(tables: TableService, presence: Presence) -> StepTaker:
             action=action,
             value=body.value if isinstance(body, BidRequest) else None,
         )
-        return await command_answer(
-            partial(tables.take_auction_step, actor_of(request), command),
-            presence,
-            table_id,
-            response,
-        )
+        return await run_answer(tables, AUCTION_STEP, command, request, presence, response)
 
     return take_step
 
@@ -185,8 +178,7 @@ def _add_plan(router: APIRouter, tables: TableService, presence: Presence) -> No
         you there.
         """
         command = body.command_of(table_id)
-        set_plan = partial(tables.set_auction_plan, actor_of(request), command)
-        return await command_answer(set_plan, presence, table_id, response)
+        return await run_answer(tables, AUCTION_PLAN, command, request, presence, response)
 
 
 def create_auction_router(tables: TableService, presence: Presence) -> APIRouter:

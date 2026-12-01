@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.store.schema import series
-from skat.table.ready import NewSeriesCommand
+from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import TableId, TableOptions
 from tests.support.attendance import streaming
 from tests.support.seated_tables import SEATED
@@ -22,7 +22,7 @@ def read(transactions, table_id):
 def tap_all(service, table_id, round_name="new-series", series=1, settings=0):
     for seat, person in PEOPLE.items():
         command = NewSeriesCommand(f"{round_name}-{seat}", table_id, series, settings)
-        assert service.start_new_series(person, command, streaming(ALL_THREE)).refusal is None
+        assert service.run(NEW_SERIES, person, command, streaming(ALL_THREE)).refusal is None
 
 
 def race(first, second):

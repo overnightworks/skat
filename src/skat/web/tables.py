@@ -16,8 +16,10 @@ from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the fi
 from skat.table.reacting import Reaction, ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.records import (
     Actor,
+    AddressedCommand,
     AuctionPlan,
     BidLimit,
+    CommandKind,
     CommandRefusal,
     OccupantKind,
     PlanMode,
@@ -651,6 +653,16 @@ async def command_answer(
             return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
         presence.wake_table(table_id)
         return answer_of(result.view, presence.waits.nudges_of(result.view), presence.reactions.shown(table_id))
+
+
+async def run_answer[C: AddressedCommand](
+    tables: TableService, kind: CommandKind[C], command: C, request: Request, presence: Presence, response: Response
+) -> Response | TableAnswer:
+    """`command_answer` for the command `kind` declares, run by the request's session actor."""
+    actor = actor_of(request)
+    return await command_answer(
+        lambda attendance: tables.run(kind, actor, command, attendance), presence, command.table_id, response
+    )
 
 
 def _create_page_router(page_build: PageBuild, sessions: SessionRecordStore, web_auth: WebAuthConfig) -> APIRouter:

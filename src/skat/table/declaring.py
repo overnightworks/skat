@@ -5,7 +5,7 @@ from skat.engine.cards import DECK
 from skat.engine.deal import seats_from
 from skat.engine.declaration import DeclaringStep, PutBack, TakeSkat, declaring_step
 from skat.table.hand_state import declaring_of
-from skat.table.records import Decision, Refusal
+from skat.table.records import CommandKind, Decision, Refusal, command_kind
 from skat.table.rules import acting_position, card_text
 
 if TYPE_CHECKING:
@@ -66,6 +66,11 @@ def decide_declaring_step(table: TableRecord, actor: Actor, command: DeclaringCo
         return Decision(table, outcome.refusal)
     steps = (*table.progress.declaring, command.step)
     return Decision(replace(table, version=table.version + 1, progress=replace(table.progress, declaring=steps)))
+
+
+DECLARING_STEP: Final[CommandKind[DeclaringCommand]] = command_kind(
+    DECLARING_STEP_COMMAND, declaring_payload, decide_declaring_step
+)
 
 
 def declaring_view_of(

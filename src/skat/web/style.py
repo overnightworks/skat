@@ -1,10 +1,9 @@
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi import APIRouter, Request, Response
 
 from skat.table.records import TableStyle  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.style import StyleCommand
+from skat.table.style import CHANGE_STYLE, StyleCommand
 from skat.web.mcp import Exclusion, excluded
 from skat.web.tables import (
     COMMAND_RESPONSES,
@@ -12,8 +11,7 @@ from skat.web.tables import (
     CommandRequest,
     TableAnswer,
     TableIdInPath,
-    actor_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -46,15 +44,7 @@ def create_style_router(tables: TableService, presence: Presence) -> APIRouter:
 
         Refused: not seated. The style the table already has changes nothing and is no error.
         """
-        return await command_answer(
-            partial(
-                tables.change_style,
-                actor_of(request),
-                StyleCommand(command_id=body.command_id, table_id=table_id, style=body.style),
-            ),
-            presence,
-            table_id,
-            response,
-        )
+        command = StyleCommand(command_id=body.command_id, table_id=table_id, style=body.style)
+        return await run_answer(tables, CHANGE_STYLE, command, request, presence, response)
 
     return router

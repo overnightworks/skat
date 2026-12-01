@@ -1,12 +1,11 @@
 from collections.abc import Awaitable, Callable
-from functools import partial
 from typing import TYPE_CHECKING, Annotated, Final
 
 from fastapi import APIRouter, Request, Response
 from pydantic import Field
 
 from skat.engine.declaration import SKAT_SIZE, Declare, PutBack, TakeSkat
-from skat.table.declaring import DeclaringCommand
+from skat.table.declaring import DECLARING_STEP, DeclaringCommand
 from skat.web.declaration_tokens import GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.mcp import DECLARE_GAME_MARK, PUT_BACK_CARDS_MARK, TAKE_SKAT_MARK
 from skat.web.tables import (
@@ -18,9 +17,8 @@ from skat.web.tables import (
     TableAnswer,
     TableIdInPath,
     TableVersion,
-    actor_of,
     card_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -63,9 +61,7 @@ def _step_taker(tables: TableService, presence: Presence) -> StepTaker:
         table_id: TableIdInPath, body: _DeclaringRequest, request: Request, response: Response, step: DeclaringStep
     ) -> Response | TableAnswer:
         command = DeclaringCommand(command_id=body.command_id, table_id=table_id, version=body.version, step=step)
-        return await command_answer(
-            partial(tables.take_declaring_step, actor_of(request), command), presence, table_id, response
-        )
+        return await run_answer(tables, DECLARING_STEP, command, request, presence, response)
 
     return take_step
 

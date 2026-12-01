@@ -11,8 +11,10 @@ import pytest
 from agents.member import AcceptInvitationRefusal, PlaceRef, Standing, StandingState
 
 from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.table.records import Actor, OccupantKind, Refusal, SendAway, StandUp, TableId
+from skat.table.rules import STAND_UP
 from skat.table.service import CommandIdReusedError, TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
@@ -57,7 +59,7 @@ class Scene(ServiceScene):
         command = AuctionCommand(
             f"command-{next(self.commands)}", self.table_id, self.table.version, AuctionAction.PASS, None
         )
-        return self.service.take_auction_step(person, command, streaming())
+        return self.service.run(AUCTION_STEP, person, command, streaming())
 
     def book(self, agent=MOZART):
         return self.store.book.get((self.table_id, agent.account_id))
@@ -83,7 +85,7 @@ class TestTheChairOpensAtOnce:
 
     def test_outside_a_hand_and_the_next_sit_deals_when_it_fills_the_last_chair(self):
         scene = Scene(agent_seated=False)
-        scene.service.stand(BEN, StandUp("command-ben-up", scene.table_id), streaming())
+        scene.service.run(STAND_UP, BEN, StandUp("command-ben-up", scene.table_id), streaming())
         scene.sit(MOZART, 2)
         scene.send_away()
         assert scene.table.dealer is None
@@ -106,7 +108,7 @@ class TestTheChairOpensAtOnce:
     def test_the_agent_sits_only_in_its_old_chair_while_the_hand_runs_and_in_any_after_it(self):
         scene = Scene()
         scene.send_away()
-        scene.service.stand(BEN, StandUp(f"command-{next(scene.commands)}", scene.table_id), streaming())
+        scene.service.run(STAND_UP, BEN, StandUp(f"command-{next(scene.commands)}", scene.table_id), streaming())
 
         into_another = scene.sit(MOZART, 2)
         into_its_own = scene.sit(MOZART, MOZARTS_SEAT)
@@ -289,7 +291,7 @@ class TestTheStandingSignal:
 
 class TestTheStandingSignalOfAnAgentsOwnStandUp:
     def stand(self, scene, command_id="command-stand"):
-        return scene.service.stand(MOZART, StandUp(command_id, scene.table_id), streaming())
+        return scene.service.run(STAND_UP, MOZART, StandUp(command_id, scene.table_id), streaming())
 
     def test_the_agent_is_told_once_after_the_commit_and_no_book_row_is_written(self):
         scene = Scene()

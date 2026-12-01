@@ -14,7 +14,8 @@ from skat.engine.deal import SEATS, Position, next_dealer, positions_from
 from skat.store.migrate import create_store_engine
 from skat.store.tables import DealtHandRewrittenError, PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.ready import ReadyCommand
+from skat.table.auction_plans import AUCTION_STEP
+from skat.table.ready import MARK_READY, ReadyCommand
 from skat.table.records import (
     Actor,
     CreateTable,
@@ -29,8 +30,9 @@ from skat.table.records import (
     TableStyle,
     Visibility,
 )
+from skat.table.rules import STAND_UP
 from skat.table.service import CommandIdReusedError, TableService
-from skat.table.style import StyleCommand
+from skat.table.style import CHANGE_STYLE, StyleCommand
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLES_PATH
@@ -106,7 +108,9 @@ def test_a_style_a_member_chose_reads_back_for_every_viewer_after_a_reload(servi
     created = service.create(OPENER, CreateTable(command_id="command-1"))
     assert created.style is TableStyle.KLASSIK
 
-    changed = service.change_style(OPENER, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming())
+    changed = service.run(
+        CHANGE_STYLE, OPENER, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming()
+    )
 
     assert changed.refusal is None
     assert service.view(VISITOR, created.id, streaming()).style is TableStyle.STRANDBAR
@@ -115,8 +119,8 @@ def test_a_style_a_member_chose_reads_back_for_every_viewer_after_a_reload(servi
 def test_a_visitor_without_a_chair_cannot_change_the_style_and_it_stays_after_a_reload(service):
     created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-    refused = service.change_style(
-        VISITOR, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming()
+    refused = service.run(
+        CHANGE_STYLE, VISITOR, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming()
     )
 
     assert refused.refusal is Refusal.NOT_SEATED
@@ -218,7 +222,7 @@ class TestSeating:
         service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
         sitting = service.view(OPENER, table_id, streaming())
 
-        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
         standing = service.view(OPENER, table_id, streaming())
 
         assert [chair.occupant_name for chair in sitting.chairs] == ["Anna", "Ben", None]
@@ -227,7 +231,7 @@ class TestSeating:
 
     def test_a_refusal_and_its_retry_write_no_chair_and_keep_the_first_outcome(self, service, engine, table_id):
         first = service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
-        service.stand(OPENER, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, OPENER, StandUp("command-stand", table_id), streaming())
 
         again = service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
 
@@ -413,7 +417,7 @@ class TestHand:
         table_id = seated_table(dealing).value
         dealt = read(PostgresTableTransactions(engine), table_id)
 
-        result = dealing.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        result = dealing.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
 
         stored = read(PostgresTableTransactions(engine), table_id)
         assert result.refusal is None
@@ -510,7 +514,7 @@ class TestDealNext:
         }
         for step, position in enumerate((Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND)):
             command = AuctionCommand(f"command-pass-{step}", table_id, record.version + step, AuctionAction.PASS, None)
-            service.take_auction_step(by_position[position], command, streaming())
+            service.run(AUCTION_STEP, by_position[position], command, streaming())
         return table_id
 
     def test_the_deal_stores_the_next_dealers_hand_clears_the_steps_and_writes_no_receipt_in_one_bump(
@@ -546,7 +550,7 @@ class TestDealNext:
     ):
         before = read(transactions, table_id)
         newcomer = Actor("account-new", "Nora")
-        service.stand(THIRD_PLAYER, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, THIRD_PLAYER, StandUp("command-stand", table_id), streaming())
         service.sit(newcomer, SitDown("command-new", table_id, 3), streaming())
         dealt = read(transactions, table_id)
 
@@ -599,13 +603,13 @@ class TestReadyMarks:
         return table_id
 
     def tap(self, service, actor, table_id, command_id):
-        return service.mark_ready(actor, ReadyCommand(command_id, table_id, 1, 1), streaming())
+        return service.run(MARK_READY, actor, ReadyCommand(command_id, table_id, 1, 1), streaming())
 
     def test_the_marks_read_back_and_standing_up_clears_only_the_own(self, service, transactions, stored, table_id):
         self.tap(service, OPENER, table_id, "weiter-anna")
         self.tap(service, VISITOR, table_id, "weiter-ben")
         marked = [chair.ready for chair in stored(transactions, table_id).chairs]
-        service.stand(VISITOR, StandUp("command-stand", table_id), streaming())
+        service.run(STAND_UP, VISITOR, StandUp("command-stand", table_id), streaming())
 
         after = stored(transactions, table_id).chairs
         assert (marked, [chair.ready for chair in after]) == ([True, True, False], [True, False, False])

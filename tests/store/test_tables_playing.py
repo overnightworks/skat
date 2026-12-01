@@ -16,6 +16,12 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.game_list import GameEnding
 from skat.table.hand_state import playing_of
 from skat.table.playing import (
+    AGREE_TO_GIVE_UP,
+    DECLINE_GIVE_UP,
+    GIVE_UP,
+    PLAY_OPEN,
+    SHORTEN,
+    THROW_DOWN,
     AgreeToGiveUpCommand,
     DeclineGiveUpCommand,
     GiveUpCommand,
@@ -159,20 +165,20 @@ def test_a_restart_reads_the_identical_cards_and_play_continues(game, database_u
 
 
 @pytest.mark.parametrize(
-    ("command_type", "run"),
+    ("command_type", "kind"),
     [
-        pytest.param(GiveUpCommand, lambda service: service.give_up, id="give-up"),
-        pytest.param(ThrowDownCommand, lambda service: service.throw_down, id="throw-down"),
+        pytest.param(GiveUpCommand, GIVE_UP, id="give-up"),
+        pytest.param(ThrowDownCommand, THROW_DOWN, id="throw-down"),
     ],
 )
 def test_an_early_end_stores_its_entry_drops_cards_and_a_new_service_replays_the_receipt(
-    game, engine, database_url, command_type, run
+    game, engine, database_url, command_type, kind
 ):
     game.play_legally(4)
     command = command_type(command_id="early-end", table_id=game.table_id, version=game.record.version)
     declarer = game.actors[Position.MIDDLEHAND]
 
-    first = run(game.service)(declarer, command, nobody_connected())
+    first = game.service.run(kind, declarer, command, nobody_connected())
 
     assert first.refusal is None
     pause = next_deals(engine)
@@ -183,7 +189,9 @@ def test_an_early_end_stores_its_entry_drops_cards_and_a_new_service_replays_the
     assert len(game.record.game_list) == 1
     restarted_engine = create_store_engine(database_url)
     try:
-        again = run(TableService(PostgresTableTransactions(restarted_engine)))(declarer, command, nobody_connected())
+        again = TableService(PostgresTableTransactions(restarted_engine)).run(
+            kind, declarer, command, nobody_connected()
+        )
     finally:
         restarted_engine.dispose()
     assert (again.view, again.refusal) == (first.view, first.refusal)
@@ -196,7 +204,7 @@ def asked_with_eight_cards(game):
     while len(playing_of(game.record).hands[Position.MIDDLEHAND]) > 8:
         game.play_legally(1, start=len(game.plays) + 1)
     command = GiveUpCommand(command_id="ask", table_id=game.table_id, version=game.record.version)
-    result = game.service.give_up(game.actors[Position.MIDDLEHAND], command, streaming())
+    result = game.service.run(GIVE_UP, game.actors[Position.MIDDLEHAND], command, streaming())
     assert result.refusal is None
 
 
@@ -211,7 +219,7 @@ def test_an_unanswered_request_and_a_no_are_read_back_by_a_new_service_and_a_yes
     asked_with_eight_cards(game)
     assert stored_request(engine) == ("middlehand", None)
     no = DeclineGiveUpCommand(command_id="no", table_id=game.table_id, version=game.record.version)
-    game.service.decline_give_up(game.actors[Position.FOREHAND], no, streaming())
+    game.service.run(DECLINE_GIVE_UP, game.actors[Position.FOREHAND], no, streaming())
     assert stored_request(engine) == ("middlehand", "forehand")
 
     restarted_engine = create_store_engine(database_url)
@@ -219,7 +227,7 @@ def test_an_unanswered_request_and_a_no_are_read_back_by_a_new_service_and_a_yes
         restarted = PostgresTableTransactions(restarted_engine)
         assert stored(restarted, game.table_id).progress.give_up == GiveUpAsked(Position.MIDDLEHAND, Position.FOREHAND)
         yes = AgreeToGiveUpCommand(command_id="yes", table_id=game.table_id, version=game.record.version)
-        result = TableService(restarted).agree_to_give_up(game.actors[Position.REARHAND], yes, streaming())
+        result = TableService(restarted).run(AGREE_TO_GIVE_UP, game.actors[Position.REARHAND], yes, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -234,7 +242,7 @@ def test_an_opponents_give_up_at_a_table_whose_partner_must_agree_is_read_back_a
 ):
     game = seated_game(service, transactions, stored, TableOptions(give_up=GiveUpOptions(partner_agrees=True)))
     ask = GiveUpCommand(command_id="ask", table_id=game.table_id, version=game.record.version)
-    asked = game.service.give_up(game.actors[Position.FOREHAND], ask, streaming())
+    asked = game.service.run(GIVE_UP, game.actors[Position.FOREHAND], ask, streaming())
     assert asked.refusal is None
     assert stored_request(engine) == ("forehand", None)
 
@@ -243,7 +251,7 @@ def test_an_opponents_give_up_at_a_table_whose_partner_must_agree_is_read_back_a
         restarted = PostgresTableTransactions(restarted_engine)
         assert stored(restarted, game.table_id).progress.give_up == GiveUpAsked(Position.FOREHAND)
         yes = AgreeToGiveUpCommand(command_id="yes", table_id=game.table_id, version=game.record.version)
-        result = TableService(restarted).agree_to_give_up(game.actors[Position.REARHAND], yes, streaming())
+        result = TableService(restarted).run(AGREE_TO_GIVE_UP, game.actors[Position.REARHAND], yes, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -267,7 +275,7 @@ def stored_shortening(engine):
 
 def shorten_with(game, claim=Announcement.SCHNEIDER):
     command = ShortenCommand(command_id="shorten", table_id=game.table_id, version=game.record.version, claim=claim)
-    result = game.service.shorten(game.actors[Position.MIDDLEHAND], command, streaming())
+    result = game.service.run(SHORTEN, game.actors[Position.MIDDLEHAND], command, streaming())
     assert result.refusal is None
 
 
@@ -276,7 +284,7 @@ def test_an_unanswered_shortening_and_a_yes_are_read_back_by_a_new_service_and_t
 ):
     shorten_with(game)
     first = AgreeToGiveUpCommand(command_id="first-yes", table_id=game.table_id, version=game.record.version)
-    game.service.agree_to_give_up(game.actors[Position.FOREHAND], first, streaming())
+    game.service.run(AGREE_TO_GIVE_UP, game.actors[Position.FOREHAND], first, streaming())
     assert stored_shortening(engine) == ("middlehand", "schneider", "forehand", None)
 
     restarted_engine = create_store_engine(database_url)
@@ -286,7 +294,7 @@ def test_an_unanswered_shortening_and_a_yes_are_read_back_by_a_new_service_and_t
             Position.MIDDLEHAND, Announcement.SCHNEIDER, Position.FOREHAND
         )
         second = AgreeToGiveUpCommand(command_id="second-yes", table_id=game.table_id, version=game.record.version)
-        result = TableService(restarted).agree_to_give_up(game.actors[Position.REARHAND], second, streaming())
+        result = TableService(restarted).run(AGREE_TO_GIVE_UP, game.actors[Position.REARHAND], second, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -300,7 +308,7 @@ def test_an_unanswered_shortening_and_a_yes_are_read_back_by_a_new_service_and_t
 def test_a_no_keeps_the_cards_open_across_a_restart_until_the_hand_ends(game, engine, database_url, stored):
     shorten_with(game, Announcement.NONE)
     no = DeclineGiveUpCommand(command_id="no", table_id=game.table_id, version=game.record.version)
-    game.service.decline_give_up(game.actors[Position.REARHAND], no, streaming())
+    game.service.run(DECLINE_GIVE_UP, game.actors[Position.REARHAND], no, streaming())
     assert stored_shortening(engine) == (None, None, None, "rearhand")
 
     game.play_legally(1)
@@ -311,7 +319,7 @@ def test_a_no_keeps_the_cards_open_across_a_restart_until_the_hand_ends(game, en
         restarted = PostgresTableTransactions(restarted_engine)
         assert stored(restarted, game.table_id).progress.shortening_refused_by is Position.REARHAND
         command = ThrowDownCommand(command_id="throw", table_id=game.table_id, version=game.record.version)
-        result = TableService(restarted).throw_down(game.actors[Position.MIDDLEHAND], command, streaming())
+        result = TableService(restarted).run(THROW_DOWN, game.actors[Position.MIDDLEHAND], command, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -328,7 +336,7 @@ def test_a_wrong_open_play_waits_for_the_declarer_across_a_restart_and_refuses_a
     game, engine, database_url, stored
 ):
     command = PlayOpenCommand(command_id="open", table_id=game.table_id, version=game.record.version)
-    asked = game.service.play_open(game.actors[Position.FOREHAND], command, streaming())
+    asked = game.service.run(PLAY_OPEN, game.actors[Position.FOREHAND], command, streaming())
     assert asked.refusal is None
     assert stored_open_play(engine) == ("forehand", True)
 
@@ -337,7 +345,7 @@ def test_a_wrong_open_play_waits_for_the_declarer_across_a_restart_and_refuses_a
         restarted = PostgresTableTransactions(restarted_engine)
         assert stored(restarted, game.table_id).progress.give_up == GiveUpAsked(Position.FOREHAND, open_play=True)
         throw = ThrowDownCommand(command_id="throw", table_id=game.table_id, version=game.record.version)
-        refused = TableService(restarted).throw_down(game.actors[Position.MIDDLEHAND], throw, streaming())
+        refused = TableService(restarted).run(THROW_DOWN, game.actors[Position.MIDDLEHAND], throw, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -352,7 +360,7 @@ def test_an_open_play_in_flight_blocks_reads_of_its_table_until_it_commits_and_r
     holding = HoldsTheRowLock(transactions)
     command = PlayOpenCommand(command_id="open", table_id=game.table_id, version=game.record.version)
     playing = WorkInAThread(
-        lambda: TableService(holding).play_open(game.actors[Position.FOREHAND], command, streaming())
+        lambda: TableService(holding).run(PLAY_OPEN, game.actors[Position.FOREHAND], command, streaming())
     )
     playing.start()
     assert holding.held.wait(WAIT_DEADLINE_SECONDS)
@@ -372,13 +380,13 @@ def test_the_declarers_yes_after_a_restart_writes_the_game_as_played_open_by_the
     game, engine, database_url, stored
 ):
     command = PlayOpenCommand(command_id="open", table_id=game.table_id, version=game.record.version)
-    game.service.play_open(game.actors[Position.FOREHAND], command, streaming())
+    game.service.run(PLAY_OPEN, game.actors[Position.FOREHAND], command, streaming())
 
     restarted_engine = create_store_engine(database_url)
     try:
         restarted = PostgresTableTransactions(restarted_engine)
         yes = AgreeToGiveUpCommand(command_id="yes", table_id=game.table_id, version=game.record.version)
-        result = TableService(restarted).agree_to_give_up(game.actors[Position.MIDDLEHAND], yes, streaming())
+        result = TableService(restarted).run(AGREE_TO_GIVE_UP, game.actors[Position.MIDDLEHAND], yes, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -392,9 +400,9 @@ def test_the_declarers_no_keeps_the_opponents_cards_open_across_a_restart_until_
     game, engine, database_url, stored
 ):
     command = PlayOpenCommand(command_id="open", table_id=game.table_id, version=game.record.version)
-    game.service.play_open(game.actors[Position.REARHAND], command, streaming())
+    game.service.run(PLAY_OPEN, game.actors[Position.REARHAND], command, streaming())
     no = DeclineGiveUpCommand(command_id="no", table_id=game.table_id, version=game.record.version)
-    game.service.decline_give_up(game.actors[Position.MIDDLEHAND], no, streaming())
+    game.service.run(DECLINE_GIVE_UP, game.actors[Position.MIDDLEHAND], no, streaming())
     game.play_legally(1)
 
     restarted_engine = create_store_engine(database_url)
@@ -402,7 +410,7 @@ def test_the_declarers_no_keeps_the_opponents_cards_open_across_a_restart_until_
         restarted = PostgresTableTransactions(restarted_engine)
         assert stored(restarted, game.table_id).progress.played_open == {Position.REARHAND}
         throw = ThrowDownCommand(command_id="throw", table_id=game.table_id, version=game.record.version)
-        result = TableService(restarted).throw_down(game.actors[Position.MIDDLEHAND], throw, streaming())
+        result = TableService(restarted).run(THROW_DOWN, game.actors[Position.MIDDLEHAND], throw, streaming())
     finally:
         restarted_engine.dispose()
 
@@ -415,7 +423,7 @@ def test_a_game_the_check_ends_joins_the_list_as_played_open_by_the_opponent(gam
     game.play_legally(NINE_TRICKS_PLAYED)
     command = PlayOpenCommand(command_id="open", table_id=game.table_id, version=game.record.version)
 
-    result = game.service.play_open(game.actors[Position.FOREHAND], command, streaming())
+    result = game.service.run(PLAY_OPEN, game.actors[Position.FOREHAND], command, streaming())
 
     assert result.refusal is None
     (entry,) = game.record.game_list
@@ -459,7 +467,7 @@ def test_two_yes_answers_at_once_write_one_entry_naming_the_asker_and_the_loser_
 
     def agree(position, command_id):
         command = AgreeToGiveUpCommand(command_id=command_id, table_id=game.table_id, version=version)
-        return lambda: racing.agree_to_give_up(game.actors[position], command, streaming())
+        return lambda: racing.run(AGREE_TO_GIVE_UP, game.actors[position], command, streaming())
 
     results = race(agree(Position.FOREHAND, "yes-forehand"), agree(Position.REARHAND, "yes-rearhand"))
 
@@ -479,7 +487,7 @@ def test_a_card_and_a_give_up_at_once_commit_only_the_winner_and_its_ending_matc
 
     card_result, give_up_result = race(
         lambda: game.send(position, card, command_id=card_id(1), version=version, service=racing),
-        lambda: racing.give_up(game.actors[Position.MIDDLEHAND], command, streaming()),
+        lambda: racing.run(GIVE_UP, game.actors[Position.MIDDLEHAND], command, streaming()),
     )
 
     committed = (

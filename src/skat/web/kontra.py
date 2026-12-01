@@ -1,10 +1,9 @@
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi import APIRouter, Request, Response
 
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.kontra import KontraCommand
+from skat.table.kontra import SAY_KONTRA, KontraCommand
 from skat.web.mcp import SAY_KONTRA_MARK, SAY_NO_WORD_MARK
 from skat.web.tables import (
     COMMAND_RESPONSES,
@@ -13,8 +12,7 @@ from skat.web.tables import (
     TableAnswer,
     TableIdInPath,
     TableVersion,
-    actor_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -56,9 +54,7 @@ def create_kontra_router(tables: TableService, presence: Presence) -> APIRouter:
         Send the `word` your ask names.
         """
         command = KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=body.word)
-        return await command_answer(
-            partial(tables.say_kontra, actor_of(request), command), presence, table_id, response
-        )
+        return await run_answer(tables, SAY_KONTRA, command, request, presence, response)
 
     @router.post(
         TABLES_PATH + "/{table_id}" + TABLE_NO_WORD_SUFFIX,
@@ -73,8 +69,6 @@ def create_kontra_router(tables: TableService, presence: Presence) -> APIRouter:
         until you play your next card, unless the table's Kontra deadline is the first card: then it is given up.
         """
         command = KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=None)
-        return await command_answer(
-            partial(tables.say_kontra, actor_of(request), command), presence, table_id, response
-        )
+        return await run_answer(tables, SAY_KONTRA, command, request, presence, response)
 
     return router

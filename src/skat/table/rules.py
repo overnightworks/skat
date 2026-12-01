@@ -11,6 +11,7 @@ from skat.engine.schieberamsch import GrandHandRule
 from skat.table.records import (
     Actor,
     Chair,
+    CommandKind,
     CreateTable,
     Decision,
     EndedTable,
@@ -38,6 +39,8 @@ from skat.table.records import (
     TableRecord,
     TableStyle,
     Visibility,
+    command_kind,
+    table_payload,
 )
 
 if TYPE_CHECKING:
@@ -675,6 +678,11 @@ def decide_free_chair(table: TableRecord, account_id: str) -> Decision:
     return Decision(with_occupant(table, own.seat, None))
 
 
+STAND_UP: Final[CommandKind[StandUp]] = command_kind(
+    STAND_UP_COMMAND, table_payload, lambda table, actor, _command: decide_stand(table, actor)
+)
+
+
 def lowest_free_seat(table: TableRecord) -> int | None:
     return next((chair.seat for chair in table.chairs if chair.occupant is None), None)
 
@@ -730,10 +738,6 @@ def card_text(card: Card) -> str:
 
 def sit_payload(command: SitDown) -> str:
     return f"{command.table_id}:{command.seat}"
-
-
-def stand_payload(command: StandUp) -> str:
-    return command.table_id
 
 
 def command_receipt(actor: Actor, command_id: str, command: str, payload: str, decision: Decision) -> Receipt:

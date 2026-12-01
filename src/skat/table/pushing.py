@@ -8,7 +8,7 @@ from skat.engine.declaration import Stage
 from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put, Take, pushing_step, put
 from skat.table.game_list import pushes_factor
 from skat.table.hand_state import pushing_of
-from skat.table.records import Decision, Refusal
+from skat.table.records import CommandKind, Decision, Refusal, command_kind
 from skat.table.rules import acting_position, card_text
 
 if TYPE_CHECKING:
@@ -108,6 +108,11 @@ def decide_pushing_step(table: TableRecord, actor: Actor, command: PushingComman
         return Decision(table, outcome.refusal)
     steps = (*table.progress.pushing, step)
     return Decision(replace(table, version=table.version + 1, progress=replace(table.progress, pushing=steps)))
+
+
+PUSHING_STEP: Final[CommandKind[PushingCommand]] = command_kind(
+    PUSHING_STEP_COMMAND, pushing_payload, decide_pushing_step
+)
 
 
 def _moves_of(steps: tuple[PushingStep, ...], dealer: int) -> tuple[PushingMove, ...]:

@@ -3,6 +3,7 @@ from dataclasses import replace
 import pytest
 
 from skat.table.records import Actor, CreateTable, OccupantKind, SitDown, StandUp
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 
@@ -37,7 +38,7 @@ class TestAChairKeepsItsOccupantsKind:
         self, service, transactions, stored
     ):
         table_id = service.create(AGENT, CreateTable(command_id="command-open")).id
-        service.stand(AGENT, StandUp(command_id="command-stand", table_id=table_id), streaming())
+        service.run(STAND_UP, AGENT, StandUp(command_id="command-stand", table_id=table_id), streaming())
         assert kinds_of(stored, transactions, table_id)[0] is None
 
         service.sit(PERSON, SitDown(command_id="command-sit", table_id=table_id, seat=1), streaming())
@@ -65,7 +66,7 @@ class TestAChairKeepsItsAgentsOwner:
     def test_the_owner_goes_with_the_chair_and_the_next_sitter_has_its_own(self, service, transactions, stored):
         owned = replace(AGENT, owner_account="account-felix")
         table_id = service.create(owned, CreateTable(command_id="command-open")).id
-        service.stand(owned, StandUp(command_id="command-stand", table_id=table_id), streaming())
+        service.run(STAND_UP, owned, StandUp(command_id="command-stand", table_id=table_id), streaming())
         assert self.owners_of(stored, transactions, table_id)[0] is None
 
         service.sit(AGENT, SitDown(command_id="command-sit", table_id=table_id, seat=1), streaming())

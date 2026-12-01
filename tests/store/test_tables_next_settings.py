@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select, update
 
 from skat.store.schema import chairs, options_of, series, tables
-from skat.table.ready import NewSeriesCommand, NextSettingsCommand
+from skat.table.ready import NEW_SERIES, NEXT_SETTINGS, NewSeriesCommand, NextSettingsCommand
 from skat.table.records import (
     NextSettings,
     Refusal,
@@ -17,6 +17,7 @@ from skat.table.records import (
     TableId,
     TableOptions,
 )
+from skat.table.rules import STAND_UP
 from tests.support.attendance import streaming
 from tests.support.played_game import after_the_first_game
 from tests.support.seated_tables import seated_table
@@ -55,7 +56,7 @@ class TestTheNextSeriesSettings:
 
     def save(self, service, table_id, *, seat=1, length=12, options=SECOND_SERIES_OPTIONS, name="settings", revision=0):
         command = NextSettingsCommand(f"{name}-{seat}", table_id, 1, revision, length, options)
-        return service.change_next_settings(PEOPLE[seat], command, streaming(ALL_THREE))
+        return service.run(NEXT_SETTINGS, PEOPLE[seat], command, streaming(ALL_THREE))
 
     def test_a_save_reads_back_beside_the_series_that_ended_and_changes_that_series_not(
         self, service, transactions, first_series
@@ -91,8 +92,8 @@ class TestTheNextSeriesSettings:
 
     def test_a_save_takes_back_every_new_series_and_the_minute(self, service, transactions, first_series):
         for seat in (1, 2):
-            service.start_new_series(
-                PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
+            service.run(
+                NEW_SERIES, PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
             )
 
         self.save(service, first_series, seat=3)
@@ -105,12 +106,12 @@ class TestTheNextSeriesSettings:
         self, service, transactions, first_series
     ):
         for seat in (1, 2):
-            service.start_new_series(
-                PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
+            service.run(
+                NEW_SERIES, PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
             )
         assert set(service.pending_end_answers()) == {first_series}
 
-        service.stand(PEOPLE[3], StandUp("stand-third", first_series), streaming(ALL_THREE))
+        service.run(STAND_UP, PEOPLE[3], StandUp("stand-third", first_series), streaming(ALL_THREE))
 
         record = read(transactions, first_series)
         assert [chair.ready for chair in record.chairs] == [True, True, False]
@@ -121,10 +122,10 @@ class TestTheNextSeriesSettings:
         self, service, transactions, first_series
     ):
         for seat in (1, 2):
-            service.start_new_series(
-                PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
+            service.run(
+                NEW_SERIES, PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
             )
-        service.stand(PEOPLE[3], StandUp("stand-third", first_series), streaming(ALL_THREE))
+        service.run(STAND_UP, PEOPLE[3], StandUp("stand-third", first_series), streaming(ALL_THREE))
 
         service.sit(THIRD_PLAYER, SitDown("sit-third", first_series, 3), streaming(ALL_THREE))
 
@@ -157,12 +158,8 @@ class TestTheNextSeriesSettings:
     ):
         self.save(service, first_series)
 
-        stale = service.start_new_series(
-            OPENER, NewSeriesCommand("tap-stale", first_series, 1, 0), streaming(ALL_THREE)
-        )
-        fresh = service.start_new_series(
-            OPENER, NewSeriesCommand("tap-fresh", first_series, 1, 1), streaming(ALL_THREE)
-        )
+        stale = service.run(NEW_SERIES, OPENER, NewSeriesCommand("tap-stale", first_series, 1, 0), streaming(ALL_THREE))
+        fresh = service.run(NEW_SERIES, OPENER, NewSeriesCommand("tap-fresh", first_series, 1, 1), streaming(ALL_THREE))
 
         assert (stale.refusal, fresh.refusal) == (Refusal.STALE_SETTINGS, None)
         assert [chair.ready for chair in read(transactions, first_series).chairs] == [True, False, False]
@@ -186,9 +183,7 @@ class TestTheNextSeriesSettings:
             )
 
         assert read(transactions, first_series).series.new_series_asked_at is None
-        fresh = service.start_new_series(
-            OPENER, NewSeriesCommand("tap-fresh", first_series, 1, 1), streaming(ALL_THREE)
-        )
+        fresh = service.run(NEW_SERIES, OPENER, NewSeriesCommand("tap-fresh", first_series, 1, 1), streaming(ALL_THREE))
 
         assert fresh.refusal is None
 
@@ -226,7 +221,7 @@ class TestTheNextSeriesSettings:
         command = NextSettingsCommand("settings-late", first_series, 2, 0, 12, SECOND_SERIES_OPTIONS)
         before = read(transactions, first_series)
 
-        answer = service.change_next_settings(OPENER, command, streaming(ALL_THREE))
+        answer = service.run(NEXT_SETTINGS, OPENER, command, streaming(ALL_THREE))
 
         assert (answer.refusal, read(transactions, first_series)) == (Refusal.STALE_SERIES, before)
 
@@ -261,14 +256,14 @@ class TestTheNextSeriesSettings:
         self, service, transactions, first_series
     ):
         for seat in (1, 2):
-            service.start_new_series(
-                PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
+            service.run(
+                NEW_SERIES, PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
             )
 
         answers = race(
             lambda: self.save(service, first_series, seat=1),
-            lambda: service.start_new_series(
-                THIRD_PLAYER, NewSeriesCommand("tap-3", first_series, 1, 0), streaming(ALL_THREE)
+            lambda: service.run(
+                NEW_SERIES, THIRD_PLAYER, NewSeriesCommand("tap-3", first_series, 1, 0), streaming(ALL_THREE)
             ),
         )
 

@@ -1,6 +1,6 @@
 import copy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, Protocol
 
 from skat.engine.cards import DECK
 from skat.engine.deal import seats_from
@@ -20,6 +20,7 @@ from skat.table.hand_state import (
 )
 from skat.table.ready import ready_continuing
 from skat.table.records import (
+    CommandKind,
     Decision,
     GiveUpAsked,
     HandProgress,
@@ -27,8 +28,19 @@ from skat.table.records import (
     ShorteningAsked,
     StandingRequest,
     TableRecord,
+    command_kind,
 )
-from skat.table.rules import acting_position, card_text
+from skat.table.rules import (
+    AGREE_TO_GIVE_UP_COMMAND,
+    DECLINE_GIVE_UP_COMMAND,
+    GIVE_UP_COMMAND,
+    PLAY_CARD_COMMAND,
+    PLAY_OPEN_COMMAND,
+    SHORTEN_COMMAND,
+    THROW_DOWN_COMMAND,
+    acting_position,
+    card_text,
+)
 
 if TYPE_CHECKING:
     from skat.engine.bock import BockRounds
@@ -108,6 +120,21 @@ class DeclineGiveUpCommand:
     command_id: str
     table_id: str
     version: int
+
+
+class VersionedCommand(Protocol):
+    """A request that names the table and the version of it that the client saw."""
+
+    @property
+    def table_id(self) -> str: ...
+
+    @property
+    def version(self) -> int: ...
+
+
+def version_payload(command: VersionedCommand) -> str:
+    """The receipt's payload: a retry repeats its original version, so another version is another request."""
+    return f"{command.table_id}:{command.version}"
 
 
 @dataclass(frozen=True)
@@ -225,11 +252,6 @@ def card_played(
     return play_card(state, position, card)
 
 
-def give_up_payload(command: GiveUpCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
 def decide_give_up(table: TableRecord, actor: Actor, command: GiveUpCommand) -> Decision:
     """The caller gives up for his side: no hand, no chair, a stale version, the wrong phase, another request waiting.
 
@@ -317,11 +339,6 @@ def decide_shorten(table: TableRecord, actor: Actor, command: ShortenCommand) ->
     return Decision(table) if asked is not None else _with_request(table, ShorteningAsked(position, command.claim))
 
 
-def play_open_payload(command: PlayOpenCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
 def decide_play_open(table: TableRecord, actor: Actor, command: PlayOpenCommand) -> Decision:
     """An opponent plays open, at any moment: no hand, no chair, a stale version, the wrong phase, a request waiting,
     then the engine's exact search under the table's row lock, which refuses the declarer.
@@ -344,16 +361,6 @@ def decide_play_open(table: TableRecord, actor: Actor, command: PlayOpenCommand)
     if outcome.state.result.ending is Ending.REST_TO_OPPONENTS:
         return _end_of(table, outcome, GameEnding.PLAYED_OPEN, position)
     return _with_request(table, GiveUpAsked(position, open_play=True))
-
-
-def agree_to_give_up_payload(command: AgreeToGiveUpCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
-def decline_give_up_payload(command: DeclineGiveUpCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
 
 
 def _answerer(
@@ -430,11 +437,6 @@ def decide_decline_give_up(table: TableRecord, actor: Actor, command: DeclineGiv
     return _with_request(table, GiveUpAsked(asked.asker, position))
 
 
-def throw_down_payload(command: ThrowDownCommand) -> str:
-    """The receipt's payload: a retry repeats its original version, so another version is another request."""
-    return f"{command.table_id}:{command.version}"
-
-
 def decide_throw_down(table: TableRecord, actor: Actor, command: ThrowDownCommand) -> Decision:
     """A side throws its cards down: no hand, no chair, a stale version, the wrong phase, an opponent's give-up
     waiting for the declarer, then the engine.
@@ -448,6 +450,19 @@ def decide_throw_down(table: TableRecord, actor: Actor, command: ThrowDownComman
     if an_opponents_request_stands(state, table.progress.give_up):
         return Decision(table, Refusal.REQUEST_PENDING)
     return _end_of(table, throw_down(state, position), GameEnding.THROWN_DOWN, position)
+
+
+PLAY_CARD: Final[CommandKind[PlayCardCommand]] = command_kind(PLAY_CARD_COMMAND, card_payload, decide_card)
+GIVE_UP: Final[CommandKind[GiveUpCommand]] = command_kind(GIVE_UP_COMMAND, version_payload, decide_give_up)
+SHORTEN: Final[CommandKind[ShortenCommand]] = command_kind(SHORTEN_COMMAND, shorten_payload, decide_shorten)
+PLAY_OPEN: Final[CommandKind[PlayOpenCommand]] = command_kind(PLAY_OPEN_COMMAND, version_payload, decide_play_open)
+AGREE_TO_GIVE_UP: Final[CommandKind[AgreeToGiveUpCommand]] = command_kind(
+    AGREE_TO_GIVE_UP_COMMAND, version_payload, decide_agree_to_give_up
+)
+DECLINE_GIVE_UP: Final[CommandKind[DeclineGiveUpCommand]] = command_kind(
+    DECLINE_GIVE_UP_COMMAND, version_payload, decide_decline_give_up
+)
+THROW_DOWN: Final[CommandKind[ThrowDownCommand]] = command_kind(THROW_DOWN_COMMAND, version_payload, decide_throw_down)
 
 
 def _end_of(table: TableRecord, outcome: PlayOutcome, ending: GameEnding, ended_by: Position) -> Decision:

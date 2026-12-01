@@ -4,6 +4,7 @@ import pytest
 
 from skat.store.migrate import create_store_engine
 from skat.table.records import Actor, CreateTable, SitDown, StandUp
+from skat.table.rules import STAND_UP
 from tests.support.attendance import streaming
 from tests.support.postgres import stored_table
 
@@ -24,7 +25,7 @@ def stay_of(engine, table_id, account_id):
 def test_a_stay_reads_the_same_in_a_fresh_store_and_a_new_sit_starts_another(service, engine, database_url):
     table_id = service.create(ANNA, CreateTable(command_id="open-stay")).id
     opened = stay_of(engine, table_id, ANNA.account_id)
-    service.stand(ANNA, StandUp("stand-stay", table_id), NOBODY_CONNECTED)
+    service.run(STAND_UP, ANNA, StandUp("stand-stay", table_id), NOBODY_CONNECTED)
     service.sit(ANNA, SitDown("sit-stay", table_id, 1), NOBODY_CONNECTED)
     sat_again = stay_of(engine, table_id, ANNA.account_id)
 

@@ -1,9 +1,8 @@
-from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi import APIRouter, Request, Response
 
-from skat.table.hand_abort import AbortVoteCommand
+from skat.table.hand_abort import AGREE_TO_ABORT, REFUSE_TO_ABORT, AbortVoteCommand
 from skat.web.mcp import AGREE_TO_ABORT_HAND_MARK, REFUSE_TO_ABORT_HAND_MARK
 from skat.web.tables import (
     COMMAND_RESPONSES,
@@ -11,8 +10,7 @@ from skat.web.tables import (
     CommandRequest,
     TableAnswer,
     TableIdInPath,
-    actor_of,
-    command_answer,
+    run_answer,
 )
 
 if TYPE_CHECKING:
@@ -41,9 +39,7 @@ def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
         ends once more than half of the seated chairs said yes.
         """
         command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
-        return await command_answer(
-            partial(tables.agree_to_abort_hand, actor_of(request), command), presence, table_id, response
-        )
+        return await run_answer(tables, AGREE_TO_ABORT, command, request, presence, response)
 
     @router.post(
         TABLES_PATH + "/{table_id}" + TABLE_ABORT_REFUSE_SUFFIX,
@@ -56,8 +52,6 @@ def create_abort_router(tables: TableService, presence: Presence) -> APIRouter:
     ) -> Response | TableAnswer:
         """Say no to the proposal to abort the running hand: the proposal goes."""
         command = AbortVoteCommand(command_id=body.command_id, table_id=table_id)
-        return await command_answer(
-            partial(tables.refuse_to_abort_hand, actor_of(request), command), presence, table_id, response
-        )
+        return await run_answer(tables, REFUSE_TO_ABORT, command, request, presence, response)
 
     return router

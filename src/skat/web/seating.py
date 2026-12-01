@@ -6,7 +6,7 @@ from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
 from skat.table.records import CreateTable, SitDown, StandUp, Visibility
-from skat.table.rules import CHAIRS_PER_TABLE
+from skat.table.rules import CHAIRS_PER_TABLE, STAND_UP
 from skat.table.series_end import END_ANSWER_SECONDS
 from skat.table.service import CommandIdReusedError
 from skat.web.mcp import OPEN_TABLE_MARK, SIT_DOWN_MARK, STAND_UP_MARK
@@ -22,6 +22,7 @@ from skat.web.tables import (
     actor_of,
     answer_of,
     command_answer,
+    run_answer,
 )
 from skat.web.wakes import AccountTopic, OpenTablesTopic
 
@@ -95,7 +96,7 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
         for a sitter, and until it ends you may sit again only in the chair you left.
         """
         command = StandUp(command_id=body.command_id, table_id=table_id)
-        answer = await command_answer(partial(tables.stand, actor_of(request), command), presence, table_id, response)
+        answer = await run_answer(tables, STAND_UP, command, request, presence, response)
         if isinstance(answer, TableAnswer):
             presence.chair_freed(table_id)
         return answer
