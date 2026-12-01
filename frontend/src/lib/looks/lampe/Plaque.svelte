@@ -30,7 +30,7 @@
     {#if summary.ramsch !== null}
         {#if summary.ramsch.pushes !== null}
             <p>
-                <span>{summary.ramsch.pushes}</span>
+                {summary.ramsch.pushes}
                 {#if summary.ramsch.factor !== null}
                     <b>{summary.ramsch.factor}</b>
                 {/if}
