@@ -30,7 +30,8 @@
     {#if summary.ramsch !== null}
         {#if summary.ramsch.pushes !== null}
             <p>
-                {summary.ramsch.pushes}
+                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {summary.ramsch.pushes} compiles to a `?? ""` branch no line can take -->
+                {`${summary.ramsch.pushes}`}
                 {#if summary.ramsch.factor !== null}
                     <b>{summary.ramsch.factor}</b>
                 {/if}
