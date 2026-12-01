@@ -216,6 +216,12 @@ class Acceptance:
     epoch: int
     keep_days: int | None = None
 
+    @property
+    def arguments(self) -> AcceptInvitationArguments:
+        return AcceptInvitationArguments(
+            place=PlaceRef(kind=TABLE_PLACE_KIND, id=self.table_id), invitation=self.invitation_id, epoch=self.epoch
+        )
+
 
 @dataclass(frozen=True)
 class AcceptDecision:
@@ -613,11 +619,7 @@ def decide_accept(
     read = _core_entry(entry)
     decided = core.check_accept(
         read,
-        AcceptInvitationArguments(
-            place=PlaceRef(kind=TABLE_PLACE_KIND, id=acceptance.table_id),
-            invitation=acceptance.invitation_id,
-            epoch=acceptance.epoch,
-        ),
+        acceptance.arguments,
         core.AcceptFacts(
             holds_lease=True,
             owner=owner_account,
@@ -634,6 +636,27 @@ def decide_accept(
     # Core accepts only where a chair is free for the agent.
     sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now, keep_days=acceptance.keep_days).table
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
+
+
+# Core's facts demand an owner; an accept with no row never reads it.
+_NO_ROW_OWNER = "no-row"
+
+
+def accept_without_row(accepted: AcceptInvitationArguments, now: datetime) -> AcceptInvitationRefusal:
+    """Why core refuses an accept for which skat holds no book row: a place that names no readable table, or a table
+    with no row of the agent's. Core alone decides; the facts are the ones an accept with no row never reads.
+    """
+    facts = core.AcceptFacts(
+        holds_lease=True, owner=_NO_ROW_OWNER, owner_at=core.OwnerAt.ABSENT, agent_seated=False, seat_free=False
+    )
+    # Core accepts no missing row.
+    return cast("core.AcceptRefused", core.check_accept(None, accepted, facts, now=now)).refusal
+
+
+def decline_without_row(decline: DeclineInvitationArguments, now: datetime) -> DeclineInvitationRefusal:
+    """Why core refuses a decline for which skat holds no book row; see `accept_without_row`."""
+    # Core ends no missing row.
+    return cast("DeclineInvitationRefusal", core.check_decline(None, decline, now=now))
 
 
 def _decided_decline(
@@ -656,13 +679,13 @@ def decline_invitation(
     """End the invitation the agent names as declined, in one transaction under the agent's book row lock, or say why
     not; a decline seats nobody.
     """
-    table_id = TableId.parse(decline.place.id)
+    table_id = TableId.parse(decline.place.id) if decline.place.kind == TABLE_PLACE_KIND else None
     if table_id is None:
-        return DeclineInvitationRefusal.STALE_INVITATION
+        return decline_without_row(decline, now)
     with transactions.begin() as transaction:
         entry = transaction.locked_book_entry(table_id, agent_account)
         if entry is None:
-            return DeclineInvitationRefusal.STALE_INVITATION
+            return decline_without_row(decline, now)
         decided = _decided_decline(entry, decline, now)
         if isinstance(decided, DeclineInvitationRefusal):
             return decided

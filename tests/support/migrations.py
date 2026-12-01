@@ -58,11 +58,20 @@ def upgrade_to(engine, revision, operator_account_id=None, *, extra_versions: Pa
     """Applies the steps up to `revision` through the real `env.py`; `extra_versions` names a directory of further
     revision files, which `write_revisions` fills, that extend the real ones.
     """
+    _run(command.upgrade, engine, revision, operator_account_id, extra_versions)
+
+
+def downgrade_to(engine, revision):
+    """Reverts the steps down to `revision` through the real `env.py`."""
+    _run(command.downgrade, engine, revision)
+
+
+def _run(step, engine, revision, operator_account_id=None, extra_versions: Path | None = None):
     config = _config(extra_versions)
     with engine.connect() as connection:
         config.attributes["connection"] = connection
         config.attributes["operator_account_id"] = operator_account_id
-        command.upgrade(config, revision)
+        step(config, revision)
 
 
 @dataclass(frozen=True)
