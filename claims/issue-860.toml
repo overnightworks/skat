@@ -1,0 +1,8 @@
+claim_id = "fb332eabf34441009f3b97ca8e4b327a"
+agent = "Claude d178aff7-0d84-48a3-a475-500f9738ad93"
+role = "builder"
+base = "f5caf2ed654fcd168a62b806bdf1a801712f3306"
+branch = "claude/issue-860-table-record-owners"
+scope = ["frontend/src/routes/(start)/tables.ts", "src/skat/table/hand_abort.py", "src/skat/table/playing.py", "src/skat/table/records.py", "src/skat/table/rules.py", "src/skat/web/playing.py"]
+opened_commit = "22313f116f6787e59cc3b29aac4b31fc27a8e034"
+whole_reason = "Five small ownership fixes in the table records and their two readers, each a few lines in its own owner."
