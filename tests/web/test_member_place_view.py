@@ -276,7 +276,7 @@ def a_standing_change(skat, agent, time):
 @contextmanager
 def agent_after_restart(skat, hold, issuer):
     """The agent's client against the same stores under a freshly started app."""
-    again = restarted(skat, hold, issuer_transports=issuer.transports)
+    again = restarted(skat, hold, issuer_calls=issuer.calls)
     with again.client:
         yield Agent(again, issuer)
 
@@ -506,7 +506,7 @@ class TestARestartReadsTheSameView:
             lambda: hold,
             store=skat.store,
             stores=skat.stores,
-            issuer_transports=issuer.transports,
+            issuer_calls=issuer.calls,
             now=time.moment,
         )
         with restarted.client:

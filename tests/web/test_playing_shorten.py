@@ -672,7 +672,7 @@ class TestThroughTheMcpTools(IssuerSkat):
         if agent_says_yes_first:
             agree = agent.take_step(AGREE_TO_GIVE_UP_TOOL, opponent_asked, command_id="agent-answer-0009")
             assert not agree.is_error, agree.text
-        after = restarted(skat, hold, issuer_transports=issuer.transports)
+        after = restarted(skat, hold, issuer_calls=issuer.calls)
         opponent_asked.skat = after
 
         with after.client:

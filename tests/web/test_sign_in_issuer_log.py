@@ -4,15 +4,16 @@ import pytest
 from logline import Outcome
 from pydantic import SecretStr
 from webauth.oidc import TokenEndpointAnswer, TokenEndpointError, TokenRequest
+from webauth.web_auth import IssuerCalls
 
-from skat.web.sign_in import IssuerRefusal, IssuerTransports, timed_issuer_calls
+from skat.web.sign_in import IssuerRefusal, timed_issuer_calls
 from tests.support.log_lines import lines_of, logged
 
 REQUEST = TokenRequest(url="https://issuer.test/token", form={}, authorization=SecretStr("Basic secret"))
 
 
 def issuer_answering(status):
-    return IssuerTransports(
+    return IssuerCalls(
         post_token_request=lambda _request: TokenEndpointAnswer(status, b"the answer"),
         fetch_key_set=lambda _url: b"the keys",
     )
@@ -37,8 +38,8 @@ class TestTokenExchangeLine:
         def unreachable(_request):
             raise TokenEndpointError("unreachable")
 
-        transports = IssuerTransports(post_token_request=unreachable, fetch_key_set=lambda _url: b"")
-        timed = timed_issuer_calls(transports)
+        calls = IssuerCalls(post_token_request=unreachable, fetch_key_set=lambda _url: b"")
+        timed = timed_issuer_calls(calls)
 
         with logged(capsys) as lines, pytest.raises(TokenEndpointError):
             timed.post_token_request(REQUEST)
