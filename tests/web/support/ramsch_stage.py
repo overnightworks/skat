@@ -1,5 +1,4 @@
 from skat.engine.deal import positions_from
-from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.mcp import AUCTION_PASS_TOOL
 from skat.web.pushing import (
     TABLE_PUSHING_GRAND_HAND_SUFFIX,
@@ -7,7 +6,6 @@ from skat.web.pushing import (
     TABLE_PUSHING_PUT_BACK_SUFFIX,
     TABLE_PUSHING_TAKE_SUFFIX,
 )
-from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import DEALER_SEAT, with_known_deal
 from tests.web.support.playing import (
     FOREHAND,
@@ -18,6 +16,7 @@ from tests.web.support.playing import (
     card_body,
     three_pass,
 )
+from tests.web.support.series import entries_of
 
 SEATS = {position: seat for seat, position in positions_from(DEALER_SEAT).items()}
 FOREHAND_SEAT, MIDDLEHAND_SEAT, REARHAND_SEAT = SEATS[FOREHAND], SEATS[MIDDLEHAND], SEATS[REARHAND]
@@ -82,10 +81,7 @@ def play_stage(table, *plan):
 
 
 def list_rows(table):
-    table.skat.client.cookies.clear()
-    answer = table.skat.client.get(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}", headers=table.watcher)
-    assert answer.status_code == 200, answer.text
-    return answer.json()["entries"]
+    return entries_of(table.skat, table)
 
 
 PUSHING = {"ramsch": {**POINTS, "pushing": {"rule": "jacks-stay"}}}
