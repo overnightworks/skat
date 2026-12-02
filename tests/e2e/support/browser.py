@@ -1,11 +1,17 @@
+from contextlib import suppress
+from http import HTTPStatus
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin, urlsplit
+
+from playwright.sync_api import Error as PlaywrightError
 
 from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH
+from skat.web.sign_in import DOCUMENT_DESTINATION, FETCH_DESTINATION_HEADER
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER
 
 if TYPE_CHECKING:
-    from playwright.sync_api import ConsoleMessage, Page, Route
+    from playwright.sync_api import ConsoleMessage, Page, Request, Route
 
     from tests.e2e.support.server import RunningServer
 
@@ -21,6 +27,16 @@ ACCOUNT_MENU = "#accountMenu"
 # Chromium words a 401 answer to a fetch like this, and names the address in the message location.
 SIGNED_OUT_ANSWER_LINE = "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
 NEW_TABLE_BUTTON = text(SOURCE_LANGUAGE, "start.newTable")
+REDIRECT_STATUSES = frozenset(
+    {
+        HTTPStatus.MOVED_PERMANENTLY,
+        HTTPStatus.FOUND,
+        HTTPStatus.SEE_OTHER,
+        HTTPStatus.TEMPORARY_REDIRECT,
+        HTTPStatus.PERMANENT_REDIRECT,
+    }
+)
+MAX_REDIRECT_HOPS = 10
 # A tap target is at least this many CSS pixels on each side.
 TAP_TARGET_PIXELS = 44
 
@@ -62,30 +78,95 @@ def record_page_errors(
     return page
 
 
-def sign_in_at_issuer(page: Page, server: RunningServer, *, username: str, groups: list[str] | None = None) -> None:
-    """Answer the sign-in start like a person who signs in at the issuer, without leaving Skat's origin.
+def fetch_destination_of(request: Request) -> str:
+    """What the browser sends as `Sec-Fetch-Dest` for a navigation: `document` for a top frame, `iframe` for a child."""
+    try:
+        frame = request.frame
+    except PlaywrightError:
+        # A new window's first request is issued before its frame exists, and a window's frame is a top frame.
+        return DOCUMENT_DESTINATION
+    return DOCUMENT_DESTINATION if frame.parent_frame is None else "iframe"
 
-    The start's own answer is kept, so its pending-login cookie reaches the browser, and only its redirect
-    to the issuer is swapped for the callback the issuer would send the browser to. The person signs in as
-    `username` in the Skat group unless `groups` names others. The route is on the page's context, so a window
-    the page opens signs in the same way. Playwright routes only the first request of a navigation, so the person
-    starts the sign-in from a page with a link or by opening the start path.
+
+def sign_in_at_issuer(
+    page: Page, server: RunningServer, *, username: str, groups: list[str] | None = None
+) -> list[str]:
+    """Answer every sign-in start like a person who signs in at the issuer, without leaving Skat's origin.
+
+    Playwright calls a route handler only for the first address of a redirect chain, so the handler steps the
+    chain of each `GET` navigation to Skat itself, a hop at a time, sending the `Sec-Fetch-Dest` the browser would
+    (`document` for a top frame, `iframe` for a child). At the start route it keeps the start's own answer, so its
+    pending-login cookie reaches the browser, and swaps only its redirect to the issuer for the callback the issuer
+    would send the browser to. A chain that leaves Skat's origin or ends before the start route gets its first
+    answer as it is, so the browser follows the rest itself with its own header and a frame keeps its address;
+    those hops are side-effect-free `GET`s. Every other request meets the browser unchanged.
+
+    The person signs in as `username` in the Skat group unless `groups` names others. The route is on the page's
+    context, so a window the page opens signs in the same way. Returns the start addresses it answered, which is
+    the one count of sign-ins started on the pages it routes.
     """
+    started: list[str] = []
 
     def answer(route: Route) -> None:
-        started = route.fetch(max_redirects=0)
-        query = server.issuer.authorize(
-            started.headers["location"],
-            subject=f"subject-{username}",
-            claims=server.issuer.sign_in_claims(username, [LOGIN_GROUP] if groups is None else groups),
-        )
-        route.fulfill(
-            response=started,
-            status=303,
-            headers={**started.headers, "location": f"{server.base_url}{AUTH_CALLBACK_PATH}?{query}"},
-        )
+        request = route.request
+        if (
+            request.method != "GET"
+            or not request.is_navigation_request()
+            or urlsplit(request.url).netloc != urlsplit(server.base_url).netloc
+        ):
+            route.fallback()
+            return
+        headers = {**request.headers, FETCH_DESTINATION_HEADER: fetch_destination_of(request)}
+        first_hop = None
+        url = request.url
+        for _ in range(MAX_REDIRECT_HOPS):
+            hop = route.fetch(url=url, headers=headers, max_redirects=0)
+            first_hop = first_hop or hop
+            if urlsplit(url).path == AUTH_START_PATH:
+                started.append(url)
+                query = server.issuer.authorize(
+                    hop.headers["location"],
+                    subject=f"subject-{username}",
+                    claims=server.issuer.sign_in_claims(username, [LOGIN_GROUP] if groups is None else groups),
+                )
+                route.fulfill(
+                    response=hop,
+                    status=HTTPStatus.SEE_OTHER,
+                    headers={**hop.headers, "location": f"{server.base_url}{AUTH_CALLBACK_PATH}?{query}"},
+                )
+                return
+            location = hop.headers.get("location")
+            if hop.status not in REDIRECT_STATUSES or location is None:
+                break
+            url = urljoin(url, location)
+            if urlsplit(url).netloc != urlsplit(server.base_url).netloc:
+                break
+        route.fulfill(response=first_hop)
 
-    page.context.route(f"**{AUTH_START_PATH}**", answer)
+    page.context.route("**/*", answer)
+    return started
+
+
+def open_documents(page: Page) -> list[str]:
+    """The reader answers the document URLs the page requested so far."""
+    requested: list[str] = []
+    page.on(
+        "request",
+        lambda request: requested.append(request.url) if request.resource_type == "document" else None,
+    )
+    return requested
+
+
+def go_to_the_issuer(page: Page, url: str) -> list[str]:
+    """Open `url` in a page that nothing routes, so Chromium follows the chain itself with its own `Sec-Fetch-Dest`.
+
+    The chain ends at the issuer, which names no server, so the navigation fails there; a test that calls this
+    appends `TEST_ISSUER` to its expected request failures. Returns the document addresses the page requested.
+    """
+    documents = open_documents(page)
+    with suppress(PlaywrightError):
+        page.goto(url)
+    return documents
 
 
 def abort_request(route: Route) -> None:

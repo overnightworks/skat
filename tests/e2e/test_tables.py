@@ -8,13 +8,18 @@ from playwright.sync_api import Page, Route, expect
 from sqlalchemy import text
 
 from skat.table.records import SERIES_LENGTH_DEFAULT, SERIES_LENGTH_MAX, SERIES_LENGTH_MIN, SERIES_LENGTH_STEP
-from skat.web.constants import ACCOUNT_PATH, LOGIN_PATH
+from skat.web.constants import ACCOUNT_PATH, AUTH_START_PATH, LOGIN_PATH
 from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
-from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors, sign_in_at_issuer
-from tests.e2e.support.kit_words import kit_text
+from tests.e2e.support.browser import (
+    NEW_TABLE_BUTTON,
+    go_to_the_issuer,
+    open_documents,
+    record_page_errors,
+    sign_in_at_issuer,
+)
 from tests.e2e.support.page_states import announcement, failed_load, status_line
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, WIDTHS
 from tests.e2e.support.table_menu import close_table_menu, menu_button
@@ -31,6 +36,7 @@ from tests.e2e.support.tables import (
     plate_of,
     table_id_of,
 )
+from tests.support.sign_in_settings import TEST_ISSUER
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -478,12 +484,14 @@ def test_a_sheet_reopened_after_a_lost_answer_replays_the_lost_table_unless_the_
         assert table_count(e2e_server) == before + 1
 
 
-def test_a_session_that_ended_sends_the_start_page_to_the_sign_in_page_when_a_table_is_opened(
+def test_a_session_that_ended_sends_the_start_page_to_the_issuer_when_a_table_is_opened(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], Any],
     e2e_server: RunningServer,
     page_errors: list[str],
+    expected_request_failures: list[str],
 ) -> None:
+    expected_request_failures.append(TEST_ISSUER)
     person = record_page_errors(open_person(**DESKTOP), page_errors, console=False)
     # The page asks for the account when it opens; a session that ends before that answer reloads the page by itself.
     with person.expect_response(f"**{ACCOUNT_PATH}"):
@@ -495,23 +503,30 @@ def test_a_session_that_ended_sends_the_start_page_to_the_sign_in_page_when_a_ta
         person.get_by_role("button", name=NEW_TABLE_BUTTON).click()
     e2e_server.stores.sessions.delete(member_of(person).session.id)
 
-    person.get_by_role("button", name=OPEN_TABLE).click()
+    documents = open_documents(person)
+    with person.expect_event("requestfailed"):
+        person.get_by_role("button", name=OPEN_TABLE).click()
 
-    expect(person).to_have_url(re.compile(rf"{re.escape(LOGIN_PATH)}\?"))
+    assert [urlsplit(url).path for url in documents[-4:-1]] == ["/", LOGIN_PATH, AUTH_START_PATH]
+    assert documents[-1].startswith(TEST_ISSUER)
     assert table_count(e2e_server) == before
 
 
-def test_a_visitor_without_a_session_gets_the_sign_in_page_for_a_link_and_no_table_data(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+def test_a_visitor_without_a_session_goes_to_the_issuer_for_a_link_and_gets_no_table_data(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    expected_request_failures: list[str],
 ) -> None:
+    expected_request_failures.append(TEST_ISSUER)
     opener = record_page_errors(open_person(username="anna", **DESKTOP), page_errors)
     path = open_new_table(opener, e2e_server)
     visitor = record_page_errors(open_person(signed_in=False), page_errors)
     before = table_count(e2e_server)
 
-    visitor.goto(f"{e2e_server.base_url}{path}")
+    documents = go_to_the_issuer(visitor, f"{e2e_server.base_url}{path}")
 
-    expect(visitor).to_have_url(re.compile(rf"{re.escape(LOGIN_PATH)}\?"))
+    assert documents[-1].startswith(TEST_ISSUER)
     expect(visitor.get_by_text(word_text(SOURCE_LANGUAGE, "table.waitingForPlayers"))).to_have_count(0)
     answer = visitor.request.post(
         f"{e2e_server.base_url}{TABLES_PATH}",
@@ -529,8 +544,7 @@ def test_a_signed_in_person_the_group_does_not_admit_gets_no_table_and_writes_no
     path = open_new_table(opener, e2e_server)
     outsider = record_page_errors(open_person(signed_in=False, **DESKTOP), page_errors)
     sign_in_at_issuer(outsider, e2e_server, username="ben", groups=["/apps/other"])
-    outsider.goto(f"{e2e_server.base_url}{LOGIN_PATH}")
-    outsider.get_by_role("link", name=kit_text("signIn.logIn"), exact=True).click()
+    outsider.goto(f"{e2e_server.base_url}/")
     before = table_count(e2e_server)
 
     outsider.goto(f"{e2e_server.base_url}{path}")

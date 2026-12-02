@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.web.constants import AUTH_START_PATH, GRACEFUL_SHUTDOWN_SECONDS
+from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
@@ -71,17 +71,11 @@ def restart_under_open_pages(table: PlayingTable, server: RunningServer, caplog:
     Every page says it is reconnecting within the graceful wait of the stop, so the server ended its streams.
     """
     people = {table.names[seat]: page for seat, page in table.pages.items()} | {"dora": table.watcher}
-    sign_in_starts: dict[str, list[str]] = {name: [] for name in people}
+    sign_in_starts: dict[str, list[str]] = {}
     loads: dict[str, list[str]] = {name: [] for name in people}
     for name, page in people.items():
-        page.on(
-            "request",
-            lambda request, name=name: (
-                sign_in_starts[name].append(request.url) if AUTH_START_PATH in request.url else None
-            ),
-        )
         page.on("load", lambda loaded, name=name: loads[name].append(loaded.url))
-        sign_in_at_issuer(page, server, username=name)
+        sign_in_starts[name] = sign_in_at_issuer(page, server, username=name)
         page.evaluate("window.sameDocument = true")
     views_before = {name: view_of(page) for name, page in people.items()}
     views_while_reconnecting: dict[str, View] = {}
