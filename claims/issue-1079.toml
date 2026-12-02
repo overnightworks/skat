@@ -1,8 +1,0 @@
-claim_id = "0f7fd5677d6544a9bdeda10246d4cdab"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "7c8e66891c311e2c4aa4fc0735064c0e5b09c920"
-branch = "claude/issue-1079-slice-g-the-rest-the-last-hand-kept-mcp"
-scope = ["tests/e2e/support/listening_agent.py", "tests/e2e/test_calling_agents.py", "tests/web/support/member_client.py", "tests/web/test_mcp_sdk_agent_transport.py", "tests/web/test_member_client_in_process_app.py", "tests/web/test_member_place_asking.py", "tests/web/test_member_place_view.py", "tests/web/test_nudging_agent.py"]
-opened_commit = "c0366bd7b020650d4d399fb034e04577261616a2"
-whole_reason = "Retyping the facade's view, moving the listening agent onto the session and the rename are one change to the member client in the tests: the view's callers do not compile as one type without the facade change, and the listening agent shares the session types."
