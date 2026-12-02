@@ -20,8 +20,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-SERIES_LENGTH = 36
-
 
 class KontraTable(DeclaringTable):
     """A table opened through the API with Kontra and Re, whose opener sits in chair 1."""

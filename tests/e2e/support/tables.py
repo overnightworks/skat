@@ -20,7 +20,7 @@ from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, on_its_look
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable, Iterator, Mapping
 
     from playwright.sync_api import Page, Request
 
@@ -96,7 +96,7 @@ def open_start_page(person: Page, server: RunningServer) -> Page:
 
 
 def open_table_with_options(
-    person: Page, server: RunningServer, session: RawSession, options: dict[str, object]
+    person: Page, server: RunningServer, session: RawSession, options: Mapping[str, object]
 ) -> str:
     """A table opened through the API with the rule options a test names; its opener's page watches it."""
     opened = json.loads(
