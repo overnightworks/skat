@@ -12,7 +12,6 @@ from skat.engine.kontra import Word
 from skat.engine.value import Matadors
 from skat.table.game_list import GameEnding
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import THEY, WE
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import (
@@ -50,8 +49,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from skat.table.game_list import ListEntry
+    from tests.e2e.support.declaring import DeclaringTable
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
 
@@ -583,19 +582,6 @@ def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServ
         yield server
 
 
-@pytest.fixture
-def deal_a_declared_table(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., DeclaringTable]:
-    def deal(form_factor: dict[str, Any]) -> DeclaringTable:
-        return DeclaringTable(open_person, e2e_server, member_of, page_errors, form_factor)
-
-    return deal
-
-
 def listed_at(table: DeclaringTable, reckoning: Reckoning) -> ListEntry:
     """The listed game as the table's declarer played it, who also ended it where the game was given up."""
     seat = table.declarer_seat
@@ -620,9 +606,9 @@ def the_watcher_arriving(table: DeclaringTable) -> Page:
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_every_viewer_reads_the_reckoning_of_each_listed_game(
-    deal_a_declared_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
-    table = deal_a_declared_table(form_factor)
+    table = deal_a_declaring_table(form_factor)
     declarer_name = table.name_of_the_declarer()
     viewers = viewers_of(table)
     for reckoning in RECKONINGS:
@@ -640,9 +626,9 @@ def test_every_viewer_reads_the_reckoning_of_each_listed_game(
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_watcher_who_opens_the_table_while_the_result_stands_reads_the_same_card_and_no_skat(
-    deal_a_declared_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
-    table = deal_a_declared_table(form_factor)
+    table = deal_a_declaring_table(form_factor)
     reckoning = next(each for each in RECKONINGS if each.id == "schneider-announced-and-missed")
     table.list_the_game(listed_at(table, reckoning))
     arriving = the_watcher_arriving(table)
@@ -655,9 +641,9 @@ def test_a_watcher_who_opens_the_table_while_the_result_stands_reads_the_same_ca
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_watcher_who_opens_the_table_on_a_game_decided_early_reads_its_deciding_trick_with_one_seal(
-    deal_a_declared_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
-    table = deal_a_declared_table(form_factor)
+    table = deal_a_declaring_table(form_factor)
     lost_null = next(each for each in RECKONINGS if each.id == "null-lost")
     cards = a_game_cards()
     table.list_the_game(

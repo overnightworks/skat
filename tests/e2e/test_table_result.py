@@ -71,25 +71,11 @@ HANDS = [pytest.param(DeclaringTable, id="overbid"), pytest.param(ModestBidTable
 
 
 @pytest.fixture
-def deal_a_finished_hand(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., PlayingTable]:
+def deal_a_finished_hand(deal_a_game: Callable[..., PlayingTable]) -> Callable[..., PlayingTable]:
     def deal(
         form_factor: dict[str, Any], *, declaring: type[DeclaringTable] = DeclaringTable, console: bool = True
     ) -> PlayingTable:
-        table = deal_playing_table(
-            open_person,
-            e2e_server,
-            member_of,
-            page_errors,
-            form_factor,
-            console=console,
-            game="kreuz",
-            declaring=declaring,
-        )
+        table = deal_a_game(form_factor, console=console, declaring=declaring)
         table.play_out(CARDS_IN_A_GAME)
         return table
 

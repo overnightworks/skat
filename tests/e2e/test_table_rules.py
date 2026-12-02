@@ -10,7 +10,6 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import loosely
@@ -20,6 +19,7 @@ from tests.e2e.support.tables import open_new_table, watch
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.e2e.support.hands import PlayingTable
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -287,39 +287,11 @@ def expect_the_bar(table: PlayingTable, declarer_points: int, opponents_points: 
             expect(points_of(person).get_by_text(counted, exact=True)).to_be_visible()
 
 
-@pytest.fixture
-def deal_with_running_points(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., PlayingTable]:
-    def deal(
-        form_factor: dict[str, Any],
-        game: str = "kreuz",
-        joiners: tuple[str, str] = ("ben", "cleo"),
-        opener_name: str = "anna",
-    ) -> PlayingTable:
-        return deal_playing_table(
-            open_person,
-            e2e_server,
-            member_of,
-            page_errors,
-            form_factor,
-            game=game,
-            running_points=True,
-            joiners=joiners,
-            opener_name=opener_name,
-        )
-
-    return deal
-
-
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_plaque_counts_from_completed_tricks_for_the_players_and_a_watcher(
-    deal_with_running_points: Callable[..., PlayingTable], form_factor: dict[str, Any]
+    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any]
 ) -> None:
-    table = deal_with_running_points(form_factor)
+    table = deal_a_game(form_factor, running_points=True)
 
     expect_the_bar(table, 0, 0)
     for person in table.everyone:
@@ -333,9 +305,9 @@ def test_the_plaque_counts_from_completed_tricks_for_the_players_and_a_watcher(
 
 
 def test_the_bar_stays_beside_a_standing_give_up_request(
-    deal_with_running_points: Callable[..., PlayingTable],
+    deal_a_game: Callable[..., PlayingTable],
 ) -> None:
-    table = deal_with_running_points(DESKTOP)
+    table = deal_a_game(DESKTOP, running_points=True)
     table.play_out(CARDS_AFTER_TWO_TRICKS)
     counted = table.playing()["running_points"]
 
@@ -346,8 +318,8 @@ def test_the_bar_stays_beside_a_standing_give_up_request(
     expect_the_bar(table, counted["declarer"], counted["opponents"])
 
 
-def test_a_null_game_shows_no_bar(deal_with_running_points: Callable[..., PlayingTable]) -> None:
-    table = deal_with_running_points(DESKTOP, "null")
+def test_a_null_game_shows_no_bar(deal_a_game: Callable[..., PlayingTable]) -> None:
+    table = deal_a_game(DESKTOP, game="null", running_points=True)
 
     for person in table.everyone:
         expect(person.get_by_text(word("game.null"), exact=True)).to_be_visible()

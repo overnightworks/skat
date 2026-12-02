@@ -17,7 +17,7 @@ from tests.e2e.support.early_end import (
     result_stamp,
     result_stamp_author,
 )
-from tests.e2e.support.hands import PlayingTable, deal_playing_table, own_cards
+from tests.e2e.support.hands import PlayingTable, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import listed, result_card, waiting_for, weiter_key
 from tests.e2e.support.table_menu import close_table_menu, menu_button
@@ -26,8 +26,6 @@ from tests.e2e.support.tables import chair_of, turn_chair_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
 
@@ -52,16 +50,11 @@ def wants_to_give_up(asker: str) -> str:
 
 
 @pytest.fixture
-def deal_a_request(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., PlayingTable]:
+def deal_a_request(deal_a_game: Callable[..., PlayingTable]) -> Callable[..., PlayingTable]:
     """A declared game after two tricks at which the declarer has asked to give up; every page shows the request."""
 
     def deal(form_factor: dict[str, Any], *, console: bool = True) -> PlayingTable:
-        table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, console=console)
+        table = deal_a_game(form_factor, console=console)
         table.play_out(CARDS_AFTER_TWO_TRICKS)
         table.declaring.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
         for person in table.everyone:
@@ -326,20 +319,13 @@ def partner_of(table: PlayingTable, opponent: int) -> int:
 
 
 @pytest.fixture
-def deal_an_opponents_give_up(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., PlayingTable]:
+def deal_an_opponents_give_up(deal_a_game: Callable[..., PlayingTable]) -> Callable[..., PlayingTable]:
     """A declared game after two tricks at a table whose partner must agree, at which an opponent gave up through the
     API; his partner's page, which plays through the page only, shows the request.
     """
 
     def deal(form_factor: dict[str, Any]) -> PlayingTable:
-        table = deal_playing_table(
-            open_person, e2e_server, member_of, page_errors, form_factor, declaring=PartnerAgreesTable
-        )
+        table = deal_a_game(form_factor, declaring=PartnerAgreesTable)
         table.play_out(CARDS_AFTER_TWO_TRICKS)
         table.declaring.step(opponents(table)[0], TABLE_GIVE_UP_SUFFIX)
         expect(request(table.pages[partner_of(table, opponents(table)[0])])).to_be_visible()

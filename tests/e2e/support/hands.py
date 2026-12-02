@@ -13,7 +13,7 @@ from skat.web.seating import TABLE_STAND_SUFFIX
 from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
+from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringStaging, DeclaringTable
 from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
@@ -213,6 +213,14 @@ def _engine_card(card: WireCard) -> Card:
     suits = {token: suit for suit, token in SUIT_TOKENS.items()}
     ranks = {token: rank for rank, token in RANK_TOKENS.items()}
     return Card(suits[card[0]], ranks[card[1]])
+
+
+class Staging(DeclaringStaging, total=False):
+    """What a test names of the game it deals, beside what it names of the table."""
+
+    game: str
+    declaring: type[DeclaringTable]
+    turn_shown: bool
 
 
 def deal_playing_table(

@@ -2,7 +2,7 @@ import itertools
 import json
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, TypedDict
 
 from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
@@ -49,6 +49,15 @@ DECLARING_STEP_SUFFIXES = {
     "put_back": TABLE_DECLARING_PUT_BACK_SUFFIX,
     "declare": TABLE_DECLARING_DECLARE_SUFFIX,
 }
+
+
+class DeclaringStaging(TypedDict, total=False):
+    """What a test names of the table it deals; what it leaves out, the table's own defaults decide."""
+
+    console: bool
+    joiners: tuple[str, str]
+    opener_name: str
+    running_points: bool
 
 
 class AuctionCall(NamedTuple):
