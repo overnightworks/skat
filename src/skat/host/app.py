@@ -38,7 +38,6 @@ from skat.web.end_answers import EndAnswers
 from skat.web.game_list import create_game_list_router
 from skat.web.gate import session_gate
 from skat.web.kontra import create_kontra_router
-from skat.web.languages import language_of_request
 from skat.web.lobby import AttentionSource, create_lobby_router
 from skat.web.mcp import McpAccess, mount_mcp
 from skat.web.member_place import member_front, nudge_signal, standing_signal, tools_signal, view_signal
@@ -77,7 +76,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agents.mcp_server import MemberLeases
-    from webauth.config import WebAuthConfig
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
@@ -161,12 +159,6 @@ def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
     if call_origin is not None:
         added_sources[CspDirective.FRAME_ANCESTORS] = (call_origin,)
     return default_content_security_policy(pages.script_hashes, added_sources=added_sources)
-
-
-def _load_pages(page_build: Path, stores: SignInPorts, web_auth: WebAuthConfig) -> BuiltPages:
-    return load_built_pages(
-        page_build, lambda request: language_of_request(request, sessions=stores.sessions, config=web_auth)
-    )
 
 
 def _build_web_auth(
@@ -604,7 +596,7 @@ def create_app(
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
-    pages = _load_pages(page_build, stores, sign_in_configs.web_auth)
+    pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
 
     auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
     relying_party = auth.relying_party

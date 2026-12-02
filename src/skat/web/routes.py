@@ -19,7 +19,7 @@ from skat.web.constants import (
     LOGIN_PATH,
     NO_ACCESS_PATH,
 )
-from skat.web.languages import APP_LANGUAGES
+from skat.web.languages import APP_LANGUAGES, language_of_request
 from skat.web.mcp import Exclusion, excluded
 from skat.web.secret_files import StartRefusedError
 
@@ -27,8 +27,10 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from starlette.exceptions import HTTPException
+    from webauth.config import WebAuthConfig
     from webauth.page_shell import BuiltSignInPages, FramedSignInPage
     from webauth.policies import PublicRule
+    from webauth.ports import SessionRecordStore
 
 BUILD_DIRECTORY = Path(__file__).parent / "build"
 READ_METHODS = ["GET", "HEAD"]
@@ -58,9 +60,14 @@ class BuiltPages:
         return (self.sign_in.public_rule, self.framed.public_rule)
 
 
-def load_built_pages(build: Path, language_of: Callable[[Request], str]) -> BuiltPages:
+def load_built_pages(build: Path, sessions: SessionRecordStore, config: WebAuthConfig) -> BuiltPages:
+    """Reads the build once; a page is served in the language the request's session and browser ask for."""
     try:
-        shell = PageShell.load(build, APP_LANGUAGES, language_of=language_of)
+        shell = PageShell.load(
+            build,
+            APP_LANGUAGES,
+            language_of=lambda request: language_of_request(request, sessions=sessions, config=config),
+        )
         return BuiltPages(
             shell=shell,
             sign_in=shell.load_sign_in_pages(SignInPageAddresses(signed_out=LOGIN_PATH, no_access=NO_ACCESS_PATH)),

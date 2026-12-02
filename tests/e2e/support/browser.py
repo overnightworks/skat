@@ -148,7 +148,7 @@ def sign_in_at_issuer(
 
 
 def open_documents(page: Page) -> list[str]:
-    """The reader answers the document URLs the page requested so far."""
+    """The reader answers the document URLs the page requests from now on."""
     requested: list[str] = []
     page.on(
         "request",

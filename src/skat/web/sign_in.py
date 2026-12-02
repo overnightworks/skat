@@ -277,20 +277,14 @@ def create_pages_router(pages: BuiltPages) -> APIRouter:
             return pages.sign_in.signed_out(request)
         # `+` with the encoded value on its right is the concatenation CodeQL's py/url-redirection accepts
         # as a fixed local target; an f-string is not.
-        if not _is_call_mode_table(next_path):
-            return RedirectResponse(
-                AUTH_START_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""), HTTPStatus.SEE_OTHER
-            )
-        if request.headers.get(FETCH_DESTINATION_HEADER) == DOCUMENT_DESTINATION:
-            response = RedirectResponse(
-                AUTH_START_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""), HTTPStatus.SEE_OTHER
-            )
-        else:
-            response = RedirectResponse(
-                CALL_SIGN_IN_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""),
-                HTTPStatus.SEE_OTHER,
-            )
-        response.headers["Vary"] = FETCH_DESTINATION_HEADER
+        is_call_mode = _is_call_mode_table(next_path)
+        in_frame = is_call_mode and request.headers.get(FETCH_DESTINATION_HEADER) != DOCUMENT_DESTINATION
+        target = CALL_SIGN_IN_PATH if in_frame else AUTH_START_PATH
+        response = RedirectResponse(
+            target + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""), HTTPStatus.SEE_OTHER
+        )
+        if is_call_mode:
+            response.headers["Vary"] = FETCH_DESTINATION_HEADER
         return response
 
     @router.api_route(CALL_SIGN_IN_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))

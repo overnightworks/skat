@@ -8,7 +8,6 @@ module file it links, one immutable file, the chunk carrying the route announcer
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from skat.web.languages import language_of_request
 from skat.web.routes import BuiltPages, load_built_pages
 
 if TYPE_CHECKING:
@@ -50,6 +49,4 @@ def served_shell(language: Language) -> bytes:
 
 def fixture_pages(sessions: SessionRecordStore, config: WebAuthConfig) -> BuiltPages:
     """The fixture build loaded as the app loads its own, in the language the request's session and browser ask for."""
-    return load_built_pages(
-        FIXTURE_DIRECTORY, lambda request: language_of_request(request, sessions=sessions, config=config)
-    )
+    return load_built_pages(FIXTURE_DIRECTORY, sessions, config)
