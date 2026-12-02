@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
-import type { AuctionWord, Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
+import type { AuctionWord, Chair, Hand, Kontra, Options, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf } from "./auction.ts";
 import { chairScenes, seatOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -121,6 +121,7 @@ describe("chairScenes", () => {
                 onTurn: false,
                 ready: null,
                 auction: SAYS_NOTHING,
+                word: null,
                 free: null,
                 name: "Anna",
             },
@@ -134,6 +135,7 @@ describe("chairScenes", () => {
                 onTurn: false,
                 ready: null,
                 auction: SAYS_NOTHING,
+                word: null,
                 free: null,
                 name: "Karl, KI",
             },
@@ -147,10 +149,33 @@ describe("chairScenes", () => {
                 onTurn: false,
                 ready: null,
                 auction: SAYS_NOTHING,
+                word: null,
                 free: "take",
                 name: "Freier Platz",
             },
         ]);
+    });
+
+    it("stands the later of two words a seat said at its chair", () => {
+        const said: Kontra["said"] = [
+            { seat: FOREHAND, word: "kontra" },
+            { seat: MIDDLEHAND, word: "re" },
+            { seat: FOREHAND, word: "supra" },
+        ];
+        const kontra = {
+            said,
+            factor: 8,
+            my_word: null,
+            my_word_answered: false,
+            first_card_waits_on: [],
+            first_card_declined: [],
+        };
+
+        const [first, second, third] = chairScenes(table(1, [10, 10, 10], { kontra })).toSorted(
+            (left, right) => left.seat - right.seat,
+        );
+
+        expect([first?.word?.kind, second?.word?.kind, third?.word]).toEqual(["supra", "re", null]);
     });
 
     it.each([

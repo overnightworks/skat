@@ -1,14 +1,19 @@
 import { takenBack } from "#lib/bidBar.ts";
+import { keyWord } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
 import { throwReaction, type Reaction } from "../../routes/(start)/reaction.ts";
 import {
+    sayKontra,
+    sayNoWord,
     setAuctionPlan,
     takeAuctionStep,
     type AuctionAction,
     type Card,
     type PlanChoice,
     type PlanKind,
+    type Outcome,
     type Table,
+    type Word,
 } from "../../routes/(start)/tables.ts";
 import {
     answerQuestion,
@@ -19,7 +24,7 @@ import {
     tapFreeChair,
 } from "./chairTalk.svelte.ts";
 import { sendCard, tapCard } from "./playTalk.svelte.ts";
-import { sendStep } from "./stepSent.svelte.ts";
+import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
 import { weiter } from "../../routes/(start)/seriesCommands.ts";
 
 /** What a person may do at the table through a look. */
@@ -41,6 +46,14 @@ export interface AuctionIntents {
     plan: (choice: PlanChoice) => Promise<PlanSet | null>;
 }
 
+/** The words a viewer says before her card: the word the table offers her, or that she gives it up. */
+export interface KontraIntents {
+    /** Says the word the table offers; nothing while a step is under way. A refusal writes the table's note. */
+    say: () => void;
+    /** Gives up the word the first card waits on; nothing while a step is under way. A refusal writes the table's note. */
+    decline: () => void;
+}
+
 /** What a person may do at a table whose look draws the whole surface. */
 export interface SurfaceIntents extends TableIntents {
     auction: AuctionIntents;
@@ -56,6 +69,8 @@ export interface SurfaceIntents extends TableIntents {
     lift: (card: Card) => void;
     /** A card moved up past the threshold plays at once; false when the play was refused and the card stays. */
     play: (card: Card) => Promise<boolean>;
+    /** The Kontra and Re words. */
+    kontra: KontraIntents;
     /** „Weiter“, or „Neue Serie“ after the series' last game: the person is ready for the next deal. */
     weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
@@ -97,6 +112,21 @@ export function auctionIntents(table: Table): AuctionIntents {
     };
 }
 
+// A double tap sends one request: a step sent from this version stays under way until a newer version arrives.
+function kontraIntents(table: Table): KontraIntents {
+    const send = (request: () => Promise<Outcome>): void => {
+        if (!stepIsUnderWay(table)) void sendStep(table, request());
+    };
+    return {
+        say: () => {
+            send(() => sayKontra(table.id, table.version, crypto.randomUUID(), keyWord(table) as Word));
+        },
+        decline: () => {
+            send(() => sayNoWord(table.id, table.version, crypto.randomUUID()));
+        },
+    };
+}
+
 /** The intents of a table's whole surface, which act on the table as the look draws it. */
 export function surfaceIntents(table: Table): SurfaceIntents {
     return {
@@ -116,6 +146,7 @@ export function surfaceIntents(table: Table): SurfaceIntents {
             tapCard(table.id, table, card, tellOnTheNote);
         },
         play: (card) => sendCard(table.id, table, card, tellOnTheNote),
+        kontra: kontraIntents(table),
         weiter: () => {
             void sendStep(table, weiter(table.id, table));
         },

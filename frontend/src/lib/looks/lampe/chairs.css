@@ -374,6 +374,41 @@
     color: var(--ink-2);
 }
 
+/* The word a sitter said stands at the portrait as a rubber stamp, red for Kontra and Supra and blue for Re and
+   Hirsch, until the hand ends. It lies beside the portrait's lower rim, toward the middle of the table. */
+[data-look="lampe"] .seat-stamp {
+    position: absolute;
+    z-index: 1;
+    left: calc(34 * var(--u));
+    top: calc(30 * var(--u));
+    padding: 0 calc(7 * var(--u));
+    border: calc(2 * var(--u)) solid currentColor;
+    border-radius: calc(6 * var(--u));
+    transform: rotate(-12deg);
+    font-family: var(--font-display);
+    font-size: calc(13 * var(--u));
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--kontra);
+    background: rgba(255, 244, 232, 0.92);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .seat-stamp:is([data-word="re"], [data-word="hirsch"]) {
+    color: var(--re);
+}
+
+[data-look="lampe"] .chair[data-place="right"] .seat-stamp {
+    left: auto;
+    right: calc(34 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="near"] .seat-stamp {
+    left: calc(26 * var(--u));
+    top: calc(-14 * var(--u));
+}
+
 @media (min-width: 960px) {
     [data-look="lampe"] .chair[data-place="left"],
     [data-look="lampe"] .chair[data-place="right"] {
@@ -453,5 +488,12 @@
         width: calc(26 * var(--u));
         height: calc(37 * var(--u));
         margin: 0 0 0 calc(-15 * var(--u));
+    }
+
+    [data-look="lampe"] .chair:not([data-place="near"]) .seat-stamp {
+        left: calc(50% + 14 * var(--u));
+        right: auto;
+        top: calc(56 * var(--u));
+        font-size: calc(16 * var(--u));
     }
 }

@@ -1,11 +1,11 @@
 import { turnOf } from "#lib/cues.ts";
-import { firstCardWait } from "#lib/kontra.ts";
+import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
 import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
-import type { ChairAuction, ChairHand, ChairPlace, ChairScene, Sitter } from "./scene.ts";
+import type { ChairAuction, ChairHand, ChairPlace, ChairScene, ChairWord, Sitter } from "./scene.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
 const PLACES: readonly ChairPlace[] = ["left", "right", "near"];
@@ -77,6 +77,13 @@ function nameOf(
     return facts.filter((fact) => fact !== null).join(", ");
 }
 
+// The last Kontra or Re word the seat said in the running hand, which stands at its chair until the hand ends.
+function wordOf(table: Table, seat: number): ChairWord | null {
+    const said = table.hand?.playing?.kontra?.said.findLast((each) => each.seat === seat);
+    if (said === undefined) return null;
+    return { text: wordLabel(said.word), label: stampOf(table, said).label, kind: said.word };
+}
+
 /** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
 export function chairScenes(table: Table): ChairScene[] {
     const turn = seatOnTurn(table);
@@ -98,6 +105,7 @@ export function chairScenes(table: Table): ChairScene[] {
             onTurn,
             ready,
             auction,
+            word: wordOf(table, chair.seat),
             free: freeChairAt(table, chair.seat),
             name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn, ready),
         };
