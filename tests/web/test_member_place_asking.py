@@ -22,7 +22,7 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import SUBJECT, Agent, person_posts, table_of_two_agents_and_a_person, view_uri_of
 from tests.web.support.calling import inviting
 from tests.web.support.changes import RecordedChanges
-from tests.web.support.skat import FakeTime, Skat, account_of, advance, changing_skat, stored
+from tests.web.support.skat import FakeTime, Skat, account_of, advance, changing_skat, stored_but_for_the_claims
 
 MIDDLEHAND = Position.MIDDLEHAND
 OTHER_AGENT_SUBJECT = "other-agent-subject"
@@ -204,12 +204,6 @@ class TestTwoAgentsAtOneTable:
 
         assert late["revision"] == revision_of(version, 1)
         assert pulses == [(account_of(skat, awaited), view_uri_of(table_id))] * (ASKS_AGAIN - 1)
-
-
-def stored_but_for_the_claims(skat):
-    """The stored rows with each table's claim of the next pulse left out, which the ask moves."""
-    tables, receipts, book = stored(skat)
-    return {table_id: replace(table, ask_due_at=None) for table_id, table in tables.items()}, receipts, book
 
 
 class TestAnAskLeavesTheTableAlone:
