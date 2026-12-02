@@ -94,10 +94,18 @@ class FramedTable:
     session_cookie: str
     requests: list[str]
     release_script: Callable[[], None]
+    routed_starts: list[list[str]]
+
+    def route_sign_in(self, server: RunningServer, *, username: str, groups: list[str] | None = None) -> None:
+        """Answers the sign-in starts like `sign_in_at_issuer`; `sign_in_starts` counts what it answers."""
+        self.routed_starts.append(sign_in_at_issuer(self.visitor, server, username=username, groups=groups))
 
     @property
     def sign_in_starts(self) -> list[str]:
-        return [url for url in self.requests if AUTH_START_PATH in url]
+        """The starts the page requested itself, which a stepped hop never raises, and the ones the routing answered,
+        a window the page opened included."""
+        requested = [url for url in self.requests if AUTH_START_PATH in url]
+        return requested + [url for starts in self.routed_starts for url in starts]
 
     @property
     def frame(self) -> FrameLocator:
@@ -173,6 +181,7 @@ def frame_a_table(
                 signing_server.config.session_cookie_name,
                 requests,
                 lambda: visitor.context.unroute(MODULE_FILES, abort_request),
+                routed_starts=[],
             )
             if username is not None:
                 expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS)
@@ -194,7 +203,7 @@ def test_a_signed_out_frame_signs_in_in_a_separate_window_that_closes_and_the_fr
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(**form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="anna")
+    framed.route_sign_in(signing_server, username="anna")
     expect(framed.log_in).to_be_visible()
     expect(framed.frame.locator(CHAIR)).to_have_count(0)
     held_callbacks: list[Route] = []
@@ -294,7 +303,7 @@ def test_an_account_outside_the_group_sees_no_access_without_a_log_out_and_the_c
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(**form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="ben", groups=NOT_ADMITTED)
+    framed.route_sign_in(signing_server, username="ben", groups=NOT_ADMITTED)
 
     window = start_sign_in(framed)
 
@@ -322,7 +331,7 @@ def test_a_blocked_window_leaves_a_plain_link_whose_tab_signs_in_and_brings_the_
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(init_script=WINDOW_BLOCKED, **form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="cora")
+    framed.route_sign_in(signing_server, username="cora")
     framed.log_in.click()
     expect(framed.frame.get_by_role("heading", name=BLOCKED)).to_be_visible()
 
@@ -460,7 +469,7 @@ def test_a_framed_table_whose_session_ended_shows_the_sign_in_face_and_one_tap_b
     form_factor: dict[str, Any],
 ) -> None:
     framed = frame_a_table(username="gina", console=False, **form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="gina")
+    framed.route_sign_in(signing_server, username="gina")
 
     lose_the_session(framed, open_person, signing_server, "gina")
 
@@ -471,7 +480,7 @@ def test_a_framed_table_whose_session_ended_shows_the_sign_in_face_and_one_tap_b
     assert window.is_closed()
     assert framed.frame_address == table_url(signing_server, framed.path)
     assert framed.has_session()
-    assert framed.sign_in_starts == []
+    assert [urlsplit(url).path for url in framed.sign_in_starts] == [AUTH_START_PATH]
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -492,12 +501,12 @@ def test_a_framed_table_whose_issuer_session_ended_too_signs_in_again_in_the_win
 
     expect(framed.frame.get_by_text(UNFINISHED_NOTICE)).to_be_visible(timeout=WAIT_MILLISECONDS)
     assert not holds_a_session(signing_server, "hugo")
-    sign_in_at_issuer(framed.visitor, signing_server, username="hugo")
+    framed.route_sign_in(signing_server, username="hugo")
     start_sign_in(framed)
 
     expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert framed.frame_address == table_url(signing_server, framed.path)
-    assert framed.sign_in_starts == []
+    assert [urlsplit(url).path for url in framed.sign_in_starts] == [AUTH_START_PATH]
 
 
 def test_the_face_of_a_framed_table_whose_session_ended_fits_the_frame_of_the_smallest_phone(
