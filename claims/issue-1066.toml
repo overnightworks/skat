@@ -1,5 +1,5 @@
 claim_id = "acaaa11533684efd878381f7e19df2b0"
-agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
 role = "builder"
 base = "63b7d16b4d0156ad239d77591c30fdf8bf711bcb"
 branch = "claude/issue-1066-ask-pulses-on-the-deadline-runner"
