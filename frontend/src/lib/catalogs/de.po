@@ -1039,6 +1039,10 @@ msgctxt "play.lastTrick"
 msgid "Letzter Stich"
 msgstr ""
 
+msgctxt "play.lastTrickKey"
+msgid "Letzter"
+msgstr ""
+
 msgctxt "play.sideYou"
 msgid "Du"
 msgstr ""

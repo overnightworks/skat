@@ -18,6 +18,7 @@ import {
     standFromTable,
     tapFreeChair,
 } from "./chairTalk.svelte.ts";
+import { lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
 import { sendCard, tapCard } from "./playTalk.svelte.ts";
 import { sendStep } from "./stepSent.svelte.ts";
 import { weiter } from "../../routes/(start)/seriesCommands.ts";
@@ -60,6 +61,10 @@ export interface SurfaceIntents extends TableIntents {
     weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
     copyLink: () => void;
+    /** The last trick lies open, face up, as the pile of the seat that took it holds it. */
+    showLastTrick: (takerSeat: number) => void;
+    /** The last trick goes back to its pile. */
+    hideLastTrick: () => void;
 }
 
 // A refused play says so in the table's note, which the announcement reads.
@@ -122,5 +127,7 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         copyLink: () => {
             void copyLinkAndSay(table.id);
         },
+        showLastTrick: lookAtLastTrick,
+        hideLastTrick: stopLooking,
     };
 }

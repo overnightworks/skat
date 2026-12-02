@@ -109,6 +109,8 @@ FELT_FACES = Reader(Family.TRICK, "faces of the trick")
 PILES = Reader(Family.TRICK, "pile")
 PILE_TRICKS = Reader(Family.TRICK, "tricks of a pile")
 ROOM_IN_MOTION = Reader(Family.TRICK, "room in motion")
+LAST_TRICK_KEY = Reader(Family.LAST_TRICK, "the key that shows the last trick")
+LAST_TRICK_PILE = Reader(Family.LAST_TRICK, "the pile that holds the last trick")
 
 
 class RegionNotDrawnError(AssertionError):

@@ -77,9 +77,12 @@ function nameOf(
     return facts.filter((fact) => fact !== null).join(", ");
 }
 
-/** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
-export function chairScenes(table: Table): ChairScene[] {
-    const turn = seatOnTurn(table);
+/**
+ * The table's three chairs, each with its place, its facts and the accessible name composed from them. While a finished
+ * trick rests or glides (`trickMoving`) no chair stands on turn, as the next lead waits for the trick to leave the felt.
+ */
+export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
+    const turn = trickMoving ? null : seatOnTurn(table);
     const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);

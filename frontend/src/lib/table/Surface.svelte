@@ -3,7 +3,7 @@
     import { onMount } from "svelte";
     import { lookUnderConstruction } from "#lib/looks/registry.ts";
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
-    import { currentStage, jumpStageWhenHidden } from "#lib/stage.svelte.ts";
+    import { currentStage, jumpStageWhenHidden, lookingAt } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import Announcement from "./Announcement.svelte";
@@ -38,7 +38,12 @@
                   },
                   playTalk,
                   { ...resultMoment, sentFrom: stepSent.fromVersion },
-                  { stage: currentStage(), mode: currentSettings().lastTrick, motion: motionInForce() },
+                  {
+                      stage: currentStage(),
+                      mode: currentSettings().lastTrick,
+                      motion: motionInForce(),
+                      looking: lookingAt() !== null,
+                  },
                   connection.sentence,
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),

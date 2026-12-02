@@ -295,6 +295,7 @@ describe("surfaceScene", () => {
             follow: null,
             summary: null,
             trick: null,
+            lastTrick: { name: words["play.lastTrick"], key: words["play.lastTrickKey"], trick: null, shown: false },
             result: null,
             motion: undefined,
             lobby: expect.anything() as unknown,

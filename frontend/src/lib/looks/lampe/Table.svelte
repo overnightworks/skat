@@ -13,6 +13,7 @@
     import Chair from "./Chair.svelte";
     import Felt from "./Felt.svelte";
     import Hand from "./Hand.svelte";
+    import LastTrick from "./LastTrick.svelte";
     import Lamp from "./Lamp.svelte";
     import LobbyKey from "./LobbyKey.svelte";
     import Plaque from "./Plaque.svelte";
@@ -101,6 +102,7 @@
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />
         {/if}
+        <LastTrick lastTrick={scene.lastTrick} {intents} />
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
         {/if}

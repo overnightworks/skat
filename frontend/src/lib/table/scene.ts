@@ -11,7 +11,14 @@ import { pageSentence, type PageState } from "./pageState.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
-import { NO_TRICK_INPUT, trickScene, type TrickInput, type TrickScene } from "./trick.ts";
+import {
+    lastTrickScene,
+    NO_TRICK_INPUT,
+    trickScene,
+    type LastTrickScene,
+    type TrickInput,
+    type TrickScene,
+} from "./trick.ts";
 import { tableRules, type RuleRow } from "../tableRules.ts";
 import type { MotionSetId } from "../motionSets.ts";
 
@@ -31,7 +38,7 @@ export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/
 export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
-export type { TrickCard, TrickInput, TrickScene } from "./trick.ts";
+export type { LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
 export interface TableScene {
@@ -142,6 +149,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly summary: SummaryScene | null;
     /** The trick on the felt and each chair's pile; none while no game or Ramsch is played. */
     readonly trick: TrickScene | null;
+    /** The key that shows the last trick again; every running table carries it, so it stands through the auction and between hands. */
+    readonly lastTrick: LastTrickScene;
     /** The card of the game's end with the „Weiter“ key; none while the standings or the series' end stand. */
     readonly result: ResultScene | null;
     /** The motion set in force; none while the app or the device asks for no motion, so no movement of a look runs. */
@@ -189,7 +198,7 @@ export function surfaceScene(
         page: null,
         status,
         name: words["table.landmark"],
-        chairs: chairScenes(table),
+        chairs: chairScenes(table, trick.stage.phase !== "settled"),
         taps,
         watchers: table.watchers,
         seated: table.chairs.some((chair) => chair.is_mine),
@@ -204,6 +213,7 @@ export function surfaceScene(
         follow: followLine(table),
         summary: summaryScene(table),
         trick: trickScene(table, trick),
+        lastTrick: lastTrickScene(table, trick),
         result: resultScene(table, result),
         motion: trick.motion,
         lobby: lobbyKey(said.waiting),

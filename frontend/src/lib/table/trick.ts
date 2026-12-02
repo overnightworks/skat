@@ -2,7 +2,9 @@ import {
     finishedTrickOnTheFelt,
     gameInPlay,
     pileOf,
+    playedCards,
     playingOf,
+    trickInPile,
     trickOnTheFelt,
     type LaidCard,
     type Pile,
@@ -20,9 +22,11 @@ export interface TrickInput {
     readonly stage: StageState;
     readonly mode: LastTrickMode;
     readonly motion: MotionSetId | undefined;
+    /** Whether the person asked to see the last trick. */
+    readonly looking: boolean;
 }
 
-export const NO_TRICK_INPUT: TrickInput = { stage: SETTLED, mode: "sweep", motion: undefined };
+export const NO_TRICK_INPUT: TrickInput = { stage: SETTLED, mode: "sweep", motion: undefined, looking: false };
 
 /** One card of the trick at its player's side: `name` is the player's, `face` the card's. */
 export interface TrickCard extends LaidCard {
@@ -44,7 +48,7 @@ export interface TrickScene {
 }
 
 /** The trick of a game being played or of a Ramsch; none before the first card is due and between hands. */
-export function trickScene(table: Table, { stage, mode }: Omit<TrickInput, "motion">): TrickScene | null {
+export function trickScene(table: Table, { stage, mode }: Pick<TrickInput, "stage" | "mode">): TrickScene | null {
     const playing = playingOf(table);
     if (playing === null) return null;
     const mine = table.chairs.find((chair) => chair.is_mine);
@@ -58,5 +62,45 @@ export function trickScene(table: Table, { stage, mode }: Omit<TrickInput, "moti
         sign: gameInPlay(table)?.declaration.game ?? null,
         forYou: mine !== undefined && finished?.taker_seat === mine.seat ? words["play.trickForYou"] : null,
         piles: new Map(table.chairs.map((chair) => [chair.seat, pileOf(chair.seat, playing, stage, mode)])),
+    };
+}
+
+/** The last trick as it lies in its taker's pile: the cards in the order they were played, and who took them. */
+export interface TrickInPile {
+    readonly takerSeat: number;
+    /** The taker's name as the felt names the player. */
+    readonly taker: string;
+    readonly cards: readonly TrickCard[];
+}
+
+/** The key that shows the last trick again, and the trick it shows. */
+export interface LastTrickScene {
+    /** The key's accessible name and the sheet's. */
+    readonly name: string;
+    /** The key's short word. */
+    readonly key: string;
+    /** The trick in its taker's pile; none before the first trick is taken, between hands and while a finished one lies on the felt. */
+    readonly trick: TrickInPile | null;
+    /** The person asked to see it, and there is one to see. */
+    readonly shown: boolean;
+}
+
+function inPile(table: Table, { stage, mode }: Pick<TrickInput, "stage" | "mode">): TrickInPile | null {
+    const playing = playingOf(table);
+    const last = playing === null ? null : trickInPile(playing, stage, mode);
+    if (last === null) return null;
+    const cards = playedCards(table.chairs, last).map((laid) => ({ ...laid, face: cardName(laid.card) }));
+    const taker = cards.find(({ seat }) => seat === last.taker_seat) as TrickCard;
+    return { takerSeat: last.taker_seat, taker: taker.name, cards };
+}
+
+/** The last trick of the table, which every running table carries so that the key stands through the auction. */
+export function lastTrickScene(table: Table, input: Pick<TrickInput, "stage" | "mode" | "looking">): LastTrickScene {
+    const trick = inPile(table, input);
+    return {
+        name: words["play.lastTrick"],
+        key: words["play.lastTrickKey"],
+        trick,
+        shown: input.looking && trick !== null,
     };
 }

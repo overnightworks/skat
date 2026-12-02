@@ -19,6 +19,8 @@ from tests.e2e.support.looks import (
     CARDS_DRAWN,
     FELT_CARDS,
     FELT_FACES,
+    LAST_TRICK_KEY,
+    LAST_TRICK_PILE,
     OPEN_HAND_CARDS,
     OPEN_HANDS,
     OWN_CARDS,
@@ -53,6 +55,7 @@ PASS_MARK = ".mark.pass"
 PUSH_BUBBLE = ".chair .bubble.word"
 WATCHERS = ".watchers span"
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
+LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 _SEAT = "data-seat"
 
 
@@ -267,6 +270,16 @@ def room_in_motion(scope: Scope) -> Locator:
     return scope.locator(f"{ROOM}[data-motion]")
 
 
+def last_trick_key(scope: Scope) -> Locator:
+    """The rimmed pile of the last trick, which is today's key: a tap on it shows the trick again."""
+    return scope.get_by_role("button", name=LAST_TRICK, exact=True)
+
+
+def last_trick_pile(scope: Scope, seat: int | None = None) -> Locator:
+    """The pile that holds the last trick, inside the chair of `seat` when it is given."""
+    return last_trick_key(scope if seat is None else chair(scope, seat))
+
+
 def open_hands(scope: Scope | Locator) -> Locator:
     """The open cards a chair shows to everyone."""
     return scope.locator(OPEN_CARDS)
@@ -298,6 +311,8 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     PILES: pile,
     PILE_TRICKS: pile_tricks,
     ROOM_IN_MOTION: room_in_motion,
+    LAST_TRICK_KEY: last_trick_key,
+    LAST_TRICK_PILE: last_trick_pile,
 }
 
 

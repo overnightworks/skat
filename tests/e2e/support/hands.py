@@ -20,6 +20,8 @@ from tests.e2e.support.looks import (
     CARDS_DRAWN,
     FELT_CARDS,
     FELT_FACES,
+    LAST_TRICK_KEY,
+    LAST_TRICK_PILE,
     OPEN_HAND_CARDS,
     OPEN_HANDS,
     OWN_CARDS,
@@ -269,6 +271,8 @@ felt_faces: Callable[[Scope], Locator] = partial(read, reader=FELT_FACES)
 pile_of: Callable[..., Locator] = partial(read, reader=PILES)
 pile_tricks_of: Callable[[Scope, int], Locator] = partial(read, reader=PILE_TRICKS)
 room_in_motion: Callable[[Scope], Locator] = partial(read, reader=ROOM_IN_MOTION)
+last_trick_key: Callable[[Scope], Locator] = partial(read, reader=LAST_TRICK_KEY)
+last_trick_pile_of: Callable[..., Locator] = partial(read, reader=LAST_TRICK_PILE)
 open_hands: Callable[[Scope | Locator], Locator] = partial(read, reader=OPEN_HANDS)
 open_cards: Callable[[Scope | Locator], Locator] = partial(read, reader=OPEN_HAND_CARDS)
 
