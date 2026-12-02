@@ -41,18 +41,15 @@ from tests.e2e.support.result_card import (
     result_value,
     seat_shares,
 )
-from tests.e2e.support.server import STORE_READ_SECONDS, skat_on_new_database
+from tests.e2e.support.server import STORE_READ_SECONDS
 from tests.e2e.support.tables import expect_the_table_shown
 from tests.support.played_game import a_game_cards, an_entry
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from skat.table.game_list import ListEntry
     from tests.e2e.support.declaring import DeclaringTable
-    from tests.e2e.support.server import RunningServer
-
-pytestmark = pytest.mark.e2e
 
 HAND = text(SOURCE_LANGUAGE, "result.hand")
 SCHNEIDER = text(SOURCE_LANGUAGE, "result.levelSchneider")
@@ -573,13 +570,9 @@ def expect_the_reckoning(person: Page, role: str, declarer_name: str, declarer_s
         assert shares[seat] == (reckoning.steps[2].removeprefix("= ") if declares else reckoning.opponent_gain)
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, whose streams read the table again every tenth of a second, so a game listed through the
-    store reaches the open pages without a reload.
-    """
-    with skat_on_new_database(tmp_path_factory, heartbeat_seconds=STORE_READ_SECONDS) as server:
-        yield server
+# Streams read the table again every tenth of a second, so a game listed through the store reaches the open pages
+# without a reload.
+pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(heartbeat_seconds=STORE_READ_SECONDS)]
 
 
 def listed_at(table: DeclaringTable, reckoning: Reckoning) -> ListEntry:

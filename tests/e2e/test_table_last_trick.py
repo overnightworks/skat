@@ -24,17 +24,15 @@ from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_ca
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.result_card import weiter_key
-from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
+from tests.e2e.support.server import AlwaysTheSameDeal
 from tests.e2e.support.tables import chair_of, expect_nobody_on_turn, watch
 from tests.e2e.support.turn_key import SETTINGS_KEY, let_it_move
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
-
-pytestmark = pytest.mark.e2e
 
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
@@ -67,12 +65,11 @@ class DeclarerLeadsTable(DeclaringTable):
     )
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, which deals every hand alike, so a Null lost early falls in the same trick each run."""
-    random_source = AlwaysTheSameDeal(DEAL_WHERE_THE_FOREHANDS_NULL_FALLS_IN_THE_THIRD_TRICK)
-    with skat_on_new_database(tmp_path_factory, random_source=random_source) as server:
-        yield server
+# Every hand is dealt alike, so a Null lost early falls in the same trick each run.
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skat_server(random_source=AlwaysTheSameDeal(DEAL_WHERE_THE_FOREHANDS_NULL_FALLS_IN_THE_THIRD_TRICK)),
+]
 
 
 @pytest.fixture

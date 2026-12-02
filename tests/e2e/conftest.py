@@ -18,6 +18,7 @@ from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
 from tests.e2e.support.browser_coverage import BrowserCoverage
 from tests.e2e.support.deal_pause import HeldDealPause
 from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
+from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import Staging, deal_playing_table
 from tests.e2e.support.looks import Family, Look, show_on
@@ -267,12 +268,37 @@ def deal_pause_scheduler() -> HeldDealPause:
 
 
 @pytest.fixture(scope="session")
-def e2e_server(
+def shared_server(
     tmp_path_factory: pytest.TempPathFactory, deal_pause_scheduler: HeldDealPause
 ) -> Iterator[RunningServer]:
     """Skat on a free loopback port over a database of its own, its issuer a fake."""
     with skat_on_new_database(tmp_path_factory, chair_scheduler=deal_pause_scheduler) as server:
         yield server
+
+
+@pytest.fixture(scope="module")
+def e2e_server(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """The Skat a module's tests run against: the session's shared one, or, where the module carries a `skat_server`
+    marker, one of the module's own that its keywords set, standing behind the edge when they say `edge=True`.
+    """
+    marker = request.node.get_closest_marker("skat_server")
+    if marker is None:
+        yield request.getfixturevalue("shared_server")
+    elif marker.kwargs.get("edge"):
+        yield request.getfixturevalue("behind_edge").server
+    else:
+        with skat_on_new_database(tmp_path_factory, **marker.kwargs) as server:
+            yield server
+
+
+@pytest.fixture(scope="module")
+def behind_edge(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[BehindEdge]:
+    """The module's Skat behind an edge stand-in, as its `skat_server` marker sets them both."""
+    settings = {
+        key: value for key, value in request.node.get_closest_marker("skat_server").kwargs.items() if key != "edge"
+    }
+    with skat_behind_an_edge(tmp_path_factory, **settings) as behind:
+        yield behind
 
 
 @pytest.fixture(scope="module")
