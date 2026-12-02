@@ -246,12 +246,11 @@ class Deals:
 
 
 class Asks:
-    """The ask pulses as the presence calls them: the tables whose pulse is due, each pulse asked for, and the failures
+    """The ask pulses as the presence calls them: the tables whose pulse is due and the failures
     to come. A pulse that succeeds is no longer due.
     """
 
     def __init__(self):
-        self.pulsed = []
         self.due_now = []
         self.failures = []
         self.due_failures = []
@@ -267,7 +266,6 @@ class Asks:
     async def pulse(self, table_id):
         if self.failures:
             raise self.failures.pop(0)
-        self.pulsed.append(table_id)
         self.due_now.remove(table_id)
         return False
 

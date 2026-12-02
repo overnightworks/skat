@@ -273,7 +273,7 @@ class ServerSteps:
                 return frozenset()
             transaction.store_ask_due(table_id, next_ask_at(table.waiting_since, now))
             asked = asks_due(table.waiting_since, now) >= 1
-        return _awaited_agents(table, now) if asked else frozenset()
+            return _awaited_agents(table, now) if asked else frozenset()
 
     def due_empty_tables(self, empty_seconds: int) -> tuple[TableId, ...]:
         """The tables whose wait for somebody is up, the longest waiting first and at most `DUE_PER_SWEEP`: a
