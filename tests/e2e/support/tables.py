@@ -16,7 +16,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SU
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, serving
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, on_its_look
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
@@ -169,8 +169,6 @@ def sit_through_the_api(person: Page, server: RunningServer, path: str, seat: in
 
 _CHAIRS = {Look.TODAY: old_surface.chairs, Look.LAMPE: lampe.chairs}
 _OWN_CHAIR = {Look.TODAY: old_surface.own_chair, Look.LAMPE: lampe.own_chair}
-_TABLE_SHOWN = {Look.TODAY: old_surface.expect_the_table_shown, Look.LAMPE: lampe.expect_the_table_shown}
-_TURN_AT = {Look.TODAY: old_surface.expect_the_turn_at, Look.LAMPE: lampe.expect_the_turn_at}
 _TURN_CHAIR = {Look.TODAY: old_surface.turn_chair, Look.LAMPE: lampe.turn_chair}
 _TURN_AT_THE_OWN_CHAIR = {
     Look.TODAY: old_surface.expect_the_turn_at_the_own_chair,
@@ -181,8 +179,6 @@ _OWN_CHAIR_OFF_TURN = {
     Look.LAMPE: lampe.expect_the_own_chair_off_turn,
 }
 _POSITION_MARKS = {Look.TODAY: old_surface.position_marks, Look.LAMPE: lampe.position_marks}
-_OWN_SEAT = {Look.TODAY: old_surface.own_seat, Look.LAMPE: lampe.own_seat}
-_OWN_CHAIR_AT = {Look.TODAY: old_surface.expect_the_own_chair_at, Look.LAMPE: lampe.expect_the_own_chair_at}
 _WATCHERS = {Look.TODAY: old_surface.watchers, Look.LAMPE: lampe.watchers}
 _PLATE = {Look.TODAY: old_surface.plate, Look.LAMPE: lampe.plate}
 _CHAIR = {Look.TODAY: old_surface.chair, Look.LAMPE: lampe.chair}
@@ -205,16 +201,21 @@ def own_chair_of(person: Scope) -> Locator:
 
 def expect_the_table_shown(person: Scope) -> None:
     """The page has drawn the table its stream brought."""
-    on_its_look(person, Family.CHAIRS, _TABLE_SHOWN)(person)
+    expect(chairs_of(person)).to_have_count(3)
 
 
 def expect_the_turn_at(person: Scope, seat: int) -> None:
-    on_its_look(person, Family.CHAIRS, _TURN_AT)(person, seat)
+    expect(turn_chair_of(person)).to_have_attribute(SEAT_ATTRIBUTE, str(seat))
 
 
 def turn_chair_of(person: Scope) -> Locator:
     """The chairs the page marks on turn."""
     return on_its_look(person, Family.CHAIRS, _TURN_CHAIR)(person)
+
+
+def failure_note(person: Page, sentence: str) -> Locator:
+    """The status line of the page that says `sentence`, as a refused tap leaves it."""
+    return person.get_by_role("status").filter(has_text=sentence)
 
 
 def expect_nobody_on_turn(person: Scope) -> None:
@@ -247,11 +248,11 @@ def expect_every_page_to_show_the_turn_at(people: Iterable[Page], seat: int) -> 
 
 
 def own_seat(person: Scope) -> int:
-    return on_its_look(person, Family.CHAIRS, _OWN_SEAT)(person)
+    return int(own_chair_of(person).get_attribute(SEAT_ATTRIBUTE) or "")
 
 
 def expect_the_own_chair_at(person: Scope, seat: int) -> None:
-    on_its_look(person, Family.CHAIRS, _OWN_CHAIR_AT)(person, seat)
+    expect(own_chair_of(person)).to_have_attribute(SEAT_ATTRIBUTE, str(seat))
 
 
 def watchers_of(person: Page) -> Locator:

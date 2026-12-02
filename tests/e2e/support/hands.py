@@ -10,7 +10,7 @@ from skat.engine.games import GameKind
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.seating import TABLE_STAND_SUFFIX
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringStaging, DeclaringTable
@@ -116,7 +116,7 @@ class PlayingTable:
         return own_seat(person)
 
     def view(self, seat: int) -> dict[str, Any]:
-        return json.loads(self.declaring.sessions[seat].get(self.declaring.api_path))
+        return self.declaring.view(seat)
 
     def playing(self) -> dict[str, Any]:
         return self.view(self.declarer_seat)["hand"]["playing"]

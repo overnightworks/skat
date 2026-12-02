@@ -37,7 +37,7 @@ from tests.e2e.support.result_card import (
 )
 from tests.e2e.support.style import STYLE_KEY
 from tests.e2e.support.table_menu import close_table_menu, menu_button, open_agents_panel
-from tests.e2e.support.tables import SIT_DOWN, chair_of, plate_of
+from tests.e2e.support.tables import SIT_DOWN, chair_of, expect_the_table_shown, plate_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -200,7 +200,7 @@ def expect_the_buttons(table: PlayingTable, ready: set[int]) -> None:
 def reload_everyone(table: PlayingTable) -> None:
     for person in table.everyone:
         person.reload()
-        old_surface.expect_the_table_shown(person)
+        expect_the_table_shown(person)
 
 
 @pytest.mark.parametrize("declaring", HANDS)

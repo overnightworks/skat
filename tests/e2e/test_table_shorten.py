@@ -9,11 +9,16 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
 from tests.e2e.support.early_end import (
     CARDS_AFTER_TWO_TRICKS,
+    NO_ANSWER_YET,
     NOTICE_MILLISECONDS,
+    SAID_NO,
+    crosses,
+    expect_no_answer_to_give,
     expect_the_page_to_show_every_card_played,
     expect_the_stamp,
     opponents,
     request,
+    unanswered,
 )
 from tests.e2e.support.hands import PlayingTable, deal_playing_table, open_hands
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -34,8 +39,6 @@ NO = text(SOURCE_LANGUAGE, "table.no")
 SHORTEN = text(SOURCE_LANGUAGE, "table.shorten")
 DEMANDS_SCHNEIDER = text(SOURCE_LANGUAGE, "table.demands", level=text(SOURCE_LANGUAGE, "result.levelSchneider"))
 SAID_YES = text(SOURCE_LANGUAGE, "table.saidYes")
-SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
-NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 GIVE_UP = text(SOURCE_LANGUAGE, "table.giveUp")
 OPEN_FOR_ALL = text(SOURCE_LANGUAGE, "table.openForAll")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
@@ -82,24 +85,9 @@ def refusal_notice(person: Page, refuser: str) -> Locator:
     return person.get_by_role("status").filter(has_text=said_no_playing_on(refuser))
 
 
-def crosses(person: Page) -> Locator:
-    """The marks on the page that a chair's person said no."""
-    return person.get_by_title(SAID_NO, exact=True)
-
-
 def answer_mark(person: Page, seat: int, answer: str) -> Locator:
     """The mark on the seat's chair that names its person's answer."""
     return chair_of(person, seat).get_by_title(answer, exact=True)
-
-
-def unanswered(person: Page) -> Locator:
-    """The marks on the page that a chair's person has not answered yet."""
-    return person.get_by_title(NO_ANSWER_YET, exact=True)
-
-
-def expect_no_answer_to_give(person: Page) -> None:
-    for answer in (YES, NO):
-        expect(button_of(person, answer)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -116,10 +104,10 @@ def test_a_shortening_names_the_declarer_to_everyone_and_asks_each_opponent_yes_
         expect(button_of(person, YES)).to_be_visible()
         expect(button_of(person, NO)).to_be_visible()
     expect(table.watcher.get_by_text(wants_to_shorten(asker))).to_be_visible()
-    expect_no_answer_to_give(table.watcher)
+    expect_no_answer_to_give(table.watcher, (YES, NO))
     declarer = table.pages[table.declarer_seat]
     expect(declarer.get_by_text(waiting_for([table.names[first], table.names[second]]))).to_be_visible()
-    expect_no_answer_to_give(declarer)
+    expect_no_answer_to_give(declarer, (YES, NO))
     expect(unanswered(declarer)).to_have_count(2)
     for person in table.everyone:
         expect(open_hands(person)).to_have_count(0)
@@ -222,7 +210,7 @@ def test_the_declarer_and_a_watcher_read_who_said_yes_and_who_is_awaited(
     expect(watcher.get_by_text(wants_to_shorten(table.names[table.declarer_seat]))).to_be_visible()
     expect(answer_mark(watcher, first, SAID_YES)).to_be_visible()
     expect(answer_mark(watcher, second, NO_ANSWER_YET)).to_be_visible()
-    expect_no_answer_to_give(watcher)
+    expect_no_answer_to_give(watcher, (YES, NO))
     expect(button_of(table.pages[first], NO)).to_be_visible()
     expect(button_of(table.pages[first], YES)).to_have_count(0)
     expect(button_of(table.pages[second], YES)).to_be_visible()

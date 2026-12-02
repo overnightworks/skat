@@ -37,7 +37,7 @@ from tests.e2e.support.series import (
     standing_total,
 )
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
+from tests.e2e.support.tables import NEW_SERIES, chair_of, expect_the_table_shown, sit_in
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -162,7 +162,7 @@ def test_the_table_shows_no_game_count_before_the_first_deal_and_the_first_game_
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, form_factor, dealt=False)
     for person in table.everyone:
-        old_surface.expect_the_table_shown(person)
+        expect_the_table_shown(person)
         expect(series_count(person)).to_have_count(0)
 
     sit_in(table.pages[2], 2)

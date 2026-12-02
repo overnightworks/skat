@@ -20,12 +20,12 @@ from tests.e2e.support.hands import (
     pile_tricks_of,
     room_in_motion,
 )
-from tests.e2e.support.old_surface import card_faces, expect_the_turn_at, own_cards
+from tests.e2e.support.old_surface import card_faces, own_cards
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.server import AlwaysTheSameDeal
-from tests.e2e.support.tables import chair_of, expect_nobody_on_turn, watch
+from tests.e2e.support.tables import chair_of, expect_nobody_on_turn, expect_the_turn_at, watch
 from tests.e2e.support.turn_key import SETTINGS_KEY, let_it_move
 
 if TYPE_CHECKING:

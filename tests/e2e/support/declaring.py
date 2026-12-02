@@ -15,8 +15,9 @@ from skat.web.declaring import (
 )
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.raw_http import RawSession
+from tests.e2e.support.raw_http import RawSession, TableViews
 from tests.e2e.support.tables import (
     expect_every_page_to_show_the_turn_at,
     expect_the_table_shown,
@@ -84,12 +85,17 @@ def button_of(person: Page, name: str) -> Locator:
     return person.get_by_role("button", name=name, exact=True)
 
 
+def own_card_keys(person: Page) -> Locator:
+    """The own cards a person may tap: to pick them for the skat, or to play them."""
+    return old_surface.own_cards(person).get_by_role("button")
+
+
 def reload_and_wait(person: Page) -> None:
     person.reload()
     expect_the_table_shown(person)
 
 
-class DeclaringTable:
+class DeclaringTable(TableViews):
     """A dealt table: three browsers at their chairs, one watching, and the declarer known by API, not by the page."""
 
     declarer_position = "middlehand"

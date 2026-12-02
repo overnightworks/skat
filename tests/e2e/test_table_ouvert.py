@@ -9,7 +9,7 @@ from skat.engine.games import GameKind
 from skat.engine.play import legal_cards, trick_winner
 from skat.web.declaring import TABLE_DECLARING_DECLARE_SUFFIX
 from skat.web.playing import TABLE_CARD_SUFFIX, TABLE_GIVE_UP_SUFFIX
-from skat.web.tables import RANK_TOKENS, SUIT_TOKENS
+from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of, reload_and_wait
 from tests.e2e.support.hands import PlayingTable, faces_of, open_cards, open_hands, own_cards

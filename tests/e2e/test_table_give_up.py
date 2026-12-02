@@ -7,21 +7,27 @@ from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_SUFFIX, T
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
 from tests.e2e.support.early_end import (
+    ACCEPT,
     CARDS_AFTER_TWO_TRICKS,
     NOTICE_MILLISECONDS,
+    PLAY_ON,
+    SAID_NO,
     THREE_SECONDS_MILLISECONDS,
+    crosses,
     expect_a_refused_tap_to_show_the_failure_note,
+    expect_no_answer_to_give,
     expect_the_page_to_show_every_card_played,
     opponents,
     request,
     result_stamp,
     result_stamp_author,
+    unanswered,
 )
 from tests.e2e.support.hands import PlayingTable, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import listed, result_card, waiting_for, weiter_key
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import chair_of, turn_chair_of
+from tests.e2e.support.tables import chair_of, failure_note, turn_chair_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -29,10 +35,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-ACCEPT = text(SOURCE_LANGUAGE, "table.accept")
-PLAY_ON = text(SOURCE_LANGUAGE, "table.playOn")
-SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
-NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 GIVE_UP = text(SOURCE_LANGUAGE, "table.giveUp")
 SHORTEN = text(SOURCE_LANGUAGE, "table.shorten")
@@ -73,10 +75,6 @@ def refusal_notice(person: Page, names: list[str]) -> Locator:
     return person.get_by_role("status").filter(has_text=playing_on(names).strip())
 
 
-def failure_note(person: Page) -> Locator:
-    return person.get_by_role("status").filter(has_text=COMMAND_FAILED)
-
-
 def expect_no_refusal_notice(table: PlayingTable) -> None:
     for person in table.everyone:
         expect(refusal_notice(person, [])).to_have_count(0)
@@ -88,23 +86,8 @@ def expect_the_given_up_stamp(table: PlayingTable, giver_seat: int) -> None:
         expect(result_stamp_author(person)).to_have_text(table.names[giver_seat][0])
 
 
-def crosses(person: Page) -> Locator:
-    """The marks on the page that a chair's person said no."""
-    return person.get_by_title(SAID_NO, exact=True)
-
-
 def crossed(person: Page, seat: int) -> Locator:
     return chair_of(person, seat).get_by_title(SAID_NO, exact=True)
-
-
-def unanswered(person: Page) -> Locator:
-    """The marks on the page that a chair's person has not answered yet."""
-    return person.get_by_title(NO_ANSWER_YET, exact=True)
-
-
-def expect_no_answer_to_give(person: Page) -> None:
-    for answer in (ACCEPT, PLAY_ON):
-        expect(button_of(person, answer)).to_have_count(0)
 
 
 def expect_the_game_again(table: PlayingTable) -> None:
@@ -301,7 +284,7 @@ def test_an_answer_to_a_request_a_card_took_back_shows_the_failure_and_ends_noth
     answering.route(f"**{table.declaring.api_path}{TABLE_GIVE_UP_AGREE_SUFFIX}", play_a_card_first)
     button_of(answering, ACCEPT).click()
 
-    expect(failure_note(answering)).to_be_visible()
+    expect(failure_note(answering, COMMAND_FAILED)).to_be_visible()
     expect_the_game_again(table)
     for person in table.everyone:
         expect(result_card(person)).to_have_count(0)
@@ -524,7 +507,7 @@ def test_a_tap_while_the_request_of_the_other_side_stands_is_refused_and_shows_t
 
     tap_give_up_twice(opponent)
 
-    expect(failure_note(opponent)).to_be_visible()
+    expect(failure_note(opponent, COMMAND_FAILED)).to_be_visible()
     expect(menu_button(opponent, GIVE_UP)).to_be_enabled()
     expect_the_request_without_a_no(table)
 

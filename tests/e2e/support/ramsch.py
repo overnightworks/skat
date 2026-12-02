@@ -10,6 +10,7 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import AddressedSession
+from tests.e2e.support.raw_http import TableViews
 from tests.e2e.support.tables import expect_every_page_to_show_the_turn_at, sit_through_the_api, watch
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ PASSING_ORDER = ("middlehand", "rearhand", "forehand")
 command_numbers = itertools.count(1)
 
 
-class RamschTable:
+class RamschTable(TableViews):
     """Three people at a table that plays Ramsch for a hand all pass, and a watcher; every step goes through the API.
 
     With `dealt` false only the table's opener sits, so no game is dealt yet.
@@ -86,10 +87,6 @@ class RamschTable:
     @staticmethod
     def _command_id() -> str:
         return f"ramsch-result-{next(command_numbers):04d}"
-
-    # each scene reads through its own `sessions` and `api_path`
-    def view(self, seat: int) -> dict[str, Any]:
-        return json.loads(self.sessions[seat].get(self.api_path))
 
     def pass_all(self) -> None:
         """The three seats pass in the order of the hand dealt now, whose positions turn with each dealer."""

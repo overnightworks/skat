@@ -8,6 +8,7 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.deal import count_tags_of
+from tests.e2e.support.declaring import button_of
 from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
@@ -16,6 +17,10 @@ if TYPE_CHECKING:
     from tests.e2e.support.hands import PlayingTable
 
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
+ACCEPT = text(SOURCE_LANGUAGE, "table.accept")
+PLAY_ON = text(SOURCE_LANGUAGE, "table.playOn")
+SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
+NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 CARDS_AFTER_TWO_TRICKS = 6
 REQUEST = old_surface.REQUEST
 CROSS = old_surface.DECLINED_MARK
@@ -23,6 +28,22 @@ OPEN_TAG = old_surface.OPEN_TAG
 NOTICE = old_surface.SEAT_NOTICE
 NOTICE_MILLISECONDS = 4000
 THREE_SECONDS_MILLISECONDS = 3000
+
+
+def crosses(person: Page) -> Locator:
+    """The marks on the page that a chair's person said no."""
+    return person.get_by_title(SAID_NO, exact=True)
+
+
+def unanswered(person: Page) -> Locator:
+    """The marks on the page that a chair's person has not answered yet."""
+    return person.get_by_title(NO_ANSWER_YET, exact=True)
+
+
+def expect_no_answer_to_give(person: Page, answers: tuple[str, str] = (ACCEPT, PLAY_ON)) -> None:
+    """The page offers none of the keys that answer a request."""
+    for answer in answers:
+        expect(button_of(person, answer)).to_have_count(0)
 
 
 def opponents(table: PlayingTable) -> list[int]:

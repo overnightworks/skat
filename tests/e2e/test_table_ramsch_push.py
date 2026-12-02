@@ -1,14 +1,14 @@
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
 from skat.engine.bidding import LOWEST_BID
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_TAKE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.declaring import button_of
+from tests.e2e.support.declaring import button_of, own_card_keys
 from tests.e2e.support.hands import tap
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -51,11 +51,6 @@ pytestmark = [
 def expect_no_key(person: Page) -> None:
     for name in KEYS:
         expect(button_of(person, name)).to_have_count(0)
-
-
-def own_card_keys(person: Page) -> Locator:
-    """The own cards a person may tap: to pick them for the skat, or to play them."""
-    return old_surface.own_cards(person).get_by_role("button")
 
 
 def expect_the_give_up_row(person: Page, *, offered: bool) -> None:
