@@ -21,6 +21,7 @@ from tests.e2e.support.tables import (
     expect_every_page_to_show_the_turn_at,
     expect_the_table_shown,
     open_new_table,
+    open_table_with_options,
     sit_through_the_api,
     table_id_of,
     watch,
@@ -29,7 +30,7 @@ from tests.support.payload_cards import wire_cards
 from tests.support.played_game import after_a_game
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from playwright.sync_api import Locator, Page
 
@@ -83,6 +84,7 @@ class DeclaringTable:
     """A dealt table: three browsers at their chairs, one watching, and the declarer known by API, not by the page."""
 
     declarer_position = "middlehand"
+    options: ClassVar[Mapping[str, object]] = {}
     # The middlehand holds the highest bid there is, so any game the page declares lies below it.
     auction: ClassVar[tuple[AuctionCall, ...]] = (
         bids("middlehand", VALID_BIDS[-1]),
@@ -135,13 +137,16 @@ class DeclaringTable:
         self.declarer = self.people[self.declarer_seat]
         self.others = [person for seat, person in self.people.items() if seat != self.declarer_seat]
 
-    @staticmethod
     def _open_table(
-        opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
+        self, opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
     ) -> str:
-        """Opens the table through the page, which plays the official rules and the one switch it carries."""
-        del member_of
-        return open_new_table(opener, server, running_points=running_points)
+        """Opens the table through the page, which plays the official rules and the one switch it carries, or, when the
+        table names rule `options`, through the API.
+        """
+        if not self.options:
+            return open_new_table(opener, server, running_points=running_points)
+        assert not running_points
+        return open_table_with_options(opener, server, RawSession(server, member_of(opener)), self.options)
 
     @staticmethod
     def _person(

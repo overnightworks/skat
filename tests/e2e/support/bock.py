@@ -1,24 +1,23 @@
 import json
-import uuid
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
-from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable
-from tests.e2e.support.tables import watch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from collections.abc import Mapping
 
 BIDDING = text(SOURCE_LANGUAGE, "table.bidding")
 PASSED_IN = text(SOURCE_LANGUAGE, "table.passedIn")
+
+
+def passed_in_bock(overlap: str = "append") -> dict[str, object]:
+    """The rule options of a Bock round that a passed-in hand starts; `overlap` is what a trigger does meeting one."""
+    return {"bock": {"triggers": ["passed-in"], "overlap": overlap}}
 
 
 class BockTable(DeclaringTable):
@@ -29,28 +28,7 @@ class BockTable(DeclaringTable):
     """
 
     hands_passed_in = 1
-    overlap = "append"
-    other_options: ClassVar[dict[str, Any]] = {}
-
-    def _open_table(
-        self,
-        opener: Page,
-        server: RunningServer,
-        member_of: Callable[[Page], SeededMember],
-        *,
-        running_points: bool,
-    ) -> str:
-        del member_of, running_points
-        options = {"bock": {"triggers": ["passed-in"], "overlap": self.overlap}, **self.other_options}
-        answer = opener.request.post(
-            f"{server.base_url}{TABLES_PATH}",
-            data={"command_id": uuid.uuid4().hex, "series_length": 36, "options": options},
-            headers={"Origin": server.base_url},
-        )
-        assert answer.ok, answer.text()
-        path = f"{TABLE_PAGE_PREFIX}{answer.json()['id']}"
-        watch(opener, server, path)
-        return path
+    options: ClassVar[Mapping[str, object]] = passed_in_bock()
 
     def _win_the_auction(self, seat_at: dict[str, int]) -> None:
         self.counts: list[int] = []

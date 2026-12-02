@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
@@ -19,13 +19,12 @@ from tests.e2e.support.early_end import (
 )
 from tests.e2e.support.hands import PlayingTable, deal_playing_table, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import listed, result_card, waiting_for, weiter_key
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import chair_of, open_table_with_options, turn_chair_of
+from tests.e2e.support.tables import chair_of, turn_chair_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -318,13 +317,7 @@ def test_an_answer_to_a_request_a_card_took_back_shows_the_failure_and_ends_noth
 class PartnerAgreesTable(DeclaringTable):
     """A table opened through the API whose special rule wants the partner's yes to an opponent's give-up."""
 
-    def _open_table(
-        self, opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
-    ) -> str:
-        assert not running_points
-        return open_table_with_options(
-            opener, server, RawSession(server, member_of(opener)), {"give_up": {"partner_agrees": True}}
-        )
+    options: ClassVar[Mapping[str, object]] = {"give_up": {"partner_agrees": True}}
 
 
 def partner_of(table: PlayingTable, opponent: int) -> int:

@@ -8,17 +8,13 @@ from tests.e2e.support import old_surface
 from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, command_numbers, holds, passes
 from tests.e2e.support.looks import Family, Look, on_its_look
-from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.tables import open_table_with_options
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Mapping
 
     from playwright.sync_api import Page
 
     from tests.e2e.support.hands import PlayingTable
-    from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
 
 KONTRA_OPTIONS = {"sayer": "any-opponent", "reach": "kontra-re", "deadline": "own-card"}
 # Only an opponent who bid says Kontra, and the declarer answers with Re.
@@ -29,17 +25,9 @@ STAMP = old_surface.CALLOUT
 
 
 class KontraTable(DeclaringTable):
-    """A table opened through the API with Kontra and Re under `kontra_options`."""
+    """A table opened through the API with Kontra and Re."""
 
-    kontra_options: ClassVar[dict[str, str]] = BIDDERS_ONLY_OPTIONS
-
-    def _open_table(
-        self, opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
-    ) -> str:
-        assert not running_points
-        return open_table_with_options(
-            opener, server, RawSession(server, member_of(opener)), {"kontra": self.kontra_options}
-        )
+    options: ClassVar[Mapping[str, object]] = {"kontra": BIDDERS_ONLY_OPTIONS}
 
 
 class ContestedTable(KontraTable):
@@ -69,13 +57,13 @@ class LeadingTable(KontraTable):
 class FirstCardTable(ContestedTable):
     """The forehand bid and leads; the first card waits for its word."""
 
-    kontra_options: ClassVar[dict[str, str]] = FIRST_CARD_OPTIONS
+    options: ClassVar[Mapping[str, object]] = {"kontra": FIRST_CARD_OPTIONS}
 
 
 class LeadingFirstCardTable(LeadingTable):
     """The declarer leads; the first card waits for the middlehand's word."""
 
-    kontra_options: ClassVar[dict[str, str]] = FIRST_CARD_OPTIONS
+    options: ClassVar[Mapping[str, object]] = {"kontra": FIRST_CARD_OPTIONS}
 
 
 # The stamp leaves the felt by itself, so the parts are listed and measured in one page evaluation: a part cannot

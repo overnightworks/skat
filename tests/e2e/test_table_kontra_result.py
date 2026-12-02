@@ -1,23 +1,19 @@
-import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from skat.engine.kontra import Word
 from skat.engine.tricks import CARDS_IN_A_GAME
-from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.declaring import DeclaringTable, command_numbers
+from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import WIDTHS
-from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import CARD, result_value, signed
-from tests.e2e.support.tables import TABLE_URL
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -30,21 +26,7 @@ SERIES_LENGTH = 36
 class KontraTable(DeclaringTable):
     """A table opened through the API with Kontra and Re, whose opener sits in chair 1."""
 
-    @staticmethod
-    def _open_table(
-        opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
-    ) -> str:
-        assert not running_points
-        body = {
-            "command_id": f"kontra-result-create-{next(command_numbers):04d}",
-            "series_length": SERIES_LENGTH,
-            "options": {"kontra": KONTRA_OPTIONS},
-        }
-        opened = json.loads(RawSession(server, member_of(opener)).post(TABLES_PATH, body))
-        path = f"{TABLE_PAGE_PREFIX}{opened['id']}"
-        opener.goto(f"{server.base_url}{path}")
-        expect(opener).to_have_url(TABLE_URL)
-        return path
+    options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS}
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
