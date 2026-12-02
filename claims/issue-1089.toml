@@ -1,0 +1,7 @@
+claim_id = "a6997ee01e9840909be8b1ad7f3eeeea"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "7c8e66891c311e2c4aa4fc0735064c0e5b09c920"
+branch = "claude/issue-1089-the-two-process-nudge-test-reads-the-sec"
+scope = ["tests/host/test_main_nudges.py"]
+opened_commit = "beb6ed34aa86e6669e6a303884fd14f06dbc831e"
