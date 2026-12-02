@@ -1,0 +1,7 @@
+claim_id = "4644bd39498140adae7d4d8429a2de5a"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "3cf570c789e044ada08a4fd5ea6213e9c9d5c8ed"
+branch = "dependabot/uv/coverage-7.17.5"
+scope = ["uv.lock"]
+opened_commit = "030de8ef2a5626eaf35c79e4b75a88cc4350a62d"
