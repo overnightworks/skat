@@ -37,6 +37,7 @@ REDIRECT_STATUSES = frozenset(
     }
 )
 MAX_REDIRECT_HOPS = 10
+CHROMIUM_ERROR_PAGE_URL = "chrome-error://chromewebdata/"
 # A tap target is at least this many CSS pixels on each side.
 TAP_TARGET_PIXELS = 44
 
@@ -166,6 +167,8 @@ def go_to_the_issuer(page: Page, url: str) -> list[str]:
     documents = open_documents(page)
     with suppress(PlaywrightError):
         page.goto(url)
+    # `goto` fails before Chromium commits its error page; a navigation the caller starts next would be cut off by it.
+    page.wait_for_url(CHROMIUM_ERROR_PAGE_URL)
     return documents
 
 
