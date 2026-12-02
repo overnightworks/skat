@@ -1,5 +1,4 @@
 import json
-import time
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -7,9 +6,11 @@ from playwright.sync_api import Page, expect
 
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.browser import serving
 from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.tables import open_new_table, watch
+from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -24,7 +25,6 @@ IDLE_CUT_SECONDS = 3.0
 IDLE_CUT_PERIODS = 10
 # The edge answers 502 while Skat is down; the page's own retries reach Skat again within this wait.
 EDGE_ANSWERED_SECONDS = 30
-POLL_SECONDS = 0.1
 BACK_SECONDS = 30_000
 # Records on the page whether the reconnecting line has been shown since the page started watching. Every look keeps
 # the line in the page and changes only what it shows, its `hidden` attribute or its text, so the watch follows both.
@@ -107,11 +107,12 @@ def test_a_page_that_met_a_502_while_skat_was_down_reconnects_by_itself(
     person.evaluate("window.sameDocument = true")
 
     server.stop()
-    deadline = time.monotonic() + EDGE_ANSWERED_SECONDS
-    # The sync API runs the page's routed requests only while it waits, so the wait is the page's own, not time.sleep.
-    while behind_edge.edge.bad_gateways == 0 and time.monotonic() < deadline:
-        person.wait_for_timeout(POLL_SECONDS * 1000)
-    assert behind_edge.edge.bad_gateways >= 1, "the edge answered no 502 while Skat was down"
+    poll_until(
+        lambda: behind_edge.edge.bad_gateways >= 1,
+        within=EDGE_ANSWERED_SECONDS,
+        pause=serving(person),
+        what="the edge's 502 while Skat was down",
+    )
     expect(reconnecting_line(person)).to_be_visible(timeout=BACK_SECONDS)
     server.start()
 

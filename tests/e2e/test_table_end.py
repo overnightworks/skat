@@ -1,6 +1,5 @@
 import http.client
 import json
-import time
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -16,6 +15,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.e2e.support.raw_http import RawSession, self_signed_tolerant_context, signed_in
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
 from tests.support.ended_tables import end_as_an_opener_closed_it
+from tests.support.polling import poll_until
 from tests.support.signed_in import cookie_header
 from tests.support.table_rows import rows_of
 
@@ -28,7 +28,6 @@ pytestmark = pytest.mark.e2e
 
 # Long enough that a restart happens inside it.
 RESTARTED_WAIT_SECONDS = 10
-POLL_SECONDS = 0.2
 DAYS_SINCE_THE_END = DEFAULT_ENDED_TABLE_DAYS + 1
 
 
@@ -68,11 +67,7 @@ def test_an_undealt_table_left_by_its_only_stream_ends_and_a_dealt_one_pauses_be
         dealt_before = rows_of(empty_table_server.engine, dealt_id)
         anna.first_stream_message(f"{left_path}{TABLE_EVENTS_SUFFIX}")
 
-        deadline = time.monotonic() + ENDS_WITHIN_SECONDS
-        answer = json.loads(anna.get(left_path))
-        while answer["ended"] is None and time.monotonic() < deadline:
-            time.sleep(POLL_SECONDS)
-            answer = json.loads(anna.get(left_path))
+        answer = answer_once_ended(anna, left_path, ENDS_WITHIN_SECONDS)
 
         assert answer["ended"] == {
             "reason": "empty",
@@ -100,6 +95,16 @@ def test_an_undealt_table_left_by_its_only_stream_ends_and_a_dealt_one_pauses_be
         watched.close()
 
 
+def answer_once_ended(session: RawSession, path: str, within: float) -> dict:
+    """The table's answer at `path` once it carries the table's end."""
+
+    def ended_answer() -> dict | None:
+        answer = json.loads(session.get(path))
+        return answer if answer["ended"] is not None else None
+
+    return poll_until(ended_answer, within=within, what=f"the end of {path}")
+
+
 def stored_times(server: RunningServer, table_id: str) -> tuple[object, object]:
     with server.engine.connect() as connection:
         return tuple(
@@ -113,17 +118,15 @@ def test_an_undealt_table_left_before_a_restart_ends_no_sooner_than_the_wait_aft
     anna = signed_in(restarted_server)
     table_id = json.loads(anna.post(TABLES_PATH, {"command_id": "restart-create-0001", "series_length": 36}))["id"]
     anna.first_stream_message(f"{TABLES_PATH}/{table_id}{TABLE_EVENTS_SUFFIX}")
-    deadline = time.monotonic() + RESTARTED_WAIT_SECONDS + 20
-    while stored_times(restarted_server, table_id)[0] is None and time.monotonic() < deadline:
-        time.sleep(POLL_SECONDS)
-    left_at = stored_times(restarted_server, table_id)[0]
+    left_at = poll_until(
+        lambda: stored_times(restarted_server, table_id)[0],
+        within=RESTARTED_WAIT_SECONDS + 20,
+        what="the leave's storing",
+    )
 
     restarted_server.restart(while_stopping=lambda: None)
     anna = signed_in(restarted_server)
-    answer = json.loads(anna.get(f"{TABLES_PATH}/{table_id}"))
-    while answer["ended"] is None and time.monotonic() < deadline:
-        time.sleep(POLL_SECONDS)
-        answer = json.loads(anna.get(f"{TABLES_PATH}/{table_id}"))
+    answer = answer_once_ended(anna, f"{TABLES_PATH}/{table_id}", RESTARTED_WAIT_SECONDS + 20)
 
     assert answer["ended"] == {
         "reason": "empty",

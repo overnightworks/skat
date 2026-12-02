@@ -1,12 +1,10 @@
 import json
 import re
-import time
 import uuid
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-import pytest
 from playwright.sync_api import Locator, expect
 from sqlalchemy import select
 
@@ -17,9 +15,9 @@ from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.browser import NEW_TABLE_BUTTON
-from tests.e2e.support.listening_agent import PAGE_TURN_MILLISECONDS
+from tests.e2e.support.browser import NEW_TABLE_BUTTON, serving
 from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -38,7 +36,6 @@ NEW_SERIES = text(SOURCE_LANGUAGE, "table.newSeries")
 RECONNECT_MILLISECONDS = 15_000
 # A request on a connection the server closed for idling meets a reset; Playwright retries only that error.
 RESET_RETRIES = 3
-TABLE_END_POLL_SECONDS = 0.2
 TABLE_URL = re.compile(rf"{re.escape(TABLE_PAGE_PREFIX)}{TABLE_ID_PATTERN}$")
 
 
@@ -71,13 +68,12 @@ def open_from_the_page(person: Page, server: RunningServer, path: str) -> None:
 
 def wait_for_table_end(server: RunningServer, table_id: str, within_seconds: float) -> None:
     """Waits until the server has ended the table, which it does by itself after the wait its settings name."""
-    deadline = time.monotonic() + within_seconds
-    while time.monotonic() < deadline:
+
+    def ended() -> bool:
         with server.engine.connect() as connection:
-            if connection.execute(select(tables.c.ended_at).where(tables.c.id == table_id)).scalar_one() is not None:
-                return
-        time.sleep(TABLE_END_POLL_SECONDS)
-    pytest.fail(f"table {table_id} did not end")
+            return connection.execute(select(tables.c.ended_at).where(tables.c.id == table_id)).scalar_one() is not None
+
+    poll_until(ended, within=within_seconds, what=f"table {table_id}'s end")
 
 
 def events_requests_of(person: Page) -> list[str]:
@@ -148,18 +144,16 @@ def call_through_the_api(person: Page, server: RunningServer, path: str, agent_n
     """
     agents = f"{server.base_url}{TABLES_PATH}/{table_id_of(path)}{TABLE_AGENTS_SUFFIX}"
     headers = {"Origin": server.base_url}
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
+
+    def named_agent() -> dict | None:
         rows = person.request.get(agents, max_retries=RESET_RETRIES).json()["rows"]
-        if named := [row for row in rows if row["name"] == agent_name]:
-            answer = person.request.post(
-                f"{agents}/{named[0]['key']}{TABLE_AGENT_CALL_SUFFIX}", headers=headers, max_retries=RESET_RETRIES
-            )
-            assert answer.ok, answer.text()
-            return
-        person.wait_for_timeout(PAGE_TURN_MILLISECONDS)
-    message = f"the table's list never named {agent_name}"
-    raise AssertionError(message)
+        return next((row for row in rows if row["name"] == agent_name), None)
+
+    named = poll_until(named_agent, within=seconds, pause=serving(person), what=f"the table's list naming {agent_name}")
+    answer = person.request.post(
+        f"{agents}/{named['key']}{TABLE_AGENT_CALL_SUFFIX}", headers=headers, max_retries=RESET_RETRIES
+    )
+    assert answer.ok, answer.text()
 
 
 def sit_through_the_api(person: Page, server: RunningServer, path: str, seat: int) -> None:
