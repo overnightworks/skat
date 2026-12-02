@@ -20,7 +20,6 @@ from skat.web.constants import (
     CALL_SIGN_IN_PATH,
     HEALTH_LIVE_PATH,
     HEALTH_PATH,
-    IMMUTABLE_ASSET_CACHE_CONTROL,
     LOGIN_PATH,
     LOGOUT_PATH,
     NO_ACCESS_PATH,
@@ -33,12 +32,12 @@ from tests.support.page_build import (
     ANNOUNCER_STYLE_HASH,
     CALL_PAGE_MODULE,
     CALL_PAGE_SCRIPT_HASHES,
+    FIXTURE_DIRECTORY,
     FIXTURE_SCRIPT_HASH,
     IMMUTABLE_FILE,
     SIGN_IN_FONT,
     SIGN_IN_STYLESHEET,
     VERSION_FILE,
-    fixture_page_build,
     served_page,
 )
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER, TEST_PUBLIC_ORIGIN, SignInSettings
@@ -79,7 +78,7 @@ LOOKALIKE_PATHS = [
 SIGN_IN_PAGES = {
     LOGIN_PATH: "login.html",
     NO_ACCESS_PATH: "no-access.html",
-    CALL_SIGN_IN_PATH: "login/call.html",
+    CALL_SIGN_IN_PATH: "login/framed.html",
 }
 LOGIN_FAILED_PAGE = "login-failed.html"
 FORM_POST = {"content-type": "application/x-www-form-urlencoded"}
@@ -97,10 +96,11 @@ EXPECTED_CONTENT_SECURITY_POLICY = (
 SESSION_LIFETIME = timedelta(hours=12)
 
 
-def assert_public_for_a_year(cache_control: str) -> None:
+def assert_kept_a_year_by_the_browser_alone(cache_control: str) -> None:
     directives = dict(directive.partition("=")[::2] for directive in cache_control.replace(" ", "").split(","))
-    assert "public" in directives
-    assert "private" not in directives
+    assert "private" in directives
+    assert "public" not in directives
+    assert "immutable" in directives
     assert int(directives["max-age"]) >= timedelta(days=365).total_seconds()
 
 
@@ -112,7 +112,7 @@ class Application:
         self.issuer = SkatIssuer(sign_in)
         self.app = create_app(
             sign_in.settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=self.stores,
@@ -186,18 +186,15 @@ class TestSignedOut:
 
     def test_the_built_sign_in_stylesheet_is_public_as_immutable_css(self, application):
         response = application.get(SIGN_IN_STYLESHEET, **FETCH_ACCEPT)
-        assert (response.status_code, response.headers["content-type"], response.headers["cache-control"]) == (
-            200,
-            "text/css; charset=utf-8",
-            IMMUTABLE_ASSET_CACHE_CONTROL,
-        )
+        assert (response.status_code, response.headers["content-type"]) == (200, "text/css; charset=utf-8")
+        assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
     @pytest.mark.parametrize("path", [CALL_PAGE_MODULE, IMMUTABLE_FILE, SIGN_IN_FONT])
-    def test_every_immutable_file_is_public_and_kept_a_year_by_any_cache(self, application, path):
+    def test_every_immutable_file_is_public_and_kept_a_year_by_the_browser_alone(self, application, path):
         response = application.get(path, **FETCH_ACCEPT)
 
         assert response.status_code == 200
-        assert_public_for_a_year(response.headers["cache-control"])
+        assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
     @pytest.mark.parametrize("path", ["/_app/env.js", "/_app/immutable", "/"])
     def test_a_build_file_outside_the_immutable_directory_and_every_other_page_stay_behind_the_sign_in(
@@ -459,11 +456,11 @@ class TestSessionLifetime:
 
 
 class TestPageBuildAssets:
-    def test_a_signed_in_fetch_of_an_immutable_file_is_public_and_kept_a_year_by_any_cache(self, application):
+    def test_a_signed_in_fetch_of_an_immutable_file_is_kept_a_year_by_the_browser_alone(self, application):
         response = application.get(IMMUTABLE_FILE, application.seed(), **FETCH_ACCEPT)
 
         assert response.status_code == 200
-        assert_public_for_a_year(response.headers["cache-control"])
+        assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
     def test_the_not_modified_answer_for_an_immutable_file_carries_the_same_cache_control(self, application):
         member = application.seed()
@@ -471,13 +468,14 @@ class TestPageBuildAssets:
 
         response = application.get(IMMUTABLE_FILE, member, **{"if-none-match": etag})
 
-        assert (response.status_code, response.headers["cache-control"]) == (304, IMMUTABLE_ASSET_CACHE_CONTROL)
+        assert response.status_code == 304
+        assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
-    def test_a_signed_in_miss_below_the_immutable_directory_is_stored_for_no_long_time(self, application):
-        response = application.get("/_app/immutable/absent.js", application.seed(), **FETCH_ACCEPT)
+    @pytest.mark.parametrize("path", ["/_app/immutable/absent.js", "/_app/absent.json"])
+    def test_a_signed_in_miss_below_the_app_directory_is_never_stored(self, application, path):
+        response = application.get(path, application.seed(), **FETCH_ACCEPT)
 
-        assert response.status_code == 404
-        assert "max-age" not in response.headers.get("cache-control", "")
+        assert (response.status_code, response.headers["cache-control"]) == (404, "no-store")
 
     def test_the_version_file_is_revalidated_on_every_use(self, application):
         response = application.get(VERSION_FILE, application.seed(), **FETCH_ACCEPT)

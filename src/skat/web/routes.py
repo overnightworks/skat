@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -6,44 +7,70 @@ from agents.mcp_wire import MCP_ENDPOINT_PATH
 from fastapi import APIRouter, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
-from logline import set_route
 from starlette.concurrency import run_in_threadpool
+from webauth.page_shell import PageBuildError, PageShell, SignInPageAddresses
 
 from skat.web.constants import (
     APP_ASSET_PATH,
+    CALL_SIGN_IN_PATH,
     HEALTH_LIVE_PATH,
     HEALTH_PATH,
     HOME_PATH,
-    IMMUTABLE_ASSET_CACHE_CONTROL,
-    IMMUTABLE_ASSET_PATH_RULES,
+    LOGIN_PATH,
+    NO_ACCESS_PATH,
 )
-from skat.web.languages import LANGUAGE_VARY, language_of_request
+from skat.web.languages import APP_LANGUAGES
 from skat.web.mcp import Exclusion, excluded
+from skat.web.secret_files import StartRefusedError
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Awaitable, Callable
 
     from starlette.exceptions import HTTPException
-    from starlette.types import Receive, Scope, Send
-    from webauth.config import WebAuthConfig
-    from webauth.ports import SessionRecordStore
+    from webauth.page_shell import BuiltSignInPages, FramedSignInPage
+    from webauth.policies import PublicRule
 
-    from skat.web.page_build import BuiltPage, PageBuild
-
+BUILD_DIRECTORY = Path(__file__).parent / "build"
 READ_METHODS = ["GET", "HEAD"]
 # The first path segments that answer machines: an unknown address below them keeps its plain 404.
 _MACHINE_SEGMENTS = frozenset({"api", MCP_ENDPOINT_PATH.strip("/"), HEALTH_PATH.strip("/"), APP_ASSET_PATH.strip("/")})
 
 
-def built_page_response(page: BuiltPage, status_code: int = 200) -> Response:
-    return Response(page.content, status_code=status_code, media_type="text/html", headers={"ETag": page.etag})
+class PageBuildRefusedError(StartRefusedError):
+    """The page build is not where the server expects it, or holds a page the server refuses to serve."""
 
 
-def unknown_address_handler(
-    page_build: PageBuild, sessions: SessionRecordStore, web_auth: WebAuthConfig
-) -> Callable[[Request, Exception], Awaitable[Response]]:
+@dataclass(frozen=True)
+class BuiltPages:
+    """What `make frontend` wrote, read once at the start: the shell, the sign-in pages and the framed call sign-in
+    page, with what their policy and the session gate take from them."""
+
+    shell: PageShell
+    sign_in: BuiltSignInPages
+    framed: FramedSignInPage
+
+    @property
+    def script_hashes(self) -> tuple[str, ...]:
+        return (*self.shell.script_hashes, *self.framed.script_hashes)
+
+    @property
+    def public_rules(self) -> tuple[PublicRule, ...]:
+        return (self.sign_in.public_rule, self.framed.public_rule)
+
+
+def load_built_pages(build: Path, language_of: Callable[[Request], str]) -> BuiltPages:
+    try:
+        shell = PageShell.load(build, APP_LANGUAGES, language_of=language_of)
+        return BuiltPages(
+            shell=shell,
+            sign_in=shell.load_sign_in_pages(SignInPageAddresses(signed_out=LOGIN_PATH, no_access=NO_ACCESS_PATH)),
+            framed=shell.load_framed_sign_in_page(CALL_SIGN_IN_PATH),
+        )
+    except PageBuildError as refusal:
+        raise PageBuildRefusedError(f"The page build under {build} is refused: {refusal}; run make frontend") from None
+
+
+def unknown_address_handler(pages: BuiltPages) -> Callable[[Request, Exception], Awaitable[Response]]:
     """The app's answer to an HTTP error: a 404 for a page request gets the built shell, so the page's own error
     route shows; every other error keeps FastAPI's answer."""
 
@@ -53,41 +80,12 @@ def unknown_address_handler(
         first_segment = request.url.path.lstrip("/").partition("/")[0]
         if refusal.status_code != HTTPStatus.NOT_FOUND or not asks_for_page or first_segment in _MACHINE_SEGMENTS:
             return await http_exception_handler(request, refusal)
-        language = await run_in_threadpool(language_of_request, request, sessions=sessions, config=web_auth)
-        response = built_page_response(page_build.shell_in(language), HTTPStatus.NOT_FOUND)
-        response.headers["Vary"] = LANGUAGE_VARY
-        return response
+        return await run_in_threadpool(pages.shell.page, request, status_code=HTTPStatus.NOT_FOUND)
 
     return answer
 
 
-class _PageBuildFiles(StaticFiles):
-    """The page build's files, with the immutable ones marked so for the browser, a 304 included."""
-
-    def __init__(self, directory: Path) -> None:
-        super().__init__(directory=directory)
-        self._directory = directory.resolve()
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        set_route(scope, APP_ASSET_PATH)
-        await super().__call__(scope, receive, send)
-
-    def file_response(
-        self, full_path: str | os.PathLike[str], stat_result: os.stat_result, scope: Scope, status_code: int = 200
-    ) -> Response:
-        response = super().file_response(full_path, stat_result, scope, status_code)
-        served_path = f"{APP_ASSET_PATH}/{Path(full_path).resolve().relative_to(self._directory).as_posix()}"
-        if IMMUTABLE_ASSET_PATH_RULES.matches(served_path):
-            response.headers["Cache-Control"] = IMMUTABLE_ASSET_CACHE_CONTROL
-        return response
-
-
-def create_router(
-    page_build: PageBuild,
-    sessions: SessionRecordStore,
-    web_auth: WebAuthConfig,
-    database_ready: Callable[[], Awaitable[bool]],
-) -> APIRouter:
+def create_router(pages: BuiltPages, database_ready: Callable[[], Awaitable[bool]]) -> APIRouter:
     router = APIRouter()
 
     @router.api_route(HEALTH_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.READINESS_PROBE))
@@ -102,11 +100,8 @@ def create_router(
 
     @router.api_route(HOME_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def home_page(request: Request) -> Response:
-        response = built_page_response(
-            page_build.shell_in(language_of_request(request, sessions=sessions, config=web_auth))
-        )
-        response.headers["Vary"] = LANGUAGE_VARY
-        return response
+        return pages.shell.page(request)
 
-    router.mount(APP_ASSET_PATH, _PageBuildFiles(page_build.app_directory), name="page-build")
+    # APIRouter.mount takes an app; include_router carries a Mount over.
+    router.routes.append(pages.shell.asset_mount)
     return router

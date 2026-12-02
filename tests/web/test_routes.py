@@ -1,3 +1,4 @@
+import re
 from typing import ClassVar
 
 import pytest
@@ -6,11 +7,10 @@ from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException
 
 from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH
-from skat.web.languages import LANGUAGE_VARY
 from skat.web.routes import create_router, unknown_address_handler
 from skat.web.sign_in import build_sign_in_configs
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import fixture_pages, served_shell
 
 
 class Database:
@@ -33,9 +33,9 @@ def application(sign_in_settings, database):
     application = FastAPI()
     sessions = in_memory_stores().sessions
     web_auth = build_sign_in_configs(sign_in_settings().settings, in_process_rate_limits()).web_auth
-    page_build = fixture_page_build()
-    application.include_router(create_router(page_build, sessions, web_auth, database))
-    application.add_exception_handler(HTTPException, unknown_address_handler(page_build, sessions, web_auth))
+    pages = fixture_pages(sessions, web_auth)
+    application.include_router(create_router(pages, database))
+    application.add_exception_handler(HTTPException, unknown_address_handler(pages))
     return application
 
 
@@ -90,8 +90,8 @@ class TestHomePage:
         response = client.get(HOME_PATH)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/html")
-        assert response.content == fixture_page_build().shell_in("de").content
-        assert response.headers["etag"] == fixture_page_build().shell_in("de").etag
+        assert response.content == served_shell("de")
+        assert re.fullmatch(r'"[0-9a-f]{64}"', response.headers["etag"])
 
 
 class TestAppAssets:
@@ -116,7 +116,7 @@ class TestUnknownAddress:
 
         assert response.status_code == 404
         assert response.headers["content-type"].startswith("text/html")
-        assert response.headers["vary"] == LANGUAGE_VARY
+        assert {"accept-language", "cookie"} <= {token.strip().lower() for token in response.headers["vary"].split(",")}
         assert response.content == client.get(HOME_PATH).content
 
     def test_a_head_request_gets_the_404_with_the_shell_headers(self, client):
@@ -124,7 +124,7 @@ class TestUnknownAddress:
 
         assert response.status_code == 404
         assert response.headers["content-type"].startswith("text/html")
-        assert response.headers["vary"] == LANGUAGE_VARY
+        assert {"accept-language", "cookie"} <= {token.strip().lower() for token in response.headers["vary"].split(",")}
         assert int(response.headers["content-length"]) == len(client.get(HOME_PATH).content)
 
     def test_a_page_request_keeps_the_405_of_a_known_post_only_address(self, application, client):

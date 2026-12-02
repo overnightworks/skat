@@ -31,9 +31,9 @@ from skat.web.constants import (
     SESSION_LIFETIME_SECONDS,
     SIGN_IN_PATHS,
 )
-from skat.web.page_build import BuiltPage, PageBuild
-from skat.web.secret_files import StartRefusedError
 from skat.web.sign_in import (
+    DOCUMENT_DESTINATION,
+    FETCH_DESTINATION_HEADER,
     LoggingAuditSink,
     build_sign_in_configs,
     build_web_auth,
@@ -44,7 +44,7 @@ from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, text
 from tests.support.end_session_page import EndSessionPage
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits
 from tests.support.log_lines import lines_of, logged
-from tests.support.page_build import fixture_page_build, served_page
+from tests.support.page_build import fixture_pages, served_page
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER, TEST_PUBLIC_ORIGIN, SignInSettings
 from tests.support.signed_in import new_id_token
 from tests.support.skat_issuer import SkatIssuer
@@ -134,7 +134,6 @@ def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
         windows_line_ending: bool = False,
         client_secret: str | None = None,
         audit: LoggingAuditSink | None = None,
-        page_build: PageBuild | None = None,
     ) -> SignInHarness:
         sign_in = sign_in_settings()
         if client_secret is not None:
@@ -149,16 +148,16 @@ def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
             calls = replace(calls, fetch_key_set=key_set_of.fetch_key_set)
         stores = in_memory_stores(audit)
         accounts, sessions = stores.accounts, stores.sessions
-        pages = fixture_page_build() if page_build is None else page_build
+        pages = fixture_pages(stores.sessions, configs.web_auth)
         auth = build_web_auth(
             configs,
             calls,
             stores,
-            pages,
+            pages.sign_in,
             security_headers=SecurityHeadersPolicy(content_security_policy=default_content_security_policy()),
         )
         app = FastAPI()
-        app.include_router(create_pages_router(pages, stores.sessions, configs.web_auth))
+        app.include_router(create_pages_router(pages))
 
         @app.get(WHO_AM_I_PATH)
         def who_am_i(request: Request) -> dict[str, object]:
@@ -335,36 +334,10 @@ class TestMemberSignIn:
             ("", ""),
         ],
     )
-    @pytest.mark.parametrize("language", LANGUAGES)
-    def test_the_signed_out_page_carries_the_raw_return_path_encoded_onto_its_sign_in_address(
-        self, harness, requested, encoded, language
-    ):
-        response = harness.browser().get(LOGIN_PATH, params={"next": requested}, headers={"accept-language": language})
-        original = served_page("login.html", language)
-        expected = original.replace(b'href="/auth/start"', f'href="/auth/start?next={encoded}"'.encode())
-        assert response.content == expected
-        assert response.headers["etag"] == BuiltPage.of(expected).etag
-
-    @pytest.mark.parametrize(
-        "requested",
-        [
-            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}",
-            f"{TABLE_PAGE_PREFIX}abc?x=1&{MODE_QUERY_NAME}=other&{MODE_QUERY_NAME}={CALL_MODE}&y=2",
-            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}&back=//evil.example/x",
-            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}&back=https://evil.example{TABLE_PAGE_PREFIX}x",
-            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}&back=\\\\evil.example",
-        ],
-    )
-    def test_a_call_mode_table_return_path_leads_to_the_call_sign_in_page_with_it(self, harness, requested):
+    def test_a_return_path_goes_straight_to_the_start_route_raw_and_encoded(self, harness, requested, encoded):
         response = harness.browser().get(LOGIN_PATH, params={"next": requested})
-        location = urlsplit(response.headers["location"])
-        assert (response.status_code, location.scheme, location.netloc, location.path) == (
-            303,
-            "",
-            "",
-            CALL_SIGN_IN_PATH,
-        )
-        assert parse_qs(location.query) == {"next": [requested]}
+        assert (response.status_code, response.headers["location"]) == (303, f"{AUTH_START_PATH}?next={encoded}")
+        assert FETCH_DESTINATION_HEADER not in response.headers.get("vary", "")
 
     @pytest.mark.parametrize(
         "requested",
@@ -380,21 +353,56 @@ class TestMemberSignIn:
             f"//[abc]{TABLE_PAGE_PREFIX}x?{MODE_QUERY_NAME}={CALL_MODE}",
         ],
     )
-    def test_any_other_return_path_gets_the_plain_signed_out_page(self, harness, requested):
-        response = harness.browser().get(LOGIN_PATH, params={"next": requested})
-        assert (response.status_code, "location" in response.headers) == (200, False)
+    def test_any_return_path_that_is_no_call_mode_table_goes_to_the_start_route_whatever_the_destination(
+        self, harness, requested
+    ):
+        response = harness.browser().get(
+            LOGIN_PATH, params={"next": requested}, headers={FETCH_DESTINATION_HEADER: "iframe"}
+        )
+        location = urlsplit(response.headers["location"])
+        assert (response.status_code, location.scheme, location.netloc, location.path) == (
+            303,
+            "",
+            "",
+            AUTH_START_PATH,
+        )
+        assert parse_qs(location.query) == {"next": [requested]}
 
-    def test_the_call_sign_in_page_is_served_as_built(self, harness):
+    @pytest.mark.parametrize(
+        "requested",
+        [
+            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}",
+            f"{TABLE_PAGE_PREFIX}abc?x=1&{MODE_QUERY_NAME}=other&{MODE_QUERY_NAME}={CALL_MODE}&y=2",
+            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}&back=//evil.example/x",
+            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}&back=https://evil.example{TABLE_PAGE_PREFIX}x",
+            f"{TABLE_PAGE_PREFIX}abc?{MODE_QUERY_NAME}={CALL_MODE}&back=\\\\evil.example",
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("headers", "leads_to"),
+        [
+            pytest.param({}, CALL_SIGN_IN_PATH, id="no destination counts as a frame"),
+            pytest.param({FETCH_DESTINATION_HEADER: "iframe"}, CALL_SIGN_IN_PATH, id="a frame"),
+            pytest.param(
+                {FETCH_DESTINATION_HEADER: "frame"}, CALL_SIGN_IN_PATH, id="another destination counts as a frame"
+            ),
+            pytest.param(
+                {FETCH_DESTINATION_HEADER: DOCUMENT_DESTINATION}, AUTH_START_PATH, id="a top-level navigation"
+            ),
+        ],
+    )
+    def test_a_call_mode_table_return_path_leads_a_frame_to_the_call_sign_in_page_and_a_document_to_the_start_route(
+        self, harness, requested, headers, leads_to
+    ):
+        response = harness.browser().get(LOGIN_PATH, params={"next": requested}, headers=headers)
+        location = urlsplit(response.headers["location"])
+        assert (response.status_code, location.scheme, location.netloc, location.path) == (303, "", "", leads_to)
+        assert parse_qs(location.query) == {"next": [requested]}
+        assert response.headers["vary"] == FETCH_DESTINATION_HEADER
+
+    def test_the_framed_call_sign_in_page_is_served_as_built(self, harness):
         response = harness.browser().get(CALL_SIGN_IN_PATH)
-        assert response.content == served_page("login/call.html", SOURCE_LANGUAGE)
-
-    @pytest.mark.parametrize("language", LANGUAGES)
-    def test_start_refuses_a_signed_out_page_without_its_sign_in_address(self, make_harness, language):
-        built = fixture_page_build()
-        broken = replace(built.sign_in_pages[language], signed_out=BuiltPage.of(b"<html></html>"))
-        page_build = replace(built, sign_in_pages={**built.sign_in_pages, language: broken})
-        with pytest.raises(StartRefusedError, match="signed-out page"):
-            make_harness(page_build=page_build)
+        assert response.content == served_page("login/framed.html", SOURCE_LANGUAGE)
 
     def test_two_subjects_with_one_username_both_get_a_session(self, harness):
         first, second = harness.browser(), harness.browser()

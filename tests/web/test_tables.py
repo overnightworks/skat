@@ -42,7 +42,7 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import fixture_pages, served_shell
 from tests.support.payload_cards import (
     CARDS_BY_SEAT,
     DEALER_SEAT,
@@ -192,7 +192,7 @@ class TestTablePage:
         for table_id in (UNKNOWN_ID, "anything"):
             answer = skat.client.get(f"{TABLE_PAGE_PREFIX}{table_id}", headers={**headers, **NAVIGATION})
             assert answer.status_code == 200
-            assert answer.content == fixture_page_build().shell_in("de").content
+            assert answer.content == served_shell("de")
             assert answer.headers["cache-control"] == "no-cache"
 
     def test_sends_a_signed_out_visitor_to_the_sign_in_page(self, skat):
@@ -236,7 +236,7 @@ def answering_first(skat, tables, presence, wakes=None):
     composed = list(skat.app.router.routes)
     skat.app.include_router(create_seating_router(tables, presence, wakes or idle_wakes()))
     skat.app.include_router(
-        create_tables_router(tables, fixture_page_build(), presence, skat.stores.sessions, skat.config)
+        create_tables_router(tables, fixture_pages(skat.stores.sessions, skat.config).shell, presence)
     )
     skat.app.router.routes[:] = skat.app.router.routes[len(composed) :] + composed
 

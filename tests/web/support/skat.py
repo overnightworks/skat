@@ -21,7 +21,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLE_STAND_S
 from tests.support.fake_rule_sets import FakeRuleSetStore, in_memory_rule_sets
 from tests.support.fake_tables import FakeTableStore, in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.payload_cards import DEALER_SEAT, seated_three, with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, new_account, seed_member
@@ -139,7 +139,7 @@ class Skat:
         )
         self.app = create_app(
             sign_in_settings().settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=WiredTableService(
                 self.store,
                 wired=self._wired,
@@ -311,7 +311,7 @@ def read(skat, headers, table_id):
 def skat_app(sign_in_settings, stores):
     return create_app(
         sign_in_settings().settings,
-        page_build=fixture_page_build(),
+        page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),
         stores=stores,

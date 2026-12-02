@@ -26,10 +26,9 @@ from skat.table.records import (
 from skat.table.service import CommandIdReusedError
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.ended_answer import EndedAnswer, ended_answer_of
-from skat.web.languages import LANGUAGE_VARY, language_of_request
 from skat.web.mcp import READ_TABLE_MARK, Exclusion, excluded
 from skat.web.result_answer import RamschResultAnswer, ResultAnswer, result_answer_of
-from skat.web.routes import READ_METHODS, built_page_response
+from skat.web.routes import READ_METHODS
 from skat.web.series_answer import SeriesAnswer, series_answer_of
 from skat.web.table_options import OptionsAnswer, options_answer_of
 from skat.web.table_tokens import (
@@ -49,8 +48,8 @@ from skat.web.turn_state_answer import TurnStateAnswer, turn_state_answer_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from webauth.config import WebAuthConfig
-    from webauth.ports import AuthenticatedUser, SessionRecordStore
+    from webauth.page_shell import PageShell
+    from webauth.ports import AuthenticatedUser
 
     from skat.table.auction import AuctionView, AuctionWord
     from skat.table.declaring import DeclaringView
@@ -61,7 +60,6 @@ if TYPE_CHECKING:
     from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.views import AbortedView, ChairHand, CommandResult, HandView, PassedInView, TableView
-    from skat.web.page_build import PageBuild
     from skat.web.presence import Presence
     from skat.web.reaction_log import Thrown
 
@@ -656,7 +654,7 @@ async def command_answer(
     return answer_of(result.view, presence.reactions.shown(table_id))
 
 
-def _create_page_router(page_build: PageBuild, sessions: SessionRecordStore, web_auth: WebAuthConfig) -> APIRouter:
+def _create_page_router(shell: PageShell) -> APIRouter:
     router = APIRouter()
 
     # Any id gets the page: it asks the API and shows "Tisch nicht gefunden" for an id that is no table.
@@ -664,23 +662,12 @@ def _create_page_router(page_build: PageBuild, sessions: SessionRecordStore, web
         TABLE_PAGE_PREFIX + "{table_id}", methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE)
     )
     def table_page(table_id: str, request: Request) -> Response:  # noqa: ARG001 - the page reads its id from the URL
-        response = built_page_response(
-            page_build.shell_in(language_of_request(request, sessions=sessions, config=web_auth))
-        )
-        response.headers["Cache-Control"] = "no-cache"
-        response.headers["Vary"] = LANGUAGE_VARY
-        return response
+        return shell.page(request)
 
     return router
 
 
-def create_tables_router(
-    tables: TableService,
-    page_build: PageBuild,
-    presence: Presence,
-    sessions: SessionRecordStore,
-    web_auth: WebAuthConfig,
-) -> APIRouter:
+def create_tables_router(tables: TableService, shell: PageShell, presence: Presence) -> APIRouter:
     router = APIRouter()
 
     @router.get(
@@ -705,6 +692,6 @@ def create_tables_router(
             raise HTTPException(status_code=404, detail="table not found")
         return answer_of(view, presence.reactions.shown(table_id))
 
-    router.include_router(_create_page_router(page_build, sessions, web_auth))
+    router.include_router(_create_page_router(shell))
 
     return router

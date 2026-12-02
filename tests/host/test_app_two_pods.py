@@ -24,7 +24,7 @@ from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.redis import settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -68,7 +68,7 @@ def pods(sign_in_settings, redis_url):
             pod_settings = settings.settings.model_copy(update={"port": port})
             app = create_app(
                 pod_settings,
-                page_build=fixture_page_build(),
+                page_build=FIXTURE_DIRECTORY,
                 tables=tables,
                 rule_sets=in_memory_rule_sets(),
                 stores=stores,

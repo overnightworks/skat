@@ -1,6 +1,3 @@
-import re
-
-from webauth.policies import PathRules
 from webauth.sign_in_routes import SignInPaths
 
 DEFAULT_HOST = "0.0.0.0"  # noqa: S104 - the container must listen on every interface and SKAT_HOST overrides it
@@ -12,7 +9,6 @@ HEALTH_LIVE_PATH = f"{HEALTH_PATH}/live"
 # The edge probes, open without a session and outside the request limits and the Redis outage refusal.
 PROBE_PATHS = frozenset({HEALTH_PATH, HEALTH_LIVE_PATH})
 APP_ASSET_PATH = "/_app"
-IMMUTABLE_ASSET_DIRECTORY = "immutable"
 # SvelteKit's client fetches it whenever a page regains focus; it holds only the build's id.
 VERSION_FILE_PATH = f"{APP_ASSET_PATH}/version.json"
 ACCOUNT_PATH = "/api/account"
@@ -34,21 +30,6 @@ SIGNED_IN_AGAIN_QUERY_NAME = "signedInAgain"
 BACKCHANNEL_LOGOUT_PATH = "/auth/backchannel-logout"
 SIGN_IN_PATHS = SignInPaths(
     start=AUTH_START_PATH, callback=AUTH_CALLBACK_PATH, logout=LOGOUT_PATH, backchannel_logout=BACKCHANNEL_LOGOUT_PATH
-)
-
-# The immutable files of the page build set their own header on success (routes.py): a rule here would also
-# stamp it onto the 401, 429 and 404 that the same path can answer. Every other build file is revalidated.
-NO_CACHE_PATH_RULES = PathRules(
-    exact=frozenset({HOME_PATH, LOGIN_PATH, CALL_SIGN_IN_PATH, NO_ACCESS_PATH}),
-    patterns=(re.compile(rf"^{APP_ASSET_PATH}/(?!{IMMUTABLE_ASSET_DIRECTORY}/)"),),
-)
-IMMUTABLE_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
-# Every file of the build's immutable directory is public; a segment never starts with a dot or holds an escape.
-_IMMUTABLE_SEGMENT = r"[A-Za-z0-9_-][A-Za-z0-9._-]*"
-IMMUTABLE_ASSET_PATH_RULES = PathRules(
-    patterns=(
-        re.compile(rf"^{APP_ASSET_PATH}/{IMMUTABLE_ASSET_DIRECTORY}/(?:{_IMMUTABLE_SEGMENT}/)*{_IMMUTABLE_SEGMENT}\Z"),
-    )
 )
 
 OIDC_SCOPES = ("openid", "profile", "groups")

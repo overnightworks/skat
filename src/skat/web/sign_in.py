@@ -16,7 +16,7 @@ from webauth.oidc import OidcClientConfig, TokenRequestPost
 from webauth.policies import CsrfPolicy
 from webauth.ports import SessionRecordStore
 from webauth.proxies import TrustedProxies
-from webauth.sign_in_routes import LogoutPageText, RefusalPage, SignInRefusal
+from webauth.sign_in_routes import LogoutPageText
 from webauth.web_auth import IssuerCalls, OidcSignIn, WebAuth, WebAuthSettings, WebAuthStores
 from webauth.web_auth import SignInPages as WebAuthSignInPages
 
@@ -35,10 +35,9 @@ from skat.web.constants import (
     SIGN_IN_PATHS,
 )
 from skat.web.gate import admission_for
-from skat.web.languages import LANGUAGE_VARY, language_of_request
+from skat.web.languages import language_of_request
 from skat.web.mcp import Exclusion, excluded
-from skat.web.page_build import BuiltPage
-from skat.web.routes import READ_METHODS, built_page_response
+from skat.web.routes import READ_METHODS
 from skat.web.secret_files import StartRefusedError, read_secret_file
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import text
@@ -52,14 +51,16 @@ if TYPE_CHECKING:
     from webauth.jwt_verification import KeySetFetch
     from webauth.middleware import SessionGate
     from webauth.oidc import TokenEndpointAnswer, TokenRequest
+    from webauth.page_shell import BuiltSignInPages
     from webauth.policies import RateLimitPolicy, SecurityHeadersPolicy
     from webauth.ports import AccountEvent, RateLimitBackend, SessionTransaction, SignInTransaction, WallClock
 
-    from skat.web.page_build import PageBuild, SignInPages
+    from skat.web.routes import BuiltPages
     from skat.web.settings import ServerSettings
 
 OPENID_CONNECT_PATH = "/protocol/openid-connect"
-SIGN_IN_ADDRESS = f'href="{AUTH_START_PATH}"'.encode()
+FETCH_DESTINATION_HEADER = "Sec-Fetch-Dest"
+DOCUMENT_DESTINATION = "document"
 
 logger = structlog.get_logger()
 _STEP_LOGGER = logging.getLogger(__name__)
@@ -210,7 +211,7 @@ def build_web_auth(
     configs: SignInConfigs,
     issuer_calls: IssuerCalls,
     stores: SignInPorts,
-    page_build: PageBuild,
+    sign_in_pages: BuiltSignInPages,
     *,
     security_headers: SecurityHeadersPolicy,
     rate_limit: RateLimitPolicy | None = None,
@@ -232,7 +233,7 @@ def build_web_auth(
             sign_in_paths=SIGN_IN_PATHS,
             keeps_id_token=True,
             groups=admission_for(configs.oidc_client.issuer, configs.login_group),
-            pages=_web_auth_pages(page_build, stores.sessions, configs.web_auth),
+            pages=_web_auth_pages(sign_in_pages, stores.sessions, configs.web_auth),
             issuer_calls=timed_issuer_calls(issuer_calls),
         ),
         stores=WebAuthStores(sign_in=stores.transaction, sessions=sessions_entry(stores)),
@@ -246,20 +247,14 @@ def sessions_entry(stores: SignInPorts) -> SessionTransaction:
     return lambda: nullcontext(stores.sessions)
 
 
-def _web_auth_pages(page_build: PageBuild, sessions: SessionRecordStore, config: WebAuthConfig) -> WebAuthSignInPages:
+def _web_auth_pages(
+    sign_in_pages: BuiltSignInPages, sessions: SessionRecordStore, config: WebAuthConfig
+) -> WebAuthSignInPages:
     return WebAuthSignInPages(
-        refused=lambda request, refusal: _refusal_response(
-            refusal, _sign_in_pages_of(request, page_build, sessions, config)
-        ),
+        refused=sign_in_pages.refused,
         logout_page_text=lambda request: logout_page_text(request, sessions=sessions, config=config),
         ui_language=lambda request: language_of_request(request, sessions=sessions, config=config),
     )
-
-
-def _sign_in_pages_of(
-    request: HTTPConnection, page_build: PageBuild, sessions: SessionRecordStore, config: WebAuthConfig
-) -> SignInPages:
-    return page_build.sign_in_pages[language_of_request(request, sessions=sessions, config=config)]
 
 
 def logout_page_text(request: HTTPConnection, *, sessions: SessionRecordStore, config: WebAuthConfig) -> LogoutPageText:
@@ -267,51 +262,44 @@ def logout_page_text(request: HTTPConnection, *, sessions: SessionRecordStore, c
     return LogoutPageText(language=language, button_label=text(language, "logout.button"))
 
 
-def _page_response(page: BuiltPage, status_code: int = HTTPStatus.OK) -> Response:
-    """A sign-in page chosen by the request's language, which the caches are told."""
-    response = built_page_response(page, status_code=status_code)
-    response.headers["Vary"] = LANGUAGE_VARY
-    return response
-
-
-def create_pages_router(page_build: PageBuild, sessions: SessionRecordStore, config: WebAuthConfig) -> APIRouter:
-    """The signed-out, call sign-in and no-access pages, in the language of the request."""
-
-    def sign_in_pages_of(request: HTTPConnection) -> SignInPages:
-        return _sign_in_pages_of(request, page_build, sessions, config)
-
+def create_pages_router(pages: BuiltPages) -> APIRouter:
+    """The signed-out, framed call sign-in and no-access pages, and where a page without a session goes."""
     router = APIRouter()
-    for language, pages in page_build.sign_in_pages.items():
-        if pages.signed_out.content.count(SIGN_IN_ADDRESS) != 1:
-            raise SignInConfigurationError(
-                f"The {language} signed-out page lacks its one {AUTH_START_PATH} address; run make frontend"
-            )
 
     @router.api_route(LOGIN_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def signed_out(
         request: Request, next_path: Annotated[str | None, Query(alias=RETURN_PATH_QUERY_NAME)] = None
     ) -> Response:
-        """Carries the raw `next` onto the sign-in address; webauth is the only validator of it."""
-        signed_out_page = sign_in_pages_of(request).signed_out
+        """Sends a page asked for without a session straight to the start route with the raw `next`; webauth is the
+        only validator of it. Only a framed call-mode table lands on the call sign-in page: the issuer refuses a
+        frame, and any `Sec-Fetch-Dest` but an explicit `document` counts as one, so a frame is never left blank."""
         if next_path is None:
-            return _page_response(signed_out_page)
-        if _is_call_mode_table(next_path):
-            # `+` with the encoded value on its right is the concatenation CodeQL's py/url-redirection accepts
-            # as a fixed local target; an f-string is not.
+            return pages.sign_in.signed_out(request)
+        # `+` with the encoded value on its right is the concatenation CodeQL's py/url-redirection accepts
+        # as a fixed local target; an f-string is not.
+        if not _is_call_mode_table(next_path):
             return RedirectResponse(
-                CALL_SIGN_IN_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""), HTTPStatus.SEE_OTHER
+                AUTH_START_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""), HTTPStatus.SEE_OTHER
             )
-        address = f"{AUTH_START_PATH}?{RETURN_PATH_QUERY_NAME}={quote(next_path, safe='')}".encode()
-        carrying_next = signed_out_page.content.replace(SIGN_IN_ADDRESS, b'href="' + address + b'"')
-        return _page_response(BuiltPage.of(carrying_next))
+        if request.headers.get(FETCH_DESTINATION_HEADER) == DOCUMENT_DESTINATION:
+            response = RedirectResponse(
+                AUTH_START_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""), HTTPStatus.SEE_OTHER
+            )
+        else:
+            response = RedirectResponse(
+                CALL_SIGN_IN_PATH + "?" + RETURN_PATH_QUERY_NAME + "=" + quote(next_path, safe=""),
+                HTTPStatus.SEE_OTHER,
+            )
+        response.headers["Vary"] = FETCH_DESTINATION_HEADER
+        return response
 
     @router.api_route(CALL_SIGN_IN_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def call_sign_in(request: Request) -> Response:
-        return _page_response(sign_in_pages_of(request).call_sign_in)
+        return pages.framed.page(request)
 
     @router.api_route(NO_ACCESS_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def no_access(request: Request) -> Response:
-        return _page_response(sign_in_pages_of(request).no_access)
+        return pages.sign_in.no_access(request)
 
     return router
 
@@ -328,9 +316,3 @@ def _is_call_mode_table(next_path: str) -> bool:
         and address.path.startswith(TABLE_PAGE_PREFIX)
         and CALL_MODE in parse_qs(address.query).get(MODE_QUERY_NAME, [])
     )
-
-
-def _refusal_response(refusal: SignInRefusal, sign_in_pages: SignInPages) -> Response:
-    if refusal.page is RefusalPage.NO_ACCESS:
-        return Response(status_code=HTTPStatus.SEE_OTHER, headers={"location": NO_ACCESS_PATH})
-    return _page_response(sign_in_pages.login_failed, HTTPStatus.FORBIDDEN)

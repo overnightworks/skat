@@ -24,7 +24,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
 from skat.web.constants import STREAM_HEARTBEAT_SECONDS
-from skat.web.page_build import BUILD_DIRECTORY, PageBuild
+from skat.web.routes import BUILD_DIRECTORY
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.in_memory_stores import single_pod
 from tests.support.postgres import created_database, migrated_template
@@ -186,7 +186,7 @@ class RunningServer:
             self.stores = PostgresSignInStores(self.engine, audit=LoggingAuditSink())
             app = create_app(
                 self._loopback.sign_in.settings,
-                page_build=PageBuild.load(self._page_build_directory),
+                page_build=self._page_build_directory,
                 tables=TableService(
                     PostgresTableTransactions(self.engine),
                     random_source=self._random_source,

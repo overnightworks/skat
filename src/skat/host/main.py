@@ -23,7 +23,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
 from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
-from skat.web.page_build import BUILD_DIRECTORY, PageBuild
+from skat.web.routes import BUILD_DIRECTORY
 from skat.web.secret_files import read_secret_file
 from skat.web.settings import DatabaseSettings, ServerSettings
 from skat.web.sign_in import LoggingAuditSink
@@ -160,7 +160,7 @@ def _run(command: str, run_server: Callable[..., None], build_directory: Path) -
     require_served_revision(engine)
     app = create_app(
         settings,
-        page_build=PageBuild.load(build_directory),
+        page_build=build_directory,
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),

@@ -19,8 +19,6 @@ if TYPE_CHECKING:
     from skat.web.words import Language
 
 APP_LANGUAGES = AppLanguages(offered=LANGUAGES, default=SOURCE_LANGUAGE)
-# The request headers the resolver reads; the cookie carries the session with the account's language.
-LANGUAGE_VARY = "Accept-Language, Cookie"
 
 
 def language_of_request(connection: HTTPConnection, *, sessions: SessionRecordStore, config: WebAuthConfig) -> Language:

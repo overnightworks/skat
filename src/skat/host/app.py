@@ -18,7 +18,6 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from webauth.config import installed_web_auth_config
 from webauth.policies import (
-    CacheControlRule,
     CspDirective,
     PathRules,
     RateLimitPolicy,
@@ -33,16 +32,13 @@ from skat.web.account import create_account_router
 from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
 from skat.web.calling import AgentRoster, CallerMembership, create_calling_router
-from skat.web.constants import (
-    NO_CACHE_PATH_RULES,
-    PROBE_PATHS,
-    STREAM_HEARTBEAT_SECONDS,
-)
+from skat.web.constants import PROBE_PATHS, STREAM_HEARTBEAT_SECONDS
 from skat.web.declaring import create_declaring_router
 from skat.web.end_answers import EndAnswers
 from skat.web.game_list import create_game_list_router
 from skat.web.gate import session_gate
 from skat.web.kontra import create_kontra_router
+from skat.web.languages import language_of_request
 from skat.web.lobby import AttentionSource, create_lobby_router
 from skat.web.mcp import McpAccess, mount_mcp
 from skat.web.member_place import member_front, nudge_signal, standing_signal, tools_signal, view_signal
@@ -55,7 +51,7 @@ from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
 from skat.web.ready import create_ready_router
-from skat.web.routes import create_router, unknown_address_handler
+from skat.web.routes import BuiltPages, create_router, load_built_pages, unknown_address_handler
 from skat.web.rule_sets import create_rule_sets_router
 from skat.web.run_line import RUN_LOGGER, RunLine
 from skat.web.seating import create_seating_router
@@ -78,9 +74,9 @@ from skat.web.wakes import SharedWakes, WakeList
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
+    from pathlib import Path
 
     from agents.mcp_server import MemberLeases
-    from webauth.config import WebAuthConfig
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
@@ -89,7 +85,6 @@ if TYPE_CHECKING:
     from skat.table.rules import Attendance
     from skat.table.server_steps import EndAnswerLapse
     from skat.table.service import TableService
-    from skat.web.page_build import PageBuild
     from skat.web.presence_roster import StreamLeases
     from skat.web.settings import ServerSettings
     from skat.web.sign_in import ExpirableSessions
@@ -160,34 +155,29 @@ class PodLinks:
     end_process: Callable[[], None] = end_with_sigterm
 
 
-def _content_security_policy(page_build: PageBuild, call_origin: str | None) -> str:
-    added_sources: dict[CspDirective, Sequence[str]] = {
-        CspDirective.STYLE_SRC: ("'unsafe-hashes'", f"'{page_build.announcer_style_hash}'")
-    }
+def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
+    added_sources: dict[CspDirective, Sequence[str]] = {CspDirective.STYLE_SRC: pages.shell.style_sources}
     if call_origin is not None:
         added_sources[CspDirective.FRAME_ANCESTORS] = (call_origin,)
-    return default_content_security_policy(page_build.script_hashes, added_sources=added_sources)
+    return default_content_security_policy(pages.script_hashes, added_sources=added_sources)
 
 
 def _build_web_auth(
     sign_in_configs: SignInConfigs,
     issuer_calls: IssuerCalls,
     stores: SignInPorts,
-    page_build: PageBuild,
+    pages: BuiltPages,
     call_origin: str | None,
 ) -> WebAuth:
     return build_web_auth(
         sign_in_configs,
         issuer_calls,
         stores,
-        page_build,
-        security_headers=SecurityHeadersPolicy(
-            content_security_policy=_content_security_policy(page_build, call_origin),
-            cache_control_rules=(CacheControlRule(paths=NO_CACHE_PATH_RULES, value="no-cache"),),
-        ),
+        pages.sign_in,
+        security_headers=SecurityHeadersPolicy(content_security_policy=_content_security_policy(pages, call_origin)),
         # The probe paths are the edge probes, readiness and liveness.
         rate_limit=RateLimitPolicy(exempt=PathRules(exact=PROBE_PATHS)),
-        gate=session_gate(),
+        gate=session_gate(pages.public_rules),
     )
 
 
@@ -343,13 +333,11 @@ def _include_edge_routers(
     app: FastAPI,
     settings: ServerSettings,
     tables: TableService,
-    page_build: PageBuild,
-    sessions: SessionRecordStore,
-    web_auth: WebAuthConfig,
+    pages: BuiltPages,
     database_ready: Callable[[], Awaitable[bool]],
 ) -> None:
-    app.include_router(create_router(page_build, sessions, web_auth, database_ready))
-    app.add_exception_handler(HTTPException, unknown_address_handler(page_build, sessions, web_auth))
+    app.include_router(create_router(pages, database_ready))
+    app.add_exception_handler(HTTPException, unknown_address_handler(pages))
     app.include_router(create_account_router(settings.oidc_issuer))
     app.include_router(create_call_router(settings.call_origin, settings.oidc_issuer, tables))
 
@@ -357,15 +345,13 @@ def _include_edge_routers(
 def _include_table_routers(
     app: FastAPI,
     tables: TableService,
-    page_build: PageBuild,
+    pages: BuiltPages,
     presence: Presence,
     wakes: WakeList,
-    sessions: SessionRecordStore,
-    web_auth: WebAuthConfig,
 ) -> None:
     app.include_router(create_seating_router(tables, presence, wakes))
     app.include_router(create_stopping_router(tables, presence))
-    app.include_router(create_tables_router(tables, page_build, presence, sessions, web_auth))
+    app.include_router(create_tables_router(tables, pages.shell, presence))
 
 
 def _include_stream_routers(
@@ -597,7 +583,7 @@ def _mount_agent_front(
 def create_app(
     settings: ServerSettings,
     *,
-    page_build: PageBuild,
+    page_build: Path,
     tables: TableService,
     rule_sets: RuleSetService,
     stores: SignInPorts,
@@ -611,8 +597,12 @@ def create_app(
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
+    pages = load_built_pages(
+        page_build,
+        lambda request: language_of_request(request, sessions=stores.sessions, config=sign_in_configs.web_auth),
+    )
 
-    auth = _build_web_auth(sign_in_configs, issuer_calls, stores, page_build, settings.call_origin)
+    auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
     relying_party = auth.relying_party
 
     changes = resource_changes(pods.place_store)
@@ -639,15 +629,15 @@ def create_app(
             wakes,
         )
     )
-    _include_edge_routers(app, settings, tables, page_build, stores.sessions, sign_in_configs.web_auth, database_ready)
-    _include_table_routers(app, tables, page_build, presence, wakes, stores.sessions, sign_in_configs.web_auth)
+    _include_edge_routers(app, settings, tables, pages, database_ready)
+    _include_table_routers(app, tables, pages, presence, wakes)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))
     _include_table_sub_routers(app, settings, tables, presence)
     app.include_router(create_nudging_router(tables, presence, nudge_signal(changes, relying_party.issuer)))
     _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
-    app.include_router(create_pages_router(page_build, stores.sessions, sign_in_configs.web_auth))
+    app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, scheduler, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate)
 
