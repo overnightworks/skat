@@ -19,6 +19,7 @@ from skat.store.redis_clients import WAKE_KEY_PREFIX
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import EVENT, PresenceTimer
 from tests.support.pods import Pods, running_pods
+from tests.support.polling import poll_until
 from tests.support.redis import AGENT_KEY_PREFIX
 from tests.support.sign_in_settings import TEST_ISSUER
 
@@ -29,7 +30,6 @@ pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 HOLD_SECONDS = 4
 EMPTY_TABLE_SECONDS = 600
-POLL_SECONDS = 0.2
 # What a loaded runner may add to the lapse's handover, the hold and the sweep.
 MARGIN_SECONDS = 30
 OUTCOME_WITHIN_SECONDS = HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
@@ -83,10 +83,7 @@ def held_accounts(pods: Pods, table_id: str) -> set[str]:
 
 
 def wait_until(condition, what: str, within: float = OUTCOME_WITHIN_SECONDS) -> None:
-    since = time.monotonic()
-    while not condition():
-        assert time.monotonic() - since < within, f"{what} did not come in time"
-        time.sleep(POLL_SECONDS)
+    poll_until(condition, within=within, what=what)
 
 
 def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_chair_on_exactly_one_pod(pods):

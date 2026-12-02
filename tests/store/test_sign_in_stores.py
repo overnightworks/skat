@@ -2,7 +2,6 @@
 
 import hashlib
 import threading
-import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -21,6 +20,7 @@ from skat.store.schema import accounts, sessions
 from skat.store.sessions import PostgresSessionRecords
 from skat.store.sign_in import PostgresSignInStores
 from skat.web.sign_in import LoggingAuditSink
+from tests.support.polling import poll_until
 from tests.support.postgres import row_count
 
 pytestmark = pytest.mark.postgres
@@ -28,7 +28,6 @@ pytestmark = pytest.mark.postgres
 NOW = datetime(2026, 11, 14, 12, tzinfo=UTC)
 LIFETIME = timedelta(days=30)
 SUBJECT = "subject-anna"
-POLL_SECONDS = 0.05
 WAIT_DEADLINE_SECONDS = 10
 
 
@@ -172,9 +171,11 @@ class TestASignInEntry:
 
         def once_the_second_has_read_or_waits_for_the_lock():
             # Without the lock the second entry reads no account; with it the second entry waits outside.
-            deadline = time.monotonic() + WAIT_DEADLINE_SECONDS
-            while not second_has_read.wait(POLL_SECONDS) and not an_entry_waits_for_the_lock(engine):
-                assert time.monotonic() < deadline
+            poll_until(
+                lambda: second_has_read.is_set() or an_entry_waits_for_the_lock(engine),
+                within=WAIT_DEADLINE_SECONDS,
+                what="the second entry's read or its wait for the lock",
+            )
 
         first = threading.Thread(
             target=first_sign_in,
@@ -318,10 +319,11 @@ class TestADeadlock:
             lock(holder, first)
             thread = threading.Thread(target=entry_that_locks_the_second_then_the_first)
             thread.start()
-            deadline = time.monotonic() + WAIT_DEADLINE_SECONDS
-            while not a_transaction_waits_for_a_row(engine):
-                assert time.monotonic() < deadline
-                time.sleep(POLL_SECONDS)
+            poll_until(
+                lambda: a_transaction_waits_for_a_row(engine),
+                within=WAIT_DEADLINE_SECONDS,
+                what="a transaction's wait for a row",
+            )
             lock(holder, second)
             thread.join(WAIT_DEADLINE_SECONDS)
 

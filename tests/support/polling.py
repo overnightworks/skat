@@ -1,13 +1,13 @@
 import time
-from collections.abc import Callable
-from typing import TypeVar
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 POLL_SECONDS = 0.1
 
-Found = TypeVar("Found")
 
-
-def first_within(
+def first_within[Found](
     condition: Callable[[], Found | None],
     *,
     within: float,
@@ -28,7 +28,7 @@ def first_within(
         pause(every)
 
 
-def poll_until(
+def poll_until[Found](
     condition: Callable[[], Found | None],
     *,
     within: float,
