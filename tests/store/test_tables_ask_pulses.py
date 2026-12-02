@@ -129,7 +129,6 @@ def test_the_due_asks_are_the_tables_whose_claim_is_due_on_the_service_clock_ear
     claimed_later = seated_table(timed_service, "claimed-later", seats=2, people=(MOZART,))
     clock.append(OPENED_AT)
     claimed_earlier = seated_table(timed_service, "claimed-earlier", seats=2, people=(MOZART,))
-    clock.append(OPENED_AT)
     assert timed_service.due_asks() == ()
     clock.append(FIRST_ASK + timedelta(seconds=11))
 

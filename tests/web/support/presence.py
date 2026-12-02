@@ -246,8 +246,8 @@ class Deals:
 
 
 class Asks:
-    """The ask pulses as the presence calls them: the tables whose pulse is due and the failures
-    to come. A pulse that succeeds is no longer due.
+    """The ask pulses as the presence calls them: the tables whose pulse is due and the failures to
+    come. A pulse that succeeds is no longer due.
     """
 
     def __init__(self):
