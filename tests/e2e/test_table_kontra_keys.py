@@ -10,7 +10,7 @@ from tests.e2e.support.kontra import KONTRA_OPTIONS, ContestedTable
 from tests.e2e.support.people import PHONE
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -23,7 +23,7 @@ KONTRA = text(SOURCE_LANGUAGE, "kontra.kontra")
 class AnyOpponentTable(ContestedTable):
     """The rearhand, who did not bid, may say Kontra as well."""
 
-    kontra_options: ClassVar[dict[str, str]] = KONTRA_OPTIONS
+    options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS}
 
 
 def test_where_any_opponent_may_say_kontra_the_one_who_did_not_bid_has_the_key(

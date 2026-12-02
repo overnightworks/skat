@@ -21,6 +21,7 @@ from skat.store.redis_clients import WAKE_KEY_PREFIX
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN
 from skat.table.member_place import TABLE_PLACE_KIND
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from tests.support.polling import POLL_SECONDS, poll_until
 from tests.support.sign_in_settings import TEST_ISSUER
 
 if TYPE_CHECKING:
@@ -33,7 +34,6 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 ONE_ASK = timedelta(seconds=ASK_AGAIN_AFTER)
-POLL_SECONDS = 0.2
 # What a loaded runner may add to the sweep that sends a pulse.
 MARGIN_SECONDS = 30
 PULSED_WITHIN_SECONDS = PAUSE_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
@@ -92,10 +92,7 @@ class AgentPulses:
 
 
 def wait_until_told(pulses: AgentPulses, count: int) -> None:
-    since = time.monotonic()
-    while pulses.told < count:
-        assert time.monotonic() - since < PULSED_WITHIN_SECONDS, f"{count} pulses were not told in time"
-        time.sleep(POLL_SECONDS)
+    poll_until(lambda: pulses.told >= count, within=PULSED_WITHIN_SECONDS, what=f"{count} pulses told")
 
 
 def wait_settled(pulses: AgentPulses, count: int) -> None:

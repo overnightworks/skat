@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
@@ -7,35 +7,34 @@ from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_SUFFIX, T
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
 from tests.e2e.support.early_end import (
+    ACCEPT,
     CARDS_AFTER_TWO_TRICKS,
     NOTICE_MILLISECONDS,
+    PLAY_ON,
+    SAID_NO,
     THREE_SECONDS_MILLISECONDS,
+    crosses,
     expect_a_refused_tap_to_show_the_failure_note,
+    expect_no_answer_to_give,
     expect_the_page_to_show_every_card_played,
     opponents,
     request,
     result_stamp,
     result_stamp_author,
+    unanswered,
 )
-from tests.e2e.support.hands import PlayingTable, deal_playing_table, own_cards
+from tests.e2e.support.hands import PlayingTable, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import listed, result_card, waiting_for, weiter_key
 from tests.e2e.support.table_menu import close_table_menu, menu_button
-from tests.e2e.support.tables import chair_of, open_table_with_options, turn_chair_of
+from tests.e2e.support.tables import chair_of, failure_note, turn_chair_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
-    from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
 
 pytestmark = pytest.mark.e2e
 
-ACCEPT = text(SOURCE_LANGUAGE, "table.accept")
-PLAY_ON = text(SOURCE_LANGUAGE, "table.playOn")
-SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
-NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 GIVE_UP = text(SOURCE_LANGUAGE, "table.giveUp")
 SHORTEN = text(SOURCE_LANGUAGE, "table.shorten")
@@ -53,16 +52,11 @@ def wants_to_give_up(asker: str) -> str:
 
 
 @pytest.fixture
-def deal_a_request(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., PlayingTable]:
+def deal_a_request(deal_a_game: Callable[..., PlayingTable]) -> Callable[..., PlayingTable]:
     """A declared game after two tricks at which the declarer has asked to give up; every page shows the request."""
 
     def deal(form_factor: dict[str, Any], *, console: bool = True) -> PlayingTable:
-        table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, console=console)
+        table = deal_a_game(form_factor, console=console)
         table.play_out(CARDS_AFTER_TWO_TRICKS)
         table.declaring.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
         for person in table.everyone:
@@ -81,10 +75,6 @@ def refusal_notice(person: Page, names: list[str]) -> Locator:
     return person.get_by_role("status").filter(has_text=playing_on(names).strip())
 
 
-def failure_note(person: Page) -> Locator:
-    return person.get_by_role("status").filter(has_text=COMMAND_FAILED)
-
-
 def expect_no_refusal_notice(table: PlayingTable) -> None:
     for person in table.everyone:
         expect(refusal_notice(person, [])).to_have_count(0)
@@ -96,23 +86,8 @@ def expect_the_given_up_stamp(table: PlayingTable, giver_seat: int) -> None:
         expect(result_stamp_author(person)).to_have_text(table.names[giver_seat][0])
 
 
-def crosses(person: Page) -> Locator:
-    """The marks on the page that a chair's person said no."""
-    return person.get_by_title(SAID_NO, exact=True)
-
-
 def crossed(person: Page, seat: int) -> Locator:
     return chair_of(person, seat).get_by_title(SAID_NO, exact=True)
-
-
-def unanswered(person: Page) -> Locator:
-    """The marks on the page that a chair's person has not answered yet."""
-    return person.get_by_title(NO_ANSWER_YET, exact=True)
-
-
-def expect_no_answer_to_give(person: Page) -> None:
-    for answer in (ACCEPT, PLAY_ON):
-        expect(button_of(person, answer)).to_have_count(0)
 
 
 def expect_the_game_again(table: PlayingTable) -> None:
@@ -309,7 +284,7 @@ def test_an_answer_to_a_request_a_card_took_back_shows_the_failure_and_ends_noth
     answering.route(f"**{table.declaring.api_path}{TABLE_GIVE_UP_AGREE_SUFFIX}", play_a_card_first)
     button_of(answering, ACCEPT).click()
 
-    expect(failure_note(answering)).to_be_visible()
+    expect(failure_note(answering, COMMAND_FAILED)).to_be_visible()
     expect_the_game_again(table)
     for person in table.everyone:
         expect(result_card(person)).to_have_count(0)
@@ -318,13 +293,7 @@ def test_an_answer_to_a_request_a_card_took_back_shows_the_failure_and_ends_noth
 class PartnerAgreesTable(DeclaringTable):
     """A table opened through the API whose special rule wants the partner's yes to an opponent's give-up."""
 
-    def _open_table(
-        self, opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
-    ) -> str:
-        assert not running_points
-        return open_table_with_options(
-            opener, server, RawSession(server, member_of(opener)), {"give_up": {"partner_agrees": True}}
-        )
+    options: ClassVar[Mapping[str, object]] = {"give_up": {"partner_agrees": True}}
 
 
 def partner_of(table: PlayingTable, opponent: int) -> int:
@@ -333,20 +302,13 @@ def partner_of(table: PlayingTable, opponent: int) -> int:
 
 
 @pytest.fixture
-def deal_an_opponents_give_up(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., PlayingTable]:
+def deal_an_opponents_give_up(deal_a_game: Callable[..., PlayingTable]) -> Callable[..., PlayingTable]:
     """A declared game after two tricks at a table whose partner must agree, at which an opponent gave up through the
     API; his partner's page, which plays through the page only, shows the request.
     """
 
     def deal(form_factor: dict[str, Any]) -> PlayingTable:
-        table = deal_playing_table(
-            open_person, e2e_server, member_of, page_errors, form_factor, declaring=PartnerAgreesTable
-        )
+        table = deal_a_game(form_factor, declaring=PartnerAgreesTable)
         table.play_out(CARDS_AFTER_TWO_TRICKS)
         table.declaring.step(opponents(table)[0], TABLE_GIVE_UP_SUFFIX)
         expect(request(table.pages[partner_of(table, opponents(table)[0])])).to_be_visible()
@@ -545,7 +507,7 @@ def test_a_tap_while_the_request_of_the_other_side_stands_is_refused_and_shows_t
 
     tap_give_up_twice(opponent)
 
-    expect(failure_note(opponent)).to_be_visible()
+    expect(failure_note(opponent, COMMAND_FAILED)).to_be_visible()
     expect(menu_button(opponent, GIVE_UP)).to_be_enabled()
     expect_the_request_without_a_no(table)
 

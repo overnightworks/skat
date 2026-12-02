@@ -6,7 +6,6 @@ and a listen has no replay, so the agent reads its standing after every wake and
 import asyncio
 import json
 import threading
-import time
 from contextlib import AsyncExitStack
 from typing import TYPE_CHECKING, Any
 
@@ -16,13 +15,15 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.client.subscriptions import SubscriptionLost
 
+from tests.e2e.support.browser import serving
+from tests.support.polling import poll_until
+
 if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from tests.e2e.support.server import RunningServer
 
 REQUEST_SECONDS = 30
-PAGE_TURN_MILLISECONDS = 50
 
 
 class ListeningAgent:
@@ -91,17 +92,17 @@ class ListeningAgent:
         wakes the test's thread serves `page`, because the page's requests pass through that thread's route handler
         while browser coverage collects, and a thread that blocks holds back the very call the agent waits for.
         """
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline:
+
+        def invited() -> dict[str, Any] | None:
             if not self._woken.is_set():
-                page.wait_for_timeout(PAGE_TURN_MILLISECONDS)
-                continue
+                return None
             self._woken.clear()
             standings = json.loads(self._run(self._client.read_resource(STANDING_URI)).contents[0].text)["standings"]
-            if invited := [standing for standing in standings if standing["state"] == "invited"]:
-                return invited[0]
-        message = "no wake of the stream brought an invitation"
-        raise AssertionError(message)
+            return next((standing for standing in standings if standing["state"] == "invited"), None)
+
+        return poll_until(
+            invited, within=seconds, pause=serving(page), what="a wake of the stream bringing an invitation"
+        )
 
     def listed(self) -> list[str]:
         """The resources the agent lists now."""

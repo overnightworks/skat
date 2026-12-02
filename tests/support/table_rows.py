@@ -1,13 +1,13 @@
 import threading
-import time
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 from sqlalchemy import delete, func, insert, select, text
 
 from skat.store.schema import accounts, chair_holds, chairs, metadata, rule_sets, serving_revisions, sessions, tables
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
+from tests.support.polling import first_within
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -96,18 +96,27 @@ def wait_until_a_session_waits_for_a_lock(
     The caller holds the lock the reader needs until this returns, so a reader that is blocked stays visible to the
     poll; the reader ending first therefore means it never waited. That fails the test: with the reader's own
     failure when it is a `WorkInAThread` that failed. A reader still running at the hang deadline fails it too."""
-    hang_deadline = time.monotonic() + deadline_seconds
     # Each poll needs its own snapshot of the activity view: inside one transaction PostgreSQL keeps the first.
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as watcher:
-        while reader.is_alive() and time.monotonic() < hang_deadline:
-            waiting = watcher.execute(
-                text(
-                    "SELECT count(*) FROM pg_stat_activity"
-                    " WHERE datname = current_database() AND wait_event_type = 'Lock'"
-                )
-            ).scalar_one()
-            if waiting:
-                return
+
+        def a_session_waits() -> bool:
+            if not reader.is_alive():
+                fail_without_a_wait(reader)
+            return bool(
+                watcher.execute(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity"
+                        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+                    )
+                ).scalar_one()
+            )
+
+        if first_within(a_session_waits, within=deadline_seconds):
+            return
+    fail_without_a_wait(reader)
+
+
+def fail_without_a_wait(reader: threading.Thread) -> NoReturn:
     if isinstance(reader, WorkInAThread) and reader.failure is not None:
         raise reader.failure
     pytest.fail("the reader ended or hung without a session waiting for a lock")

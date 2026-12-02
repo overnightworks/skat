@@ -7,28 +7,21 @@ from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.people import FORM_FACTORS
-from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.tables import SIT_DOWN, chair_of, open_new_table, watch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
-
-pytestmark = pytest.mark.e2e
 
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 CHAIR_HOLD_SECONDS = 5
 FREED_WITHIN_MILLISECONDS = (CHAIR_HOLD_SECONDS + 10) * 1000
 
 
-# its own settings: this file's constants differ from the other file's, whose fixture reads the same
-@pytest.fixture(scope="session")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, with a chair hold short enough for a browser to wait out."""
-    with skat_on_new_database(tmp_path_factory, chair_hold_seconds=CHAIR_HOLD_SECONDS) as server:
-        yield server
+# A chair hold short enough for a browser to wait out.
+pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(chair_hold_seconds=CHAIR_HOLD_SECONDS)]
 
 
 @pytest.fixture

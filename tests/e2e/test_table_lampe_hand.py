@@ -23,7 +23,6 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.bock import BockTable
-from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import (
     PlayingTable,
     deal_playing_table,
@@ -58,6 +57,7 @@ from tests.e2e.support.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.e2e.support.declaring import DeclaringTable
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -88,20 +88,6 @@ def leading_pages(table: PlayingTable) -> tuple[Page, Page]:
     return table.pages[table.seat_at["forehand"]], table.pages[table.seat_at["middlehand"]]
 
 
-def deal_declared(
-    open_person: Callable[..., Page],
-    server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    **declaration: object,
-) -> PlayingTable:
-    """A table whose declarer declares `declaration` at once, as a hand game: no skat is taken."""
-    declaring = DeclaringTable(open_person, server, member_of, page_errors, form_factor)
-    declaring.declare_through_the_api(action="declare", **declaration)
-    return PlayingTable(declaring, None)
-
-
 @pytest.mark.parametrize(
     ("declaration", "name", "announcement"),
     [
@@ -126,16 +112,16 @@ def deal_declared(
     ],
 )
 def test_every_viewer_reads_the_game_with_its_levels_and_who_plays_it_at_which_bid(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    deal_a_declaring_table: Callable[..., DeclaringTable],
     page_errors: list[str],
     declaration: dict[str, object],
     name: str,
     announcement: str | None,
 ) -> None:
-    table = deal_declared(open_person, e2e_server, member_of, page_errors, PHONE, **declaration)
-    declaring = table.declaring
+    declaring = deal_a_declaring_table(PHONE)
+    # The declarer declares at once, as a hand game: no skat is taken.
+    declaring.declare_through_the_api(action="declare", **declaration)
+    table = PlayingTable(declaring, None)
     plays = text(
         SOURCE_LANGUAGE,
         "table.playsValue",

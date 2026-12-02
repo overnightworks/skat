@@ -2,7 +2,7 @@ import http.client
 import json
 import ssl
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from tests.support.signed_in import cookie_header, new_account, seed_member
@@ -13,6 +13,19 @@ if TYPE_CHECKING:
 
 
 READ_BYTES = 65536
+
+
+class TableViews:
+    """A scene of a table opened through the API whose seats each hold a session; each scene sets its own `sessions`
+    and `api_path`.
+    """
+
+    sessions: dict[int, RawSession]
+    api_path: str
+
+    def view(self, seat: int) -> dict[str, Any]:
+        """The table as the server answers the seat."""
+        return json.loads(self.sessions[seat].get(self.api_path))
 
 
 def self_signed_tolerant_context() -> ssl.SSLContext:
