@@ -169,6 +169,13 @@ describe("chairScenes", () => {
         expect(chair).toMatchObject({ sitter: { kind: "agent", keepDays: days }, name });
     });
 
+    it("leaves no chair on turn while a finished trick rests or glides", () => {
+        const running = table(1, [10, 9, 1], { current: [] });
+
+        expect(chairScenes(running, true).some(({ onTurn }) => onTurn)).toBe(false);
+        expect(chairScenes(running).some(({ onTurn }) => onTurn)).toBe(true);
+    });
+
     it("tells each chair's position, the dealer, the cards left and the turn in a hand", () => {
         const running = table(1, [10, 9, 1], { current: [] });
 

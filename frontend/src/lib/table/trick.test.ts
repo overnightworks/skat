@@ -11,7 +11,7 @@ import {
     type Playing,
     type Table,
 } from "../../routes/(start)/tables.ts";
-import { NO_TRICK_INPUT, trickScene } from "./trick.ts";
+import { lastTrickScene, NO_TRICK_INPUT, trickScene } from "./trick.ts";
 
 const KARO_SEVEN: Card = { suit: "karo", rank: "seven" };
 const KARO_ACE: Card = { suit: "karo", rank: "ace" };
@@ -131,5 +131,38 @@ describe("trickScene", () => {
         const scene = trickScene(gameAt(null, { taken, last_trick: FINISHED }), { stage: GLIDING, mode: "sweep" });
 
         expect(scene?.piles.get(MIDDLEHAND)).toEqual({ tricks: 1, rimmed: true, landing: true });
+    });
+});
+
+describe("lastTrickScene", () => {
+    it("holds the last trick in its taker's pile with the cards in play order and shows it once asked", () => {
+        const swept = gameAt(null, { current_trick: [], last_trick: FINISHED });
+
+        const scene = lastTrickScene(swept, { stage: SETTLED, mode: "sweep", looking: true });
+
+        expect(scene.shown).toBe(true);
+        expect(scene.trick?.takerSeat).toBe(MIDDLEHAND);
+        expect(scene.trick?.taker).toBe(scene.trick?.cards.find(({ seat }) => seat === MIDDLEHAND)?.name);
+        expect(scene.trick?.cards.map(({ card, face }) => [card, face])).toEqual([
+            [KARO_SEVEN, cardName(KARO_SEVEN)],
+            [KARO_ACE, cardName(KARO_ACE)],
+            [HERZ_TEN, cardName(HERZ_TEN)],
+        ]);
+    });
+
+    it("keeps the trick back but not shown until the person asks", () => {
+        const swept = gameAt(null, { current_trick: [], last_trick: FINISHED });
+
+        expect(lastTrickScene(swept, { stage: SETTLED, mode: "sweep", looking: false })).toMatchObject({
+            shown: false,
+            trick: { takerSeat: MIDDLEHAND },
+        });
+    });
+
+    it("holds no trick and shows none, however much is asked, while no trick was taken", () => {
+        expect(lastTrickScene(gameAt(null, {}), { ...NO_TRICK_INPUT, looking: true })).toMatchObject({
+            trick: null,
+            shown: false,
+        });
     });
 });
