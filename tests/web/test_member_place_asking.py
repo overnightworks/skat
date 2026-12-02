@@ -358,13 +358,13 @@ class TestAScriptedClientIsAskedAgain:
                 AUCTION_HOLD_TOOL,
                 table_id=table.table_id,
                 command_id="agent-hold",
-                version=asked["state"]["version"],
+                version=asked.state["version"],
             )
             moved = session.view(table.table_id)
 
-        assert (view["awaits_you"], asked["awaits_you"], asked["state"]) == (True, True, view["state"])
-        assert asked["revision"] == view["revision"] + 1
-        assert (answer.is_error, moved["awaits_you"]) == (False, False)
+        assert (view.awaits_you, asked.awaits_you, asked.state) == (True, True, view.state)
+        assert asked.revision == view.revision + 1
+        assert (answer.is_error, moved.awaits_you) == (False, False)
 
 
 def a_standing_change(skat, time):
