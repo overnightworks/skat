@@ -243,6 +243,19 @@ class FakeTableStore:
         due = sorted((due_at, table_id) for table_id, due_at in self.next_deals.items() if due_at <= self.clock())
         return tuple(TableId(table_id) for _, table_id in due[:limit])
 
+    def due_asks(self, now: datetime, limit: int) -> tuple[TableId, ...]:
+        due = sorted(
+            (table.ask_due_at, table_id)
+            for table_id, table in self.tables.items()
+            if isinstance(table, TableRecord) and table.ask_due_at is not None and table.ask_due_at <= now
+        )
+        return tuple(TableId(table_id) for _, table_id in due[:limit])
+
+    def store_ask_due(self, table_id: TableId, at: datetime | None) -> None:
+        table = self.tables.get(table_id.value)
+        if isinstance(table, TableRecord):
+            self.tables[table_id.value] = replace(table, ask_due_at=at)
+
     def live_end_asks(self) -> tuple[LiveAsk, ...]:
         return tuple(
             LiveAsk(table.id, asked_at)

@@ -8,18 +8,16 @@ revisions of two versions never meet. A seat the table waits for nothing from re
 version reaches: the first version is 1.
 """
 
-from typing import TYPE_CHECKING, Final
-
-if TYPE_CHECKING:
-    from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Final
 
 __all__ = [
     "ASKS_AGAIN",
     "ASK_AGAIN_AFTER",
     "ASK_SLOTS",
     "RESTING_REVISION",
-    "ask_delays",
     "asks_due",
+    "next_ask_at",
     "revision_of",
 ]
 
@@ -42,11 +40,10 @@ def asks_due(waiting_since: datetime, now: datetime) -> int:
     return min(ASKS_AGAIN, max(0, int(waited // ASK_AGAIN_AFTER)))
 
 
-def ask_delays(waiting_since: datetime, now: datetime) -> tuple[float, ...]:
-    """The seconds from `now` until each ask that is not due yet, the nearest first."""
-    waited = (now - waiting_since).total_seconds()
-    delays = (ask * ASK_AGAIN_AFTER - waited for ask in range(1, ASKS_AGAIN + 1))
-    return tuple(delay for delay in delays if delay > 0)
+def next_ask_at(waiting_since: datetime, now: datetime) -> datetime | None:
+    """The time of the next ask after the ones due at `now`; None once all the asks of a version are due."""
+    due = asks_due(waiting_since, now)
+    return None if due >= ASKS_AGAIN else waiting_since + timedelta(seconds=(due + 1) * ASK_AGAIN_AFTER)
 
 
 def revision_of(version: int, asks: int) -> int:

@@ -299,6 +299,9 @@ tables = Table(
     # The time the table's version last changed, written with the version by the release that knows it: a version the
     # release before moves keeps the older time.
     Column("waiting_since", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    # The time the next ask's pulse falls due on the service's clock, written with the version by the release that
+    # knows it: a version the release before moves keeps the older time, which the sweep judges against the wait.
+    Column("ask_due_at", DateTime(timezone=True)),
     Column("last_played_at", DateTime(timezone=True)),
     Column("opener_name", Text),
     Column("series_number", SmallInteger, nullable=False, server_default="1"),
@@ -332,6 +335,7 @@ tables = Table(
     one_of("style", (style.value for style in TableStyle), "tables_style_is_a_style"),
     CheckConstraint("series_number >= 1", name="tables_series_number_is_a_number"),
     one_of("end_reason", (reason.value for reason in EndReason), "tables_end_reason_is_a_reason"),
+    Index("tables_by_ask_due", "ask_due_at", postgresql_where=text("ask_due_at IS NOT NULL")),
 )
 
 # One row per series of a table: the settings the series started with and its counters, proposal and Bock state. The
