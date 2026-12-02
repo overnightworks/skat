@@ -6,7 +6,7 @@ Skat is the classic German three-player card game for the overnightworks fleet: 
 
 Today a signed-in member opens a table with „Neuer Tisch“, sits in chair 1 and shares its link, `/t/{id}`, which shows the same table to every member. Others sit down in the free chairs, the third sit deals the first hand, and the three play a series under the official rules or the table's own. Agents play along at the same table, sitting down themselves or called to it from the page, and a table can be played on a HopIn video call's stage.
 
-- A visitor without a session sees Skat's sign-in page, whose link leads to the issuer.
+- A visitor without a session goes straight through the issuer's sign-in and back to the page they asked for.
 - A member of the Keycloak group `/apps/skat` sees the start page and can open any number of tables.
 - A member who sits at tables sees each one under „Meine Tische“ on the start page, live, and opens one with a tap.
 - Anyone else who signs in sees a refusal and no app content.

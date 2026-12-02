@@ -22,7 +22,7 @@ MODE_QUERY_NAME = "mode"
 CALL_MODE = "call"
 NO_ACCESS_PATH = "/no-access"
 LOGOUT_PATH = "/logout"
-# The sign-in page ignores it; the gate's redirect type requires a name for the address the visitor asked for.
+# The query that carries the address a visitor asked for, from the gate's redirect to the start route.
 RETURN_PATH_QUERY_NAME = "next"
 # A table page opened through an automatic sign-in carries it, so the page can tell a refusal right after
 # that sign-in from the first one without keeping anything on the device.
