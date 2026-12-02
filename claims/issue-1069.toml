@@ -1,5 +1,5 @@
 claim_id = "8b7be5f07d7444e79c49d6b55718bfd5"
-agent = "Claude 26f6e356-7c74-40ba-91f4-71fdc5388f86"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
 role = "builder"
 base = "7b3c2c0f5284741b50c0695e992242f8351455e6"
 branch = "claude/issue-1069-end-to-end-tests-stage-tables-through-on"
