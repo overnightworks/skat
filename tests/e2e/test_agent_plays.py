@@ -132,8 +132,9 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    agent = McpAgent(e2e_server, "agent-subject-mozart-plays")
+    agent = McpAgent(e2e_server, account_name("agent-subject-mozart-plays"))
     agent.request("tools/list")
     account = account_of(e2e_server.stores, agent.subject)
     assert account is not None
@@ -182,8 +183,9 @@ def test_a_word_an_agent_says_stamps_the_felt_under_the_agents_name(
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    agent = McpAgent(e2e_server, "agent-subject-mozart-says-re")
+    agent = McpAgent(e2e_server, account_name("agent-subject-mozart-says-re"))
     agent.request("tools/list")
     account = account_of(e2e_server.stores, agent.subject)
     assert account is not None
