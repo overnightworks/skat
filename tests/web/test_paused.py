@@ -18,7 +18,7 @@ DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
 @pytest.fixture
 def skat(hold, issuer):
-    skat = Skat(lambda: hold, issuer_transports=issuer.transports, now=lambda: DEALT_AT)
+    skat = Skat(lambda: hold, issuer_calls=issuer.calls, now=lambda: DEALT_AT)
     with skat.client:
         yield skat
 

@@ -478,9 +478,9 @@ class TestACallThatChangesNothing(CallingTable):
     @pytest.mark.parametrize(
         ("break_the_read", "name"),
         [
-            pytest.param(lambda issuer: setattr(issuer, "refuses_refresh_grants", True), "invalid-grant", id="refused"),
+            pytest.param(lambda issuer: issuer.end_sso_session(), "invalid-grant", id="refused"),
             pytest.param(
-                lambda issuer: setattr(issuer, "token_endpoint_is_down", True), "issuer-unavailable", id="unavailable"
+                lambda issuer: setattr(issuer, "token_endpoint_down", True), "issuer-unavailable", id="unavailable"
             ),
         ],
     )
@@ -513,7 +513,7 @@ class TestACallThatChangesNothing(CallingTable):
     def test_a_refused_fresh_read_leaves_the_held_display_answer_as_it_is(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA):
             key = only_row(skat, felix, table_id)["key"]
-            issuer.refuses_refresh_grants = True
+            issuer.end_sso_session()
             call(skat, felix, table_id, key)
 
             shown = read_control(skat, felix, table_id).json()["shown"]
@@ -525,7 +525,7 @@ class TestACallThatChangesNothing(CallingTable):
     ):
         with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
-            issuer.grant_groups(felix.id, ())
+            issuer.subject_claims[felix.id]["groups"] = []
 
             answer = call(skat, felix, table_id, key)
             control = read_control(skat, felix, table_id).json()
@@ -543,7 +543,7 @@ class TestACallThatChangesNothing(CallingTable):
         ):
             key = only_row(skat, felix, table_id)["key"]
             hidden = read_control(skat, latecomer, table_id).json()["shown"]
-            issuer.grant_groups(latecomer.id, ("/agent-adders",))
+            issuer.subject_claims[latecomer.id]["groups"] = ["/agent-adders"]
 
             answer = call(skat, latecomer, table_id, key)
 
@@ -643,7 +643,7 @@ class TestTwoOverlappingCallsOfOneSession(CallingTable):
     def test_where_the_issuer_lets_a_refresh_token_be_used_again_both_succeed_and_one_invitation_stands(
         self, skat, issuer, felix, table_id
     ):
-        issuer.reuses_refresh_tokens = True
+        issuer.revoke_refresh_tokens = False
         with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
 

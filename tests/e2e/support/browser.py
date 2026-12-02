@@ -77,8 +77,7 @@ def sign_in_at_issuer(page: Page, server: RunningServer, *, username: str, group
         query = server.issuer.authorize(
             started.headers["location"],
             subject=f"subject-{username}",
-            groups=[LOGIN_GROUP] if groups is None else groups,
-            username=username,
+            claims=server.issuer.sign_in_claims(username, [LOGIN_GROUP] if groups is None else groups),
         )
         route.fulfill(
             response=started,

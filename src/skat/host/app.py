@@ -62,7 +62,6 @@ from skat.web.seating import create_seating_router
 from skat.web.series_end import create_series_end_router
 from skat.web.sign_in import (
     ISSUER_OVER_HTTPS,
-    IssuerTransports,
     SignInConfigs,
     SignInPorts,
     build_sign_in_configs,
@@ -84,7 +83,7 @@ if TYPE_CHECKING:
     from webauth.config import WebAuthConfig
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
-    from webauth.web_auth import WebAuth
+    from webauth.web_auth import IssuerCalls, WebAuth
 
     from skat.table.rule_sets import RuleSetService
     from skat.table.rules import Attendance
@@ -172,14 +171,14 @@ def _content_security_policy(page_build: PageBuild, call_origin: str | None) -> 
 
 def _build_web_auth(
     sign_in_configs: SignInConfigs,
-    issuer_transports: IssuerTransports,
+    issuer_calls: IssuerCalls,
     stores: SignInPorts,
     page_build: PageBuild,
     call_origin: str | None,
 ) -> WebAuth:
     return build_web_auth(
         sign_in_configs,
-        issuer_transports,
+        issuer_calls,
         stores,
         page_build,
         security_headers=SecurityHeadersPolicy(
@@ -603,7 +602,7 @@ def create_app(
     rule_sets: RuleSetService,
     stores: SignInPorts,
     pods: PodLinks,
-    issuer_transports: IssuerTransports = ISSUER_OVER_HTTPS,
+    issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
     heartbeat_seconds: float = STREAM_HEARTBEAT_SECONDS,
     clocks: Clocks = STANDARD_CLOCKS,
     chair_scheduler: Scheduler | None = None,
@@ -613,7 +612,7 @@ def create_app(
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
 
-    auth = _build_web_auth(sign_in_configs, issuer_transports, stores, page_build, settings.call_origin)
+    auth = _build_web_auth(sign_in_configs, issuer_calls, stores, page_build, settings.call_origin)
     relying_party = auth.relying_party
 
     changes = resource_changes(pods.place_store)

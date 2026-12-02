@@ -69,7 +69,7 @@ class TestTheMinuteOfAnAgentsProposal:
     def skat(self, hold, issuer, time):
         skat = Skat(
             lambda: hold,
-            issuer_transports=issuer.transports,
+            issuer_calls=issuer.calls,
             now=time.moment,
             chair_clock=time.clock,
             chair_scheduler=time,

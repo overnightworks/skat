@@ -321,7 +321,7 @@ def test_a_caller_who_left_the_calling_group_keeps_the_list_until_he_has_read_th
             lambda response: response.request.method == "GET" and response.url.endswith(TABLE_AGENTS_SUFFIX)
         ):
             panel = open_agents_panel(felix)
-        e2e_server.issuer.grant_groups(account, ())
+        e2e_server.issuer.subject_claims[account]["groups"] = []
 
         felix.get_by_role("button", name=call_label("Raffael")).click()
 
