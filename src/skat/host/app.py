@@ -77,6 +77,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agents.mcp_server import MemberLeases
+    from webauth.config import WebAuthConfig
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
@@ -160,6 +161,12 @@ def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
     if call_origin is not None:
         added_sources[CspDirective.FRAME_ANCESTORS] = (call_origin,)
     return default_content_security_policy(pages.script_hashes, added_sources=added_sources)
+
+
+def _load_pages(page_build: Path, stores: SignInPorts, web_auth: WebAuthConfig) -> BuiltPages:
+    return load_built_pages(
+        page_build, lambda request: language_of_request(request, sessions=stores.sessions, config=web_auth)
+    )
 
 
 def _build_web_auth(
@@ -597,10 +604,7 @@ def create_app(
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
-    pages = load_built_pages(
-        page_build,
-        lambda request: language_of_request(request, sessions=stores.sessions, config=sign_in_configs.web_auth),
-    )
+    pages = _load_pages(page_build, stores, sign_in_configs.web_auth)
 
     auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
     relying_party = auth.relying_party

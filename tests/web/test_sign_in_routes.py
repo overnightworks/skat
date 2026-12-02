@@ -359,14 +359,9 @@ class TestMemberSignIn:
         response = harness.browser().get(
             LOGIN_PATH, params={"next": requested}, headers={FETCH_DESTINATION_HEADER: "iframe"}
         )
-        location = urlsplit(response.headers["location"])
-        assert (response.status_code, location.scheme, location.netloc, location.path) == (
-            303,
-            "",
-            "",
-            AUTH_START_PATH,
-        )
-        assert parse_qs(location.query) == {"next": [requested]}
+        location = response.headers["location"]
+        assert (response.status_code, location.startswith(f"{AUTH_START_PATH}?")) == (303, True)
+        assert parse_qs(urlsplit(location).query) == {"next": [requested]}
 
     @pytest.mark.parametrize(
         "requested",
@@ -395,9 +390,9 @@ class TestMemberSignIn:
         self, harness, requested, headers, leads_to
     ):
         response = harness.browser().get(LOGIN_PATH, params={"next": requested}, headers=headers)
-        location = urlsplit(response.headers["location"])
-        assert (response.status_code, location.scheme, location.netloc, location.path) == (303, "", "", leads_to)
-        assert parse_qs(location.query) == {"next": [requested]}
+        location = response.headers["location"]
+        assert (response.status_code, location.startswith(f"{leads_to}?")) == (303, True)
+        assert parse_qs(urlsplit(location).query) == {"next": [requested]}
         assert response.headers["vary"] == FETCH_DESTINATION_HEADER
 
     def test_the_framed_call_sign_in_page_is_served_as_built(self, harness):
