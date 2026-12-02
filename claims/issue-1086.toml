@@ -1,0 +1,8 @@
+claim_id = "cb83b8e7ab604177a40da71b9bce318e"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "48924b53d16ca753f4186ee159b8632ca5f3fe00"
+branch = "claude/issue-1086-the-page-takes-look-ids-as-data-any-styl"
+scope = ["docs/ARCHITECTURE.md", "frontend/src/lib/looks/flat/Table.svelte.test.ts", "frontend/src/lib/looks/registry.test.ts", "frontend/src/lib/looks/registry.ts", "frontend/src/lib/reactionSounds.ts", "frontend/src/lib/soundSets.test.ts", "frontend/src/lib/soundSets.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/tableReactions.svelte.test.ts", "frontend/src/lib/tableSound.ts", "frontend/src/lib/tableSoundReaction.test.ts", "frontend/src/lib/tableStyle.svelte.test.ts", "frontend/src/lib/tableStyle.svelte.ts", "frontend/src/lib/ui/StylePanel.svelte", "frontend/src/lib/ui/StylePreview.svelte", "frontend/src/lib/ui/StyleScene.svelte", "frontend/src/lib/wire.ts", "frontend/src/routes/(start)/reaction.test.ts", "frontend/src/routes/(start)/reaction.ts", "frontend/src/routes/(start)/tables.ts", "quality/baseline.toml", "scripts/generate_wire.py", "src/skat/table/look_ids.py", "tests/scripts/test_generate_wire.py"]
+opened_commit = "c5130527c8bad9b70ea95473337d63ec8f69d91c"
+whole_reason = "The page's tolerance of object ids and of style ids is one change of how the page reads the two token sets the manifests will own: both halves share scene.ts's re-exports and one reviewer's frozen-class judgement, either half alone leaves a page reader that S4 or S5 would break, and together they stay one normal-risk page review at 13 production files and about 124 changed lines."
