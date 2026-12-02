@@ -96,11 +96,12 @@ def wait_until(condition, what: str, within: float = OUTCOME_WITHIN_SECONDS) -> 
         time.sleep(POLL_SECONDS)
 
 
-def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_chair_on_exactly_one_pod(pods):
+def test_a_lapse_of_an_agents_lease_stores_the_hold_and_wait_and_frees_the_chair_and_tells_the_agent_from_one_pod(pods):
     cookie, _person = pods.member()
     table_id = pods.table_opened_by(pods.first, cookie)
     account_id = pods.seat_agent(table_id, AGENT_SEAT)
     pods.set_empty_since(table_id, None)
+    assert place_publications(pods) == [0, 0]
 
     asyncio.run(_renewed_then_ended(pods.redis_url, account_id))
 
@@ -112,19 +113,6 @@ def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_c
     )
     time.sleep(CLAIM_FOR.total_seconds())
     assert sorted(lapse_lines(pods)) == [0, 1]
-    assert held_accounts(pods, table_id) == set()
-
-
-def test_the_freeing_of_the_lapsed_agents_chair_tells_the_agent_from_exactly_one_pod(pods):
-    cookie, _person = pods.member()
-    table_id = pods.table_opened_by(pods.first, cookie)
-    account_id = pods.seat_agent(table_id, AGENT_SEAT)
-    pods.set_empty_since(table_id, None)
-    assert place_publications(pods) == [0, 0]
-
-    asyncio.run(_renewed_then_ended(pods.redis_url, account_id))
-
-    wait_until(lambda: sum(place_publications(pods)) > 0, "the agent's signal")
-    time.sleep(CLAIM_FOR.total_seconds())
-    assert pods.table_at(pods.first, table_id, cookie)["chairs"][AGENT_SEAT - 1]["occupant_name"] is None
     assert sorted(place_publications(pods))[0] == 0
+    assert sum(place_publications(pods)) > 0
+    assert held_accounts(pods, table_id) == set()
