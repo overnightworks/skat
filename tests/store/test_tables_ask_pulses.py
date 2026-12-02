@@ -35,11 +35,9 @@ def clock():
 @pytest.fixture
 def awaited_table(timed_service):
     """A dealt table where the table waits for Mozart, an agent: it is the seat of Mozart's that is awaited."""
-    for name, people in (("first", (SEATED[1], MOZART)), ("second", (MOZART, SEATED[1]))):
-        table_id = seated_table(timed_service, name, people=people)
-        if awaits_you(timed_service.view(MOZART, table_id.value, EVERYONE)):
-            return table_id
-    return pytest.fail("the table waits for neither of Mozart's seats")
+    table_id = seated_table(timed_service, "awaited", people=(SEATED[1], MOZART))
+    assert awaits_you(timed_service.view(MOZART, table_id.value, EVERYONE))
+    return table_id
 
 
 @pytest.fixture
@@ -126,10 +124,13 @@ class TestAVersionMove:
         assert claim_of(engine, table_id) is None
 
 
-def test_the_due_asks_are_the_tables_whose_claim_is_due_on_the_service_clock_earliest_first(
-    clock, timed_service, awaited_table, unawaited_table
-):
+def test_the_due_asks_are_the_tables_whose_claim_is_due_on_the_service_clock_earliest_first(clock, timed_service):
+    clock.append(OPENED_AT + timedelta(seconds=10))
+    claimed_later = seated_table(timed_service, "claimed-later", seats=2, people=(MOZART,))
+    clock.append(OPENED_AT)
+    claimed_earlier = seated_table(timed_service, "claimed-earlier", seats=2, people=(MOZART,))
+    clock.append(OPENED_AT)
     assert timed_service.due_asks() == ()
-    clock.append(FIRST_ASK + timedelta(seconds=1))
+    clock.append(FIRST_ASK + timedelta(seconds=11))
 
-    assert timed_service.due_asks() == (awaited_table, unawaited_table)
+    assert timed_service.due_asks() == (claimed_earlier, claimed_later)
