@@ -19,7 +19,7 @@ from skat.web.constants import (
     LOGIN_PATH,
     NO_ACCESS_PATH,
 )
-from skat.web.languages import APP_LANGUAGES, language_of_request
+from skat.web.languages import APP_LANGUAGES, language_decider
 from skat.web.mcp import Exclusion, excluded
 from skat.web.secret_files import StartRefusedError
 
@@ -66,7 +66,7 @@ def load_built_pages(build: Path, sessions: SessionRecordStore, config: WebAuthC
         shell = PageShell.load(
             build,
             APP_LANGUAGES,
-            language_of=lambda request: language_of_request(request, sessions=sessions, config=config),
+            language_of=language_decider(sessions, config),
         )
         return BuiltPages(
             shell=shell,

@@ -35,7 +35,7 @@ from skat.web.constants import (
     SIGN_IN_PATHS,
 )
 from skat.web.gate import admission_for
-from skat.web.languages import language_of_request
+from skat.web.languages import language_decider, language_of_request
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
 from skat.web.secret_files import StartRefusedError, read_secret_file
@@ -253,7 +253,7 @@ def _web_auth_pages(
     return WebAuthSignInPages(
         refused=sign_in_pages.refused,
         logout_page_text=lambda request: logout_page_text(request, sessions=sessions, config=config),
-        ui_language=lambda request: language_of_request(request, sessions=sessions, config=config),
+        ui_language=language_decider(sessions, config),
     )
 
 
