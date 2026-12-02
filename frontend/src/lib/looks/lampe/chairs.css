@@ -374,13 +374,13 @@
     color: var(--ink-2);
 }
 
-/* The word a sitter said stands at the portrait as a rubber stamp, red for Kontra and Supra and blue for Re and
-   Hirsch, until the hand ends. It lies beside the portrait's lower rim, toward the middle of the table. */
+/* The word a sitter said stands over the lower part of the portrait as a rubber stamp, red for Kontra and Supra and
+   blue for Re and Hirsch, until the hand ends. */
 [data-look="lampe"] .seat-stamp {
     position: absolute;
     z-index: 1;
-    left: calc(34 * var(--u));
-    top: calc(30 * var(--u));
+    left: calc(-2 * var(--u));
+    top: calc(38 * var(--u));
     padding: 0 calc(7 * var(--u));
     border: calc(2 * var(--u)) solid currentColor;
     border-radius: calc(6 * var(--u));
@@ -401,7 +401,7 @@
 
 [data-look="lampe"] .chair[data-place="right"] .seat-stamp {
     left: auto;
-    right: calc(34 * var(--u));
+    right: calc(-2 * var(--u));
 }
 
 [data-look="lampe"] .chair[data-place="near"] .seat-stamp {
@@ -493,7 +493,7 @@
     [data-look="lampe"] .chair:not([data-place="near"]) .seat-stamp {
         left: calc(50% + 14 * var(--u));
         right: auto;
-        top: calc(56 * var(--u));
+        top: calc(60 * var(--u));
         font-size: calc(16 * var(--u));
     }
 }

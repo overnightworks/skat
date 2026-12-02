@@ -397,6 +397,13 @@
     color: var(--brass-hi);
 }
 
+/* The points keep a width of their own, so the badge does not stretch over the header's room. */
+[data-look="lampe"] .summary .eyes {
+    width: calc(140 * var(--u));
+    max-width: 100%;
+    margin-top: calc(3 * var(--u));
+}
+
 [data-look="lampe"] .summary .wait {
     color: var(--brass-hi);
 }
