@@ -33,6 +33,7 @@ from skat.table.auction import AuctionAction  # noqa: E402
 from skat.table.awaiting import WaitingCase  # noqa: E402
 from skat.table.game_list import GameEnding  # noqa: E402
 from skat.table.game_sheet import CardState  # noqa: E402
+from skat.table.look_ids import DEFAULT_TABLE_STYLE  # noqa: E402
 from skat.table.member_place import CallOutcome, OfferState  # noqa: E402
 from skat.table.nudging import NudgeRefusal  # noqa: E402
 from skat.table.pushing import PushAction  # noqa: E402
@@ -409,6 +410,7 @@ def path_constants() -> dict[str, str]:
         "LOBBY_EVENTS_PATH": LOBBY_EVENTS_PATH,
         "TABLE_PAGE_PREFIX": TABLE_PAGE_PREFIX,
         "TABLE_ID_PATTERN": TABLE_ID_PATTERN,
+        "DEFAULT_TABLE_STYLE": DEFAULT_TABLE_STYLE,
         "TABLE_EVENTS_SUFFIX": TABLE_EVENTS_SUFFIX,
         "TABLE_SIT_SUFFIX": TABLE_SIT_SUFFIX,
         "TABLE_STAND_SUFFIX": TABLE_STAND_SUFFIX,

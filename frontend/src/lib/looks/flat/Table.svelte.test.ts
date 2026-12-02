@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABLE_ID } from "#lib/table.fixtures.ts";
 import { tableIntents } from "#lib/table/intents.ts";
-import { objectName, type Reaction, type TableStyle } from "#lib/table/scene.ts";
+import { objectName, type Reaction, type StyleId } from "#lib/table/scene.ts";
 import { lookOf } from "../registry.ts";
 
 describe("the furniture the flat table draws for each style", () => {
@@ -22,7 +22,7 @@ describe("the furniture the flat table draws for each style", () => {
         vi.unstubAllGlobals();
     });
 
-    function show(style: TableStyle, taps: Partial<Record<Reaction, number>>): HTMLButtonElement[] {
+    function show(style: StyleId, taps: Partial<Record<Reaction, number>>): HTMLButtonElement[] {
         const look = lookOf(style);
         mounted = mount(look.renderer, {
             target: document.body,

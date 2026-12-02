@@ -1,4 +1,4 @@
-import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
+import { spokenName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Card, Position, Table } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -17,7 +17,8 @@ import type { MotionSetId } from "../motionSets.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
-export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
+export type { Position, StyleId } from "../../routes/(start)/tables.ts";
+export { DEFAULT_TABLE_STYLE } from "#lib/wire.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
 export type { LobbyKey } from "./lobbyKey.svelte.ts";
@@ -243,5 +244,5 @@ export function beatAfter(taps: number): "odd" | "even" | undefined {
 
 /** What an object of the table is called, as its accessible name and as the table announces it. */
 export function objectName(object: Reaction): string {
-    return words[reactionName(object)];
+    return spokenName(object);
 }

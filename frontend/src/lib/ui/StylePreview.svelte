@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { TableStyle } from "../../routes/(start)/tables.ts";
+    import type { StyleId } from "../../routes/(start)/tables.ts";
 
     // The small picture on a style's tile, as the blessed strand-choose scene draws it: the table seen from above with its
     // two card backs and the side chips in Klassik, the beach with its bar table and two coasters in Strandbar.
-    const { style }: { style: TableStyle } = $props();
+    const { style }: { style: StyleId } = $props();
 </script>
 
 <svg class="style-preview" viewBox="0 0 120 76" aria-hidden="true">

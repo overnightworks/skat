@@ -19,6 +19,7 @@ from skat.engine.value import Level
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.auction import AuctionAction
 from skat.table.awaiting import WaitingCase
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.member_place import CallOutcome, OfferState
 from skat.table.records import (
     SERIES_LENGTH_DEFAULT,
@@ -126,6 +127,7 @@ def test_render_names_every_path_the_page_uses() -> None:
         ("MODE_QUERY_NAME", MODE_QUERY_NAME),
         ("CALL_MODE", CALL_MODE),
         ("TABLE_ID_PATTERN", TABLE_ID_PATTERN),
+        ("DEFAULT_TABLE_STYLE", DEFAULT_TABLE_STYLE),
     ]:
         assert any(name in line and f'"{path}"' in line for line in rendered.splitlines())
 

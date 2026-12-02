@@ -1,5 +1,5 @@
 import type { Voice } from "./sound.ts";
-import type { Reaction } from "../routes/(start)/reaction.ts";
+import { isNamed, type NamedReaction, type Reaction } from "../routes/(start)/reaction.ts";
 
 /** How a sound set colours the reactions: the wave of its tones and how high it pitches everything. */
 export interface Timbre {
@@ -98,7 +98,7 @@ function lamp(timbre: Timbre, gain: number): Voice[] {
     ];
 }
 
-const SOUNDS: Record<Reaction, (timbre: Timbre, gain: number) => Voice[]> = {
+const SOUNDS: Record<NamedReaction, (timbre: Timbre, gain: number) => Voice[]> = {
     clap,
     laugh,
     gasp,
@@ -113,5 +113,5 @@ const SOUNDS: Record<Reaction, (timbre: Timbre, gain: number) => Voice[]> = {
 
 /** The voices of a reaction in the colour of a sound set, at the given gain (1 is the full cue volume). */
 export function reactionVoices(reaction: Reaction, timbre: Timbre, gain: number): readonly Voice[] {
-    return SOUNDS[reaction](timbre, gain * REACTION_LEVEL);
+    return isNamed(reaction) ? SOUNDS[reaction](timbre, gain * REACTION_LEVEL) : [];
 }

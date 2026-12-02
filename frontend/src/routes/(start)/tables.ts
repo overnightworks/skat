@@ -34,7 +34,6 @@ import {
     RETURN_PATH_QUERY_NAME,
     SIGNED_IN_AGAIN_QUERY_NAME,
     type STAGE_TOKENS,
-    type TABLE_STYLE_TOKENS,
     SUIT_TOKENS,
     TABLE_CARD_SUFFIX,
     TABLE_STOP_PLAYING_SUFFIX,
@@ -128,7 +127,8 @@ export type Ended = NonNullable<TableAnswer["ended"]>;
 export type OptionsRequest = { show_running_points?: true; give_up?: OptionsAnswer["give_up"] } & {
     [Rule in "kontra" | "bock" | "ramsch"]?: NonNullable<OptionsAnswer[Rule]>;
 };
-export type TableStyle = (typeof TABLE_STYLE_TOKENS)[number];
+// A look's style id; one the registry does not know is drawn as the default look.
+export type StyleId = string;
 
 // A proposal read from a legacy stream names no instant, so it carries the null the generated answer forbids.
 export type EndProposal = Omit<SeriesEndProposalAnswer, "answer_by"> & { answer_by: string | null };
@@ -284,7 +284,7 @@ export function sayNoWord(id: string, version: number, commandId: string): Promi
 
 // A seated person gives the table a style; the stream brings it to every page at the table, so the answer's table is
 // not shown.
-export function chooseStyle(id: string, commandId: string, style: TableStyle): Promise<Outcome> {
+export function chooseStyle(id: string, commandId: string, style: StyleId): Promise<Outcome> {
     return post(id, TABLE_STYLE_SUFFIX, { command_id: commandId, style });
 }
 
