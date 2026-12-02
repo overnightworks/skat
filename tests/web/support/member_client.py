@@ -135,10 +135,10 @@ class MemberCalls:
         return ToolAnswer(outcome.is_error, outcome.content)
 
     def view(self, table_id):
-        """The table's view as the app serves it: revision, awaits_you, state and traceparent."""
+        """The table's `PlaceView` as the app serves it."""
         view = self._portal.call(self._session.read_view, PlaceRef(kind="table", id=table_id))
         assert view is not None, f"the app shows this member no view of table {table_id}"
-        return view.model_dump(mode="json")
+        return view
 
     def listed_skills(self):
         """The entries of the app's skill listing, as the session reads them."""
