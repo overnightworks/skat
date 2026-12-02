@@ -189,9 +189,10 @@ class TestSignedOut:
         assert (response.status_code, response.headers["content-type"]) == (200, "text/css; charset=utf-8")
         assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
+    @pytest.mark.parametrize("method", ["GET", "HEAD"])
     @pytest.mark.parametrize("path", [CALL_PAGE_MODULE, IMMUTABLE_FILE, SIGN_IN_FONT])
-    def test_every_immutable_file_is_public_and_kept_a_year_by_the_browser_alone(self, application, path):
-        response = application.get(path, **FETCH_ACCEPT)
+    def test_every_immutable_file_is_public_and_kept_a_year_by_the_browser_alone(self, application, path, method):
+        response = application.request(method, path, **FETCH_ACCEPT)
 
         assert response.status_code == 200
         assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
@@ -206,6 +207,13 @@ class TestSignedOut:
         response = application.get(VERSION_FILE, **FETCH_ACCEPT)
 
         assert (response.status_code, response.headers["cache-control"]) == (200, "no-cache")
+
+    @pytest.mark.parametrize("method", ["POST", "PUT", "DELETE"])
+    @pytest.mark.parametrize("path", [LOGIN_PATH, CALL_SIGN_IN_PATH, NO_ACCESS_PATH, VERSION_FILE, IMMUTABLE_FILE])
+    def test_a_write_to_a_public_path_without_a_session_meets_the_gate(self, application, path, method):
+        response = application.request(method, path, **{"sec-fetch-site": "same-origin"})
+        assert response.status_code == 401
+        assert "location" not in response.headers
 
     def test_a_font_the_sign_in_stylesheet_references_is_public_with_its_content_type(self, application):
         response = application.get(SIGN_IN_FONT, **BROWSER_ACCEPT)
