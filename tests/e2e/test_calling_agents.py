@@ -245,14 +245,16 @@ def test_two_agents_of_one_owner_are_called_one_after_the_other_and_both_sit(
         for seat, name, agent in ((2, "Mozart", mozart), (3, "Leonardo", leonardo)):
             open_agents_panel(caller)
             caller.get_by_role("button", name=call_label(name)).click()
-            seated = agent.accept(agent.invitation_within(caller, INVITATION_WITHIN_SECONDS))
+            invited = agent.invitation_within(caller, INVITATION_WITHIN_SECONDS)
+            agent.accept(invited)
             expect(plate_of(caller, seat)).to_contain_text(name)
             expect(plate_of(caller, seat)).to_contain_text(AI_MARK)
             close_table_menu(caller)
         for agent in (mozart, leonardo):
-            window = agent.window(seated["place"]["id"])
-            assert len(agent.listed()) == 3
-            assert [line["kind"] for line in window["entries"]] == ["deal"]
+            seated = next(standing for standing in agent.standings() if standing.place == invited.place)
+            assert seated.serves_view
+            agent.view(seated)
+            assert [line.kind for line in agent.window(seated).entries] == ["deal"]
     finally:
         mozart.close()
         leonardo.close()
