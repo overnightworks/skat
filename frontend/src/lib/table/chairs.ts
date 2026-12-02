@@ -11,11 +11,15 @@ import type { ChairAuction, ChairHand, ChairPlace, ChairScene, ChairWord, Sitter
 const PLACES: readonly ChairPlace[] = ["left", "right", "near"];
 
 /**
- * The seat the table waits for, whatever the phase: the auction, the declaring, a Ramsch's pushing and the play. None
- * between hands, while the hand waits for a sitter and while the first card waits for a word.
+ * The seats the table waits for, whatever the phase: the auction, the declaring, a Ramsch's pushing and the play, and
+ * while the first card waits for a word, the seats that owe it. None between hands and while the hand waits for a
+ * sitter.
  */
-export function seatOnTurn(table: Table): number | null {
-    return firstCardWait(table) !== null ? null : (turnOf(table)?.seat ?? null);
+export function seatsOnTurn(table: Table): readonly number[] {
+    const wait = firstCardWait(table);
+    if (wait !== null) return table.chairs.map((chair) => chair.seat).filter(wait.owes);
+    const seat = turnOf(table)?.seat;
+    return seat === undefined || seat === null ? [] : [seat];
 }
 
 function sitterOf(chair: Chair): Sitter {
@@ -86,13 +90,13 @@ function wordOf(table: Table, seat: number): ChairWord | null {
 
 /** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
 export function chairScenes(table: Table): ChairScene[] {
-    const turn = seatOnTurn(table);
+    const turn = seatsOnTurn(table);
     const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);
         const who = nameIn(chair);
         const hand = handOf(chair, table);
-        const onTurn = chair.seat === turn;
+        const onTurn = turn.includes(chair.seat);
         const auction = chairAuction(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
         return {

@@ -326,9 +326,6 @@ def standing_bid_read_aloud(scope: Scope) -> Locator:
 ACTIONS = ".actions"
 REQUEST = ".plaque.ask"
 REQUEST_AND_NOTICE = f"{REQUEST}, {SEAT_NOTICE}"
-KONTRA_KEY = ".copy.kontra"
-CALLOUT = ".callout"
-KONTRA_KEY_CALLOUT_AND_KEYS = f"{KONTRA_KEY}, {CALLOUT}, {ACTIONS} > :not(.anchored-overlay)"
 
 
 def requests(scope: Scope) -> Locator:

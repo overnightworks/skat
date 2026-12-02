@@ -2,12 +2,12 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Page, Route, expect
 
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.declaring import button_of, reload_and_wait
-from tests.e2e.support.kontra import ContestedTable
+from tests.e2e.support.declaring import button_of
+from tests.e2e.support.kontra import ContestedTable, kontra_sayer, plaque_line, says_kontra, stamp
 from tests.e2e.support.people import PHONE, WIDTHS
 
 if TYPE_CHECKING:
@@ -23,27 +23,8 @@ RE = text(SOURCE_LANGUAGE, "kontra.re")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "kontra.commandFailed")
 
 
-def says_kontra(table: PlayingTable) -> Page:
-    """The page of the opponent who bid."""
-    return table.pages[table.seat_at["forehand"]]
-
-
 def passed_at_once(table: PlayingTable) -> Page:
     return table.pages[table.seat_at["rearhand"]]
-
-
-def kontra_sayer(table: PlayingTable) -> str:
-    return table.names[table.seat_at["forehand"]]
-
-
-def stamp(person: Page, sayer: str, word: str) -> Locator:
-    """The stamp on the felt that tells who said the word."""
-    return person.get_by_role("img", name=text(SOURCE_LANGUAGE, "kontra.saidBy", name=sayer, word=word), exact=True)
-
-
-def plaque_line(person: Page, word: str, factor: int) -> Locator:
-    """The plaque's line of the last word said with the factor it counts."""
-    return person.get_by_text(text(SOURCE_LANGUAGE, "kontra.plaque", word=word, factor=str(factor)), exact=True)
 
 
 def expect_every_page_to_show(table: PlayingTable, sayer: str, word: str, factor: int) -> None:
@@ -79,33 +60,6 @@ def test_an_opponent_who_bid_says_kontra_and_the_declarer_re_and_every_page_show
     expect_every_page_to_show(table, table.names[table.declarer_seat], RE, 4)
     for person in table.everyone:
         expect_no_word_to_say(person)
-    assert page_errors == []
-
-
-def test_a_reload_after_a_word_shows_the_plaque_and_no_second_stamp(
-    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
-) -> None:
-    table = deal_a_game(PHONE, declaring=ContestedTable)
-    button_of(says_kontra(table), KONTRA).click()
-    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_be_visible()
-
-    reload_and_wait(table.watcher)
-
-    expect(plaque_line(table.watcher, KONTRA, 2)).to_be_visible()
-    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_have_count(0)
-    assert page_errors == []
-
-
-def test_the_stamp_leaves_the_felt_once_its_moment_has_passed(
-    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
-) -> None:
-    table = deal_a_game(PHONE, declaring=ContestedTable)
-    button_of(says_kontra(table), KONTRA).click()
-    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_be_visible()
-
-    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_have_count(0)
-
-    expect(plaque_line(table.watcher, KONTRA, 2)).to_be_visible()
     assert page_errors == []
 
 

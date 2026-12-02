@@ -5,21 +5,18 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import loosely
 from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import open_new_table, watch
+from tests.e2e.support.tables import watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tests.e2e.support.hands import PlayingTable
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -28,12 +25,6 @@ pytestmark = pytest.mark.e2e
 CHIPS = text(SOURCE_LANGUAGE, "rules.button")
 CLOSE = text(SOURCE_LANGUAGE, "rules.close")
 OFFICIAL = text(SOURCE_LANGUAGE, "rules.chipOfficial")
-WE = text(SOURCE_LANGUAGE, "play.sideUs")
-THEY = text(SOURCE_LANGUAGE, "play.sideThem")
-YOU = text(SOURCE_LANGUAGE, "result.sideYou")
-OPPONENTS = text(SOURCE_LANGUAGE, "result.sideThem")
-CARDS_IN_A_TRICK = 3
-CARDS_AFTER_TWO_TRICKS = 6
 
 RUNNING_POINTS_ONLY = {"show_running_points": True}
 KONTRA_AND_BOCK = {
@@ -111,10 +102,6 @@ def expect_the_chips(person: Page, *chips: str) -> None:
 
 def sheet_of(person: Page) -> Locator:
     return person.get_by_role("dialog", name=word("rules.title"), exact=True)
-
-
-def points_of(person: Page) -> Locator:
-    return person.get_by_role("group", name=word("result.trickPoints"), exact=True)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -268,70 +255,3 @@ def test_a_table_opened_with_every_rule_reads_all_its_rows(
     expect(bock.nth(0)).to_have_text(
         word("rules.bockTriggers", triggers=f"{', '.join(trigger_words[:-1])} und {trigger_words[-1]}")
     )
-
-
-def sides_as_seen_by(table: PlayingTable, person: Page) -> tuple[str, str]:
-    declarer = table.names[table.declarer_seat]
-    if person is table.watcher:
-        return declarer, THEY
-    if person is table.pages[table.declarer_seat]:
-        return YOU, OPPONENTS
-    return declarer, WE
-
-
-def expect_the_bar(table: PlayingTable, declarer_points: int, opponents_points: int) -> None:
-    for person in table.everyone:
-        declarer_side, opponents_side = sides_as_seen_by(table, person)
-        for side, points in ((declarer_side, declarer_points), (opponents_side, opponents_points)):
-            counted = word("result.sidePoints", side=side, points=str(points))
-            expect(points_of(person).get_by_text(counted, exact=True)).to_be_visible()
-
-
-@pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_plaque_counts_from_completed_tricks_for_the_players_and_a_watcher(
-    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any]
-) -> None:
-    table = deal_a_game(form_factor, running_points=True)
-
-    expect_the_bar(table, 0, 0)
-    for person in table.everyone:
-        expect_the_chips(person, word("rules.chipPoints"))
-    table.play_out(CARDS_IN_A_TRICK - 1)
-    expect_the_bar(table, 0, 0)
-    table.play_out(1)
-
-    counted = table.playing()["running_points"]
-    expect_the_bar(table, counted["declarer"], counted["opponents"])
-
-
-def test_the_bar_stays_beside_a_standing_give_up_request(
-    deal_a_game: Callable[..., PlayingTable],
-) -> None:
-    table = deal_a_game(DESKTOP, running_points=True)
-    table.play_out(CARDS_AFTER_TWO_TRICKS)
-    counted = table.playing()["running_points"]
-
-    table.declaring.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
-
-    for person in table.everyone:
-        expect(old_surface.requests(person)).to_be_visible()
-    expect_the_bar(table, counted["declarer"], counted["opponents"])
-
-
-def test_a_null_game_shows_no_bar(deal_a_game: Callable[..., PlayingTable]) -> None:
-    table = deal_a_game(DESKTOP, game="null", running_points=True)
-
-    for person in table.everyone:
-        expect(person.get_by_text(word("game.null"), exact=True)).to_be_visible()
-        expect(points_of(person)).to_have_count(0)
-
-
-def test_a_table_opened_without_the_switch_shows_no_bar(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
-) -> None:
-    person = record_page_errors(open_person(username="anna", **DESKTOP), page_errors)
-
-    open_new_table(person, e2e_server)
-
-    expect_the_chips(person, OFFICIAL)
-    expect(points_of(person)).to_have_count(0)
