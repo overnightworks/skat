@@ -1,0 +1,8 @@
+claim_id = "15dc45889e9d4041a188448cc1ce1e6b"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "9f5df2f5b2940eff69ef76d10818bf2928393a55"
+branch = "claude/issue-1078-on-the-new-look-the-letzter-key-shows-th"
+scope = ["frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/looks/lampe/LastTrick.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/trick.css", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/chairs.ts", "frontend/src/lib/table/closeOnAnyTap.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/table/trick.test.ts", "frontend/src/lib/table/trick.ts", "frontend/src/lib/ui/LastTrickShown.svelte", "frontend/src/lib/words", "quality/baseline.toml", "src/skat/web/words.py"]
+opened_commit = "f471744303560c76b4a31ed527ccd0fa422ac79a"
+whole_reason = "The last trick's scene and intents, the key with its sheet, the moved tap-swallow and the turn held during a rest are what turning test_table_last_trick on for the new look needs together; any part alone lands code without a caller or leaves that module red there."
