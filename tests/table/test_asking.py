@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import pytest
 
-from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, ask_delays, asks_due, revision_of
+from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, asks_due, next_ask_at, revision_of
 from skat.table.rules import FIRST_VERSION
 from tests.support.seated_tables import WAITING_SINCE
 
@@ -31,18 +31,26 @@ class TestAsksDue:
         assert asks_due(WAITING_SINCE, WAITING_SINCE - timedelta(seconds=ASK_AGAIN_AFTER)) == 0
 
 
-class TestAskDelays:
+class TestNextAskAt:
     @pytest.mark.parametrize(
-        ("waited", "delays"),
+        ("waited", "asks_waited_for"),
         [
-            pytest.param(0, (ASK_AGAIN_AFTER, 2 * ASK_AGAIN_AFTER), id="at-the-start-both-asks-are-to-come"),
-            pytest.param(ASK_AGAIN_AFTER - 1, (1, ASK_AGAIN_AFTER + 1), id="just-before-the-first-deadline"),
-            pytest.param(ASK_AGAIN_AFTER, (ASK_AGAIN_AFTER,), id="a-deadline-met-is-no-delay"),
-            pytest.param(2 * ASK_AGAIN_AFTER, (), id="after-the-last-deadline-none-is-to-come"),
+            pytest.param(0, 1, id="at-the-start-the-first-ask-is-next"),
+            pytest.param(ASK_AGAIN_AFTER - 1, 1, id="just-before-the-first-deadline"),
+            pytest.param(ASK_AGAIN_AFTER, 2, id="a-deadline-met-moves-to-the-next-one"),
+            pytest.param(2 * ASK_AGAIN_AFTER - 1, 2, id="just-before-the-second-deadline"),
         ],
     )
-    def test_the_seconds_until_each_ask_that_is_not_due_yet(self, waited, delays):
-        assert ask_delays(WAITING_SINCE, WAITING_SINCE + timedelta(seconds=waited)) == delays
+    def test_the_next_ask_falls_due_at_the_first_full_pause_after_the_asks_due(self, waited, asks_waited_for):
+        now = WAITING_SINCE + timedelta(seconds=waited)
+
+        assert next_ask_at(WAITING_SINCE, now) == WAITING_SINCE + timedelta(seconds=asks_waited_for * ASK_AGAIN_AFTER)
+
+    @pytest.mark.parametrize(
+        "waited", [2 * ASK_AGAIN_AFTER, 1000 * ASK_AGAIN_AFTER], ids=["at-the-cap", "past-the-cap"]
+    )
+    def test_no_ask_is_next_once_every_ask_is_due(self, waited):
+        assert next_ask_at(WAITING_SINCE, WAITING_SINCE + timedelta(seconds=waited)) is None
 
 
 class TestRevisionOf:

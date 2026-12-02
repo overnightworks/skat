@@ -21,7 +21,7 @@ from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, Serie
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.ended_tables import pass_in, pause_due_in
-from tests.support.seated_tables import OPENER, SEATED, seated_table, undealt_table
+from tests.support.seated_tables import OPENER, SEATED, seated_table, table_held_by_mozart, undealt_table
 from tests.support.table_rows import (
     WorkInAThread,
     chair_columns,
@@ -155,6 +155,17 @@ class TestTheWaitStart:
         assert timed_service.free_held_chair(undealt, SEATED[1].account_id, nullcontext(True)) is True
 
         assert waiting_since_of(engine, undealt) == OPENED_AT + timedelta(seconds=23)
+
+    def test_a_version_move_stores_the_first_ask_of_the_new_version_while_an_agent_sits_there(
+        self, clock, timed_service, engine
+    ):
+        table = table_held_by_mozart(timed_service)
+        clock.append(OPENED_AT + timedelta(seconds=17))
+
+        moved = timed_service.run(STAND_UP, OPENER, StandUp("stand-opener", table), EVERYONE)
+
+        assert moved.refusal is None
+        assert table_value(engine, tables.c.ask_due_at, table) == OPENED_AT + timedelta(seconds=17 + ASK_AGAIN_AFTER)
 
     def test_a_restart_reads_the_start_it_stored(self, engine, timed_service, table_id):
         restarted = PostgresTableTransactions(engine)

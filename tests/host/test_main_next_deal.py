@@ -11,11 +11,12 @@ import pytest
 
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
-from tests.support.pods import Pods, running_pods
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from tests.support.pods import Pods
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
@@ -26,9 +27,8 @@ SETTLED_FOR_SECONDS = 2 * PAUSE_SWEEP_EVERY_SECONDS + 2
 
 
 @pytest.fixture
-def pods(postgres_template, tmp_path) -> Iterator[Pods]:
-    with running_pods(postgres_template, tmp_path) as running:
-        yield running
+def pods(fresh_pods: Pods) -> Pods:
+    return fresh_pods
 
 
 @contextmanager

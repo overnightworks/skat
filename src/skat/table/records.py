@@ -604,8 +604,9 @@ class TableRecord:
     """A table as stored; its game list outlives every deal of its series and goes with the next series' first deal
     or with the table. `bock` holds the pending Bock rounds, none at a table without Bock and after a series' end.
     `style` is the look the whole table shares; it stays over hands and series. `waiting_since` is the time its version
-    last changed, which the service stamps where it saves a change of the version. `traces` are the traces its version
-    and its acts entered in."""
+    last changed, which the service stamps where it saves a change of the version; `ask_due_at` is the time the next
+    pulse of an ask falls due, stamped with it and None while no agent sits there or no ask is left. `traces` are the
+    traces its version and its acts entered in."""
 
     id: TableId
     version: int
@@ -621,6 +622,7 @@ class TableRecord:
     style: TableStyle
     waiting_since: datetime
     traces: EntryTraces = EntryTraces()
+    ask_due_at: datetime | None = None
 
 
 class EndReason(StrEnum):

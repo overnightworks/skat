@@ -23,9 +23,8 @@ view carry the trace of the request that committed their act or version, as the 
 table stored none; the trace at a read is the reader's own and is never used.
 
 The asks follow from when the table began to wait and the nudges from what the chairs store, so every pod reads one
-revision of a view. What stays in a process is the pulses that tell the awaited agent at each deadline: the read of the
-view schedules them once per account and version, claimed in the `AskClock` (`skat.web.waits`), which only the event
-loop's thread touches; the signal of a commit, which runs on a worker thread, touches neither.
+revision of a view. The pulses that tell the awaited agent at each deadline are swept from the claim the table stores
+(`TableService.pulse_due_ask`), so no read schedules one and no process holds one.
 """
 
 from dataclasses import dataclass
@@ -93,8 +92,6 @@ if TYPE_CHECKING:
     from skat.table.service import TableService
     from skat.web.presence import Presence
     from skat.web.presence_roster import Present
-    from skat.web.presence_scheduler import Scheduler
-    from skat.web.waits import AskClock
 
 NOBODY_NAME: Final = "Table"
 SIGNAL_FAILED_EVENT: Final = "member_signal.failed"
@@ -301,14 +298,9 @@ class MemberStandings:
     without agent facts.
     """
 
-    def __init__(
-        self, tables: TableService, presence: Presence, asks: AskClock, scheduler: Scheduler, changes: ResourceChanges
-    ) -> None:
+    def __init__(self, tables: TableService, presence: Presence) -> None:
         self._tables = tables
         self._presence = presence
-        self._asks = asks
-        self._scheduler = scheduler
-        self._changes = changes
 
     async def current(  # NOSONAR(S7503) MemberResources is async
         self,
@@ -331,12 +323,9 @@ class MemberStandings:
         place = place_ref_from_view_uri(uri)
         if place is None or place.kind != TABLE_PLACE_KIND:
             return None
-        # Presence belongs to the event loop's thread; only the store read leaves it.
-        with self._asks.reading(place.id):
-            standing = await self._standing(principal, place.id)
-            if standing is None:
-                return None
-            self._claim_pulses(principal, uri, place.id, standing.member)
+        standing = await self._standing(principal, place.id)
+        if standing is None:
+            return None
         if standing.ask is None:
             return PlaceView(revision=RESTING_REVISION, awaits_you=False, state={}, traceparent=None)
         return PlaceView(
@@ -386,34 +375,6 @@ class MemberStandings:
         """The window of a table the principal holds a chair at: the acts of the table's latest hand."""
         member = await run_in_threadpool(self._tables.member_acts, principal.sub, place.id)
         return None if member is None else window_of(member)
-
-    def _claim_pulses(self, principal: Principal, uri: str, table_id: str, member: MemberView) -> None:
-        """On the first read of a version the table waits for the reader at, schedule the pulses for the asks still to
-        come.
-        """
-        version = member.view.version
-        if member.awaits_you and self._asks.claim_pulses(table_id, version, principal.sub):
-            for delay in member.ask_delays:
-                self._scheduler.schedule(delay, partial(self._pulse, principal, uri, table_id, version))
-
-    async def _pulse(
-        self, principal: Principal, uri: str, table_id: str, version: int
-    ) -> None:  # NOSONAR(S7503) a scheduled action is async
-        """Tells the agent its view changed, unless the table has moved on since or no longer waits for the agent:
-        what the store holds decides, not what was last read. A failure is logged by its type: the next listen of the
-        agent reads today's truth.
-        """
-        if not self._asks.is_current(table_id, version):
-            return
-        member = await self._member_of(principal, table_id)
-        if member is None or not member.awaits_you or member.view.version != version:
-            return
-        if not self._asks.is_current(table_id, version):
-            return
-        try:
-            await self._changes.changed(principal, uri)
-        except Exception as failure:
-            logger.error(SIGNAL_FAILED_EVENT, error_type=type(failure).__name__)
 
     async def _standings(self, principal: Principal) -> tuple[Standing, ...]:
         present = await readable_present(self._presence)
@@ -540,10 +501,10 @@ def tools_signal(changes: ResourceChanges, issuer: str) -> Callable[[frozenset[s
     return tell
 
 
-def nudge_signal(changes: ResourceChanges, issuer: str) -> Callable[[str, str], Awaitable[None]]:
-    """The signal of a nudge that reached an agent's seat: the agent is told at once on its view's URI. It runs on the
-    event loop's thread, where `ResourceChanges` lives, and a failure is logged by its type: the agent's next read
-    shows the nudge.
+def view_changed_signal(changes: ResourceChanges, issuer: str) -> Callable[[str, str], Awaitable[None]]:
+    """The signal that an agent's view changed without a commit: a nudge reached its seat or an ask fell due. The agent
+    is told at once on its view's URI. It runs on the event loop's thread, where `ResourceChanges` lives, and a failure
+    is logged by its type: the agent's next read shows the change.
     """
 
     async def tell(table_id: str, account_id: str) -> None:
@@ -582,13 +543,11 @@ class MemberFront:
     after_refusal: Callable[[Principal, str], Awaitable[JsonObject]]
 
 
-def member_front(
-    tables: TableService, presence: Presence, changes: ResourceChanges, scheduler: Scheduler, asks: AskClock
-) -> MemberFront:
+def member_front(tables: TableService, presence: Presence, changes: ResourceChanges) -> MemberFront:
     async def seated(principal: Principal) -> bool:
         return await run_in_threadpool(tables.holds_a_chair, principal.sub)
 
-    standings = MemberStandings(tables, presence, asks, scheduler, changes)
+    standings = MemberStandings(tables, presence)
     return MemberFront(
         (
             accept_invitation_tool(tables, presence),
