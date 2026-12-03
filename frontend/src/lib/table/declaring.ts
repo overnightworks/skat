@@ -123,10 +123,10 @@ export interface DeclaringScene {
 export type DeclareScene = ChoosingScene | DiscardingScene | DeclaringScene;
 
 function headOf(table: Table): DeclareHead {
-    const [first, second] = table.chairs.filter((chair) => !chair.is_mine).map(nameIn);
+    const [first, second] = table.chairs.filter((chair) => !chair.is_mine).map(nameIn) as [string, string];
     return {
         youPlay: words["declare.youPlay"],
-        againstYou: words["declare.againstYou"]({ first: first ?? "", second: second ?? "" }),
+        againstYou: words["declare.againstYou"]({ first, second }),
     };
 }
 
