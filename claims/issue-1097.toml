@@ -1,8 +1,0 @@
-claim_id = "6d620205ef1b49ac9c607ec42ce95e59"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "1b48924eadd800087d76dc7eb5df681d91454b11"
-branch = "claude/issue-1097-look-entries-announce-their-objects-the"
-scope = ["docs/ARCHITECTURE.md", "frontend/src/lib/looks/klassik/manifest.json", "frontend/src/lib/looks/registry.test.ts", "frontend/src/lib/looks/registry.ts", "frontend/src/lib/looks/strandbar/manifest.json", "frontend/src/lib/soundSets.test.ts", "frontend/src/lib/wire.ts", "frontend/src/routes/(start)/reaction.test.ts", "frontend/src/routes/(start)/reaction.ts", "frontend/src/routes/looks.json/+server.ts", "frontend/src/routes/looks.json/server.test.ts", "quality/baseline.toml", "src/skat/host/app.py", "src/skat/table/look_ids.py", "src/skat/table/reacting.py", "src/skat/web/look_manifests.py", "src/skat/web/reacting.py", "src/skat/web/reaction_log.py", "src/skat/web/tables.py", "tests/host/test_main.py", "tests/support/page_build.py", "tests/support/page_build_fixture/looks.json", "tests/web/test_look_manifests.py", "tests/web/test_reacting.py", "tests/web/test_reacting_agent.py"]
-opened_commit = "969de1bf70ad99b582925bbb45c3b1af608de654"
-whole_reason = "The manifests, the build's looks.json, the server's reader with its start refusal, and the throw route, tool text and reaction log that take objects from it are one new source of truth with its readers: the file without its reader has no consumer, the reader without the file refuses every start, and Reaction's object members can go only once both stand, so it stays one material review at 12 production files and about 195 changed lines."
