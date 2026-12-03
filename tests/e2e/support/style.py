@@ -6,16 +6,14 @@ from playwright.sync_api import Page, expect
 
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.web.routes import BUILD_DIRECTORY
-from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.looks import Family, Look, on_its_look
-from tests.e2e.support.table_menu import menu_button
+from tests.e2e.support.table_menu import STYLE_KEY, menu_button
 from tests.support.page_build import announced_by
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-STYLE_KEY = text(SOURCE_LANGUAGE, "table.style")
 TABLE_SCENES = Path(__file__).parents[3] / "docs" / "mockups" / "table.html"
 # The furniture each style of today's surface adds as elements: the Strandbar's cocktail and shell, the Klassik's brass
 # lamp. The surface is frozen, so its styles are scenario data here and not read from the build.

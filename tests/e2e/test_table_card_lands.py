@@ -3,16 +3,14 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import PlayingTable, felt_cards, own_cards, room_in_motion, strip_point
-from tests.e2e.support.looks import Look, look_of, show_on
+from tests.e2e.support.looks import Look, look_of
 from tests.e2e.support.motion import motion_played, watch_the_motion
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.style import STYLE_KEY
-from tests.e2e.support.table_menu import menu_button, open_table_menu
+from tests.e2e.support.table_menu import switch_the_look
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
@@ -23,7 +21,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 MOTION = "no-preference"
-NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
 # The seats play in this order, so the seat at a position has played once this many cards lie.
 POSITIONS_IN_TURN = ("forehand", "middlehand", "rearhand")
 
@@ -38,16 +35,6 @@ def with_motion(own: Page) -> Page:
 def seats_thrown_onto_the_felt(page: Page) -> set[int]:
     """The seats whose card on the felt `page` has played a moment on since it was watched."""
     return {piece["seat"] for piece in motion_played(page) if piece["seat"] is not None}
-
-
-def switch_the_look(person: Page, look: Look) -> None:
-    """The person flips „Neuer Look (im Bau)“ in the menu of the surface she is on, which shows `look` from then on."""
-    if look_of(person) is Look.TODAY:
-        menu_button(person, STYLE_KEY).click()
-    else:
-        open_table_menu(person)
-    person.get_by_role("switch", name=NEW_LOOK).click()
-    show_on(person.context, look)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
