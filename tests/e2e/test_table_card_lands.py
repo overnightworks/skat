@@ -21,8 +21,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 MOTION = "no-preference"
-# The seats play in this order, so the seat at a position has played once this many cards lie.
-POSITIONS_IN_TURN = ("forehand", "middlehand", "rearhand")
 
 
 def with_motion(own: Page) -> Page:
@@ -35,6 +33,16 @@ def with_motion(own: Page) -> Page:
 def seats_thrown_onto_the_felt(page: Page) -> set[int]:
     """The seats whose card on the felt `page` has played a moment on since it was watched."""
     return {piece["seat"] for piece in motion_played(page) if piece["seat"] is not None}
+
+
+def play_until_it_has_played(table: PlayingTable, seat: int) -> int:
+    """Each seat on turn plays a card until `seat` has played its own; the number of cards that took."""
+    cards_before = 0
+    while table.turn_seat() != seat:
+        table.play_out(1)
+        cards_before += 1
+    table.play_out(1)
+    return cards_before + 1
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -144,10 +152,9 @@ def test_a_card_played_from_open_cards_is_thrown_onto_the_felt_of_a_page_that_mo
     onlooker = with_motion(declaring.others[0])
     watch_the_motion(onlooker)
 
-    cards_until_the_declarers = POSITIONS_IN_TURN.index(declaring.declarer_position) + 1
-    table.play_out(cards_until_the_declarers)
+    cards_lying = play_until_it_has_played(table, table.declarer_seat)
 
-    expect(felt_cards(onlooker)).to_have_count(cards_until_the_declarers)
+    expect(felt_cards(onlooker)).to_have_count(cards_lying)
     assert table.declarer_seat in seats_thrown_onto_the_felt(onlooker)
     assert page_errors == []
 
@@ -157,7 +164,7 @@ def test_a_look_switched_on_within_a_trick_shows_the_trick_lying_and_throws_none
 ) -> None:
     table = deal_a_game(PHONE)
     own = with_motion(table.pages[table.declarer_seat])
-    cards_lying = len(POSITIONS_IN_TURN) - 1
+    cards_lying = 2
     table.play_out(cards_lying)
     expect(felt_cards(own)).to_have_count(cards_lying)
     if look_of(own) is not Look.TODAY:
