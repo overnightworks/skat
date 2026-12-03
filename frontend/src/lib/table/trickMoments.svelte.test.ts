@@ -6,7 +6,7 @@ import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnAt, laidAt, mark, takeAllAway, type Drawn, type Played } from "./anchors.fixtures.ts";
 import type { Anchor } from "./anchors.ts";
-import { cardLetGo } from "./letGo.ts";
+import { cardLetGo, letGoPlaceOf } from "./letGo.ts";
 import type { FeltCard, TrickScene } from "./trick.ts";
 import { trickMoments } from "./trickMoments.svelte.ts";
 
@@ -89,6 +89,8 @@ describe("the trick's moments", () => {
     afterEach(() => {
         stop();
         takeAllAway();
+        // A card let go that no landing took would leave from that place in the next case.
+        letGoPlaceOf(SEVEN);
     });
 
     // A table arrives that shows `cards` on the felt, all of which the page saw played.
