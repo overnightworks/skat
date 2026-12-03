@@ -103,17 +103,26 @@
                 />
             </div>
         </header>
-        {#if scene.request === null}
-            <Auction auction={scene.auction} />
-        {:else if scene.request.kind === "abort"}
-            <AskPlaque view={scene.request.ask} disabled={scene.request.busy} onanswer={intents.earlyEnd.answerAbort} />
-        {:else}
-            <AskPlaque
-                view={scene.request.ask}
-                disabled={scene.request.busy}
-                onanswer={intents.earlyEnd.answerGiveUp}
-            />
-        {/if}
+        <div class="plaque-row">
+            {#if scene.request === null}
+                <Auction auction={scene.auction} />
+            {:else if scene.request.kind === "abort"}
+                <AskPlaque
+                    view={scene.request.ask}
+                    disabled={scene.request.busy}
+                    onanswer={intents.earlyEnd.answerAbort}
+                />
+            {:else}
+                <AskPlaque
+                    view={scene.request.ask}
+                    disabled={scene.request.busy}
+                    onanswer={intents.earlyEnd.answerGiveUp}
+                />
+            {/if}
+            {#if notice !== null}
+                <p class="notice" aria-hidden="true">{notice}</p>
+            {/if}
+        </div>
         {#if scene.trick !== null}
             <Trick trick={scene.trick} />
         {/if}
@@ -139,9 +148,6 @@
         <BidControl part={scene.auction.bid} auction={intents.auction} />
         {#if scene.declaring !== null}
             <DeclareControl part={scene.declaring} declaring={intents.declaring} />
-        {/if}
-        {#if notice !== null}
-            <p class="notice" aria-hidden="true">{notice}</p>
         {/if}
         {#if scene.question !== null}
             {@const asked = scene.question}
