@@ -17,6 +17,10 @@ describe("the look a table is drawn in", () => {
         expect(knownStyle(style)).toBe(style);
     });
 
+    it("is a look of its own for every style the registry knows", () => {
+        expect(new Set(TABLE_STYLES.map(lookOf)).size).toBe(TABLE_STYLES.length);
+    });
+
     it("is not found when the wire's default names none of the registry's looks", async () => {
         vi.resetModules();
         vi.doMock("#lib/wire.ts", async (importOriginal) => ({

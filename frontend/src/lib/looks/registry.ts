@@ -58,14 +58,22 @@ export const TABLE_STYLES: readonly string[] = [...LOOKS.keys()];
 /** The manifests of the looks the registry draws, in the order of their styles, which the build writes for the server. */
 export const LOOK_MANIFESTS: readonly LookManifest[] = looks.map(({ manifest }) => manifest);
 
+/** The style and the look a table of this style is drawn in: the ones the registry knows, else the default's. */
+function resolved(style: string | null): { style: string; entry: LookEntry } {
+    const entry = style === null ? undefined : LOOKS.get(style);
+    return style === null || entry === undefined
+        ? { style: DEFAULT_TABLE_STYLE, entry: defaultLook }
+        : { style, entry };
+}
+
 /** The style a table is drawn in: the one the registry knows, else the default. */
 export function knownStyle(style: string | null): string {
-    return style !== null && LOOKS.has(style) ? style : DEFAULT_TABLE_STYLE;
+    return resolved(style).style;
 }
 
 /** The look a table of this style is drawn in. */
 export function lookOf(style: string | null): LookEntry {
-    return (style === null ? undefined : LOOKS.get(style)) ?? defaultLook;
+    return resolved(style).entry;
 }
 
 /** The look under construction, which a device shows in place of today's surface once its person turned it on. */
