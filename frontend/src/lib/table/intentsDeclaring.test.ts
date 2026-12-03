@@ -10,6 +10,7 @@ import type { Card, Table } from "../../routes/(start)/tables.ts";
 import { resetDeclareTalk } from "./declareTalk.svelte.ts";
 import { surfaceIntents } from "./intents.ts";
 import { resetStepSent } from "./stepSent.svelte.ts";
+import { answerWith } from "./tableAnswer.fixtures.ts";
 
 const ACE: Card = { suit: "herz", rank: "ace" };
 const TEN: Card = { suit: "pik", rank: "ten" };
@@ -17,13 +18,6 @@ const TEN: Card = { suit: "pik", rank: "ten" };
 function declarerTable(): Table {
     const dealt = table(4, [10, 10, 10], { declaring: declaringAt("choosing") });
     return { ...dealt, chairs: dealt.chairs.map((chair) => ({ ...chair, is_mine: chair.seat === MIDDLEHAND })) };
-}
-
-function answerWith(answer: Table): void {
-    vi.stubGlobal(
-        "fetch",
-        vi.fn().mockImplementation(() => Promise.resolve(Response.json(answer))),
-    );
 }
 
 // The path and the JSON body of each request the page sent.

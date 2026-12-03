@@ -4,18 +4,11 @@ import { TABLE_KONTRA_SUFFIX, TABLE_NO_WORD_SUFFIX, TABLES_PATH } from "#lib/wir
 import type { Table } from "../../routes/(start)/tables.ts";
 import { surfaceIntents } from "./intents.ts";
 import { resetStepSent } from "./stepSent.svelte.ts";
+import { answerWith } from "./tableAnswer.fixtures.ts";
 
 // A hand in play where the viewer may say Kontra.
 function tableWithWord(): Table {
     return dealtTable(1, EVERY_HAND_DEALT, { declaring: null, kontra: kontraWith({ my_word: "kontra" }) });
-}
-
-// The server answers every request with the table.
-function answerWith(answer: Table): void {
-    vi.stubGlobal(
-        "fetch",
-        vi.fn().mockImplementation(() => Promise.resolve(Response.json(answer))),
-    );
 }
 
 function sentPaths(): string[] {
