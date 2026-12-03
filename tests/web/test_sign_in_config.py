@@ -130,8 +130,12 @@ class TestRefusedSettings:
         ("field", "refused_setting"),
         [
             pytest.param("issuer", "oidc_issuer", id="issuer"),
+            pytest.param("authorization_endpoint", "oidc_issuer", id="authorization endpoint"),
+            pytest.param("token_endpoint", "oidc_issuer", id="token endpoint"),
+            pytest.param("jwks_url", "oidc_issuer", id="jwks url"),
             pytest.param("end_session_endpoint", "oidc_issuer", id="endpoint"),
             pytest.param("redirect_uri", "public_origin", id="redirect uri"),
+            pytest.param("post_logout_redirect_uri", "public_origin", id="post logout redirect uri"),
             pytest.param("allowed_hosts_exact", "public_origin", id="allowed hosts"),
             pytest.param("session_secret", "session_secret_file", id="session secret"),
             pytest.param("client_id", "OidcClientConfig", id="field no setting owns names the call"),
