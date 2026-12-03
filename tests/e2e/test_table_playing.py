@@ -25,7 +25,7 @@ from tests.e2e.support.hands import (
     tap,
 )
 from tests.e2e.support.people import DESKTOP, PHONE, SMALL_PHONE, WIDTHS
-from tests.e2e.support.tables import expect_the_turn_at, turn_chair_of
+from tests.e2e.support.tables import expect_the_turn_at, failure_note, turn_chair_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,10 +45,6 @@ CARDS_IN_A_TRICK = 3
 def lifted_card(person: Page) -> Locator:
     """The card a first tap or key press lifted; while a game is played, only a card of the own hand is pressed."""
     return person.get_by_role("button", pressed=True)
-
-
-def failure_note(person: Page) -> Locator:
-    return person.get_by_role("status").filter(has_text=COMMAND_FAILED)
 
 
 def card_posts(person: Page) -> list[str]:
@@ -88,7 +84,7 @@ def expect_the_refusal_with_the_card_still_held(
     """The page tells that its card failed, every viewer sees the card another device played, and the refused card
     is still in the hand."""
     person = table.pages[seat]
-    expect(failure_note(person)).to_be_visible()
+    expect(failure_note(person, COMMAND_FAILED)).to_be_visible()
     expect_on_the_felt(table, [(seat, played_elsewhere)])
     expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND - 1)
     assert faces_of(own_cards(person)) >= {refused}

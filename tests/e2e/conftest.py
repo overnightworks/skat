@@ -1,7 +1,7 @@
 import gc
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Unpack
 
 import pytest
 from playwright.sync_api import expect
@@ -17,9 +17,10 @@ from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
 from tests.e2e.support.browser_coverage import BrowserCoverage
 from tests.e2e.support.deal_pause import HeldDealPause
-from tests.e2e.support.declaring import DeclaringTable
+from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
+from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.failure_record import FailureRecord
-from tests.e2e.support.hands import deal_playing_table
+from tests.e2e.support.hands import Staging, deal_playing_table
 from tests.e2e.support.looks import Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
 from tests.e2e.support.raw_http import RawSession
@@ -50,7 +51,16 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
     "test_call_frame": frozenset(
-        {Family.SEATS, Family.TRICK, Family.KONTRA, Family.CALL, Family.FRAME, Family.PAGE_STATES, Family.AGENTS}
+        {
+            Family.SEATS,
+            Family.TRICK,
+            Family.KONTRA,
+            Family.EARLY_END,
+            Family.CALL,
+            Family.FRAME,
+            Family.PAGE_STATES,
+            Family.AGENTS,
+        }
     ),
     "test_call_greeting": frozenset({Family.SEATS, Family.CALL}),
     "test_call_mode_table": frozenset(
@@ -98,7 +108,7 @@ FAMILY_OF_MODULE = {
     "test_sign_in": frozenset({Family.OFF_TABLE}),
     "test_sign_in_pages": frozenset({Family.OFF_TABLE}),
     "test_start_page": frozenset({Family.FRAME}),
-    "test_table_abort": frozenset({Family.HAND, Family.KONTRA, Family.FRAME}),
+    "test_table_abort": frozenset({Family.HAND, Family.EARLY_END, Family.FRAME}),
     "test_table_bid_reconnect": frozenset({Family.AUCTION, Family.PAGE_STATES}),
     "test_table_bid_scale": frozenset({Family.AUCTION}),
     "test_table_bidding": frozenset({Family.DEAL, Family.AUCTION, Family.HAND, Family.FRAME}),
@@ -116,15 +126,17 @@ FAMILY_OF_MODULE = {
     "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_end": frozenset({Family.PAGE_STATES}),
     "test_table_game_sheet": frozenset({Family.RESULT, Family.SERIES}),
-    "test_table_give_up": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME}),
+    "test_table_give_up": frozenset({Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.FRAME}),
     "test_table_hand": frozenset({Family.HAND}),
     "test_table_home": frozenset({Family.HAND, Family.FRAME, Family.PAGE_STATES}),
     "test_table_kontra": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
     "test_table_kontra_first": frozenset({Family.DEAL, Family.HAND, Family.KONTRA}),
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
+    # The stamp that leaves the felt is today's moment; the reactions' region, which L7's stamps bring, ends it.
+    "test_table_kontra_stamp": frozenset({Family.HAND, Family.KONTRA, Family.REACTIONS}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
-    "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.LAST_TRICK}),
+    "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.LAST_TRICK, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
@@ -133,7 +145,7 @@ FAMILY_OF_MODULE = {
         {Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME, Family.AGENTS}
     ),
     "test_table_open_play": frozenset(
-        {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
+        {Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_ouvert": frozenset({Family.DECLARING, Family.HAND, Family.TRICK, Family.RESULT}),
     "test_table_playing": frozenset({Family.FRAME, Family.HAND, Family.TRICK}),
@@ -148,12 +160,13 @@ FAMILY_OF_MODULE = {
         {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
     "test_table_result_count": frozenset({Family.RESULT}),
-    "test_table_rules": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
+    "test_table_rules": frozenset({Family.FRAME, Family.RULE_CHIPS}),
+    "test_table_running_points": frozenset({Family.HAND, Family.TRICK}),
     "test_table_seats": frozenset({Family.SEATS}),
     "test_table_series": frozenset({Family.SEATS, Family.RESULT, Family.SERIES, Family.FRAME}),
     "test_table_series_settings": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_shorten": frozenset(
-        {Family.HAND, Family.TRICK, Family.KONTRA, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
+        {Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME, Family.SETTINGS}),
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
@@ -181,6 +194,7 @@ FAMILIES_ON = {
             Family.DEAL,
             Family.RESULT,
             Family.PAGE_STATES,
+            Family.KONTRA,
         }
     ),
 }
@@ -268,12 +282,37 @@ def deal_pause_scheduler() -> HeldDealPause:
 
 
 @pytest.fixture(scope="session")
-def e2e_server(
+def shared_server(
     tmp_path_factory: pytest.TempPathFactory, deal_pause_scheduler: HeldDealPause
 ) -> Iterator[RunningServer]:
     """Skat on a free loopback port over a database of its own, its issuer a fake."""
     with skat_on_new_database(tmp_path_factory, chair_scheduler=deal_pause_scheduler) as server:
         yield server
+
+
+@pytest.fixture(scope="module")
+def e2e_server(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """The Skat a module's tests run against: the session's shared one, or, where the module carries a `skat_server`
+    marker, one of the module's own that its keywords set, standing behind the edge when they say `edge=True`.
+    """
+    marker = request.node.get_closest_marker("skat_server")
+    if marker is None:
+        yield request.getfixturevalue("shared_server")
+    elif marker.kwargs.get("edge"):
+        yield request.getfixturevalue("behind_edge").server
+    else:
+        with skat_on_new_database(tmp_path_factory, **marker.kwargs) as server:
+            yield server
+
+
+@pytest.fixture(scope="module")
+def behind_edge(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[BehindEdge]:
+    """The module's Skat behind an edge stand-in, as its `skat_server` marker sets them both."""
+    settings = {
+        key: value for key, value in request.node.get_closest_marker("skat_server").kwargs.items() if key != "edge"
+    }
+    with skat_behind_an_edge(tmp_path_factory, **settings) as behind:
+        yield behind
 
 
 @pytest.fixture(scope="module")
@@ -514,8 +553,8 @@ def deal_a_declaring_table(
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
 ) -> Callable[..., DeclaringTable]:
-    def deal(form_factor: dict[str, Any], *, console: bool = True) -> DeclaringTable:
-        return DeclaringTable(open_person, e2e_server, member_of, page_errors, form_factor, console=console)
+    def deal(form_factor: dict[str, Any], **staging: Unpack[DeclaringStaging]) -> DeclaringTable:
+        return DeclaringTable(open_person, e2e_server, member_of, page_errors, form_factor, **staging)
 
     return deal
 
@@ -529,8 +568,8 @@ def deal_a_game(
 ) -> Callable[..., PlayingTable]:
     """A declared game before its first card, with the failure of a refused tap kept out of the console check."""
 
-    def deal(form_factor: dict[str, Any], *, console: bool = True) -> PlayingTable:
-        return deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, console=console)
+    def deal(form_factor: dict[str, Any], **staging: Unpack[Staging]) -> PlayingTable:
+        return deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, **staging)
 
     return deal
 

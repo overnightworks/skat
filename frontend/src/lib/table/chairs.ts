@@ -1,21 +1,25 @@
 import { turnOf } from "#lib/cues.ts";
-import { firstCardWait } from "#lib/kontra.ts";
+import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
 import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
-import type { ChairAuction, ChairHand, ChairPlace, ChairScene, Sitter } from "./scene.ts";
+import type { ChairAuction, ChairHand, ChairPlace, ChairScene, ChairWord, Sitter } from "./scene.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
 const PLACES: readonly ChairPlace[] = ["left", "right", "near"];
 
 /**
- * The seat the table waits for, whatever the phase: the auction, the declaring, a Ramsch's pushing and the play. None
- * between hands, while the hand waits for a sitter and while the first card waits for a word.
+ * The seats the table waits for, whatever the phase: the auction, the declaring, a Ramsch's pushing and the play, and
+ * while the first card waits for a word, the seats that owe it. None between hands and while the hand waits for a
+ * sitter.
  */
-export function seatOnTurn(table: Table): number | null {
-    return firstCardWait(table) !== null ? null : (turnOf(table)?.seat ?? null);
+export function seatsOnTurn(table: Table): readonly number[] {
+    const wait = firstCardWait(table);
+    if (wait !== null) return table.chairs.map((chair) => chair.seat).filter(wait.owes);
+    const seat = turnOf(table)?.seat;
+    return seat === undefined || seat === null ? [] : [seat];
 }
 
 function sitterOf(chair: Chair): Sitter {
@@ -77,18 +81,25 @@ function nameOf(
     return facts.filter((fact) => fact !== null).join(", ");
 }
 
+// The last Kontra or Re word the seat said in the running hand, which stands at its chair until the hand ends.
+function wordOf(table: Table, seat: number): ChairWord | null {
+    const said = table.hand?.playing?.kontra?.said.findLast((each) => each.seat === seat);
+    if (said === undefined) return null;
+    return { text: wordLabel(said.word), label: stampOf(table, said).label, kind: said.word };
+}
+
 /**
  * The table's three chairs, each with its place, its facts and the accessible name composed from them. While a finished
  * trick rests or glides (`trickMoving`) no chair stands on turn, as the next lead waits for the trick to leave the felt.
  */
 export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
-    const turn = trickMoving ? null : seatOnTurn(table);
+    const turn = trickMoving ? [] : seatsOnTurn(table);
     const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);
         const who = nameIn(chair);
         const hand = handOf(chair, table);
-        const onTurn = chair.seat === turn;
+        const onTurn = turn.includes(chair.seat);
         const auction = chairAuction(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
         return {
@@ -101,6 +112,7 @@ export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
             onTurn,
             ready,
             auction,
+            word: wordOf(table, chair.seat),
             free: freeChairAt(table, chair.seat),
             name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn, ready),
         };

@@ -5,6 +5,8 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from playwright.sync_api import ConsoleMessage, Page, Route
 
     from tests.e2e.support.server import RunningServer
@@ -23,6 +25,13 @@ SIGNED_OUT_ANSWER_LINE = "Failed to load resource: the server responded with a s
 NEW_TABLE_BUTTON = text(SOURCE_LANGUAGE, "start.newTable")
 # A tap target is at least this many CSS pixels on each side.
 TAP_TARGET_PIXELS = 44
+
+
+def serving(page: Page) -> Callable[[float], object]:
+    """The pause between two polls that keeps `page` served: the sync API runs the page's routed requests, and the
+    requests of the app a poll waits for, only while the page's own thread waits.
+    """
+    return lambda seconds: page.wait_for_timeout(seconds * 1000)
 
 
 def hide_the_tab(page: Page, *, hidden: bool) -> None:

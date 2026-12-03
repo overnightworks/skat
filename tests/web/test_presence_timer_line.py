@@ -17,10 +17,16 @@ from skat.web.presence import (
 )
 from skat.web.presence_commands import EmptyTable
 from skat.web.presence_line import EVENT, PresenceTimer
-from tests.support.idle_presence import AGENT_FACTS, idle_agent_leases, idle_wakes, nothing_due, tell_no_standing
+from tests.support.idle_presence import (
+    AGENT_FACTS,
+    idle_agent_leases,
+    idle_wakes,
+    nothing_due,
+    tell_no_standing,
+)
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.log_lines import lines_of, logged
-from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, Notes, chair_hold, connect, run
+from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, Asks, Notes, chair_hold, connect, run
 
 MEMBER = "anna"
 
@@ -46,24 +52,26 @@ class Timers:
     notes: Notes
     ends: Any
     deals: Any
+    asks: Any
     holds: Any
     lapses: Any
 
 
 @pytest.fixture
 def timers(time, holds, deals, ends, lapses):
-    leases, notes, roster = Leases(), Notes(), InMemoryLeases()
+    leases, notes, roster, asks = Leases(), Notes(), InMemoryLeases(), Asks()
     presence = Presence(
         chair_hold(time, holds),
         deals.port(),
         EmptyTable(ends.end, notes.note, ends.due, nothing_due),
+        asks.port(),
         idle_agent_leases(seated_tables=leases.seated_tables),
         idle_wakes(),
         roster,
         EndAnswers(lapses.lapse),
         tell_no_standing,
     )
-    return Timers(presence, time, leases, roster, notes, ends, deals, holds, lapses)
+    return Timers(presence, time, leases, roster, notes, ends, deals, asks, holds, lapses)
 
 
 def fail_the_next_runs(world, timer, count):
@@ -72,6 +80,8 @@ def fail_the_next_runs(world, timer, count):
         PresenceTimer.NEXT_DEAL: (world.deals, "failures"),
         PresenceTimer.NEXT_DEAL_WRITE: (world.deals, "write_failures"),
         PresenceTimer.PAUSE_SWEEP: (world.deals, "due_failures"),
+        PresenceTimer.ASK_PULSE: (world.asks, "failures"),
+        PresenceTimer.ASK_SWEEP: (world.asks, "due_failures"),
         PresenceTimer.EMPTY_SINCE_WRITE: (world.notes, "failures"),
         PresenceTimer.EMPTY_TABLE_END: (world.ends, "failures"),
         PresenceTimer.EMPTY_SWEEP: (world.ends, "due_failures"),
@@ -94,6 +104,10 @@ def first_run(world, timer, leaving):
     elif timer is PresenceTimer.NEXT_DEAL_WRITE:
         run(presence.deal_soon(TABLE))
     elif timer is PresenceTimer.PAUSE_SWEEP:
+        presence.start_sweeps()
+        run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
+    elif timer in (PresenceTimer.ASK_PULSE, PresenceTimer.ASK_SWEEP):
+        world.asks.due_now = [TABLE]
         presence.start_sweeps()
         run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
     elif timer in (PresenceTimer.EMPTY_SINCE_WRITE, PresenceTimer.LEAVE_WRITE):
@@ -121,7 +135,7 @@ def next_run(world, timer):
         run(world.presence.deal_soon(TABLE))
     elif timer is PresenceTimer.HOLD_CLEAR:
         connect(world.presence, TABLE, MEMBER, lambda: None)
-    elif timer is PresenceTimer.PAUSE_SWEEP:
+    elif timer in (PresenceTimer.PAUSE_SWEEP, PresenceTimer.ASK_PULSE, PresenceTimer.ASK_SWEEP):
         run(world.time.advance(PAUSE_SWEEP_EVERY_SECONDS))
     elif timer in (
         PresenceTimer.CHAIR_RELEASE,
@@ -145,7 +159,12 @@ def started(world, timer, failures):
 
 # A lapse is handed over by the store, not timed by the presence: `test_presence_agent_lapse` covers its line.
 TIMERS = [timer for timer in PresenceTimer if timer is not PresenceTimer.LEASE_LAPSE]
-SWEEP_TIMERS = (PresenceTimer.HOLD_SWEEP, PresenceTimer.PAUSE_SWEEP, PresenceTimer.EMPTY_SWEEP)
+SWEEP_TIMERS = (
+    PresenceTimer.HOLD_SWEEP,
+    PresenceTimer.PAUSE_SWEEP,
+    PresenceTimer.EMPTY_SWEEP,
+    PresenceTimer.ASK_SWEEP,
+)
 
 
 class TestThePresenceTimerLine:

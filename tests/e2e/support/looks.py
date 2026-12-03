@@ -19,6 +19,9 @@ if TYPE_CHECKING:
 
 type Scope = Page | FrameLocator
 
+# The attribute every look's chair carries its seat in.
+SEAT_ATTRIBUTE = "data-seat"
+
 
 class Look(StrEnum):
     """A surface a page shows the table on: today's, or a look that draws the whole table, named by its id."""
@@ -31,6 +34,7 @@ class Family(StrEnum):
     """A region of the table surface: the part one slice draws on a look, with the readers that read it there.
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
+    `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     """
 
     CHAIRS = "chairs"
@@ -42,7 +46,9 @@ class Family(StrEnum):
     TRICK = "trick"
     LAST_TRICK = "last trick"
     CARD_AHEAD = "card ahead"
-    KONTRA = "Kontra and early ends"
+    KONTRA = "Kontra and Re"
+    EARLY_END = "early ends and open cards"
+    RULE_CHIPS = "rule chips"
     RESULT = "result"
     SERIES = "series"
     REACTIONS = "reactions"

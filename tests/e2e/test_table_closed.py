@@ -44,8 +44,6 @@ if TYPE_CHECKING:
     from skat.table.game_list import ListEntry
     from tests.e2e.support.server import RunningServer
 
-pytestmark = pytest.mark.e2e
-
 UNPLAYED_DAYS = 2
 # How often the server looks for dealt tables nobody has played at for the days; the hour of a real run is no wait.
 UNPLAYED_SWEEP_SECONDS = 1
@@ -55,16 +53,15 @@ SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 BESIDE_THE_PANEL = (4, 4)
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, with an empty-table wait and a sweep for unplayed tables short enough to wait out."""
-    with skat_on_new_database(
-        tmp_path_factory,
+# An empty-table wait and a sweep for unplayed tables short enough to wait out.
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skat_server(
         unplayed_sweep_seconds=UNPLAYED_SWEEP_SECONDS,
         empty_table_seconds=EMPTY_TABLE_SECONDS,
         paused_table_days=UNPLAYED_DAYS,
-    ) as server:
-        yield server
+    ),
+]
 
 
 def standings_of(person: Page) -> Locator:

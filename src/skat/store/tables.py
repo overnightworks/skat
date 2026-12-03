@@ -144,6 +144,7 @@ _TABLE_COLUMNS: Final = (
     tables.c.traceparent,
     tables.c.traceparent_version,
     tables.c.waiting_since,
+    tables.c.ask_due_at,
 )
 
 
@@ -195,6 +196,7 @@ def _table_record(
         style=TableStyle(table.style),
         waiting_since=table.waiting_since,
         traces=replace(step_traces, version=version_trace),
+        ask_due_at=table.ask_due_at,
     )
     return with_standing_ask(record)
 
@@ -245,6 +247,7 @@ def _write_table_row(connection: Connection, table: TableRecord, played_at: date
         .values(
             version=table.version,
             waiting_since=table.waiting_since,
+            ask_due_at=table.ask_due_at,
             traceparent=table.traces.version,
             traceparent_version=None if table.traces.version is None else table.version,
             dealer=table.dealer,
@@ -587,6 +590,17 @@ class _PostgresTableTransaction:
 
     def due_next_deals(self, limit: int) -> tuple[TableId, ...]:
         return tuple(TableId(table_id) for table_id in due_next_deals(self._connection, limit))
+
+    def due_asks(self, now: datetime, limit: int) -> tuple[TableId, ...]:
+        return tuple(
+            TableId(table_id)
+            for table_id in self._connection.execute(
+                select(tables.c.id).where(tables.c.ask_due_at <= now).order_by(tables.c.ask_due_at).limit(limit)
+            ).scalars()
+        )
+
+    def store_ask_due(self, table_id: TableId, at: datetime | None) -> None:
+        self._connection.execute(update(tables).where(tables.c.id == table_id.value).values(ask_due_at=at))
 
     def tables_of(self, account_id: str) -> tuple[TableVersion, ...]:
         return tuple(

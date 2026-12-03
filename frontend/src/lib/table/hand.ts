@@ -1,6 +1,7 @@
+import { declinableWord, keyWord, wordLabel } from "#lib/kontra.ts";
 import { cardsToPlay } from "#lib/playView.ts";
 import { words } from "#lib/words.ts";
-import { cardName, gameWord, includesCard, type Card, type Table } from "../../routes/(start)/tables.ts";
+import { cardName, gameWord, includesCard, type Card, type Table, type Word } from "../../routes/(start)/tables.ts";
 import { gamePlayed, inHandOrder, isTrump, playingSuit } from "./trumps.ts";
 
 /** One card of the own hand with what a look draws of it. */
@@ -15,15 +16,44 @@ export interface HandCard {
     readonly lifted: boolean;
 }
 
+/** The words the viewer may say now: the key's label, and while the first card waits on her, the label that gives it up. */
+export interface KontraKeys {
+    /** The word the key says, for the look's colour. */
+    readonly kind: Word;
+    /** The key's label. */
+    readonly word: string;
+    /** The label that gives the word up before the first card; none while the first card does not wait on the viewer. */
+    readonly decline: string | null;
+    /** A step sent from this version is under way, so no key takes a tap. */
+    readonly busy: boolean;
+}
+
 /** The viewer's own hand in the game's order. */
 export interface HandScene {
     /** The hand's accessible name. */
     readonly name: string;
     readonly cards: readonly HandCard[];
+    /** The words the viewer may say now; none while the table offers her none, so a key never stands greyed. */
+    readonly kontra: KontraKeys | null;
 }
 
-/** The viewer's own cards, or none for a watcher and between hands; `lifted` is the card a first tap raised. */
-export function handScene(table: Table, lifted: Card | null): HandScene | null {
+function kontraKeys(table: Table, sentFrom: number | null): KontraKeys | null {
+    const word = keyWord(table);
+    if (word === null) return null;
+    const declinable = declinableWord(table);
+    return {
+        kind: word,
+        word: wordLabel(word),
+        decline: declinable === null ? null : words["kontra.decline"]({ word: wordLabel(declinable) }),
+        busy: sentFrom === table.version,
+    };
+}
+
+/**
+ * The viewer's own cards, or none for a watcher and between hands; `lifted` is the card a first tap raised and
+ * `sentFrom` the version a step was sent from.
+ */
+export function handScene(table: Table, lifted: Card | null, sentFrom: number | null = null): HandScene | null {
     const own = table.hand?.own_cards ?? [];
     if (own.length === 0) return null;
     const game = gamePlayed(table);
@@ -37,6 +67,7 @@ export function handScene(table: Table, lifted: Card | null): HandScene | null {
             playable: includesCard(legal, card),
             lifted: lifted !== null && includesCard([lifted], card),
         })),
+        kontra: kontraKeys(table, sentFrom),
     };
 }
 

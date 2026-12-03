@@ -13,6 +13,7 @@ import pytest
 from skat.store.redis_clients import STREAM_LEASE_LASTS
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, LAPSE_SWEEP_EVERY, STREAM_RENEWAL_EVERY
 from tests.support.pods import Pods, running_pods
+from tests.support.polling import POLL_SECONDS, poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -21,7 +22,6 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 HOLD_SECONDS = 3
-POLL_SECONDS = 0.5
 # What a loaded runner may add to the lapse, the hold and the sweep.
 MARGIN_SECONDS = 30
 LAPSE_WITHIN_SECONDS = STREAM_LEASE_LASTS.total_seconds() + LAPSE_SWEEP_EVERY.total_seconds()
@@ -56,9 +56,11 @@ def occupants(pods: Pods, table_id: str, cookie: str) -> list[str | None]:
 
 def seconds_until_the_leaver_is_freed(pods: Pods, table_id: str, cookie: str, within: float) -> float:
     since = time.monotonic()
-    while occupants(pods, table_id, cookie)[LEAVER_SEAT - 1] is not None:
-        assert time.monotonic() - since < within, "the leaver's chair was held for too long"
-        time.sleep(POLL_SECONDS)
+    poll_until(
+        lambda: occupants(pods, table_id, cookie)[LEAVER_SEAT - 1] is None,
+        within=within,
+        what="the leaver's chair's freeing",
+    )
     return time.monotonic() - since
 
 
@@ -120,9 +122,9 @@ def test_a_hold_stored_before_both_pods_restarted_frees_the_chair_at_its_deadlin
         assert now_stored in {stored, frozenset()}, "a start or a lapse stored the hold anew"
         return now_stored
 
-    while holds_now() != frozenset():
-        assert time.monotonic() - started < HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + 30, "the hold was kept too long"
-        time.sleep(POLL_SECONDS)
+    poll_until(
+        lambda: holds_now() == frozenset(), within=HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + 30, what="the hold's lapse"
+    )
 
     seconds_until_the_leaver_is_freed(pods, table_id, opener_cookie, HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + 30)
     assert time.monotonic() - stopped < HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS

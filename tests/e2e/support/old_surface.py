@@ -8,7 +8,7 @@ that locates by it.
 """
 
 import json
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any
 
 from playwright.sync_api import expect
 
@@ -30,6 +30,7 @@ from tests.e2e.support.looks import (
     PLAQUE,
     PLAYABLE_CARDS,
     ROOM_IN_MOTION,
+    SEAT_ATTRIBUTE,
     STRIP_POINT,
     Reader,
     ResultLine,
@@ -39,7 +40,7 @@ from tests.e2e.support.looks import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from playwright.sync_api import FloatRect, Locator, Page
+    from playwright.sync_api import Locator, Page
 
     from tests.e2e.support.looks import Scope
 
@@ -56,20 +57,14 @@ PUSH_BUBBLE = ".chair .bubble.word"
 WATCHERS = ".watchers span"
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
-_SEAT = "data-seat"
 
 
 def _chair_of(seat: int) -> str:
-    return f"{CHAIR}[{_SEAT}='{seat}']"
+    return f"{CHAIR}[{SEAT_ATTRIBUTE}='{seat}']"
 
 
 def chairs(scope: Scope) -> Locator:
     return scope.locator(CHAIR)
-
-
-def expect_the_table_shown(scope: Scope) -> None:
-    """The table page has drawn its table: its three chairs stand."""
-    expect(chairs(scope)).to_have_count(3)
 
 
 def chair(scope: Scope, seat: int) -> Locator:
@@ -89,20 +84,8 @@ def own_chair(scope: Scope) -> Locator:
     return scope.locator(".chair.mine")
 
 
-def own_seat(scope: Scope) -> int:
-    return int(own_chair(scope).get_attribute(_SEAT) or "")
-
-
-def expect_the_own_chair_at(scope: Scope, seat: int) -> None:
-    expect(own_chair(scope)).to_have_attribute(_SEAT, str(seat))
-
-
 def turn_chair(scope: Scope) -> Locator:
     return scope.locator(TURN_CHAIR)
-
-
-def expect_the_turn_at(scope: Scope, seat: int) -> None:
-    expect(turn_chair(scope)).to_have_attribute(_SEAT, str(seat))
 
 
 def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
@@ -257,7 +240,7 @@ def felt_cards(scope: Scope) -> Locator:
 
 def pile(scope: Scope, seat: int | None = None) -> Locator:
     """The pile of the chair at `seat`, or every pile; it holds one card per trick."""
-    return scope.locator(PILE if seat is None else f"{PILE}[{_SEAT}='{seat}']")
+    return scope.locator(PILE if seat is None else f"{PILE}[{SEAT_ATTRIBUTE}='{seat}']")
 
 
 def pile_tricks(scope: Scope, seat: int) -> Locator:
@@ -358,9 +341,6 @@ def standing_bid_read_aloud(scope: Scope) -> Locator:
 ACTIONS = ".actions"
 REQUEST = ".plaque.ask"
 REQUEST_AND_NOTICE = f"{REQUEST}, {SEAT_NOTICE}"
-KONTRA_KEY = ".copy.kontra"
-CALLOUT = ".callout"
-KONTRA_KEY_CALLOUT_AND_KEYS = f"{KONTRA_KEY}, {CALLOUT}, {ACTIONS} > :not(.anchored-overlay)"
 
 
 def requests(scope: Scope) -> Locator:
@@ -453,39 +433,10 @@ RESULT_LINES = {
 SERIES_COUNT = ".series-count"
 NEXT_SERIES_LINE = ".result.standing .nextline"
 NEXT_SERIES_SHEET = ".sheet.next-series"
-# Every measure of the page around the result card in one round trip, taken before the card is scrolled to its end
-# and the last row after it.
-_PAGE_AROUND_THE_RESULT_CARD = """(card, barSelector) => {
-    const root = document.documentElement;
-    const box = element => element && element.getBoundingClientRect();
-    const bar = box(document.querySelector(barSelector));
-    const cardBox = box(card);
-    card.scrollTop = card.scrollHeight;
-    return {
-        scrolls: root.scrollWidth > window.innerWidth || root.scrollHeight > window.innerHeight,
-        viewportHeight: window.innerHeight,
-        bar,
-        card: cardBox,
-        lastRow: box(card.lastElementChild),
-    };
-}"""
-
-
-class PageAroundTheResultCard(TypedDict):
-    scrolls: bool
-    viewportHeight: float
-    bar: FloatRect | None
-    card: FloatRect
-    lastRow: FloatRect | None
 
 
 def result_card(scope: Scope) -> Locator:
     return scope.locator(RESULT_CARD)
-
-
-def page_around_the_result_card(scope: Scope) -> PageAroundTheResultCard:
-    """The page around the result card as `_PAGE_AROUND_THE_RESULT_CARD` measures it, leaving the card at its end."""
-    return result_card(scope).evaluate(_PAGE_AROUND_THE_RESULT_CARD, ACTIONS)
 
 
 def result_stamp(scope: Scope) -> Locator:
@@ -506,7 +457,7 @@ def reckoning_names(scope: Scope) -> Locator:
 
 def reckoning_name(scope: Scope, seat: int) -> Locator:
     return result_card(scope).locator(
-        f"{RESULT_LINES[ResultLine.ROW]}[{_SEAT}='{seat}'] {RESULT_LINES[ResultLine.NAME]}"
+        f"{RESULT_LINES[ResultLine.ROW]}[{SEAT_ATTRIBUTE}='{seat}'] {RESULT_LINES[ResultLine.NAME]}"
     )
 
 

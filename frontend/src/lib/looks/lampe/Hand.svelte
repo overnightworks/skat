@@ -6,7 +6,10 @@
 
     // The viewer's own cards in a fan along the near edge. The look decides nothing: every card's state, its name and
     // the sentence about what to follow come from the scene. A playable card is one key; a card that may not go is
-    // only a picture, so the keyboard reaches the cards that may be played and no other.
+    // only a picture, so the keyboard reaches the cards that may be played and no other. The play row above the hand
+    // holds that sentence and, while the table offers the viewer a Kontra or Re word, its live key; while the first card
+    // waits on her, „Kein …“ stands beside it. A key never stands greyed: it shows only while the word can be said, and a
+    // word under way keeps its colour.
     const {
         hand,
         follow,
@@ -16,7 +19,7 @@
         hand: HandScene;
         follow: string | null;
         busy: boolean;
-        intents: Pick<SurfaceIntents, "lift" | "play">;
+        intents: Pick<SurfaceIntents, "lift" | "play" | "kontra">;
     } = $props();
 
     const dragged = cardDrag(() => hand.cards.map((entry) => entry.card));
@@ -71,6 +74,29 @@
         </li>
     {/each}
 </ul>
-{#if follow !== null}
-    <p class="follow">{follow}</p>
+{#if follow !== null || hand.kontra !== null}
+    <div class="play-row">
+        {#if hand.kontra !== null}
+            {@const kontra = hand.kontra}
+            <div class="word-keys">
+                {#if kontra.decline !== null}
+                    <button type="button" class="decline-key" disabled={kontra.busy} onclick={intents.kontra.decline}>
+                        {kontra.decline}
+                    </button>
+                {/if}
+                <button
+                    type="button"
+                    class="word-key"
+                    data-word={kontra.kind}
+                    disabled={kontra.busy}
+                    onclick={intents.kontra.say}
+                >
+                    {kontra.word}
+                </button>
+            </div>
+        {/if}
+        {#if follow !== null}
+            <p class="follow">{follow}</p>
+        {/if}
+    </div>
 {/if}

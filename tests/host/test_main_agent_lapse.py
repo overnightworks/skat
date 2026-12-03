@@ -19,6 +19,7 @@ from skat.store.redis_clients import WAKE_KEY_PREFIX
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import EVENT, PresenceTimer
 from tests.support.pods import Pods, running_pods
+from tests.support.polling import poll_until
 from tests.support.redis import AGENT_KEY_PREFIX
 from tests.support.sign_in_settings import TEST_ISSUER
 
@@ -29,11 +30,12 @@ pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 HOLD_SECONDS = 4
 EMPTY_TABLE_SECONDS = 600
-POLL_SECONDS = 0.2
 # What a loaded runner may add to the lapse's handover, the hold and the sweep.
 MARGIN_SECONDS = 30
 OUTCOME_WITHIN_SECONDS = HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
 AGENT_SEAT = 1
+# The line agents writes for each signal the place store publishes to an agent.
+PLACE_PUBLISHED = "place_publish.ended"
 
 
 @pytest.fixture
@@ -78,21 +80,25 @@ def lapse_lines(pods: Pods) -> list[int]:
     ]
 
 
+def place_publications(pods: Pods) -> list[int]:
+    """How many signals to the agent each pod published, the first pod's count first."""
+    return [len(process.log_lines(PLACE_PUBLISHED)) for process in (pods.first, pods.second)]
+
+
 def held_accounts(pods: Pods, table_id: str) -> set[str]:
     return {account_id for account_id, _due_at in pods.stored_holds(table_id)}
 
 
 def wait_until(condition, what: str, within: float = OUTCOME_WITHIN_SECONDS) -> None:
-    since = time.monotonic()
-    while not condition():
-        assert time.monotonic() - since < within, f"{what} did not come in time"
-        time.sleep(POLL_SECONDS)
+    poll_until(condition, within=within, what=what)
 
 
-def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_chair_on_exactly_one_pod(pods):
-    cookie, account_id = pods.member()
+def test_a_lapse_of_an_agents_lease_stores_the_hold_and_wait_and_frees_the_chair_and_tells_the_agent_from_one_pod(pods):
+    cookie, _person = pods.member()
     table_id = pods.table_opened_by(pods.first, cookie)
+    account_id = pods.seat_agent(table_id, AGENT_SEAT)
     pods.set_empty_since(table_id, None)
+    assert place_publications(pods) == [0, 0]
 
     asyncio.run(_renewed_then_ended(pods.redis_url, account_id))
 
@@ -104,4 +110,6 @@ def test_a_lapse_of_an_agents_lease_stores_the_hold_and_the_wait_and_frees_the_c
     )
     time.sleep(CLAIM_FOR.total_seconds())
     assert sorted(lapse_lines(pods)) == [0, 1]
+    assert sorted(place_publications(pods))[0] == 0
+    assert sum(place_publications(pods)) > 0
     assert held_accounts(pods, table_id) == set()

@@ -7,6 +7,9 @@
     --ink-dark: #2a1c12;
     --brass: #e2b75c;
     --brass-hi: #ffe6a6;
+    /* The two sides of the doubling: Kontra and Supra stand red, Re and Hirsch blue. */
+    --kontra: #d83a28;
+    --re: #3f72d8;
     --room-0: #0c0805;
     --room-1: #20140c;
     --room-2: #3a2515;

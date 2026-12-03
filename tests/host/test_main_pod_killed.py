@@ -11,10 +11,10 @@ import pytest
 from skat.store.redis_clients import STREAM_LEASE_LASTS
 from skat.web.presence import LAPSE_SWEEP_EVERY, STREAM_RENEWAL_EVERY
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from tests.support.polling import poll_until
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
-POLL_SECONDS = 0.5
 # What a loaded runner may add to the sweep.
 MARGIN_SECONDS = 10
 WITHIN_SECONDS = STREAM_LEASE_LASTS.total_seconds() + LAPSE_SWEEP_EVERY.total_seconds() + MARGIN_SECONDS
@@ -39,9 +39,11 @@ def test_a_killed_pods_watcher_is_counted_by_the_other_pod_until_its_lease_runs_
         counted_before = pods.watchers_at(pods.first, table_id, opener_cookie)
         killed = time.monotonic()
         pods.second.kill()
-        while pods.watchers_at(pods.first, table_id, opener_cookie):
-            assert time.monotonic() - killed < WITHIN_SECONDS, "the killed pod's watcher was counted for too long"
-            time.sleep(POLL_SECONDS)
+        poll_until(
+            lambda: not pods.watchers_at(pods.first, table_id, opener_cookie),
+            within=WITHIN_SECONDS,
+            what="the killed pod's watcher's uncounting",
+        )
         gone_after = time.monotonic() - killed
 
     assert counted_before == 1

@@ -27,6 +27,7 @@ from skat.web.constants import STREAM_HEARTBEAT_SECONDS
 from skat.web.page_build import BUILD_DIRECTORY, PageBuild
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.in_memory_stores import single_pod
+from tests.support.polling import poll_until
 from tests.support.postgres import created_database, migrated_template
 from tests.support.sign_in_settings import build_sign_in_settings
 from tests.support.skat_issuer import SkatIssuer
@@ -43,7 +44,6 @@ if TYPE_CHECKING:
 
 LOOPBACK_HOST = "127.0.0.1"
 
-READINESS_POLL_INTERVAL_SECONDS = 0.1
 READINESS_DEADLINE_SECONDS = 20
 SERVER_STOP_TIMEOUT_SECONDS = 10
 # A stream tick this short brings a game listed through the store to the open pages without a reload.
@@ -213,13 +213,13 @@ class RunningServer:
         except BaseException:
             listener.close()
             raise
-        deadline = time.monotonic() + READINESS_DEADLINE_SECONDS
-        while not self._server.started:
-            if not self._thread.is_alive():
+
+        def started() -> bool:
+            if not self._server.started and not self._thread.is_alive():
                 pytest.fail("Skat exited before it started")
-            if time.monotonic() > deadline:
-                pytest.fail(f"Skat did not start within {READINESS_DEADLINE_SECONDS} seconds")
-            time.sleep(READINESS_POLL_INTERVAL_SECONDS)
+            return self._server.started
+
+        poll_until(started, within=READINESS_DEADLINE_SECONDS, what="Skat's start")
 
     def stop(self, *, while_stopping: Callable[[], None] = lambda: None) -> None:
         """Signals the process to stop, runs `while_stopping`, and waits until the process has ended.

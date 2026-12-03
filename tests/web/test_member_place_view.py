@@ -110,9 +110,7 @@ def acts(session, table_id):
     ids = commands()
 
     def act(tool, view, **arguments):
-        answer = session.call(
-            tool, table_id=table_id, command_id=next(ids), version=view["state"]["version"], **arguments
-        )
+        answer = session.call(tool, table_id=table_id, command_id=next(ids), version=view.state["version"], **arguments)
         assert not answer.is_error, answer.text
         return session.view(table_id)
 
@@ -395,7 +393,7 @@ class TestTheViewFollowsTheLease:
                 )
                 view = relistened.woken_view(table.table_id)
 
-        assert (moved.is_error, view["revision"], view["awaits_you"]) == (False, RESTING_REVISION, False)
+        assert (moved.is_error, view.revision, view.awaits_you) == (False, RESTING_REVISION, False)
 
 
 class TestTheWakeOfACommit:
@@ -570,8 +568,8 @@ class TestAScriptedClientIsWokenAndPlays:
             view = events.woken_view(table.table_id)
             moved = act(AUCTION_HOLD_TOOL, view)
 
-        assert (view["awaits_you"], view["state"]["tools"]) == (True, [AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL])
-        assert (moved["revision"], moved["awaits_you"]) == (RESTING_REVISION, False)
+        assert (view.awaits_you, view.state["tools"]) == (True, [AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL])
+        assert (moved.revision, moved.awaits_you) == (RESTING_REVISION, False)
 
     def test_case_2_the_declarer_takes_puts_back_and_declares_each_at_a_new_revision(
         self, skat, sdk, agent, middlehand_auction
@@ -585,19 +583,19 @@ class TestAScriptedClientIsWokenAndPlays:
             person_passes(table, REARHAND)
             choosing = events.woken_view(table.table_id)
             discarding = act(TAKE_SKAT_TOOL, choosing)
-            two = discarding["state"]["put_back_cards"][:2]
+            two = discarding.state["put_back_cards"][:2]
             picked = act(PUT_BACK_CARDS_TOOL, discarding, cards=two)
             declared = act(DECLARE_GAME_TOOL, picked, game="herz", hand=False, ouvert=False, announcement="none")
 
-        assert [view["state"]["tools"] for view in (choosing, discarding, picked)] == [
+        assert [view.state["tools"] for view in (choosing, discarding, picked)] == [
             [TAKE_SKAT_TOOL, DECLARE_GAME_TOOL],
             [PUT_BACK_CARDS_TOOL],
             [DECLARE_GAME_TOOL],
         ]
-        assert [view["awaits_you"] for view in (choosing, discarding, picked, declared)] == [True, True, True, False]
-        revisions = [view["revision"] for view in (choosing, discarding, picked)]
+        assert [view.awaits_you for view in (choosing, discarding, picked, declared)] == [True, True, True, False]
+        revisions = [view.revision for view in (choosing, discarding, picked)]
         assert revisions == sorted(set(revisions))
-        assert declared["revision"] == RESTING_REVISION
+        assert declared.revision == RESTING_REVISION
 
     def test_case_3_the_turn_in_play_asks_for_a_legal_card(self, skat, sdk, middlehand_auction):
         table = middlehand_auction
@@ -609,9 +607,9 @@ class TestAScriptedClientIsWokenAndPlays:
             view = events.woken_view(table.table_id)
             moved = act(PLAY_CARD_TOOL, view, **card_body(HERZ_GAME[1]))
 
-        assert view["awaits_you"] is True
-        assert card_body(HERZ_GAME[1]) in view["state"]["legal_cards"]
-        assert (moved["revision"], moved["awaits_you"]) == (RESTING_REVISION, False)
+        assert view.awaits_you is True
+        assert card_body(HERZ_GAME[1]) in view.state["legal_cards"]
+        assert (moved.revision, moved.awaits_you) == (RESTING_REVISION, False)
 
     def test_case_4_a_give_up_question_asks_the_opponent_that_is_not_on_turn(self, skat, sdk, forehand_auction):
         table = forehand_auction
@@ -625,13 +623,13 @@ class TestAScriptedClientIsWokenAndPlays:
             view = events.woken_view(table.table_id)
             moved = act(DECLINE_GIVE_UP_TOOL, view)
 
-        assert (view["awaits_you"], view["state"]["case"], view["state"]["request"]["kind"]) == (
+        assert (view.awaits_you, view.state["case"], view.state["request"]["kind"]) == (
             True,
             "give_up",
             "give_up",
         )
-        assert view["state"]["tools"] == [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]
-        assert (moved["revision"], moved["awaits_you"]) == (RESTING_REVISION, False)
+        assert view.state["tools"] == [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]
+        assert (moved.revision, moved.awaits_you) == (RESTING_REVISION, False)
 
     def test_case_5_a_result_asks_the_seat_that_has_not_continued(self, skat, sdk, forehand_auction):
         table = after_a_game(forehand_auction)
@@ -643,13 +641,13 @@ class TestAScriptedClientIsWokenAndPlays:
                 CONTINUE_AFTER_RESULT_TOOL,
                 table_id=table.table_id,
                 command_id="agent-continue",
-                ordinal=view["state"]["ordinal"],
-                series=view["state"]["series"],
+                ordinal=view.state["ordinal"],
+                series=view.state["series"],
             )
             moved = session.view(table.table_id)
 
-        assert (view["awaits_you"], view["state"]["case"], answer.is_error) == (True, "result", False)
-        assert (moved["revision"], moved["awaits_you"]) == (RESTING_REVISION, False)
+        assert (view.awaits_you, view.state["case"], answer.is_error) == (True, "result", False)
+        assert (moved.revision, moved.awaits_you) == (RESTING_REVISION, False)
 
     def test_case_6_the_end_of_the_series_asks_the_seat_that_has_not_voted_on_a_new_series(
         self, skat, sdk, forehand_auction
@@ -664,8 +662,8 @@ class TestAScriptedClientIsWokenAndPlays:
             )
             moved = session.view(table.table_id)
 
-        assert (view["awaits_you"], view["state"]["case"], answer.is_error) == (True, "series_end", False)
-        assert (moved["revision"], moved["awaits_you"]) == (RESTING_REVISION, False)
+        assert (view.awaits_you, view.state["case"], answer.is_error) == (True, "series_end", False)
+        assert (moved.revision, moved.awaits_you) == (RESTING_REVISION, False)
 
     def test_case_7_an_early_end_proposal_asks_the_seat_that_has_not_answered(self, skat, sdk, forehand_auction):
         table = after_a_game(forehand_auction, ready=(1, 2, 3))
@@ -676,12 +674,12 @@ class TestAScriptedClientIsWokenAndPlays:
             answer = session.call(AGREE_TO_END_SERIES_TOOL, table_id=table.table_id, command_id="agent-agree")
             moved = session.view(table.table_id)
 
-        assert (view["awaits_you"], view["state"]["case"], view["state"]["request"]["kind"]) == (
+        assert (view.awaits_you, view.state["case"], view.state["request"]["kind"]) == (
             True,
             "end_proposal",
             "end_series",
         )
-        assert (answer.is_error, moved["revision"], moved["awaits_you"]) == (False, RESTING_REVISION, False)
+        assert (answer.is_error, moved.revision, moved.awaits_you) == (False, RESTING_REVISION, False)
 
 
 class TestAScriptedClientIsAskedForItsKontraWordOnce:
@@ -705,8 +703,8 @@ class TestAScriptedClientIsAskedForItsKontraWordOnce:
             view = events.woken_view(table.table_id)
             moved = act(tool, view, **arguments)
 
-        assert (view["awaits_you"], view["state"]["case"], view["state"]["word"]) == (True, "kontra", "kontra")
-        assert (moved["revision"], moved["awaits_you"]) == (RESTING_REVISION, False)
+        assert (view.awaits_you, view.state["case"], view.state["word"]) == (True, "kontra", "kontra")
+        assert (moved.revision, moved.awaits_you) == (RESTING_REVISION, False)
 
     def test_play_goes_on_and_the_answered_seat_is_not_asked_again_for_the_word(self, skat, sdk, rearhand_table):
         table = rearhand_table
@@ -718,4 +716,4 @@ class TestAScriptedClientIsAskedForItsKontraWordOnce:
             table.accepted(HERZ_GAME[0])
             later = session.view(table.table_id)
 
-        assert (answered["awaits_you"], later["awaits_you"], later["state"]) == (False, False, {})
+        assert (answered.awaits_you, later.awaits_you, later.state) == (False, False, {})

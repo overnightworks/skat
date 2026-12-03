@@ -248,3 +248,10 @@
     outline: calc(3 * var(--u)) solid var(--brass-hi);
     outline-offset: calc(3 * var(--u));
 }
+
+/* The points under the game's name make the badge taller, so a phone's two other chairs stand lower, clear of it. */
+@media (max-width: 959px) {
+    [data-look="lampe"]:has(.top .eyes) .chair:is([data-place="left"], [data-place="right"]) {
+        top: calc(100 * var(--u));
+    }
+}
