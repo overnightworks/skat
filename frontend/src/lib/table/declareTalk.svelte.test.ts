@@ -86,6 +86,26 @@ describe("what the declarer chose does not outlive its stage", () => {
         expect(declareTalk).toEqual(kept);
     });
 
+    it("keeps the picked cards through a Ramsch's put-back and drops them once it is over", () => {
+        pick(ACE);
+        const dealt = declarerAt("choosing");
+        const pushing = (stage: "discarding" | "choosing"): Table => ({
+            ...dealt,
+            hand: {
+                ...(dealt.hand as Hand),
+                declaring: null,
+                ramsch: true,
+                pushing: { turn_seat: MIDDLEHAND, stage, moves: [], factor: 1, put_back_cards: [ACE] },
+            },
+        });
+
+        settleDeclaring(pushing("discarding"));
+        expect(declareTalk.picked).toEqual([ACE]);
+
+        settleDeclaring(pushing("choosing"));
+        expect(declareTalk.picked).toEqual([]);
+    });
+
     it("drops everything when the viewer is not the declarer", () => {
         chosenEverything();
         const dealt = declarerAt("choosing");

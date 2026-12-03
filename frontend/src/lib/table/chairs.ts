@@ -2,6 +2,7 @@ import { turnOf } from "#lib/cues.ts";
 import { ANSWER_MARK_WORDS } from "#lib/giveUp.ts";
 import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
 import { openCardsOf } from "#lib/playView.ts";
+import { ramschMarks } from "#lib/ramschView.ts";
 import { declaredResult } from "#lib/result.ts";
 import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
@@ -74,12 +75,12 @@ function readyFact(ready: boolean | null): string | null {
 
 type ChairFacts = Pick<
     ChairScene,
-    "sitter" | "who" | "hand" | "role" | "auction" | "mine" | "marks" | "onTurn" | "ready"
+    "sitter" | "who" | "hand" | "role" | "auction" | "mine" | "marks" | "onTurn" | "ready" | "pushed"
 >;
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
 function nameOf(chair: ChairFacts): string {
-    const { sitter, who, hand, role, auction, mine, marks, onTurn, ready } = chair;
+    const { sitter, who, hand, role, auction, mine, marks, onTurn, ready, pushed } = chair;
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
@@ -90,6 +91,7 @@ function nameOf(chair: ChairFacts): string {
         role === null ? null : roleWord(role),
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
         auctionFact(who, auction, mine),
+        pushed ? words["table.push"] : null,
         ...marks.map((mark) => ANSWER_MARK_WORDS[mark]),
         readyFact(ready),
         auction.waits ? words["table.waitsForYou"] : null,
@@ -132,7 +134,19 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
         const role = roleOf(table, chair.seat);
         const marks = sitter.kind === "free" ? [] : chairMarks(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
-        const facts: ChairFacts = { sitter, who, mine: chair.is_mine, hand, onTurn, ready, role, auction, marks };
+        const pushed = ramschMarks(table, chair.seat).pushed;
+        const facts: ChairFacts = {
+            sitter,
+            who,
+            mine: chair.is_mine,
+            hand,
+            onTurn,
+            ready,
+            role,
+            auction,
+            marks,
+            pushed,
+        };
         return {
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,

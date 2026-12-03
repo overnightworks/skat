@@ -12,7 +12,7 @@ export function pushStage(table: Table): PushStage | null {
 }
 
 // A card the picking hand names as not allowed stays dim and cannot be picked.
-export function mayPick(picking: Picking, card: Card): boolean {
+export function mayPick(picking: Pick<Picking, "allowed">, card: Card): boolean {
     return picking.allowed === undefined || includesCard(picking.allowed, card);
 }
 

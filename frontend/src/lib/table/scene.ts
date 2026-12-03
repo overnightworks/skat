@@ -10,6 +10,7 @@ import { declareScene, NOTHING_DECLARED, type DeclareScene, type DeclareTalk } f
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
 import { pageSentence, type PageState } from "./pageState.ts";
+import { pushScene, type PushScene } from "./pushing.ts";
 import { gameRows, requestScene, type GameRows, type RequestScene } from "./request.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
 import { NOTHING_SERIES_TALK, seriesScene, type SeriesScene, type SeriesTalk } from "./seriesScene.ts";
@@ -51,6 +52,7 @@ export type {
     LevelKey,
 } from "./declaring.ts";
 export type { SideNames } from "#lib/playView.ts";
+export type { PushScene } from "./pushing.ts";
 export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
@@ -126,6 +128,8 @@ export interface ChairScene {
     readonly ready: boolean | null;
     /** What the chair says of the auction. */
     readonly auction: ChairAuction;
+    /** The chair pushed the skat on in the Ramsch's stage. */
+    readonly pushed: boolean;
     /** The last Kontra or Re word the chair said in the running hand; none before one. */
     readonly word: ChairWord | null;
     /** The marks the chair carries beyond the auction: its answer to a question to the table, then the first card's cross. */
@@ -225,6 +229,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly declaring: DeclareScene | null;
     /** The series' count, its Bock chip and the list of its games while it is open; none before the first deal and once the series is over. */
     readonly series: SeriesScene | null;
+    /** The tray of the seat on turn before a Ramsch: take or push the skat, then the two cards put back; none for everyone else and once the stage is over. */
+    readonly pushing: PushScene | null;
 }
 
 /** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
@@ -305,6 +311,7 @@ export function surfaceScene(
         game: gameRows(table, result.sentFrom),
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
         series: seriesScene(table, series),
+        pushing: pushScene(table, declaring.picked.length, result.sentFrom === table.version),
     };
 }
 

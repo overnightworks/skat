@@ -7,16 +7,16 @@
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
-    // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for
-    // a chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one
-    // key over the whole chair; one she may not take says so. What the chair says in the auction stands in a bubble, and
-    // an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one back each, and the
-    // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
-    // portrait until the hand ends. From the auction's end through the result the chair names its role, the declarer's
-    // in gold and the defenders' outlined. A chair carries its answer to a question to the table as marks, and the cards
-    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open. Two places
-    // are marked for the moments that move a card: where a card leaves the cards the chair holds hidden, and the top
-    // card a trick becomes as it arrives on the pile.
+    // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for a
+    // chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one key
+    // over the whole chair; one she may not take says so. What the chair says in the auction, or that it pushed, stands
+    // in a bubble, and an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one
+    // back each, and the one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands
+    // as a stamp at the portrait until the hand ends. From the auction's end through the result the chair names its
+    // role, the declarer's in gold and the defenders' outlined. A chair carries its answer to a question to the table as
+    // marks, and the cards it holds open lie face up in place of its backs; the viewer's own chair says only that they
+    // lie open. Two places are marked for the moments that move a card: where a card leaves the cards the chair holds
+    // hidden, and the top card a trick becomes as it arrives on the pile.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -67,6 +67,8 @@
         {/if}
         {#if chair.auction.word !== null}
             <span class="bubble"><span class="said">{chair.auction.word}</span></span>
+        {:else if chair.pushed}
+            <span class="bubble pushed">{words["table.push"]}</span>
         {/if}
     </span>
     <span class="card">

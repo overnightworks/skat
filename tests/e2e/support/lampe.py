@@ -198,6 +198,11 @@ def bubbles(scope: Scope, seat: int) -> Locator:
     return chair(scope, seat).locator(".bubble")
 
 
+def push_bubbles(scope: Scope) -> Locator:
+    """The „Schieben“ bubbles of the chairs that pushed."""
+    return scope.get_by_role("main", name=TABLE).locator(".chair .bubble.pushed")
+
+
 def words_said(scope: Scope, seat: int | None = None) -> Locator:
     """The auction word a chair says in its bubble, or every chair's."""
     return (scope if seat is None else chair(scope, seat)).locator(".bubble .said")
@@ -238,6 +243,11 @@ AUCTION_AS_SHOWN = """() => JSON.stringify({
 def plaque(scope: Scope) -> Locator:
     """The plaque with the game and what is said of it."""
     return scope.get_by_role("main", name=TABLE).locator(".summary")
+
+
+def ramsch_plaque(scope: Scope) -> Locator:
+    """The plaque while the table plays a Ramsch, from its stage to its result."""
+    return scope.get_by_role("main", name=TABLE).locator(".summary.ramsch")
 
 
 def header_plaque(scope: Scope) -> Locator:

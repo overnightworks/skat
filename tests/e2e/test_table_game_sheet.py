@@ -12,8 +12,11 @@ from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import PlayingTable
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
+from tests.e2e.support.ramsch_stage import deal
 from tests.e2e.support.series import (
+    game_list,
     open_the_game,
+    series_count,
     sheet_failure,
     sheet_skat_pairs,
     sheet_taker_dots,
@@ -28,6 +31,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
+GRAND = text(SOURCE_LANGUAGE, "game.grand")
 SHEET_ROUTE = f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}/*"
 LIST_ROUTE = f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}"
 PUT_AWAY_FROM_THE_HAND = 2
@@ -194,3 +198,20 @@ def test_a_game_the_server_cannot_read_says_so(
 
     expect(sheet_failure(sheet)).to_have_text(text(SOURCE_LANGUAGE, "table.sheetFailed"))
     assert page_errors == []
+
+
+def test_the_list_names_the_grand_hand_a_ramsch_seat_declared(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal(open_person, e2e_server, member_of, page_errors, PHONE, grand_hand="allowed")
+    forehand = table.pages[table.seat_of("forehand")]
+    table.declare_grand_hand("forehand")
+
+    table.play_to_the_result()
+
+    # The list of the series names the game its declarer played.
+    series_count(forehand).click()
+    expect(game_list(forehand)).to_contain_text(GRAND)

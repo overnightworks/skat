@@ -7,7 +7,6 @@ A constant is a selector or an in-page reader for a helper's script that takes o
 that locates by it.
 """
 
-import json
 from typing import TYPE_CHECKING, Any
 
 from playwright.sync_api import expect
@@ -371,30 +370,10 @@ def failed_load(scope: Scope) -> Locator:
 
 
 RAMSCH_PLAQUE = ".plaque.ramsch"
-# What the push bubble shares a box with: any other bubble and every key on the page, as the names of their classes.
-_COVERED_BY_THE_PUSH_BUBBLE = """() => {
-    const inside = (box, other) => box.left < other.right && box.right > other.left
-        && box.top < other.bottom && box.bottom > other.top;
-    return [...document.querySelectorAll(PUSH_BUBBLE)].flatMap((push) => {
-        const box = push.getBoundingClientRect();
-        return [...document.querySelectorAll('.bubble, button')]
-            .filter((other) => other !== push && other.getClientRects().length > 0
-                && inside(box, other.getBoundingClientRect()))
-            .map((other) => other.textContent.trim() || other.className);
-    });
-}""".replace("PUSH_BUBBLE", json.dumps(PUSH_BUBBLE))
 
 
 def ramsch_plaque(scope: Scope) -> Locator:
     return scope.locator(RAMSCH_PLAQUE)
-
-
-def ramsch_plaque_lines(scope: Scope) -> Locator:
-    return scope.locator(f"{RAMSCH_PLAQUE} .game:not(.pushes)")
-
-
-def covered_by_the_push_bubble(page: Page) -> list[str]:
-    return page.evaluate(_COVERED_BY_THE_PUSH_BUBBLE)
 
 
 RESULT_CARD = ".result"
