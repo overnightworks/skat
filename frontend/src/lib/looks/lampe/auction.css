@@ -86,19 +86,40 @@
     white-space: nowrap;
 }
 
+/* The felt's plaque row: what stands on the felt's far edge, in one column from the row's top. The value that stands, a
+   plaque, a question and the sentence about a chair share it, so the sentence lies under what stands and covers none of
+   it. The row keeps no box of its own for the pointer. */
+[data-look="lampe"] .plaque-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--plaque-row);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(8 * var(--u));
+    pointer-events: none;
+    --plaque-row: calc(222 * var(--u));
+}
+
+[data-look="lampe"] .plaque-row:has(> .standing) {
+    --plaque-row: calc(206 * var(--u));
+}
+
+[data-look="lampe"] .plaque-row:has(> .ask) {
+    --plaque-row: calc(216 * var(--u));
+}
+
 /* The value that stands, large on the felt, with who said it and the duel under it. */
 [data-look="lampe"] .standing,
 [data-look="lampe"] .plaque {
-    position: absolute;
-    left: 50%;
-    top: calc(206 * var(--u));
+    position: relative;
     z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: calc(4 * var(--u));
     max-width: calc(100% - 140 * var(--u));
-    transform: translateX(-50%);
     text-align: center;
     pointer-events: none;
 }
@@ -131,7 +152,6 @@
 }
 
 [data-look="lampe"] .plaque {
-    top: calc(222 * var(--u));
     padding: calc(12 * var(--u)) calc(20 * var(--u));
     border-radius: calc(16 * var(--u));
     background: var(--hud);
@@ -155,11 +175,11 @@
    shortening demands, and the two keys that answer it. The key that moves the table on is brass, the other is quiet. */
 [data-look="lampe"] .plaque.ask {
     z-index: 9;
-    gap: calc(10 * var(--u));
+    gap: calc(8 * var(--u));
     width: max-content;
     min-width: calc(240 * var(--u));
     max-width: calc(100% - 70 * var(--u));
-    padding: calc(12 * var(--u)) calc(14 * var(--u));
+    padding: calc(8 * var(--u)) calc(14 * var(--u));
     pointer-events: auto;
 }
 
@@ -222,6 +242,7 @@
     justify-content: center;
     gap: calc(6 * var(--u));
     flex: 1 1 auto;
+    height: max(44px, calc(46 * var(--u)));
     padding: 0 calc(10 * var(--u));
 }
 
@@ -250,19 +271,24 @@
 }
 
 @media (min-width: 960px) {
-    [data-look="lampe"] .standing,
-    [data-look="lampe"] .plaque {
-        top: calc(226 * var(--u));
+    [data-look="lampe"] .plaque-row,
+    [data-look="lampe"] .plaque-row:has(> .standing) {
+        --plaque-row: calc(226 * var(--u));
     }
 
-    /* A wide felt keeps the plaque in one row over the trick's upper edge, so a card laid first stays clear. */
+    /* A wide felt keeps a question and a lone sentence in one row over the trick's upper edge, so a card laid first
+       stays clear. */
+    [data-look="lampe"] .plaque-row:has(> .ask),
+    [data-look="lampe"] .plaque-row:has(> .notice:only-child) {
+        --plaque-row: calc(202 * var(--u));
+    }
+
     [data-look="lampe"] .plaque.ask {
-        top: calc(212 * var(--u));
         flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
         gap: calc(8 * var(--u)) calc(16 * var(--u));
-        padding: calc(8 * var(--u)) calc(14 * var(--u));
+        padding: calc(6 * var(--u)) calc(14 * var(--u));
     }
 
     [data-look="lampe"] .standing .value {
