@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
-import { drawnAt, laidAt, mark, takeAllAway, type Drawn, type Played } from "./anchors.fixtures.ts";
+import { drawnAt, laidAt, mark, playingOn, startOf, startsOff, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
 import { handMoments } from "./handMoments.svelte.ts";
 
 const [LEFT, RIGHT] = [1, 2];
@@ -53,15 +53,9 @@ const held = (card: Card, place: Place): Pieces => laidAt({ role: "held", card }
 const skatCard = (index: number): Pieces => laidAt({ role: "skat", index }, SKAT[index] as Place);
 const backOf = (seat: number, index: number, place: Place): Pieces => laidAt({ role: "back", seat, index }, place);
 
-const playingOn = (...pieces: Pieces[]): Played[] =>
-    pieces.flatMap((each) => Object.values(each)).flatMap(({ playing }) => playing);
-const numbersOf = (played: Played | undefined, from: number, to: number): number[] =>
-    [...String(played?.frames[0]?.transform).matchAll(/-?\d+(?:\.\d+)?/g)].slice(from, to).map(Number);
-// How far across and down the page a played piece starts off the place it rests at.
-const startsOff = (piece: Drawn): number[] => numbersOf(piece.playing[0], 0, 2);
 // The share of its whole width a played piece starts at: edge-on is close to none of it.
 function startsAsWideAs(piece: Drawn): number {
-    const [wide, tall] = numbersOf(piece.playing[0], 3, 5) as [number, number];
+    const [wide, tall] = startOf(piece).slice(3, 5) as [number, number];
     return wide / tall;
 }
 const off = (from: Place, to: Place): number[] => [from.x - to.x, from.y - to.y];
