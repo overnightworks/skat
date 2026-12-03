@@ -80,9 +80,12 @@ describe("chairMarks", () => {
 
     it("adds the first card's cross after the mark of a request", () => {
         const base = firstCardWaiting([FIRST_OPPONENT]);
-        const table: Table = { ...base, hand: { ...(base.hand as Hand), abort: null } };
+        const hand = base.hand as Hand;
+        const playing = hand.playing as NonNullable<Hand["playing"]>;
+        const open_hands = [{ seat: FIRST_OPPONENT, cards: [] }];
+        const table: Table = { ...base, hand: { ...hand, abort: null, playing: { ...playing, open_hands } } };
 
-        expect(chairMarks(table, FIRST_OPPONENT)).toEqual(["declined"]);
+        expect(chairMarks(table, FIRST_OPPONENT)).toEqual(["open", "declined"]);
         expect(chairMarks(table, SECOND_OPPONENT)).toEqual([]);
     });
 });
