@@ -193,9 +193,20 @@ def expect_the_last_trick_on(page: Page, seat: int) -> None:
     expect(last_trick_pile_of(page, seat)).to_have_count(1)
 
 
+def expect_the_last_trick_laid(page: Page) -> None:
+    """The page has the hand's last card, its trick lies whole on the felt and the own hand holds no card.
+
+    The page learns of a card by the server's push and draws the last trick from the game's sheet, so the held clock
+    steps from this state and not from the moment the card was sent: its bound counts the clock's time, not the
+    answers'.
+    """
+    expect(felt_cards(page)).to_have_count(CARDS_IN_A_TRICK)
+    expect(own_cards(page)).to_have_count(0)
+
+
 def expect_the_result_only_after_the_last_trick_rested(watcher: Page) -> None:
     """The hand's last trick lies on the felt with no result yet, and the result shows once the trick has left it."""
-    expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
+    expect_the_last_trick_laid(watcher)
     expect(result_card(watcher)).to_have_count(0)
     assert run_until(watcher, result_card(watcher), 1) > 0
     expect(felt_cards(watcher)).to_have_count(0)
@@ -304,6 +315,7 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
     hold_the_clock(player)
     let_it_move(player, motion_set)
     table.play_out(CARDS_IN_A_HAND)
+    expect_the_last_trick_laid(player)
 
     run_until(player, result_card(player), 1)
 
