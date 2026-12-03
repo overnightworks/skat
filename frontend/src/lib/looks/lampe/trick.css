@@ -79,16 +79,19 @@
 }
 
 [data-look="lampe"] .laid[data-slot="left"] {
+    --slot-turn: -6deg;
     left: calc(16 * var(--u));
     top: calc(34 * var(--u));
 }
 
 [data-look="lampe"] .laid[data-slot="right"] {
+    --slot-turn: 5deg;
     right: calc(16 * var(--u));
     top: calc(34 * var(--u));
 }
 
 [data-look="lampe"] .laid[data-slot="near"] {
+    --slot-turn: -2deg;
     left: 50%;
     top: calc(144 * var(--u));
     translate: -50% 0;
@@ -97,18 +100,6 @@
 /* The card that took the trick lies above the others. */
 [data-look="lampe"] .laid[data-takes="true"] {
     z-index: 1;
-}
-
-[data-look="lampe"] .laid[data-slot="left"] {
-    --slot-turn: -6deg;
-}
-
-[data-look="lampe"] .laid[data-slot="right"] {
-    --slot-turn: 5deg;
-}
-
-[data-look="lampe"] .laid[data-slot="near"] {
-    --slot-turn: -2deg;
 }
 
 /* A card rests off its slot by its own lie, in card widths and degrees, which its element carries: so far across and up
