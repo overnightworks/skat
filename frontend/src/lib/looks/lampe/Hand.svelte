@@ -46,7 +46,7 @@
             class:lifted={entry.lifted}
             class:markable={hand.marking}
             class:ahead={entry.ahead}
-            class:pickable={entry.picked !== null}
+            class:pickable={entry.picked !== null && entry.mayPick}
             class:picked={entry.picked === true}
             class:dragging={dragged.isRaised(entry.card)}
             data-trump={entry.trump}
@@ -99,7 +99,7 @@
                     class="face-key"
                     aria-pressed={entry.picked === true}
                     aria-label={entry.name}
-                    disabled={hand.picking.disabled}
+                    disabled={hand.picking.disabled || !entry.mayPick}
                     onclick={() => {
                         intents.declaring.pick(entry.card);
                     }}

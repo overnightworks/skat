@@ -7,12 +7,16 @@ from playwright.sync_api import Page, expect
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.mcp import AUCTION_PASS_TOOL, SIT_DOWN_TOOL
 from skat.web.playing import TABLE_CARD_SUFFIX
-from skat.web.pushing import TABLE_PUSHING_PUSH_SUFFIX, TABLE_PUSHING_PUT_BACK_SUFFIX, TABLE_PUSHING_TAKE_SUFFIX
+from skat.web.pushing import (
+    TABLE_PUSHING_GRAND_HAND_SUFFIX,
+    TABLE_PUSHING_PUSH_SUFFIX,
+    TABLE_PUSHING_PUT_BACK_SUFFIX,
+    TABLE_PUSHING_TAKE_SUFFIX,
+)
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLE_STAND_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.hands import AddressedSession
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.raw_http import TableViews
@@ -36,13 +40,9 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
-PLAQUE = old_surface.RAMSCH_PLAQUE
-TURN_CHAIR = old_surface.TURN_CHAIR
-BUBBLE = old_surface.PUSH_BUBBLE
 BIDDING = text(SOURCE_LANGUAGE, "table.bidding")
 AGENT_SEAT = 3
 SEATING_ORDER = ("forehand", "middlehand", "rearhand")
-TWO_LINES = 2
 
 
 def pushes(count: int) -> str:
@@ -55,11 +55,15 @@ def factor(value: int) -> str:
 
 def ramsch_plaque_of(person: Page) -> Locator:
     """The plaque of the Ramsch's pushing and play."""
-    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.plaque})(person)
+    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.ramsch_plaque})(
+        person
+    )
 
 
 def push_bubbles_of(person: Page) -> Locator:
-    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.push_bubbles})(person)
+    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.push_bubbles, Look.LAMPE: lampe.push_bubbles})(
+        person
+    )
 
 
 def ramsch_options(rule: str, grand_hand: str) -> dict[str, Any]:
@@ -168,6 +172,18 @@ class RamschStageTable(TableViews):
     def push(self, position: str) -> None:
         self.step(self.seat_of(position), TABLE_PUSHING_PUSH_SUFFIX)
 
+    def declare_grand_hand(self, position: str) -> None:
+        self.step(self.seat_of(position), TABLE_PUSHING_GRAND_HAND_SUFFIX)
+
+    def play_to_the_result(self) -> None:
+        """Each seat on turn plays its first legal card, until the hand's result is there."""
+        while self.view(1)["result"] is None:
+            for seat in self.sessions:
+                legal = (self.view(seat)["hand"] or {}).get("playing", {}).get("legal_cards", [])
+                if legal:
+                    self.step(seat, TABLE_CARD_SUFFIX, **legal[0])
+                    break
+
     def push_until_the_agent_is_on_turn(self) -> str:
         agent_position = next(position for position in SEATING_ORDER if self.seat_of(position) == AGENT_SEAT)
         for position in SEATING_ORDER[: SEATING_ORDER.index(agent_position)]:
@@ -212,33 +228,6 @@ class RamschStageTable(TableViews):
         for person in self.everyone:
             expect(turn_chair_of(person)).to_have_count(1)
             expect_the_turn_at(person, self.seat_of(position))
-
-    def expect_nothing_to_overflow(self, people: list[Page] | None = None) -> None:
-        for person in self.everyone if people is None else people:
-            assert_page_fits_its_width(person)
-            plaque = ramsch_plaque_of(person).bounding_box()
-            viewport = person.viewport_size
-            assert plaque is not None
-            assert viewport is not None
-            assert plaque["x"] >= 0
-            assert plaque["x"] + plaque["width"] <= viewport["width"]
-            for bubble in push_bubbles_of(person).all():
-                box = bubble.bounding_box()
-                assert box is not None
-                assert box["x"] >= 0
-                assert box["x"] + box["width"] <= viewport["width"]
-
-    def expect_the_push_bubble_to_overlap_no_other_bubble_or_key(self) -> None:
-        for person in self.everyone:
-            expect(push_bubbles_of(person)).to_have_count(1)
-            assert on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.covered_by_the_push_bubble})(person) == []
-
-    def expect_the_plaque_lines_to_read_alike(self, people: list[Page]) -> None:
-        for person in people:
-            lines = on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque_lines})(person)
-            sizes = lines.evaluate_all("lines => lines.map(line => getComputedStyle(line).fontSize)")
-            assert len(sizes) >= TWO_LINES
-            assert len(set(sizes)) == 1
 
 
 def deal(

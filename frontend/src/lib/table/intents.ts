@@ -10,6 +10,7 @@ import {
     setAuctionPlan,
     takeAuctionStep,
     takeDeclaringStep,
+    takePushingStep,
     type AbortAnswer,
     type AuctionAction,
     type Card,
@@ -17,6 +18,7 @@ import {
     type Game,
     type PlanChoice,
     type PlanKind,
+    type PushingStep,
     type Outcome,
     type Table,
     type Word,
@@ -95,6 +97,18 @@ export interface DeclareIntents {
     declare: () => void;
 }
 
+/** What the seat on turn does before a Ramsch: the steps the table takes from it; the cards it picks go through `declaring.pick`. */
+export interface PushIntents {
+    /** Takes the skat; nothing while a step is under way. A refusal writes the table's note. */
+    take: () => void;
+    /** Pushes the skat on to the next seat; nothing while a step is under way. A refusal writes the table's note. */
+    push: () => void;
+    /** Declares a Grand Hand; nothing while a step is under way. A refusal writes the table's note. */
+    grandHand: () => void;
+    /** Puts the two picked cards back as the skat; nothing while a step is under way. A refusal writes the table's note. */
+    putBack: () => void;
+}
+
 /** What a person may do at a table whose look draws the whole surface. */
 export interface SurfaceIntents extends TableIntents {
     auction: AuctionIntents;
@@ -118,6 +132,8 @@ export interface SurfaceIntents extends TableIntents {
     earlyEnd: EarlyEndIntents;
     /** The declarer's steps. */
     declaring: DeclareIntents;
+    /** The steps of the seat on turn before a Ramsch. */
+    pushing: PushIntents;
     /** „Weiter“, or „Neue Serie“ after the series' last game: the person is ready for the next deal. */
     weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
@@ -225,6 +241,26 @@ function declareIntents(table: Table): DeclareIntents {
     };
 }
 
+function pushIntents(table: Table): PushIntents {
+    const send = (step: PushingStep): void => {
+        sendOnce(table, () => takePushingStep(table.id, table.version, crypto.randomUUID(), step));
+    };
+    return {
+        take: () => {
+            send({ action: "take" });
+        },
+        push: () => {
+            send({ action: "push" });
+        },
+        grandHand: () => {
+            send({ action: "grand_hand" });
+        },
+        putBack: () => {
+            send({ action: "put_back", cards: [...declareTalk.picked] });
+        },
+    };
+}
+
 /** The intents of a table's whole surface, which act on the table as the look draws it. */
 export function surfaceIntents(table: Table): SurfaceIntents {
     return {
@@ -248,6 +284,7 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         kontra: kontraIntents(table),
         earlyEnd: earlyEndIntents(table),
         declaring: declareIntents(table),
+        pushing: pushIntents(table),
         weiter: () => {
             void sendStep(table, weiter(table.id, table));
         },
