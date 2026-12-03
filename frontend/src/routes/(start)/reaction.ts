@@ -9,10 +9,11 @@ type TextKey = { [Name in Key]: (typeof words)[Name] extends string ? Name : nev
 // names, draws and sounds only the ones it knows; any other id is a silent tap on an object.
 export type Reaction = NamedReaction | (string & Record<never, never>);
 
-// The reactions the page can name: the wire's tokens and the four objects of today's looks.
+// The reactions the page can name: the wire's tokens, which are the emotes, and the four objects of today's looks,
+// which the page names and sounds itself until a look carries its objects' names and sounds.
 export type NamedReaction = (typeof REACTION_TOKENS)[number] | "cocktail" | "shell" | "coaster" | "lamp";
 
-export type Thrown = Omit<ReactionAnswer, "reaction"> & { reaction: Reaction };
+export type Thrown = ReactionAnswer;
 
 // The catalog's name of each reaction, and the glyph an emote is drawn as; an object of the table is drawn by the table
 // and has no glyph.
@@ -60,9 +61,7 @@ export function spokenOf(thrown: Thrown | undefined): string {
 }
 
 /** The emotes of the tray, in the order the set lists them. */
-export const EMOTES: readonly (typeof REACTION_TOKENS)[number][] = REACTION_TOKENS.filter(
-    (reaction) => REACTION_WORDS[reaction].mark !== null,
-);
+export const EMOTES: readonly (typeof REACTION_TOKENS)[number][] = REACTION_TOKENS;
 
 const EMOTE_IDS: ReadonlySet<Reaction> = new Set(EMOTES);
 
