@@ -42,6 +42,7 @@ class Family(StrEnum):
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `STYLE` is the table's style chooser, which only today's surface draws until the new look has variants.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
+    `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
     """
 
     CHAIRS = "chairs"
@@ -51,6 +52,7 @@ class Family(StrEnum):
     DECISION = "decision"
     DECLARING = "declaring"
     PUSH = "Ramsch push"
+    THINKS_CHIP = "presumed thinking chip at an agent's chair in the Ramsch's stage"
     RUNGS = "today's declaring: Hand's levels before the game, one level at a time, the Null ouvert tile"
     GAME_ROW = "one row of games with the chosen game's levels"
     HAND = "hand"

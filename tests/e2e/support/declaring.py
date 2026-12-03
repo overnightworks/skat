@@ -106,6 +106,20 @@ _KEYS = {
 }
 
 
+# The key that takes the skat in the Ramsch's stage; lampe's names the act as its declarer's key does.
+_PUSH_TAKE = {Look.TODAY: text(SOURCE_LANGUAGE, "push.takeSkat"), Look.LAMPE: LAMPE_TAKE_SKAT}
+
+
+def push_take_name(person: Page) -> str:
+    """The name of the key that takes the skat in the Ramsch's stage on `person`'s own look."""
+    return on_its_look(person, Family.PUSH, _PUSH_TAKE)
+
+
+def push_take_key(person: Page) -> Locator:
+    """The key that takes the skat in the Ramsch's stage."""
+    return button_of(person, push_take_name(person))
+
+
 def keys_of(person: Page) -> DeclaringKeys:
     """The names of the declarer's keys on `person`'s own look."""
     return on_its_look(person, Family.DECLARING, _KEYS)

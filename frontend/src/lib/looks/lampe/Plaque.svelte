@@ -10,7 +10,10 @@
 
 {#snippet factor({ text }: { text: string })}<b>{text}</b>{/snippet}
 
-<section class="summary" data-waiting={summary.waitsForSitter !== null || summary.firstCardWait !== null}>
+<section
+    class={["summary", summary.ramsch !== null && "ramsch"]}
+    data-waiting={summary.waitsForSitter !== null || summary.firstCardWait !== null}
+>
     <h2 class="game">
         {#if summary.sign !== null}
             <svg class={`sign ${summary.sign}`} viewBox="0 0 100 100" focusable="false" aria-hidden="true">

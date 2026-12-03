@@ -123,6 +123,7 @@ describe("chairScenes", () => {
                 role: null,
                 ready: null,
                 auction: SAYS_NOTHING,
+                pushed: false,
                 word: null,
                 marks: [],
                 open: null,
@@ -141,6 +142,7 @@ describe("chairScenes", () => {
                 role: null,
                 ready: null,
                 auction: SAYS_NOTHING,
+                pushed: false,
                 word: null,
                 marks: [],
                 open: null,
@@ -159,6 +161,7 @@ describe("chairScenes", () => {
                 role: null,
                 ready: null,
                 auction: SAYS_NOTHING,
+                pushed: false,
                 word: null,
                 marks: [],
                 open: null,
@@ -200,6 +203,23 @@ describe("chairScenes", () => {
         const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
 
         expect(chair).toMatchObject({ sitter: { kind: "agent", keepDays: days }, name });
+    });
+
+    it("tells that a chair pushed the skat on, at every viewer's page and in the chair's name", () => {
+        const pushing: Hand["pushing"] = {
+            turn_seat: REARHAND,
+            stage: "choosing",
+            moves: [{ seat: MIDDLEHAND, action: "pushed" }],
+            factor: 2,
+            put_back_cards: [],
+        };
+        const pushed = inHand({ ramsch: true, declaring: null, pushing });
+
+        const [first, second] = chairScenes(pushed).toSorted((left, right) => left.seat - right.seat);
+
+        expect(first?.pushed).toBe(false);
+        expect(second).toMatchObject({ pushed: true });
+        expect(second?.name).toContain(words["table.push"]);
     });
 
     it("shows the first card's cross at the chair that said no, in its name before the turn, while another still owes the word", () => {
@@ -408,6 +428,7 @@ describe("surfaceScene", () => {
             request: null,
             game: gameRows(BETWEEN_HANDS, null),
             declaring: null,
+            pushing: null,
         });
     });
 
