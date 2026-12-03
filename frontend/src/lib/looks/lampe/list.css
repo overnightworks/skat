@@ -46,8 +46,8 @@
     stroke-linejoin: round;
 }
 
-/* A phone's header holds the key's mark alone, as the picture draws it, so the menu stays within the screen; the count is
-   still there for a screen reader, and the desktop's header writes it. */
+/* A phone's header holds the key's mark alone, as the picture draws it, so the menu stays within the screen; the desktop's
+   header writes the count. */
 @media (max-width: 959px) {
     [data-look="lampe"] .list-key span {
         position: absolute;
