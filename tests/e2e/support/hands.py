@@ -274,7 +274,7 @@ card_faces_of: Callable[[Scope | Locator], Locator] = partial(read, reader=CARD_
 felt_cards: Callable[[Scope], Locator] = partial(read, reader=FELT_CARDS)
 felt_faces: Callable[[Scope], Locator] = partial(read, reader=FELT_FACES)
 pile_of: Callable[..., Locator] = partial(read, reader=PILES)
-pile_tricks_of: Callable[[Scope, int], Locator] = partial(read, reader=PILE_TRICKS)
+pile_tricks_of: Callable[..., Locator] = partial(read, reader=PILE_TRICKS)
 room_in_motion: Callable[[Scope], Locator] = partial(read, reader=ROOM_IN_MOTION)
 last_trick_key: Callable[[Scope], Locator] = partial(read, reader=LAST_TRICK_KEY)
 last_trick_pile_of: Callable[..., Locator] = partial(read, reader=LAST_TRICK_PILE)
