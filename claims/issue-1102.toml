@@ -1,0 +1,8 @@
+claim_id = "682b73a7d72c4ccfbff2e43906898c70"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "1ac5f7a3a182cdca52ba0337c10206663bbe3c0b"
+branch = "claude/issue-1102-the-server-takes-styles-from-the-manifes"
+scope = ["docs/ARCHITECTURE.md", "frontend/src/lib/wire.ts", "frontend/src/routes/(start)/tables.test.ts", "quality/baseline.toml", "scripts/generate_wire.py", "src/skat/host/app.py", "src/skat/store/migrations/versions/0071_style_is_a_look_id.py", "src/skat/store/schema.py", "src/skat/store/tables.py", "src/skat/table/look_ids.py", "src/skat/table/records.py", "src/skat/table/rules.py", "src/skat/table/style.py", "src/skat/table/views.py", "src/skat/web/look_manifests.py", "src/skat/web/reacting.py", "src/skat/web/style.py", "src/skat/web/tables.py", "tests/e2e/conftest.py", "tests/e2e/support/bidding.py", "tests/e2e/support/style.py", "tests/e2e/test_table_new_look_switch.py", "tests/e2e/test_table_reactions.py", "tests/e2e/test_table_style.py", "tests/store/test_migrate_style.py", "tests/store/test_migrations_expand.py", "tests/store/test_tables.py", "tests/support/page_build.py", "tests/support/schema_contractions.py", "tests/support/seated_tables.py", "tests/table/test_style.py", "tests/web/test_look_manifests.py", "tests/web/test_style.py", "tests/web/test_tables.py"]
+opened_commit = "4df405e837b275ee805960bb785d546217440ce7"
+whole_reason = "The format check, its schema mirror and guard, the plain read and write, and the style route that admits the manifests' styles must land in one release, or a format-checked row holds an id no reader takes or the enum's removal leaves a reader behind, so it stays one material review at 14 production files and about 150 changed lines."
