@@ -3,5 +3,6 @@ agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
 role = "builder"
 base = "5edf6b23e8f6ddd6a9487deadea1b6656968535d"
 branch = "claude/issue-1106-on-the-new-look-a-seat-notice-covers-no"
-scope = ["frontend/src/lib/looks/lampe/auction.css", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/pages.css"]
+scope = ["frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/auction.css", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/pages.css", "frontend/src/lib/looks/lampe/room.css"]
 opened_commit = "4cb63d2e3bdb17091389c1b79ceba1eafcf022ff"
+whole_reason = "one placement fix of lampe's felt row: the notice, the plaques and the row's one custom property move together"
