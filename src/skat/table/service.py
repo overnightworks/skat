@@ -4,6 +4,8 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from agents import calling as core
+
 from skat.table import auction_plans
 from skat.table.command_log import command_step, noted
 from skat.table.ending import end_unplayed_table, forget_ended_tables, stop_playing, unplayed_tables
@@ -12,7 +14,6 @@ from skat.table.member_place import (
     Acceptance,
     AcceptResult,
     InvitationId,
-    InviteRefusal,
     TableOffers,
     accept_without_row,
     agents_seated_at,
@@ -281,15 +282,15 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell_seats(stopped.members)
         return stopped.result
 
-    def invite_agent(self, table_id: TableId, facts: CallFacts) -> Invitation | InviteRefusal:
+    def invite_agent(self, table_id: TableId, facts: CallFacts) -> Invitation | core.InviteRefusal | None:
         """Write the call as an invitation standing as long as core says from now, if the decision under the locks
-        offers it.
+        offers it; None when no live table has the id.
         """
         with self._transactions.begin() as transaction:
             table = transaction.locked_table(table_id)
             entry = transaction.locked_book_entry(table_id, facts.agent_account)
             written = decide_invite(table, entry, facts, InvitationId.random(), self._now())
-            if isinstance(written, InviteRefusal):
+            if written is None or isinstance(written, core.InviteRefusal):
                 return written
             book_row, offer = written
             if is_new := book_row != entry:
@@ -299,10 +300,24 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         return offer
 
     def offers_at(
-        self, table_id: TableId, calls: Sequence[CallFacts], seated_facts: Callable[[str], CallFacts]
+        self,
+        table_id: TableId,
+        calls: Sequence[CallFacts],
+        *,
+        viewer_account: str,
+        viewer_present: bool,
+        viewer_is_member: bool,
     ) -> TableOffers | None:
-        """Each call's offer and each seated agent's; see `offers_at`."""
-        return offers_at(self._transactions, table_id, calls, seated_facts, self._now())
+        """Each call's offer, each seated agent's and what the control shows; see `offers_at`."""
+        return offers_at(
+            self._transactions,
+            table_id,
+            calls,
+            self._now(),
+            viewer_account=viewer_account,
+            viewer_present=viewer_present,
+            viewer_is_member=viewer_is_member,
+        )
 
     def accept_invitation(
         self, agent: Actor, owner_account: str | None, acceptance: Acceptance, attendance: Attendance

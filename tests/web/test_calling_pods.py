@@ -3,8 +3,8 @@ either pod gave.
 """
 
 import pytest
+from agents.calling import ControlRefusal
 
-from skat.web.calling import CallRefusal
 from tests.web.support.agent import Agent
 from tests.web.support.calling import (
     call,
@@ -126,7 +126,7 @@ def test_a_call_with_a_key_nobody_was_given_is_agent_unavailable(pods, issuer, f
     with listening(pods[0], issuer, felix, "Nova", NOVA):
         answer = call(pods[1], felix, table_id, "a-key-no-pod-made")
 
-        assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
+        assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
 
 
 def test_a_lease_that_is_gone_while_the_listener_stands_hides_the_agent_until_its_next_call_renews_it(

@@ -6,15 +6,16 @@ from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from agents.calling import ControlOutcome, OfferState
 from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, StandingState
 from sqlalchemy import text
 
 from skat.store.tables import PostgresTableTransactions
-from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, CallOutcome, OfferState
+from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer
 from skat.table.records import Actor, CreateTable, OccupantKind, SitDown, TableId
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.calls import call_facts
+from tests.support.calls import call_facts, viewer_of
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.faulty_tables import BothReadBeforeEitherWrites
 
@@ -131,7 +132,7 @@ class TestRetention:
 
         assert result.refusal is AcceptInvitationRefusal.SPONSOR_AWAY
         row = book_row(engine, MOZART)
-        assert (row.inviter_account, row.ended_outcome) == (OPENER.account_id, CallOutcome.OWNER_ABSENT.value)
+        assert (row.inviter_account, row.ended_outcome) == (OPENER.account_id, ControlOutcome.OWNER_ABSENT.value)
 
     def test_a_read_after_the_outcome_was_kept_forgets_the_invitation_and_its_two_people(
         self, service, engine, transactions, table_id
@@ -191,7 +192,7 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
     @staticmethod
     def offer_of(service, table_id, agent):
         calls = [call_facts(agent.account_id, OPENER.account_id)]
-        offers = service.offers_at(TableId(table_id), calls, lambda account: call_facts(account, OPENER.account_id))
+        offers = service.offers_at(TableId(table_id), calls, **viewer_of(calls[0]))
         return offers.listed[0]
 
     def test_an_open_invitation_stands_and_is_accepted(self, service, engine, table_id):
@@ -213,9 +214,11 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
     @pytest.mark.parametrize(
         ("ended_outcome", "outcome"),
         [
-            pytest.param(None, CallOutcome.NO_ANSWER, id="an-invitation-that-ran-out-is-no-answer"),
-            pytest.param(CallOutcome.BUSY, CallOutcome.BUSY, id="a-busy-accept-stays-busy"),
-            pytest.param(CallOutcome.OWNER_ABSENT, CallOutcome.OWNER_ABSENT, id="an-owner-away-accept-stays-away"),
+            pytest.param(None, ControlOutcome.NO_ANSWER, id="an-invitation-that-ran-out-is-no-answer"),
+            pytest.param(ControlOutcome.BUSY, ControlOutcome.BUSY, id="a-busy-accept-stays-busy"),
+            pytest.param(
+                ControlOutcome.OWNER_ABSENT, ControlOutcome.OWNER_ABSENT, id="an-owner-away-accept-stays-away"
+            ),
         ],
     )
     def test_an_ended_call_tells_its_caller_how_it_ended_while_it_is_kept(

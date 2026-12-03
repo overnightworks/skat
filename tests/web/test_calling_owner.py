@@ -3,8 +3,8 @@ while the agent sits and loses it with the agent.
 """
 
 import pytest
+from agents.calling import ControlRefusal
 
-from skat.web.calling import CallRefusal
 from tests.web.support.agent import Agent
 from tests.web.support.calling import (
     CallingTable,
@@ -123,7 +123,7 @@ class TestAnOwnerOutsideTheGroupSendsHisAgentAway(CallingTable):
             answer = send_away(skat, stranger, table_id, key)
 
         assert control == {"shown": False, "full": False, "rows": []}
-        assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+        assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
         assert chair_two(skat, table_id).display_name == "Nova"
 
 

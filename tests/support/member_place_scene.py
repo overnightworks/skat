@@ -2,7 +2,6 @@
 
 import itertools
 import random
-from dataclasses import replace
 from datetime import UTC, datetime
 
 from agents.member import PlaceRef, Standing, StandingState
@@ -11,7 +10,7 @@ from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.table.records import Actor, CreateTable, OccupantKind, TableId
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.calls import call_facts
+from tests.support.calls import call_facts, viewer_of
 from tests.support.fake_tables import MOZART, FakeTableStore, ServiceScene
 
 OPENER = Actor(account_id="account-opener", display_name="Anna")
@@ -22,10 +21,6 @@ OWNER = OPENER.account_id
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
 NOBODY = frozenset()
 UNKNOWN_TABLE = "0" * 32
-
-
-def seated_facts(account):
-    return replace(call_facts(account, OWNER), agent_listens=False, owner_account=None, owner_present=False)
 
 
 class Scene(ServiceScene):
@@ -71,7 +66,7 @@ class Scene(ServiceScene):
 
     def offers_to_the_caller(self, **facts):
         calls = [call_facts(MOZART.account_id, OWNER, **facts)]
-        (offer,) = self.service.offers_at(TableId(self.table_id), calls, seated_facts).listed
+        (offer,) = self.service.offers_at(TableId(self.table_id), calls, **viewer_of(calls[0])).listed
         return offer
 
     def occupants(self):

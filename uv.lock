@@ -694,8 +694,8 @@ wheels = [
 
 [[package]]
 name = "overnightworks-agents"
-version = "0.86.0"
-source = { git = "https://github.com/overnightworks/agents?rev=v0.86.0#6d84ea5dda3d7f398e2a68a3dfaca8b27b411592" }
+version = "0.87.0"
+source = { git = "https://github.com/overnightworks/agents?rev=v0.87.0#64c9fb5644e617b299e96211711b51054636185d" }
 dependencies = [
     { name = "pydantic" },
     { name = "ruamel-yaml" },
@@ -775,7 +775,7 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
     { name = "fastapi", specifier = ">=0.123.7" },
-    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client"], git = "https://github.com/overnightworks/agents?rev=v0.86.0" },
+    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client"], git = "https://github.com/overnightworks/agents?rev=v0.87.0" },
     { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?rev=v1.16.0" },
     { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?rev=v0.17.0" },
     { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?rev=v0.51.0" },
