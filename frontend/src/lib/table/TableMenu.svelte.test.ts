@@ -24,12 +24,17 @@ describe("the menu of the lamp look", () => {
                     seated: true,
                     handRuns: false,
                     rules: [{ id: "points", name: "Laufende Punkte", settings: ["aus den Stichen"] }],
+                    game: { shorten: false, playOpen: false, giveUp: false, abort: false, busy: false, version: 1 },
                     onstand: () => {
                         stood += 1;
                     },
                     oncopy: () => {
                         copied += 1;
                     },
+                    onshorten: () => undefined,
+                    onplayopen: () => undefined,
+                    ongiveup: () => undefined,
+                    onabort: () => undefined,
                 },
                 kitWords: {} as KitWords,
             },

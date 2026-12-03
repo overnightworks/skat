@@ -10,6 +10,7 @@ import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
+import { gameRows } from "./request.ts";
 import { NO_TRICK_INPUT } from "./trick.ts";
 
 // A hand in its auction with every card still held; `changes` are what a case is about.
@@ -123,6 +124,9 @@ describe("chairScenes", () => {
                 ready: null,
                 auction: SAYS_NOTHING,
                 word: null,
+                marks: [],
+                open: null,
+                held: false,
                 free: null,
                 name: "Anna",
             },
@@ -138,6 +142,9 @@ describe("chairScenes", () => {
                 ready: null,
                 auction: SAYS_NOTHING,
                 word: null,
+                marks: [],
+                open: null,
+                held: false,
                 free: null,
                 name: "Karl, KI",
             },
@@ -153,6 +160,9 @@ describe("chairScenes", () => {
                 ready: null,
                 auction: SAYS_NOTHING,
                 word: null,
+                marks: [],
+                open: null,
+                held: false,
                 free: "take",
                 name: "Freier Platz",
             },
@@ -190,6 +200,20 @@ describe("chairScenes", () => {
         const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
 
         expect(chair).toMatchObject({ sitter: { kind: "agent", keepDays: days }, name });
+    });
+
+    it("shows the first card's cross at the chair that said no, in its name before the turn, while another still owes the word", () => {
+        const waiting = table(1, [10, 10, 10], {
+            kontra: kontraWith({ first_card_waits_on: [REARHAND], first_card_declined: [FOREHAND] }),
+        });
+
+        const [declined, , owing] = chairScenes(waiting).toSorted((left, right) => left.seat - right.seat);
+
+        expect(declined).toMatchObject({
+            marks: ["declined"],
+            name: `player 1, Vorhand, ${words["table.defends"]}, 10 Karten, ${words["table.saidNo"]}`,
+        });
+        expect(owing).toMatchObject({ marks: [], onTurn: true });
     });
 
     it("leaves no chair on turn while a finished trick rests or glides", () => {
@@ -248,6 +272,20 @@ describe("chairScenes", () => {
             hand: { position: "rearhand", dealer: true, cardsLeft: 10 },
             name: "Freier Platz, Hinterhand, Geber, 10 Karten",
         });
+    });
+
+    it("holds the cards a chair lays open to every viewer and none for a chair that lays none", () => {
+        const cards = [{ suit: "herz", rank: "ten" } as const];
+        const open = table(6, [8, 8, 8], { current: [], openHands: [{ seat: FOREHAND, cards }] });
+
+        const opens = chairScenes(open).map((chair) => [chair.seat, chair.open]);
+
+        expect(opens).toEqual(
+            expect.arrayContaining([
+                [FOREHAND, cards],
+                [MIDDLEHAND, null],
+            ]),
+        );
     });
 
     it("tells the word of a chair freed after it bid without a name", () => {
@@ -367,6 +405,8 @@ describe("surfaceScene", () => {
             auction: auctionOf(BETWEEN_HANDS),
             declaringPlaque: null,
             planTakenBack: null,
+            request: null,
+            game: gameRows(BETWEEN_HANDS, null),
         });
     });
 

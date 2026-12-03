@@ -32,7 +32,7 @@ from tests.e2e.support.result_card import (
     weiter_key,
 )
 from tests.e2e.support.running_points import expect_the_bar
-from tests.e2e.support.table_menu import close_table_menu, menu_button
+from tests.e2e.support.table_menu import close_table_menu, menu_button, tap_beside_the_menu
 from tests.e2e.support.tables import chair_of, failure_note, turn_chair_of
 
 if TYPE_CHECKING:
@@ -48,7 +48,6 @@ PLAY_OPEN = text(SOURCE_LANGUAGE, "table.playOpen")
 GIVE_UP_SURE = text(SOURCE_LANGUAGE, "table.giveUpSure")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 GIVEN_UP_STAMP = text(SOURCE_LANGUAGE, "result.givenUp")
-BESIDE_THE_MENU = (4, 4)
 CARDS_AFTER_ONE_TRICK = 3
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 
@@ -435,7 +434,7 @@ def test_a_tap_elsewhere_a_reload_and_a_newer_version_each_put_the_armed_key_bac
     person = table.pages[table.declarer_seat]
 
     menu_button(person, GIVE_UP).click()
-    person.mouse.click(*BESIDE_THE_MENU)
+    tap_beside_the_menu(person)
     expect(menu_button(person, GIVE_UP)).to_be_visible()
 
     menu_button(person, GIVE_UP).click()

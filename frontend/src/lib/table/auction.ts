@@ -31,9 +31,9 @@ export interface Standing {
     readonly by: string;
 }
 
-/** What stands in place of the running auction: the verdict of a hand passed in, or what the table waits for. */
+/** What stands in place of the running auction: the verdict of a hand passed in or aborted, or what the table waits for. */
 export interface AuctionPlaque {
-    readonly kind: "passed-in" | "waiting";
+    readonly kind: "passed-in" | "aborted" | "waiting";
     readonly text: string;
     /** Who gives next after a hand passed in, or what a wait for a sitter waits for. */
     readonly line: string | null;
@@ -110,7 +110,11 @@ function standingOf(table: Table): Standing | null {
 function plaqueOf(table: Table, away: string | null): AuctionPlaque | null {
     const passedIn = passedInScene(table.passed_in, table.chairs);
     if (passedIn !== null) return { kind: "passed-in", text: words["table.passedIn"], line: passedIn.dealerLine };
-    if (table.hand === null) return { kind: "waiting", text: words["table.waitingForPlayers"], line: null };
+    if (table.hand === null) {
+        return table.aborted === null
+            ? { kind: "waiting", text: words["table.waitingForPlayers"], line: null }
+            : { kind: "aborted", text: words["table.aborted"], line: null };
+    }
     if (handWaits(table.hand)) {
         return { kind: "waiting", text: words["table.bidding"], line: words["table.waitingForPlayers"] };
     }
@@ -122,7 +126,7 @@ function plaqueOf(table: Table, away: string | null): AuctionPlaque | null {
 export function auctionOf(table: Table): AuctionScene {
     const { hand } = table;
     const bid = bidPartOf(table);
-    const over = resultOnStage(table) || table.aborted !== null || Boolean(hand?.declaring);
+    const over = resultOnStage(table) || (table.aborted !== null && hand !== null) || Boolean(hand?.declaring);
     if (over || (hand !== null && hand.auction.awaiting === null)) {
         return { running: false, standing: null, duel: null, plaque: null, bid };
     }

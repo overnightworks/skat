@@ -1,12 +1,11 @@
 <script lang="ts">
-    import type { AnswerMark } from "#lib/giveUp.ts";
-    import { words } from "#lib/words.ts";
+    import { ANSWER_MARK_WORDS, type AnswerMark } from "#lib/giveUp.ts";
 
     const { mark }: { mark: AnswerMark | undefined } = $props();
 </script>
 
 {#if mark === "declined"}
-    <span class="mark declined" title={words["table.saidNo"]}>
+    <span class="mark declined" title={ANSWER_MARK_WORDS.declined}>
         <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -19,7 +18,7 @@
         </svg>
     </span>
 {:else if mark === "agreed"}
-    <span class="mark agreed" title={words["table.saidYes"]}>
+    <span class="mark agreed" title={ANSWER_MARK_WORDS.agreed}>
         <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -33,7 +32,7 @@
         </svg>
     </span>
 {:else if mark === "open"}
-    <span class="mark open-play" title={words["table.playsOpenMark"]}>
+    <span class="mark open-play" title={ANSWER_MARK_WORDS.open}>
         <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -48,7 +47,7 @@
         </svg>
     </span>
 {:else if mark === "ready"}
-    <span class="mark ready" title={words["table.readyMark"]}>
+    <span class="mark ready" title={ANSWER_MARK_WORDS.ready}>
         <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -62,11 +61,11 @@
         </svg>
     </span>
 {:else if mark === "unready"}
-    <span class="mark waits" title={words["table.notReadyMark"]}>
+    <span class="mark waits" title={ANSWER_MARK_WORDS.unready}>
         <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
     </span>
 {:else if mark === "unanswered"}
-    <span class="mark unanswered" title={words["table.noAnswerYet"]}>
+    <span class="mark unanswered" title={ANSWER_MARK_WORDS.unanswered}>
         <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
     </span>
 {/if}

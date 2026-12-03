@@ -15,18 +15,23 @@ from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    FAN_SPOTS,
     FELT_CARDS,
     FELT_FACES,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
+    OPEN_HAND_CARDS,
+    OPEN_HANDS,
     OWN_CARDS,
     OWN_HAND,
     PILE_TRICKS,
     PILES,
     PLAQUE,
     PLAYABLE_CARDS,
+    REQUEST,
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
+    SEAT_NOTICE,
     STRIP_POINT,
     Reader,
     ResultLine,
@@ -323,6 +328,31 @@ def pile_tricks(scope: Scope, seat: int) -> Locator:
     return pile(scope, seat).locator("i")
 
 
+def request(scope: Scope) -> Locator:
+    """The question a chair asked the table, as a plaque on the felt."""
+    return scope.get_by_role("main", name=TABLE).locator(".plaque.ask")
+
+
+def seat_notice(scope: Scope) -> Locator:
+    """The sentence the table says about its chairs, over the table's near edge."""
+    return scope.locator(".notice")
+
+
+def fan_spots(scope: Scope) -> Locator:
+    """The card fans of the other chairs."""
+    return scope.locator(".backs")
+
+
+def open_hands(scope: Scope | Locator) -> Locator:
+    """The open cards a chair shows to everyone."""
+    return scope.locator(".open-hand")
+
+
+def open_cards(scope: Scope | Locator) -> Locator:
+    """The cards of the open hands."""
+    return open_hands(scope).get_by_role("listitem")
+
+
 def last_trick_key(scope: Scope) -> Locator:
     """The key that shows the last trick, whether it can be pressed or not."""
     return scope.get_by_role("main", name=TABLE).get_by_role("button", name=LAST_TRICK, exact=True)
@@ -386,7 +416,7 @@ def status_line(scope: Scope) -> Locator:
     return scope.locator(".table-status")
 
 
-# Where each part of the own hand and of the trick stands in the look; the open cards of the others are not drawn yet.
+# Where each part of the own hand, of the trick and of the early ends stands in the look.
 READERS: Mapping[Reader, Callable[..., Any]] = {
     PLAQUE: plaque,
     OWN_HAND: own_hand,
@@ -403,4 +433,9 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     ROOM_IN_MOTION: room_in_motion,
     LAST_TRICK_KEY: last_trick_way_in,
     LAST_TRICK_PILE: last_trick_pile,
+    FAN_SPOTS: fan_spots,
+    OPEN_HANDS: open_hands,
+    OPEN_HAND_CARDS: open_cards,
+    REQUEST: request,
+    SEAT_NOTICE: seat_notice,
 }

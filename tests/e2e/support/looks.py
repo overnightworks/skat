@@ -91,7 +91,7 @@ class ResultLine(StrEnum):
 
 @dataclass(frozen=True)
 class Reader:
-    """A part of the own hand or of the trick a test reads, in the region `family` that draws it.
+    """A part of the table a test reads, in the region `family` that draws it.
 
     Each look names where the part stands as data, in `old_surface.READERS` and `lampe.READERS`, and `hands.read`
     picks the page's own.
@@ -109,8 +109,11 @@ PLAYABLE_CARDS = Reader(Family.HAND, "playable cards")
 CARD_IN_HAND = Reader(Family.HAND, "a card of the own hand by suit and rank")
 CARDS_DRAWN = Reader(Family.HAND, "the suit and rank of each face drawn")
 CARD_FACES = Reader(Family.HAND, "card faces")
-OPEN_HANDS = Reader(Family.HAND, "open hands")
-OPEN_HAND_CARDS = Reader(Family.HAND, "open cards")
+FAN_SPOTS = Reader(Family.HAND, "card fans of the other chairs")
+OPEN_HANDS = Reader(Family.EARLY_END, "open hands")
+OPEN_HAND_CARDS = Reader(Family.EARLY_END, "open cards")
+REQUEST = Reader(Family.EARLY_END, "request")
+SEAT_NOTICE = Reader(Family.SEATS, "seat notice")
 FELT_CARDS = Reader(Family.TRICK, "cards of the trick")
 FELT_FACES = Reader(Family.TRICK, "faces of the trick")
 PILES = Reader(Family.TRICK, "pile")

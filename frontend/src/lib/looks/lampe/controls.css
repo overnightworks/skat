@@ -108,7 +108,26 @@
     cursor: pointer;
 }
 
-/* The armed row tells that one more tap stands her up, and its time runs out along its foot, inside its rounded corners. */
+/* The game group: its label, and the rows that end a hand early in the danger colour while they stand idle. */
+[data-look="lampe"] .menu-panel .menu-section {
+    margin: calc(6 * var(--u)) calc(4 * var(--u)) 0;
+    font-size: calc(12 * var(--u));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .menu-panel .row.danger:not(.arm) {
+    color: var(--fail);
+}
+
+[data-look="lampe"] .menu-panel .row:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* The armed row tells that one more tap sends it, and its time runs out along its foot, inside its rounded corners. */
 [data-look="lampe"] .menu-panel .row.arm {
     color: var(--ink-dark);
     background: var(--brass);

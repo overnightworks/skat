@@ -199,6 +199,7 @@ FAMILIES_ON = {
             Family.RESULT,
             Family.PAGE_STATES,
             Family.KONTRA,
+            Family.EARLY_END,
         }
     ),
 }

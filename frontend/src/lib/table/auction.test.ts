@@ -181,6 +181,11 @@ describe("the auction of the table", () => {
             plaque: { kind: "passed-in", text: words["table.passedIn"], line: null },
         },
         {
+            name: "tells the abort between hands",
+            table: { ...inAuction({}), hand: null, aborted: { next_dealer_seat: MIDDLEHAND } } satisfies Table,
+            plaque: { kind: "aborted", text: words["table.aborted"], line: null },
+        },
+        {
             name: "waits for players between hands",
             table: { ...inAuction({}), hand: null } satisfies Table,
             plaque: { kind: "waiting", text: words["table.waitingForPlayers"], line: null },
