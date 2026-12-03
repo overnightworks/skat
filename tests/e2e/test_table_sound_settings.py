@@ -19,7 +19,7 @@ from tests.e2e.support.audio import (
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import felt_faces, own_cards
-from tests.e2e.support.looks import Look
+from tests.e2e.support.looks import NEW_LOOK_SWITCH_FIELD, SETTINGS_KEY, Look
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import expect_the_table_shown
 
@@ -30,8 +30,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-# The key the player's choice is kept under in the browser; the privacy notice names it.
-SETTINGS_KEY = "skat.settings"
 SOUND_ON_NAME = text(SOURCE_LANGUAGE, "sound.panelName")
 SOUND_OFF_NAME = text(SOURCE_LANGUAGE, "sound.muted")
 TONE = text(SOURCE_LANGUAGE, "sound.tone")
@@ -97,7 +95,7 @@ def switch_of(page: Page) -> Any:
 
 
 # The record holds the device's look switch beside the person's choices, which are what the tests read.
-CHOICES_STORED = """key => {
+CHOICES_STORED = """([key, switchField]) => {
     const text = localStorage.getItem(key);
     let record = null;
     try {
@@ -106,13 +104,13 @@ CHOICES_STORED = """key => {
         return text;
     }
     if (typeof record !== "object" || record === null) return text;
-    delete record.newLook;
+    delete record[switchField];
     return Object.keys(record).length === 0 ? null : JSON.stringify(record);
 }"""
 
 
 def stored_record(page: Page) -> str | None:
-    return page.evaluate(CHOICES_STORED, SETTINGS_KEY)
+    return page.evaluate(CHOICES_STORED, [SETTINGS_KEY, NEW_LOOK_SWITCH_FIELD])
 
 
 def open_the_panel(page: Page) -> None:

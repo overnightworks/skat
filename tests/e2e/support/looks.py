@@ -22,6 +22,11 @@ type Scope = Page | FrameLocator
 # The attribute every look's chair carries its seat in.
 SEAT_ATTRIBUTE = "data-seat"
 
+# The key the player's choice is kept under in the browser, which the privacy notice names, and the field of that record
+# that holds the device's switch to the look under construction.
+SETTINGS_KEY = "skat.settings"
+NEW_LOOK_SWITCH_FIELD = "newLook"
+
 
 class Look(StrEnum):
     """A surface a page shows the table on: today's, or a look that draws the whole table, named by its id."""
