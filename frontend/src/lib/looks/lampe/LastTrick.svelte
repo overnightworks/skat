@@ -80,7 +80,7 @@
         {@attach closeOnEscape(intents.hideLastTrick)}
         {@attach closeAfter(LAST_TRICK_STANDS_MILLISECONDS, intents.hideLastTrick)}
     >
-        <b>{lastTrick.name} · {trick.taker}</b>
+        <b>{`${lastTrick.name} · ${trick.taker}`}</b>
         <ul>
             {#each trick.cards as laid (laid.seat)}
                 <li>
