@@ -2,21 +2,26 @@ import type { Attachment } from "svelte/attachments";
 import { SvelteMap } from "svelte/reactivity";
 import { placeOf } from "#lib/takt/player.ts";
 import type { Place } from "#lib/takt/timeline.ts";
+import type { Card } from "../../routes/(start)/tables.ts";
 
 /**
  * A place of the table a moment leaves from, arrives at or plays on. A look marks each on an element it draws, one card
  * wide: the card a seat laid to the trick, one back of the cards a chair holds hidden, the top card arriving on a seat's
- * pile, and a card of the viewer's own hand.
+ * pile, and each card held face up, which is one of the viewer's own hand or of a hand that lies open.
  */
 export type Anchor =
-    { readonly role: "trick-slot" | "backs" | "pile"; readonly seat: number } | { readonly role: "own-hand" };
+    | { readonly role: "trick-slot" | "backs" | "pile"; readonly seat: number }
+    | { readonly role: "held"; readonly card: Card };
 
 /** What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's name. */
 export const PARTS = ["card", "shade", "rear", "name"] as const;
 export type Part = (typeof PARTS)[number];
 
-const keyOf = (anchor: Anchor, part?: Part): string =>
-    [anchor.role, "seat" in anchor ? anchor.seat : "", part ?? ""].join("/");
+// A game holds each card once, so a held card is told by its suit and rank alone, whoever holds it.
+const whoseOf = (anchor: Anchor): string | number =>
+    anchor.role === "held" ? `${anchor.card.suit}-${anchor.card.rank}` : anchor.seat;
+
+const keyOf = (anchor: Anchor, part?: Part): string => [anchor.role, whoseOf(anchor), part ?? ""].join("/");
 
 // What each role and part is marked on now. A moment that waits for a mark reads it here, and so hears it arrive.
 const marked = new SvelteMap<string, Element>();

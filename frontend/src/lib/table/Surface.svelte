@@ -20,6 +20,7 @@
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
     import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
+    import { heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
@@ -34,7 +35,8 @@
 
     // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
     // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
-    // move what a look draws are started here too, on the places the look marks.
+    // move what a look draws are started here too, on the places the look marks, and before them the memory of where
+    // the cards held face up stood, which measures a drawing before the look draws the next.
     const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
 
     const look = lookUnderConstruction;
@@ -66,11 +68,22 @@
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),
     );
 
+    const tableScene = $derived(scene.page === null ? scene : null);
+
     onMount(jumpStageWhenHidden);
 
+    const heldPlaceBefore = heldPlaces(() => ({
+        game: tableScene?.trick?.seed ?? null,
+        cards: [
+            ...(tableScene?.hand?.cards ?? []).map(({ card }) => card),
+            ...(tableScene?.chairs ?? []).flatMap((chair) => (chair.mine ? [] : (chair.open ?? []))),
+        ],
+    }));
+
     trickMoments({
-        trick: () => (scene.page === null ? scene.trick : null),
+        trick: () => tableScene?.trick ?? null,
         playedThisHand,
+        heldPlaceBefore,
         takingSeat: () => takingCard()?.seat ?? null,
         sweepingTo,
         motion: motionOnStage,

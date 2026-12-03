@@ -5,6 +5,8 @@ import { marks, partAt, placeAt, type Anchor } from "./anchors.ts";
 
 const SLOT: Anchor = { role: "trick-slot", seat: 1 };
 const PLACE = { x: 200, y: 300, width: 64, turn: 0 };
+const SEVEN: Anchor = { role: "held", card: { suit: "karo", rank: "seven" } };
+const ACE: Anchor = { role: "held", card: { suit: "karo", rank: "ace" } };
 
 afterEach(takeAllAway);
 
@@ -27,13 +29,22 @@ describe("a place a look marks", () => {
     it.each<{ other: string; anchor: Anchor }>([
         { other: "another seat", anchor: { role: "trick-slot", seat: 2 } },
         { other: "another role of its seat", anchor: { role: "pile", seat: 1 } },
-        { other: "a role without a seat", anchor: { role: "own-hand" } },
+        { other: "a card held face up", anchor: SEVEN },
     ])("answers nothing for $other, which no look marked", ({ anchor }) => {
         mark(drawnAt(PLACE), SLOT);
 
         expect(placeAt(anchor)).toBeUndefined();
         expect(partAt(anchor)).toBeUndefined();
         expect(partAt(SLOT, "card")).toBeUndefined();
+    });
+
+    it("tells one held card from another by its suit and rank", () => {
+        const [seven, ace] = [drawnAt(PLACE), drawnAt(PLACE)];
+        mark(seven, SEVEN);
+        mark(ace, ACE);
+
+        expect(partAt({ role: "held", card: { suit: "karo", rank: "seven" } })).toBe(seven);
+        expect(partAt(ACE)).toBe(ace);
     });
 
     it("is forgotten once its element is taken away", () => {

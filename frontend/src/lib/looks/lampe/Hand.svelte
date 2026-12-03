@@ -10,10 +10,10 @@
     // only a picture, so the keyboard reaches the cards that may be played and no other. The play row above the hand
     // holds that sentence and, while the table offers the viewer a Kontra or Re word, its live key; while the first card
     // waits on her, „Kein …“ stands beside it. A key never stands greyed: it shows only while the word can be said, and a
-    // word under way keeps its colour. The middle card marks where a card of the viewer's leaves the hand when no tap
-    // or drag of this page let it go. Off turn, while a hand is in play, every card is a toggle key that chooses it ahead
-    // (a tap on another moves the choice, a second tap takes it back): the chosen card stands raised with its tag, and
-    // the play row says it falls once the viewer is on turn.
+    // word under way keeps its colour. Each card marks where it stands, for the moments that move a held card. Off
+    // turn, while a hand is in play, every card is a toggle key that chooses it ahead (a tap on another moves the
+    // choice, a second tap takes it back): the chosen card stands raised with its tag, and the play row says it falls
+    // once the viewer is on turn.
     const {
         hand,
         follow,
@@ -29,7 +29,6 @@
     const dragged = cardDrag(() => hand.cards.map((entry) => entry.card));
     // The viewer is on turn or off turn, never both, so one line serves: what to follow, or that the chosen card falls.
     const line = $derived(follow ?? hand.aheadLine);
-    const middle = $derived(Math.floor(hand.cards.length / 2));
     const actions: CardActions = {
         tap: (card) => {
             intents.lift(card);
@@ -39,7 +38,7 @@
 </script>
 
 <ul class="holding" aria-label={hand.name} data-count={hand.cards.length} data-held={hand.held}>
-    {#each hand.cards as entry, index (`${entry.card.suit}-${entry.card.rank}`)}
+    {#each hand.cards as entry (`${entry.card.suit}-${entry.card.rank}`)}
         <li
             class="held"
             class:playable={entry.playable}
@@ -50,7 +49,7 @@
             class:picked={entry.picked === true}
             class:dragging={dragged.isRaised(entry.card)}
             data-trump={entry.trump}
-            {@attach index === middle ? marks({ role: "own-hand" }) : undefined}
+            {@attach marks({ role: "held", card: entry.card })}
         >
             {#if entry.playable}
                 <button
