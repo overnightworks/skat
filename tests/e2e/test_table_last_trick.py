@@ -202,9 +202,12 @@ def expect_the_last_trick_laid(page: Page, tricks_before: int) -> None:
     card arrives, so only the last trick's lying there with every earlier trick piled shows the last push processed.
     The held clock steps from this state and not from the moment the card was sent: its bound counts the clock's time,
     not the answers'.
+
+    The piles are checked first because they only grow under the held clock: they reach `tricks_before` with the push
+    that opens the last trick, while the felt already holds three cards when the trick before rests, two pushes early.
     """
-    expect(felt_cards(page)).to_have_count(CARDS_IN_A_TRICK)
     expect(pile_tricks_of(page)).to_have_count(tricks_before)
+    expect(felt_cards(page)).to_have_count(CARDS_IN_A_TRICK)
 
 
 def expect_the_result_only_after_the_last_trick_rested(watcher: Page, tricks_before: int) -> None:
