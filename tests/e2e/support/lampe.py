@@ -12,14 +12,19 @@ from playwright.sync_api import Locator, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
+    BOCK_CHIP,
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    COUNT_KEY,
     FAN_SPOTS,
     FELT_CARDS,
     FELT_FACES,
+    GAME_LIST,
+    GAME_SHEET,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
+    LISTED_GAMES,
     OPEN_HAND_CARDS,
     OPEN_HANDS,
     OWN_CARDS,
@@ -32,10 +37,20 @@ from tests.e2e.support.looks import (
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
     SEAT_NOTICE,
+    SERIES_LIST,
+    SHEET_FAILURE,
+    SKAT_PAIRS,
     STRIP_POINT,
+    TAKER_DOTS,
+    TRICK_COUNT,
     Reader,
     ResultLine,
     cards_drawn,
+    game_list,
+    game_sheet,
+    sheet_skat_pairs,
+    sheet_taker_dots,
+    sheet_trick_count,
 )
 
 if TYPE_CHECKING:
@@ -426,7 +441,42 @@ def status_line(scope: Scope) -> Locator:
     return scope.locator(".table-status")
 
 
-# Where each part of the own hand, of the trick and of the early ends stands in the look.
+def series_count(scope: Scope) -> Locator:
+    """The list key, whose text is the series' count."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("button", name=SERIES_LIST, exact=True)
+
+
+def bock_chip(scope: Scope) -> Locator:
+    """The chip beside the list key, which holds the Bock round's games to come and no other word."""
+    return scope.get_by_role("main", name=TABLE).locator(".bock-chip")
+
+
+def listed_games(scope: Scope) -> Locator:
+    """The key of each game of the block, which is the table of the open list."""
+    return game_list(scope).get_by_role("table").get_by_role("button")
+
+
+def block_close_key(scope: Scope) -> Locator:
+    """The key in the head of the open list that closes it."""
+    return game_list(scope).get_by_role("button", name=text(SOURCE_LANGUAGE, "rules.close"), exact=True)
+
+
+def sheet_back_key(scope: Scope) -> Locator:
+    """The key in the head of a game's sheet that returns to the block."""
+    return game_list(scope).get_by_role("button", name=text(SOURCE_LANGUAGE, "table.sheetBack"), exact=True)
+
+
+def bock_marks(scope: Scope) -> Locator:
+    """The marks of the block's games played in a Bock round."""
+    return game_list(scope).get_by_role("img", name=text(SOURCE_LANGUAGE, "rules.chipBock"), exact=True)
+
+
+def sheet_failure(sheet: Locator) -> Locator:
+    """The sentence of a sheet the server could not give, which the look shows and the page says aloud."""
+    return sheet.get_by_text(text(SOURCE_LANGUAGE, "table.sheetFailed"), exact=True)
+
+
+# Where each part of the own hand, of the trick, of the early ends and of the series stands in the look.
 READERS: Mapping[Reader, Callable[..., Any]] = {
     PLAQUE: plaque,
     OWN_HAND: own_hand,
@@ -448,4 +498,13 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     OPEN_HAND_CARDS: open_cards,
     REQUEST: request,
     SEAT_NOTICE: seat_notice,
+    COUNT_KEY: series_count,
+    BOCK_CHIP: bock_chip,
+    GAME_LIST: game_list,
+    LISTED_GAMES: listed_games,
+    GAME_SHEET: game_sheet,
+    SKAT_PAIRS: sheet_skat_pairs,
+    TAKER_DOTS: sheet_taker_dots,
+    TRICK_COUNT: sheet_trick_count,
+    SHEET_FAILURE: sheet_failure,
 }

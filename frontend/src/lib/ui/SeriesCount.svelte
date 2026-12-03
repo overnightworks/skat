@@ -1,10 +1,9 @@
 <script lang="ts">
-    import { gameRows, type GameRow } from "#lib/series.ts";
+    import { gameRows } from "#lib/series.ts";
+    import { back, closeList, openGame, openList, rereadWhileOpen, seriesList } from "#lib/table/seriesList.svelte.ts";
     import GameRowFace from "#lib/ui/GameRowFace.svelte";
     import GameSheet from "#lib/ui/GameSheet.svelte";
     import { words } from "#lib/words.ts";
-
-    import { readSeriesList } from "../../routes/(start)/seriesList.ts";
 
     // The quiet mark on the felt; a tap opens the list of every game of the series, which reads again whenever the table
     // moves on while it is open. A table whose bar is gone shows no mark and opens the list from its menu through `open`.
@@ -17,33 +16,20 @@
     }: { id: string; text: string; version: number; key?: boolean; open?: boolean } = $props();
 
     let sheet: HTMLDialogElement | undefined = $state();
-    let rows = $state<GameRow[] | null>(null);
-    let failed = $state(false);
+    const rows = $derived(seriesList.entries === null ? null : gameRows(seriesList.entries));
     // The game opened from the list, which replaces the list in the panel until the way back is tapped.
-    let opened = $state<GameRow | null>(null);
-
-    const wanted = $derived(open ? { id, version } : null);
+    const opened = $derived(rows?.find((row) => row.number === seriesList.opened) ?? null);
 
     $effect(() => {
-        if (open && sheet !== undefined && !sheet.open) {
-            rows = null;
-            failed = false;
-            opened = null;
-            sheet.showModal();
-        }
+        if (open) openList();
+        else closeList();
     });
 
+    const table = $derived({ id, version });
+    $effect(() => rereadWhileOpen(table));
+
     $effect(() => {
-        if (wanted === null) return;
-        let current = true;
-        void readSeriesList(wanted.id).then((entries) => {
-            if (!current) return;
-            failed = entries === null;
-            rows = entries === null ? rows : gameRows(entries);
-        });
-        return () => {
-            current = false;
-        };
+        if (seriesList.open && sheet !== undefined && !sheet.open) sheet.showModal();
     });
 </script>
 
@@ -84,20 +70,26 @@
     }}
 >
     {#if opened !== null}
-        <GameSheet {id} row={opened} back={() => (opened = null)} />
+        <GameSheet {id} row={opened} {back} />
     {:else}
         <div class="panel-body">
             <h3>{words["table.seriesListTitle"]}</h3>
             <ol class="rows">
                 {#each rows ?? [] as row (row.number)}
                     <li>
-                        <button type="button" class="grow" onclick={() => (opened = row)}>
+                        <button
+                            type="button"
+                            class="grow"
+                            onclick={() => {
+                                openGame(row.number);
+                            }}
+                        >
                             <GameRowFace {row} />
                         </button>
                     </li>
                 {/each}
             </ol>
-            {#if failed}
+            {#if seriesList.failed}
                 <p class="empty" role="alert">{words["table.seriesListFailed"]}</p>
             {:else if rows?.length === 0}
                 <p class="empty">{words["table.seriesListEmpty"]}</p>

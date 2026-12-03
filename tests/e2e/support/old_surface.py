@@ -13,14 +13,19 @@ from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
+    BOCK_CHIP,
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    COUNT_KEY,
     FAN_SPOTS,
     FELT_CARDS,
     FELT_FACES,
+    GAME_LIST,
+    GAME_SHEET,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
+    LISTED_GAMES,
     OPEN_HAND_CARDS,
     OPEN_HANDS,
     OWN_CARDS,
@@ -33,10 +38,19 @@ from tests.e2e.support.looks import (
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
     SEAT_NOTICE,
+    SHEET_FAILURE,
+    SKAT_PAIRS,
     STRIP_POINT,
+    TAKER_DOTS,
+    TRICK_COUNT,
     Reader,
     ResultLine,
     cards_drawn,
+    game_list,
+    game_sheet,
+    sheet_skat_pairs,
+    sheet_taker_dots,
+    sheet_trick_count,
 )
 
 if TYPE_CHECKING:
@@ -289,31 +303,6 @@ def fan_spots(scope: Scope) -> Locator:
     return scope.locator(".fan-spot")
 
 
-# Where each part of the own hand, of the trick and of the early ends stands on today's surface.
-READERS: Mapping[Reader, Callable[..., Any]] = {
-    PLAQUE: plaque,
-    OWN_HAND: own_hand,
-    OWN_CARDS: own_cards,
-    STRIP_POINT: strip_point,
-    PLAYABLE_CARDS: playable_cards,
-    CARD_IN_HAND: card_in_hand,
-    CARDS_DRAWN: cards_drawn,
-    CARD_FACES: card_faces,
-    OPEN_HANDS: open_hands,
-    OPEN_HAND_CARDS: open_cards,
-    FAN_SPOTS: fan_spots,
-    REQUEST: requests,
-    SEAT_NOTICE: seat_notice,
-    FELT_CARDS: felt_cards,
-    FELT_FACES: felt_faces,
-    PILES: pile,
-    PILE_TRICKS: pile_tricks,
-    ROOM_IN_MOTION: room_in_motion,
-    LAST_TRICK_KEY: last_trick_key,
-    LAST_TRICK_PILE: last_trick_pile,
-}
-
-
 BID_BAR = ".bid"
 BID_STEP_KEY = ".bid-keys .button-stage"
 BID_LIMIT_KEY = ".bid-keys .button-brass"
@@ -451,7 +440,6 @@ def series_count(scope: Scope) -> Locator:
     return scope.locator(SERIES_COUNT)
 
 
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
 STANDING = ".result.standing"
@@ -467,14 +455,14 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
     return where.get_by_title(READY_MARK, exact=True)
 
 
-def game_list(scope: Scope) -> Locator:
-    return scope.get_by_role("dialog", name=SERIES_LIST)
+def listed_games(scope: Scope) -> Locator:
+    """The key of each game of the open list."""
+    return game_list(scope).get_by_role("listitem").get_by_role("button")
 
 
-def game_sheet(scope: Scope, number: int) -> Locator:
-    return game_list(scope).get_by_role(
-        "group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number=str(number)), exact=True
-    )
+def bock_chip(scope: Scope) -> Locator:
+    """The Bock round's games to come stand on the rules key, which holds no other chip."""
+    return scope.get_by_role("button", name=text(SOURCE_LANGUAGE, "rules.button"), exact=True)
 
 
 def standing_rows(scope: Scope) -> Locator:
@@ -498,19 +486,9 @@ def standing_total(row: Locator) -> Locator:
     return row.locator(".sum")
 
 
-def sheet_skat_pairs(sheet: Locator) -> Locator:
-    """The skat lines of a game's sheet, each with who took it beside which card."""
-    return sheet.locator(".skatline .pair")
-
-
-def sheet_taker_dots(lines: Locator) -> Locator:
-    """The marks that show who took the skat, inside the skat lines `lines`."""
-    return lines.locator(".dot")
-
-
-def sheet_trick_count(trick: Locator) -> Locator:
-    """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
-    return trick.locator(".pts")
+def sheet_failure(sheet: Locator) -> Locator:
+    """The sentence of a sheet the server could not give."""
+    return sheet.get_by_role("alert")
 
 
 MENU_KEY = ".menu-key"
@@ -593,3 +571,37 @@ def furniture(scope: Scope) -> Locator:
 def furniture_in_the_way(page: Page) -> list[str]:
     """What the style's furniture covers and what hides it, as `_FURNITURE_CLEAR` reads it; nothing when it is clear."""
     return page.evaluate(_FURNITURE_CLEAR)
+
+
+# Where each part of the own hand, of the trick, of the early ends and of the series stands on today's surface.
+READERS: Mapping[Reader, Callable[..., Any]] = {
+    PLAQUE: plaque,
+    OWN_HAND: own_hand,
+    OWN_CARDS: own_cards,
+    STRIP_POINT: strip_point,
+    PLAYABLE_CARDS: playable_cards,
+    CARD_IN_HAND: card_in_hand,
+    CARDS_DRAWN: cards_drawn,
+    CARD_FACES: card_faces,
+    OPEN_HANDS: open_hands,
+    OPEN_HAND_CARDS: open_cards,
+    FAN_SPOTS: fan_spots,
+    REQUEST: requests,
+    SEAT_NOTICE: seat_notice,
+    FELT_CARDS: felt_cards,
+    FELT_FACES: felt_faces,
+    PILES: pile,
+    PILE_TRICKS: pile_tricks,
+    ROOM_IN_MOTION: room_in_motion,
+    LAST_TRICK_KEY: last_trick_key,
+    LAST_TRICK_PILE: last_trick_pile,
+    COUNT_KEY: series_count,
+    BOCK_CHIP: bock_chip,
+    GAME_LIST: game_list,
+    LISTED_GAMES: listed_games,
+    GAME_SHEET: game_sheet,
+    SKAT_PAIRS: sheet_skat_pairs,
+    TAKER_DOTS: sheet_taker_dots,
+    TRICK_COUNT: sheet_trick_count,
+    SHEET_FAILURE: sheet_failure,
+}

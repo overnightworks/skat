@@ -563,6 +563,18 @@ msgctxt "table.seriesPushed"
 msgid "{count}× geschoben"
 msgstr ""
 
+msgctxt "series.blockHead.one"
+msgid "Serie · {count} Spiel"
+msgstr ""
+
+msgctxt "series.blockHead.other"
+msgid "Serie · {count} Spiele"
+msgstr ""
+
+msgctxt "series.blockTotal"
+msgid "Stand"
+msgstr ""
+
 msgctxt "table.sheetTitle"
 msgid "Spiel {number}"
 msgstr ""

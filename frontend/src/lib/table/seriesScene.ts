@@ -1,0 +1,124 @@
+import { hasEleventhRow, type GameSheetView } from "#lib/gameSheet.ts";
+import { gameRows, seatedNames, seriesCountText, type GameRow } from "#lib/series.ts";
+import { tableRules } from "#lib/tableRules.ts";
+import { words } from "#lib/words.ts";
+import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
+import { skatblock, type Skatblock } from "./skatblock.ts";
+
+/** What this page holds of the series' list and of the game opened from it, as `seriesList.svelte.ts` keeps it. */
+export interface SeriesTalk {
+    readonly list: {
+        readonly open: boolean;
+        readonly entries: readonly SeriesEntry[] | null;
+        readonly failed: boolean;
+        readonly opened: number | null;
+    };
+    readonly sheet: { readonly view: GameSheetView | null; readonly failed: boolean };
+}
+
+export const NOTHING_SERIES_TALK: SeriesTalk = {
+    list: { open: false, entries: null, failed: false, opened: null },
+    sheet: { view: null, failed: false },
+};
+
+/** The games still to come of a Bock round, the running one included, as the chip beside the list key says them. */
+export interface BockChip {
+    readonly word: string;
+    readonly number: string;
+    /** The number's accessible name. */
+    readonly label: string;
+}
+
+/** The series as the block: its title and the games, none while they load; a sentence while the list is empty or failed. */
+export interface BlockPanel {
+    readonly kind: "block";
+    readonly title: string | null;
+    readonly block: Skatblock | null;
+    readonly note: string | null;
+    /** The note says the read failed. */
+    readonly failed: boolean;
+}
+
+/** One game opened from the block: its row, its sheet once read, and a sentence when it could not be read. */
+export interface SheetPanel {
+    readonly kind: "sheet";
+    /** The sheet's accessible name. */
+    readonly name: string;
+    readonly game: GameRow;
+    readonly view: GameSheetView | null;
+    /** The sheet has an eleventh row, the end line after ten tricks. */
+    readonly long: boolean;
+    /** The declared game's card points are drawn: a Null decides by no card points. */
+    readonly eyes: boolean;
+    readonly note: string | null;
+    /** The note says the read failed. */
+    readonly failed: boolean;
+}
+
+/** What the table says of its series: the count on the list key, the Bock chip and, while the list is open, its panel. */
+export interface SeriesScene {
+    /** The list key's text: „Spiel {game} von {count}“. */
+    readonly count: string;
+    /** The accessible name of the list key and of the dialog it opens. */
+    readonly name: string;
+    readonly bock: BockChip | null;
+    readonly panel: BlockPanel | SheetPanel | null;
+    /** The sentence the table says aloud while a read of the open panel failed. */
+    readonly said: string | null;
+}
+
+function bockChipOf(table: Table): BockChip | null {
+    if (table.options === null) return null;
+    const chip = tableRules(table.options, table.bock).chips.find((each) => each.id === "bock");
+    return chip?.count == null ? null : { word: chip.word, number: chip.count.number, label: chip.count.label };
+}
+
+function sheetPanel(game: GameRow, talk: SeriesTalk["sheet"]): SheetPanel {
+    return {
+        kind: "sheet",
+        name: words["table.sheetTitle"]({ number: String(game.number) }),
+        game,
+        view: talk.view,
+        long: talk.view !== null && hasEleventhRow(talk.view),
+        eyes: talk.view?.count.kind === "declared" && game.game !== "null",
+        note: talk.failed ? words["table.sheetFailed"] : null,
+        failed: talk.failed,
+    };
+}
+
+function blockNote(list: SeriesTalk["list"]): string | null {
+    if (list.failed) return words["table.seriesListFailed"];
+    return list.entries?.length === 0 ? words["table.seriesListEmpty"] : null;
+}
+
+function blockPanel(table: Table, list: SeriesTalk["list"]): BlockPanel {
+    const entries = list.entries;
+    return {
+        kind: "block",
+        title: entries === null ? null : words["series.blockHead"](entries.length),
+        block: entries === null ? null : skatblock(entries, seatedNames(table.chairs)),
+        note: blockNote(list),
+        failed: list.failed,
+    };
+}
+
+function panelOf(table: Table, talk: SeriesTalk): SeriesScene["panel"] {
+    if (!talk.list.open) return null;
+    const game = gameRows(talk.list.entries ?? []).find((row) => row.number === talk.list.opened);
+    return game === undefined ? blockPanel(table, talk.list) : sheetPanel(game, talk.sheet);
+}
+
+/** The series for a look; none before the first deal and once the standings take the count's place. */
+export function seriesScene(table: Table, talk: SeriesTalk): SeriesScene | null {
+    const count = seriesCountText(table);
+    if (count === null) return null;
+    const panel = panelOf(table, talk);
+    return {
+        count,
+        name: words["table.seriesList"],
+        bock: bockChipOf(table),
+        panel,
+        said: panel?.failed === true ? panel.note : null,
+    };
+}

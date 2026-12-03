@@ -12,6 +12,8 @@ from weakref import WeakKeyDictionary
 
 from playwright.sync_api import Locator, Page
 
+from skat.web.words import SOURCE_LANGUAGE, text
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -44,6 +46,8 @@ class Family(StrEnum):
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
+    `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
+    the standings, the series' end and the next series' sheet.
     """
 
     CHAIRS = "chairs"
@@ -65,6 +69,7 @@ class Family(StrEnum):
     RULE_CHIPS = "rule chips"
     RESULT = "result"
     SERIES = "series"
+    SERIES_END = "series end"
     REACTIONS = "reactions"
     CALL = "call"
     FRAME = "frame"
@@ -135,6 +140,15 @@ PILE_TRICKS = Reader(Family.TRICK, "tricks of a pile")
 ROOM_IN_MOTION = Reader(Family.TRICK, "room in motion")
 LAST_TRICK_KEY = Reader(Family.LAST_TRICK, "the key that shows the last trick")
 LAST_TRICK_PILE = Reader(Family.LAST_TRICK, "the pile that holds the last trick")
+COUNT_KEY = Reader(Family.SERIES, "the series' count, the key of the list")
+BOCK_CHIP = Reader(Family.SERIES, "the Bock round's games to come")
+GAME_LIST = Reader(Family.SERIES, "the list of the series' games")
+LISTED_GAMES = Reader(Family.SERIES, "the keys of the listed games")
+GAME_SHEET = Reader(Family.SERIES, "a game's sheet")
+SKAT_PAIRS = Reader(Family.SERIES, "the skat lines of a game's sheet")
+TAKER_DOTS = Reader(Family.SERIES, "the marks of who took the skat")
+TRICK_COUNT = Reader(Family.SERIES, "a sheet trick's count")
+SHEET_FAILURE = Reader(Family.SERIES, "the sentence of a sheet that could not be read")
 
 
 class RegionNotDrawnError(AssertionError):
@@ -183,3 +197,33 @@ def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
         "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
     )
     return [(suit, rank) for suit, rank in drawn]
+
+
+SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
+
+
+def game_list(scope: Scope) -> Locator:
+    """The panel of the series' games, which both looks draw as a dialog under one name."""
+    return scope.get_by_role("dialog", name=SERIES_LIST)
+
+
+def game_sheet(scope: Scope, number: int) -> Locator:
+    """The sheet of the game `number` inside the open list; both looks draw it as a group under one name."""
+    return game_list(scope).get_by_role(
+        "group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number=str(number)), exact=True
+    )
+
+
+def sheet_skat_pairs(sheet: Locator) -> Locator:
+    """The skat lines of a game's sheet, each with who took it beside which card; both looks draw the same lines."""
+    return sheet.locator(".skatline .pair")
+
+
+def sheet_taker_dots(lines: Locator) -> Locator:
+    """The marks that show who took the skat, inside the skat lines `lines`."""
+    return lines.locator(".dot")
+
+
+def sheet_trick_count(trick: Locator) -> Locator:
+    """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
+    return trick.locator(".pts")

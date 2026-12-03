@@ -6,13 +6,14 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bock import BockTable, passed_in_bock
+from tests.e2e.support.bock import BockRamschTable, BockTable, passed_in_bock
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.ramsch import RAMSCH_OPTIONS, RamschTable
 from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
+from tests.e2e.support.series import bock_chip, series_count
+from tests.e2e.support.table_menu import menu_key
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-RULES = text(SOURCE_LANGUAGE, "rules.button")
 BOCK_WORD = text(SOURCE_LANGUAGE, "rules.chipBock")
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 
@@ -41,12 +41,12 @@ class TwoPassedInBockTable(BockTable):
 
 
 def expect_the_count(table: PlayingTable) -> None:
-    """Every viewer, the watcher too, reads the answer's games to come on the rules key, which holds no other chip."""
+    """Every viewer, the watcher too, reads the answer's games to come on the look's chip, which holds no other word."""
     left = table.view(table.declarer_seat)["bock"]["games_left"]
     for person in table.everyone:
-        rules = person.get_by_role("button", name=RULES, exact=True)
-        expect(rules).to_have_text(loosely(BOCK_WORD, str(left)))
-        games_to_come = rules.get_by_role("img", name=text(SOURCE_LANGUAGE, "rules.bockLeft", count=left), exact=True)
+        chip = bock_chip(person)
+        expect(chip).to_have_text(loosely(BOCK_WORD, str(left)))
+        games_to_come = chip.get_by_role("img", name=text(SOURCE_LANGUAGE, "rules.bockLeft", count=left), exact=True)
         expect(games_to_come).to_be_visible()
 
 
@@ -64,6 +64,13 @@ def expect_the_plaque_line(table: PlayingTable) -> None:
     factor = table.view(table.declarer_seat)["bock"]["factor"]
     for person in table.everyone:
         expect(bock_line(person, factor)).to_be_visible()
+
+
+def expect_the_header_keys_to_stay_on_the_screen(table: PlayingTable) -> None:
+    """The list key and the menu key, which stands last in the header, stay reachable beside the games to come."""
+    for person in table.everyone:
+        expect(series_count(person)).to_be_in_viewport(ratio=1)
+        expect(menu_key(person)).to_be_in_viewport(ratio=1)
 
 
 def expect_the_chip_to_explain_the_score(table: PlayingTable) -> None:
@@ -93,10 +100,12 @@ def test_every_viewer_reads_the_games_to_come_the_plaque_and_the_card_of_a_bock_
     games_in_the_round = table.view(table.declarer_seat)["bock"]["games_left"]
     expect_the_count(table)
     expect_the_plaque_line(table)
+    expect_the_header_keys_to_stay_on_the_screen(table)
     for person in table.everyone:
         reload_and_wait(person)
     expect_the_count(table)
     expect_the_plaque_line(table)
+    expect_the_header_keys_to_stay_on_the_screen(table)
 
     table.play_out(CARDS_IN_A_GAME)
 
@@ -176,21 +185,6 @@ def test_a_bock_game_with_kontra_holds_the_factor_beside_the_word(
 
     expect_the_kontra_row_to_hold_the_factor(table)
     assert page_errors == []
-
-
-class BockRamschTable(RamschTable):
-    """A Ramsch table whose first Ramsch starts a Bock round, so the second Ramsch is a Bock game."""
-
-    options: ClassVar[dict[str, Any]] = {
-        "ramsch": RAMSCH_OPTIONS,
-        "bock": {"triggers": ["passed-in"], "overlap": "append"},
-    }
-
-    def deal_the_next_hand(self) -> None:
-        self.ready_all()
-        for person in self.everyone:
-            expect(person.locator(CARD)).to_have_count(0)
-        self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in self.view(1)["chairs"]}
 
 
 @pytest.mark.parametrize("form_factor", [pytest.param(PHONE, id="390")])

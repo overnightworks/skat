@@ -255,3 +255,31 @@
         top: calc(100 * var(--u));
     }
 }
+
+/* A phone's header holds the lobby key, the badge and five keys in 360 pixels, so the keys stand close and shrink to the
+   smallest size a thumb can still hit; what the badge cannot hold wraps. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .top {
+        left: calc(6 * var(--u));
+        right: calc(6 * var(--u));
+        gap: calc(4 * var(--u));
+    }
+
+    [data-look="lampe"] .lobby-key {
+        padding-right: calc(8 * var(--u));
+    }
+
+    [data-look="lampe"] .lobby-key + .badge {
+        margin-left: 0;
+    }
+
+    [data-look="lampe"] .tools {
+        gap: calc(4 * var(--u));
+    }
+
+    [data-look="lampe"] :is(.watchers, .menu-key, .sound-button) {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 calc(6 * var(--u));
+    }
+}

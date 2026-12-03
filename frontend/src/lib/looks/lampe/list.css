@@ -1,0 +1,690 @@
+/* Unter der Lampe: the list of the series' games. The count is a key in the header's tools with the Bock round's games to
+   come beside it; the list is a Skatblock, pencil on squared paper, and a game opened from it lies on a dark sheet. */
+[data-look="lampe"] .series-keys {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .list-key,
+[data-look="lampe"] .bock-chip {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    min-height: max(44px, calc(50 * var(--u)));
+    margin: 0;
+    padding: 0 calc(12 * var(--u));
+    border: 0;
+    border-radius: calc(16 * var(--u));
+    font-size: calc(14 * var(--u));
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--hud);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.4);
+}
+
+[data-look="lampe"] .list-key {
+    cursor: pointer;
+}
+
+[data-look="lampe"] .list-key:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
+[data-look="lampe"] .list-key svg {
+    flex: none;
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .bock-chip {
+    padding: 0 calc(10 * var(--u));
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .bock-chip b {
+    color: var(--brass-hi);
+}
+
+/* The Bock mark: a red ring round the first letter, as a pencil would circle a game. */
+[data-look="lampe"] .bockmark {
+    display: inline-grid;
+    place-items: center;
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+    border: calc(1.5 * var(--u)) solid #b8322a;
+    border-radius: 50%;
+    font-family: var(--font-body);
+    font-size: calc(12 * var(--u));
+    font-style: normal;
+    font-weight: 700;
+    color: #b8322a;
+}
+
+[data-look="lampe"] .bock-chip .ring {
+    flex: none;
+    width: calc(14 * var(--u));
+    height: calc(14 * var(--u));
+    border: calc(1.5 * var(--u)) solid #e0705f;
+    border-radius: 50%;
+}
+
+/* A phone's header holds the key's mark alone, as the picture draws it, and the Bock round's games to come ride the key's
+   corner as the lobby key's count does, so the menu stays within the screen; the desktop's header writes both out. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .series-keys {
+        position: relative;
+    }
+
+    [data-look="lampe"] .list-key {
+        min-width: 44px;
+        justify-content: center;
+        padding: 0 calc(8 * var(--u));
+    }
+
+    [data-look="lampe"] .list-key span,
+    [data-look="lampe"] .bock-chip .word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    [data-look="lampe"] .bock-chip {
+        position: absolute;
+        z-index: 1;
+        top: calc(-6 * var(--u));
+        right: calc(-6 * var(--u));
+        min-height: 0;
+        padding: 0 calc(5 * var(--u));
+        border-radius: 999px;
+        font-size: calc(13 * var(--u));
+        color: var(--ink-dark);
+        background: #ead8b0;
+        box-shadow: 0 0 0 calc(2 * var(--u)) var(--ink-dark);
+    }
+
+    [data-look="lampe"] .bock-chip b {
+        color: var(--ink-dark);
+    }
+
+    [data-look="lampe"] .bock-chip .ring {
+        display: none;
+    }
+}
+
+/* The list lies over a dimmed room; the paper and the dark sheet are cards of their own inside the dialog. */
+[data-look="lampe"] .series-list {
+    box-sizing: border-box;
+    width: min(calc(420 * var(--u)), calc(100vw - 16px));
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    color: var(--ink);
+    background: none;
+}
+
+[data-look="lampe"] .series-list[open] {
+    display: block;
+}
+
+[data-look="lampe"] .series-list::backdrop {
+    background: rgba(8, 5, 3, 0.7);
+}
+
+/* The Skatblock. */
+[data-look="lampe"] .series-list .block {
+    --paper: #fbf8ee;
+    --rule: #b9cbe0;
+    --pencil: #233f8a;
+    --graphite: #2b2a4a;
+    --graphite-soft: #6a6888;
+    --red-pencil: #b8322a;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 24px);
+    padding: calc(16 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u)) calc(22 * var(--u));
+    border-radius: calc(6 * var(--u)) calc(6 * var(--u)) 0 0;
+    color: var(--graphite);
+    background:
+        linear-gradient(
+            90deg,
+            transparent 0 calc(34 * var(--u)),
+            rgba(214, 60, 60, 0.55) calc(34 * var(--u)) calc(35.5 * var(--u)),
+            transparent calc(35.5 * var(--u))
+        ),
+        repeating-linear-gradient(
+            180deg,
+            var(--paper) 0 calc(31 * var(--u)),
+            var(--rule) calc(31 * var(--u)) calc(32 * var(--u))
+        ),
+        var(--paper);
+    box-shadow:
+        0 calc(20 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.6),
+        0 calc(2 * var(--u)) 0 #e4dccb;
+}
+
+[data-look="lampe"] .series-list .block-head {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: calc(6 * var(--u));
+    padding-left: calc(18 * var(--u));
+}
+
+[data-look="lampe"] .series-list .block-head b {
+    grid-column: 1;
+    min-width: 0;
+    font-family: var(--font-hand);
+    font-size: calc(32 * var(--u));
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+[data-look="lampe"] .series-list .block-head span {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: calc(14 * var(--u));
+    font-weight: 600;
+    color: var(--graphite-soft);
+}
+
+[data-look="lampe"] .series-list .block-close {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    place-items: center;
+    min-width: max(44px, calc(44 * var(--u)));
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--graphite);
+    background: rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+}
+
+[data-look="lampe"] .series-list .block-close svg {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+
+[data-look="lampe"] .series-list :is(.block-close, .gm button, .sheet-back):focus-visible {
+    outline: calc(3 * var(--u)) solid var(--red-pencil, var(--brass-hi));
+    outline-offset: calc(2 * var(--u));
+}
+
+/* More names than the paper is wide scroll sideways inside it. */
+[data-look="lampe"] .series-list .block-paper {
+    min-height: 0;
+    margin-top: calc(6 * var(--u));
+    padding: 0 calc(4 * var(--u)) calc(6 * var(--u));
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+[data-look="lampe"] .series-list table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-hand);
+}
+
+[data-look="lampe"] .series-list th {
+    height: calc(32 * var(--u));
+    padding: calc(4 * var(--u)) calc(6 * var(--u));
+    font-family: var(--font-body);
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--graphite-soft);
+}
+
+[data-look="lampe"] .series-list th:nth-child(2) {
+    text-align: left;
+}
+
+[data-look="lampe"] .series-list td {
+    height: calc(32 * var(--u));
+    padding: 0 calc(6 * var(--u));
+    font-size: calc(25 * var(--u));
+    font-weight: 700;
+    text-align: right;
+    color: var(--pencil);
+}
+
+[data-look="lampe"] .series-list tbody tr {
+    position: relative;
+}
+
+[data-look="lampe"] .series-list td.nr {
+    width: calc(34 * var(--u));
+    font-size: calc(18 * var(--u));
+    text-align: center;
+    white-space: nowrap;
+    color: #8b89a8;
+}
+
+[data-look="lampe"] .series-list td.nr .bockmark {
+    margin-right: calc(2 * var(--u));
+}
+
+[data-look="lampe"] .series-list td.gm {
+    text-align: left;
+}
+
+[data-look="lampe"] .series-list td.total {
+    white-space: nowrap;
+}
+
+/* The whole row is the key of its game: the button's own area stretches over the row. */
+[data-look="lampe"] .series-list td.gm button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-size: calc(21 * var(--u));
+    text-align: left;
+    color: #3b3a5c;
+    background: none;
+    cursor: pointer;
+}
+
+[data-look="lampe"] .series-list td.gm button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+[data-look="lampe"] .series-list td.gm button:hover::after {
+    background: rgba(35, 63, 138, 0.06);
+}
+
+[data-look="lampe"] .series-list td.gm small {
+    margin-left: calc(6 * var(--u));
+    font-size: calc(17 * var(--u));
+    color: #7a7898;
+}
+
+[data-look="lampe"] .series-list tr.ramsch td.gm button {
+    color: #6d4bb0;
+}
+
+[data-look="lampe"] .series-list td.neg {
+    color: var(--red-pencil);
+}
+
+[data-look="lampe"] .series-list tfoot td,
+[data-look="lampe"] .series-list tfoot th {
+    border-top: calc(2 * var(--u)) solid var(--graphite);
+}
+
+[data-look="lampe"] .series-list tfoot td {
+    position: relative;
+    font-size: calc(28 * var(--u));
+    color: var(--graphite);
+}
+
+[data-look="lampe"] .series-list tfoot td.neg {
+    color: var(--red-pencil);
+}
+
+/* The leader's total is circled in red pencil, a little askew. */
+[data-look="lampe"] .series-list tfoot td.lead::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: calc(58 * var(--u));
+    height: calc(38 * var(--u));
+    border: calc(2 * var(--u)) solid var(--red-pencil);
+    border-radius: 50%;
+    opacity: 0.7;
+    transform: translateY(-50%) rotate(-4deg);
+}
+
+[data-look="lampe"] .series-list .block-note {
+    margin: calc(10 * var(--u)) 0 0;
+    padding-left: calc(18 * var(--u));
+    font-family: var(--font-body);
+    font-size: calc(15 * var(--u));
+    font-weight: 600;
+    color: var(--graphite-soft);
+}
+
+/* A game's sheet: the dark card of the room. */
+[data-look="lampe"] .series-list .game-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: calc(10 * var(--u));
+    max-height: calc(100dvh - 24px);
+    padding: calc(14 * var(--u));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: calc(20 * var(--u));
+    color: var(--ink);
+    background: #1d130b;
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(16 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+
+[data-look="lampe"] .series-list .game-sheet > * {
+    flex: none;
+}
+
+[data-look="lampe"] .series-list .sheet-head {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .series-list .sheet-back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: max(44px, calc(44 * var(--u)));
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--ink);
+    background: rgba(255, 240, 210, 0.1);
+    cursor: pointer;
+}
+
+[data-look="lampe"] .series-list .sheet-back svg {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] .series-list .sheet-game {
+    display: grid;
+    flex: 1;
+    grid-template-columns: auto auto 1fr auto auto;
+    gap: calc(8 * var(--u));
+    align-items: center;
+    min-width: 0;
+}
+
+[data-look="lampe"] .series-list .sheet-game .txt {
+    display: grid;
+    min-width: 0;
+}
+
+[data-look="lampe"] .series-list .sheet-game small {
+    font-size: calc(13 * var(--u));
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .series-list .sheet-game .val {
+    font-size: calc(14 * var(--u));
+    color: var(--ink-3);
+}
+
+[data-look="lampe"] .series-list .sheet-game .gain {
+    font-size: calc(18 * var(--u));
+    font-weight: 700;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .series-list .sheet-game .gain.minus {
+    color: #ff9b8a;
+}
+
+[data-look="lampe"] .series-list .sheet-note {
+    margin: 0;
+    font-size: calc(15 * var(--u));
+    text-align: center;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .series-list .nr {
+    font-size: calc(13 * var(--u));
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--ink-3);
+}
+
+/* Each seat keeps its colour wherever it is read. */
+[data-look="lampe"] .series-list .dot {
+    --hue: 32;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(26 * var(--u));
+    height: calc(26 * var(--u));
+    border-radius: 50%;
+    font-size: calc(12 * var(--u));
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #fff8ec;
+    background: hsl(var(--hue) 52% 40%);
+}
+
+[data-look="lampe"] .series-list .dot[data-seat="1"] {
+    --hue: 340;
+}
+
+[data-look="lampe"] .series-list .dot[data-seat="2"] {
+    --hue: 208;
+}
+
+[data-look="lampe"] .series-list .skatline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(6 * var(--u)) calc(22 * var(--u));
+    justify-content: center;
+}
+
+[data-look="lampe"] .series-list .pair {
+    display: flex;
+    gap: calc(8 * var(--u));
+    align-items: center;
+}
+
+[data-look="lampe"] .series-list .puts {
+    display: flex;
+    flex-direction: column;
+    gap: calc(6 * var(--u));
+    align-items: flex-start;
+}
+
+[data-look="lampe"] .series-list .pair small {
+    font-size: calc(12 * var(--u));
+    font-weight: 600;
+    color: var(--ink-3);
+}
+
+[data-look="lampe"] .series-list .minis {
+    display: flex;
+    gap: calc(3 * var(--u));
+}
+
+[data-look="lampe"] .series-list .mini {
+    display: block;
+    flex: none;
+    width: calc(34 * var(--u));
+    aspect-ratio: 100 / 140;
+    border-radius: calc(3 * var(--u));
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+[data-look="lampe"] .series-list .seat-eyes {
+    display: flex;
+    gap: calc(10 * var(--u));
+    justify-content: center;
+}
+
+[data-look="lampe"] .series-list .seat-eyes > span {
+    display: flex;
+    gap: calc(6 * var(--u));
+    align-items: center;
+    padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+    border-radius: 999px;
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    background: rgba(255, 240, 210, 0.07);
+}
+
+[data-look="lampe"] .series-list .seat-eyes .most {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--kontra);
+}
+
+[data-look="lampe"] .series-list .seat-hands {
+    display: flex;
+    flex-direction: column;
+    gap: calc(4 * var(--u));
+    align-items: center;
+}
+
+[data-look="lampe"] .series-list .seat-hand {
+    display: flex;
+    gap: calc(8 * var(--u));
+    align-items: center;
+}
+
+[data-look="lampe"] .series-list .seat-hand .minis {
+    gap: calc(2 * var(--u));
+}
+
+[data-look="lampe"] .series-list .seat-hand .mini {
+    width: calc(24 * var(--u));
+}
+
+[data-look="lampe"] .series-list .hc {
+    display: block;
+    border-radius: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .series-list .hc.put-away {
+    opacity: 0.4;
+}
+
+[data-look="lampe"] .series-list .hc.unplayed {
+    box-shadow: 0 0 0 calc(2 * var(--u)) var(--kontra);
+    transform: translateY(calc(-3 * var(--u)));
+}
+
+[data-look="lampe"] .series-list .tricks {
+    display: flex;
+    flex-direction: column;
+    gap: calc(5 * var(--u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+[data-look="lampe"] .series-list .trick-row {
+    display: grid;
+    grid-template-columns: calc(22 * var(--u)) auto 1fr calc(26 * var(--u)) calc(30 * var(--u));
+    gap: calc(8 * var(--u));
+    align-items: center;
+    min-height: calc(52 * var(--u));
+    padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+    border-radius: calc(14 * var(--u));
+    background: rgba(255, 240, 210, 0.07);
+}
+
+[data-look="lampe"] .series-list .trick-row .minis {
+    grid-column: 2;
+}
+
+[data-look="lampe"] .series-list .trick-row .trick-card {
+    display: grid;
+    gap: calc(2 * var(--u));
+    justify-items: center;
+}
+
+[data-look="lampe"] .series-list .trick-row .by {
+    font-size: calc(11 * var(--u));
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+
+[data-look="lampe"] .series-list .trick-row .dot {
+    grid-column: 4;
+}
+
+[data-look="lampe"] .series-list .trick-row .pts {
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+[data-look="lampe"] .series-list .trick-row.declarer {
+    background: rgba(226, 183, 92, 0.13);
+    box-shadow: inset calc(3 * var(--u)) 0 0 var(--brass);
+}
+
+[data-look="lampe"] .series-list .trick-row.declarer .pts {
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .series-list .trick-row.opponents {
+    background: rgba(63, 114, 216, 0.14);
+    box-shadow: inset calc(3 * var(--u)) 0 0 var(--re);
+}
+
+[data-look="lampe"] .series-list .trick-row.ended b {
+    grid-column: 2 / 4;
+    font-size: calc(14 * var(--u));
+    font-weight: 600;
+}
+
+@media (min-width: 900px) {
+    [data-look="lampe"] .series-list:has(.game-sheet) {
+        width: min(calc(660 * var(--u)), calc(100vw - 16px));
+    }
+
+    [data-look="lampe"] .series-list .mini {
+        width: calc(40 * var(--u));
+    }
+
+    [data-look="lampe"] .series-list .seat-hand .mini {
+        width: calc(30 * var(--u));
+    }
+
+    [data-look="lampe"] .series-list .tricks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: repeat(5, auto);
+        grid-auto-flow: column;
+        gap: calc(6 * var(--u)) calc(10 * var(--u));
+    }
+
+    [data-look="lampe"] .series-list .tricks.long {
+        grid-template-rows: repeat(6, auto);
+    }
+}
