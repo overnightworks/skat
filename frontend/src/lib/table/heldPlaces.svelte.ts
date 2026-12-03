@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
+import { seedOf } from "#lib/takt/seed.ts";
 import type { Place } from "#lib/takt/timeline.ts";
-import { includesCard, type Card } from "../../routes/(start)/tables.ts";
+import { includesCard, type Card, type Table } from "../../routes/(start)/tables.ts";
 import { placeAt } from "./anchors.ts";
 
 /**
@@ -17,6 +18,13 @@ export interface HeldCards {
     /** How many cards of the skat lie on the felt. */
     readonly skat: number;
 }
+
+/**
+ * The game a table's cards are held in: one and the same from the deal through the declaring to the last trick, and
+ * another for the game after it; none while no hand runs.
+ */
+export const gameDealtAt = (table: Pick<Table, "id" | "series" | "hand">): string | null =>
+    table.hand === null ? null : seedOf(table);
 
 /**
  * Where a card stood among the cards held face up before the latest drawing that changed what is drawn, the drawing

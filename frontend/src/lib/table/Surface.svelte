@@ -13,7 +13,6 @@
         trickIsMoving,
     } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
-    import { seedOf } from "#lib/takt/seed.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import Announcement from "./Announcement.svelte";
     import { auctionWon } from "./auctionWon.svelte.ts";
@@ -22,7 +21,7 @@
     import { connection } from "./connection.svelte.ts";
     import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
     import { handMoments } from "./handMoments.svelte.ts";
-    import { heldPlaces } from "./heldPlaces.svelte.ts";
+    import { gameDealtAt, heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
@@ -74,8 +73,7 @@
 
     onMount(jumpStageWhenHidden);
 
-    // The game a hand's cards are held in, which holds from the deal through the declaring to the last trick.
-    const game = $derived(face.kind === "table" && face.table.hand !== null ? seedOf(face.table) : null);
+    const game = $derived(face.kind === "table" ? gameDealtAt(face.table) : null);
     const ownCards = $derived((tableScene?.hand?.cards ?? []).map(({ card }) => card));
     const others = $derived((tableScene?.chairs ?? []).filter((chair) => !chair.mine));
     const openCards = $derived(others.flatMap((chair) => chair.open ?? []));

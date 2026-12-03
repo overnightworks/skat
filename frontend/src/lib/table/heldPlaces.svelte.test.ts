@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { declaringAt, EVERY_HAND_DEALT, table } from "#lib/cues.fixtures.ts";
+import { seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnAt, mark, takeAllAway } from "./anchors.fixtures.ts";
-import { heldPlaces, type HeldCards, type PlacesBefore } from "./heldPlaces.svelte.ts";
+import { gameDealtAt, heldPlaces, type HeldCards, type PlacesBefore } from "./heldPlaces.svelte.ts";
 
 const SEVEN: Card = { suit: "karo", rank: "seven" };
 const ACE: Card = { suit: "karo", rank: "ace" };
@@ -23,6 +25,31 @@ type Placed = readonly (readonly [Card, Place])[];
 
 const GAME = "a game";
 const NEXT_GAME = "the game after it";
+
+describe("the game dealt at a table", () => {
+    const dealt = { ...table(1, EVERY_HAND_DEALT, { declaring: null }), series: seriesAt() };
+
+    it("is one game from the deal through the declaring to the play", () => {
+        const declaring = { ...table(2, [12, 10, 10], { declaring: declaringAt("choosing") }), series: seriesAt() };
+        const played = { ...table(3, [9, 9, 9], { current: [] }), series: seriesAt() };
+
+        expect(gameDealtAt(dealt)).not.toBeNull();
+        expect([gameDealtAt(declaring), gameDealtAt(played)]).toEqual([gameDealtAt(dealt), gameDealtAt(dealt)]);
+    });
+
+    it("is another game once the next is dealt", () => {
+        const next = { ...dealt, series: seriesAt({ game_number: seriesAt().game_number + 1 }) };
+
+        expect(gameDealtAt(next)).not.toBe(gameDealtAt(dealt));
+    });
+
+    it("is none while no hand runs, with or without a series", () => {
+        expect([gameDealtAt(tableBetweenGames(1, seriesAt())), gameDealtAt(tableBetweenGames(1, null))]).toEqual([
+            null,
+            null,
+        ]);
+    });
+});
 
 describe("the memory of held places", () => {
     let held = $state.raw<HeldCards>({ game: null, own: [], open: [], skat: 0 });
