@@ -47,6 +47,11 @@ from tests.e2e.support.looks import (
     Reader,
     ResultLine,
     cards_drawn,
+    game_list,
+    game_sheet,
+    sheet_skat_pairs,
+    sheet_taker_dots,
+    sheet_trick_count,
 )
 
 if TYPE_CHECKING:
@@ -456,7 +461,6 @@ def series_count(scope: Scope) -> Locator:
     return scope.locator(SERIES_COUNT)
 
 
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
 STANDING = ".result.standing"
@@ -470,16 +474,6 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
     """The „Weiter getippt“ mark of the chair at `seat`, or of every chair."""
     where = chairs(scope) if seat is None else chair(scope, seat)
     return where.get_by_title(READY_MARK, exact=True)
-
-
-def game_list(scope: Scope) -> Locator:
-    return scope.get_by_role("dialog", name=SERIES_LIST)
-
-
-def game_sheet(scope: Scope, number: int) -> Locator:
-    return game_list(scope).get_by_role(
-        "group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number=str(number)), exact=True
-    )
 
 
 def listed_games(scope: Scope) -> Locator:
@@ -511,21 +505,6 @@ def standing_note(row: Locator) -> Locator:
 
 def standing_total(row: Locator) -> Locator:
     return row.locator(".sum")
-
-
-def sheet_skat_pairs(sheet: Locator) -> Locator:
-    """The skat lines of a game's sheet, each with who took it beside which card."""
-    return sheet.locator(".skatline .pair")
-
-
-def sheet_taker_dots(lines: Locator) -> Locator:
-    """The marks that show who took the skat, inside the skat lines `lines`."""
-    return lines.locator(".dot")
-
-
-def sheet_trick_count(trick: Locator) -> Locator:
-    """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
-    return trick.locator(".pts")
 
 
 def sheet_failure(sheet: Locator) -> Locator:

@@ -37,6 +37,7 @@ from tests.e2e.support.looks import (
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
     SEAT_NOTICE,
+    SERIES_LIST,
     SHEET_FAILURE,
     SKAT_PAIRS,
     STRIP_POINT,
@@ -45,6 +46,11 @@ from tests.e2e.support.looks import (
     Reader,
     ResultLine,
     cards_drawn,
+    game_list,
+    game_sheet,
+    sheet_skat_pairs,
+    sheet_taker_dots,
+    sheet_trick_count,
 )
 
 if TYPE_CHECKING:
@@ -61,7 +67,6 @@ ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
-SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
@@ -436,34 +441,9 @@ def bock_chip(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".bock-chip")
 
 
-def game_list(scope: Scope) -> Locator:
-    return scope.get_by_role("dialog", name=SERIES_LIST)
-
-
 def listed_games(scope: Scope) -> Locator:
     """The key of each game of the block, which is the table of the open list."""
     return game_list(scope).get_by_role("table").get_by_role("button")
-
-
-def game_sheet(scope: Scope, number: int) -> Locator:
-    return game_list(scope).get_by_role(
-        "group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number=str(number)), exact=True
-    )
-
-
-def sheet_skat_pairs(sheet: Locator) -> Locator:
-    """The skat lines of a game's sheet, each with who took it beside which card."""
-    return sheet.locator(".skatline .pair")
-
-
-def sheet_taker_dots(lines: Locator) -> Locator:
-    """The marks that show who took the skat, inside the skat lines `lines`."""
-    return lines.locator(".dot")
-
-
-def sheet_trick_count(trick: Locator) -> Locator:
-    """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
-    return trick.locator(".pts")
 
 
 def sheet_failure(sheet: Locator) -> Locator:

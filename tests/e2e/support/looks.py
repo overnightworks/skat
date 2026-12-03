@@ -12,6 +12,8 @@ from weakref import WeakKeyDictionary
 
 from playwright.sync_api import Locator, Page
 
+from skat.web.words import SOURCE_LANGUAGE, text
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -192,3 +194,33 @@ def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
         "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
     )
     return [(suit, rank) for suit, rank in drawn]
+
+
+SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
+
+
+def game_list(scope: Scope) -> Locator:
+    """The panel of the series' games, which both looks draw as a dialog under one name."""
+    return scope.get_by_role("dialog", name=SERIES_LIST)
+
+
+def game_sheet(scope: Scope, number: int) -> Locator:
+    """The sheet of the game `number` inside the open list; both looks draw it as a group under one name."""
+    return game_list(scope).get_by_role(
+        "group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number=str(number)), exact=True
+    )
+
+
+def sheet_skat_pairs(sheet: Locator) -> Locator:
+    """The skat lines of a game's sheet, each with who took it beside which card; both looks draw the same lines."""
+    return sheet.locator(".skatline .pair")
+
+
+def sheet_taker_dots(lines: Locator) -> Locator:
+    """The marks that show who took the skat, inside the skat lines `lines`."""
+    return lines.locator(".dot")
+
+
+def sheet_trick_count(trick: Locator) -> Locator:
+    """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
+    return trick.locator(".pts")
