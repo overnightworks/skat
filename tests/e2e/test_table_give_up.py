@@ -19,13 +19,19 @@ from tests.e2e.support.early_end import (
     expect_the_page_to_show_every_card_played,
     opponents,
     request,
-    result_stamp,
-    result_stamp_author,
     unanswered,
 )
 from tests.e2e.support.hands import PlayingTable, own_cards
-from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.result_card import listed, result_card, waiting_for, weiter_key
+from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
+from tests.e2e.support.result_card import (
+    listed,
+    result_card,
+    result_stamp,
+    result_stamp_author,
+    waiting_for,
+    weiter_key,
+)
+from tests.e2e.support.running_points import expect_the_bar
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 from tests.e2e.support.tables import chair_of, failure_note, turn_chair_of
 
@@ -551,3 +557,17 @@ def test_a_chair_left_open_takes_the_key_from_every_bar(
     for person in others:
         expect(menu_button(person, GIVE_UP)).to_have_count(0)
     assert page_errors == []
+
+
+def test_the_bar_stays_beside_a_standing_give_up_request(
+    deal_a_game: Callable[..., PlayingTable],
+) -> None:
+    table = deal_a_game(DESKTOP, running_points=True)
+    table.play_out(CARDS_AFTER_TWO_TRICKS)
+    counted = table.playing()["running_points"]
+
+    table.declaring.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
+
+    for person in table.everyone:
+        expect(request(person)).to_be_visible()
+    expect_the_bar(table, counted["declarer"], counted["opponents"])

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { declaringAt, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
+import { declaringAt, kontraWith, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
 import { wordLabel } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
@@ -31,16 +31,7 @@ function gameInPlay(changes: Partial<Hand> = {}, game: Declaring = declaring("he
 }
 
 function withKontra(changes: Partial<Kontra>): Partial<Hand> {
-    const kontra: Kontra = {
-        said: [],
-        factor: 1,
-        my_word: null,
-        first_card_waits_on: [],
-        first_card_declined: [],
-        my_word_answered: false,
-        ...changes,
-    };
-    return { playing: playing({ kontra }) };
+    return { playing: playing({ kontra: kontraWith(changes) }) };
 }
 
 describe("summaryScene", () => {
@@ -72,6 +63,14 @@ describe("summaryScene", () => {
         const summary = summaryScene(gameInPlay(withKontra({ first_card_waits_on: [1] })));
 
         expect(summary?.firstCardWait).toContain("player 1");
+    });
+
+    it("carries the running points of the table", () => {
+        const summary = summaryScene(
+            gameInPlay({ playing: playing({ running_points: { declarer: 31, opponents: 12 } }) }),
+        );
+
+        expect(summary?.points?.points).toEqual({ declarer: 31, opponents: 12 });
     });
 
     it("says the Bock factor", () => {

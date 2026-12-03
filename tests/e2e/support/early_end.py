@@ -10,6 +10,7 @@ from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.deal import count_tags_of
 from tests.e2e.support.declaring import button_of
 from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.result_card import result_stamp, result_stamp_author
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -60,25 +61,17 @@ def expect_the_page_to_show_every_card_played(person: Page, played: int) -> None
 
 
 def mark_on(person: Page, seat: int, selector: str) -> Locator:
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
+    return on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
 
 
 def request(person: Page) -> Locator:
     """The request a chair asked, as a whole."""
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.requests})(person)
+    return on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.requests})(person)
 
 
 def fan_spots(person: Page) -> Locator:
     """The card fans of the other chairs."""
     return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.fan_spots})(person)
-
-
-def result_stamp(person: Page) -> Locator:
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp})(person)
-
-
-def result_stamp_author(person: Page) -> Locator:
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp_author})(person)
 
 
 def expect_the_stamp(
@@ -122,4 +115,4 @@ def expect_a_refused_tap_to_show_the_failure_note(person: Page, command_path: st
 
     person.route(f"**{command_path}", refuse)
     tap()
-    expect(on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.note})(person)).to_have_text(COMMAND_FAILED)
+    expect(on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.note})(person)).to_have_text(COMMAND_FAILED)

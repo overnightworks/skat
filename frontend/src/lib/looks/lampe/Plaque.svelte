@@ -1,9 +1,10 @@
 <script lang="ts">
     import { Marked } from "overnightworks-design";
     import type { SummaryScene } from "#lib/table/scene.ts";
+    import Eyes from "./Eyes.svelte";
 
-    // The running game as the header's summary: its name with the sign of its suit, who plays it, and what has been said of it.
-    // Every line comes from the scene.
+    // The running game as the header's summary: its name with the sign of its suit, who plays it, the points the
+    // table counts, and what has been said of it. Every line comes from the scene.
     const { summary }: { summary: SummaryScene } = $props();
 </script>
 
@@ -26,6 +27,9 @@
     {/if}
     {#if summary.stageBid !== null}
         <p>{summary.stageBid}</p>
+    {/if}
+    {#if summary.points !== null}
+        <Eyes sides={summary.points.sides} points={summary.points.points} />
     {/if}
     {#if summary.ramsch !== null}
         {#if summary.ramsch.pushes !== null}

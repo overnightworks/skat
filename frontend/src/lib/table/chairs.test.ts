@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { declaringAt, FOREHAND, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
+import { declaringAt, FOREHAND, kontraWith, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
 import type { AuctionWord, Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf } from "./auction.ts";
-import { chairScenes, seatOnTurn } from "./chairs.ts";
+import { chairScenes, seatsOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
@@ -33,28 +33,28 @@ const BETWEEN_HANDS: Table = {
 
 const SAYS_NOTHING = { word: null, out: false, waits: false, gives: false };
 
-const PHASES: readonly { phase: string; hand: Partial<Hand>; seat: number | null }[] = [
+const PHASES: readonly { phase: string; hand: Partial<Hand>; seats: readonly number[] }[] = [
     {
         phase: "the auction waits for a bid",
         hand: { auction: auctionWith({ turn_seat: MIDDLEHAND, facing_seat: FOREHAND, awaiting: "bid" }) },
-        seat: MIDDLEHAND,
+        seats: [MIDDLEHAND],
     },
     {
         phase: "the auction waits for an answer",
         hand: { auction: auctionWith({ turn_seat: FOREHAND, facing_seat: MIDDLEHAND, awaiting: "answer" }) },
-        seat: FOREHAND,
+        seats: [FOREHAND],
     },
-    { phase: "the auction is over and nothing follows yet", hand: {}, seat: null },
-    { phase: "the declarer picks up or declares", hand: { declaring: declaringAt("choosing") }, seat: MIDDLEHAND },
+    { phase: "the auction is over and nothing follows yet", hand: {}, seats: [] },
+    { phase: "the declarer picks up or declares", hand: { declaring: declaringAt("choosing") }, seats: [MIDDLEHAND] },
     {
         phase: "the game is declared and no card is asked for yet",
         hand: { declaring: declaringAt("declared") },
-        seat: null,
+        seats: [],
     },
     {
         phase: "the play waits for a card",
         hand: { declaring: declaringAt("declared"), playing: playing({ turn_seat: REARHAND }) },
-        seat: REARHAND,
+        seats: [REARHAND],
     },
     {
         phase: "a Ramsch waits for a push",
@@ -62,17 +62,17 @@ const PHASES: readonly { phase: string; hand: Partial<Hand>; seat: number | null
             ramsch: true,
             pushing: { turn_seat: MIDDLEHAND, stage: "choosing", moves: [], factor: 1, put_back_cards: [] },
         },
-        seat: MIDDLEHAND,
+        seats: [MIDDLEHAND],
     },
     {
         phase: "a Ramsch is played",
         hand: { ramsch: true, playing: playing({ turn_seat: FOREHAND }) },
-        seat: FOREHAND,
+        seats: [FOREHAND],
     },
     {
         phase: "the hand waits for a sitter",
         hand: { waiting_seat: REARHAND, playing: playing({ turn_seat: REARHAND }) },
-        seat: null,
+        seats: [],
     },
     {
         phase: "the first card waits for a word",
@@ -90,17 +90,17 @@ const PHASES: readonly { phase: string; hand: Partial<Hand>; seat: number | null
                 },
             }),
         },
-        seat: null,
+        seats: [REARHAND],
     },
 ];
 
-describe("seatOnTurn", () => {
-    it.each(PHASES)("names $seat while $phase", ({ hand, seat }) => {
-        expect(seatOnTurn(inHand(hand))).toBe(seat);
+describe("seatsOnTurn", () => {
+    it.each(PHASES)("names $seats while $phase", ({ hand, seats }) => {
+        expect(seatsOnTurn(inHand(hand))).toEqual(seats);
     });
 
     it("names nobody between hands", () => {
-        expect(seatOnTurn(BETWEEN_HANDS)).toBeNull();
+        expect(seatsOnTurn(BETWEEN_HANDS)).toEqual([]);
     });
 });
 
@@ -121,6 +121,7 @@ describe("chairScenes", () => {
                 onTurn: false,
                 ready: null,
                 auction: SAYS_NOTHING,
+                word: null,
                 free: null,
                 name: "Anna",
             },
@@ -134,6 +135,7 @@ describe("chairScenes", () => {
                 onTurn: false,
                 ready: null,
                 auction: SAYS_NOTHING,
+                word: null,
                 free: null,
                 name: "Karl, KI",
             },
@@ -147,10 +149,28 @@ describe("chairScenes", () => {
                 onTurn: false,
                 ready: null,
                 auction: SAYS_NOTHING,
+                word: null,
                 free: "take",
                 name: "Freier Platz",
             },
         ]);
+    });
+
+    it("stands the later of two words a seat said at its chair", () => {
+        const kontra = kontraWith({
+            said: [
+                { seat: FOREHAND, word: "kontra" },
+                { seat: MIDDLEHAND, word: "re" },
+                { seat: FOREHAND, word: "supra" },
+            ],
+            factor: 8,
+        });
+
+        const [first, second, third] = chairScenes(table(1, [10, 10, 10], { kontra })).toSorted(
+            (left, right) => left.seat - right.seat,
+        );
+
+        expect([first?.word?.kind, second?.word?.kind, third?.word]).toEqual(["supra", "re", null]);
     });
 
     it.each([

@@ -8,7 +8,7 @@ or name tells apart, are read from the chair's markup.
 import re
 from typing import TYPE_CHECKING, Any
 
-from playwright.sync_api import expect
+from playwright.sync_api import Locator, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
@@ -34,7 +34,7 @@ from tests.e2e.support.looks import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from playwright.sync_api import Locator, Page
+    from playwright.sync_api import Page
 
     from tests.e2e.support.looks import Scope
 
@@ -270,9 +270,11 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
     return ready if seat is None else ready.and_(scope.locator(f"[{SEAT_ATTRIBUTE}='{seat}']"))
 
 
-def card_faces(scope: Scope) -> Locator:
-    """The card faces on the table, which a game's end leaves none of unless its deciding trick is drawn."""
-    return scope.get_by_role("main", name=TABLE).locator(".card-face")
+def card_faces(scope: Scope | Locator) -> Locator:
+    """The card faces on the table, or inside the part of it `scope` names; a game's end leaves none of them unless
+    its deciding trick is drawn.
+    """
+    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(".card-face")
 
 
 def strip_point(card: Locator) -> dict[str, float]:

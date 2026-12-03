@@ -76,13 +76,9 @@ class AddressedSession(RawSession):
 
 
 class PlayingTable:
-    """A declared game, named or already declared on the page: the forehand leads, and every card is read by API.
+    """A declared game, named or already declared on the page: the forehand leads, and every card is read by API."""
 
-    `turn_shown` false leaves the lead's turn unawaited, for a first card that waits for a word on a look that puts
-    nobody on turn then.
-    """
-
-    def __init__(self, declaring: DeclaringTable, game: str | None, *, turn_shown: bool = True) -> None:
+    def __init__(self, declaring: DeclaringTable, game: str | None) -> None:
         self.declaring = declaring
         self.game = None if game is None else GameKind[game.upper()]
         declaring.sessions = {
@@ -105,8 +101,7 @@ class PlayingTable:
         chairs = self.view(self.declarer_seat)["chairs"]
         self.names = {chair["seat"]: chair["occupant_name"] for chair in chairs}
         self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in chairs}
-        if turn_shown:
-            expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
+        expect_every_page_to_show_the_turn_at(self.everyone, self.seat_at["forehand"])
 
     def leave_the_last_trick_on_the_felt(self) -> None:
         leave_the_last_trick_on_the_felt(self.everyone)
@@ -220,7 +215,6 @@ class Staging(DeclaringStaging, total=False):
 
     game: str
     declaring: type[DeclaringTable]
-    turn_shown: bool
 
 
 def deal_playing_table(
@@ -236,7 +230,6 @@ def deal_playing_table(
     joiners: tuple[str, str] = DEFAULT_JOINERS,
     opener_name: str = DEFAULT_OPENER,
     running_points: bool = False,
-    turn_shown: bool = True,
 ) -> PlayingTable:
     table = declaring(
         open_person,
@@ -249,7 +242,7 @@ def deal_playing_table(
         opener_name=opener_name,
         running_points=running_points,
     )
-    return PlayingTable(table, game, turn_shown=turn_shown)
+    return PlayingTable(table, game)
 
 
 _SIDES: Mapping[Look, Mapping[Reader, Callable[..., Any]]] = {
