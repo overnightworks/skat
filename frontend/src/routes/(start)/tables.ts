@@ -16,6 +16,7 @@ import {
     type RefusalAnswer,
     type SeatedCardAnswer,
     type OCCUPANT_KIND_TOKENS,
+    type TABLE_STYLE_TOKENS,
     type PUSH_ACTION_TOKENS,
     type STOP_OUTCOME_TOKENS,
     type TableAnswer,
@@ -132,7 +133,7 @@ export type OptionsRequest = {
     [Rule in "kontra" | "bock" | "ramsch"]?: NonNullable<OptionsAnswer[Rule]>;
 };
 // A look's style id; one the registry does not know is drawn as the default look.
-export type StyleId = string;
+export type StyleId = (typeof TABLE_STYLE_TOKENS)[number] | (string & Record<never, never>);
 
 // A proposal read from a legacy stream names no instant, so it carries the null the generated answer forbids.
 export type EndProposal = Omit<SeriesEndProposalAnswer, "answer_by"> & { answer_by: string | null };

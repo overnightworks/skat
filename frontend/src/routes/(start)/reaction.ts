@@ -7,7 +7,7 @@ type TextKey = { [Name in Key]: (typeof words)[Name] extends string ? Name : nev
 
 // What a person throws at the table: the id of an emote of the wire's tokens, or of an object a look draws. The page
 // names, draws and sounds only the ones it knows; any other id is a silent tap on an object.
-export type Reaction = string;
+export type Reaction = NamedReaction | (string & Record<never, never>);
 
 // The reactions the page can name: the wire's tokens and the four objects of today's looks.
 export type NamedReaction = (typeof REACTION_TOKENS)[number] | "cocktail" | "shell" | "coaster" | "lamp";
