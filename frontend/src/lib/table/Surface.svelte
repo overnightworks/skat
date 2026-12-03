@@ -7,6 +7,7 @@
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import Announcement from "./Announcement.svelte";
+    import { auctionWon } from "./auctionWon.svelte.ts";
     import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
@@ -45,6 +46,7 @@
                       looking: lookingAt() !== null,
                   },
                   connection.sentence,
+                  auctionWon.now,
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),
     );

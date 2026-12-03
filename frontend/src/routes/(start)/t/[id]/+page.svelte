@@ -111,6 +111,7 @@
         standFromTable,
         tapFreeChair,
     } from "#lib/table/chairTalk.svelte.ts";
+    import { auctionEnded, auctionWon, resetAuctionWon } from "#lib/table/auctionWon.svelte.ts";
     import { askedChair } from "#lib/table/choice.ts";
     import { connection } from "#lib/table/connection.svelte.ts";
     import { lobbyWaiting } from "#lib/table/lobbyKey.svelte.ts";
@@ -157,8 +158,6 @@
     import { weiter } from "../../seriesCommands.ts";
     import { reactionName, reactionsBetween } from "../../reaction.ts";
 
-    const WON_MOMENT_MILLISECONDS = 2500;
-
     const { data }: PageProps = $props();
     // The route has an [id] segment, so the parameter is always present.
     const id = $derived(page.params.id as string);
@@ -175,13 +174,10 @@
     let pushPicking = $state<Picking | undefined>();
     const picking = $derived(declarePicking ?? pushPicking);
     let playing = $state<PlayingHand | undefined>();
-    // The first moment of the declaring, which only a page that sees the auction end shows.
-    let justWon = $state(false);
     // The cards this page saw laid in the running hand; a card that was not seen laid, a reload's for one, is not here.
     let playedThisHand = $state<Card[]>([]);
     // The latest word said at this table in the running hand, which the stamp shows for a moment.
     let stamp = $state<Stamp | null>(null);
-    let wonTimer: ReturnType<typeof setTimeout> | undefined;
     // The version of the latest streamed table, which the control that calls agents follows.
     let streamedVersion = $state<number | null>(null);
     // How many people watch without a chair, which the agents list follows while it is open.
@@ -210,9 +206,7 @@
             } else if (cue.kind === "result-appeared") {
                 resultAppeared(cue.ordinal);
             } else if (cue.kind === "auction-ended") {
-                justWon = true;
-                clearTimeout(wonTimer);
-                wonTimer = setTimeout(() => (justWon = false), WON_MOMENT_MILLISECONDS);
+                auctionEnded();
             }
         }
         if (table.result === null) resultGone();
@@ -236,7 +230,7 @@
         newestTable = null;
         connection.reset();
         lobbyWaiting.count = 0;
-        justWon = false;
+        resetAuctionWon();
         resetResultMoment();
         resetStepSent();
         streamedVersion = null;
@@ -287,7 +281,6 @@
         // An answer for an address the person has left must not replace the current table.
         return () => {
             current = false;
-            clearTimeout(wonTimer);
             resetSeatNote();
             stopWatching();
             tables.end();
@@ -424,7 +417,7 @@
                 {@const bar = weiterBar(outcome.table)}
                 {@const passedIn =
                     standing === null ? passedInScene(outcome.table.passed_in, outcome.table.chairs) : null}
-                {@const deciding = decidingPlaque(outcome.table, justWon)}
+                {@const deciding = decidingPlaque(outcome.table, auctionWon.now)}
                 {@const giveUp = giveUpView(outcome.table)}
                 {@const abort = abortView(outcome.table)}
                 {#if seriesEnd.ask !== null}
@@ -549,7 +542,7 @@
                             passedIn !== null
                                 ? PASSED_IN_MARKS
                                 : declaring
-                                  ? decidingMarks(declaring, chair.seat, justWon, waits)
+                                  ? decidingMarks(declaring, chair.seat, auctionWon.now, waits)
                                   : chairMarks(auction, chair.seat, ownChair?.seat, waits)}
                         {@const ramschMark = ramschMarks(current, chair.seat)}
                         {@const onTurn =

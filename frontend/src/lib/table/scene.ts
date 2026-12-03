@@ -2,7 +2,7 @@ import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
-import { auctionOf, type AuctionScene, type ChairAuction } from "./auction.ts";
+import { auctionOf, declaringPlaqueOf, type AuctionScene, type ChairAuction, type DeclaringPlaque } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
@@ -26,6 +26,7 @@ import type { MotionSetId } from "../motionSets.ts";
 export type { Reaction } from "../../routes/(start)/reaction.ts";
 export type { Position, Sides, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
+export { roleWord } from "./chairs.ts";
 export type { FreeChair } from "./choice.ts";
 export type { LobbyKey } from "./lobbyKey.svelte.ts";
 export type { Card } from "../../routes/(start)/tables.ts";
@@ -37,7 +38,7 @@ export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
 export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
-export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, Standing } from "./auction.ts";
+export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
 export type { LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
 
@@ -75,6 +76,9 @@ export interface ChairWord {
     readonly kind: Word;
 }
 
+/** Whether a chair plays the game or defends against it. */
+export type ChairRole = "declarer" | "defender";
+
 /** One chair of the table. A look draws it as a group that carries `name`, so every look tells a chair the same way. */
 export interface ChairScene {
     readonly seat: number;
@@ -87,6 +91,8 @@ export interface ChairScene {
     /** None between hands. */
     readonly hand: ChairHand | null;
     readonly onTurn: boolean;
+    /** The declarer's seat from the declaring on and through the result; none in a Ramsch, with a hand passed in and between hands. */
+    readonly role: ChairRole | null;
     /** Whether the sitter has tapped „Weiter“ while the result stands; none for a free chair and while no result stands. */
     readonly ready: boolean | null;
     /** What the chair says of the auction. */
@@ -172,6 +178,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly rules: readonly RuleRow[];
     /** The auction: what stands on the felt and the viewer's bid control. */
     readonly auction: AuctionScene;
+    /** Who decides at which bid, while the declarer decides; none once the game is declared, in a Ramsch and between hands. */
+    readonly declaringPlaque: DeclaringPlaque | null;
     /** The sentence that says a plan was taken back, while it stands. */
     readonly planTakenBack: string | null;
 }
@@ -206,12 +214,13 @@ export function surfaceScene(
     result: ResultInput = NO_RESULT_INPUT,
     trick: TrickInput = NO_TRICK_INPUT,
     status: string | null = null,
+    auctionWon = false,
 ): TableSurfaceScene {
     return {
         page: null,
         status,
         name: words["table.landmark"],
-        chairs: chairScenes(table, trick.stage.phase !== "settled"),
+        chairs: chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon }),
         taps,
         watchers: table.watchers,
         seated: table.chairs.some((chair) => chair.is_mine),
@@ -232,6 +241,7 @@ export function surfaceScene(
         lobby: lobbyKey(said.waiting),
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),
+        declaringPlaque: declaringPlaqueOf(table, auctionWon),
         planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
     };
 }

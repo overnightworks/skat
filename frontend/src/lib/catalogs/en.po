@@ -443,6 +443,10 @@ msgctxt "table.plays"
 msgid "spielt"
 msgstr "plays"
 
+msgctxt "table.defends"
+msgid "Gegenspiel"
+msgstr "defends"
+
 msgctxt "table.playsValue"
 msgid "{name} spielt, {value}"
 msgstr "{name} plays, {value}"
