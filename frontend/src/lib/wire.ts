@@ -103,18 +103,7 @@ export const GAME_ENDING_TOKENS = ["played-out", "given-up", "thrown-down", "sho
 export const WORD_TOKENS = ["kontra", "re", "supra", "hirsch"] as const;
 export const VISIBILITY_TOKENS = ["open", "private"] as const;
 export const TABLE_STYLE_TOKENS = ["klassik", "strandbar"] as const;
-export const REACTION_TOKENS = [
-    "clap",
-    "laugh",
-    "gasp",
-    "fire",
-    "cheers",
-    "knock",
-    "cocktail",
-    "shell",
-    "coaster",
-    "lamp",
-] as const;
+export const REACTION_TOKENS = ["clap", "laugh", "gasp", "fire", "cheers", "knock"] as const;
 export const OCCUPANT_KIND_TOKENS = ["person", "agent"] as const;
 export const STOP_OUTCOME_TOKENS = ["not_enabled", "busy", "budget_spent", "unavailable"] as const;
 export const PUSH_ACTION_TOKENS = ["took", "pushed"] as const;
@@ -709,7 +698,7 @@ export type RamschSeriesSeatAnswer = {
 };
 export type ReactionAnswer = {
     number: number;
-    reaction: (typeof REACTION_TOKENS)[number];
+    reaction: string;
     by_seat: number | null;
     by_name: string | null;
 };
