@@ -59,9 +59,13 @@ export interface HandScene {
     readonly aheadLine: string | null;
 }
 
+function mineSeat(table: Table): number | undefined {
+    return table.chairs.find((chair) => chair.is_mine)?.seat;
+}
+
 /** The cards cannot be played while a request or the first card's wait holds them. */
 export function handHeld(table: Table): boolean {
-    return cardsHeld(table, table.chairs.find((chair) => chair.is_mine)?.seat);
+    return cardsHeld(table, mineSeat(table));
 }
 
 function kontraKeys(table: Table, sentFrom: number | null): KontraKeys | null {
@@ -93,7 +97,8 @@ export function handScene(
     const game = declaring.game ?? gamePlayed(table);
     const legal = cardsToPlay(table) ?? [];
     const picking = declarerStage(table) === "discarding";
-    const marking = playingOf(table) !== null && cardsToPlay(table) === null;
+    const turnSeat = playingOf(table)?.turn_seat;
+    const marking = turnSeat !== undefined && turnSeat !== mineSeat(table);
     return {
         name: words["play.handName"],
         cards: inHandOrder(own, game).map((card) => ({

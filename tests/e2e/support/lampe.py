@@ -239,7 +239,7 @@ def own_cards(scope: Scope) -> Locator:
 
 
 def playable_cards(scope: Scope) -> Locator:
-    """The cards of the own hand that take a tap: only these are keys."""
+    """The keys of the own hand: on turn the cards that may go, off turn every card, which chooses it ahead."""
     return own_hand(scope).get_by_role("button")
 
 

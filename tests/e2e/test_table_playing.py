@@ -13,6 +13,7 @@ from tests.e2e.support.hands import (
     WireCard,
     card_faces_of,
     card_in_hand,
+    card_posts,
     faces_of,
     felt_cards,
     height_of,
@@ -24,6 +25,7 @@ from tests.e2e.support.hands import (
     strip_point,
     tap,
 )
+from tests.e2e.support.looks import Look, look_of
 from tests.e2e.support.people import DESKTOP, PHONE, SMALL_PHONE, WIDTHS
 from tests.e2e.support.tables import expect_the_turn_at, failure_note, turn_chair_of
 
@@ -47,13 +49,12 @@ def lifted_card(person: Page) -> Locator:
     return person.get_by_role("button", pressed=True)
 
 
-def card_posts(person: Page) -> list[str]:
-    posts: list[str] = []
-    person.on(
-        "request",
-        lambda request: posts.append(request.url) if request.url.endswith(TABLE_CARD_SUFFIX) else None,
-    )
-    return posts
+def expect_no_key_takes_a_card_off_turn(person: Page) -> None:
+    """Off turn no card plays on a tap: today's surface offers no key, and where a card can be chosen ahead the keys
+    only choose it."""
+    if look_of(person) is Look.TODAY:
+        expect(own_cards(person).locator("button")).to_have_count(0)
+    expect(lifted_card(person)).to_have_count(0)
 
 
 def expect_on_the_felt(table: PlayingTable, laid: list[tuple[int, WireCard]]) -> None:
@@ -111,8 +112,10 @@ def lead_after_moving_the_lift(table: PlayingTable, posts: dict[int, list[str]])
     for seat, person in table.pages.items():
         if seat != forehand_seat:
             expect(own_cards(person)).to_have_count(CARDS_IN_A_HAND)
-            expect(own_cards(person).locator("button")).to_have_count(0)
+            expect_no_key_takes_a_card_off_turn(person)
             tap(own_cards(person).first)
+            tap(own_cards(person).first)
+            expect(lifted_card(person)).to_have_count(0)
     lead = table.a_lead_the_middlehand_must_follow()
     other = next(card for card in table.own_cards(forehand_seat) if card != lead)
 
@@ -168,7 +171,7 @@ def test_a_trick_is_played_on_the_page_and_every_viewer_sees_it(
     expect_on_the_felt(table, [(forehand_seat, lead)])
     expect_the_turn(table, middlehand_seat)
     expect_the_plaque(table)
-    expect(own_cards(table.pages[forehand_seat]).locator("button")).to_have_count(0)
+    expect_no_key_takes_a_card_off_turn(table.pages[forehand_seat])
 
     follow = follow_by_a_double_tap(table, posts)
     expect_on_the_felt(table, [(forehand_seat, lead), (middlehand_seat, follow)])
