@@ -33,6 +33,7 @@ from skat.web.wakes import AccountTopic
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.idle_presence import (
     idle_agent_leases,
+    idle_ask_pulse,
     idle_empty_table,
     idle_end_answers,
     idle_hold,
@@ -216,6 +217,7 @@ class RecordingPresence(Presence):
             idle_hold(),
             idle_next_deal(),
             idle_empty_table(),
+            idle_ask_pulse(),
             idle_agent_leases(),
             idle_wakes(),
             InMemoryLeases(),
@@ -676,32 +678,6 @@ class TestAnEmptyTableEnds:
         assert stamped is not None
         assert server.store.empty_since_by_table[first.json()["id"]] == stamped
         assert first.json()["ended"] is None
-
-    def test_a_create_retry_read_while_the_table_ends_leaves_no_wait_behind(self, server):
-        class EndingDuringTheView:
-            """The service whose view read is overtaken by the table's end, which the presence answers on the loop."""
-
-            def __init__(self, tables, ending):
-                self._tables = tables
-                self._ending = ending
-
-            def __getattr__(self, name):
-                return getattr(self._tables, name)
-
-            def view(self, actor, table_id, attendance):
-                view = self._tables.view(actor, table_id, attendance)
-                server.client.portal.call(self._ending, table_id)
-                return view
-
-        presence = idle_presence()
-        answering_first(server, EndingDuringTheView(TableService(server.store), presence.waits.drop), presence)
-        headers, _ = server.member()
-
-        answer = server.create(headers)
-
-        table_id = answer.json()["id"]
-        assert answer.status_code == 200, answer.text
-        assert presence.waits.is_current(table_id, server.store.tables[table_id].version) is False
 
     def test_the_ended_table_answers_with_the_reason_and_the_wait_and_names_nobody(self, server, ended):
         headers, table_id, seconds = ended

@@ -8,7 +8,9 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.deal import count_tags_of
+from tests.e2e.support.declaring import button_of
 from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.result_card import result_stamp, result_stamp_author
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -16,6 +18,10 @@ if TYPE_CHECKING:
     from tests.e2e.support.hands import PlayingTable
 
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
+ACCEPT = text(SOURCE_LANGUAGE, "table.accept")
+PLAY_ON = text(SOURCE_LANGUAGE, "table.playOn")
+SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
+NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 CARDS_AFTER_TWO_TRICKS = 6
 REQUEST = old_surface.REQUEST
 CROSS = old_surface.DECLINED_MARK
@@ -23,6 +29,22 @@ OPEN_TAG = old_surface.OPEN_TAG
 NOTICE = old_surface.SEAT_NOTICE
 NOTICE_MILLISECONDS = 4000
 THREE_SECONDS_MILLISECONDS = 3000
+
+
+def crosses(person: Page) -> Locator:
+    """The marks on the page that a chair's person said no."""
+    return person.get_by_title(SAID_NO, exact=True)
+
+
+def unanswered(person: Page) -> Locator:
+    """The marks on the page that a chair's person has not answered yet."""
+    return person.get_by_title(NO_ANSWER_YET, exact=True)
+
+
+def expect_no_answer_to_give(person: Page, answers: tuple[str, str] = (ACCEPT, PLAY_ON)) -> None:
+    """The page offers none of the keys that answer a request."""
+    for answer in answers:
+        expect(button_of(person, answer)).to_have_count(0)
 
 
 def opponents(table: PlayingTable) -> list[int]:
@@ -39,25 +61,17 @@ def expect_the_page_to_show_every_card_played(person: Page, played: int) -> None
 
 
 def mark_on(person: Page, seat: int, selector: str) -> Locator:
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
+    return on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
 
 
 def request(person: Page) -> Locator:
     """The request a chair asked, as a whole."""
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.requests})(person)
+    return on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.requests})(person)
 
 
 def fan_spots(person: Page) -> Locator:
     """The card fans of the other chairs."""
     return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.fan_spots})(person)
-
-
-def result_stamp(person: Page) -> Locator:
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp})(person)
-
-
-def result_stamp_author(person: Page) -> Locator:
-    return on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.result_stamp_author})(person)
 
 
 def expect_the_stamp(
@@ -101,4 +115,4 @@ def expect_a_refused_tap_to_show_the_failure_note(person: Page, command_path: st
 
     person.route(f"**{command_path}", refuse)
     tap()
-    expect(on_its_look(person, Family.KONTRA, {Look.TODAY: old_surface.note})(person)).to_have_text(COMMAND_FAILED)
+    expect(on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.note})(person)).to_have_text(COMMAND_FAILED)

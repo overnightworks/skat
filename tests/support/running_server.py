@@ -1,8 +1,8 @@
 import threading
-import time
 from typing import TYPE_CHECKING
 
 from skat.host.main import streams_ending_server, uvicorn_options
+from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from skat.web.settings import ServerSettings
 
 STARTED_WITHIN_SECONDS = 10
-POLL_SECONDS = 0.05
 
 
 def started_server(app: FastAPI, settings: ServerSettings) -> tuple[Server, threading.Thread]:
@@ -21,7 +20,5 @@ def started_server(app: FastAPI, settings: ServerSettings) -> tuple[Server, thre
     server = streams_ending_server(app, **uvicorn_options(settings))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    deadline = time.monotonic() + STARTED_WITHIN_SECONDS
-    while not server.started and time.monotonic() < deadline:
-        time.sleep(POLL_SECONDS)
+    poll_until(lambda: server.started, within=STARTED_WITHIN_SECONDS, what="skat's server start")
     return server, thread

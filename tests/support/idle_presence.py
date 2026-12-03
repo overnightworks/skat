@@ -2,7 +2,7 @@ from webauth.ports import AgentFacts
 
 from skat.web.end_answers import EndAnswers
 from skat.web.presence import Presence
-from skat.web.presence_commands import AgentLeases, ChairHold, EmptyTable, NextDeal
+from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.wakes import Topic, WakeList
 from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
@@ -58,6 +58,10 @@ async def tell_no_standing(table_id, account_id):
     pass
 
 
+async def pulse_no_ask(table_id):
+    return False
+
+
 async def lapse_no_proposal(table_id):
     return None
 
@@ -68,6 +72,10 @@ def idle_end_answers() -> EndAnswers:
 
 def idle_empty_table() -> EmptyTable:
     return EmptyTable(end_no_table, note_nothing, nothing_due, nothing_due)
+
+
+def idle_ask_pulse() -> AskPulse:
+    return AskPulse(nothing_due, pulse_no_ask)
 
 
 def idle_next_deal() -> NextDeal:
@@ -108,6 +116,7 @@ def idle_presence(
         idle_hold(),
         idle_next_deal(),
         idle_empty_table(),
+        idle_ask_pulse(),
         agents or idle_agent_leases(),
         wakes or idle_wakes(),
         leases or InMemoryLeases(),

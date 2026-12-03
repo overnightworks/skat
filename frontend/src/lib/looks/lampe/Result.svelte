@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { Marked } from "overnightworks-design";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
-    import { ALL_POINTS, type ResultScene } from "#lib/table/scene.ts";
+    import type { ResultScene } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
+    import Eyes from "./Eyes.svelte";
 
     // The end of a game as one sheet on the felt: the word and the score first, then the game with its tags, the eyes,
     // the reckoning step by step and each seat's gain, and under them the key that goes on. The look decides nothing:
@@ -19,8 +19,6 @@
     const rows = $derived(card.view.rows);
 </script>
 
-{#snippet side({ text }: { text: string })}<span class="side">{text}</span>{/snippet}
-{#snippet tally({ text }: { text: string })}<span class="tally">{text}</span>{/snippet}
 {#snippet suitSign(suit: string)}
     <svg class={`sign ${suit}`} viewBox="0 0 100 100" focusable="false" aria-hidden="true">
         <use href={`#suit-${suit}`} />
@@ -110,36 +108,7 @@
         {/if}
 
         {#if card.kind === "declared" && card.view.points !== null}
-            {@const points = card.view.points}
-            <div class="eyes" role="group" aria-label={words["result.trickPoints"]}>
-                <span class="sides">
-                    <span class="declarer">
-                        <Marked
-                            parts={words["result.sidePoints"]({
-                                side: card.view.sides.declarer,
-                                points: String(points.declarer),
-                            })}
-                            marked={{ side, tally }}
-                        />
-                    </span>
-                    <span class="opponents">
-                        <Marked
-                            parts={words["result.sidePoints"]({
-                                side: card.view.sides.opponents,
-                                points: String(points.opponents),
-                            })}
-                            marked={{ side, tally }}
-                        />
-                    </span>
-                </span>
-                <span class="track">
-                    <svg viewBox={`0 0 ${String(ALL_POINTS)} 1`} preserveAspectRatio="none" aria-hidden="true">
-                        <rect class="declarer" width={points.declarer} height="1" />
-                        <rect class="opponents" x={ALL_POINTS - points.opponents} width={points.opponents} height="1" />
-                    </svg>
-                    <i class="win-line"></i>
-                </span>
-            </div>
+            <Eyes sides={card.view.sides} points={card.view.points} />
         {/if}
 
         <div class="reckoning">

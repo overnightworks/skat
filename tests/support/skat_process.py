@@ -13,6 +13,7 @@ import httpx2
 
 from skat.web.constants import HEALTH_PATH
 from tests.support.page_build import FIXTURE_DIRECTORY
+from tests.support.polling import first_within
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
 if TYPE_CHECKING:
@@ -25,7 +26,6 @@ CHECKOUT_SOURCE = REPOSITORY / "src"
 LOOPBACK = "127.0.0.1"
 START_DEADLINE_SECONDS = 60
 STOP_DEADLINE_SECONDS = 30
-POLL_SECONDS = 0.1
 MIGRATE_DEADLINE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 10
 # What `skat serve` runs, on the tests' page build instead of the frontend's.
@@ -106,11 +106,13 @@ class SkatProcess:
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
-        deadline = time.monotonic() + START_DEADLINE_SECONDS
-        while not self._answers_readiness():
-            assert self._process.poll() is None, f"skat serve exited early:\n{self.output()}"
-            assert time.monotonic() < deadline, f"skat serve was not ready in time:\n{self.output()}"
-            time.sleep(POLL_SECONDS)
+        process = self._process
+
+        def ready() -> bool:
+            assert process.poll() is None, f"skat serve exited early:\n{self.output()}"
+            return self._answers_readiness()
+
+        assert first_within(ready, within=START_DEADLINE_SECONDS), f"skat serve was not ready in time:\n{self.output()}"
 
     def stop(self) -> int:
         """Sends SIGTERM and returns the exit status once the process has ended."""
@@ -163,12 +165,7 @@ class SkatProcess:
 
     def becomes_unready_within(self, seconds: float) -> bool:
         """Whether the readiness probe turns unready within `seconds`."""
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline:
-            if not self._answers_readiness():
-                return True
-            time.sleep(POLL_SECONDS)
-        return False
+        return first_within(lambda: not self._answers_readiness(), within=seconds) is not None
 
     def stays_ready_for(self, seconds: float) -> bool:
         """Whether every readiness probe within `seconds` is answered ready."""

@@ -12,10 +12,10 @@ from skat.web.declaring import (
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.bidding import chairs_out_of_the_auction
-from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
+from tests.e2e.support.declaring import DeclaringTable, button_of, own_card_keys, reload_and_wait
 from tests.e2e.support.hands import PlayingTable, faces_of, tap
 from tests.e2e.support.people import WIDTHS
-from tests.e2e.support.tables import chair_of
+from tests.e2e.support.tables import chair_of, expect_the_turn_at
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -66,11 +66,6 @@ def chooses(name: str) -> str:
 
 def discards(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.discards", name=name)
-
-
-def own_card_keys(person: Page) -> Locator:
-    """The own cards a person may tap to pick them for the skat."""
-    return old_surface.own_cards(person).get_by_role("button")
 
 
 def picked_cards(person: Page) -> Locator:
@@ -308,7 +303,7 @@ def test_the_others_see_the_declarer_decide_at_every_stage(
             for line in lines:
                 expect(onlooker.get_by_text(line)).to_be_visible()
             expect_the_declarer_mark_at(onlooker, table.declarer_seat)
-            old_surface.expect_the_turn_at(onlooker, table.declarer_seat)
+            expect_the_turn_at(onlooker, table.declarer_seat)
             expect_no_controls(onlooker)
 
     expect_the_plaque(text(SOURCE_LANGUAGE, "table.playsValue", name=name, value=str(value)))
@@ -352,7 +347,7 @@ def test_the_declarer_carries_the_mark_and_the_turn_and_keeps_the_own_plaque(
     declarer = table.declarer
 
     expect_the_declarer_mark_at(declarer, table.declarer_seat)
-    old_surface.expect_the_turn_at(declarer, table.declarer_seat)
+    expect_the_turn_at(declarer, table.declarer_seat)
     expect(declarer.get_by_text(chooses(table.name_of_the_declarer()))).to_have_count(0)
     expect(declarer.get_by_text(bid_value(table.bid_value()))).to_be_visible()
     assert page_errors == []

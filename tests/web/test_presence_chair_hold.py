@@ -10,6 +10,7 @@ from skat.web.presence_line import EVENT, PresenceTimer
 from tests.support.idle_presence import (
     AGENT_FACTS,
     idle_agent_leases,
+    idle_ask_pulse,
     idle_empty_table,
     idle_end_answers,
     idle_next_deal,
@@ -151,6 +152,7 @@ class TestALeave:
             chair_hold(time, holds),
             idle_next_deal(),
             idle_empty_table(),
+            idle_ask_pulse(),
             idle_agent_leases(),
             idle_wakes(),
             leases,

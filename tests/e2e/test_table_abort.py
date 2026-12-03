@@ -10,8 +10,7 @@ from playwright.sync_api import Page, expect
 from skat.web.abort import TABLE_ABORT_AGREE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of
-from tests.e2e.support.early_end import THREE_SECONDS_MILLISECONDS, fan_spots, request
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.early_end import THREE_SECONDS_MILLISECONDS, expect_no_answer_to_give, fan_spots, request
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import waiting_for
@@ -21,8 +20,7 @@ from tests.e2e.support.tables import chair_of
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.e2e.support.hands import PlayingTable
 
 pytestmark = pytest.mark.e2e
 
@@ -46,22 +44,12 @@ def propose(proposer: Page) -> None:
     menu_button(proposer, ABORT_SURE).click()
 
 
-def expect_no_answer_to_give(person: Page) -> None:
-    for answer in (ABORT, WAIT):
-        expect(button_of(person, answer)).to_have_count(0)
-
-
 @pytest.fixture
-def deal_a_waiting_hand(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> Callable[..., tuple[PlayingTable, Page, Page]]:
+def deal_a_waiting_hand(deal_a_game: Callable[..., PlayingTable]) -> Callable[..., tuple[PlayingTable, Page, Page]]:
     """A game in play whose rearhand has stood up: the table with its two seated pages, who proposes and who answers."""
 
     def deal(form_factor: dict[str, Any], *, console: bool = True) -> tuple[PlayingTable, Page, Page]:
-        table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, console=console)
+        table = deal_a_game(form_factor, console=console)
         leaver_seat = table.seat_at["rearhand"]
         table.stand_up_through_the_api(leaver_seat)
         proposer_seat, answerer_seat = (seat for seat in table.pages if seat != leaver_seat)
@@ -98,12 +86,12 @@ def test_a_person_taps_the_key_twice_the_other_agrees_and_the_hand_ends_aborted(
     expect(button_of(answerer, ABORT)).to_be_visible()
     expect(button_of(answerer, WAIT)).to_be_visible()
     expect(proposer.get_by_text(waiting_for([answerer_name]))).to_be_visible()
-    expect_no_answer_to_give(proposer)
+    expect_no_answer_to_give(proposer, (ABORT, WAIT))
     expect(menu_button(proposer, ABORT)).to_have_count(0)
     close_table_menu(proposer)
     expect(chair_of(proposer, answerer_seat).get_by_title(NO_ANSWER_YET, exact=True)).to_be_visible()
     expect(table.watcher.get_by_text(wants_to_abort(proposer_name))).to_be_visible()
-    expect_no_answer_to_give(table.watcher)
+    expect_no_answer_to_give(table.watcher, (ABORT, WAIT))
 
     button_of(answerer, ABORT).click()
 

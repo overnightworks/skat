@@ -83,6 +83,19 @@ export function playing(changes: Partial<Playing>): Playing {
     };
 }
 
+// A Kontra record with no word said and none offered; `changes` are what a case is about.
+export function kontraWith(changes: Partial<Kontra> = {}): Kontra {
+    return {
+        said: [],
+        factor: 1,
+        my_word: null,
+        first_card_waits_on: [],
+        first_card_declined: [],
+        my_word_answered: false,
+        ...changes,
+    };
+}
+
 // A table of one hand: `current` and `last` are the playing state, `cards` the cards each chair still holds.
 export function table(
     version: number,

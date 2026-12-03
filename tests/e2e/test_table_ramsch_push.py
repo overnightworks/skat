@@ -1,29 +1,27 @@
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
 from skat.engine.bidding import LOWEST_BID
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_TAKE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.declaring import button_of
+from tests.e2e.support.declaring import button_of, own_card_keys
 from tests.e2e.support.hands import tap
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import RamschStageTable, deal
 from tests.e2e.support.series import game_list, series_count
-from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
+from tests.e2e.support.server import AlwaysTheSameDeal
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
-
-pytestmark = pytest.mark.e2e
 
 # Middlehand holds a jack among its twelve (its ten and the skat), so the locked jacks are always there to check.
 DEAL_WITH_A_JACK_FOR_MIDDLEHAND = 2
@@ -43,23 +41,16 @@ PRESSED = "aria-pressed"
 CARDS_AFTER_A_TAKE = 12
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, which deals every hand with a jack among middlehand's twelve."""
-    with skat_on_new_database(
-        tmp_path_factory, random_source=AlwaysTheSameDeal(DEAL_WITH_A_JACK_FOR_MIDDLEHAND)
-    ) as server:
-        yield server
+# Every hand is dealt with a jack among middlehand's twelve.
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skat_server(random_source=AlwaysTheSameDeal(DEAL_WITH_A_JACK_FOR_MIDDLEHAND)),
+]
 
 
 def expect_no_key(person: Page) -> None:
     for name in KEYS:
         expect(button_of(person, name)).to_have_count(0)
-
-
-def own_card_keys(person: Page) -> Locator:
-    """The own cards a person may tap: to pick them for the skat, or to play them."""
-    return old_surface.own_cards(person).get_by_role("button")
 
 
 def expect_the_give_up_row(person: Page, *, offered: bool) -> None:

@@ -69,6 +69,19 @@ class NextDeal:
 
 
 @dataclass(frozen=True)
+class AskPulse:
+    """The pulses that ask an awaited agent again; each call raises when the store fails.
+
+    `due` answers the tables whose next ask's pulse is due on the service's clock, a candidate list. `pulse` settles
+    one under the table's row lock, which moves its claim to the next ask, and tells the agents it is due for itself;
+    it answers False, since a pulse changes no table a stream shows.
+    """
+
+    due: Callable[[], Awaitable[Iterable[str]]]
+    pulse: Callable[[str], Awaitable[bool]]
+
+
+@dataclass(frozen=True)
 class EmptyTable:
     """The commands that end a table nobody is connected to and that note who is there; each call raises when the
     store fails.

@@ -8,26 +8,21 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.result_card import CARD, WON
 from tests.e2e.support.series import open_the_game
-from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
+from tests.e2e.support.server import AlwaysTheSameDeal
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
-
-pytestmark = pytest.mark.e2e
 
 DEAL_WHERE_ANNA_SWEEPS = 903
 SWEEPER_SEAT = 1
 DURCHMARSCH = text(SOURCE_LANGUAGE, "result.durchmarsch")
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, whose Ramsch played out card by smallest card gives Anna every trick."""
-    with skat_on_new_database(tmp_path_factory, random_source=AlwaysTheSameDeal(DEAL_WHERE_ANNA_SWEEPS)) as server:
-        yield server
+# A Ramsch played out card by smallest card gives Anna every trick.
+pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(random_source=AlwaysTheSameDeal(DEAL_WHERE_ANNA_SWEEPS))]
 
 
 def test_the_player_who_takes_every_trick_reads_won_and_the_others_read_durchmarsch(

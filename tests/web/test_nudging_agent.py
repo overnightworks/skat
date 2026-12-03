@@ -198,14 +198,14 @@ class TestAScriptedClientIsNudged:
             view = events.woken_view(table.table_id)
             advance(skat, time, ASK_AGAIN_AFTER)
             asked = events.woken_view(table.table_id)
-            version = asked["state"]["version"]
+            version = asked.state["version"]
             answer = nudge(skat, table.table_id, table.at[REARHAND], own_seat(agent, table.table_id), version=version)
             nudged = events.woken_view(table.table_id)
             hold = session.call(
-                AUCTION_HOLD_TOOL, table_id=table.table_id, command_id="agent-hold", version=nudged["state"]["version"]
+                AUCTION_HOLD_TOOL, table_id=table.table_id, command_id="agent-hold", version=nudged.state["version"]
             )
 
         assert answer.status_code == 200, answer.text
-        assert (asked["revision"], nudged["revision"]) == (view["revision"] + 1, view["revision"] + 2)
-        assert (nudged["awaits_you"], nudged["state"]["version"]) == (True, version)
+        assert (asked.revision, nudged.revision) == (view.revision + 1, view.revision + 2)
+        assert (nudged.awaits_you, nudged.state["version"]) == (True, version)
         assert hold.is_error is False

@@ -11,24 +11,24 @@ import pytest
 
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
-from tests.support.pods import Pods, running_pods
+from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from tests.support.pods import Pods
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 # What a loaded runner may add to the pause and the sweep.
 MARGIN_SECONDS = 30
 DEALT_WITHIN_SECONDS = NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
-POLL_SECONDS = 0.2
 SETTLED_FOR_SECONDS = 2 * PAUSE_SWEEP_EVERY_SECONDS + 2
 
 
 @pytest.fixture
-def pods(postgres_template, tmp_path) -> Iterator[Pods]:
-    with running_pods(postgres_template, tmp_path) as running:
-        yield running
+def pods(fresh_pods: Pods) -> Pods:
+    return fresh_pods
 
 
 @contextmanager
@@ -50,9 +50,11 @@ def streaming(pods: Pods, process, table_id: str, cookies: list[str]) -> Iterato
 def wait_until_dealt(pods: Pods, table_id: str, version: int) -> float:
     """The seconds until the table's version moves past `version`."""
     since = time.monotonic()
-    while pods.table_row(table_id).version == version:
-        assert time.monotonic() - since < DEALT_WITHIN_SECONDS, "the next hand was not dealt in time"
-        time.sleep(POLL_SECONDS)
+    poll_until(
+        lambda: pods.table_row(table_id).version != version,
+        within=DEALT_WITHIN_SECONDS,
+        what="the next hand's deal",
+    )
     return time.monotonic() - since
 
 
@@ -95,8 +97,11 @@ def test_a_player_away_at_the_due_time_loses_the_pause_and_the_return_starts_a_n
         with streaming(pods, pods.first, table_id, cookies[2:]):
             version = pods.pass_hand_in(pods.first, table_id, cookies)
 
-        while pods.next_deal_due_at(table_id) is not None:
-            time.sleep(POLL_SECONDS)
+        poll_until(
+            lambda: pods.next_deal_due_at(table_id) is None,
+            within=DEALT_WITHIN_SECONDS,
+            what="the lost pause's clearing",
+        )
         assert pods.table_row(table_id).version == version
 
         with streaming(pods, pods.second, table_id, cookies[2:]):

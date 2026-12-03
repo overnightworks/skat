@@ -29,7 +29,16 @@ from tests.web.support.presence import (
     occupied_seats,
     run,
 )
-from tests.web.support.skat import FETCH, UNKNOWN_ID, FakeTime, Skat, advance, running_skat, streams_of
+from tests.web.support.skat import (
+    FETCH,
+    UNKNOWN_ID,
+    FakeTime,
+    Skat,
+    advance,
+    running_skat,
+    stored_but_for_the_claims,
+    streams_of,
+)
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 SEAT_OF = seats_from(DEALER_SEAT)
@@ -233,11 +242,11 @@ class TestWhenTheLeaseLapses:
     def test_between_games_the_hold_frees_nothing_and_the_agent_keeps_its_chair(
         self, skat, time, result_table, hold_seconds
     ):
-        before = result_table.record
+        before = stored_but_for_the_claims(skat)
 
         advance(skat, time, LEASE_SECONDS + hold_seconds * 2)
 
-        assert result_table.record == before
+        assert stored_but_for_the_claims(skat) == before
         assert is_away(result_table, AGENT_SEAT)
 
     def test_at_a_table_with_no_hand_dealt_the_hold_frees_the_lapsed_agents_chair(
@@ -254,10 +263,10 @@ class TestWhenTheLeaseLapses:
     def test_during_a_hand_nothing_frees_the_chair_and_the_hand_waits(
         self, skat, time, middlehand_auction, hold_seconds
     ):
-        before = middlehand_auction.record
+        before = stored_but_for_the_claims(skat)
         advance(skat, time, LEASE_SECONDS + hold_seconds * 2)
 
-        assert middlehand_auction.record == before
+        assert stored_but_for_the_claims(skat) == before
         assert is_away(middlehand_auction, AGENT_SEAT)
 
     def test_a_hand_that_ends_after_the_lapse_leaves_the_agents_chair_alone(

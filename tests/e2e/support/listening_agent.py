@@ -1,20 +1,27 @@
-"""An agent that listens on Skat's standing as a runner does: the SDK's client over streamable HTTP against the
-running server, on an event loop of its own thread, so the browser keeps its owning thread. A wake carries no data
-and a listen has no replay, so the agent reads its standing after every wake and after every listen it opens again.
+"""An agent that listens on Skat's standing as a runner does: the agents library's member session against the running
+server, on an event loop of its own thread, so the browser keeps its owning thread. A wake carries no data and a
+listen has no replay, so the agent reads its standing after every wake and after every listen it opens again.
 """
 
 import asyncio
-import json
 import threading
-import time
-from contextlib import AsyncExitStack
 from typing import TYPE_CHECKING, Any
 
 import httpx2
-from agents.member import ACCEPT_INVITATION_TOOL, STANDING_URI, PlaceRef, place_window_uri
-from mcp import Client
-from mcp.client.streamable_http import streamable_http_client
-from mcp.client.subscriptions import SubscriptionLost
+from agents.mcp_client import MemberSession, open_member_session
+from agents.member import (
+    AcceptInvitationArguments,
+    AcceptInvitationRefusal,
+    PlaceView,
+    PlaceWindow,
+    Standing,
+    StandingState,
+)
+from agents.member_outcomes import Unreachable, UnrecognisedRefusal
+from pydantic import SecretStr
+
+from tests.e2e.support.browser import serving
+from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -22,7 +29,6 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
 
 REQUEST_SECONDS = 30
-PAGE_TURN_MILLISECONDS = 50
 
 
 class ListeningAgent:
@@ -39,30 +45,22 @@ class ListeningAgent:
         self._acknowledged = threading.Event()
         self._woken = threading.Event()
         self._stopping = asyncio.Event()
-        self._client: Client
+        self._session: MemberSession
         self._stream: asyncio.Task[None] | None = None
-        self._thread = threading.Thread(target=self._loop.run_until_complete, args=(self._hold_the_client(),))
+        self._thread = threading.Thread(target=self._loop.run_until_complete, args=(self._hold_the_session(),))
         self._thread.start()
         if not self._opened.wait(REQUEST_SECONDS):
             self.close()
-            message = "the SDK client did not open"
+            message = "the member session did not open"
             raise TimeoutError(message)
         self._stream = self._run(self._start_listening())
         assert self._acknowledged.wait(REQUEST_SECONDS), "the server never acknowledged the listen"
 
-    async def _hold_the_client(self) -> None:
-        http = httpx2.AsyncClient(
-            headers={"authorization": f"Bearer {self._token}"},
-            timeout=httpx2.Timeout(REQUEST_SECONDS, read=None),
-            verify=False,  # the loopback certificate is self-signed
-            trust_env=False,
-        )
-        async with AsyncExitStack() as held:
-            async with asyncio.timeout(REQUEST_SECONDS):
-                await held.enter_async_context(http)
-                self._client = await held.enter_async_context(
-                    Client(streamable_http_client(self._url, http_client=http))
-                )
+    async def _hold_the_session(self) -> None:
+        # The loopback certificate is self-signed, and the session takes a transport in place of a `verify` argument.
+        transport = httpx2.AsyncHTTPTransport(verify=False)
+        async with open_member_session(self._url, lambda: SecretStr(self._token), transport=transport) as session:
+            self._session = session
             self._opened.set()
             await self._stopping.wait()
 
@@ -72,12 +70,12 @@ class ListeningAgent:
         """
         while True:
             try:
-                async with self._client.listen(resource_subscriptions=[STANDING_URI]) as stream:
+                async with self._session.listen() as wakes:
                     self._acknowledged.set()
                     self._woken.set()
-                    async for _event in stream:
+                    async for _wake in wakes:
                         self._woken.set()
-            except SubscriptionLost:
+            except Unreachable:
                 continue
 
     async def _start_listening(self) -> asyncio.Task[None]:
@@ -86,54 +84,57 @@ class ListeningAgent:
     def _run(self, coroutine: Any) -> Any:
         return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(REQUEST_SECONDS)
 
-    def invitation_within(self, page: Page, seconds: float) -> dict[str, Any]:
+    def invitation_within(self, page: Page, seconds: float) -> Standing:
         """The standing that holds the invitation: the agent reads its standing at each wake until one does. Between
         wakes the test's thread serves `page`, because the page's requests pass through that thread's route handler
         while browser coverage collects, and a thread that blocks holds back the very call the agent waits for.
         """
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline:
+
+        def invited() -> Standing | None:
             if not self._woken.is_set():
-                page.wait_for_timeout(PAGE_TURN_MILLISECONDS)
-                continue
+                return None
             self._woken.clear()
-            standings = json.loads(self._run(self._client.read_resource(STANDING_URI)).contents[0].text)["standings"]
-            if invited := [standing for standing in standings if standing["state"] == "invited"]:
-                return invited[0]
-        message = "no wake of the stream brought an invitation"
-        raise AssertionError(message)
+            standings = self._run(self._session.read_standing()).standings
+            return next((standing for standing in standings if standing.state is StandingState.INVITED), None)
 
-    def listed(self) -> list[str]:
-        """The resources the agent lists now."""
-        return [each.uri for each in self._run(self._client.list_resources()).resources]
+        return poll_until(
+            invited, within=seconds, pause=serving(page), what="a wake of the stream bringing an invitation"
+        )
 
-    def window(self, table_id: str) -> dict[str, Any]:
-        """The window of the table the agent sits at, as the server answers it."""
-        uri = place_window_uri(PlaceRef(kind="table", id=table_id))
-        return json.loads(self._run(self._client.read_resource(uri)).contents[0].text)
+    def window(self, standing: Standing) -> PlaceWindow:
+        """The window of the place the agent sits at, as the server answers it."""
+        window = self._run(self._session.read_place(standing.place))
+        assert window is not None, f"the server shows this agent no window of {standing.place}"
+        return window
 
-    def accept(self, standing: dict[str, Any], **named: Any) -> dict[str, Any]:
+    def view(self, standing: Standing) -> PlaceView:
+        """The view of the place the agent sits at, as the server answers it."""
+        view = self._run(self._session.read_view(standing.place))
+        assert view is not None, f"the server shows this agent no view of {standing.place}"
+        return view
+
+    def standings(self) -> tuple[Standing, ...]:
+        """Every standing of the agent now."""
+        return self._run(self._session.read_standing()).standings
+
+    def accept(self, standing: Standing, **named: Any) -> None:
         """Accepts the invitation of `standing`, with the optional arguments the agent `named`, such as `keep_days`."""
-        invitation = standing["invitation"]
-        arguments = {
-            "place": standing["place"],
-            "invitation": invitation["id"],
-            "epoch": invitation["epoch"],
-            **named,
-        }
-        result = self._run(self._client.call_tool(ACCEPT_INVITATION_TOOL, arguments))
-        text = result.content[0].text
-        assert not result.is_error, text
-        return json.loads(text)
+        refusal = self._run(self._session.accept(self._acceptance_of(standing, **named)))
+        assert refusal is None, refusal
 
-    def accept_refused(self, standing: dict[str, Any]) -> str:
-        """The accept of the invitation, which the server refuses; the refusal's text."""
-        invitation = standing["invitation"]
-        arguments = {"place": standing["place"], "invitation": invitation["id"], "epoch": invitation["epoch"]}
-        result = self._run(self._client.call_tool(ACCEPT_INVITATION_TOOL, arguments))
-        text = result.content[0].text
-        assert result.is_error, text
-        return text
+    def accept_refused(self, standing: Standing) -> AcceptInvitationRefusal | UnrecognisedRefusal:
+        """The accept of the invitation, which the server refuses; the refusal."""
+        refusal = self._run(self._session.accept(self._acceptance_of(standing)))
+        assert refusal is not None, "the server accepted the invitation"
+        return refusal
+
+    @staticmethod
+    def _acceptance_of(standing: Standing, **named: Any) -> AcceptInvitationArguments:
+        invitation = standing.invitation
+        assert invitation is not None, "the standing holds no invitation"
+        return AcceptInvitationArguments(
+            place=standing.place, invitation=invitation.id, epoch=invitation.epoch, **named
+        )
 
     def close(self) -> None:
         if self._stream is not None:

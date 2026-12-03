@@ -1,5 +1,5 @@
 import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
-import type { Card, Position, Table } from "../../routes/(start)/tables.ts";
+import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { auctionOf, type AuctionScene, type ChairAuction } from "./auction.ts";
@@ -17,14 +17,15 @@ import type { MotionSetId } from "../motionSets.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
-export type { Position, TableStyle } from "../../routes/(start)/tables.ts";
+export type { Position, Sides, TableStyle } from "../../routes/(start)/tables.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
 export type { LobbyKey } from "./lobbyKey.svelte.ts";
 export type { Card } from "../../routes/(start)/tables.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
-export type { HandCard, HandScene } from "./hand.ts";
+export type { HandCard, HandScene, KontraKeys } from "./hand.ts";
+export type { SideNames } from "#lib/playView.ts";
 export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
@@ -57,6 +58,16 @@ export interface ChairHand {
 /** Where a chair stands as the viewer sees the table: the viewer's own is near, a watcher's third chair too. */
 export type ChairPlace = "left" | "right" | "near";
 
+/** The last Kontra or Re word a seat said in the running hand. */
+export interface ChairWord {
+    /** The word as the stamp shows it. */
+    readonly text: string;
+    /** The stamp's accessible name, which tells who said it. */
+    readonly label: string;
+    /** The word, for the look's colour. */
+    readonly kind: Word;
+}
+
 /** One chair of the table. A look draws it as a group that carries `name`, so every look tells a chair the same way. */
 export interface ChairScene {
     readonly seat: number;
@@ -73,6 +84,8 @@ export interface ChairScene {
     readonly ready: boolean | null;
     /** What the chair says of the auction. */
     readonly auction: ChairAuction;
+    /** The last Kontra or Re word the chair said in the running hand; none before one. */
+    readonly word: ChairWord | null;
     /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */
     readonly free: FreeChair | null;
     /** The chair's accessible name, which tells every fact above. */
@@ -198,7 +211,7 @@ export function surfaceScene(
         notice: said.notice,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
-        hand: handScene(table, played.lifted),
+        hand: handScene(table, played.lifted, result.sentFrom),
         skat: skatScene(table),
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),

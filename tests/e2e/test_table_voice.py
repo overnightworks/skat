@@ -1,5 +1,5 @@
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -21,11 +21,9 @@ from tests.e2e.support.declaring import DeclaringTable, reload_and_wait
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.tables import open_table_with_options
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -52,13 +50,7 @@ def table_with_settings(stored: dict[str, object], *, kontra: bool = False) -> t
     """
 
     class VoicedTable(DeclaringTable):
-        @staticmethod
-        def _open_table(
-            opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
-        ) -> str:
-            assert not running_points
-            options = {"kontra": KONTRA_OPTIONS} if kontra else {}
-            return open_table_with_options(opener, server, RawSession(server, member_of(opener)), options)
+        options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS} if kontra else {}
 
         def _win_the_auction(self, seat_at: dict[str, int]) -> None:
             self.watcher.evaluate(

@@ -76,6 +76,7 @@ CHANGED_COLUMNS = (
     "keep_account",
     "keep_days",
     "waiting_since",
+    "ask_due_at",
     "nudge_version",
     "nudge_seats",
     "nudged_at",

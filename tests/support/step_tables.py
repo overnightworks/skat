@@ -145,6 +145,7 @@ NEWER_COLUMNS = (
     hands.c.give_up_demanded,
     game_list.c.demanded,
     tables.c.waiting_since,
+    tables.c.ask_due_at,
     chairs.c.nudge_version,
     chairs.c.nudge_seats,
     chairs.c.nudged_at,

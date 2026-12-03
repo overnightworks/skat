@@ -3,6 +3,7 @@ import itertools
 import json
 import threading
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -42,6 +43,12 @@ SWEEP_SECONDS = (
 
 def stored(skat):
     return copy.deepcopy((skat.store.tables, skat.store.receipts, skat.store.book))
+
+
+def stored_but_for_the_claims(skat):
+    """The stored rows with each table's claim of the next pulse left out, which the ask moves."""
+    tables, receipts, book = stored(skat)
+    return {table_id: replace(table, ask_due_at=None) for table_id, table in tables.items()}, receipts, book
 
 
 class FakeTime:

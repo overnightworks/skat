@@ -7,7 +7,8 @@
     // a chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one
     // key over the whole chair; one she may not take says so. What the chair says in the auction stands in a bubble, and
     // an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one back each, and the
-    // one that holds the last trick wears a brass rim.
+    // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
+    // portrait until the hand ends.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -105,6 +106,11 @@
             </span>
         {/if}
     </span>
+    {#if chair.word !== null}
+        <span class="seat-stamp" role="img" aria-label={chair.word.label} data-word={chair.word.kind}>
+            {chair.word.text}
+        </span>
+    {/if}
     {#if chair.free === "locked"}
         <span class="locked" role="img" aria-label={words["table.chairLocked"]}></span>
     {:else if chair.free !== null}

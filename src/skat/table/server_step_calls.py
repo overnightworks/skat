@@ -61,6 +61,14 @@ class ServerStepCalls:
         """The server's step of dealing after a pause that is over; see `ServerSteps.deal_after_pause`."""
         return self._server_steps().deal_after_pause(table_id, attendance)
 
+    def due_asks(self) -> tuple[TableId, ...]:
+        """The tables whose next ask's pulse is due; see `ServerSteps.due_asks`."""
+        return self._server_steps().due_asks()
+
+    def pulse_due_ask(self, table_id: TableId) -> frozenset[str]:
+        """The server's step of settling an ask's pulse that is due; see `ServerSteps.pulse_due_ask`."""
+        return self._server_steps().pulse_due_ask(table_id)
+
     def due_empty_tables(self, empty_seconds: int) -> tuple[TableId, ...]:
         """The tables whose wait for somebody is up; see `ServerSteps.due_empty_tables`."""
         return self._server_steps().due_empty_tables(empty_seconds)
