@@ -204,7 +204,8 @@ def expect_the_last_trick_laid(page: Page, tricks_before: int) -> None:
     not the answers'.
 
     The piles are checked first because they only grow under the held clock: they reach `tricks_before` with the push
-    that opens the last trick, while the felt already holds three cards when the trick before rests, two pushes early.
+    that opens the last trick, while the felt already holds three cards when the trick before rests, three pushes
+    before the last card.
     """
     expect(pile_tricks_of(page)).to_have_count(tricks_before)
     expect(felt_cards(page)).to_have_count(CARDS_IN_A_TRICK)
