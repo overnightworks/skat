@@ -145,6 +145,11 @@
         filter 0.14s;
 }
 
+/* A card that may not go lies dimmed; while a request or the first card's wait holds the hand, further. */
+[data-look="lampe"] .holding[data-held="true"] .held {
+    filter: brightness(0.45) saturate(0.5);
+}
+
 /* A card that may not go lies dimmed. */
 [data-look="lampe"] .held:not(.playable) {
     filter: brightness(0.62) saturate(0.7);
@@ -205,25 +210,25 @@
     pointer-events: none;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick, .open-hand) .card-face {
     display: block;
     width: 100%;
     height: 100%;
     pointer-events: none;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face .index {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick, .open-hand) .card-face .index {
     font-family: var(--font-body);
     font-size: 21px;
     font-weight: 600;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face .index.ten {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick, .open-hand) .card-face .index.ten {
     font-size: 19px;
     letter-spacing: -2px;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face .court {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick, .open-hand) .card-face .court {
     font-family: var(--font-display);
     font-size: 40px;
     font-weight: 700;

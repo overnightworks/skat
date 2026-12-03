@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
+    import AskPlaque from "#lib/table/AskPlaque.svelte";
     import BidControl from "#lib/table/BidControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
@@ -76,14 +77,29 @@
                         seated: scene.seated,
                         handRuns: scene.handRuns,
                         rules: scene.rules,
+                        game: scene.game,
                         onstand: intents.stand,
                         oncopy: intents.copyLink,
+                        onshorten: intents.earlyEnd.shorten,
+                        onplayopen: intents.earlyEnd.playOpen,
+                        ongiveup: intents.earlyEnd.giveUp,
+                        onabort: intents.earlyEnd.abort,
                     }}
                     {kitWords}
                 />
             </div>
         </header>
-        <Auction auction={scene.auction} />
+        {#if scene.request === null}
+            <Auction auction={scene.auction} />
+        {:else if scene.request.kind === "abort"}
+            <AskPlaque view={scene.request.ask} disabled={scene.request.busy} onanswer={intents.earlyEnd.answerAbort} />
+        {:else}
+            <AskPlaque
+                view={scene.request.ask}
+                disabled={scene.request.busy}
+                onanswer={intents.earlyEnd.answerGiveUp}
+            />
+        {/if}
         {#if scene.trick !== null}
             <Trick trick={scene.trick} />
         {/if}

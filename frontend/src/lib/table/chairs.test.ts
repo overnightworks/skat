@@ -206,7 +206,10 @@ describe("chairScenes", () => {
 
         const [declined, , owing] = chairScenes(waiting).toSorted((left, right) => left.seat - right.seat);
 
-        expect(declined).toMatchObject({ marks: ["declined"], name: `player 1, Vorhand, 10 Karten, ${words["table.saidNo"]}` });
+        expect(declined).toMatchObject({
+            marks: ["declined"],
+            name: `player 1, Vorhand, 10 Karten, ${words["table.saidNo"]}`,
+        });
         expect(owing).toMatchObject({ marks: [], onTurn: true });
     });
 

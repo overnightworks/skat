@@ -151,6 +151,99 @@
     color: var(--ink-2);
 }
 
+/* A question to the table stands on the felt in the auction's place: who asks, with his face, what waits, the level a
+   shortening demands, and the two keys that answer it. The key that moves the table on is brass, the other is quiet. */
+[data-look="lampe"] .plaque.ask {
+    z-index: 9;
+    gap: calc(10 * var(--u));
+    min-width: calc(240 * var(--u));
+    pointer-events: auto;
+}
+
+[data-look="lampe"] .plaque.ask .game {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(8 * var(--u));
+    font-size: calc(17 * var(--u));
+    font-weight: 700;
+    color: var(--ink);
+}
+
+[data-look="lampe"] .plaque.ask .face {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(30 * var(--u));
+    height: calc(30 * var(--u));
+    border-radius: 50%;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .plaque.ask .dots {
+    display: inline-flex;
+    gap: calc(4 * var(--u));
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .plaque.ask .dots i {
+    width: calc(5 * var(--u));
+    height: calc(5 * var(--u));
+    border-radius: 50%;
+    background: currentColor;
+}
+
+[data-look="lampe"] .plaque.ask .pushes {
+    font-size: calc(15 * var(--u));
+    font-weight: 500;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .plaque.ask .pushes b {
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .plaque.ask .answers {
+    display: flex;
+    gap: calc(10 * var(--u));
+}
+
+[data-look="lampe"] .plaque.ask .answers button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(6 * var(--u));
+    min-width: calc(120 * var(--u));
+    padding: 0 calc(16 * var(--u));
+}
+
+[data-look="lampe"] .plaque.ask .answers button:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
+[data-look="lampe"] .plaque.ask .answers svg {
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+}
+
+[data-look="lampe"] .plaque.ask .button-stage {
+    color: var(--ink-dark);
+    background: var(--brass);
+}
+
+[data-look="lampe"] .plaque.ask .button-glass {
+    color: var(--ink);
+    background: rgba(255, 240, 210, 0.1);
+}
+
+[data-look="lampe"] .plaque.ask .answers button:disabled {
+    opacity: 0.5;
+}
+
 @media (min-width: 960px) {
     [data-look="lampe"] .standing,
     [data-look="lampe"] .plaque {
