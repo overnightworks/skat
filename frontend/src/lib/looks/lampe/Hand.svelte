@@ -10,7 +10,9 @@
     // only a picture, so the keyboard reaches the cards that may be played and no other. The play row above the hand
     // holds that sentence and, while the table offers the viewer a Kontra or Re word, its live key; while the first card
     // waits on her, „Kein …“ stands beside it. A key never stands greyed: it shows only while the word can be said, and a
-    // word under way keeps its colour. Each card marks where it stands, for the moments that move a held card. Off
+    // word under way keeps its colour. Each card marks the pieces a moment moves, both drawn where the fan rests the
+    // card: the one that slides along the fan, which is where the card stands, and in it the one that is carried into
+    // the hand, with the card's back over its face for the part of the way it is carried face down. Off
     // turn, while a hand is in play, every card is a toggle key that chooses it ahead (a tap on another moves the
     // choice, a second tap takes it back): the chosen card stands raised with its tag, and the play row says it falls
     // once the viewer is on turn.
@@ -39,6 +41,7 @@
 
 <ul class="holding" aria-label={hand.name} data-count={hand.cards.length} data-held={hand.held}>
     {#each hand.cards as entry (`${entry.card.suit}-${entry.card.rank}`)}
+        {@const held = { role: "held", card: entry.card } as const}
         <li
             class="held"
             class:playable={entry.playable}
@@ -49,67 +52,71 @@
             class:picked={entry.picked === true}
             class:dragging={dragged.isRaised(entry.card)}
             data-trump={entry.trump}
-            {@attach marks({ role: "held", card: entry.card })}
         >
-            {#if entry.playable}
-                <button
-                    type="button"
-                    class="face-key"
-                    aria-pressed={entry.lifted}
-                    aria-label={entry.name}
-                    disabled={busy}
-                    onpointerdown={(event) => {
-                        dragged.press(event, entry.card);
-                    }}
-                    onpointermove={dragged.move}
-                    onpointerup={(event) => {
-                        void dragged.release(event, actions);
-                    }}
-                    onpointercancel={dragged.cancel}
-                    onclick={(event) => {
-                        dragged.tapUnlessDragged(event, actions, entry.card);
-                    }}
-                >
-                    <CardFace card={entry.card} />
-                </button>
-                {#if entry.lifted}
-                    <span class="swipe" role="img" aria-label={words["play.swipeHint"]}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-                    </span>
-                {/if}
-            {:else if hand.marking}
-                <button
-                    type="button"
-                    class="face-key"
-                    aria-pressed={entry.ahead}
-                    aria-label={entry.name}
-                    onclick={() => {
-                        intents.ahead(entry.card);
-                    }}
-                >
-                    <CardFace card={entry.card} />
-                </button>
-                {#if entry.ahead}
-                    <span class="ahead-tag">{words["play.aheadTag"]}</span>
-                {/if}
-            {:else if hand.picking !== null}
-                <button
-                    type="button"
-                    class="face-key"
-                    aria-pressed={entry.picked === true}
-                    aria-label={entry.name}
-                    disabled={hand.picking.disabled || !entry.mayPick}
-                    onclick={() => {
-                        intents.declaring.pick(entry.card);
-                    }}
-                >
-                    <CardFace card={entry.card} />
-                </button>
-            {:else}
-                <span class="face-key" role="img" aria-label={entry.name}>
-                    <CardFace card={entry.card} />
+            <span class="slides" {@attach marks(held)}>
+                <span class="flies" {@attach marks(held, "card")}>
+                    {#if entry.playable}
+                        <button
+                            type="button"
+                            class="face-key"
+                            aria-pressed={entry.lifted}
+                            aria-label={entry.name}
+                            disabled={busy}
+                            onpointerdown={(event) => {
+                                dragged.press(event, entry.card);
+                            }}
+                            onpointermove={dragged.move}
+                            onpointerup={(event) => {
+                                void dragged.release(event, actions);
+                            }}
+                            onpointercancel={dragged.cancel}
+                            onclick={(event) => {
+                                dragged.tapUnlessDragged(event, actions, entry.card);
+                            }}
+                        >
+                            <CardFace card={entry.card} />
+                        </button>
+                        {#if entry.lifted}
+                            <span class="swipe" role="img" aria-label={words["play.swipeHint"]}>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+                            </span>
+                        {/if}
+                    {:else if hand.marking}
+                        <button
+                            type="button"
+                            class="face-key"
+                            aria-pressed={entry.ahead}
+                            aria-label={entry.name}
+                            onclick={() => {
+                                intents.ahead(entry.card);
+                            }}
+                        >
+                            <CardFace card={entry.card} />
+                        </button>
+                        {#if entry.ahead}
+                            <span class="ahead-tag">{words["play.aheadTag"]}</span>
+                        {/if}
+                    {:else if hand.picking !== null}
+                        <button
+                            type="button"
+                            class="face-key"
+                            aria-pressed={entry.picked === true}
+                            aria-label={entry.name}
+                            disabled={hand.picking.disabled || !entry.mayPick}
+                            onclick={() => {
+                                intents.declaring.pick(entry.card);
+                            }}
+                        >
+                            <CardFace card={entry.card} />
+                        </button>
+                    {:else}
+                        <span class="face-key" role="img" aria-label={entry.name}>
+                            <CardFace card={entry.card} />
+                        </span>
+                    {/if}
+                    <span class="rear" aria-hidden="true" {@attach marks(held, "rear")}></span>
                 </span>
-            {/if}
+            </span>
         </li>
     {/each}
 </ul>

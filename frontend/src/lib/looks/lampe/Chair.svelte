@@ -16,7 +16,8 @@
     // role, the declarer's in gold and the defenders' outlined. A chair carries its answer to a question to the table as
     // marks, and the cards it holds open lie face up in place of its backs; the viewer's own chair says only that they
     // lie open. The places are marked that the moments which move a card need: where a card leaves the cards the chair
-    // holds hidden, each card it holds open, and the top card a trick becomes as it arrives on the pile.
+    // holds hidden, each of their backs, which is the piece a moment carries too, each card it holds open, and the top
+    // card a trick becomes as it arrives on the pile.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -161,8 +162,9 @@
     {#if hidden !== null}
         <span class="backs" class:spent={backs.length === 0} aria-hidden="true">
             <i class="leaving" {@attach marks({ role: "backs", seat: chair.seat })}></i>
-            {#each backs as back (back)}
-                <i></i>
+            {#each backs as index (index)}
+                {@const back = { role: "back", seat: chair.seat, index } as const}
+                <i {@attach marks(back)} {@attach marks(back, "card")}></i>
             {/each}
             {#if backs.length > 0}
                 <b>{backs.length}</b>

@@ -30,6 +30,8 @@ describe("a place a look marks", () => {
         { other: "another seat", anchor: { role: "trick-slot", seat: 2 } },
         { other: "another role of its seat", anchor: { role: "pile", seat: 1 } },
         { other: "a card held face up", anchor: SEVEN },
+        { other: "a back of its seat's hidden cards", anchor: { role: "back", seat: 1, index: 0 } },
+        { other: "a card of the skat", anchor: { role: "skat", index: 1 } },
     ])("answers nothing for $other, which no look marked", ({ anchor }) => {
         mark(drawnAt(PLACE), SLOT);
 
@@ -45,6 +47,31 @@ describe("a place a look marks", () => {
 
         expect(partAt({ role: "held", card: { suit: "karo", rank: "seven" } })).toBe(seven);
         expect(partAt(ACE)).toBe(ace);
+    });
+
+    it.each<{ what: string; one: Anchor; other: Anchor }>([
+        {
+            what: "one back of a chair's hidden cards from the next",
+            one: { role: "back", seat: 1, index: 10 },
+            other: { role: "back", seat: 1, index: 11 },
+        },
+        {
+            what: "a back of one chair from the same back of another",
+            one: { role: "back", seat: 1, index: 10 },
+            other: { role: "back", seat: 2, index: 10 },
+        },
+        {
+            what: "one card of the skat from the other",
+            one: { role: "skat", index: 0 },
+            other: { role: "skat", index: 1 },
+        },
+    ])("tells $what", ({ one, other }) => {
+        const [first, second] = [drawnAt(PLACE), drawnAt(PLACE)];
+        mark(first, one);
+        mark(second, other);
+
+        expect(partAt({ ...one })).toBe(first);
+        expect(partAt(other)).toBe(second);
     });
 
     it("is forgotten once its element is taken away", () => {

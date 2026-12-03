@@ -139,6 +139,25 @@
     transform-origin: 50% 170%;
 }
 
+/* The two pieces of a held card a moment moves, each as large as the card: the one that slides along the fan and, in
+   it, the one that is carried into the hand. The card's back lies over its face for the part of the way a card is
+   carried face down, and is unseen at rest. Where a card rests is the fan's to say; what moves it is not the sheet's. */
+[data-look="lampe"] .held :is(.slides, .flies) {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+[data-look="lampe"] .held .rear {
+    position: absolute;
+    inset: 0;
+    border-radius: calc(7 * var(--u));
+    background: var(--deck-back);
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--deck-edge);
+    opacity: 0;
+    pointer-events: none;
+}
+
 [data-look="lampe"][data-motion] .held {
     transition:
         top 0.14s ease-out,

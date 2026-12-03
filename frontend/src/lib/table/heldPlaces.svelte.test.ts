@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnAt, mark, takeAllAway } from "./anchors.fixtures.ts";
-import { heldPlaces, type HeldCards, type HeldPlaceBefore } from "./heldPlaces.svelte.ts";
+import { heldPlaces, type HeldCards, type PlacesBefore } from "./heldPlaces.svelte.ts";
 
 const SEVEN: Card = { suit: "karo", rank: "seven" };
 const ACE: Card = { suit: "karo", rank: "ace" };
@@ -13,19 +13,23 @@ const TEN: Card = { suit: "herz", rank: "ten" };
 const LEFT_IN_THE_HAND: Place = { x: 160, y: 700, width: 84, turn: 0 };
 const RIGHT_IN_THE_HAND: Place = { x: 240, y: 700, width: 84, turn: 0 };
 const MIDDLE_OF_THE_HAND: Place = { x: 200, y: 700, width: 84, turn: 0 };
+const SKAT: Place[] = [
+    { x: 180, y: 370, width: 46, turn: 0 },
+    { x: 205, y: 373, width: 46, turn: 0 },
+];
 
 const GAME = "a game";
 const NEXT_GAME = "the game after it";
 
 describe("the memory of held places", () => {
-    let held = $state.raw<HeldCards>({ game: null, cards: [] });
-    let placeBefore: HeldPlaceBefore;
+    let held = $state.raw<HeldCards>({ game: null, cards: [], skat: 0 });
+    let places: PlacesBefore;
     let stop: () => void;
 
     beforeEach(() => {
-        held = { game: null, cards: [] };
+        held = { game: null, cards: [], skat: 0 };
         stop = $effect.root(() => {
-            placeBefore = heldPlaces(() => held);
+            places = heldPlaces(() => held);
         });
     });
 
@@ -34,13 +38,14 @@ describe("the memory of held places", () => {
         takeAllAway();
     });
 
-    // A table arrives that names `drawn` as the cards held in `game`, and then a look draws each at its place: the
-    // memory hears of the table while the drawing before it still stands.
-    function draw(game: string | null, drawn: readonly (readonly [Card, Place])[]): void {
-        held = { game, cards: drawn.map(([card]) => card) };
+    // A table arrives that names `drawn` as the cards held in `game` and `skat` as the skat's places on the felt, and
+    // then a look draws each at its place: the memory hears of the table while the drawing before it still stands.
+    function draw(game: string | null, drawn: readonly (readonly [Card, Place])[], skat: readonly Place[] = []): void {
+        held = { game, cards: drawn.map(([card]) => card), skat: skat.length };
         flushSync();
         takeAllAway();
         for (const [card, place] of drawn) mark(drawnAt(place), { role: "held", card });
+        skat.forEach((place, index) => mark(drawnAt(place), { role: "skat", index }));
     }
 
     it.each<{ change: string; after: readonly (readonly [Card, Place])[] }>([
@@ -60,8 +65,8 @@ describe("the memory of held places", () => {
 
         draw(GAME, after);
 
-        expect(placeBefore(SEVEN)).toEqual(LEFT_IN_THE_HAND);
-        expect(placeBefore(ACE)).toEqual(RIGHT_IN_THE_HAND);
+        expect(places.held(SEVEN)).toEqual(LEFT_IN_THE_HAND);
+        expect(places.held(ACE)).toEqual(RIGHT_IN_THE_HAND);
     });
 
     it("keeps its answer while the held cards stay as they are, however often their table arrives", () => {
@@ -73,8 +78,28 @@ describe("the memory of held places", () => {
 
         draw(GAME, [[ACE, LEFT_IN_THE_HAND]]);
 
-        expect(placeBefore(SEVEN)).toEqual(LEFT_IN_THE_HAND);
-        expect(placeBefore(ACE)).toEqual(RIGHT_IN_THE_HAND);
+        expect(places.held(SEVEN)).toEqual(LEFT_IN_THE_HAND);
+        expect(places.held(ACE)).toEqual(RIGHT_IN_THE_HAND);
+    });
+
+    it("answers where each card of the skat lay before the drawing that took the skat from the felt", () => {
+        draw(GAME, [[SEVEN, MIDDLE_OF_THE_HAND]], SKAT);
+
+        draw(GAME, [
+            [SEVEN, LEFT_IN_THE_HAND],
+            [ACE, RIGHT_IN_THE_HAND],
+        ]);
+
+        expect([places.skat(0), places.skat(1)]).toEqual(SKAT);
+        expect(places.held(SEVEN)).toEqual(MIDDLE_OF_THE_HAND);
+    });
+
+    it("answers nothing for a card of the skat that did not lie on the felt", () => {
+        draw(GAME, [[SEVEN, LEFT_IN_THE_HAND]]);
+
+        draw(GAME, [[SEVEN, LEFT_IN_THE_HAND]], SKAT);
+
+        expect(places.skat(0)).toBeUndefined();
     });
 
     it("answers nothing for a card the page never drew held", () => {
@@ -82,7 +107,7 @@ describe("the memory of held places", () => {
 
         draw(GAME, []);
 
-        expect(placeBefore(ACE)).toBeUndefined();
+        expect(places.held(ACE)).toBeUndefined();
     });
 
     it("answers nothing for a held card no look marked", () => {
@@ -91,7 +116,7 @@ describe("the memory of held places", () => {
 
         draw(GAME, []);
 
-        expect(placeBefore(SEVEN)).toBeUndefined();
+        expect(places.held(SEVEN)).toBeUndefined();
     });
 
     it.each([
@@ -103,6 +128,14 @@ describe("the memory of held places", () => {
 
         draw(now, []);
 
-        expect(placeBefore(SEVEN)).toBeUndefined();
+        expect(places.held(SEVEN)).toBeUndefined();
+    });
+
+    it("forgets the skat of the game before", () => {
+        draw(GAME, [], SKAT);
+
+        draw(NEXT_GAME, []);
+
+        expect(places.skat(0)).toBeUndefined();
     });
 });
