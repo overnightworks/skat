@@ -122,7 +122,10 @@ FAMILY_OF_MODULE = {
     "test_table_closed_face": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
     "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.REACTIONS}),
     "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
-    "test_table_declaring": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.RESULT}),
+    "test_table_decision": frozenset({Family.DEAL, Family.AUCTION, Family.DECISION, Family.HAND}),
+    "test_table_declaring": frozenset(
+        {Family.DEAL, Family.AUCTION, Family.DECISION, Family.DECLARING, Family.HAND, Family.RESULT}
+    ),
     "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_end": frozenset({Family.PAGE_STATES}),
     "test_table_game_sheet": frozenset({Family.RESULT, Family.SERIES}),
@@ -192,6 +195,7 @@ FAMILIES_ON = {
             Family.FRAME,
             Family.AUCTION,
             Family.DEAL,
+            Family.DECISION,
             Family.RESULT,
             Family.PAGE_STATES,
             Family.KONTRA,
