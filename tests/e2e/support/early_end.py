@@ -1,21 +1,23 @@
-"""What the tests of a shortening and of an open play read on the table page."""
+"""What the tests of the early ends (a give-up, a shortening, an abort and an open play) read on the table page."""
 
+from functools import partial
 from typing import TYPE_CHECKING, Literal
 
 from playwright.sync_api import Locator, Page, Route, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
-from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.deal import count_tags_of
 from tests.e2e.support.declaring import button_of
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.hands import own_cards, read
+from tests.e2e.support.looks import FAN_SPOTS, REQUEST, SEAT_NOTICE
 from tests.e2e.support.result_card import result_stamp, result_stamp_author
+from tests.e2e.support.tables import failure_note
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.hands import PlayingTable
+    from tests.e2e.support.looks import Scope
 
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 ACCEPT = text(SOURCE_LANGUAGE, "table.accept")
@@ -23,12 +25,12 @@ PLAY_ON = text(SOURCE_LANGUAGE, "table.playOn")
 SAID_NO = text(SOURCE_LANGUAGE, "table.saidNo")
 NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 CARDS_AFTER_TWO_TRICKS = 6
-REQUEST = old_surface.REQUEST
-CROSS = old_surface.DECLINED_MARK
-OPEN_TAG = old_surface.OPEN_TAG
-NOTICE = old_surface.SEAT_NOTICE
 NOTICE_MILLISECONDS = 4000
 THREE_SECONDS_MILLISECONDS = 3000
+
+request: Callable[[Scope], Locator] = partial(read, reader=REQUEST)
+seat_notice: Callable[[Scope], Locator] = partial(read, reader=SEAT_NOTICE)
+fan_spots: Callable[[Scope], Locator] = partial(read, reader=FAN_SPOTS)
 
 
 def crosses(person: Page) -> Locator:
@@ -56,22 +58,8 @@ def expect_the_page_to_show_every_card_played(person: Page, played: int) -> None
     key sends the table's latest version and is not refused as stale.
     """
     cards_left = 10 - played // 3
-    expect(on_its_look(person, Family.HAND, {Look.TODAY: old_surface.own_cards})(person)).to_have_count(cards_left)
+    expect(own_cards(person)).to_have_count(cards_left)
     expect(count_tags_of(person)).to_have_text([str(cards_left)] * 2)
-
-
-def mark_on(person: Page, seat: int, selector: str) -> Locator:
-    return on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.in_chair})(person, seat, selector)
-
-
-def request(person: Page) -> Locator:
-    """The request a chair asked, as a whole."""
-    return on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.requests})(person)
-
-
-def fan_spots(person: Page) -> Locator:
-    """The card fans of the other chairs."""
-    return on_its_look(person, Family.HAND, {Look.TODAY: old_surface.fan_spots})(person)
 
 
 def expect_the_stamp(
@@ -83,30 +71,6 @@ def expect_the_stamp(
         expect(request(person)).to_have_count(0)
 
 
-def expect_nothing_to_overflow(person: Page, parts: str = old_surface.REQUEST_AND_NOTICE) -> None:
-    """The page does not scroll sideways and every part the selector names lies inside the viewport."""
-    assert_page_fits_its_width(person)
-    viewport = person.viewport_size
-    assert viewport is not None
-    # One evaluation measures every part at once: a timed notice that leaves between two measurements is no failure.
-    boxes = person.locator(parts).evaluate_all(
-        "parts => parts.map(part => { const { x, width } = part.getBoundingClientRect(); return { x, width }; })"
-    )
-    for box in boxes:
-        assert box["x"] >= 0
-        assert box["x"] + box["width"] <= viewport["width"]
-
-
-def expect_the_hand_and_the_strip_on_the_first_screen(person: Page) -> None:
-    """The own hand and the strip of keys lie above the lower edge of the screen."""
-    viewport = person.viewport_size
-    assert viewport is not None
-    for part in on_its_look(person, Family.HAND, {Look.TODAY: old_surface.own_hand_and_actions})(person).all():
-        box = part.bounding_box()
-        assert box is not None
-        assert box["y"] + box["height"] <= viewport["height"]
-
-
 def expect_a_refused_tap_to_show_the_failure_note(person: Page, command_path: str, tap: Callable[[], None]) -> None:
     """The table refuses the command that `tap` sends to `command_path`, and the page shows its failure note."""
 
@@ -115,4 +79,4 @@ def expect_a_refused_tap_to_show_the_failure_note(person: Page, command_path: st
 
     person.route(f"**{command_path}", refuse)
     tap()
-    expect(on_its_look(person, Family.EARLY_END, {Look.TODAY: old_surface.note})(person)).to_have_text(COMMAND_FAILED)
+    expect(failure_note(person, COMMAND_FAILED)).to_be_visible()

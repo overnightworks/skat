@@ -1,5 +1,8 @@
 <script lang="ts">
+    import AnswerMarks from "#lib/table/AnswerMarks.svelte";
+    import OpenTag from "#lib/table/OpenTag.svelte";
     import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
+    import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
@@ -9,7 +12,8 @@
     // an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one back each, and the
     // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
     // portrait until the hand ends. From the auction's end through the result the chair names its role, the declarer's
-    // in gold and the defenders' outlined.
+    // in gold and the defenders' outlined. A chair carries its answer to a question to the table as marks, and the cards
+    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -21,8 +25,11 @@
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
     // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
     const backs = $derived(
-        chair.hand === null || chair.mine ? [] : Array.from({ length: chair.hand.cardsLeft }, (_, index) => index),
+        chair.hand === null || chair.mine || chair.open !== null
+            ? []
+            : Array.from({ length: chair.hand.cardsLeft }, (_, index) => index),
     );
+    const ownOpen = $derived(chair.mine && chair.open !== null);
 </script>
 
 <div
@@ -34,6 +41,7 @@
     data-turn={chair.onTurn}
     data-away={away}
     data-out={chair.auction.out}
+    data-held={chair.held}
 >
     <span class="portrait" aria-hidden="true">
         {#if sitter.kind === "free"}
@@ -78,7 +86,7 @@
                 </span>
             {/if}
         </span>
-        {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null}
+        {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null || chair.marks.length > 0 || ownOpen}
             <span class="tags" aria-hidden="true">
                 {#if chair.role !== null}
                     <span class="tag role" data-role={chair.role}>{roleWord(chair.role)}</span>
@@ -97,6 +105,12 @@
                             <span class="dots"><i></i><i></i><i></i></span>
                         {/if}
                     </span>
+                {/if}
+                {#each chair.marks as mark, index (index)}
+                    <AnswerMarks {mark} />
+                {/each}
+                {#if ownOpen}
+                    <OpenTag />
                 {/if}
                 {#if chair.onTurn}
                     <span class="tag turn">{words["table.chairOnTurn"]}</span>
@@ -127,6 +141,13 @@
             {/each}
             <b>{pile.tricks}</b>
         </span>
+    {/if}
+    {#if chair.open !== null && !chair.mine}
+        <ul class="open-hand" aria-label={words["table.openForAll"]}>
+            {#each chair.open as card (`${card.suit}-${card.rank}`)}
+                <li><CardFace {card} /></li>
+            {/each}
+        </ul>
     {/if}
     {#if backs.length > 0}
         <span class="backs" aria-hidden="true">

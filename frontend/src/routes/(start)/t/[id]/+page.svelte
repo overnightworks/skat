@@ -41,15 +41,15 @@
     import { declaredResult, ramschResultView, resultView, weiterBar, withMinus } from "#lib/result.ts";
     import { AiMark, Marked } from "overnightworks-design";
     import AgentSparkle from "#lib/ui/AgentSparkle.svelte";
-    import AnswerMarks from "#lib/ui/AnswerMarks.svelte";
-    import AskPlaque from "#lib/ui/AskPlaque.svelte";
+    import AnswerMarks from "#lib/table/AnswerMarks.svelte";
+    import AskPlaque from "#lib/table/AskPlaque.svelte";
     import AwayMark from "#lib/ui/AwayMark.svelte";
     import CallKey from "#lib/ui/CallKey.svelte";
     import BackFan from "#lib/ui/BackFan.svelte";
     import CallSeats from "#lib/ui/CallSeats.svelte";
     import DecidingPlaque from "#lib/ui/DecidingPlaque.svelte";
     import OpenHand from "#lib/ui/OpenHand.svelte";
-    import OpenTag from "#lib/ui/OpenTag.svelte";
+    import OpenTag from "#lib/table/OpenTag.svelte";
     import DealerMark from "#lib/ui/DealerMark.svelte";
     import DeclarerMark from "#lib/ui/DeclarerMark.svelte";
     import CardCountTag from "#lib/ui/CardCountTag.svelte";

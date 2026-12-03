@@ -2,6 +2,7 @@ import { declinableWord, keyWord, wordLabel } from "#lib/kontra.ts";
 import { cardsToPlay } from "#lib/playView.ts";
 import { words } from "#lib/words.ts";
 import { cardName, gameWord, includesCard, type Card, type Table, type Word } from "../../routes/(start)/tables.ts";
+import { cardsHeld } from "./request.ts";
 import { gamePlayed, inHandOrder, isTrump, playingSuit } from "./trumps.ts";
 
 /** One card of the own hand with what a look draws of it. */
@@ -35,6 +36,8 @@ export interface HandScene {
     readonly cards: readonly HandCard[];
     /** The words the viewer may say now; none while the table offers her none, so a key never stands greyed. */
     readonly kontra: KontraKeys | null;
+    /** The cards cannot be played while a request or the first card's wait holds them. */
+    readonly held: boolean;
 }
 
 function kontraKeys(table: Table, sentFrom: number | null): KontraKeys | null {
@@ -68,6 +71,7 @@ export function handScene(table: Table, lifted: Card | null, sentFrom: number | 
             lifted: lifted !== null && includesCard([lifted], card),
         })),
         kontra: kontraKeys(table, sentFrom),
+        held: cardsHeld(table, table.chairs.find((chair) => chair.is_mine)?.seat),
     };
 }
 

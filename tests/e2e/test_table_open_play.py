@@ -11,21 +11,20 @@ from tests.e2e.support.early_end import (
     ACCEPT,
     CARDS_AFTER_TWO_TRICKS,
     NO_ANSWER_YET,
-    NOTICE,
     NOTICE_MILLISECONDS,
     PLAY_ON,
-    REQUEST,
     THREE_SECONDS_MILLISECONDS,
     expect_a_refused_tap_to_show_the_failure_note,
     expect_no_answer_to_give,
     expect_the_page_to_show_every_card_played,
     expect_the_stamp,
     opponents,
+    request,
+    seat_notice,
 )
 from tests.e2e.support.hands import open_hands
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.result_card import CARD as RESULT_CARD
-from tests.e2e.support.result_card import waiting_for
+from tests.e2e.support.result_card import result_card, waiting_for
 from tests.e2e.support.server import AlwaysTheSameDeal
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 from tests.e2e.support.tables import chair_of
@@ -67,15 +66,10 @@ def deal_a_wrong_open_play(deal_a_game: Callable[..., PlayingTable]) -> Callable
         expect_the_page_to_show_every_card_played(player, CARDS_AFTER_TWO_TRICKS)
         play_open_through_the_key(player)
         for person in table.everyone:
-            expect(person.locator(REQUEST)).to_be_visible()
+            expect(request(person)).to_be_visible()
         return table
 
     return deal
-
-
-def play_open_key(person: Page) -> Locator:
-    """The menu's key for an open play in its resting word, found whether the menu is open or closed."""
-    return person.get_by_role("button", name=PLAY_OPEN, exact=True, include_hidden=True)
 
 
 def play_open_through_the_key(person: Page) -> None:
@@ -106,16 +100,16 @@ def test_a_wrong_open_play_asks_the_declarer_to_accept_or_play_on_and_shows_the_
     player, other = opponents(table)
     declarer = table.pages[table.declarer_seat]
 
-    expect(declarer.locator(REQUEST)).to_contain_text(plays_open(table.names[player]))
+    expect(request(declarer)).to_contain_text(plays_open(table.names[player]))
     expect(button_of(declarer, ACCEPT)).to_be_visible()
     expect(button_of(declarer, PLAY_ON)).to_be_visible()
     asker = table.pages[player]
-    expect(asker.locator(REQUEST)).to_contain_text(YOU_PLAY_OPEN)
-    expect(asker.locator(REQUEST)).to_contain_text(waiting_for([table.names[table.declarer_seat]]))
+    expect(request(asker)).to_contain_text(YOU_PLAY_OPEN)
+    expect(request(asker)).to_contain_text(waiting_for([table.names[table.declarer_seat]]))
     expect_no_answer_to_give(asker)
     expect(asker.get_by_title(NO_ANSWER_YET, exact=True)).to_have_count(1)
     for person in (table.pages[other], table.watcher):
-        expect(person.locator(REQUEST)).to_contain_text(plays_open(table.names[player]))
+        expect(request(person)).to_contain_text(plays_open(table.names[player]))
         expect_no_answer_to_give(person)
     for person in table.everyone:
         expect(open_hands(person)).to_have_count(0)
@@ -144,7 +138,7 @@ def test_the_declarers_play_on_opens_that_opponents_cards_for_everyone_with_the_
     button_of(table.pages[table.declarer_seat], PLAY_ON).click()
 
     for seat, person in table.pages.items():
-        expect(person.locator(REQUEST)).to_have_count(0)
+        expect(request(person)).to_have_count(0)
         if seat == player:
             expect(person.get_by_title(OPEN_FOR_ALL, exact=True)).to_be_visible()
             expect(open_hands(person)).to_have_count(0)
@@ -152,10 +146,10 @@ def test_the_declarers_play_on_opens_that_opponents_cards_for_everyone_with_the_
             expect(open_hands(person)).to_have_count(1)
     expect(open_hands(table.watcher)).to_have_count(1)
     for person in table.everyone:
-        expect(person.locator(NOTICE)).to_contain_text(plays_open_on(table.names[player]))
+        expect(seat_notice(person)).to_contain_text(plays_open_on(table.names[player]))
         expect(open_play_mark(person, player)).to_be_visible()
     for person in table.everyone:
-        expect(person.locator(NOTICE)).to_have_count(0, timeout=3 * NOTICE_MILLISECONDS)
+        expect(seat_notice(person)).to_have_count(0, timeout=3 * NOTICE_MILLISECONDS)
     assert page_errors == []
 
 
@@ -166,7 +160,7 @@ def test_a_reload_keeps_the_standing_request_and_the_open_cards_after_playing_on
     player, _ = opponents(table)
     for person in table.everyone:
         reload_and_wait(person)
-        expect(person.locator(REQUEST)).to_contain_text(
+        expect(request(person)).to_contain_text(
             plays_open(table.names[player]) if person is not table.pages[player] else YOU_PLAY_OPEN
         )
     button_of(table.pages[table.declarer_seat], PLAY_ON).click()
@@ -178,7 +172,7 @@ def test_a_reload_keeps_the_standing_request_and_the_open_cards_after_playing_on
     expect(open_hands(table.watcher)).to_have_count(1)
     for person in table.everyone:
         expect(open_play_mark(person, player)).to_be_visible()
-        expect(person.locator(NOTICE)).to_have_count(0)
+        expect(seat_notice(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -196,12 +190,12 @@ def test_a_reconnect_keeps_the_standing_request_for_a_watcher(
     expect_the_page_to_show_every_card_played(table.pages[player], CARDS_AFTER_TWO_TRICKS)
     play_open_through_the_key(table.pages[player])
     watcher = table.watcher
-    expect(watcher.locator(REQUEST)).to_contain_text(plays_open(table.names[player]))
+    expect(request(watcher)).to_contain_text(plays_open(table.names[player]))
 
     watcher.context.set_offline(True)
     watcher.context.set_offline(False)
 
-    expect(watcher.locator(REQUEST)).to_contain_text(plays_open(table.names[player]))
+    expect(request(watcher)).to_contain_text(plays_open(table.names[player]))
     expect(button_of(table.pages[table.declarer_seat], PLAY_ON)).to_be_visible()
     assert page_errors == []
 
@@ -218,7 +212,7 @@ def test_a_right_open_play_ends_the_game_with_the_played_open_stamp_of_the_oppon
 
     expect_the_stamp(table, "result.playedOpen", opponents(table)[0])
     for person in table.everyone:
-        expect(person.locator(RESULT_CARD).get_by_role("group", name=TRICK_POINTS)).to_have_count(1)
+        expect(result_card(person).get_by_role("group", name=TRICK_POINTS)).to_have_count(1)
     assert page_errors == []
 
 
@@ -251,13 +245,13 @@ def test_only_an_opponent_has_offen_spielen_in_the_menu_beside_aufgeben_and_a_ch
         expect(menu_button(person, PLAY_OPEN)).to_be_visible()
         expect(menu_button(person, text(SOURCE_LANGUAGE, "table.giveUp"))).to_be_visible()
         close_table_menu(person)
-    expect(play_open_key(table.pages[table.declarer_seat])).to_have_count(0)
-    expect(play_open_key(table.watcher)).to_have_count(0)
+    expect(menu_button(table.pages[table.declarer_seat], PLAY_OPEN)).to_have_count(0)
+    expect(menu_button(table.watcher, PLAY_OPEN)).to_have_count(0)
 
     table.stand_up_through_the_api(first)
 
     assert table.seat_of(table.pages[second]) == second
-    expect(play_open_key(table.pages[second])).to_have_count(0)
+    expect(menu_button(table.pages[second], PLAY_OPEN)).to_have_count(0)
     assert page_errors == []
 
 
@@ -267,7 +261,7 @@ def test_no_key_for_an_opponent_while_the_declarer_still_declares(
     declaring = deal_a_declaring_table(PHONE)
 
     for opponent in declaring.others:
-        expect(play_open_key(opponent)).to_have_count(0)
+        expect(menu_button(opponent, PLAY_OPEN)).to_have_count(0)
     assert page_errors == []
 
 
@@ -283,5 +277,5 @@ def test_a_second_tap_that_the_table_refuses_shows_the_failure_note_and_offers_t
         f"{table.declaring.api_path}{TABLE_PLAY_OPEN_SUFFIX}",
         lambda: play_open_through_the_key(player),
     )
-    expect(play_open_key(player)).to_be_enabled()
-    expect(player.locator(REQUEST)).to_have_count(0)
+    expect(menu_button(player, PLAY_OPEN)).to_be_enabled()
+    expect(request(player)).to_have_count(0)

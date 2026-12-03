@@ -26,6 +26,17 @@ export type GiveUpAnswer = "agree" | "decline";
 // What a chair carries about a question to the table: it said no or yes, has not answered yet, has tapped „Weiter“ or
 // not, or plays open with its cards on the felt.
 export type AnswerMark = "declined" | "agreed" | "unanswered" | "ready" | "unready" | "open";
+
+// The words that tell each mark: its title and, in a chair's accessible name, the fact it draws.
+export const ANSWER_MARK_WORDS: Record<AnswerMark, string> = {
+    declined: words["table.saidNo"],
+    agreed: words["table.saidYes"],
+    unanswered: words["table.noAnswerYet"],
+    ready: words["table.readyMark"],
+    unready: words["table.notReadyMark"],
+    open: words["table.playsOpenMark"],
+};
+
 export type AskFace = { seat: number; name: string; initial: string };
 export type AskButton<Answer extends string> = {
     answer: Answer;

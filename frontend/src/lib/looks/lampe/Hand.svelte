@@ -31,7 +31,7 @@
     };
 </script>
 
-<ul class="holding" aria-label={hand.name} data-count={hand.cards.length}>
+<ul class="holding" aria-label={hand.name} data-count={hand.cards.length} data-held={hand.held}>
     {#each hand.cards as entry (`${entry.card.suit}-${entry.card.rank}`)}
         <li
             class="held"
