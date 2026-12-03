@@ -52,7 +52,7 @@
                                             {words["rules.chipBock"].slice(0, 1)}
                                         </i>
                                     {/if}
-                                    {row.game.number}
+                                    <span>{row.game.number}</span>
                                 </td>
                                 <td class="gm">
                                     <button

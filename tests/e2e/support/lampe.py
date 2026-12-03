@@ -456,6 +456,21 @@ def listed_games(scope: Scope) -> Locator:
     return game_list(scope).get_by_role("table").get_by_role("button")
 
 
+def block_close_key(scope: Scope) -> Locator:
+    """The key in the head of the open list that closes it."""
+    return game_list(scope).get_by_role("button", name=text(SOURCE_LANGUAGE, "rules.close"), exact=True)
+
+
+def sheet_back_key(scope: Scope) -> Locator:
+    """The key in the head of a game's sheet that returns to the block."""
+    return game_list(scope).get_by_role("button", name=text(SOURCE_LANGUAGE, "table.sheetBack"), exact=True)
+
+
+def bock_marks(scope: Scope) -> Locator:
+    """The marks of the block's games played in a Bock round."""
+    return game_list(scope).get_by_role("img", name=text(SOURCE_LANGUAGE, "rules.chipBock"), exact=True)
+
+
 def sheet_failure(sheet: Locator) -> Locator:
     """The sentence of a sheet the server could not give, which the look shows and the page says aloud."""
     return sheet.get_by_text(text(SOURCE_LANGUAGE, "table.sheetFailed"), exact=True)

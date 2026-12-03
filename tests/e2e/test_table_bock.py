@@ -6,12 +6,11 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bock import BockTable, passed_in_bock
+from tests.e2e.support.bock import BockRamschTable, BockTable, passed_in_bock
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.ramsch import RAMSCH_OPTIONS, RamschTable
 from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
 from tests.e2e.support.series import bock_chip, series_count
 from tests.e2e.support.table_menu import menu_key
@@ -186,21 +185,6 @@ def test_a_bock_game_with_kontra_holds_the_factor_beside_the_word(
 
     expect_the_kontra_row_to_hold_the_factor(table)
     assert page_errors == []
-
-
-class BockRamschTable(RamschTable):
-    """A Ramsch table whose first Ramsch starts a Bock round, so the second Ramsch is a Bock game."""
-
-    options: ClassVar[dict[str, Any]] = {
-        "ramsch": RAMSCH_OPTIONS,
-        "bock": {"triggers": ["passed-in"], "overlap": "append"},
-    }
-
-    def deal_the_next_hand(self) -> None:
-        self.ready_all()
-        for person in self.everyone:
-            expect(person.locator(CARD)).to_have_count(0)
-        self.seat_at = {chair["hand"]["position"]: chair["seat"] for chair in self.view(1)["chairs"]}
 
 
 @pytest.mark.parametrize("form_factor", [pytest.param(PHONE, id="390")])

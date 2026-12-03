@@ -182,6 +182,9 @@ FAMILY_OF_MODULE = {
     "test_table_shorten": frozenset(
         {Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
     ),
+    # Chairs make the module lampe-only: the Skatblock is the new look's list; what both looks share of the list is in
+    # `test_table_game_sheet` and `test_table_series`.
+    "test_table_skatblock": frozenset({Family.CHAIRS, Family.RESULT, Family.SERIES}),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME, Family.SETTINGS}),
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.PAGE_STATES}),
