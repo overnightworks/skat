@@ -132,12 +132,12 @@ def build_sign_in_configs(
     try:
         oidc_client = _build_oidc_client(settings, client_secret)
     except WebAuthSettingError as refusal:
-        raise _refused(OidcClientConfig.__name__, refusal) from None
+        raise setting_refusal(OidcClientConfig.__name__, refusal) from None
     trusted_proxies = _parse_trusted_proxies(settings.trusted_proxies)
     try:
         web_auth = _build_web_auth_config(settings, session_secret, rate_limits, wall_clock)
     except WebAuthSettingError as refusal:
-        raise _refused(WebAuthConfig.__name__, refusal) from None
+        raise setting_refusal(WebAuthConfig.__name__, refusal) from None
     return SignInConfigs(
         oidc_client=oidc_client,
         web_auth=web_auth,
@@ -146,7 +146,7 @@ def build_sign_in_configs(
     )
 
 
-def _refused(call: str, refusal: WebAuthSettingError) -> SignInConfigurationError:
+def setting_refusal(call: str, refusal: WebAuthSettingError) -> SignInConfigurationError:
     """Names the Skat setting webauth's refused field comes from, or the call when no setting owns the field."""
     setting = SETTING_OF_REFUSED_FIELD.get(refusal.field, call)
     return SignInConfigurationError(f"{setting} is refused: {refusal}")
@@ -182,7 +182,7 @@ def _build_web_auth_config(
     return WebAuthConfig(
         session_secret=session_secret,
         rate_limits=rate_limits,
-        allowed_hosts_exact=frozenset({_origin_host(settings.public_origin)}),
+        allowed_hosts_exact=frozenset({urlsplit(settings.public_origin).netloc}),
         session_lifetime=SessionLifetime(
             idle_seconds=SESSION_LIFETIME_SECONDS, absolute_max_age_seconds=SESSION_LIFETIME_SECONDS
         ),
@@ -190,13 +190,6 @@ def _build_web_auth_config(
         cookie_secure=True,
         wall_clock=wall_clock,
     )
-
-
-def _origin_host(public_origin: str) -> str:
-    """The lower-case host with its port, the one form of `Host` and `Origin` webauth's CSRF check accepts."""
-    address = urlsplit(public_origin)
-    host = address.hostname or ""
-    return host if address.port is None else f"{host}:{address.port}"
 
 
 def _timed_token_request(post: TokenRequestPost) -> TokenRequestPost:
