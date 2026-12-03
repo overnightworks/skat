@@ -74,6 +74,14 @@ describe("summaryScene", () => {
         expect(summary?.firstCardWait).toContain("player 1");
     });
 
+    it("names the sides with the running points", () => {
+        const summary = summaryScene(
+            gameInPlay({ playing: playing({ running_points: { declarer: 31, opponents: 12 } }) }),
+        );
+
+        expect(summary?.points?.points).toEqual({ declarer: 31, opponents: 12 });
+    });
+
     it("says the Bock factor", () => {
         const bock: Bock = { factor: 2 } as Bock;
 

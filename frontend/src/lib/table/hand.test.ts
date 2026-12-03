@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
 import { words } from "#lib/words.ts";
-import { cardName, type Card, type Declaring, type Hand, type Table } from "../../routes/(start)/tables.ts";
+import {
+    cardName,
+    type Card,
+    type Declaring,
+    type Hand,
+    type Kontra,
+    type Table,
+} from "../../routes/(start)/tables.ts";
+import { wordLabel } from "#lib/kontra.ts";
 import { followLine, handScene } from "./hand.ts";
 
 const JACK: Card = { suit: "karo", rank: "jack" };
@@ -65,6 +73,42 @@ describe("handScene", () => {
         const scene = handScene(inPlay({ turn: MIDDLEHAND, legal: OWN }), HERZ_ACE);
 
         expect(scene?.cards.filter(({ lifted }) => lifted).map(({ card }) => card)).toEqual([HERZ_ACE]);
+    });
+
+    it("offers the viewer the word she may say, with the busy flag of a step sent from this version", () => {
+        const dealt = inPlay({ turn: FOREHAND });
+        const kontra: Kontra = {
+            said: [],
+            factor: 1,
+            my_word: "kontra",
+            first_card_waits_on: [],
+            first_card_declined: [],
+            my_word_answered: false,
+        };
+        const withWord = { ...dealt, hand: { ...(dealt.hand as Hand), playing: playing({ kontra }) } };
+
+        expect(handScene(withWord, null)?.kontra).toEqual({
+            kind: "kontra",
+            word: wordLabel("kontra"),
+            decline: null,
+            busy: false,
+        });
+        expect(handScene(withWord, null, withWord.version)?.kontra?.busy).toBe(true);
+    });
+
+    it("lets the viewer give up the word the first card waits on her for", () => {
+        const dealt = inPlay({ turn: FOREHAND });
+        const kontra: Kontra = {
+            said: [],
+            factor: 1,
+            my_word: "kontra",
+            first_card_waits_on: [MIDDLEHAND],
+            first_card_declined: [],
+            my_word_answered: false,
+        };
+        const waiting = { ...dealt, hand: { ...(dealt.hand as Hand), playing: playing({ kontra }) } };
+
+        expect(handScene(waiting, null)?.kontra?.decline).toBe(words["kontra.decline"]({ word: wordLabel("kontra") }));
     });
 
     it("shows a watcher no hand", () => {
