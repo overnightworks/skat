@@ -5,6 +5,7 @@
     import DeclareControl from "#lib/table/DeclareControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
+    import SoundButton from "#lib/table/SoundButton.svelte";
     import { seatSentence, type TableSurfaceScene } from "#lib/table/scene.ts";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
@@ -86,6 +87,7 @@
                     <b>{scene.watchers}</b>
                     <span class="reader">{words["table.watchers"]}</span>
                 </p>
+                <SoundButton place="bar" />
                 <TableMenu
                     table={{
                         seated: scene.seated,

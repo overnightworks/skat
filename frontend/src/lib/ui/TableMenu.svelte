@@ -6,7 +6,7 @@
     import AbortKey from "./AbortKey.svelte";
     import AgentsList from "./AgentsList.svelte";
     import AgentsMark from "./AgentsMark.svelte";
-    import AnchoredPanel from "./AnchoredPanel.svelte";
+    import AnchoredPanel from "#lib/table/AnchoredPanel.svelte";
     import CopyLinkKey from "./CopyLinkKey.svelte";
     import GiveUpKey from "./GiveUpKey.svelte";
     import MenuKey from "./MenuKey.svelte";

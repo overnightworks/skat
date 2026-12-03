@@ -1,6 +1,7 @@
 import gc
 import json
 from pathlib import Path
+from string import Template
 from typing import TYPE_CHECKING, Any, Unpack
 
 import pytest
@@ -21,7 +22,7 @@ from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
 from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import Staging, deal_playing_table
-from tests.e2e.support.looks import Family, Look, show_on
+from tests.e2e.support.looks import NEW_LOOK_SWITCH_FIELD, SETTINGS_KEY, Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import (
@@ -182,7 +183,7 @@ FAMILY_OF_MODULE = {
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.PAGE_STATES}),
     "test_table_stream_alive": frozenset({Family.PAGE_STATES}),
-    "test_table_style": frozenset({Family.HAND, Family.FRAME, Family.SETTINGS}),
+    "test_table_style": frozenset({Family.HAND, Family.FRAME, Family.STYLE}),
     "test_table_turn_cue": frozenset({Family.HAND}),
     "test_table_voice": frozenset({Family.KONTRA, Family.FRAME, Family.SETTINGS}),
     "test_table_watch": frozenset({Family.FRAME, Family.PAGE_STATES}),
@@ -211,6 +212,7 @@ FAMILIES_ON = {
             Family.KONTRA,
             Family.EARLY_END,
             Family.CARD_AHEAD,
+            Family.SETTINGS,
         }
     ),
 }
@@ -218,8 +220,8 @@ FAMILIES_ON = {
 # The device switch of the look under construction, set before the page's own scripts run. A whole settings record a
 # test stores keeps the switch on; a record that names the switch, as the page writes one after its person flipped it,
 # stands as written.
-NEW_LOOK_SWITCH_SCRIPT = """(() => {
-    const key = "skat.settings";
+NEW_LOOK_SWITCH_SCRIPT = Template("""(() => {
+    const key = $key;
     const withSwitch = (text) => {
         let record = null;
         try {
@@ -227,7 +229,7 @@ NEW_LOOK_SWITCH_SCRIPT = """(() => {
         } catch {
             // A record the page cannot read either gives way to one with the switch alone.
         }
-        return JSON.stringify({ newLook: true, ...(typeof record === "object" ? record : null) });
+        return JSON.stringify({ [$field]: true, ...(typeof record === "object" ? record : null) });
     };
     try {
         const store = Storage.prototype.setItem;
@@ -238,7 +240,7 @@ NEW_LOOK_SWITCH_SCRIPT = """(() => {
     } catch {
         // A document without storage, like an empty tab, shows no table.
     }
-})();"""
+})();""").substitute(key=json.dumps(SETTINGS_KEY), field=json.dumps(NEW_LOOK_SWITCH_FIELD))
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
