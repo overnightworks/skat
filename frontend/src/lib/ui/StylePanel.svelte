@@ -4,7 +4,7 @@
     import LookSwitch from "#lib/table/LookSwitch.svelte";
     import { tableStyle } from "#lib/tableStyle.svelte.ts";
     import { words } from "#lib/words.ts";
-    import { chooseStyle, type StyleId } from "../../routes/(start)/tables.ts";
+    import { chooseStyle } from "../../routes/(start)/tables.ts";
     import AnchoredPanel from "./AnchoredPanel.svelte";
     import PaletteMark from "./PaletteMark.svelte";
     import StylePreview from "./StylePreview.svelte";
@@ -30,7 +30,7 @@
     let viewportWidth = $state(0);
     let shown = $derived(tableStyle());
 
-    async function choose(style: StyleId): Promise<void> {
+    async function choose(style: string): Promise<void> {
         note = "";
         shown = style;
         if ((await chooseStyle(id, crypto.randomUUID(), style)).kind === "table") return;

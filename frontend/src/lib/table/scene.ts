@@ -17,7 +17,7 @@ import type { MotionSetId } from "../motionSets.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
-export type { Position, Sides, StyleId } from "../../routes/(start)/tables.ts";
+export type { Position, Sides } from "../../routes/(start)/tables.ts";
 export { DEFAULT_TABLE_STYLE } from "#lib/wire.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
