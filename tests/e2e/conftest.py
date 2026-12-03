@@ -138,6 +138,9 @@ FAMILY_OF_MODULE = {
     ),
     "test_table_game_sheet": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_give_up": frozenset({Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.FRAME}),
+    "test_table_give_up_refusal": frozenset(
+        {Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.SERIES, Family.FRAME}
+    ),
     "test_table_hand": frozenset({Family.HAND}),
     "test_table_home": frozenset({Family.HAND, Family.FRAME, Family.PAGE_STATES}),
     "test_table_kontra": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),

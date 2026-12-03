@@ -29,6 +29,7 @@ PUSHING = text(SOURCE_LANGUAGE, "start.rulePushing")
 BOCK = text(SOURCE_LANGUAGE, "start.ruleBock")
 GIVE_UP_PARTNER = text(SOURCE_LANGUAGE, "start.ruleGiveUpPartner")
 GIVE_UP_ANY_TIME = text(SOURCE_LANGUAGE, "start.ruleGiveUpAnyTime")
+GIVE_UP_REFUSAL = text(SOURCE_LANGUAGE, "start.ruleGiveUpRefusal")
 CANCEL = text(SOURCE_LANGUAGE, "start.cancelNewTable")
 SAVE = text(SOURCE_LANGUAGE, "start.saveRules")
 SAVE_NAME = text(SOURCE_LANGUAGE, "start.saveName")
@@ -234,8 +235,9 @@ def test_bock_switched_on_shows_the_house_triggers_and_a_trigger_turned_on_opens
         ((), {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False}),
         ((GIVE_UP_PARTNER,), {"partner_agrees": True, "any_time": False, "refusing_costs_schneider": False}),
         ((GIVE_UP_ANY_TIME,), {"partner_agrees": False, "any_time": True, "refusing_costs_schneider": False}),
+        ((GIVE_UP_REFUSAL,), {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": True}),
     ],
-    ids=["neither", "partner-agrees", "any-time"],
+    ids=["neither", "partner-agrees", "any-time", "refusal"],
 )
 def test_each_special_rule_of_giving_up_starts_off_and_a_switch_turned_on_opens_the_table_with_it(
     person_with_sets: Callable[..., Page],
@@ -245,7 +247,7 @@ def test_each_special_rule_of_giving_up_starts_off_and_a_switch_turned_on_opens_
 ) -> None:
     person = person_with_sets(DESKTOP, sets=False)
     open_new_table_sheet(person, e2e_server)
-    for rule in (GIVE_UP_PARTNER, GIVE_UP_ANY_TIME):
+    for rule in (GIVE_UP_PARTNER, GIVE_UP_ANY_TIME, GIVE_UP_REFUSAL):
         expect(switch(person, rule)).to_have_attribute("aria-checked", "false")
 
     for rule in switched_on:

@@ -173,19 +173,21 @@ class PlayingTable:
         }
         self.declaring.sessions[seat].post(f"{self.declaring.api_path}{TABLE_READY_SUFFIX}", body)
 
-    def play_until_the_declarer_takes_a_trick(self) -> int:
-        """The declarer plays his strongest legal card and each opponent its weakest, until the hand ends.
+    def play_until_the_declarer_takes_a_trick(self, *, at_most: int | None = None) -> int:
+        """The declarer plays his strongest legal card and each opponent its weakest, until the hand ends or `at_most`
+        cards were played.
 
-        In a Null the declarer's first trick ends the hand; the cards played until then are returned.
+        In a Null the declarer's first trick ends the hand; the cards played are returned.
         """
         played = 0
-        while True:
+        while at_most is None or played < at_most:
             seat = self.turn_seat()
             legal = self.legal_cards(seat)
             card = (max if seat == self.declarer_seat else min)(sorted(legal), key=self._strength)
             played += 1
             if self._send(seat, self.view(seat)["version"], card)["hand"] is None:
-                return played
+                break
+        return played
 
     def cards_that_follow(self, seat: int, lead: WireCard) -> set[WireCard]:
         """The cards `seat` holds of the playing suit of `lead`."""
