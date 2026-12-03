@@ -66,12 +66,19 @@ def room(server, time):
 
 class TestWhoSeesWhatIsThrown:
     @pytest.mark.parametrize("who", ["anna", "ben", "cleo", "watcher"])
-    def test_a_seated_persons_reaction_reaches_every_page_at_the_table_with_the_seat_and_the_name(self, room, who):
-        room.thrown("ben", Reaction.CHEERS)
+    @pytest.mark.parametrize(
+        "thrown",
+        [
+            pytest.param(Reaction.CHEERS, id="an_emote"),
+            pytest.param(fixture_objects()[0], id="an_object_a_look_announces"),
+        ],
+    )
+    def test_a_seated_persons_throw_reaches_every_page_at_the_table_with_the_seat_and_the_name(self, room, who, thrown):
+        room.thrown("ben", thrown)
 
         assert room.reaching(who, 1) == {
             "number": 1,
-            "reaction": "cheers",
+            "reaction": str(thrown),
             "by_seat": 2,
             "by_name": room.read()["chairs"][1]["occupant_name"],
         }
@@ -103,20 +110,6 @@ class TestWhoSeesWhatIsThrown:
 
     def test_a_table_that_was_never_thrown_at_has_none(self, room):
         assert room.read()["reactions"] == []
-
-    @pytest.mark.parametrize("who", ["anna", "ben", "cleo", "watcher"])
-    def test_an_object_a_look_announces_is_thrown_like_an_emote_and_reaches_every_page_with_the_seat_and_the_name(
-        self, room, who
-    ):
-        (announced, *_) = fixture_objects()
-        room.thrown("ben", announced)
-
-        assert room.reaching(who, 1) == {
-            "number": 1,
-            "reaction": announced,
-            "by_seat": 2,
-            "by_name": room.read()["chairs"][1]["occupant_name"],
-        }
 
 
 class TestWhoMayThrow:
