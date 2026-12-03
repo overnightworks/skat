@@ -33,7 +33,7 @@ export interface BockChip {
 /** The series as the block: its title and the games, none while they load; a sentence while the list is empty or failed. */
 export interface BlockPanel {
     readonly kind: "block";
-    readonly title: string;
+    readonly title: string | null;
     readonly block: Skatblock | null;
     readonly note: string | null;
     /** The note says the read failed. */
@@ -91,7 +91,7 @@ function blockPanel(table: Table, list: SeriesTalk["list"]): BlockPanel {
     const entries = list.entries;
     return {
         kind: "block",
-        title: words["series.blockHead"](entries?.length ?? 0),
+        title: entries === null ? null : words["series.blockHead"](entries.length),
         block: entries === null ? null : skatblock(entries, seatedNames(table.chairs)),
         note: list.failed
             ? words["table.seriesListFailed"]

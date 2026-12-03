@@ -23,7 +23,7 @@
     <div class="block">
         <header class="block-head">
             <b>{words["table.landmark"]}</b>
-            <span>{shown.title}</span>
+            {#if shown.title !== null}<span>{shown.title}</span>{/if}
             <button type="button" class="block-close" aria-label={words["rules.close"]} onclick={intents.series.close}>
                 <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />

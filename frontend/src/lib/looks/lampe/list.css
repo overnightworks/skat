@@ -192,6 +192,7 @@
 [data-look="lampe"] .series-list .block-paper {
     min-height: 0;
     margin-top: calc(6 * var(--u));
+    padding: 0 calc(4 * var(--u)) calc(6 * var(--u));
     overflow: auto;
     overscroll-behavior: contain;
 }
@@ -244,6 +245,9 @@
 
 [data-look="lampe"] .series-list td.gm {
     text-align: left;
+}
+
+[data-look="lampe"] .series-list td.total {
     white-space: nowrap;
 }
 
@@ -254,6 +258,7 @@
     border: 0;
     font: inherit;
     font-size: calc(21 * var(--u));
+    text-align: left;
     color: #3b3a5c;
     background: none;
     cursor: pointer;
@@ -322,7 +327,7 @@
 }
 
 /* A game's sheet: the dark card of the room. */
-[data-look="lampe"] .series-list .sheet {
+[data-look="lampe"] .series-list .game-sheet {
     display: flex;
     flex-direction: column;
     gap: calc(10 * var(--u));
@@ -338,7 +343,7 @@
         0 calc(16 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.7);
 }
 
-[data-look="lampe"] .series-list .sheet > * {
+[data-look="lampe"] .series-list .game-sheet > * {
     flex: none;
 }
 
@@ -613,6 +618,10 @@
 }
 
 @media (min-width: 900px) {
+    [data-look="lampe"] .series-list:has(.game-sheet) {
+        width: min(calc(660 * var(--u)), calc(100vw - 16px));
+    }
+
     [data-look="lampe"] .series-list .mini {
         width: calc(40 * var(--u));
     }

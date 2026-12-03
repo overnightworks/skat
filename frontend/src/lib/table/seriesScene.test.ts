@@ -70,10 +70,10 @@ describe("the series for a look", () => {
     });
 
     describe("the panel", () => {
-        it("is the block with its title from the number of games, empty while they load", () => {
+        it("is the block without a title or games while they load", () => {
             const loading = seriesScene(atGame(1), talking({}))?.panel;
 
-            expect(loading).toMatchObject({ kind: "block", block: null, note: null, failed: false });
+            expect(loading).toMatchObject({ kind: "block", title: null, block: null, note: null, failed: false });
         });
 
         it("says that no game was played yet", () => {

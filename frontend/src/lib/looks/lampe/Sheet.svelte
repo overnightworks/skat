@@ -29,7 +29,7 @@
     </span>
 {/snippet}
 
-<div class="sheet" role="group" aria-label={sheet.name}>
+<div class="game-sheet" role="group" aria-label={sheet.name}>
     <div class="sheet-head">
         <button type="button" class="sheet-back" aria-label={words["table.sheetBack"]} onclick={intents.series.back}>
             <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
