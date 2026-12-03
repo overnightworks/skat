@@ -55,7 +55,9 @@ def factor(value: int) -> str:
 
 def ramsch_plaque_of(person: Page) -> Locator:
     """The plaque of the Ramsch's pushing and play."""
-    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.ramsch_plaque})(person)
+    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.ramsch_plaque})(
+        person
+    )
 
 
 def push_bubbles_of(person: Page) -> Locator:
