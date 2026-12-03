@@ -102,8 +102,7 @@ export function handScene(
     const pushPicking = pushStage(table) === "discarding";
     const picking = pushPicking || declarerStage(table) === "discarding";
     const allowed = pushPicking ? table.hand?.pushing?.put_back_cards : undefined;
-    const turnSeat = playingOf(table)?.turn_seat;
-    const marking = turnSeat !== undefined && turnSeat !== mineSeat(table);
+    const marking = isMarking(table);
     return {
         name: words["play.handName"],
         cards: inHandOrder(own, game).map((card) => ({
@@ -111,8 +110,8 @@ export function handScene(
             name: cardName(card),
             trump: isTrump(card, game),
             playable: includesCard(legal, card),
-            lifted: lifted !== null && includesCard([lifted], card),
-            ahead: ahead !== null && includesCard([ahead], card),
+            lifted: isCard(lifted, card),
+            ahead: isCard(ahead, card),
             picked: picking ? includesCard(declaring.picked, card) : null,
             mayPick: mayPick({ allowed }, card),
         })),
@@ -122,6 +121,16 @@ export function handScene(
         marking,
         aheadLine: marking && ahead !== null ? words["play.aheadLine"] : null,
     };
+}
+
+/** Whether the turn lies with another seat, so a card chosen now is chosen ahead. */
+function isMarking(table: Table): boolean {
+    const turnSeat = playingOf(table)?.turn_seat;
+    return turnSeat !== undefined && turnSeat !== mineSeat(table);
+}
+
+function isCard(chosen: Card | null, card: Card): boolean {
+    return chosen !== null && includesCard([chosen], card);
 }
 
 /** What the card led asks the viewer, who is on turn, to follow: its playing suit as a sentence; none without a lead. */
