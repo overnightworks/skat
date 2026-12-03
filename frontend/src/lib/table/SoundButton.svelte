@@ -9,6 +9,7 @@
     import AnchoredPanel from "./AnchoredPanel.svelte";
     import SoundPanel, { type SoundRow } from "./SoundPanel.svelte";
 
+    // The speaker key and its panel, drawn by no style of their own: every look composes this one and styles it under its own root.
     /** `bar` stands in the table's top row and opens its panel downwards; `strip` stands in the bottom strip and opens it upwards. */
     const { place }: { place: "bar" | "strip" } = $props();
 

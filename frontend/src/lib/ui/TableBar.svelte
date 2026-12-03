@@ -5,7 +5,7 @@
     import ReactionKey from "./ReactionKey.svelte";
     import ReactionTray from "./ReactionTray.svelte";
     import SeriesCount from "./SeriesCount.svelte";
-    import SoundButton from "./SoundButton.svelte";
+    import SoundButton from "#lib/table/SoundButton.svelte";
     import TableRules from "./TableRules.svelte";
 
     import type { Bock, Options } from "../../routes/(start)/tables.ts";

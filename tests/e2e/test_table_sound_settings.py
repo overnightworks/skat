@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -6,9 +7,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.web.calling import TABLE_AGENTS_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.audio import (
-    FELT_FACE,
     RECORDING_COUNT,
     VOICES_OF_ONE_CARD,
     open_at,
@@ -19,6 +18,8 @@ from tests.e2e.support.audio import (
 )
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import reload_and_wait
+from tests.e2e.support.hands import felt_faces, own_cards
+from tests.e2e.support.looks import NEW_LOOK_SWITCH_FIELD, SETTINGS_KEY, Look
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import expect_the_table_shown
 
@@ -29,8 +30,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-# The key the player's choice is kept under in the browser; the privacy notice names it.
-SETTINGS_KEY = "skat.settings"
 SOUND_ON_NAME = text(SOURCE_LANGUAGE, "sound.panelName")
 SOUND_OFF_NAME = text(SOURCE_LANGUAGE, "sound.muted")
 TONE = text(SOURCE_LANGUAGE, "sound.tone")
@@ -95,8 +94,23 @@ def switch_of(page: Page) -> Any:
     return page.get_by_role("switch", name=TONE)
 
 
+# The record holds the device's look switch beside the person's choices, which are what the tests read.
+CHOICES_STORED = """([key, switchField]) => {
+    const text = localStorage.getItem(key);
+    let record = null;
+    try {
+        record = JSON.parse(text ?? "null");
+    } catch {
+        return text;
+    }
+    if (typeof record !== "object" || record === null) return text;
+    delete record[switchField];
+    return Object.keys(record).length === 0 ? null : JSON.stringify(record);
+}"""
+
+
 def stored_record(page: Page) -> str | None:
-    return page.evaluate("key => localStorage.getItem(key)", SETTINGS_KEY)
+    return page.evaluate(CHOICES_STORED, [SETTINGS_KEY, NEW_LOOK_SWITCH_FIELD])
 
 
 def open_the_panel(page: Page) -> None:
@@ -113,7 +127,7 @@ def switch_the_sound(page: Page, *, on: bool) -> None:
 
 def next_card(table: PlayingTable, watcher: Page, laid: int) -> None:
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(laid)
+    expect(felt_faces(watcher)).to_have_count(laid)
 
 
 def test_a_first_visit_stores_nothing(
@@ -126,7 +140,7 @@ def test_a_first_visit_stores_nothing(
     assert stored_record(watcher) is None
 
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(watcher)).to_have_count(1)
     assert stored_record(watcher) is None
     assert page_errors == []
 
@@ -166,7 +180,7 @@ def test_a_reload_keeps_the_choice(
 
 
 def playable_cards(page: Page) -> Locator:
-    return old_surface.own_cards(page).get_by_role("button")
+    return own_cards(page).get_by_role("button")
 
 
 def uncovered_card_point(page: Page) -> tuple[float, float]:
@@ -197,9 +211,9 @@ def test_the_tap_that_closes_the_panel_reaches_no_card(table: PlayingTable, page
     forehand.mouse.click(*middle)
 
     expect(panel_of(forehand)).to_be_hidden()
-    expect(old_surface.own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(0)
+    expect(own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(0)
     forehand.mouse.click(*middle)
-    expect(old_surface.own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(1)
+    expect(own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(1)
     assert page_errors == []
 
 
@@ -253,11 +267,17 @@ def test_the_open_panel_follows_its_button_when_the_viewport_changes(
 
 
 def test_changing_the_setting_makes_no_request(
-    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str]
+    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str], look: Look
 ) -> None:
     watcher = record_page_errors(open_person(**PHONE), page_errors)
-    # The page reads the agents once the stream brings its first table, which may come after the chairs show.
-    with watcher.expect_request(lambda request: request.url.endswith(TABLE_AGENTS_SUFFIX)):
+    # Today's page reads the agents once the stream brings its first table, which may come after the chairs show; the
+    # new look reads none.
+    agents_read = (
+        watcher.expect_request(lambda request: request.url.endswith(TABLE_AGENTS_SUFFIX))
+        if look is Look.TODAY
+        else nullcontext()
+    )
+    with agents_read:
         watcher.goto(table.watcher.url)
     expect_the_table_shown(watcher)
     # The first tap fetches the voice's recordings, which a device that never chose the voice has on.
@@ -278,8 +298,12 @@ def test_changing_the_setting_makes_no_request(
 
 @pytest.mark.parametrize("breakage", BROKEN_STORAGE)
 def test_a_broken_storage_leaves_the_table_whole_and_the_switch_working(
-    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str], breakage: str
+    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str], breakage: str, look: Look
 ) -> None:
+    if look is Look.LAMPE and breakage == "a read that throws":
+        pytest.skip(
+            "the new look is switched on in the same storage, so a storage that cannot be read shows today's surface"
+        )
     watcher = record_page_errors(open_person(**PHONE), page_errors)
     watcher.add_init_script(BROKEN_STORAGE[breakage])
     watcher.goto(table.watcher.url)
@@ -474,7 +498,7 @@ def test_a_played_card_sounds_in_the_picked_set(
     preview = len(voices_started(watcher))
 
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(watcher)).to_have_count(1)
 
     assert voice_kinds(watcher)[preview:] == kinds
     assert page_errors == []
