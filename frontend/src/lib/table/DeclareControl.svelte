@@ -83,7 +83,7 @@
                     {#if key.ticked}
                         <PathIcon path={CHECK} />
                     {/if}
-                    {key.name}
+                    <span>{key.name}</span>
                 </button>
             {/each}
             {#if part.noLevels !== null}
