@@ -283,6 +283,18 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
 
         assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is CallOutcome.NO_ANSWER
 
+    @pytest.mark.parametrize(
+        "ended",
+        [
+            pytest.param(CallOutcome.BUSY, id="the-accept-was-busy"),
+            pytest.param(CallOutcome.OWNER_ABSENT, id="the-accept-found-the-owner-away"),
+        ],
+    )
+    def test_a_read_on_a_clock_before_the_end_it_sees_still_tells_the_caller(self, ended):
+        entry = entry_inviting(VIEWER, expires_at=NOW + timedelta(seconds=1), ended=ended)
+
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is ended
+
     def test_a_call_under_way_has_no_outcome_yet(self):
         entry = entry_inviting(VIEWER)
 
