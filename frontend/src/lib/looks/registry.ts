@@ -65,7 +65,7 @@ export function knownStyle(style: string | null): string {
 
 /** The look a table of this style is drawn in. */
 export function lookOf(style: string | null): LookEntry {
-    return LOOKS.get(knownStyle(style)) ?? defaultLook;
+    return (style === null ? undefined : LOOKS.get(style)) ?? defaultLook;
 }
 
 /** The look under construction, which a device shows in place of today's surface once its person turned it on. */
