@@ -2,7 +2,7 @@ import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnFrom, type Aloft } from "./aloft.ts";
 import { gripStoppingWithin, thrownAt, type Throw } from "./land.ts";
 import { cardFork } from "./seed.ts";
-import { mix, phase, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
+import { mix, phase, shorterTurn, smooth, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
 
 /** How a motion set rests, lifts and gathers a finished trick. */
 export interface GatherSet {
@@ -114,8 +114,6 @@ const FLASH_FADES_SECONDS = { springs: 0.9, glides: 0.3 };
 const HOP_SECONDS = 0.3;
 const HOP_PIXELS = 5;
 
-const smooth = (share: number): number => share * share * (3 - 2 * share);
-
 // A damped spring from 0 to 1 that starts at rest; a damping below 1 lets it swing past 1.
 function spring(seconds: number, { hertz, damping }: { hertz: number; damping: number }): number {
     if (seconds <= 0) return 0;
@@ -200,7 +198,7 @@ const takerOf = (cards: readonly Gathered[]): Gathered => cards.find(({ takes })
 
 // The pile's top card as `gathered` comes to lie on it, turned the shorter way from `turn`.
 function onPile({ pile }: Gathering, { lies }: Gathered, turn: number): Aloft {
-    return { ...lying(pile), turn: turn + ((pile.turn - turn + 540) % 360) - 180, size: pile.width / lies.width };
+    return { ...lying(pile), turn: turn + shorterTurn(turn, pile.turn), size: pile.width / lies.width };
 }
 
 function heapOf(seed: string, { middle }: Gathering, { card, lies }: Gathered): Aloft {

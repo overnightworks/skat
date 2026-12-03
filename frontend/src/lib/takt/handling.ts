@@ -1,7 +1,7 @@
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnFrom, type Aloft } from "./aloft.ts";
 import { cardFork, fork } from "./seed.ts";
-import { mix, phase, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
+import { mix, phase, shorterTurn, smooth, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
 
 /** How a motion set carries a card by hand and lets the cards of a hand slide into their places. */
 export interface HandSet {
@@ -62,11 +62,8 @@ const HOP_FULL_AT_WIDTHS = 2.5;
 // A later card of one moment waits at least this share of the set's stagger longer than the one before it.
 const STAGGER_AT_LEAST = 0.6;
 
-const smooth = (share: number): number => share * share * (3 - 2 * share);
 // A hand moves a card off quickly and sets it down slowly.
 const carried = (share: number): number => smooth(share ** 0.8);
-// The degrees from one turn to another the shorter way round.
-const turned = (from: number, to: number): number => ((to - from + 540) % 360) - 180;
 
 /**
  * A card carried from one place to another without touching the felt between them: it rises along the set's arc, bows
@@ -80,7 +77,7 @@ export function carryTimeline(hand: HandSet, seed: string, { from, to, sides, in
     const tilt = hand.arc * TILT_DEGREES * draws.between(-1, 1);
     const away = { x: from.x - to.x, y: from.y - to.y };
     const length = Math.hypot(away.x, away.y) || 1;
-    const turn = turned(to.turn, from.turn);
+    const turn = shorterTurn(to.turn, from.turn);
     // Where a card that shows both sides stands edge-on; a set that turns none over shows its face all the way.
     const turnsAt = sides === "turns-up" ? hand.turnsOverAt : null;
 
@@ -123,7 +120,7 @@ export function slideTimeline(hand: HandSet, seed: string, { card, from, to }: S
     const waits = cardFork(seed, card, "slide").between(0, hand.staggerSeconds);
     const away = { x: from.x - to.x, y: from.y - to.y };
     const far = Math.min(1, Math.hypot(away.x, away.y) / (HOP_FULL_AT_WIDTHS * to.width));
-    const turn = turned(to.turn, from.turn);
+    const turn = shorterTurn(to.turn, from.turn);
     return {
         seconds: waits + hand.slideSeconds,
         tracks: {
