@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
-import { drawnAt, laidAt, mark, takeAllAway, type Drawn, type Played } from "./anchors.fixtures.ts";
+import { drawnAt, laidAt, mark, playingOn, startsOff, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
 import type { Anchor } from "./anchors.ts";
 import { cardLetGo, letGoPlaceOf } from "./letGo.ts";
 import type { FeltCard, TrickScene } from "./trick.ts";
@@ -54,12 +54,6 @@ const trickIn = (seed: string, ...cards: FeltCard[]): TrickScene => ({
 const trickOf = (...cards: FeltCard[]): TrickScene => trickIn("a game", ...cards);
 // A finished trick the left seat took.
 const finished = (): TrickScene => trickOf(laid(LEFT, SEVEN, { takes: true }), laid(RIGHT, ACE), laid(NEAR, TEN));
-
-const playingOn = (...drawn: Record<string, Drawn>[]): Played[] =>
-    drawn.flatMap((each) => Object.values(each)).flatMap(({ playing }) => playing);
-// How far across and down the page a played part starts off the place it rests at.
-const startsOff = (played: Played | undefined): number[] =>
-    [...String(played?.frames[0]?.transform).matchAll(/-?\d+(?:\.\d+)?/g)].slice(0, 2).map(Number);
 
 describe("the trick's moments", () => {
     let trick = $state.raw<TrickScene | null>(null);
@@ -275,7 +269,7 @@ describe("the trick's moments", () => {
 
             seePlayed(laid(LEFT, SEVEN));
 
-            expect(startsOff(slot.card.playing[0])).toEqual([leaves.x - SLOT.x, leaves.y - SLOT.y]);
+            expect(startsOff(slot.card)).toEqual([leaves.x - SLOT.x, leaves.y - SLOT.y]);
         });
 
         it.each([

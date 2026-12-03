@@ -20,7 +20,8 @@
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
     import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
-    import { heldPlaces } from "./heldPlaces.svelte.ts";
+    import { handMoments } from "./handMoments.svelte.ts";
+    import { gameDealtAt, heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
@@ -35,8 +36,8 @@
 
     // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
     // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
-    // move what a look draws are started here too, on the places the look marks, and before them the memory of where
-    // the cards held face up stood, which measures a drawing before the look draws the next.
+    // move what a look draws are started here too, on the places the look marks: the trick's and the hands', and before
+    // them the memory of where the held cards and the skat's stood, which measures a drawing before the look draws the next.
     const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
 
     const look = lookUnderConstruction;
@@ -72,20 +73,34 @@
 
     onMount(jumpStageWhenHidden);
 
-    const heldPlaceBefore = heldPlaces(() => ({
-        game: tableScene?.trick?.seed ?? null,
-        cards: [
-            ...(tableScene?.hand?.cards ?? []).map(({ card }) => card),
-            ...(tableScene?.chairs ?? []).flatMap((chair) => (chair.mine ? [] : (chair.open ?? []))),
-        ],
-    }));
+    const game = $derived(face.kind === "table" ? gameDealtAt(face.table) : null);
+    const ownCards = $derived((tableScene?.hand?.cards ?? []).map(({ card }) => card));
+    const others = $derived((tableScene?.chairs ?? []).filter((chair) => !chair.mine));
+    const openCards = $derived(others.flatMap((chair) => chair.open ?? []));
+    const skatCount = $derived(tableScene?.skat?.count ?? 0);
+
+    const held = $derived({ game, own: ownCards, open: openCards, skat: skatCount });
+
+    const placesBefore = heldPlaces(() => held);
 
     trickMoments({
         trick: () => tableScene?.trick ?? null,
         playedThisHand,
-        heldPlaceBefore,
+        heldPlaceBefore: placesBefore.held,
         takingSeat: () => takingCard()?.seat ?? null,
         sweepingTo,
+        motion: motionOnStage,
+    });
+
+    handMoments({
+        held: () => held,
+        hidden: () =>
+            new Map(
+                (tableScene?.chairs ?? []).flatMap((chair) =>
+                    chair.faceDown === null ? [] : [[chair.seat, chair.faceDown]],
+                ),
+            ),
+        placesBefore,
         motion: motionOnStage,
     });
 

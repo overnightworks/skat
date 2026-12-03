@@ -33,6 +33,12 @@ export interface Pose {
 
 export const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 
+/** A share of a way that leaves its start and reaches its end gently, where a plain share moves evenly. */
+export const smooth = (share: number): number => share * share * (3 - 2 * share);
+
+/** The degrees from one turn to another the shorter way round. */
+export const shorterTurn = (from: number, to: number): number => ((to - from + 540) % 360) - 180;
+
 /** How far the time has come through the `length` seconds that begin at `start`, from 0 to 1. */
 export const phase = (seconds: number, start: number, length: number): number =>
     Math.min(1, Math.max(0, (seconds - start) / length));

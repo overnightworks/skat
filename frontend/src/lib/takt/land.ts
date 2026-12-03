@@ -1,7 +1,7 @@
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnFrom, type Aloft } from "./aloft.ts";
 import { cardFork } from "./seed.ts";
-import { mix, phase, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
+import { mix, phase, shorterTurn, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
 
 /** How a motion set throws a card. */
 export interface LandSet {
@@ -136,7 +136,7 @@ export function landTimeline(land: LandSet, { from, to, faceDown, carry }: Fligh
     const flips = faceDown && land.flips;
     const fadesIn = faceDown && !land.flips;
     // A card that fades in starts as it will lie; any other starts as it stood in its hand, turning the shorter way.
-    const start = { turn: fadesIn ? 0 : ((from.turn - to.turn + 540) % 360) - 180, size: from.width / to.width };
+    const start = { turn: fadesIn ? 0 : shorterTurn(to.turn, from.turn), size: from.width / to.width };
     const away = { x: from.x - to.x, y: from.y - to.y };
     const facing = (seconds: number): number =>
         flips

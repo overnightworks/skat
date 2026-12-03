@@ -113,6 +113,10 @@ function openOf(table: Table, chair: Chair): readonly Card[] | null {
     return cards.length === 0 ? null : inHandOrder(cards, gamePlayed(table));
 }
 
+function faceDownOf(chair: Chair, hand: ChairHand | null, open: readonly Card[] | null): number | null {
+    return chair.is_mine || open !== null || hand === null ? null : hand.cardsLeft;
+}
+
 /** What the page saw happen a moment ago, which the chairs show for as long as it stands. */
 export interface Moments {
     /** A finished trick rests or glides, so no chair stands on turn, as the next lead waits for the trick to leave the felt. */
@@ -135,6 +139,7 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
         const marks = sitter.kind === "free" ? [] : chairMarks(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
         const pushed = ramschMarks(table, chair.seat).pushed;
+        const open = openOf(table, chair);
         const facts: ChairFacts = {
             sitter,
             who,
@@ -152,7 +157,8 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
             place: PLACES[index] as ChairPlace,
             ...facts,
             word: wordOf(table, chair.seat),
-            open: openOf(table, chair),
+            open,
+            faceDown: faceDownOf(chair, hand, open),
             held: cardsHeld(table, chair.seat),
             free: freeChairAt(table, chair.seat),
             name: nameOf(facts),

@@ -35,6 +35,20 @@ export function drawnAt({ x, y, width, turn }: Place): Drawn {
     return element;
 }
 
+/** Everything the pieces in `drawn` are still asked to play. */
+export const playingOn = (...drawn: Readonly<Record<string, Drawn>>[]): Played[] =>
+    drawn.flatMap((each) => Object.values(each)).flatMap(({ playing }) => playing);
+
+/**
+ * The numbers of the frame the first move a piece plays starts with, in the order the player writes them: how far
+ * across and down the page off the place it rests at, its turn, and the shares of its width and of its height.
+ */
+export const startOf = (piece: Drawn): number[] =>
+    [...String(piece.playing[0]?.frames[0]?.transform).matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
+
+/** How far across and down the page the first move a piece plays starts off the place it rests at. */
+export const startsOff = (piece: Drawn): number[] => startOf(piece).slice(0, 2);
+
 const unmarking: (() => void)[] = [];
 
 /** Marks `element` for `anchor`, or for one `part` of it, as a look's attachment does; the answer takes the mark away. */

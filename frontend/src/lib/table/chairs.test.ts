@@ -127,6 +127,7 @@ describe("chairScenes", () => {
                 word: null,
                 marks: [],
                 open: null,
+                faceDown: null,
                 held: false,
                 free: null,
                 name: "Anna",
@@ -146,6 +147,7 @@ describe("chairScenes", () => {
                 word: null,
                 marks: [],
                 open: null,
+                faceDown: null,
                 held: false,
                 free: null,
                 name: "Karl, KI",
@@ -165,6 +167,7 @@ describe("chairScenes", () => {
                 word: null,
                 marks: [],
                 open: null,
+                faceDown: null,
                 held: false,
                 free: "take",
                 name: "Freier Platz",
@@ -306,6 +309,23 @@ describe("chairScenes", () => {
                 [MIDDLEHAND, null],
             ]),
         );
+    });
+
+    it.each([
+        { counts: "as many as another chair has left hidden", seat: MIDDLEHAND, expected: 7 },
+        { counts: "none for a chair whose cards lie open", seat: FOREHAND, expected: null },
+        { counts: "none for the viewer's own chair", seat: REARHAND, expected: null },
+    ])("tells the cards a chair holds face down: $counts", ({ seat, expected }) => {
+        const cards = [{ suit: "herz", rank: "ten" } as const];
+        const open = table(6, [8, 7, 8], { current: [], openHands: [{ seat: FOREHAND, cards }] });
+
+        const chair = chairScenes(withChair(open, REARHAND, { is_mine: true })).find((each) => each.seat === seat);
+
+        expect(chair?.faceDown).toBe(expected);
+    });
+
+    it("tells no cards held face down between hands", () => {
+        expect(chairScenes(BETWEEN_HANDS).map((chair) => chair.faceDown)).toEqual([null, null, null]);
     });
 
     it("tells the word of a chair freed after it bid without a name", () => {

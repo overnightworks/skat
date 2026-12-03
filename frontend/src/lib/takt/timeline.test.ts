@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mix, phase, sampled } from "#lib/takt/timeline.ts";
+import { mix, phase, sampled, shorterTurn, smooth } from "#lib/takt/timeline.ts";
 
 describe("mix", () => {
     it.each([
@@ -8,6 +8,32 @@ describe("mix", () => {
         { share: 1, expected: 20 },
     ])("is $expected at the share $share of the way from 10 to 20", ({ share, expected }) => {
         expect(mix(10, 20, share)).toBe(expected);
+    });
+});
+
+describe("smooth", () => {
+    it.each([
+        { name: "at its start", share: 0, expected: 0 },
+        { name: "half-way", share: 0.5, expected: 0.5 },
+        { name: "at its end", share: 1, expected: 1 },
+    ])("is $expected $name", ({ share, expected }) => {
+        expect(smooth(share)).toBe(expected);
+    });
+
+    it("has come less far than a plain share shortly after its start, and further shortly before its end", () => {
+        expect(smooth(0.1)).toBeLessThan(0.1);
+        expect(smooth(0.9)).toBeGreaterThan(0.9);
+    });
+});
+
+describe("shorterTurn", () => {
+    it.each([
+        { name: "onwards within half a turn", from: 10, to: 100, expected: 90 },
+        { name: "back within half a turn", from: 100, to: 10, expected: -90 },
+        { name: "onwards through a whole turn's end", from: 350, to: 10, expected: 20 },
+        { name: "back through a whole turn's start", from: 10, to: 350, expected: -20 },
+    ])("is $expected degrees $name, from $from to $to", ({ from, to, expected }) => {
+        expect(shorterTurn(from, to)).toBe(expected);
     });
 });
 

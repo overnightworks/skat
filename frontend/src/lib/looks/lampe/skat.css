@@ -3,7 +3,8 @@
 [data-look="lampe"] .skat {
     --skat-card-width: calc(46 * var(--u));
     position: absolute;
-    z-index: 1;
+    /* Above the chairs, the hand and the declarer's tray, so a card put back is seen on its whole way to the felt. */
+    z-index: 8;
     left: 50%;
     top: calc(338 * var(--u));
     display: flex;
@@ -11,16 +12,22 @@
     pointer-events: none;
 }
 
+/* A card of the skat lies where its place is, turned; its back is a piece of its own, which a moment carries. */
 [data-look="lampe"] .skat-card {
     display: block;
     width: var(--skat-card-width);
     aspect-ratio: 5 / 7;
+    transform: rotate(-7deg);
+}
+
+[data-look="lampe"] .skat-back {
+    display: block;
+    height: 100%;
     border-radius: calc(4 * var(--u));
     background: var(--deck-back);
     box-shadow:
         inset 0 0 0 calc(2 * var(--u)) var(--deck-edge),
         0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, 0.55);
-    transform: rotate(-7deg);
 }
 
 [data-look="lampe"] .skat-card + .skat-card {
