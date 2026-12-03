@@ -2,44 +2,24 @@
     import { words } from "#lib/words.ts";
     import { isSuitGame, SKAT_SIZE } from "../../routes/(start)/tables.ts";
     import type { DeclareScene } from "./declaring.ts";
+    import { CHECK, UP } from "./icons.ts";
     import type { DeclareIntents } from "./intents.ts";
+    import PathIcon from "./PathIcon.svelte";
+    import StepKey from "./StepKey.svelte";
 
     // The declarer's tray, which every look composes: the choice between the skat and Hand, the two cards put back,
     // and the row of games with the levels of the chosen one. It holds no live region, since a refused step is said
-    // where the table says its notes. The class names are the look's hooks; the key the table waits on carries
-    // `turnkey` and the sheen, as the bid control's step key does.
+    // where the table says its notes. The class names are the look's hooks; the key the table waits on is the
+    // `StepKey`, as in the bid control.
     const { part, declaring }: { part: DeclareScene; declaring: DeclareIntents } = $props();
 
-    const CHECK = "M5 12.5l4.5 4.5L19 7.5";
-    const UP = "M12 19V5M6 11l6-6 6 6";
     const DOWN = "M12 5v14M6 13l6 6 6-6";
     // A sign stands above the name of a game that is no suit.
     const SIGNS = { grand: "G", null: "0" };
 </script>
 
-{#snippet icon(path: string)}
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-    >
-        <path d={path} />
-    </svg>
-{/snippet}
-
-{#snippet word(text: string)}{text}{/snippet}
-
 {#snippet stageKey(path: string, label: string, on: boolean, tap: () => void)}
-    <button type="button" class="button button-stage" class:turnkey={on} disabled={!on} onclick={tap}>
-        {#if on}
-            <span class="sheen" aria-hidden="true"></span>
-        {/if}
-        {@render icon(path)}{@render word(label)}
-    </button>
+    <StepKey {on} onclick={tap}><PathIcon {path} />{label}</StepKey>
 {/snippet}
 
 <div class={["declare", part.stage]}>
@@ -50,7 +30,7 @@
         </p>
         <div class="declare-keys">
             <button type="button" class="button" disabled={part.busy} onclick={declaring.playHand}>
-                {@render word(words["declare.playHand"])}
+                {words["declare.playHand"]}
             </button>
             {@render stageKey(UP, words["declare.takeTheSkat"], !part.busy, declaring.take)}
         </div>
@@ -101,9 +81,9 @@
                     }}
                 >
                     {#if key.ticked}
-                        {@render icon(CHECK)}
+                        <PathIcon path={CHECK} />
                     {/if}
-                    {@render word(key.name)}
+                    {key.name}
                 </button>
             {/each}
             {#if part.noLevels !== null}
