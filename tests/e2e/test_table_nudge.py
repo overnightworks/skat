@@ -20,7 +20,7 @@ from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, WORDS, text
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.early_end import NOTICE
+from tests.e2e.support.early_end import seat_notice
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.people import PHONE, WIDTHS, McpAgent
 from tests.e2e.support.ramsch_stage import AGENT_SEAT, RamschStageTable
@@ -177,10 +177,10 @@ def test_the_bell_comes_after_a_minute_to_the_seated_but_the_awaited_and_a_tap_r
         expect(cowbells(waiting.chair(page))).to_have_count(1)
         expect(grumbles(waiting.chair(page))).to_have_count(1)
     expect(waiting.bell_button(nudger)).to_have_count(0)
-    expect(waiting.awaited.locator(NOTICE)).to_contain_text(nudges_you(nudger_name))
+    expect(seat_notice(waiting.awaited)).to_contain_text(nudges_you(nudger_name))
     assert len({grumbles(waiting.chair(page)).inner_text() for page in waiting.table.everyone}) == 1
     for page in (*waiting.nudgers, waiting.watcher):
-        expect(page.locator(NOTICE)).to_have_count(0)
+        expect(seat_notice(page)).to_have_count(0)
 
     waiting.let_the_pages_wait(COWBELL_STAYS_SECONDS)
 
@@ -217,11 +217,11 @@ def test_the_notice_and_the_cowbell_do_not_come_again_when_the_nudged_person_rel
     waiting.let_the_server_wait(ASK_AGAIN_AFTER)
     waiting.let_the_pages_wait(ASK_AGAIN_AFTER + 1)
     waiting.bell_button(waiting.nudgers[0]).click()
-    expect(waiting.awaited.locator(NOTICE)).to_have_count(1)
+    expect(seat_notice(waiting.awaited)).to_have_count(1)
 
     reload_and_wait(waiting.awaited)
 
-    expect(waiting.awaited.locator(NOTICE)).to_have_count(0)
+    expect(seat_notice(waiting.awaited)).to_have_count(0)
     expect(cowbells(waiting.awaited)).to_have_count(0)
     expect(grumbles(waiting.awaited)).to_have_count(0)
 
@@ -243,7 +243,7 @@ def test_a_tap_the_server_refuses_as_too_early_changes_nothing_on_the_page(
     expect(waiting.bell_button(nudger)).to_have_count(1)
     expect(cowbells(nudger)).to_have_count(0)
     expect(nudger.get_by_role("status").filter(has_text=ANY_TEXT)).to_have_count(0)
-    expect(waiting.awaited.locator(NOTICE)).to_have_count(0)
+    expect(seat_notice(waiting.awaited)).to_have_count(0)
 
 
 def test_a_tap_at_an_awaited_agents_chair_rings_the_cowbell_there_for_every_page(
@@ -281,4 +281,4 @@ def test_a_tap_at_an_awaited_agents_chair_rings_the_cowbell_there_for_every_page
     for person in table.everyone:
         expect(cowbells(table.chair(person, agent_position))).to_have_count(1)
         expect(grumbles(table.chair(person, agent_position))).to_have_count(1)
-        expect(person.locator(NOTICE)).to_have_count(0)
+        expect(seat_notice(person)).to_have_count(0)

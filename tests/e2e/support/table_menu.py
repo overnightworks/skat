@@ -26,6 +26,8 @@ AGENTS_PANEL = old_surface.AGENTS_PANEL
 EDGE_MARGIN = 16
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 ACCOUNT_PANEL = old_surface.ACCOUNT_PANEL
+# A point of today's page that lies outside the menu and on nothing that takes a tap.
+TODAY_BESIDE_THE_MENU = (4, 4)
 
 
 def _until_the_menu_has_read(person: Page | FrameLocator) -> AbstractContextManager[None]:
@@ -56,6 +58,21 @@ def close_table_menu(person: Page) -> None:
     person.keyboard.press("Escape")
     menu = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
     expect(menu).to_be_hidden()
+
+
+def _tap_the_corner_of_today(person: Page) -> None:
+    person.mouse.click(*TODAY_BESIDE_THE_MENU)
+
+
+def _tap_the_watchers_count(person: Page) -> None:
+    lampe.watchers(person).click()
+
+
+def tap_beside_the_menu(person: Page) -> None:
+    """A tap outside the menu that lands on nothing which takes a tap, as a person's tap beside an open panel."""
+    on_its_look(person, Family.FRAME, {Look.TODAY: _tap_the_corner_of_today, Look.LAMPE: _tap_the_watchers_count})(
+        person
+    )
 
 
 def menu_button(person: Page | FrameLocator, name: str) -> Locator:

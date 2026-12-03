@@ -27,7 +27,7 @@ from tests.e2e.support.call_frame import (
     served_from,
     table_url,
 )
-from tests.e2e.support.early_end import CARDS_AFTER_TWO_TRICKS, REQUEST
+from tests.e2e.support.early_end import CARDS_AFTER_TWO_TRICKS, request
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import SMALL_PHONE
@@ -194,7 +194,7 @@ def test_a_give_up_request_in_a_360_wide_frame_leaves_the_menu_key_in_reach_with
 
     with framed_at(person, browser_coverage, address, SMALL_FRAME) as call:
         table.declaring.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
-        expect(call.locator(REQUEST)).to_be_visible()
+        expect(request(call)).to_be_visible()
 
         expect(call.get_by_role("button", name=MORE)).to_be_in_viewport(ratio=1)
         expect(menu_button(call, STAND_UP)).to_be_visible()

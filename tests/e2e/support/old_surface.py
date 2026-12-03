@@ -17,6 +17,7 @@ from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    FAN_SPOTS,
     FELT_CARDS,
     FELT_FACES,
     LAST_TRICK_KEY,
@@ -29,6 +30,7 @@ from tests.e2e.support.looks import (
     PILES,
     PLAQUE,
     PLAYABLE_CARDS,
+    REQUEST,
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
     STRIP_POINT,
@@ -36,6 +38,7 @@ from tests.e2e.support.looks import (
     ResultLine,
     cards_drawn,
 )
+from tests.e2e.support.looks import SEAT_NOTICE as SEAT_NOTICE_READER
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -47,10 +50,8 @@ if TYPE_CHECKING:
 
 CHAIR = ".chair"
 TURN_CHAIR = ".chair.turn"
-DECLINED_MARK = ".mark.declined"
 OPEN_CARDS = ".open"
 PILE = ".pile"
-OPEN_TAG = ".open-tag"
 SEAT_NOTICE = ".notice.seat"
 PASS_MARK = ".mark.pass"
 PUSH_BUBBLE = ".chair .bubble.word"
@@ -277,7 +278,19 @@ def felt_faces(scope: Scope) -> Locator:
     return scope.locator(FELT_FACE)
 
 
-# Where each part of the own hand and of the trick stands on today's surface.
+def requests(scope: Scope) -> Locator:
+    return scope.locator(".plaque.ask")
+
+
+def seat_notice(scope: Scope) -> Locator:
+    return scope.locator(SEAT_NOTICE)
+
+
+def fan_spots(scope: Scope) -> Locator:
+    return scope.locator(".fan-spot")
+
+
+# Where each part of the own hand, of the trick and of the early ends stands on today's surface.
 READERS: Mapping[Reader, Callable[..., Any]] = {
     PLAQUE: plaque,
     OWN_HAND: own_hand,
@@ -289,6 +302,9 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     CARD_FACES: card_faces,
     OPEN_HANDS: open_hands,
     OPEN_HAND_CARDS: open_cards,
+    FAN_SPOTS: fan_spots,
+    REQUEST: requests,
+    SEAT_NOTICE_READER: seat_notice,
     FELT_CARDS: felt_cards,
     FELT_FACES: felt_faces,
     PILES: pile,
@@ -339,16 +355,6 @@ def standing_bid_read_aloud(scope: Scope) -> Locator:
 
 
 ACTIONS = ".actions"
-REQUEST = ".plaque.ask"
-REQUEST_AND_NOTICE = f"{REQUEST}, {SEAT_NOTICE}"
-
-
-def requests(scope: Scope) -> Locator:
-    return scope.locator(REQUEST)
-
-
-def fan_spots(scope: Scope) -> Locator:
-    return scope.locator(".fan-spot")
 
 
 def note(scope: Scope) -> Locator:
@@ -373,10 +379,6 @@ def bar_links(scope: Scope) -> Locator:
 def failed_load(scope: Scope) -> Locator:
     """What a table that could not be loaded says: the page's one alert."""
     return scope.get_by_role("alert")
-
-
-def own_hand_and_actions(scope: Scope) -> Locator:
-    return scope.locator(f".own-hand, {ACTIONS}")
 
 
 RAMSCH_PLAQUE = ".plaque.ramsch"
