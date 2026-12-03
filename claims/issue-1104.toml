@@ -3,5 +3,5 @@ agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
 role = "builder"
 base = "7c56def9bca364d6216f81d4f30bc60163b20bcf"
 branch = "claude/issue-1104-the-busy-answer-test-of-the-agents-list"
-scope = ["tests/e2e/support/listening_agent.py", "tests/e2e/test_calling_agents.py"]
+scope = ["src/skat/table/member_place.py", "tests/e2e/support/listening_agent.py", "tests/e2e/test_calling_agents.py"]
 opened_commit = "e2a79df46569e3ba84cb98619ee82e74470c6c94"
