@@ -2,9 +2,12 @@
 
 It holds a shell with one inline script, the three plain sign-in pages of each language with their stylesheet,
 the font it references, the framed call sign-in page of each language with a bootstrap script of its own and a
-module file it links, one immutable file, the chunk carrying the route announcer markup and the version file.
+module file it links, one immutable file, the chunk carrying the route announcer markup, the version file and the
+`looks.json` of two styles whose objects no source names.
 """
 
+import json
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,6 +24,7 @@ FIXTURE_DIRECTORY = Path(__file__).parent / "page_build_fixture"
 FIXTURE_SCRIPT_HASH = "sha256-4LKaLFjkbG7q9xKX2UaD3tcSyvjsmzchYiSkLO5EkO8="
 # The SHA-256 of the style text of the fixture chunk's route announcer, written out for the same reason.
 ANNOUNCER_STYLE_HASH = "sha256-4Ko/a2xSVovnK+NHZgXVLdadpUbilwcSOx7rWnrn36U="
+LOOKS_FILE = "looks.json"
 SIGN_IN_STYLESHEET = "/_app/immutable/assets/sign-in.css"
 SIGN_IN_FONT = "/_app/immutable/assets/fixture-font.woff2"
 # The SHA-256 of the one inline script of the fixture call page of each language.
@@ -31,6 +35,23 @@ CALL_PAGE_SCRIPT_HASHES: dict[Language, str] = {
 CALL_PAGE_MODULE = "/_app/immutable/entry/call.js"
 IMMUTABLE_FILE = "/_app/immutable/x.js"
 VERSION_FILE = "/_app/version.json"
+
+
+def fixture_objects() -> list[str]:
+    """The objects the fixture's `looks.json` announces, each once, in the order of its entries; read as plain JSON, so
+    no test derives them through production code."""
+    entries = json.loads((FIXTURE_DIRECTORY / LOOKS_FILE).read_text())
+    return list(dict.fromkeys(announced for entry in entries for announced in entry["objects"]))
+
+
+def fixture_build_with_looks(directory: Path, text: str | None) -> Path:
+    """A copy of the fixture build under `directory` whose `looks.json` holds `text`, or is missing for None."""
+    build = directory / "build"
+    shutil.copytree(FIXTURE_DIRECTORY, build)
+    (build / LOOKS_FILE).unlink()
+    if text is not None:
+        (build / LOOKS_FILE).write_text(text)
+    return build
 
 
 def _served(path: Path, language: Language) -> bytes:

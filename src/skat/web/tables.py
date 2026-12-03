@@ -13,7 +13,7 @@ from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field ty
 from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.nudging import NudgeRefusal, nudge_states
 from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.reacting import Reaction, ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.reacting import ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.records import (
     Actor,
     AuctionPlan,
@@ -330,11 +330,12 @@ class NudgeAnswer(BaseModel):
 
 class ReactionAnswer(BaseModel):
     """A reaction thrown at the table lately: `number` counts them at the table, so a page plays each one once. A
-    watcher's reaction has no seat and no name; a seat that was vacated since has no name.
+    watcher's reaction has no seat and no name; a seat that was vacated since has no name. `reaction` is an emote of
+    `REACTION_TOKENS` or an object a look announces.
     """
 
     number: int
-    reaction: Reaction
+    reaction: str
     by_seat: int | None
     by_name: str | None
 

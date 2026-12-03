@@ -22,7 +22,7 @@ from skat.web.secret_files import StartRefusedError
 from skat.web.settings import DatabaseSettings
 from tests.e2e.support.server import SERVER_STOP_TIMEOUT_SECONDS
 from tests.support.migrations import head_revision, revision_before_head, serve_only, upgrade_to
-from tests.support.page_build import FIXTURE_DIRECTORY
+from tests.support.page_build import FIXTURE_DIRECTORY, LOOKS_FILE, fixture_build_with_looks
 from tests.support.pods import without_password
 
 
@@ -133,6 +133,17 @@ class TestMain:
 
         with pytest.raises(StartRefusedError, match="make frontend"):
             main(["serve"], run_server=server, build_directory=tmp_path / "build")
+
+        assert server.runs == []
+
+    @pytest.mark.parametrize("text", [None, "not json"], ids=["a_missing_looks_file", "a_malformed_looks_file"])
+    def test_refuses_to_start_on_a_page_build_whose_looks_file_is_missing_or_malformed_and_names_the_build_command(
+        self, server, configured_environment, database_url, tmp_path, text
+    ):
+        configured_environment(database_url)
+
+        with pytest.raises(StartRefusedError, match=f"{LOOKS_FILE}.*make frontend"):
+            main(["serve"], run_server=server, build_directory=fixture_build_with_looks(tmp_path, text))
 
         assert server.runs == []
 

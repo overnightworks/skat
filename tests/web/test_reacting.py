@@ -8,6 +8,7 @@ from skat.table.reacting import REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW, R
 from skat.web.reacting import TABLE_REACTION_SUFFIX
 from skat.web.reaction_log import REACTION_SHOWN_SECONDS
 from skat.web.tables import TABLES_PATH
+from tests.support.page_build import fixture_objects
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import FOREHAND, MIDDLEHAND, REARHAND, Table
 from tests.web.support.skat import UNKNOWN_ID, WaitsOnTheClock, streams_of
@@ -83,7 +84,7 @@ class TestWhoSeesWhatIsThrown:
 
     def test_each_throw_has_the_next_number_at_the_table(self, room):
         room.thrown("anna", Reaction.CLAP)
-        room.thrown("cleo", Reaction.LAMP)
+        room.thrown("cleo", fixture_objects()[0])
 
         assert [reaction["number"] for reaction in room.read()["reactions"]] == [1, 2]
 
@@ -103,10 +104,19 @@ class TestWhoSeesWhatIsThrown:
     def test_a_table_that_was_never_thrown_at_has_none(self, room):
         assert room.read()["reactions"] == []
 
-    def test_an_object_of_the_table_is_thrown_like_an_emote(self, room):
-        room.thrown("watcher", Reaction.COCKTAIL)
+    @pytest.mark.parametrize("who", ["anna", "ben", "cleo", "watcher"])
+    def test_an_object_a_look_announces_is_thrown_like_an_emote_and_reaches_every_page_with_the_seat_and_the_name(
+        self, room, who
+    ):
+        (announced, *_) = fixture_objects()
+        room.thrown("ben", announced)
 
-        assert room.reaching("anna", 1)["reaction"] == "cocktail"
+        assert room.reaching(who, 1) == {
+            "number": 1,
+            "reaction": announced,
+            "by_seat": 2,
+            "by_name": room.read()["chairs"][1]["occupant_name"],
+        }
 
 
 class TestWhoMayThrow:
@@ -118,7 +128,7 @@ class TestWhoMayThrow:
     def test_a_table_nobody_has_is_not_found(self, room):
         assert room.throw("anna", table_id=UNKNOWN_ID).status_code == 404
 
-    def test_a_reaction_outside_the_closed_set_is_refused_as_malformed(self, room):
+    def test_a_reaction_outside_the_emotes_and_the_announced_objects_is_refused_as_malformed(self, room):
         room.skat.client.cookies.clear()
         answer = room.skat.client.post(
             f"{TABLES_PATH}/{room.table.table_id}{TABLE_REACTION_SUFFIX}",
