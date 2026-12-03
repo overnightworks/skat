@@ -1,8 +1,0 @@
-claim_id = "364dd28e7c284c20878c90fe2a1fa2b4"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "7c8e66891c311e2c4aa4fc0735064c0e5b09c920"
-branch = "claude/issue-1084-on-the-new-look-kontra-and-re-are-said-a"
-scope = ["frontend/src/lib/cues.fixtures.ts", "frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/Eyes.svelte", "frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/looks/lampe/Plaque.svelte", "frontend/src/lib/looks/lampe/Result.svelte", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/frame.css", "frontend/src/lib/looks/lampe/hand.css", "frontend/src/lib/looks/lampe/result.css", "frontend/src/lib/looks/lampe/room.css", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/chairs.ts", "frontend/src/lib/table/hand.test.ts", "frontend/src/lib/table/hand.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/intentsKontra.test.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/table/summary.test.ts", "frontend/src/lib/table/summary.ts", "quality/baseline.toml"]
-opened_commit = "f9e981293ae395d6c647d5c2e51555ad1e574793"
-whole_reason = "The Kontra key, the word at its sayer's chair and the running points are the three still facts that turning the Kontra modules and the running points on for the new look needs together; any part alone lands code without a caller or leaves a module red there."
