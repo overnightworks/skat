@@ -96,7 +96,7 @@ function wordOf(table: Table, seat: number): ChairWord | null {
 
 // The cards the chair holds open to every viewer, in the order a hand shows them; none while it holds none.
 function openOf(table: Table, chair: Chair): readonly Card[] | null {
-    const cards = chair.hand === null ? [] : openCardsOf(table, chair.seat);
+    const cards = openCardsOf(table, chair.seat);
     return cards.length === 0 ? null : inHandOrder(cards, gamePlayed(table));
 }
 

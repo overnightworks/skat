@@ -271,6 +271,20 @@ describe("chairScenes", () => {
         });
     });
 
+    it("holds the cards a chair lays open to every viewer and none for a chair that lays none", () => {
+        const cards = [{ suit: "herz", rank: "ten" } as const];
+        const open = table(6, [8, 8, 8], { current: [], openHands: [{ seat: FOREHAND, cards }] });
+
+        const opens = chairScenes(open).map((chair) => [chair.seat, chair.open]);
+
+        expect(opens).toEqual(
+            expect.arrayContaining([
+                [FOREHAND, cards],
+                [MIDDLEHAND, null],
+            ]),
+        );
+    });
+
     it("tells the word of a chair freed after it bid without a name", () => {
         const bid: AuctionWord = { seat: REARHAND, action: "bid", value: 18 };
         const freed = withChair(
