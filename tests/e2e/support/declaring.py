@@ -17,8 +17,8 @@ from skat.web.declaring import (
 )
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.raw_http import RawSession, TableViews
 from tests.e2e.support.tables import (
     chair_of,
@@ -58,6 +58,9 @@ GAME_NAMES = [
     NULL_OUVERT,
 ]
 CONTROL_NAMES = [TAKE_SKAT, HAND, PUT_BACK, ANNOUNCE, SCHNEIDER, SCHWARZ, OUVERT_RUNG, *GAME_NAMES]
+LAMPE_TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeTheSkat")
+LAMPE_PLAY_HAND = text(SOURCE_LANGUAGE, "declare.playHand")
+LAMPE_GAME_NAMES = [name for name in GAME_NAMES if name != NULL_OUVERT]
 PLAYS = text(SOURCE_LANGUAGE, "table.plays")
 CARDS_IN_A_HAND = 10
 CARDS_AFTER_THE_TAKE = 12
@@ -70,6 +73,42 @@ DECLARING_STEP_SUFFIXES = {
     "put_back": TABLE_DECLARING_PUT_BACK_SUFFIX,
     "declare": TABLE_DECLARING_DECLARE_SUFFIX,
 }
+
+
+class DeclaringKeys(NamedTuple):
+    """The names a look gives the declarer's keys: the two steps before a game, the games, and every control."""
+
+    take: str
+    hand: str
+    games: list[str]
+    controls: list[str]
+
+
+# Today's surface draws Hand as a step key and Null ouvert as a tile; lampe draws Hand as the level the Hand step ticks.
+_KEYS = {
+    Look.TODAY: DeclaringKeys(TAKE_SKAT, HAND, GAME_NAMES, CONTROL_NAMES),
+    Look.LAMPE: DeclaringKeys(
+        LAMPE_TAKE_SKAT,
+        LAMPE_PLAY_HAND,
+        LAMPE_GAME_NAMES,
+        [
+            LAMPE_TAKE_SKAT,
+            LAMPE_PLAY_HAND,
+            PUT_BACK,
+            ANNOUNCE,
+            HAND,
+            SCHNEIDER,
+            SCHWARZ,
+            OUVERT_RUNG,
+            *LAMPE_GAME_NAMES,
+        ],
+    ),
+}
+
+
+def keys_of(person: Page) -> DeclaringKeys:
+    """The names of the declarer's keys on `person`'s own look."""
+    return on_its_look(person, Family.DECLARING, _KEYS)
 
 
 class DeclaringStaging(TypedDict, total=False):
@@ -105,8 +144,16 @@ def button_of(person: Page, name: str) -> Locator:
     return person.get_by_role("button", name=name, exact=True)
 
 
+def take_key(person: Page) -> Locator:
+    return button_of(person, keys_of(person).take)
+
+
+def hand_key(person: Page) -> Locator:
+    return button_of(person, keys_of(person).hand)
+
+
 def expect_no_controls(person: Page) -> None:
-    for name in CONTROL_NAMES:
+    for name in keys_of(person).controls:
         expect(button_of(person, name)).to_have_count(0)
 
 
@@ -126,11 +173,6 @@ def chooses(name: str) -> str:
 
 def discards(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.discards", name=name)
-
-
-def own_card_keys(person: Page) -> Locator:
-    """The own cards a person may tap: to pick them for the skat, or to play them."""
-    return old_surface.own_cards(person).get_by_role("button")
 
 
 def reload_and_wait(person: Page) -> None:
@@ -256,6 +298,12 @@ class DeclaringTable(TableViews):
 
     def declare_through_the_api(self, *, action: str, **fields: object) -> None:
         self.step(self.declarer_seat, DECLARING_STEP_SUFFIXES[action], **fields)
+
+    def put_the_skat_back(self) -> None:
+        """The declarer takes the skat and puts the same two cards back, through the API."""
+        self.declare_through_the_api(action="take")
+        skat = sorted(self.skat())
+        self.declare_through_the_api(action="put_back", cards=[{"suit": suit, "rank": rank} for suit, rank in skat])
 
     def chairs(self) -> list[dict[str, Any]]:
         return json.loads(self.sessions[1].get(self.api_path))["chairs"]

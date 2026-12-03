@@ -278,6 +278,11 @@ open_hands: Callable[[Scope | Locator], Locator] = partial(read, reader=OPEN_HAN
 open_cards: Callable[[Scope | Locator], Locator] = partial(read, reader=OPEN_HAND_CARDS)
 
 
+def own_card_keys(person: Page) -> Locator:
+    """The own cards a person may tap: to pick them for the skat, or to play them."""
+    return own_cards(person).get_by_role("button")
+
+
 def tap(card: Locator) -> None:
     card.click(position=strip_point(card))
 
