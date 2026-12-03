@@ -8,7 +8,7 @@ or name tells apart, are read from the chair's markup.
 import re
 from typing import TYPE_CHECKING, Any
 
-from playwright.sync_api import expect
+from playwright.sync_api import Locator, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
@@ -24,6 +24,7 @@ from tests.e2e.support.looks import (
     PLAQUE,
     PLAYABLE_CARDS,
     ROOM_IN_MOTION,
+    SEAT_ATTRIBUTE,
     STRIP_POINT,
     Reader,
     ResultLine,
@@ -33,7 +34,7 @@ from tests.e2e.support.looks import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from playwright.sync_api import Locator, Page
+    from playwright.sync_api import Page
 
     from tests.e2e.support.looks import Scope
 
@@ -45,7 +46,6 @@ TRICK = text(SOURCE_LANGUAGE, "play.trick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
-_SEAT = "data-seat"
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
 _OWN = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.sideYou'))}(,|$)")
@@ -58,16 +58,11 @@ _DEALT = re.compile(
 
 def chairs(scope: Scope) -> Locator:
     """The table's chairs, the only groups of the main landmark that carry a seat."""
-    return scope.get_by_role("main", name=TABLE).get_by_role("group").and_(scope.locator(f"[{_SEAT}]"))
-
-
-def expect_the_table_shown(scope: Scope) -> None:
-    """The page's main landmark holds the table's three chairs."""
-    expect(chairs(scope)).to_have_count(3)
+    return scope.get_by_role("main", name=TABLE).get_by_role("group").and_(scope.locator(f"[{SEAT_ATTRIBUTE}]"))
 
 
 def chair(scope: Scope, seat: int) -> Locator:
-    return chairs(scope).and_(scope.locator(f"[{_SEAT}='{seat}']"))
+    return chairs(scope).and_(scope.locator(f"[{SEAT_ATTRIBUTE}='{seat}']"))
 
 
 def plate(scope: Scope, seat: int) -> Locator:
@@ -79,20 +74,8 @@ def own_chair(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_OWN)
 
 
-def own_seat(scope: Scope) -> int:
-    return int(own_chair(scope).get_attribute(_SEAT) or "")
-
-
-def expect_the_own_chair_at(scope: Scope, seat: int) -> None:
-    expect(own_chair(scope)).to_have_attribute(_SEAT, str(seat))
-
-
 def turn_chair(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_ON_TURN)
-
-
-def expect_the_turn_at(scope: Scope, seat: int) -> None:
-    expect(turn_chair(scope)).to_have_attribute(_SEAT, str(seat))
 
 
 def expect_the_turn_at_the_own_chair(scope: Scope) -> None:
@@ -284,12 +267,14 @@ def weiter_key(scope: Scope) -> Locator:
 def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
     """The chairs whose name tells that their sitter tapped „Weiter“, or the chair at `seat` when it does."""
     ready = scope.get_by_role("main", name=TABLE).get_by_role("group", name=READY_MARK)
-    return ready if seat is None else ready.and_(scope.locator(f"[{_SEAT}='{seat}']"))
+    return ready if seat is None else ready.and_(scope.locator(f"[{SEAT_ATTRIBUTE}='{seat}']"))
 
 
-def card_faces(scope: Scope) -> Locator:
-    """The card faces on the table, which a game's end leaves none of unless its deciding trick is drawn."""
-    return scope.get_by_role("main", name=TABLE).locator(".card-face")
+def card_faces(scope: Scope | Locator) -> Locator:
+    """The card faces on the table, or inside the part of it `scope` names; a game's end leaves none of them unless
+    its deciding trick is drawn.
+    """
+    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(".card-face")
 
 
 def strip_point(card: Locator) -> dict[str, float]:
@@ -322,7 +307,7 @@ def felt_faces(scope: Scope) -> Locator:
 
 def pile(scope: Scope, seat: int | None = None) -> Locator:
     """The pile of the chair at `seat`, or every pile; it holds one card per trick."""
-    return scope.locator(".pile" if seat is None else f".pile[{_SEAT}='{seat}']")
+    return scope.locator(".pile" if seat is None else f".pile[{SEAT_ATTRIBUTE}='{seat}']")
 
 
 def pile_tricks(scope: Scope, seat: int) -> Locator:

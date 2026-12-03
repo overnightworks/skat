@@ -55,40 +55,6 @@ def signed(number: int) -> str:
     return f"{MINUS}{-number}" if number < 0 else f"+{number}"
 
 
-def expect_the_page_around_the_card(people: list[Page]) -> None:
-    for person in people:
-        expect(card_faces(person)).to_have_count(0)
-        expect(person.locator("body")).not_to_contain_text(WAITING_FOR_PLAYERS)
-        measures = on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.page_around_the_result_card})(person)
-        assert not measures["scrolls"]
-        bar = measures["bar"]
-        card = measures["card"]
-        last_row = measures["lastRow"]
-        assert bar is not None
-        assert last_row is not None
-        assert card["y"] >= 0
-        assert card["y"] + card["height"] <= bar["y"]
-        assert bar["y"] + bar["height"] <= measures["viewportHeight"]
-        assert last_row["y"] >= card["y"]
-        assert last_row["y"] + last_row["height"] <= card["y"] + card["height"]
-
-
-def expect_the_seat_tiles_inside_the_card(people: list[Page]) -> None:
-    """Every seat tile of the declared result lies whole inside its card, with the card unscrolled."""
-    for person in people:
-        card = result_card(person).bounding_box()
-        assert card is not None
-        tiles = reckoning_rows(person)
-        expect(tiles).to_have_count(3)
-        for tile in tiles.all():
-            box = tile.bounding_box()
-            assert box is not None
-            assert box["x"] >= card["x"]
-            assert box["x"] + box["width"] <= card["x"] + card["width"]
-            assert box["y"] >= card["y"]
-            assert box["y"] + box["height"] <= card["y"] + card["height"]
-
-
 def lines(person: Scope | Locator) -> Mapping[ResultLine, str]:
     """Where each part of the card stands inside it, on `person`'s look."""
     return on_its_look(person, Family.RESULT, {Look.TODAY: old_surface.RESULT_LINES, Look.LAMPE: lampe.RESULT_LINES})

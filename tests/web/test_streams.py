@@ -14,6 +14,7 @@ from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import (
     idle_agent_leases,
+    idle_ask_pulse,
     idle_empty_table,
     idle_end_answers,
     idle_hold,
@@ -164,6 +165,7 @@ class TestTableViews:
                 idle_hold(),
                 idle_next_deal(),
                 idle_empty_table(),
+                idle_ask_pulse(),
                 idle_agent_leases(),
                 idle_wakes(),
                 InMemoryLeases(),

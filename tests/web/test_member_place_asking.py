@@ -2,47 +2,27 @@
 view's URI wakes the agent to read it, and the table's version never moves for an ask.
 """
 
-import asyncio
-import threading
 from dataclasses import replace
 from functools import partial
-from types import SimpleNamespace
 
 import pytest
 from agents.member import LEASE_SECONDS, STANDING_URI
-from agents.tools import Principal
 from structlog.testing import capture_logs
-from webauth.ports import AgentFacts
 
 from skat.engine.deal import Position
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN, RESTING_REVISION, revision_of
 from skat.table.records import EndedTable, Ending, Series, TableId
-from skat.web.mcp import AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, token_carries_agent_facts
-from skat.web.member_place import MemberStandings
+from skat.web.mcp import AUCTION_BID_TOOL, AUCTION_HOLD_TOOL
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, Presence
-from skat.web.presence_commands import EmptyTable
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
-from skat.web.waits import AskClock
-from tests.support.attendance import streaming
 from tests.support.calls import call_facts
-from tests.support.idle_presence import (
-    idle_agent_leases,
-    idle_end_answers,
-    idle_hold,
-    idle_next_deal,
-    idle_wakes,
-    nothing_due,
-    tell_no_standing,
-)
-from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import SUBJECT, Agent, person_posts, table_of_two_agents_and_a_person, view_uri_of
 from tests.web.support.calling import inviting
 from tests.web.support.changes import RecordedChanges
-from tests.web.support.skat import FakeTime, Skat, account_of, advance, changing_skat, stored
+from tests.web.support.skat import FakeTime, Skat, account_of, advance, changing_skat, stored_but_for_the_claims
 
 MIDDLEHAND = Position.MIDDLEHAND
 OTHER_AGENT_SUBJECT = "other-agent-subject"
@@ -50,59 +30,6 @@ TABLE = "a-table"
 ACCOUNT = "an-account"
 OTHER_ACCOUNT = "another-account"
 OWNER = "the-agents-owner"
-
-
-class TestThePulsesAreClaimedPerTableAndVersion:
-    @pytest.fixture
-    def clock(self):
-        return AskClock()
-
-    def test_the_pulses_of_a_version_are_claimed_once_for_each_account(self, clock):
-        claims = [clock.claim_pulses(TABLE, 5, account) for account in (ACCOUNT, ACCOUNT, OTHER_ACCOUNT)]
-
-        assert claims == [True, False, True]
-
-    def test_a_new_version_can_be_claimed_again(self, clock):
-        clock.claim_pulses(TABLE, 5, ACCOUNT)
-
-        assert clock.claim_pulses(TABLE, 6, ACCOUNT) is True
-
-    def test_a_lower_version_than_the_entrys_cannot_be_claimed_and_is_not_current(self, clock):
-        clock.claim_pulses(TABLE, 6, ACCOUNT)
-
-        assert clock.claim_pulses(TABLE, 5, ACCOUNT) is False
-        assert (clock.is_current(TABLE, 6), clock.is_current(TABLE, 5)) == (True, False)
-
-    def test_each_table_has_its_own_entry(self, clock):
-        clock.claim_pulses(TABLE, 6, ACCOUNT)
-
-        assert clock.claim_pulses("another-table", 5, ACCOUNT) is True
-
-    def test_a_dropped_table_can_be_claimed_afresh(self, clock):
-        clock.claim_pulses(TABLE, 6, ACCOUNT)
-        clock.drop(TABLE)
-
-        assert (clock.is_current(TABLE, 6), clock.claim_pulses(TABLE, 5, ACCOUNT)) == (False, True)
-
-    def test_dropping_a_table_without_an_entry_does_nothing(self, clock):
-        clock.drop(TABLE)
-
-        assert clock.is_current(TABLE, 1) is False
-
-    def test_a_table_dropped_while_it_is_read_gets_no_entry_from_the_read(self, clock):
-        with clock.reading(TABLE):
-            clock.drop(TABLE)
-
-            assert clock.claim_pulses(TABLE, 6, ACCOUNT) is False
-
-        assert clock.is_current(TABLE, 6) is False
-
-    def test_a_table_dropped_while_two_reads_run_gets_no_entry_after_the_first_of_them_ended(self, clock):
-        with clock.reading(TABLE):
-            with clock.reading(TABLE):
-                clock.drop(TABLE)
-
-            assert clock.claim_pulses(TABLE, 6, ACCOUNT) is False
 
 
 @pytest.fixture
@@ -285,11 +212,11 @@ class TestAnAskLeavesTheTableAlone:
     ):
         table = middlehand_auction
         agent.view(table.table_id)
-        before = stored(skat)
+        before = stored_but_for_the_claims(skat)
 
         advance(skat, time, ASK_AGAIN_AFTER)
         asked = agent.view(table.table_id)
-        after_the_ask = stored(skat)
+        after_the_ask = stored_but_for_the_claims(skat)
         bid = agent.call(
             AUCTION_BID_TOOL,
             table_id=table.table_id,
@@ -303,24 +230,19 @@ class TestAnAskLeavesTheTableAlone:
         assert bid.is_error is False
 
 
-class TestWhereAPulseIsScheduled:
-    def test_the_pulses_are_scheduled_on_the_event_loops_thread_and_once_for_a_version_and_agent(
-        self, skat, time, agent, middlehand_auction
-    ):
-        loop_thread = skat.client.portal.call(threading.get_ident)
-        time.callers.clear()
-        pending = time.pending
-
-        agent.view(middlehand_auction.table_id)
-        agent.view(middlehand_auction.table_id)
-
-        assert time.callers == [loop_thread] * ASKS_AGAIN
-        assert time.pending == pending + ASKS_AGAIN
-
-    def test_stopping_the_presence_cancels_the_pulses_with_the_other_timers(
+class TestThePulsesAreSwept:
+    def test_an_agent_that_never_read_the_version_is_pulsed_at_each_deadline_until_the_last_ask(
         self, skat, time, agent, middlehand_auction, pulses
     ):
-        agent.view(middlehand_auction.table_id)
+        pulses.clear()
+
+        advance(skat, time, 10 * ASK_AGAIN_AFTER)
+
+        assert pulses == [(account_of(skat, agent), view_uri_of(middlehand_auction.table_id))] * ASKS_AGAIN
+
+    def test_stopping_the_presence_cancels_the_sweeps_with_the_other_timers(
+        self, skat, time, agent, middlehand_auction, pulses
+    ):
         pulses.clear()
 
         skat.app.state.stop_streams()
@@ -421,133 +343,6 @@ class TestWhenTheTableEndsThePulseTellsNobody:
             assert events.next_uri() == STANDING_URI
 
 
-class TestAnEndedTablesWaitIsDropped:
-    class _Ending:
-        """The empty table's commands, answering whether they ended the table."""
-
-        ended = False
-
-        async def answer(self, _table_id, _connected_accounts):
-            return self.ended
-
-        async def due(self):
-            return [TABLE]
-
-    @pytest.mark.parametrize("closing", ["an arrival", "the last leave", "the empty wait"])
-    @pytest.mark.parametrize("ended", [True, False])
-    def test_the_presence_drops_the_wait_when_the_empty_tables_command_ended_the_table_and_keeps_it_otherwise(
-        self, closing, ended
-    ):
-        time = FakeTime()
-        ending = self._Ending()
-        presence = Presence(
-            idle_hold(time.clock, time),
-            idle_next_deal(),
-            EmptyTable(ending.answer, ending.answer, ending.due, nothing_due),
-            idle_agent_leases(),
-            idle_wakes(),
-            InMemoryLeases(),
-            idle_end_answers(),
-            tell_no_standing,
-        )
-        presence.waits.claim_pulses(TABLE, 6, ACCOUNT)
-
-        async def close():
-            if closing == "an arrival":
-                ending.ended = ended
-                await presence.subscribe(TABLE, ACCOUNT, lambda: None)
-            elif closing == "the last leave":
-                subscription = await presence.subscribe(TABLE, ACCOUNT, lambda: None)
-                ending.ended = ended
-                await presence.close(subscription)
-                await time.advance(0)
-            else:
-                ending.ended = ended
-                presence.start_sweeps()
-                await time.advance(HOLD_SWEEP_EVERY_SECONDS)
-
-        asyncio.run(close())
-
-        assert presence.waits.is_current(TABLE, 6) is not ended
-
-
-async def nobody_is_connected(_table_id):
-    return streaming()
-
-
-class _OvertakenDuringTheRead:
-    """The service whose read of a view is overtaken: `overtaking` runs on the event loop after the store was read
-    and before the read goes on, as the table's end or a newer read does.
-    """
-
-    def __init__(self, tables, loop, overtaking):
-        self._tables = tables
-        self._loop = loop
-        self._overtaking = overtaking
-
-    def member_view(self, account_id, table_id, attendance):
-        member = self._tables.member_view(account_id, table_id, attendance)
-        overtaken = threading.Event()
-
-        def overtake():
-            self._overtaking()
-            overtaken.set()
-
-        self._loop.call_soon_threadsafe(overtake)
-        overtaken.wait()
-        return member
-
-
-class TestAViewReadWhileTheTableEnds:
-    def test_leaves_no_wait_and_no_pulse_behind(self, skat, agent, middlehand_auction):
-        table_id = middlehand_auction.table_id
-        version = middlehand_auction.record.version
-        asks = AskClock()
-        scheduler = FakeTime()
-        presence = SimpleNamespace(attendance=nobody_is_connected)
-
-        async def read():
-            tables = _OvertakenDuringTheRead(skat.tables, asyncio.get_running_loop(), partial(asks.drop, table_id))
-            standings = MemberStandings(tables, presence, asks, scheduler, RecordedChanges())
-            token_carries_agent_facts.set(AgentFacts(owner=OWNER, name="Mozart"))
-            return await standings.read(Principal(iss="an-issuer", sub=account_of(skat, agent)), view_uri_of(table_id))
-
-        view = asyncio.run(read())
-
-        assert view.revision == revision_of(version, 0)
-        assert (asks.is_current(table_id, version), scheduler.pending) == (False, 0)
-
-
-class TestAPulseOvertakenDuringItsRead:
-    @pytest.mark.parametrize("overtaking", ["the table ends", "the table moves on"])
-    def test_tells_nobody(self, skat, agent, middlehand_auction, overtaking):
-        table_id = middlehand_auction.table_id
-        version = middlehand_auction.record.version
-        scheduler = FakeTime()
-        asks = AskClock()
-        overtakes = {
-            "the table ends": partial(asks.drop, table_id),
-            "the table moves on": partial(asks.claim_pulses, table_id, version + 1, OTHER_ACCOUNT),
-        }
-        armed = []
-        changes = RecordedChanges()
-        presence = SimpleNamespace(attendance=nobody_is_connected)
-
-        async def read_then_wait_past_the_deadline():
-            tables = _OvertakenDuringTheRead(
-                skat.tables, asyncio.get_running_loop(), lambda: armed and overtakes[overtaking]()
-            )
-            standings = MemberStandings(tables, presence, asks, scheduler, changes)
-            token_carries_agent_facts.set(AgentFacts(owner=OWNER, name="Mozart"))
-            await standings.read(Principal(iss="an-issuer", sub=account_of(skat, agent)), view_uri_of(table_id))
-            armed.append(True)
-            await scheduler.advance(ASK_AGAIN_AFTER)
-
-        asyncio.run(read_then_wait_past_the_deadline())
-
-        assert changes.told == []
-
-
 class TestAScriptedClientIsAskedAgain:
     def test_a_client_that_makes_no_call_on_its_first_turn_is_woken_again_reads_a_new_revision_and_plays(
         self, skat, time, sdk, forehand_auction
@@ -563,13 +358,13 @@ class TestAScriptedClientIsAskedAgain:
                 AUCTION_HOLD_TOOL,
                 table_id=table.table_id,
                 command_id="agent-hold",
-                version=asked["state"]["version"],
+                version=asked.state["version"],
             )
             moved = session.view(table.table_id)
 
-        assert (view["awaits_you"], asked["awaits_you"], asked["state"]) == (True, True, view["state"])
-        assert asked["revision"] == view["revision"] + 1
-        assert (answer.is_error, moved["awaits_you"]) == (False, False)
+        assert (view.awaits_you, asked.awaits_you, asked.state) == (True, True, view.state)
+        assert asked.revision == view.revision + 1
+        assert (answer.is_error, moved.awaits_you) == (False, False)
 
 
 def a_standing_change(skat, time):

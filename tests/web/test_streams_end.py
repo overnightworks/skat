@@ -18,6 +18,7 @@ from tests.support.fake_tables import in_memory_tables
 from tests.support.idle_presence import (
     end_no_table,
     idle_agent_leases,
+    idle_ask_pulse,
     idle_end_answers,
     idle_hold,
     idle_next_deal,
@@ -119,6 +120,7 @@ class TestAStreamWhoseArrivalWriteFails:
             idle_hold(),
             idle_next_deal(),
             empty_table,
+            idle_ask_pulse(),
             idle_agent_leases(),
             idle_wakes(),
             InMemoryLeases(),

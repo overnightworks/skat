@@ -23,7 +23,7 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.bock import BockTable
-from tests.e2e.support.declaring import DeclaringTable
+from tests.e2e.support.declaring import button_of, reload_and_wait
 from tests.e2e.support.hands import (
     PlayingTable,
     deal_playing_table,
@@ -33,7 +33,14 @@ from tests.e2e.support.hands import (
     playable_cards,
     tap,
 )
-from tests.e2e.support.kontra import FirstCardTable, say_kontra_as_an_opponent
+from tests.e2e.support.kontra import (
+    ContestedTable,
+    FirstCardTable,
+    kontra_sayer,
+    say_kontra_as_an_opponent,
+    says_kontra,
+    stamp,
+)
 from tests.e2e.support.lampe import (
     RECORD_THE_ANNOUNCEMENT,
     announced,
@@ -58,6 +65,7 @@ from tests.e2e.support.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.e2e.support.declaring import DeclaringTable
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -73,6 +81,7 @@ FOLLOW = re.compile(
     + ")$"
 )
 KONTRA = text(SOURCE_LANGUAGE, "kontra.kontra")
+RE = text(SOURCE_LANGUAGE, "kontra.re")
 RAMSCH = text(SOURCE_LANGUAGE, "table.ramsch")
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
@@ -86,20 +95,6 @@ RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 def leading_pages(table: PlayingTable) -> tuple[Page, Page]:
     """The pages of the forehand, who leads, and of the middlehand, who answers."""
     return table.pages[table.seat_at["forehand"]], table.pages[table.seat_at["middlehand"]]
-
-
-def deal_declared(
-    open_person: Callable[..., Page],
-    server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    **declaration: object,
-) -> PlayingTable:
-    """A table whose declarer declares `declaration` at once, as a hand game: no skat is taken."""
-    declaring = DeclaringTable(open_person, server, member_of, page_errors, form_factor)
-    declaring.declare_through_the_api(action="declare", **declaration)
-    return PlayingTable(declaring, None)
 
 
 @pytest.mark.parametrize(
@@ -126,16 +121,16 @@ def deal_declared(
     ],
 )
 def test_every_viewer_reads_the_game_with_its_levels_and_who_plays_it_at_which_bid(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    deal_a_declaring_table: Callable[..., DeclaringTable],
     page_errors: list[str],
     declaration: dict[str, object],
     name: str,
     announcement: str | None,
 ) -> None:
-    table = deal_declared(open_person, e2e_server, member_of, page_errors, PHONE, **declaration)
-    declaring = table.declaring
+    declaring = deal_a_declaring_table(PHONE)
+    # The declarer declares at once, as a hand game: no skat is taken.
+    declaring.declare_through_the_api(action="declare", **declaration)
+    table = PlayingTable(declaring, None)
     plays = text(
         SOURCE_LANGUAGE,
         "table.playsValue",
@@ -160,10 +155,7 @@ def test_the_first_card_waits_on_the_plaque_and_a_kontra_word_stands_with_its_fa
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
 ) -> None:
-    # A first card that waits for a word leaves nobody on turn on this look, so the turn is not awaited.
-    table = deal_playing_table(
-        open_person, e2e_server, member_of, page_errors, PHONE, declaring=FirstCardTable, turn_shown=False
-    )
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE, declaring=FirstCardTable)
     forehand, _ = leading_pages(table)
     waits = text(SOURCE_LANGUAGE, "kontra.firstCardWaits", names="").strip()
 
@@ -177,6 +169,24 @@ def test_the_first_card_waits_on_the_plaque_and_a_kontra_word_stands_with_its_fa
     kontra_with_factor = re.compile(rf"{KONTRA}\s*×\s*2")
     for person in table.everyone:
         expect(plaque_of(person)).to_contain_text(kontra_with_factor)
+    assert page_errors == []
+
+
+def test_every_viewer_reads_each_word_at_its_sayers_chair_and_a_reload_leaves_them_standing(
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
+) -> None:
+    table = deal_a_game(PHONE, declaring=ContestedTable)
+    declarer = table.names[table.declarer_seat]
+    button_of(says_kontra(table), KONTRA).click()
+    button_of(table.pages[table.declarer_seat], RE).click()
+
+    for person in table.everyone:
+        expect(stamp(person, kontra_sayer(table), KONTRA)).to_be_visible()
+        expect(stamp(person, declarer, RE)).to_be_visible()
+    reload_and_wait(table.watcher)
+
+    expect(stamp(table.watcher, kontra_sayer(table), KONTRA)).to_be_visible()
+    expect(stamp(table.watcher, declarer, RE)).to_be_visible()
     assert page_errors == []
 
 

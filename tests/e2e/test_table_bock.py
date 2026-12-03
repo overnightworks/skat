@@ -6,7 +6,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bock import BockTable
+from tests.e2e.support.bock import BockTable, passed_in_bock
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
@@ -15,7 +15,7 @@ from tests.e2e.support.ramsch import RAMSCH_OPTIONS, RamschTable
 from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -30,14 +30,14 @@ KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 class KontraBockTable(BockTable):
     """A Bock round table whose opponents may also say Kontra."""
 
-    other_options: ClassVar[dict[str, Any]] = {"kontra": KONTRA_OPTIONS}
+    options: ClassVar[Mapping[str, object]] = {**passed_in_bock(), "kontra": KONTRA_OPTIONS}
 
 
 class TwoPassedInBockTable(BockTable):
     """The second passed-in hand meets a pending round, which ignores its trigger, so it only uses up a game."""
 
     hands_passed_in = 2
-    overlap = "ignore"
+    options: ClassVar[Mapping[str, object]] = passed_in_bock(overlap="ignore")
 
 
 def expect_the_count(table: PlayingTable) -> None:

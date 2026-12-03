@@ -7,16 +7,14 @@ from skat.web.constants import VERSION_FILE_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON
-from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import open_new_table, watch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
+    from tests.e2e.support.edge import BehindEdge
     from tests.e2e.support.server import RunningServer
-
-pytestmark = pytest.mark.e2e
 
 RECONNECTING = text(SOURCE_LANGUAGE, "app.reconnecting")
 UNREACHABLE = text(SOURCE_LANGUAGE, "app.unreachable")
@@ -32,19 +30,11 @@ THROWING_CODE = "throw new Error('the start page has a defect');"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
 
 
-# its own settings: this file's constants differ from the other file's, whose fixture reads the same
-@pytest.fixture
-def behind_edge(tmp_path_factory: pytest.TempPathFactory) -> Iterator[BehindEdge]:
-    with skat_behind_an_edge(
-        tmp_path_factory, heartbeat_seconds=HEARTBEAT_SECONDS, idle_cut_seconds=IDLE_CUT_SECONDS
-    ) as behind:
-        yield behind
-
-
-# its own settings: this file's constants differ from the other file's, whose fixture reads the same
-@pytest.fixture
-def e2e_server(behind_edge: BehindEdge) -> RunningServer:
-    return behind_edge.server
+# Skat behind an edge that cuts a silence of IDLE_CUT_SECONDS.
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skat_server(edge=True, heartbeat_seconds=HEARTBEAT_SECONDS, idle_cut_seconds=IDLE_CUT_SECONDS),
+]
 
 
 def notice(person: Page):

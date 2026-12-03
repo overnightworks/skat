@@ -1,18 +1,30 @@
 import type { MarkedPart } from "overnightworks-design";
-import { bidLineOfGameDeclaredInTheStage, gameInPlay, type GameInPlay } from "#lib/playView.ts";
+import {
+    bidLineOfGameDeclaredInTheStage,
+    gameInPlay,
+    sideNames,
+    type GameInPlay,
+    type SideNames,
+} from "#lib/playView.ts";
 import { declarerAndBid } from "#lib/auctionMarks.ts";
 import { firstCardWait, plaqueLine } from "#lib/kontra.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { ramschPlaque } from "#lib/ramschView.ts";
 import { bockLine } from "#lib/tableRules.ts";
 import { words } from "#lib/words.ts";
-import { gameLabel, isSuitGame, type Suit, type Table } from "../../routes/(start)/tables.ts";
+import { gameLabel, isSuitGame, type Sides, type Suit, type Table } from "../../routes/(start)/tables.ts";
 
 /** What a Ramsch adds to its name: the pushes with their factor, and who acts while the stage runs. */
 export interface RamschSummary {
     readonly pushes: string | null;
     readonly factor: string | null;
     readonly acting: string | null;
+}
+
+/** Both sides' card points of the tricks completed so far, with the names each side goes by for the viewer. */
+export interface RunningPoints {
+    readonly sides: SideNames;
+    readonly points: Sides;
 }
 
 /** The game in play, or the Ramsch, as one short plaque says it to every viewer. */
@@ -29,6 +41,8 @@ export interface SummaryScene {
     /** The last Kontra or Re word with the factor the words make. */
     readonly kontra: readonly MarkedPart<"factor">[] | null;
     readonly bock: readonly MarkedPart<"factor">[] | null;
+    /** The points the table counts while the game runs; none in a Ramsch and where the table sends none. */
+    readonly points: RunningPoints | null;
     readonly ramsch: RamschSummary | null;
     /** Whom the first card waits on for a word. */
     readonly firstCardWait: string | null;
@@ -36,7 +50,10 @@ export interface SummaryScene {
     readonly waitsForSitter: string | null;
 }
 
-type GameSummary = Pick<SummaryScene, "name" | "announcement" | "sign" | "declarer" | "stageBid" | "kontra" | "bock">;
+type GameSummary = Pick<
+    SummaryScene,
+    "name" | "announcement" | "sign" | "declarer" | "stageBid" | "kontra" | "bock" | "points"
+>;
 
 const NO_GAME: GameSummary = {
     name: words["table.ramsch"],
@@ -46,6 +63,7 @@ const NO_GAME: GameSummary = {
     stageBid: null,
     kontra: null,
     bock: null,
+    points: null,
 };
 
 function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
@@ -60,6 +78,10 @@ function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
         stageBid,
         kontra: plaqueLine(inPlay.playing.kontra),
         bock: bockLine(table.bock),
+        points:
+            inPlay.playing.running_points === null
+                ? null
+                : { sides: sideNames(table.chairs, inPlay.declarerSeat), points: inPlay.playing.running_points },
     };
 }
 

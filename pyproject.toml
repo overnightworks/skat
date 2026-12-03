@@ -137,6 +137,7 @@ addopts = [
 ]
 markers = [
     "e2e: browser end-to-end tests",
+    "skat_server: a module of its own Skat, set by the keywords of skat_on_new_database, behind the edge when edge=True",
     "postgres: tests that need the throwaway Postgres named by SKAT_TEST_POSTGRES_URL",
     "redis: tests that need the throwaway Redis named by SKAT_TEST_REDIS_URL",
 ]

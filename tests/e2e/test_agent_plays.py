@@ -23,9 +23,8 @@ from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.hands import AddressedSession, leave_the_last_trick_on_the_felt
+from tests.e2e.support.hands import AddressedSession, card_faces_of, leave_the_last_trick_on_the_felt
 from tests.e2e.support.kontra import KONTRA_OPTIONS
 from tests.e2e.support.people import DESKTOP, McpAgent
 from tests.e2e.support.tables import (
@@ -133,8 +132,9 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    agent = McpAgent(e2e_server, "agent-subject-mozart-plays")
+    agent = McpAgent(e2e_server, account_name("agent-subject-mozart-plays"))
     agent.request("tools/list")
     account = account_of(e2e_server.stores, agent.subject)
     assert account is not None
@@ -173,7 +173,7 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     assert not played_failed, played_text
     for person in (anna, ben):
         laid_by_the_agent = person.get_by_role("list", name=TRICK, exact=True).get_by_role("listitem")
-        card_on_the_felt = old_surface.card_faces(laid_by_the_agent.filter(has_text=AGENT_NAME))
+        card_on_the_felt = card_faces_of(laid_by_the_agent.filter(has_text=AGENT_NAME))
         expect(card_on_the_felt).to_have_attribute("data-suit", legal[0]["suit"])
         expect(card_on_the_felt).to_have_attribute("data-rank", legal[0]["rank"])
 
@@ -183,8 +183,9 @@ def test_a_word_an_agent_says_stamps_the_felt_under_the_agents_name(
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
     page_errors: list[str],
+    account_name: Callable[[str], str],
 ) -> None:
-    agent = McpAgent(e2e_server, "agent-subject-mozart-says-re")
+    agent = McpAgent(e2e_server, account_name("agent-subject-mozart-says-re"))
     agent.request("tools/list")
     account = account_of(e2e_server.stores, agent.subject)
     assert account is not None

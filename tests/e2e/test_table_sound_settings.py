@@ -20,6 +20,7 @@ from tests.e2e.support.audio import (
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.tables import expect_the_table_shown
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -258,7 +259,7 @@ def test_changing_the_setting_makes_no_request(
     # The page reads the agents once the stream brings its first table, which may come after the chairs show.
     with watcher.expect_request(lambda request: request.url.endswith(TABLE_AGENTS_SUFFIX)):
         watcher.goto(table.watcher.url)
-    old_surface.expect_the_table_shown(watcher)
+    expect_the_table_shown(watcher)
     # The first tap fetches the voice's recordings, which a device that never chose the voice has on.
     tap(watcher)
     wait_for_recordings_decoded(watcher, RECORDING_COUNT)
@@ -282,7 +283,7 @@ def test_a_broken_storage_leaves_the_table_whole_and_the_switch_working(
     watcher = record_page_errors(open_person(**PHONE), page_errors)
     watcher.add_init_script(BROKEN_STORAGE[breakage])
     watcher.goto(table.watcher.url)
-    old_surface.expect_the_table_shown(watcher)
+    expect_the_table_shown(watcher)
     expect(watcher.get_by_role("button", name=SOUND_ON_NAME)).to_be_visible()
     tap(watcher)
     next_card(table, watcher, 1)
@@ -514,7 +515,7 @@ def test_a_bad_stored_field_shows_its_default_and_leaves_the_other_fields_as_sto
     watcher = record_page_errors(open_person(**PHONE), page_errors)
     stored_before_the_page_opens(watcher, {**STORED_CHOICES, field: bad})
     watcher.goto(table.watcher.url)
-    old_surface.expect_the_table_shown(watcher)
+    expect_the_table_shown(watcher)
     open_the_panel(watcher)
 
     expect_the_choices(watcher, {**SHOWN_CHOICES, shown: default})

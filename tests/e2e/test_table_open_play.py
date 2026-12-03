@@ -8,12 +8,16 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable, button_of, reload_and_wait
 from tests.e2e.support.early_end import (
+    ACCEPT,
     CARDS_AFTER_TWO_TRICKS,
+    NO_ANSWER_YET,
     NOTICE,
     NOTICE_MILLISECONDS,
+    PLAY_ON,
     REQUEST,
     THREE_SECONDS_MILLISECONDS,
     expect_a_refused_tap_to_show_the_failure_note,
+    expect_no_answer_to_give,
     expect_the_page_to_show_every_card_played,
     expect_the_stamp,
     opponents,
@@ -22,40 +26,34 @@ from tests.e2e.support.hands import open_hands
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.result_card import waiting_for
-from tests.e2e.support.server import AlwaysTheSameDeal, skat_on_new_database
+from tests.e2e.support.server import AlwaysTheSameDeal
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 from tests.e2e.support.tables import chair_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.hands import PlayingTable
     from tests.e2e.support.server import RunningServer
-
-pytestmark = pytest.mark.e2e
 
 # The deal this module's server draws, with Kreuz declared by the middlehand and every seat playing its first legal
 # card, leaves the declarer no trick once these cards are played, so an open play is right then and wrong before.
 DEAL_WITH_A_RIGHT_OPEN_PLAY_AT_THE_END = 5
 CARDS_AT_WHICH_OPEN_PLAY_IS_RIGHT = 27
 
-ACCEPT = text(SOURCE_LANGUAGE, "table.accept")
-PLAY_ON = text(SOURCE_LANGUAGE, "table.playOn")
 PLAY_OPEN = text(SOURCE_LANGUAGE, "table.playOpen")
 PLAY_OPEN_SURE = text(SOURCE_LANGUAGE, "table.playOpenSure")
 YOU_PLAY_OPEN = text(SOURCE_LANGUAGE, "table.youPlayOpen")
 OPEN_MARK = text(SOURCE_LANGUAGE, "table.playsOpenMark")
 OPEN_FOR_ALL = text(SOURCE_LANGUAGE, "table.openForAll")
-NO_ANSWER_YET = text(SOURCE_LANGUAGE, "table.noAnswerYet")
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """This module's Skat, which deals every hand as one whose open play is wrong early and right at the end."""
-    random_source = AlwaysTheSameDeal(DEAL_WITH_A_RIGHT_OPEN_PLAY_AT_THE_END)
-    with skat_on_new_database(tmp_path_factory, random_source=random_source) as server:
-        yield server
+# Every hand is dealt as one whose open play is wrong early and right at the end.
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skat_server(random_source=AlwaysTheSameDeal(DEAL_WITH_A_RIGHT_OPEN_PLAY_AT_THE_END)),
+]
 
 
 @pytest.fixture
@@ -92,11 +90,6 @@ def open_play_mark(person: Page, seat: int) -> Locator:
     return chair_of(person, seat).get_by_title(OPEN_MARK, exact=True)
 
 
-def expect_no_answer_keys(person: Page) -> None:
-    for answer in (ACCEPT, PLAY_ON):
-        expect(button_of(person, answer)).to_have_count(0)
-
-
 def plays_open(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.playsOpen", name=name)
 
@@ -119,11 +112,11 @@ def test_a_wrong_open_play_asks_the_declarer_to_accept_or_play_on_and_shows_the_
     asker = table.pages[player]
     expect(asker.locator(REQUEST)).to_contain_text(YOU_PLAY_OPEN)
     expect(asker.locator(REQUEST)).to_contain_text(waiting_for([table.names[table.declarer_seat]]))
-    expect_no_answer_keys(asker)
+    expect_no_answer_to_give(asker)
     expect(asker.get_by_title(NO_ANSWER_YET, exact=True)).to_have_count(1)
     for person in (table.pages[other], table.watcher):
         expect(person.locator(REQUEST)).to_contain_text(plays_open(table.names[player]))
-        expect_no_answer_keys(person)
+        expect_no_answer_to_give(person)
     for person in table.everyone:
         expect(open_hands(person)).to_have_count(0)
     assert page_errors == []

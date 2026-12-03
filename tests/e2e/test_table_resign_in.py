@@ -15,17 +15,14 @@ from tests.e2e.support.browser import record_page_errors, sign_in_at_issuer
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.people import DESKTOP, PHONE
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.sessions import end_sessions_of
 from tests.e2e.support.tables import expect_the_table_shown, open_new_table, plate_of, table_id_of, watchers_of
 from tests.support.signed_in import seed_member
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-
-pytestmark = pytest.mark.e2e
 
 WIDTHS = [pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
@@ -37,11 +34,8 @@ ONE_HOUR_SECONDS = 3600
 WOKEN_STREAM_ENDS_SECONDS = 5
 
 
-@pytest.fixture(scope="module")
-def e2e_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """Skat whose streams beat once an hour, so that only a wake can end a stream of an ended session."""
-    with skat_on_new_database(tmp_path_factory, heartbeat_seconds=ONE_HOUR_SECONDS) as server:
-        yield server
+# Streams beat once an hour, so that only a wake can end a stream of an ended session.
+pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(heartbeat_seconds=ONE_HOUR_SECONDS)]
 
 
 def watching_signed_in_at_the_issuer(

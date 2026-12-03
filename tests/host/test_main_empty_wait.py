@@ -15,6 +15,7 @@ from skat.store.redis_clients import STREAM_LEASE_LASTS
 from skat.table.records import EndReason
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, LAPSE_SWEEP_EVERY
 from tests.support.pods import Pods, running_pods
+from tests.support.polling import POLL_SECONDS, poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 EMPTY_TABLE_SECONDS = 6
-POLL_SECONDS = 0.2
 # What a loaded runner may add to the wait, the sweep and a lease's lapse.
 MARGIN_SECONDS = 30
 ENDED_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
@@ -45,26 +45,19 @@ def a_table_somebody_visited(pods: Pods, cookie: str) -> str:
 
 
 def wait_until_ended(pods: Pods, table_id: str, within: float = ENDED_WITHIN_SECONDS):
-    since = time.monotonic()
-    while pods.table_row(table_id).ended_at is None:
-        assert time.monotonic() - since < within, "the empty table was not ended in time"
-        time.sleep(POLL_SECONDS)
-    return pods.table_row(table_id)
+    def ended_row():
+        row = pods.table_row(table_id)
+        return row if row.ended_at is not None else None
+
+    return poll_until(ended_row, within=within, what="the empty table's end")
 
 
 def wait_until_stamped(pods: Pods, table_id: str, within: float = LAPSED_WITHIN_SECONDS):
-    since = time.monotonic()
-    while pods.table_row(table_id).empty_since is None:
-        assert time.monotonic() - since < within, "nobody-was-there was not stored in time"
-        time.sleep(POLL_SECONDS)
-    return pods.table_row(table_id).empty_since
+    return poll_until(lambda: pods.table_row(table_id).empty_since, within=within, what="nobody-was-there's storing")
 
 
 def wait_until_cleared(pods: Pods, table_id: str, within: float = HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS) -> None:
-    since = time.monotonic()
-    while pods.table_row(table_id).empty_since is not None:
-        assert time.monotonic() - since < within, "the stamp was not cleared in time"
-        time.sleep(POLL_SECONDS)
+    poll_until(lambda: pods.table_row(table_id).empty_since is None, within=within, what="the stamp's clearing")
 
 
 def assert_ended_once_for_its_wait(pods: Pods, table_id: str, stamp, ended) -> None:
@@ -100,8 +93,7 @@ def test_both_pods_restarted_during_the_wait_end_the_table_at_the_old_stamp_plus
     stamp = wait_until_stamped(pods, table_id)
     pods.settle_leases()
     pods.stop_both()
-    while pods.database_now() < stamp + WAIT:
-        time.sleep(POLL_SECONDS)
+    poll_until(lambda: pods.database_now() >= stamp + WAIT, within=ENDED_WITHIN_SECONDS, what="the wait's passing")
     pods.start_both()
     restarted = time.monotonic()
 

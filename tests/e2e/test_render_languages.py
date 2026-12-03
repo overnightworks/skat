@@ -2,7 +2,7 @@
 the phone and the desktop width."""
 
 import re
-from typing import TYPE_CHECKING, Any, get_args
+from typing import TYPE_CHECKING, Any, ClassVar, get_args
 from urllib.parse import quote
 
 import pytest
@@ -27,10 +27,17 @@ from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import FORM_FACTORS, PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.tables import open_new_table, open_table_with_options, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    expect_the_table_shown,
+    open_new_table,
+    open_table_with_options,
+    sit_in,
+    table_id_of,
+    watch,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
 
     from playwright.sync_api import Browser, BrowserContext
 
@@ -195,14 +202,7 @@ def test_the_error_page_reads_in_the_language_the_browser_asks_for(
 class KontraTable(DeclaringTable):
     """A table opened through the API with Kontra and Re."""
 
-    @staticmethod
-    def _open_table(
-        opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
-    ) -> str:
-        assert not running_points
-        return open_table_with_options(
-            opener, server, RawSession(server, member_of(opener)), {"kontra": KONTRA_OPTIONS}
-        )
+    options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS}
 
 
 def read_the_table_in(
@@ -215,7 +215,7 @@ def read_the_table_in(
 ) -> Page:
     reader = open_in_language(member, language, form_factor)
     reader.goto(f"{server.base_url}{TABLE_PAGE_PREFIX}{table_id}")
-    old_surface.expect_the_table_shown(reader)
+    expect_the_table_shown(reader)
     return reader
 
 

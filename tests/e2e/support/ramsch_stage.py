@@ -15,6 +15,7 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import assert_page_fits_its_width
 from tests.e2e.support.hands import AddressedSession
 from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.raw_http import TableViews
 from tests.e2e.support.tables import (
     chair_of,
     expect_every_page_to_show_the_turn_at,
@@ -75,7 +76,7 @@ def ramsch_options(rule: str, grand_hand: str) -> dict[str, Any]:
     }
 
 
-class RamschStageTable:
+class RamschStageTable(TableViews):
     """A table with Ramsch and pushing opened through the API, three browsers at its chairs and one watching; the
     stage is stepped through the API and every page is read as a person reads it. With an agent, it sits at the third
     chair instead of the third person and passes through its tool.
@@ -146,10 +147,6 @@ class RamschStageTable:
     @staticmethod
     def _command() -> str:
         return f"ramsch-stage-{uuid4().hex}"
-
-    # each scene reads through its own `sessions` and `api_path`
-    def view(self, seat: int) -> dict[str, Any]:
-        return json.loads(self.sessions[seat].get(self.api_path))
 
     def step(self, seat: int, suffix: str, **fields: object) -> None:
         version = self.view(seat)["version"]

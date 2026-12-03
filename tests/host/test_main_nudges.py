@@ -104,13 +104,14 @@ class TestOneCountOnBothProcesses:
             waiting.pods.back_date_the_wait(waiting.table_id, MINUTE_AND_MORE)
             second_nudge = waiting.nudge(first, waiting.nudgers[1], nudges=1)
             third = waiting.nudge(second, waiting.nudgers[0], nudges=2)
+            final_count = waiting.nudge_count(second)
 
         assert took.status_code == 200
         assert shown == [1, 1]
         assert (same_count.status_code, same_count.json()["reason"]) == (409, "already-nudged")
         assert second_nudge.status_code == 200
         assert (third.status_code, third.json()["reason"]) == (409, "already-nudged")
-        assert waiting.nudge_count(second) == 2
+        assert final_count == 2
 
 
 class TestTheNudgedPersonsStream:

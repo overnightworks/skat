@@ -8,13 +8,14 @@ from tandem.deadlines import Due
 from skat.table.server_steps import EndAnswerLapse
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.presence import Presence
-from skat.web.presence_commands import ChairHold, EmptyTable, NextDeal
+from skat.web.presence_commands import AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_line import EVENT
 from skat.web.stream_holder import StreamHolder
 from skat.web.tables import TABLES_PATH
 from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import (
     idle_agent_leases,
+    idle_ask_pulse,
     idle_end_answers,
     idle_wakes,
     note_nothing,
@@ -99,7 +100,20 @@ class StandingSignals:
         self.told.append((table_id, account_id))
 
 
-class Holds:
+class DueRows:
+    """The rows a store answers as due and the failures its due query raises next."""
+
+    def __init__(self):
+        self.due_now = []
+        self.due_failures = []
+
+    async def due(self):
+        if self.due_failures:
+            raise self.due_failures.pop(0)
+        return list(self.due_now)
+
+
+class Holds(DueRows):
     """The stored chair holds as the presence uses them: the leaves stored, the lapses stored and the holds cleared,
     each in order, the holds the store answers as due, each freeing asked for with what its guard yielded, and the
     failures to come.
@@ -108,15 +122,14 @@ class Holds:
     """
 
     def __init__(self):
+        super().__init__()
         self.left = []
         self.lapsed = []
         self.cleared = []
-        self.due_now = []
         self.calls = []
         self.outcomes = []
         self.leave_failures = []
         self.clear_failures = []
-        self.due_failures = []
         self.free_failures = []
         self.on_leave = None
         self.on_clear = None
@@ -139,11 +152,6 @@ class Holds:
         if self.on_clear is not None:
             await self.on_clear()
         self.cleared.append((table_id, account_id))
-
-    async def due(self):
-        if self.due_failures:
-            raise self.due_failures.pop(0)
-        return list(self.due_now)
 
     async def free_chair(self, table_id, account_id, absent):
         self.calls.append((table_id, account_id))
@@ -179,6 +187,7 @@ def presence_on(
         chair_hold(time, holds),
         deals.port(),
         EmptyTable(ends.end, note, ends.due, unstamped),
+        idle_ask_pulse(),
         agents or idle_agent_leases(InMemoryLeaseRecord(time.clock, time.store_timer)),
         idle_wakes(),
         leases or InMemoryLeases(),
@@ -187,18 +196,17 @@ def presence_on(
     )
 
 
-class Deals:
+class Deals(DueRows):
     """The deal commands as the presence calls them, with the pauses stored for them: what each was asked, the tables
     whose pause is over, and what the commands answer or raise next.
     """
 
     def __init__(self):
+        super().__init__()
         self.calls = []
         self.paused = []
         self.deferred = []
-        self.due_now = []
         self.failures = []
-        self.due_failures = []
         self.write_failures = []
         self.dealt = True
         self.seated = frozenset()
@@ -237,10 +245,24 @@ class Deals:
             raise self.write_failures.pop(0)
         self.deferred.append(table_id)
 
-    async def due(self):
-        if self.due_failures:
-            raise self.due_failures.pop(0)
-        return list(self.due_now)
+
+class Asks(DueRows):
+    """The ask pulses as the presence calls them: the tables whose pulse is due and the failures to
+    come. A pulse that succeeds is no longer due.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.failures = []
+
+    def port(self):
+        return AskPulse(self.due, self.pulse)
+
+    async def pulse(self, table_id):
+        if self.failures:
+            raise self.failures.pop(0)
+        self.due_now.remove(table_id)
+        return False
 
 
 class Lapses:

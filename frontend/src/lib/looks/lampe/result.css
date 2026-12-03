@@ -267,13 +267,13 @@
 }
 
 /* The card points of both sides, with the line at 61 where the game is decided. */
-[data-look="lampe"] .result .eyes {
+[data-look="lampe"] .eyes {
     display: grid;
     gap: calc(5 * var(--u));
     padding: 0 calc(2 * var(--u));
 }
 
-[data-look="lampe"] .result .sides {
+[data-look="lampe"] .eyes .sides {
     display: flex;
     justify-content: space-between;
     gap: calc(10 * var(--u));
@@ -282,28 +282,28 @@
     font-variant-numeric: tabular-nums;
 }
 
-[data-look="lampe"] .result .sides :is(.declarer, .opponents) {
+[data-look="lampe"] .eyes .sides :is(.declarer, .opponents) {
     display: flex;
     gap: calc(5 * var(--u));
     min-width: 0;
 }
 
-[data-look="lampe"] .result .sides .side {
+[data-look="lampe"] .eyes .sides .side {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-[data-look="lampe"] .result .sides .declarer {
+[data-look="lampe"] .eyes .sides .declarer {
     color: var(--brass-hi);
 }
 
-[data-look="lampe"] .result .sides .opponents {
+[data-look="lampe"] .eyes .sides .opponents {
     color: #8fbcf0;
 }
 
-[data-look="lampe"] .result .track {
+[data-look="lampe"] .eyes .track {
     position: relative;
     display: block;
     height: calc(10 * var(--u));
@@ -311,22 +311,22 @@
     background: rgba(255, 255, 255, 0.12);
 }
 
-[data-look="lampe"] .result .track svg {
+[data-look="lampe"] .eyes .track svg {
     display: block;
     width: 100%;
     height: 100%;
     border-radius: 999px;
 }
 
-[data-look="lampe"] .result .track rect.declarer {
+[data-look="lampe"] .eyes .track rect.declarer {
     fill: var(--brass);
 }
 
-[data-look="lampe"] .result .track rect.opponents {
+[data-look="lampe"] .eyes .track rect.opponents {
     fill: #6fa3e0;
 }
 
-[data-look="lampe"] .result .win-line {
+[data-look="lampe"] .eyes .win-line {
     position: absolute;
     left: 50.8%;
     top: calc(-3 * var(--u));
