@@ -52,6 +52,11 @@ export function afterTap(game: Game, ticked: readonly GameLevel[], level: GameLe
     return TAPPED_LEVELS.slice(0, clears ? place : place + 1);
 }
 
+function announcementOf(ticked: readonly GameLevel[]): Announcement {
+    if (ticked.includes("schwarz")) return "schwarz";
+    return ticked.includes("schneider") ? "schneider" : "none";
+}
+
 /** The declare step a choice makes; none before a game is chosen. */
 export function declarationOf({
     hand,
@@ -59,12 +64,7 @@ export function declarationOf({
     ticked,
 }: DeclareChoice): Extract<DeclaringStep, { action: "declare" }> | null {
     if (game === null) return null;
-    const announcement: Announcement = ticked.includes("schwarz")
-        ? "schwarz"
-        : ticked.includes("schneider")
-          ? "schneider"
-          : "none";
-    return { action: "declare", game, hand, ouvert: ticked.includes("ouvert"), announcement };
+    return { action: "declare", game, hand, ouvert: ticked.includes("ouvert"), announcement: announcementOf(ticked) };
 }
 
 /** One of the six game keys of the row. */

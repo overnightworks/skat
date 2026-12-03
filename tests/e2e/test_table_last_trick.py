@@ -185,9 +185,9 @@ def expect_the_result_only_after_the_last_trick_rested(watcher: Page) -> None:
 
 
 def expect_the_deciding_trick_as_a_row_on_the_result(watcher: Page) -> None:
-    expect(result_card(watcher)).to_have_count(1)
-    expect(result_deciding_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
-    expect(felt_cards(watcher)).to_have_count(0)
+    counts = ((result_card, 1), (result_deciding_cards, CARDS_IN_A_TRICK), (felt_cards, 0))
+    for locate, count in counts:
+        expect(locate(watcher)).to_have_count(count)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
