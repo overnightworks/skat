@@ -10,8 +10,10 @@ import { placeAt } from "./anchors.ts";
 export interface HeldCards {
     /** The game the cards are held in, from its deal on; none while no hand runs. */
     readonly game: string | null;
-    /** The cards held face up, in the order they are drawn. */
-    readonly cards: readonly Card[];
+    /** The viewer's own cards in the order they are drawn; none for a watcher. */
+    readonly own: readonly Card[];
+    /** The cards of every other hand that lies open, in the order they are drawn. */
+    readonly open: readonly Card[];
     /** How many cards of the skat lie on the felt. */
     readonly skat: number;
 }
@@ -33,15 +35,30 @@ interface Stood {
     readonly place: Place;
 }
 
-const NOTHING_HELD: HeldCards = { game: null, cards: [], skat: 0 };
+const NOTHING_HELD: HeldCards = { game: null, own: [], open: [], skat: 0 };
 
 const sameCard = (card: Card, other: Card): boolean => includesCard([other], card);
 
-const drawnAlike = (drawn: HeldCards, standing: HeldCards): boolean =>
+const sameCards = (cards: readonly Card[], others: readonly Card[]): boolean =>
+    cards.length === others.length && cards.every((card, at) => sameCard(card, others[at] as Card));
+
+/** Every card a drawing holds face up, the viewer's own first. */
+export const faceUpIn = ({ own, open }: HeldCards): readonly Card[] => [...own, ...open];
+
+/**
+ * Whether a drawing shows what the one before it showed: the same cards held in the same order beside the same skat in
+ * one game. Between two that do, the memory measures nothing and no moment of the hands has anything to move; the
+ * cards a chair holds face down are no part of it.
+ */
+export const drawnAlike = (drawn: HeldCards, standing: HeldCards): boolean =>
     drawn.game === standing.game &&
     drawn.skat === standing.skat &&
-    drawn.cards.length === standing.cards.length &&
-    drawn.cards.every((card, at) => sameCard(card, standing.cards[at] as Card));
+    sameCards(drawn.own, standing.own) &&
+    sameCards(drawn.open, standing.open);
+
+/** Whether a drawing shows the game the one before it showed, so that the places measured before it are its cards'. */
+export const ofOneGame = (drawn: HeldCards, standing: HeldCards): boolean =>
+    drawn.game !== null && drawn.game === standing.game;
 
 function placesOf(cards: readonly Card[]): Stood[] {
     return cards.flatMap((card) => {
@@ -67,8 +84,8 @@ export function heldPlaces(held: () => HeldCards): PlacesBefore {
     $effect.pre(() => {
         const drawn = held();
         if (drawnAlike(drawn, standing)) return;
-        const sameGame = drawn.game !== null && drawn.game === standing.game;
-        stood = sameGame ? untrack(() => placesOf(standing.cards)) : [];
+        const sameGame = ofOneGame(drawn, standing);
+        stood = sameGame ? untrack(() => placesOf(faceUpIn(standing))) : [];
         skatLay = sameGame ? untrack(() => skatPlacesOf(standing.skat)) : [];
         standing = drawn;
     });

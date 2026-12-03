@@ -4,19 +4,13 @@ import { carryTimeline, slideTimeline, type HandSet, type Sides } from "#lib/tak
 import type { Place } from "#lib/takt/timeline.ts";
 import { includesCard, type Card } from "../../routes/(start)/tables.ts";
 import { placeAt, type Anchor } from "./anchors.ts";
-import type { PlacesBefore } from "./heldPlaces.svelte.ts";
+import { drawnAlike, faceUpIn, ofOneGame, type HeldCards, type PlacesBefore } from "./heldPlaces.svelte.ts";
 import { markedAt, playAt, playPartsAt, type Ending } from "./moments.ts";
 
 /** What the hands' moments read of the page, each as it stands when it is asked. */
 export interface HandReadings {
-    /** The game the cards are held in, from its deal on; none while no hand runs. */
-    readonly game: () => string | null;
-    /** The viewer's own cards in the order they are drawn; none for a watcher. */
-    readonly own: () => readonly Card[];
-    /** The cards of every other hand that lies open, in the order they are drawn. */
-    readonly open: () => readonly Card[];
-    /** How many cards of the skat lie on the felt. */
-    readonly skat: () => number;
+    /** The cards held face up and the skat's, the same reading the memory of their places measures by. */
+    readonly held: () => HeldCards;
     /** How many cards each other chair holds hidden, by its seat. */
     readonly hidden: () => ReadonlyMap<number, number>;
     /** Where the held cards and the skat's stood before the drawing that changed them. */
@@ -25,12 +19,9 @@ export interface HandReadings {
     readonly motion: () => MotionSet | undefined;
 }
 
-// What a look draws of the hands and the skat at one table.
-interface Drawing {
-    readonly game: string | null;
-    readonly own: readonly Card[];
-    readonly open: readonly Card[];
-    readonly skat: number;
+// What a look draws of the hands and the skat at one table. The hidden cards change no drawing of their own: they tell
+// which chair took the skat or put it back.
+interface Drawing extends HeldCards {
     readonly hidden: ReadonlyMap<number, number>;
 }
 
@@ -46,16 +37,7 @@ interface Move {
 // A card that is drawn within this many pixels and degrees of where it stood has stayed.
 const STAYS_WITHIN = 0.5;
 
-const drawingOf = ({ game, own, open, skat, hidden }: HandReadings): Drawing => ({
-    game: game(),
-    own: own(),
-    open: open(),
-    skat: skat(),
-    hidden: hidden(),
-});
-
-const told = ({ game, own, open, skat, hidden }: Drawing): string =>
-    JSON.stringify([game, own, open, skat, [...hidden]]);
+const drawingOf = ({ held, hidden }: HandReadings): Drawing => ({ ...held(), hidden: hidden() });
 
 const stayed = (from: Place, to: Place): boolean =>
     [from.x - to.x, from.y - to.y, from.turn - to.turn].every((off) => Math.abs(off) < STAYS_WITHIN);
@@ -102,7 +84,7 @@ function movesOf(before: Drawing, now: Drawing, { placesBefore }: HandReadings, 
     const taken = before.skat > 0 && now.skat === 0;
     const putBack = before.skat === 0 && now.skat > 0;
 
-    const moves = [...now.own, ...now.open].flatMap((card) => {
+    const moves = faceUpIn(now).flatMap((card) => {
         const stood = placesBefore.held(card);
         return stood === undefined ? [] : [slide(card, stood)];
     });
@@ -158,11 +140,11 @@ export function handMoments(readings: HandReadings): void {
         const now = drawingOf(readings);
         const set = readings.motion()?.hand;
         const before = shown;
-        if (before === undefined || told(before) !== told(now)) {
-            shown = now;
+        shown = now;
+        if (before === undefined || !drawnAlike(now, before)) {
             // A card that still slides is measured where it rests, so its slide ends before the places are read anew.
             rest(sliding);
-            const sameGame = before !== undefined && now.game !== null && before.game === now.game;
+            const sameGame = before !== undefined && ofOneGame(now, before);
             if (!sameGame) rest(carried);
             waiting = sameGame && set !== undefined ? movesOf(before, now, readings, set) : [];
         }

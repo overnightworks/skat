@@ -6,6 +6,7 @@ import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnAt, laidAt, mark, playingOn, startOf, startsOff, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
 import { handMoments } from "./handMoments.svelte.ts";
+import type { HeldCards } from "./heldPlaces.svelte.ts";
 
 const [LEFT, RIGHT] = [1, 2];
 const SEVEN: Card = { suit: "karo", rank: "seven" };
@@ -32,11 +33,7 @@ const FAN_LEAVES: Place = { x: 60, y: 120, width: 21, turn: 0 };
 const MOVING: MotionSet = MOTION_SETS.verspielt;
 const GAME = "a game";
 
-interface Page {
-    readonly game: string | null;
-    readonly own: readonly Card[];
-    readonly open: readonly Card[];
-    readonly skat: number;
+interface Page extends HeldCards {
     readonly hidden: ReadonlyMap<number, number>;
 }
 const page = (about: Partial<Page> = {}): Page => ({
@@ -71,10 +68,7 @@ describe("the hands' moments", () => {
     function start(): void {
         stop = $effect.root(() => {
             handMoments({
-                game: () => drawn.game,
-                own: () => drawn.own,
-                open: () => drawn.open,
-                skat: () => drawn.skat,
+                held: () => drawn,
                 hidden: () => drawn.hidden,
                 placesBefore: {
                     held: (card) => stood.find(([each]) => each === card)?.[1],
@@ -284,6 +278,25 @@ describe("the hands' moments", () => {
             expect(startsOff(open.rests)).toEqual(off(IN_THE_FAN[1] as Place, IN_THE_FAN[0] as Place));
             expect(seven.rests.playing).toEqual([]);
             expect(playingOn(seven, ace, open)).toHaveLength(2);
+        });
+
+        it("play nothing anew on a hand that slid once another chair's hidden cards change alone", () => {
+            const [seven, ace] = [held(SEVEN, IN_THE_HAND[0] as Place), held(ACE, IN_THE_HAND[1] as Place)];
+            arrives(page({ own: [SEVEN, TEN, ACE], hidden: new Map([[LEFT, 10]]) }));
+            start();
+            // The memory measures as the held cards change, so it answers these places until they change again.
+            stood = [
+                [SEVEN, IN_THE_HAND[0] as Place],
+                [TEN, IN_THE_HAND[1] as Place],
+                [ACE, IN_THE_HAND[2] as Place],
+            ];
+            arrives(page({ own: [SEVEN, ACE], hidden: new Map([[LEFT, 10]]) }));
+            const [slide] = ace.rests.playing;
+
+            arrives(page({ own: [SEVEN, ACE], hidden: new Map([[LEFT, 9]]) }));
+
+            expect(playingOn(seven, ace)).toHaveLength(1);
+            expect(ace.rests.playing[0]).toBe(slide);
         });
 
         it("slide a card that still slides from where it is drawn then, and end the slide before it", () => {

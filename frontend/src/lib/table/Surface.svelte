@@ -81,7 +81,9 @@
     const openCards = $derived(others.flatMap((chair) => chair.open ?? []));
     const skatCount = $derived(tableScene?.skat?.count ?? 0);
 
-    const placesBefore = heldPlaces(() => ({ game, cards: [...ownCards, ...openCards], skat: skatCount }));
+    const held = $derived({ game, own: ownCards, open: openCards, skat: skatCount });
+
+    const placesBefore = heldPlaces(() => held);
 
     trickMoments({
         trick: () => tableScene?.trick ?? null,
@@ -93,10 +95,7 @@
     });
 
     handMoments({
-        game: () => game,
-        own: () => ownCards,
-        open: () => openCards,
-        skat: () => skatCount,
+        held: () => held,
         hidden: () =>
             new Map(
                 others.flatMap((chair) =>

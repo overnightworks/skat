@@ -18,16 +18,19 @@ const SKAT: Place[] = [
     { x: 205, y: 373, width: 46, turn: 0 },
 ];
 
+// Cards, each with the place a look draws it at.
+type Placed = readonly (readonly [Card, Place])[];
+
 const GAME = "a game";
 const NEXT_GAME = "the game after it";
 
 describe("the memory of held places", () => {
-    let held = $state.raw<HeldCards>({ game: null, cards: [], skat: 0 });
+    let held = $state.raw<HeldCards>({ game: null, own: [], open: [], skat: 0 });
     let places: PlacesBefore;
     let stop: () => void;
 
     beforeEach(() => {
-        held = { game: null, cards: [], skat: 0 };
+        held = { game: null, own: [], open: [], skat: 0 };
         stop = $effect.root(() => {
             places = heldPlaces(() => held);
         });
@@ -38,17 +41,18 @@ describe("the memory of held places", () => {
         takeAllAway();
     });
 
-    // A table arrives that names `drawn` as the cards held in `game` and `skat` as the skat's places on the felt, and
-    // then a look draws each at its place: the memory hears of the table while the drawing before it still stands.
-    function draw(game: string | null, drawn: readonly (readonly [Card, Place])[], skat: readonly Place[] = []): void {
-        held = { game, cards: drawn.map(([card]) => card), skat: skat.length };
+    // A table arrives that names `own` as the viewer's cards held in `game`, `skat` as the skat's places on the felt and
+    // `open` as the cards another hand holds open, and then a look draws each at its place: the memory hears of the
+    // table while the drawing before it still stands.
+    function draw(game: string | null, own: Placed, skat: readonly Place[] = [], open: Placed = []): void {
+        held = { game, own: own.map(([card]) => card), open: open.map(([card]) => card), skat: skat.length };
         flushSync();
         takeAllAway();
-        for (const [card, place] of drawn) mark(drawnAt(place), { role: "held", card });
+        for (const [card, place] of [...own, ...open]) mark(drawnAt(place), { role: "held", card });
         skat.forEach((place, index) => mark(drawnAt(place), { role: "skat", index }));
     }
 
-    it.each<{ change: string; after: readonly (readonly [Card, Place])[] }>([
+    it.each<{ change: string; after: Placed }>([
         { change: "took a card from them", after: [[ACE, MIDDLE_OF_THE_HAND]] },
         {
             change: "put another card in a card's stead",
@@ -66,6 +70,14 @@ describe("the memory of held places", () => {
         draw(GAME, after);
 
         expect(places.held(SEVEN)).toEqual(LEFT_IN_THE_HAND);
+        expect(places.held(ACE)).toEqual(RIGHT_IN_THE_HAND);
+    });
+
+    it("answers where a card stood that another hand held open, as it does for the viewer's own", () => {
+        draw(GAME, [[SEVEN, LEFT_IN_THE_HAND]], [], [[ACE, RIGHT_IN_THE_HAND]]);
+
+        draw(GAME, [[SEVEN, LEFT_IN_THE_HAND]]);
+
         expect(places.held(ACE)).toEqual(RIGHT_IN_THE_HAND);
     });
 
