@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import type { Pose } from "#lib/takt/timeline.ts";
+import { drawnAt, laidAt, mark, takeAllAway } from "./anchors.fixtures.ts";
+import type { Anchor } from "./anchors.ts";
+import { markedAt, playAt, playPartsAt } from "./moments.ts";
+
+const SLOT: Anchor = { role: "trick-slot", seat: 1 };
+const TOP: Anchor = { role: "pile", seat: 1 };
+const PLACE = { x: 200, y: 300, width: 64, turn: 0 };
+const POSE: Pose = { x: 5, y: 7, turn: 0, wide: 1, tall: 1, opacity: 1 };
+const moves = (): Pose => POSE;
+const shows = (): number => 0.5;
+
+afterEach(takeAllAway);
+
+describe("the tracks of a timeline", () => {
+    it("play on the parts of their names, a pose as a movement and a number as how much shows", () => {
+        const laid = laidAt(SLOT, PLACE);
+
+        playPartsAt(SLOT, { card: moves, shade: moves, rear: shows, name: shows }, 0.5);
+
+        for (const moved of [laid.card, laid.shade]) {
+            expect(moved.playing).toHaveLength(1);
+            expect(moved.playing[0]?.frames[0]).toHaveProperty("transform");
+        }
+        for (const shown of [laid.rear, laid.name]) expect(shown.playing[0]?.frames[0]).toEqual({ opacity: 0.5 });
+        expect(laid.rests.playing).toEqual([]);
+    });
+
+    it("play for the moment's length and rest where the look puts them once they end", () => {
+        const laid = laidAt(SLOT, PLACE);
+
+        playPartsAt(SLOT, { card: moves }, 0.5);
+
+        expect(laid.card.playing[0]).toMatchObject({ milliseconds: 500, stays: false });
+    });
+
+    it("stay as they end when the moment is held", () => {
+        const laid = laidAt(SLOT, PLACE);
+
+        playPartsAt(SLOT, { card: moves, name: shows }, 0.5, { stays: true });
+
+        expect([laid.card, laid.name].map((part) => part.playing[0]?.stays)).toEqual([true, true]);
+    });
+
+    it("play on nothing when their name is no part", () => {
+        const laid = laidAt(SLOT, PLACE);
+        const lifting = { card: moves, rim: shows, seal: moves };
+
+        playPartsAt(SLOT, lifting, 0.5);
+
+        expect(Object.values(laid).flatMap((drawn) => drawn.playing)).toEqual(laid.card.playing);
+        expect(laid.card.playing).toHaveLength(1);
+    });
+
+    it("play on nothing where no look marked their part", () => {
+        const card = drawnAt(PLACE);
+        mark(card, SLOT, "card");
+
+        playPartsAt(SLOT, { card: moves, name: shows }, 0.5);
+
+        expect(card.playing).toHaveLength(1);
+    });
+});
+
+describe("a track played at an anchor itself", () => {
+    it("plays on what a look marked for the anchor", () => {
+        const top = drawnAt(PLACE);
+        mark(top, TOP);
+
+        playAt(TOP, shows, 0.5, { stays: true });
+
+        expect(top.playing).toEqual([expect.objectContaining({ milliseconds: 500, stays: true })]);
+    });
+
+    it("plays on nothing while no look marks the anchor", () => {
+        const elsewhere = drawnAt(PLACE);
+        mark(elsewhere, SLOT);
+
+        playAt(TOP, shows, 0.5);
+
+        expect(elsewhere.playing).toEqual([]);
+    });
+});
+
+describe("the ending of what was played", () => {
+    it("lets every part it played on rest", () => {
+        const laid = laidAt(SLOT, PLACE);
+        const end = playPartsAt(SLOT, { card: moves, shade: moves, rear: shows, name: shows }, 0.5, { stays: true });
+
+        end();
+
+        expect(Object.values(laid).flatMap((drawn) => drawn.playing)).toEqual([]);
+    });
+
+    it("lets what was marked for the anchor itself rest", () => {
+        const top = drawnAt(PLACE);
+        mark(top, TOP);
+        const end = playAt(TOP, shows, 0.5, { stays: true });
+
+        end();
+
+        expect(top.playing).toEqual([]);
+    });
+
+    it("leaves what a look marks for the same anchor afterwards", () => {
+        laidAt(SLOT, PLACE);
+        const end = playPartsAt(SLOT, { card: moves, name: shows }, 0.5, { stays: true });
+        const next = laidAt(SLOT, PLACE);
+        playPartsAt(SLOT, { card: moves, name: shows }, 0.5);
+
+        end();
+
+        for (const part of [next.card, next.name]) expect(part.playing).toHaveLength(1);
+    });
+});
+
+describe("what is marked at an anchor", () => {
+    it("is one thing while its element stays, another for another element and nothing while unmarked", () => {
+        const unmark = mark(drawnAt(PLACE), SLOT);
+        const first = markedAt(SLOT);
+
+        expect(markedAt(SLOT)).toBe(first);
+        unmark();
+        expect(markedAt(SLOT)).toBeUndefined();
+        mark(drawnAt(PLACE), SLOT);
+        expect(markedAt(SLOT)).not.toBe(first);
+    });
+});

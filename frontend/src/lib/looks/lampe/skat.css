@@ -16,9 +16,9 @@
     width: var(--skat-card-width);
     aspect-ratio: 5 / 7;
     border-radius: calc(4 * var(--u));
-    background: linear-gradient(135deg, #8c1f2f, #5a101d);
+    background: var(--deck-back);
     box-shadow:
-        inset 0 0 0 calc(2 * var(--u)) #efe4cc,
+        inset 0 0 0 calc(2 * var(--u)) var(--deck-edge),
         0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, 0.55);
     transform: rotate(-7deg);
 }

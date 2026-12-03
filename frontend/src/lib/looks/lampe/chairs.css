@@ -314,10 +314,25 @@
     height: calc(30 * var(--u));
     margin-left: calc(-12 * var(--u));
     border-radius: calc(3 * var(--u));
-    background: linear-gradient(135deg, #8c1f2f, #5a101d);
+    background: var(--deck-back);
     box-shadow:
-        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        inset 0 0 0 calc(1.5 * var(--u)) var(--deck-edge),
         0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+/* Where a card leaves the cards a chair holds hidden: the place of the fan's first back, measured and never seen. */
+[data-look="lampe"] .backs .leaving {
+    position: absolute;
+    visibility: hidden;
+}
+
+/* Once the chair holds none, the fan takes no room and is not seen, yet lies where it stood, so the chair's last card
+   has a place to leave from too. */
+[data-look="lampe"] .backs.spent {
+    position: absolute;
+    left: 0;
+    right: 0;
+    visibility: hidden;
 }
 
 [data-look="lampe"] .chair[data-place="right"] .backs i {
@@ -430,8 +445,10 @@
     opacity: 0.45;
 }
 
-/* The tricks a sitter has taken, one back each in a row, with their number; the one that holds the last trick wears a brass rim. */
-[data-look="lampe"] .pile {
+/* The tricks a sitter has taken, one back each in a row, with their number; the one that holds the last trick wears a brass rim.
+   The row also holds the top card a trick becomes as it arrives: drawn in its place while the trick glides there, outside
+   the pile and its count, and unseen until the trick reaches it. */
+[data-look="lampe"] .taken {
     grid-area: pile;
     display: flex;
     align-items: center;
@@ -439,47 +456,60 @@
     padding-left: calc(14 * var(--u));
 }
 
-[data-look="lampe"] .chair[data-place="right"] .pile {
+[data-look="lampe"] .chair[data-place="right"] .taken {
     flex-direction: row-reverse;
     padding: 0 calc(14 * var(--u)) 0 0;
 }
 
-[data-look="lampe"] .chair[data-place="near"] .pile {
+[data-look="lampe"] .chair[data-place="near"] .taken {
     padding: 0 0 0 calc(6 * var(--u));
 }
 
-[data-look="lampe"] .pile i {
+[data-look="lampe"] .pile {
+    display: contents;
+}
+
+[data-look="lampe"] .pile i,
+[data-look="lampe"] .arriving {
     width: calc(18 * var(--u));
     height: calc(26 * var(--u));
     margin-left: calc(-12 * var(--u));
     border-radius: calc(3 * var(--u));
-    background: linear-gradient(135deg, #1f5a8c, #10294f);
+    background: var(--deck-back);
     box-shadow:
-        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        inset 0 0 0 calc(1.5 * var(--u)) var(--deck-edge),
         0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5);
 }
 
-[data-look="lampe"] .pile i:first-child {
+[data-look="lampe"] .pile i:first-child,
+[data-look="lampe"] .arriving:first-child {
     margin-left: 0;
 }
 
-[data-look="lampe"] .chair[data-place="right"] .pile i {
+[data-look="lampe"] .chair[data-place="right"] .pile i,
+[data-look="lampe"] .chair[data-place="right"] .arriving {
     margin-left: 0;
     margin-right: calc(-12 * var(--u));
 }
 
-[data-look="lampe"] .chair[data-place="right"] .pile i:first-child {
+[data-look="lampe"] .chair[data-place="right"] .pile i:first-child,
+[data-look="lampe"] .chair[data-place="right"] .arriving:first-child {
     margin-right: 0;
+}
+
+[data-look="lampe"] .arriving {
+    opacity: 0;
 }
 
 [data-look="lampe"] .pile i.rimmed {
     box-shadow:
-        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        inset 0 0 0 calc(1.5 * var(--u)) var(--deck-edge),
         0 0 0 calc(2 * var(--u)) var(--brass-hi),
         0 0 calc(8 * var(--u)) rgba(255, 210, 120, 0.7);
 }
 
 [data-look="lampe"] .pile b {
+    order: 1;
     margin: 0 calc(8 * var(--u));
     font-size: calc(14 * var(--u));
     color: var(--ink-2);
@@ -579,19 +609,19 @@
         padding: 0 0 0 calc(15 * var(--u));
     }
 
-    [data-look="lampe"] .chair:not([data-place="near"]) .pile,
-    [data-look="lampe"] .chair[data-place="right"] .pile {
+    [data-look="lampe"] .chair:not([data-place="near"]) .taken,
+    [data-look="lampe"] .chair[data-place="right"] .taken {
         flex-direction: row;
         padding: 0 0 0 calc(15 * var(--u));
     }
 
-    [data-look="lampe"] .chair:not([data-place="near"]) .pile i,
-    [data-look="lampe"] .chair[data-place="right"] .pile i {
+    [data-look="lampe"] .chair:not([data-place="near"]) :is(.pile i, .arriving),
+    [data-look="lampe"] .chair[data-place="right"] :is(.pile i, .arriving) {
         margin: 0 0 0 calc(-12 * var(--u));
     }
 
-    [data-look="lampe"] .chair:not([data-place="near"]) .pile i:first-child,
-    [data-look="lampe"] .chair[data-place="right"] .pile i:first-child {
+    [data-look="lampe"] .chair:not([data-place="near"]) :is(.pile i, .arriving):first-child,
+    [data-look="lampe"] .chair[data-place="right"] :is(.pile i, .arriving):first-child {
         margin-left: 0;
     }
 

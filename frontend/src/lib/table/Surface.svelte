@@ -3,7 +3,14 @@
     import { onMount } from "svelte";
     import { lookUnderConstruction } from "#lib/looks/registry.ts";
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
-    import { currentStage, jumpStageWhenHidden, lookingAt } from "#lib/stage.svelte.ts";
+    import {
+        currentStage,
+        jumpStageWhenHidden,
+        lookingAt,
+        motionOnStage,
+        sweepingTo,
+        takingCard,
+    } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import Announcement from "./Announcement.svelte";
@@ -15,14 +22,17 @@
     import { surfaceIntents } from "./intents.ts";
     import type { Face } from "./pageState.ts";
     import { pageScene, surfaceScene, told } from "./scene.ts";
+    import { playedThisHand } from "./playedThisHand.svelte.ts";
     import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { resultMoment } from "./resultMoment.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
     import StatusLine from "./StatusLine.svelte";
     import { stepSent } from "./stepSent.svelte.ts";
+    import { trickMoments } from "./trickMoments.svelte.ts";
 
     // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
-    // draws it, and what the page says aloud is said here by its two live regions, never by a look.
+    // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
+    // move what a look draws are started here too, on the places the look marks.
     const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
 
     const look = lookUnderConstruction;
@@ -54,6 +64,14 @@
     );
 
     onMount(jumpStageWhenHidden);
+
+    trickMoments({
+        trick: () => (scene.page === null ? scene.trick : null),
+        playedThisHand,
+        takingSeat: () => takingCard()?.seat ?? null,
+        sweepingTo,
+        motion: motionOnStage,
+    });
 
     $effect(() => {
         if (face.kind === "table") settleLift(face.table);

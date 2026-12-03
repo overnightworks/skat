@@ -45,7 +45,7 @@ export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/
 export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
-export type { LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
+export type { FeltCard, LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
 export interface TableScene {

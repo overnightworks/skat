@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { marks } from "#lib/table/anchors.ts";
     import AnswerMarks from "#lib/table/AnswerMarks.svelte";
     import OpenTag from "#lib/table/OpenTag.svelte";
     import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
@@ -13,7 +14,9 @@
     // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
     // portrait until the hand ends. From the auction's end through the result the chair names its role, the declarer's
     // in gold and the defenders' outlined. A chair carries its answer to a question to the table as marks, and the cards
-    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open.
+    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open. Two places
+    // are marked for the moments that move a card: where a card leaves the cards the chair holds hidden, and the top
+    // card a trick becomes as it arrives on the pile.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -24,11 +27,8 @@
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
     // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
-    const backs = $derived(
-        chair.hand === null || chair.mine || chair.open !== null
-            ? []
-            : Array.from({ length: chair.hand.cardsLeft }, (_, index) => index),
-    );
+    const hidden = $derived(chair.mine || chair.open !== null ? null : chair.hand);
+    const backs = $derived(Array.from({ length: hidden?.cardsLeft ?? 0 }, (_, index) => index));
     const ownOpen = $derived(chair.mine && chair.open !== null);
 </script>
 
@@ -134,12 +134,19 @@
     {:else if chair.free !== null}
         <button type="button" class="take" aria-label={words["table.sitDown"]} onclick={onsit}></button>
     {/if}
-    {#if pile !== null && pile.tricks > 0}
-        <span class="pile" data-seat={chair.seat} aria-hidden="true">
-            {#each Array.from({ length: pile.tricks }, (_, index) => index) as level (level)}
-                <i class:rimmed={pile.rimmed && level === pile.tricks - 1}></i>
-            {/each}
-            <b>{pile.tricks}</b>
+    {#if pile !== null && (pile.tricks > 0 || pile.landing)}
+        <span class="taken" aria-hidden="true">
+            {#if pile.tricks > 0}
+                <span class="pile" data-seat={chair.seat}>
+                    {#each Array.from({ length: pile.tricks }, (_, index) => index) as level (level)}
+                        <i class:rimmed={pile.rimmed && level === pile.tricks - 1}></i>
+                    {/each}
+                    <b>{pile.tricks}</b>
+                </span>
+            {/if}
+            {#if pile.landing}
+                <span class="arriving" {@attach marks({ role: "pile", seat: chair.seat })}></span>
+            {/if}
         </span>
     {/if}
     {#if chair.open !== null && !chair.mine}
@@ -149,12 +156,15 @@
             {/each}
         </ul>
     {/if}
-    {#if backs.length > 0}
-        <span class="backs" aria-hidden="true">
+    {#if hidden !== null}
+        <span class="backs" class:spent={backs.length === 0} aria-hidden="true">
+            <i class="leaving" {@attach marks({ role: "backs", seat: chair.seat })}></i>
             {#each backs as back (back)}
                 <i></i>
             {/each}
-            <b>{backs.length}</b>
+            {#if backs.length > 0}
+                <b>{backs.length}</b>
+            {/if}
         </span>
     {/if}
 </div>
