@@ -1003,6 +1003,34 @@ msgctxt "declare.levelOuvert"
 msgid "Ouvert"
 msgstr "Ouvert"
 
+msgctxt "declare.takeTheSkat"
+msgid "Skat aufnehmen"
+msgstr "Take the skat"
+
+msgctxt "declare.playHand"
+msgid "Hand spielen"
+msgstr "Play Hand"
+
+msgctxt "declare.youPlay"
+msgid "Du spielst"
+msgstr "You play"
+
+msgctxt "declare.againstYou"
+msgid "{first} und {second} spielen gegen dich"
+msgstr "{first} and {second} play against you"
+
+msgctxt "declare.pickTwo"
+msgid "Zwei Karten drücken"
+msgstr "Discard two cards"
+
+msgctxt "declare.noLevelAfterTake"
+msgid "Nach dem Skat ohne Ansage"
+msgstr "No announcement after the skat"
+
+msgctxt "declare.tapAGame"
+msgid "Tippe ein Spiel – dein Blatt sortiert sich danach."
+msgstr "Tap a game – your hand sorts itself to it."
+
 msgctxt "play.commandFailed"
 msgid "Das hat nicht geklappt"
 msgstr "That did not work"

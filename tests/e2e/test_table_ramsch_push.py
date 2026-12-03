@@ -8,8 +8,8 @@ from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_TAKE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.declaring import button_of, own_card_keys
-from tests.e2e.support.hands import tap
+from tests.e2e.support.declaring import button_of
+from tests.e2e.support.hands import own_card_keys, tap
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch_stage import RamschStageTable, deal

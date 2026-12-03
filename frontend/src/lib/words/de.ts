@@ -241,6 +241,13 @@ export type Words = {
     readonly "declare.levelSchneider": string;
     readonly "declare.levelSchwarz": string;
     readonly "declare.levelOuvert": string;
+    readonly "declare.takeTheSkat": string;
+    readonly "declare.playHand": string;
+    readonly "declare.youPlay": string;
+    readonly "declare.againstYou": (gaps: { readonly first: string; readonly second: string }) => string;
+    readonly "declare.pickTwo": string;
+    readonly "declare.noLevelAfterTake": string;
+    readonly "declare.tapAGame": string;
     readonly "play.commandFailed": string;
     readonly "play.swipeHint": string;
     readonly "play.handName": string;
@@ -918,6 +925,13 @@ export const words: Words = {
     "declare.levelSchneider": "Schneider",
     "declare.levelSchwarz": "Schwarz",
     "declare.levelOuvert": "Ouvert",
+    "declare.takeTheSkat": "Skat aufnehmen",
+    "declare.playHand": "Hand spielen",
+    "declare.youPlay": "Du spielst",
+    "declare.againstYou": (gaps: { readonly first: string; readonly second: string }) => gaps.first + " und " + gaps.second + " spielen gegen dich",
+    "declare.pickTwo": "Zwei Karten drücken",
+    "declare.noLevelAfterTake": "Nach dem Skat ohne Ansage",
+    "declare.tapAGame": "Tippe ein Spiel – dein Blatt sortiert sich danach.",
     "play.commandFailed": "Das hat nicht geklappt",
     "play.swipeHint": "Nochmal tippen oder hochwischen spielt die Karte",
     "play.handName": "Deine Hand",

@@ -9,9 +9,12 @@ import {
     sayNoWord,
     setAuctionPlan,
     takeAuctionStep,
+    takeDeclaringStep,
     type AbortAnswer,
     type AuctionAction,
     type Card,
+    type DeclaringStep,
+    type Game,
     type PlanChoice,
     type PlanKind,
     type Outcome,
@@ -26,6 +29,8 @@ import {
     standFromTable,
     tapFreeChair,
 } from "./chairTalk.svelte.ts";
+import { declareTalk, choose, pick, playHand, tick } from "./declareTalk.svelte.ts";
+import { declarationOf, type GameLevel } from "./declaring.ts";
 import { lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
 import { sendCard, tapCard } from "./playTalk.svelte.ts";
 import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
@@ -72,6 +77,24 @@ export interface EarlyEndIntents {
     answerAbort: (answer: AbortAnswer) => void;
 }
 
+/** What the declarer does: the steps the table takes from her, and the choices she makes on her page. */
+export interface DeclareIntents {
+    /** Takes the skat; nothing while a step is under way. A refusal writes the table's note. */
+    take: () => void;
+    /** Plays Hand: a page step, so nothing is sent. */
+    playHand: () => void;
+    /** Picks a card for the skat, or puts a picked one back in the hand. */
+    pick: (card: Card) => void;
+    /** Puts the two picked cards back as the skat; nothing while a step is under way. A refusal writes the table's note. */
+    putBack: () => void;
+    /** Chooses the game, which clears the levels. */
+    choose: (game: Game) => void;
+    /** Taps a level of the chosen game. */
+    tick: (level: GameLevel) => void;
+    /** Declares the chosen game with its levels; nothing while a step is under way. A refusal writes the table's note. */
+    declare: () => void;
+}
+
 /** What a person may do at a table whose look draws the whole surface. */
 export interface SurfaceIntents extends TableIntents {
     auction: AuctionIntents;
@@ -91,6 +114,8 @@ export interface SurfaceIntents extends TableIntents {
     kontra: KontraIntents;
     /** Giving up, shortening, playing open and aborting, and the answers to them. */
     earlyEnd: EarlyEndIntents;
+    /** The declarer's steps. */
+    declaring: DeclareIntents;
     /** „Weiter“, or „Neue Serie“ after the series' last game: the person is ready for the next deal. */
     weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
@@ -176,6 +201,28 @@ function earlyEndIntents(table: Table): EarlyEndIntents {
     };
 }
 
+function declareIntents(table: Table): DeclareIntents {
+    const send = (step: DeclaringStep): void => {
+        sendOnce(table, () => takeDeclaringStep(table.id, table.version, crypto.randomUUID(), step));
+    };
+    return {
+        take: () => {
+            send({ action: "take" });
+        },
+        playHand,
+        pick,
+        putBack: () => {
+            send({ action: "put_back", cards: [...declareTalk.picked] });
+        },
+        choose,
+        tick,
+        declare: () => {
+            const step = declarationOf(declareTalk);
+            if (step !== null) send(step);
+        },
+    };
+}
+
 /** The intents of a table's whole surface, which act on the table as the look draws it. */
 export function surfaceIntents(table: Table): SurfaceIntents {
     return {
@@ -197,6 +244,7 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         play: (card) => sendCard(table.id, table, card, tellOnTheNote),
         kontra: kontraIntents(table),
         earlyEnd: earlyEndIntents(table),
+        declaring: declareIntents(table),
         weiter: () => {
             void sendStep(table, weiter(table.id, table));
         },

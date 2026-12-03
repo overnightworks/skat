@@ -1,16 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { table as dealtTable, EVERY_HAND_DEALT } from "#lib/cues.fixtures.ts";
-import type { Table } from "../../routes/(start)/tables.ts";
 import { surfaceIntents } from "./intents.ts";
 import { resetStepSent } from "./stepSent.svelte.ts";
-
-// The server answers every request with the table.
-function answerWith(answer: Table): void {
-    vi.stubGlobal(
-        "fetch",
-        vi.fn().mockImplementation(() => Promise.resolve(Response.json(answer))),
-    );
-}
+import { answerWith } from "./tableAnswer.fixtures.ts";
 
 describe("the early-end commands through the intents", () => {
     const table = dealtTable(1, EVERY_HAND_DEALT, { declaring: null });

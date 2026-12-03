@@ -307,8 +307,8 @@
 }
 
 /* The bid control: a panel above the viewer's chair, with the keys that say his word, the chips, the scale and his
-   limit. Brass is what he says now. */
-[data-look="lampe"] .bid {
+   limit. Brass is what he says now. The declarer's tray stands in the same place and shares the panel and its keys. */
+[data-look="lampe"] :is(.bid, .declare) {
     position: absolute;
     left: calc(8 * var(--u));
     right: calc(8 * var(--u));
@@ -327,7 +327,7 @@
 }
 
 @media (min-width: 960px) {
-    [data-look="lampe"] .bid {
+    [data-look="lampe"] :is(.bid, .declare) {
         left: 50%;
         right: auto;
         bottom: calc(70 * var(--u));
@@ -342,22 +342,22 @@
     gap: calc(8 * var(--u));
 }
 
-[data-look="lampe"] .bid button {
+[data-look="lampe"] :is(.bid, .declare) button {
     font: inherit;
     color: var(--ink);
     cursor: pointer;
 }
 
-[data-look="lampe"] .bid button:focus-visible {
+[data-look="lampe"] :is(.bid, .declare) button:focus-visible {
     outline: calc(2 * var(--u)) solid var(--brass-hi);
     outline-offset: calc(2 * var(--u));
 }
 
-[data-look="lampe"] .bid button:disabled {
+[data-look="lampe"] :is(.bid, .declare) button:disabled {
     cursor: default;
 }
 
-[data-look="lampe"] .bid .button {
+[data-look="lampe"] :is(.bid, .declare) .button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -377,7 +377,7 @@
     flex: 1 1 0;
 }
 
-[data-look="lampe"] .bid .button svg,
+[data-look="lampe"] :is(.bid, .declare) .button svg,
 [data-look="lampe"] .bid .clear svg,
 [data-look="lampe"] .bid .mode svg {
     width: calc(18 * var(--u));
@@ -385,7 +385,7 @@
 }
 
 /* The key that says his next word is the loudest. */
-[data-look="lampe"] .bid .button-stage {
+[data-look="lampe"] :is(.bid, .declare) .button-stage {
     flex-grow: 2;
     color: var(--ink-dark);
     background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, #a6823f);
@@ -394,11 +394,11 @@
         0 calc(6 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.5);
 }
 
-[data-look="lampe"] .bid .button-stage:disabled {
+[data-look="lampe"] :is(.bid, .declare) .button-stage:disabled {
     opacity: 0.55;
 }
 
-[data-look="lampe"] .bid .button-stage .sheen {
+[data-look="lampe"] :is(.bid, .declare) .button-stage .sheen {
     display: none;
 }
 
