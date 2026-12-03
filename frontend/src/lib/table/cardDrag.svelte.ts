@@ -1,7 +1,6 @@
 import { dragVerdict } from "#lib/playView.ts";
-import { cardLetGo } from "#lib/takt/letGo.ts";
-import { placeOf } from "#lib/takt/player.ts";
 import { includesCard, type Card } from "../../routes/(start)/tables.ts";
+import { cardLetGo } from "./letGo.ts";
 
 /** What a tap and a drop do with a card: a tap lifts it, or plays it once lifted; a drop plays it, and a refused play is false. */
 export interface CardActions {
@@ -101,7 +100,7 @@ export function cardDrag(held: () => readonly Card[]) {
                 return;
             }
             dropped = taken.card;
-            cardLetGo(taken.card, placeOf(slot));
+            cardLetGo(taken.card, slot);
             if (await actions.play(taken.card)) return;
             dropped = null;
             putBack(slot);
@@ -110,7 +109,7 @@ export function cardDrag(held: () => readonly Card[]) {
         // A card flies from where the hand let it go, so every tap and every drop keeps the place its card stood at.
         tapUnlessDragged: (event: { currentTarget: HTMLButtonElement }, actions: CardActions, card: Card): void => {
             if (!clickEndsDrag) {
-                cardLetGo(card, placeOf(slotOf(event)));
+                cardLetGo(card, slotOf(event));
                 actions.tap(card);
             }
             clickEndsDrag = false;

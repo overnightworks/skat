@@ -1,8 +1,12 @@
 /* Unter der Lampe: the trick on the felt's middle. It stands upright over the tilted felt like everything a person
    reads: the opponents' cards in the upper row at their chairs' sides, the viewer's own below between them, each under
-   the name of whoever laid it. The game's sign lies behind as a soft mark, and the word for a trick of the viewer's above. */
+   the name of whoever laid it. The game's sign lies behind as a soft mark, and the word for a trick of the viewer's above.
+   Every rule here says where a thing rests; what moves a card, and for how long, is not the sheet's to say. */
 [data-look="lampe"] {
     --trick-card: calc(64 * var(--u));
+    /* The back of the deck, as a card that lies or flies face down shows it. */
+    --deck-back: linear-gradient(135deg, #8c1f2f, #5a101d);
+    --deck-edge: #efe4cc;
     /* What the last-trick key takes of the near row's width, with the gap to the chair. */
     --last-key-room: calc(100 * var(--u));
 }
@@ -11,7 +15,8 @@
     position: absolute;
     left: 50%;
     top: calc(50% + 10 * var(--u));
-    z-index: 4;
+    /* Above the chairs and the hand, so a card that leaves either is seen on its whole way. */
+    z-index: 7;
     width: calc(300 * var(--u));
     height: calc(262 * var(--u));
     transform: translate(-50%, -50%);
@@ -89,27 +94,66 @@
     translate: -50% 0;
 }
 
-[data-look="lampe"] .laid[data-slot="left"] .lying {
-    rotate: -6deg;
+/* The card that took the trick lies above the others. */
+[data-look="lampe"] .laid[data-takes="true"] {
+    z-index: 1;
 }
 
-[data-look="lampe"] .laid[data-slot="right"] .lying {
-    rotate: 5deg;
+[data-look="lampe"] .laid[data-slot="left"] {
+    --slot-turn: -6deg;
 }
 
-[data-look="lampe"] .laid[data-slot="near"] .lying {
-    rotate: -2deg;
+[data-look="lampe"] .laid[data-slot="right"] {
+    --slot-turn: 5deg;
 }
 
+[data-look="lampe"] .laid[data-slot="near"] {
+    --slot-turn: -2deg;
+}
+
+/* A card rests off its slot by its own lie, in card widths and degrees, which its element carries: so far across and up
+   the page, and so far turned on top of the slot's turn. One transform holds both, so the place a card is measured at
+   is the place it is drawn at. */
 [data-look="lampe"] .lying {
+    position: relative;
     display: block;
     width: var(--trick-card);
     height: calc(var(--trick-card) * 1.4);
-    border-radius: calc(6 * var(--u));
-    filter: drop-shadow(0 calc(4 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.55));
+    transform: translate(calc(var(--trick-card) * var(--lie-x, 0)), calc(var(--trick-card) * var(--lie-y, 0)))
+        rotate(calc(var(--slot-turn) + var(--lie-turn, 0deg)));
 }
 
+/* The shade a card casts is a piece of its own, so it stays on the felt while the card is in the air. */
+[data-look="lampe"] .laid .shade {
+    position: absolute;
+    inset: calc(3 * var(--u));
+    border-radius: calc(6 * var(--u));
+    background: rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 calc(6 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.55);
+    translate: 0 calc(4 * var(--u));
+}
+
+[data-look="lampe"] .laid .face {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The card's back shows only while a card turns over on its way; its corners are the drawn face's. */
+[data-look="lampe"] .laid .rear {
+    position: absolute;
+    inset: 0;
+    border-radius: 7% / 5%;
+    background: var(--deck-back);
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--deck-edge);
+    opacity: 0;
+}
+
+/* A name stands above every card of the trick. */
 [data-look="lampe"] .tag-name {
+    position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: calc(5 * var(--u));

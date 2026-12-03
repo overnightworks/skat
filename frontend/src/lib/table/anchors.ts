@@ -1,0 +1,53 @@
+import type { Attachment } from "svelte/attachments";
+import { SvelteMap } from "svelte/reactivity";
+import { placeOf } from "#lib/takt/player.ts";
+import type { Place } from "#lib/takt/timeline.ts";
+
+/**
+ * A place of the table a moment leaves from, arrives at or plays on. A look marks each on an element it draws, one card
+ * wide: the card a seat laid to the trick, one back of the cards a chair holds hidden, the top card arriving on a seat's
+ * pile, and a card of the viewer's own hand.
+ */
+export type Anchor =
+    { readonly role: "trick-slot" | "backs" | "pile"; readonly seat: number } | { readonly role: "own-hand" };
+
+/** What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's name. */
+export const PARTS = ["card", "shade", "rear", "name"] as const;
+export type Part = (typeof PARTS)[number];
+
+const keyOf = (anchor: Anchor, part?: Part): string =>
+    [anchor.role, "seat" in anchor ? anchor.seat : "", part ?? ""].join("/");
+
+// What each role and part is marked on now. A moment that waits for a mark reads it here, and so hears it arrive.
+const marked = new SvelteMap<string, Element>();
+const attachments = new Map<string, Attachment>();
+
+/**
+ * The attachment by which a look marks the element it draws for `anchor`, or for one `part` of it. An equal anchor and
+ * part give the same attachment, so an element stays marked while the look draws the scene anew.
+ */
+export function marks(anchor: Anchor, part?: Part): Attachment {
+    const key = keyOf(anchor, part);
+    const known = attachments.get(key);
+    if (known !== undefined) return known;
+    const attachment: Attachment = (element) => {
+        marked.set(key, element);
+        return () => {
+            // The element that takes a role over may be marked before the one that held it is taken away.
+            if (marked.get(key) === element) marked.delete(key);
+        };
+    };
+    attachments.set(key, attachment);
+    return attachment;
+}
+
+/** Where the element marked for `anchor` is drawn now; nothing while no look marks it. */
+export function placeAt(anchor: Anchor): Place | undefined {
+    const element = marked.get(keyOf(anchor));
+    return element && placeOf(element);
+}
+
+/** What is marked for `anchor`, or for one `part` of it; nothing while no look marks it. */
+export function partAt(anchor: Anchor, part?: Part): Element | undefined {
+    return marked.get(keyOf(anchor, part));
+}

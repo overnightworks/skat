@@ -126,6 +126,7 @@
     import { resetStepSent, stepIsUnderWay, sendStep } from "#lib/table/stepSent.svelte.ts";
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import { bidsSaid, resetBidsSaid, tellBidsSaid } from "#lib/table/bidsSaid.svelte.ts";
+    import { playedThisHand, resetPlayedThisHand, tellPlayedThisHand } from "#lib/table/playedThisHand.svelte.ts";
     import Surface from "#lib/table/Surface.svelte";
     import { beatOf, receiveReactions, resetReactions, tapCounts } from "#lib/tableReactions.svelte.ts";
     import { armSound, soundForCues } from "#lib/tableSound.ts";
@@ -147,7 +148,6 @@
         watchTable,
         type AbortAnswer,
         type SeriesEndAnswer,
-        type Card,
         type Options,
         type Outcome,
         type Picking,
@@ -177,8 +177,6 @@
     let playing = $state<PlayingHand | undefined>();
     // The first moment of the declaring, which only a page that sees the auction end shows.
     let justWon = $state(false);
-    // The cards this page saw laid in the running hand; a card that was not seen laid, a reload's for one, is not here.
-    let playedThisHand = $state<Card[]>([]);
     // The latest word said at this table in the running hand, which the stamp shows for a moment.
     let stamp = $state<Stamp | null>(null);
     let wonTimer: ReturnType<typeof setTimeout> | undefined;
@@ -197,15 +195,13 @@
         const nudged = previous === undefined ? null : nudgedNote(previous, table);
         tellSeats(requestEndedNotice(cues, table.chairs) ?? seatNotice(cues, table) ?? nudged, table);
         settleQuestion(table);
-        if (previous === undefined || cues.some((cue) => cue.kind === "dealt")) playedThisHand = [];
         stamp = stampBetween(previous, table) ?? stamp;
         soundForCues(cues, table, saidWithinSeconds);
         receiveReactions(reactionsBetween(previous, table));
         tellBidsSaid(previous, cues);
+        tellPlayedThisHand(previous, cues);
         for (const cue of cues) {
-            if (cue.kind === "card-played") {
-                playedThisHand = [...playedThisHand, cue.card];
-            } else if (cue.kind === "nudged") {
+            if (cue.kind === "nudged") {
                 ring(cue);
             } else if (cue.kind === "result-appeared") {
                 resultAppeared(cue.ordinal);
@@ -242,9 +238,9 @@
         streamedVersion = null;
         resetSeatNote();
         resetChairTalk();
-        playedThisHand = [];
         stamp = null;
         resetBidsSaid();
+        resetPlayedThisHand();
         resetStage();
         stopRinging();
         resetReactions();
@@ -530,7 +526,13 @@
                 {:else if ramschView !== null}
                     <RamschResultCard view={ramschView} />
                 {/if}
-                <TrickStage table={outcome.table} playing={trick} {playedThisHand} {turnSeat} {stamp} />
+                <TrickStage
+                    table={outcome.table}
+                    playing={trick}
+                    playedThisHand={playedThisHand()}
+                    {turnSeat}
+                    {stamp}
+                />
                 {@const dealerSeat = passedIn?.dealerSeat ?? outcome.table.hand?.dealer_seat}
                 {@const auction = outcome.table.hand?.auction}
                 {@const declaring = outcome.table.hand?.declaring}

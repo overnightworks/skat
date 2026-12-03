@@ -24,7 +24,7 @@ from tests.e2e.support.hands import (
     room_in_motion,
 )
 from tests.e2e.support.hands import tap as tap_card
-from tests.e2e.support.people import WIDTHS
+from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import result_card, result_deciding_cards, weiter_key
 from tests.e2e.support.server import AlwaysTheSameDeal
 from tests.e2e.support.tables import expect_nobody_on_turn, expect_the_turn_at, watch
@@ -52,6 +52,13 @@ DEAL_WHERE_THE_FOREHANDS_NULL_FALLS_IN_THE_THIRD_TRICK = 12
 CARDS_UNTIL_THE_DECIDING_TRICK_ENDS = 3 * CARDS_IN_A_TRICK
 # An installed clock keeps ticking until paused, and pausing only moves time forward, so it stops this far ahead.
 CLOCK_HOLD_LEAD = timedelta(seconds=5)
+# Whether a moment plays is no matter of the width, so its proof runs at one.
+ONE_WIDTH = [pytest.param(PHONE, id="390")]
+# How many of the moments a page plays under its list „Stich“ are still there: all of them, or only those that stay as
+# their track ends, which a lift and a gathering do until the stage lets them rest. A held clock does not hold the
+# document's timeline, so a moment that does not stay may be over before it is read.
+MOMENTS_ON_THE_TRICK = """(list, heldOnly) => list.getAnimations({ subtree: true })
+    .filter((played) => !heldOnly || played.effect.getComputedTiming().fill === "forwards").length"""
 
 
 class DeclarerLeadsTable(DeclaringTable):
@@ -142,14 +149,24 @@ def open_watcher(
     return watcher
 
 
-def run_until(page: Page, shown: Locator, count: int) -> int:
-    """Steps the held clock until `shown` finds `count` elements, and returns the milliseconds that took."""
+def run_while(page: Page, pending: Callable[[], bool], awaited: str) -> int:
+    """Steps the held clock while `pending` holds, and returns the milliseconds that took."""
     elapsed = 0
-    while shown.count() != count:
-        assert elapsed < FAR_PAST_ANY_SWEEP_MILLISECONDS, f"{shown} never found {count} elements"
+    while pending():
+        assert elapsed < FAR_PAST_ANY_SWEEP_MILLISECONDS, f"never came: {awaited}"
         page.clock.run_for(CLOCK_STEP_MILLISECONDS)
         elapsed += CLOCK_STEP_MILLISECONDS
     return elapsed
+
+
+def run_until(page: Page, shown: Locator, count: int) -> int:
+    """Steps the held clock until `shown` finds `count` elements, and returns the milliseconds that took."""
+    return run_while(page, lambda: shown.count() != count, f"{count} elements of {shown}")
+
+
+def moments_on_the_trick(page: Page, *, held_only: bool) -> int:
+    """How many moments the page plays on its trick now, or how many of them stay as their track ends."""
+    return page.get_by_role("list", name=TRICK, exact=True).evaluate(MOMENTS_ON_THE_TRICK, held_only)
 
 
 def rest_until_piled(page: Page) -> int:
@@ -291,6 +308,46 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
     run_until(player, result_card(player), 1)
 
     expect(weiter_key(player)).to_be_visible()
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", ONE_WIDTH)
+@pytest.mark.parametrize("motion_set", ["verspielt", "dezent"])
+def test_a_finished_trick_is_lifted_then_gathered_while_the_stage_paces_it_and_ends_in_its_takers_pile(
+    table: PlayingTable,
+    open_person: Callable[..., Page],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+    motion_set: str,
+) -> None:
+    watcher = open_watcher(open_person, page_errors, table, form_factor, stored={"motionSet": motion_set})
+    table.play_out(CARDS_IN_A_TRICK)
+    expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
+
+    run_while(watcher, lambda: moments_on_the_trick(watcher, held_only=True) == 0, "the lift")
+    lifted = moments_on_the_trick(watcher, held_only=True)
+    expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
+    run_while(watcher, lambda: moments_on_the_trick(watcher, held_only=True) <= lifted, "the gathering")
+    expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
+    rest_until_piled(watcher)
+
+    expect_the_piles(watcher, table)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", ONE_WIDTH)
+def test_a_page_that_asks_for_less_plays_no_moment_on_its_trick(
+    table: PlayingTable,
+    open_person: Callable[..., Page],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    watcher = open_watcher(open_person, page_errors, table, form_factor, moving=False)
+
+    table.play_out(CARDS_IN_A_TRICK - 1)
+
+    expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK - 1)
+    assert moments_on_the_trick(watcher, held_only=False) == 0
     assert page_errors == []
 
 

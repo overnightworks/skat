@@ -1,0 +1,65 @@
+import type { Place } from "#lib/takt/timeline.ts";
+import { marks, PARTS, type Anchor, type Part } from "./anchors.ts";
+
+/** What a drawn thing was asked to play: its frames, its length, and whether it stays as its track ends. */
+export interface Played {
+    readonly frames: Keyframe[];
+    readonly milliseconds: number;
+    readonly stays: boolean;
+}
+
+/** An element a look could have drawn. It keeps what it is asked to play, instead of playing it, until it is let rest. */
+export type Drawn = HTMLElement & { readonly playing: Played[] };
+
+const RADIANS_PER_DEGREE = Math.PI / 180;
+
+/** An element drawn at `place`, on the page until `takeAllAway`. */
+export function drawnAt({ x, y, width, turn }: Place): Drawn {
+    const playing: Played[] = [];
+    const element = Object.assign(document.createElement("span"), { playing });
+    document.body.append(element);
+    const [across, down] = [Math.cos(turn * RADIANS_PER_DEGREE), Math.sin(turn * RADIANS_PER_DEGREE)];
+    element.style.width = `${String(width)}px`;
+    element.style.transform = `matrix(${String(across)}, ${String(down)}, ${String(-down)}, ${String(across)}, 0, 0)`;
+    element.getBoundingClientRect = () =>
+        ({ left: x - width / 2, top: y - width / 2, width, height: width }) as DOMRect;
+    const ending = (played: Played): Animation =>
+        ({ cancel: () => playing.splice(playing.indexOf(played), 1) }) as unknown as Animation;
+    element.animate = (frames, timing) => {
+        const { duration, fill } = timing as KeyframeAnimationOptions;
+        const played = { frames: frames as Keyframe[], milliseconds: duration as number, stays: fill === "forwards" };
+        playing.push(played);
+        return ending(played);
+    };
+    element.getAnimations = () => playing.map(ending);
+    return element;
+}
+
+const unmarking: (() => void)[] = [];
+
+/** Marks `element` for `anchor`, or for one `part` of it, as a look's attachment does; the answer takes the mark away. */
+export function mark(element: Element, anchor: Anchor, part?: Part): () => void {
+    const unmark = marks(anchor, part)(element) as () => void;
+    unmarking.push(unmark);
+    return unmark;
+}
+
+/** Takes away everything a test drew and every mark it made. */
+export function takeAllAway(): void {
+    for (const unmark of unmarking.splice(0)) unmark();
+    document.body.replaceChildren();
+}
+
+/** One card on the felt as a look draws it: the element that rests at `place`, marked for `anchor`, and its parts. */
+export function laidAt(anchor: Anchor, place: Place): Readonly<Record<"rests" | Part, Drawn>> {
+    const drawn = {
+        rests: drawnAt(place),
+        card: drawnAt(place),
+        shade: drawnAt(place),
+        rear: drawnAt(place),
+        name: drawnAt(place),
+    };
+    mark(drawn.rests, anchor);
+    for (const part of PARTS) mark(drawn[part], anchor, part);
+    return drawn;
+}
