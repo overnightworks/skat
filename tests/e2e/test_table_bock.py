@@ -13,6 +13,7 @@ from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RAMSCH_OPTIONS, RamschTable
 from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
+from tests.e2e.support.series import bock_chip
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-RULES = text(SOURCE_LANGUAGE, "rules.button")
 BOCK_WORD = text(SOURCE_LANGUAGE, "rules.chipBock")
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 
@@ -41,12 +41,12 @@ class TwoPassedInBockTable(BockTable):
 
 
 def expect_the_count(table: PlayingTable) -> None:
-    """Every viewer, the watcher too, reads the answer's games to come on the rules key, which holds no other chip."""
+    """Every viewer, the watcher too, reads the answer's games to come on the look's chip, which holds no other word."""
     left = table.view(table.declarer_seat)["bock"]["games_left"]
     for person in table.everyone:
-        rules = person.get_by_role("button", name=RULES, exact=True)
-        expect(rules).to_have_text(loosely(BOCK_WORD, str(left)))
-        games_to_come = rules.get_by_role("img", name=text(SOURCE_LANGUAGE, "rules.bockLeft", count=left), exact=True)
+        chip = bock_chip(person)
+        expect(chip).to_have_text(loosely(BOCK_WORD, str(left)))
+        games_to_come = chip.get_by_role("img", name=text(SOURCE_LANGUAGE, "rules.bockLeft", count=left), exact=True)
         expect(games_to_come).to_be_visible()
 
 

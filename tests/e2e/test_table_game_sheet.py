@@ -12,7 +12,13 @@ from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import PlayingTable
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
-from tests.e2e.support.series import open_the_game, sheet_skat_pairs, sheet_taker_dots, sheet_trick_count
+from tests.e2e.support.series import (
+    open_the_game,
+    sheet_failure,
+    sheet_skat_pairs,
+    sheet_taker_dots,
+    sheet_trick_count,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -186,5 +192,5 @@ def test_a_game_the_server_cannot_read_says_so(
 
     sheet = open_the_game(person)
 
-    expect(sheet.get_by_role("alert")).to_have_text(text(SOURCE_LANGUAGE, "table.sheetFailed"))
+    expect(sheet_failure(sheet)).to_have_text(text(SOURCE_LANGUAGE, "table.sheetFailed"))
     assert page_errors == []

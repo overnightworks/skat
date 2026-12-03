@@ -70,9 +70,12 @@
     color: #b8322a;
 }
 
-[data-look="lampe"] .bock-chip .bockmark {
-    border-color: #e0705f;
-    color: #e0705f;
+[data-look="lampe"] .bock-chip .ring {
+    flex: none;
+    width: calc(14 * var(--u));
+    height: calc(14 * var(--u));
+    border: calc(1.5 * var(--u)) solid #e0705f;
+    border-radius: 50%;
 }
 
 /* The list lies over a dimmed room; the paper and the dark sheet are cards of their own inside the dialog. */

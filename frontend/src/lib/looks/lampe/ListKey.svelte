@@ -10,7 +10,7 @@
 <div class="series-keys">
     {#if series.bock !== null}
         <p class="bock-chip">
-            <i class="bockmark" aria-hidden="true">{series.bock.word.slice(0, 1)}</i>
+            <i class="ring" aria-hidden="true"></i>
             {series.bock.word}
             <b role="img" aria-label={series.bock.label}>{series.bock.number}</b>
         </p>

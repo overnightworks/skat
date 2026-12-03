@@ -36,6 +36,8 @@ class Family(StrEnum):
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
+    `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
+    the standings, the series' end and the next series' sheet.
     """
 
     CHAIRS = "chairs"
@@ -56,6 +58,7 @@ class Family(StrEnum):
     RULE_CHIPS = "rule chips"
     RESULT = "result"
     SERIES = "series"
+    SERIES_END = "series end"
     REACTIONS = "reactions"
     CALL = "call"
     FRAME = "frame"
@@ -125,6 +128,15 @@ PILE_TRICKS = Reader(Family.TRICK, "tricks of a pile")
 ROOM_IN_MOTION = Reader(Family.TRICK, "room in motion")
 LAST_TRICK_KEY = Reader(Family.LAST_TRICK, "the key that shows the last trick")
 LAST_TRICK_PILE = Reader(Family.LAST_TRICK, "the pile that holds the last trick")
+COUNT_KEY = Reader(Family.SERIES, "the series' count, the key of the list")
+BOCK_CHIP = Reader(Family.SERIES, "the Bock round's games to come")
+GAME_LIST = Reader(Family.SERIES, "the list of the series' games")
+LISTED_GAMES = Reader(Family.SERIES, "the keys of the listed games")
+GAME_SHEET = Reader(Family.SERIES, "a game's sheet")
+SKAT_PAIRS = Reader(Family.SERIES, "the skat lines of a game's sheet")
+TAKER_DOTS = Reader(Family.SERIES, "the marks of who took the skat")
+TRICK_COUNT = Reader(Family.SERIES, "a sheet trick's count")
+SHEET_FAILURE = Reader(Family.SERIES, "the sentence of a sheet that could not be read")
 
 
 class RegionNotDrawnError(AssertionError):
