@@ -1,5 +1,5 @@
 import { turnOf } from "#lib/cues.ts";
-import { ANSWER_MARK_WORDS, type AnswerMark } from "#lib/giveUp.ts";
+import { ANSWER_MARK_WORDS } from "#lib/giveUp.ts";
 import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
 import { openCardsOf } from "#lib/playView.ts";
 import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
@@ -59,17 +59,11 @@ function readyFact(ready: boolean | null): string | null {
     return ANSWER_MARK_WORDS[ready ? "ready" : "unready"];
 }
 
+type ChairFacts = Pick<ChairScene, "sitter" | "who" | "hand" | "auction" | "mine" | "marks" | "onTurn" | "ready">;
+
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
-function nameOf(
-    sitter: Sitter,
-    who: string,
-    hand: ChairHand | null,
-    auction: ChairAuction,
-    mine: boolean,
-    marks: readonly AnswerMark[],
-    onTurn: boolean,
-    ready: boolean | null,
-): string {
+function nameOf(chair: ChairFacts): string {
+    const { sitter, who, hand, auction, mine, marks, onTurn, ready } = chair;
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
@@ -115,22 +109,16 @@ export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
         const auction = chairAuction(table, chair.seat);
         const marks = sitter.kind === "free" ? [] : chairMarks(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
+        const facts: ChairFacts = { sitter, who, mine: chair.is_mine, hand, onTurn, ready, auction, marks };
         return {
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
-            sitter,
-            who,
-            mine: chair.is_mine,
-            hand,
-            onTurn,
-            ready,
-            auction,
+            ...facts,
             word: wordOf(table, chair.seat),
-            marks,
             open: openOf(table, chair),
             held: cardsHeld(table, chair.seat),
             free: freeChairAt(table, chair.seat),
-            name: nameOf(sitter, who, hand, auction, chair.is_mine, marks, onTurn, ready),
+            name: nameOf(facts),
         };
     });
 }
