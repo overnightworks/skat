@@ -400,7 +400,7 @@ def _include_table_sub_routers(
     app.include_router(create_ready_router(tables, presence))
     app.include_router(create_series_end_router(tables, presence))
     app.include_router(create_abort_router(tables, presence))
-    app.include_router(create_style_router(tables, presence))
+    app.include_router(create_style_router(tables, presence, looks.styles))
     app.include_router(create_reacting_router(tables, presence, looks.objects))
     app.include_router(create_game_list_router(tables))
     app.include_router(create_paused_router(tables, settings.paused_table_days))

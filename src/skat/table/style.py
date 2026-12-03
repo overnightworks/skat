@@ -5,7 +5,8 @@ from skat.table.records import CommandKind, Decision, Refusal, command_kind
 from skat.table.rules import seat_of
 
 if TYPE_CHECKING:
-    from skat.table.records import Actor, TableRecord, TableStyle
+    from skat.table.look_ids import StyleId
+    from skat.table.records import Actor, TableRecord
 
 STYLE_COMMAND: Final = "style"
 
@@ -16,12 +17,12 @@ class StyleCommand:
 
     command_id: str
     table_id: str
-    style: TableStyle
+    style: StyleId
 
 
 def style_payload(command: StyleCommand) -> str:
     """The receipt's payload: a retry repeats its style, so another style under the same id is another request."""
-    return f"{command.table_id}:{command.style.value}"
+    return f"{command.table_id}:{command.style}"
 
 
 def decide_style(table: TableRecord, actor: Actor, command: StyleCommand) -> Decision:
@@ -31,7 +32,7 @@ def decide_style(table: TableRecord, actor: Actor, command: StyleCommand) -> Dec
     """
     if seat_of(table, actor.account_id) is None:
         return Decision(table, Refusal.NOT_SEATED)
-    if command.style is table.style:
+    if command.style == table.style:
         return Decision(table)
     return Decision(replace(table, version=table.version + 1, style=command.style))
 

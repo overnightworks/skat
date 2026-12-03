@@ -29,6 +29,7 @@ from skat.engine.games import GameKind
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschScoring
 from skat.engine.schieberamsch import GrandHandRule, PushingRule
+from skat.table.look_ids import DEFAULT_TABLE_STYLE, LOOK_ID_PATTERN
 from skat.table.records import (
     SERIES_LENGTH_MAX,
     SERIES_LENGTH_MIN,
@@ -39,7 +40,6 @@ from skat.table.records import (
     RamschOccasion,
     RamschSetting,
     TableOptions,
-    TableStyle,
     Visibility,
 )
 from skat.table.rule_sets import RULE_SET_NAME_MAX
@@ -294,7 +294,7 @@ tables = Table(
     Column("unplayed_days", Integer),
     Column("closed_by_name", Text),
     Column("visibility", Text, nullable=False, server_default=Visibility.OPEN.value),
-    Column("style", Text, nullable=False, server_default=TableStyle.KLASSIK.value),
+    Column("style", Text, nullable=False, server_default=DEFAULT_TABLE_STYLE),
     Column("empty_since", DateTime(timezone=True)),
     # The time the table's version last changed, written with the version by the release that knows it: a version the
     # release before moves keeps the older time.
@@ -332,7 +332,7 @@ tables = Table(
     CheckConstraint("ended_at IS NULL OR opener_name IS NULL", name="tables_an_ended_table_keeps_no_opener_name"),
     CheckConstraint("char_length(opener_name) >= 1", name="tables_opener_name_is_not_empty"),
     one_of("visibility", (visibility.value for visibility in Visibility), "tables_visibility_is_a_visibility"),
-    one_of("style", (style.value for style in TableStyle), "tables_style_is_a_style"),
+    CheckConstraint(f"style ~ '{LOOK_ID_PATTERN}'", name="tables_style_is_a_look_id"),
     CheckConstraint("series_number >= 1", name="tables_series_number_is_a_number"),
     one_of("end_reason", (reason.value for reason in EndReason), "tables_end_reason_is_a_reason"),
     Index("tables_by_ask_due", "ask_due_at", postgresql_where=text("ask_due_at IS NOT NULL")),

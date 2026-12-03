@@ -11,6 +11,7 @@ from webauth.middleware import admitted_user
 from skat.engine.cards import Card
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.look_ids import StyleId  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.nudging import NudgeRefusal, nudge_states
 from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.reacting import ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
@@ -21,7 +22,6 @@ from skat.table.records import (
     CommandRefusal,
     OccupantKind,
     PlanMode,
-    TableStyle,
 )
 from skat.table.service import CommandIdReusedError
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
@@ -393,7 +393,10 @@ class TableAnswer(BaseModel):
     series: SeriesAnswer | None
     series_number: int | None
     options: OptionsAnswer | None
-    style: TableStyle | None
+    style: (
+        Annotated[StyleId, Field(description="A look's id; the page draws one no manifest names as the default look.")]
+        | None
+    )
     bock: BockAnswer | None
     ended: EndedAnswer | None
     reactions: list[ReactionAnswer]
