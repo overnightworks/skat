@@ -12,7 +12,7 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import answer_of, dealt_table
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.hands import deal_playing_table
+from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.page_states import announcement
 from tests.e2e.support.people import DESKTOP, McpAgent
@@ -39,6 +39,8 @@ FREE_CHAIR = text(SOURCE_LANGUAGE, "table.chairFree")
 AGENT = text(SOURCE_LANGUAGE, "table.chairAgent")
 AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 DEALER = text(SOURCE_LANGUAGE, "table.dealer")
+PLAYS = text(SOURCE_LANGUAGE, "table.plays")
+DEFENDS = text(SOURCE_LANGUAGE, "table.defends")
 ON_TURN = text(SOURCE_LANGUAGE, "table.chairOnTurn")
 FOREHAND = text(SOURCE_LANGUAGE, "game.forehand")
 MIDDLEHAND = text(SOURCE_LANGUAGE, "game.middlehand")
@@ -54,6 +56,10 @@ INVITATION_WITHIN_SECONDS = 15
 
 def cards(count: int) -> str:
     return text(SOURCE_LANGUAGE, "table.chairCards", count=count)
+
+
+def role_at(table: PlayingTable, seat: int) -> str:
+    return PLAYS if seat == table.declarer_seat else DEFENDS
 
 
 def keeps(days: int) -> str:
@@ -149,13 +155,16 @@ def test_in_the_play_the_turn_and_the_cards_left_follow_each_card(
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
     forehand, middlehand = (table.names[table.seat_at[position]] for position in ("forehand", "middlehand"))
 
-    expect(chair(table.watcher, forehand, FOREHAND, cards(10), ON_TURN)).to_be_visible()
-    expect(chair(table.watcher, middlehand, MIDDLEHAND, cards(10))).to_be_visible()
+    forehand_role = role_at(table, table.seat_at["forehand"])
+    middlehand_role = role_at(table, table.seat_at["middlehand"])
+
+    expect(chair(table.watcher, forehand, FOREHAND, forehand_role, cards(10), ON_TURN)).to_be_visible()
+    expect(chair(table.watcher, middlehand, MIDDLEHAND, middlehand_role, cards(10))).to_be_visible()
 
     table.play_out(1)
 
-    expect(chair(table.watcher, forehand, FOREHAND, cards(9))).to_be_visible()
-    expect(chair(table.watcher, middlehand, MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()
+    expect(chair(table.watcher, forehand, FOREHAND, forehand_role, cards(9))).to_be_visible()
+    expect(chair(table.watcher, middlehand, MIDDLEHAND, middlehand_role, cards(10), ON_TURN)).to_be_visible()
 
 
 def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
@@ -175,7 +184,7 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
 
     expect(said).to_have_text(text(SOURCE_LANGUAGE, "table.standUpNotice", name=table.names[leaver_seat]))
     expect(said).to_have_count(1)
-    freed = chair(viewer, FREE_CHAIR, REARHAND, DEALER, cards(10))
+    freed = chair(viewer, FREE_CHAIR, REARHAND, DEALER, role_at(table, leaver_seat), cards(10))
     expect(freed).to_be_visible()
 
     sit_through_the_api(table.watcher, e2e_server, urlsplit(table.watcher.url).path, leaver_seat)

@@ -107,6 +107,7 @@ export type Words = {
     readonly "table.chairSaysYou": (gaps: { readonly word: string }) => string;
     readonly "table.bidValue": (gaps: { readonly value: string }) => string;
     readonly "table.plays": string;
+    readonly "table.defends": string;
     readonly "table.playsValue": (gaps: { readonly name: string; readonly value: string }) => string;
     readonly "table.chooses": (gaps: { readonly name: string }) => string;
     readonly "table.discards": (gaps: { readonly name: string }) => string;
@@ -741,6 +742,7 @@ export const words: Words = {
     "table.chairSaysYou": (gaps: { readonly word: string }) => "du sagst " + gaps.word,
     "table.bidValue": (gaps: { readonly value: string }) => "Reizwert " + gaps.value,
     "table.plays": "spielt",
+    "table.defends": "Gegenspiel",
     "table.playsValue": (gaps: { readonly name: string; readonly value: string }) => gaps.name + " spielt, " + gaps.value,
     "table.chooses": (gaps: { readonly name: string }) => gaps.name + " wählt",
     "table.discards": (gaps: { readonly name: string }) => gaps.name + " drückt",

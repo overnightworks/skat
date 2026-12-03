@@ -1,7 +1,7 @@
 <script lang="ts">
     import AnswerMarks from "#lib/table/AnswerMarks.svelte";
     import OpenTag from "#lib/table/OpenTag.svelte";
-    import { positionWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
+    import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
 
@@ -11,8 +11,9 @@
     // key over the whole chair; one she may not take says so. What the chair says in the auction stands in a bubble, and
     // an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one back each, and the
     // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
-    // portrait until the hand ends. A chair carries its answer to a question to the table as marks, and the cards it
-    // holds open lie face up in place of its backs; the viewer's own chair says only that they lie open.
+    // portrait until the hand ends. From the auction's end through the result the chair names its role, the declarer's
+    // in gold and the defenders' outlined. A chair carries its answer to a question to the table as marks, and the cards
+    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -85,8 +86,11 @@
                 </span>
             {/if}
         </span>
-        {#if keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null || chair.marks.length > 0 || ownOpen}
+        {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null || chair.marks.length > 0 || ownOpen}
             <span class="tags" aria-hidden="true">
+                {#if chair.role !== null}
+                    <span class="tag role" data-role={chair.role}>{roleWord(chair.role)}</span>
+                {/if}
                 {#if keep !== null}
                     <span class="tag keep">{keep}</span>
                 {/if}

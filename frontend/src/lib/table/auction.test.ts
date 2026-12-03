@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FOREHAND, MIDDLEHAND, REARHAND, table } from "#lib/cues.fixtures.ts";
+import { declaringAt, FOREHAND, MIDDLEHAND, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
-import type { Auction, AuctionWord, Hand, Table } from "../../routes/(start)/tables.ts";
-import { auctionOf, chairAuction } from "./auction.ts";
+import type { Auction, AuctionWord, Declaring, Hand, Table } from "../../routes/(start)/tables.ts";
+import { auctionOf, chairAuction, declaringPlaqueOf } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import type { ChairScene } from "./scene.ts";
 
@@ -28,6 +28,14 @@ function inAuction(changes: Partial<Auction>, viewer?: number): Table {
 // The scene of the chair at `seat`, which the drawing order puts anywhere.
 function chairAt(source: Table, seat: number): ChairScene {
     return chairScenes(source).find((chair) => chair.seat === seat) as ChairScene;
+}
+
+const BID_WON = 20;
+
+// The table while the declarer at MIDDLEHAND decides at the bid won, viewed by the chair at `viewer`, if any.
+function declaringAs(declaring: Declaring | null, viewer?: number, changes: Partial<Hand> = {}): Table {
+    const { hand, ...rest } = inAuction({ declared: { seat: MIDDLEHAND, value: BID_WON } }, viewer);
+    return { ...rest, hand: { ...(hand as Hand), declaring, ...changes } };
 }
 
 const STANDING_18 = {
@@ -80,6 +88,29 @@ describe("what a chair says of the auction", () => {
         };
 
         expect(chairAuction(declaring, MIDDLEHAND)).toEqual({ word: null, out: false, waits: false, gives: false });
+    });
+
+    it("is out on the two others at the moment the auction ended, and on none after it", () => {
+        const deciding = declaringAs(declaringAt("choosing"));
+
+        expect([FOREHAND, MIDDLEHAND, REARHAND].map((seat) => chairAuction(deciding, seat, true).out)).toEqual([
+            true,
+            false,
+            true,
+        ]);
+        expect([FOREHAND, MIDDLEHAND, REARHAND].map((seat) => chairAuction(deciding, seat).out)).toEqual([
+            false,
+            false,
+            false,
+        ]);
+        expect(chairAuction(deciding, FOREHAND, true)).toEqual({ word: null, out: true, waits: false, gives: false });
+        expect(chairAt(deciding, FOREHAND).name).not.toContain(words["table.pass"]);
+    });
+
+    it("is out on no chair once the game is declared, whatever moment stands", () => {
+        const declared = declaringAs(declaringAt("declared"));
+
+        expect(chairAuction(declared, FOREHAND, true).out).toBe(false);
     });
 
     it("is out on every chair of a hand passed in, and the chair that gives next gives", () => {
@@ -183,5 +214,53 @@ describe("the auction of the table", () => {
         const over = inAuction({ awaiting: null, turn_seat: null, facing_seat: null });
 
         expect(auctionOf(over)).toMatchObject({ running: false, standing: null, duel: null, plaque: null });
+    });
+});
+
+describe("what the badge says while the declarer decides", () => {
+    const bid = words["table.bidValue"]({ value: String(BID_WON) });
+
+    it("tells an onlooker at the moment the auction ended who plays at which bid, then the bid with who chooses", () => {
+        const choosing = declaringAs(declaringAt("choosing"), REARHAND);
+
+        expect(declaringPlaqueOf(choosing, true)).toEqual({
+            line: words["table.playsValue"]({ name: "player 2", value: String(BID_WON) }),
+            bid: null,
+        });
+        expect(declaringPlaqueOf(choosing, false)).toEqual({
+            line: words["table.chooses"]({ name: "player 2" }),
+            bid,
+        });
+    });
+
+    it.each([
+        { stage: "picked", line: words["table.discards"]({ name: "player 2" }) },
+        { stage: "discarding", line: words["table.discards"]({ name: "player 2" }) },
+    ] as const)("tells a watcher who discards at the bid at stage $stage", ({ stage, line }) => {
+        expect(declaringPlaqueOf(declaringAs(declaringAt(stage)), false)).toEqual({ line, bid });
+    });
+
+    it("tells the declarer the bid alone, at the moment the auction ended too", () => {
+        const own = declaringAs(declaringAt("choosing"), MIDDLEHAND);
+
+        expect(declaringPlaqueOf(own, true)).toEqual({ line: null, bid });
+        expect(declaringPlaqueOf(own, false)).toEqual({ line: null, bid });
+    });
+
+    it("tells every viewer the bid and the wait while the hand waits for a sitter", () => {
+        for (const viewer of [FOREHAND, MIDDLEHAND, undefined]) {
+            const waiting = declaringAs(declaringAt("choosing"), viewer, { waiting_seat: REARHAND });
+
+            expect(declaringPlaqueOf(waiting, false)).toEqual({ line: words["table.waitingForPlayers"], bid });
+        }
+    });
+
+    it.each([
+        { case: "the game is declared", source: declaringAs(declaringAt("declared"), FOREHAND) },
+        { case: "the auction runs", source: declaringAs(null, FOREHAND) },
+        { case: "a Ramsch is played", source: declaringAs(null, FOREHAND, { ramsch: true }) },
+        { case: "a hand is passed in", source: { ...inAuction({}), hand: null, passed_in: { next_dealer_seat: 2 } } },
+    ])("says nothing once $case", ({ source }) => {
+        expect(declaringPlaqueOf(source, false)).toBeNull();
     });
 });

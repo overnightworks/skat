@@ -32,7 +32,8 @@
     }: { look: SurfaceLook; scene: TableSurfaceScene; intents: SurfaceIntents; kitWords: KitWords } = $props();
 
     const notice = $derived(seatSentence(scene));
-    // The game in play shows its plaque in the badge, in place of the mark; while the auction runs the badge tells it.
+    // The game in play shows its plaque in the badge, in place of the mark; while the auction runs the badge tells it,
+    // and while the declarer decides it tells who decides at which bid.
     const plaque = $derived(scene.auction.running ? null : scene.summary);
 </script>
 
@@ -57,6 +58,18 @@
                         <b>{words["table.bidding"]}</b>
                         {#if scene.auction.standing !== null}
                             <span class="by">{scene.auction.standing.by}</span>
+                        {/if}
+                    </span>
+                {:else if scene.declaringPlaque !== null}
+                    {@const declaring = scene.declaringPlaque}
+                    <span class="says">
+                        {#if declaring.line !== null}
+                            <b>{declaring.line}</b>
+                        {/if}
+                        {#if declaring.bid !== null && declaring.line !== null}
+                            <span class="by">{declaring.bid}</span>
+                        {:else if declaring.bid !== null}
+                            <b>{declaring.bid}</b>
                         {/if}
                     </span>
                 {:else}

@@ -163,6 +163,7 @@ const translated = {
     "table.chairSaysYou": (gaps: { readonly word: string }) => "you say " + gaps.word,
     "table.bidValue": (gaps: { readonly value: string }) => "Bid " + gaps.value,
     "table.plays": "plays",
+    "table.defends": "defends",
     "table.playsValue": (gaps: { readonly name: string; readonly value: string }) => gaps.name + " plays, " + gaps.value,
     "table.chooses": (gaps: { readonly name: string }) => gaps.name + " chooses",
     "table.discards": (gaps: { readonly name: string }) => gaps.name + " discards",

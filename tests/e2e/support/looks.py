@@ -41,6 +41,7 @@ class Family(StrEnum):
     SEATS = "seats"
     AUCTION = "auction"
     DEAL = "deal"
+    DECISION = "decision"
     DECLARING = "declaring"
     HAND = "hand"
     TRICK = "trick"

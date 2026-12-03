@@ -137,6 +137,11 @@ def dealer_marks(scope: Scope | Locator) -> Locator:
     return scope.locator(".tag.dealer")
 
 
+def role_marks(scope: Scope | Locator) -> Locator:
+    """The marks that name a chair as the one that plays or one that defends."""
+    return scope.locator(".tag.role")
+
+
 def waits_marks(scope: Scope | Locator) -> Locator:
     """The marks that say a chair waits for the viewer."""
     return scope.locator(".tag.waits")
