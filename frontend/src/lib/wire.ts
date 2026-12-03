@@ -18,6 +18,7 @@ export const RULE_SETS_PATH = "/api/rule-sets";
 export const LOBBY_EVENTS_PATH = "/api/lobby/events";
 export const TABLE_PAGE_PREFIX = "/t/";
 export const TABLE_ID_PATTERN = "[0-9a-f]{32}";
+export const DEFAULT_TABLE_STYLE = "klassik";
 export const TABLE_EVENTS_SUFFIX = "/events";
 export const TABLE_SIT_SUFFIX = "/sit";
 export const TABLE_STAND_SUFFIX = "/stand";

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TABLE_ID } from "#lib/table.fixtures.ts";
 import { OWN_SEAT, tableSeenFrom } from "#lib/tableSound.fixtures.ts";
-import { REACTION_TOKENS, TABLE_REACTION_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
+import { REACTION_TOKENS, TABLE_REACTION_SUFFIX, TABLES_PATH, type ReactionAnswer } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
 import {
     EMOTES,
@@ -10,12 +10,12 @@ import {
     reactionMark,
     reactionName,
     reactionsBetween,
+    spokenName,
     spokenOf,
     throwReaction,
-    type Thrown,
 } from "./reaction.ts";
 
-const thrown = (number: number): Thrown => ({ number, reaction: "fire", by_seat: 1, by_name: "Anna" });
+const thrown = (number: number): ReactionAnswer => ({ number, reaction: "fire", by_seat: 1, by_name: "Anna" });
 
 describe("the reactions a table update brings", () => {
     it("are the ones the page did not show before", () => {
@@ -53,6 +53,16 @@ describe("the closed set of reactions", () => {
         expect(EMOTES).toEqual(REACTION_TOKENS.filter((reaction) => !isTableObject(reaction)));
         expect(EMOTES.length).toBeGreaterThan(0);
         expect(EMOTES.length).toBeLessThan(REACTION_TOKENS.length);
+    });
+});
+
+describe.each(["unheard-of", "constructor"])("the reaction %s, which no source names", (token) => {
+    it("is a tap on an object, with no glyph and no name", () => {
+        expect([isTableObject(token), emoteGlyph(token), spokenName(token)]).toEqual([true, "", ""]);
+    });
+
+    it("is spoken as its thrower alone", () => {
+        expect(spokenOf({ ...thrown(1), reaction: token })).toBe("Anna");
     });
 });
 

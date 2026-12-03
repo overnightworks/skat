@@ -1,11 +1,10 @@
 <script lang="ts">
-    import { lookOf } from "#lib/looks/registry.ts";
+    import { lookOf, TABLE_STYLES } from "#lib/looks/registry.ts";
     import type { PanelSide } from "#lib/panelPlace.ts";
     import LookSwitch from "#lib/table/LookSwitch.svelte";
-    import { TABLE_STYLE_TOKENS } from "#lib/wire.ts";
     import { tableStyle } from "#lib/tableStyle.svelte.ts";
     import { words } from "#lib/words.ts";
-    import { chooseStyle, type TableStyle } from "../../routes/(start)/tables.ts";
+    import { chooseStyle } from "../../routes/(start)/tables.ts";
     import AnchoredPanel from "./AnchoredPanel.svelte";
     import PaletteMark from "./PaletteMark.svelte";
     import StylePreview from "./StylePreview.svelte";
@@ -31,7 +30,7 @@
     let viewportWidth = $state(0);
     let shown = $derived(tableStyle());
 
-    async function choose(style: TableStyle): Promise<void> {
+    async function choose(style: string): Promise<void> {
         note = "";
         shown = style;
         if ((await chooseStyle(id, crypto.randomUUID(), style)).kind === "table") return;
@@ -57,7 +56,7 @@
         <div class="style-row">
             <b class="style-label" id={labelId}>{words["table.style"]}</b>
             <div class="style-tiles" role="radiogroup" aria-labelledby={labelId}>
-                {#each TABLE_STYLE_TOKENS as style (style)}
+                {#each TABLE_STYLES as style (style)}
                     <label class="style-tile style-{style}">
                         <input
                             type="radio"
