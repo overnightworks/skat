@@ -343,6 +343,14 @@ msgctxt "table.demands"
 msgid "Fordert {#level}{level}{/level}"
 msgstr ""
 
+msgctxt "table.refuseDemands"
+msgid "Ablehnen: {level}"
+msgstr ""
+
+msgctxt "table.refusalDemands"
+msgid "Ablehnen fordert {#level}{level}{/level}"
+msgstr ""
+
 msgctxt "table.shorten"
 msgid "Abkürzen"
 msgstr ""
@@ -791,6 +799,14 @@ msgctxt "result.announcedSchwarz"
 msgid "Schwarz angesagt"
 msgstr ""
 
+msgctxt "result.demandedSchneider"
+msgid "Schneider Pflicht"
+msgstr ""
+
+msgctxt "result.demandedSchwarz"
+msgid "Schwarz Pflicht"
+msgstr ""
+
 msgctxt "result.sideThem"
 msgid "Gegner"
 msgstr ""
@@ -855,6 +871,14 @@ msgctxt "result.missedSchwarz"
 msgid "Schwarz angesagt, nicht erreicht"
 msgstr ""
 
+msgctxt "result.missedDemandedSchneider"
+msgid "Schneider Pflicht, nicht erreicht"
+msgstr ""
+
+msgctxt "result.missedDemandedSchwarz"
+msgid "Schwarz Pflicht, nicht erreicht"
+msgstr ""
+
 msgctxt "result.raise"
 msgid "Wert {value} < Reizwert {bid} → {settled}"
 msgstr ""
@@ -873,6 +897,10 @@ msgstr ""
 
 msgctxt "rules.chipGiveUp"
 msgid "Aufgeben"
+msgstr ""
+
+msgctxt "rules.chipRefusal"
+msgid "Ablehnen"
 msgstr ""
 
 msgctxt "rules.bockLeft"
@@ -1767,6 +1795,10 @@ msgctxt "table.playingOn"
 msgid "{names} spielen weiter"
 msgstr ""
 
+msgctxt "table.refusedDemands"
+msgid "{name} lehnt ab: {level} Pflicht"
+msgstr ""
+
 msgctxt "table.sitQuestion"
 msgid "Mitten ins Spiel setzen?"
 msgstr ""
@@ -1881,6 +1913,14 @@ msgstr ""
 
 msgctxt "start.ruleGiveUpAnyTimeLine"
 msgid "Der Alleinspieler gibt jederzeit auf"
+msgstr ""
+
+msgctxt "start.ruleGiveUpRefusal"
+msgid "Schenken ablehnen heißt Schneider"
+msgstr ""
+
+msgctxt "start.ruleGiveUpRefusalLine"
+msgid "Der Alleinspieler darf ein Aufgeben ablehnen"
 msgstr ""
 
 msgctxt "start.askKontraSayer"
@@ -2115,6 +2155,10 @@ msgctxt "rules.nameGiveUpAnyTime"
 msgid "Aufgeben immer"
 msgstr ""
 
+msgctxt "rules.nameGiveUpRefusal"
+msgid "Schenken ablehnen heißt Schneider"
+msgstr ""
+
 msgctxt "rules.pointsFromTricks"
 msgid "Aus fertigen Stichen, nie in einer Null"
 msgstr ""
@@ -2249,6 +2293,14 @@ msgstr ""
 
 msgctxt "rules.giveUpAnyTime"
 msgid "Der Alleinspieler gibt jederzeit ohne Ja auf"
+msgstr ""
+
+msgctxt "rules.giveUpRefusal"
+msgid "Lehnt der Alleinspieler ein Aufgeben ab, muss er Schneider erreichen"
+msgstr ""
+
+msgctxt "rules.giveUpRefusalAgain"
+msgid "Ein zweites Ablehnen fordert Schwarz"
 msgstr ""
 
 msgctxt "table.style"

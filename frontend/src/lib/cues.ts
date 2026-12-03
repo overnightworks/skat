@@ -3,6 +3,7 @@ import { stampOf, type SaidWord, type Stamp } from "./kontra.ts";
 import { handWaits } from "./openChair.ts";
 import { declaredResult, resultIsGood } from "./result.ts";
 import {
+    type Announcement,
     type AuctionAction,
     type Card,
     type Chair,
@@ -40,8 +41,9 @@ export type Cue =
     | { kind: "auction-ended" }
     // The trick this update's completing card finished, which goes to its taker.
     | { kind: "trick-taken"; trick: LastTrick }
-    // The seats of the opponents who both said no to the declarer's give-up.
-    | { kind: "give-up-refused"; seats: number[] }
+    // The seats that said no to a give-up and play on: the opponents who both refused the declarer's, with no level
+    // demanded, or the declarer who refused an offer, with the level his refusal demands.
+    | { kind: "give-up-refused"; seats: number[]; demands: Announcement }
     // The opponent whose no ended the declarer's shortening; the game goes on with the declarer's cards open.
     | { kind: "shortening-refused"; seat: number }
     // The declarer played on against an opponent's wrong open play; that opponent's cards lie open.
@@ -109,8 +111,8 @@ function cardCuesBetween(previous: Table, next: Table): Cue[] {
 // Each request that the update ended with a refusal, in the order of the requests.
 function requestEndCuesBetween(previous: Table, next: Table): Cue[] {
     const cues: Cue[] = [];
-    const refusers = giveUpRefusedBetween(previous, next);
-    if (refusers !== null) cues.push({ kind: "give-up-refused", seats: refusers });
+    const refusal = offerRefusedBetween(previous, next) ?? giveUpRefusedBetween(previous, next);
+    if (refusal !== null) cues.push({ kind: "give-up-refused", ...refusal });
     const shorteningRefuser = shorteningRefusedBetween(previous, next);
     if (shorteningRefuser !== null) cues.push({ kind: "shortening-refused", seat: shorteningRefuser });
     const openPlayer = openPlayPlayedOnBetween(previous, next);
@@ -243,6 +245,8 @@ function bidsSaidBetween(previous: Table, next: Table): BidSaid[] {
         .map((word) => ({ seat: word.seat, word: { action: word.action as BidWord["action"], value: word.value } }));
 }
 
+type Refusal = { seats: number[]; demands: Announcement };
+
 // A request ends without a card, a chair change or a game end when the felt and the chairs stay as they were.
 function requestEndedWhileTheGameWentOn(previous: Table, next: Table): boolean {
     const before = previous.hand?.playing;
@@ -261,12 +265,25 @@ function requestEndedWhileTheGameWentOn(previous: Table, next: Table): boolean {
 
 // The second no clears the declarer's request that already carried the first no, while the game goes on with the same
 // cards on the felt and the same people in the chairs; a card, a yes and a chair that changed hands clear it otherwise.
-function giveUpRefusedBetween(previous: Table, next: Table): number[] | null {
+function giveUpRefusedBetween(previous: Table, next: Table): Refusal | null {
     const asked = previous.hand?.playing?.give_up;
     if (typeof asked?.declined_seat !== "number" || next.hand?.playing?.give_up !== null) return null;
     return requestEndedWhileTheGameWentOn(previous, next)
-        ? next.chairs.map((chair) => chair.seat).filter((seat) => seat !== asked.asking_seat)
+        ? {
+              seats: next.chairs.map((chair) => chair.seat).filter((seat) => seat !== asked.asking_seat),
+              demands: "none",
+          }
         : null;
+}
+
+// The declarer's no to an offer raises the level in force to the one the offer named; the partner's no under „Partner
+// muss zustimmen“ ends the request and raises none.
+function offerRefusedBetween(previous: Table, next: Table): Refusal | null {
+    const before = previous.hand?.playing;
+    const after = next.hand?.playing;
+    const demands = before?.give_up?.refusal_demands;
+    if (!before || !demands || !after || after.give_up !== null || after.demanded !== demands) return null;
+    return requestEndedWhileTheGameWentOn(previous, next) ? { seats: before.answerer_seats, demands } : null;
 }
 
 // One no ends a shortening and names its opponent; the game goes on with the same cards on the felt.

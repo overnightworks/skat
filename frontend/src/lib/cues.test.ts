@@ -242,7 +242,7 @@ describe("the moment both opponents refused a give-up", () => {
     // The declarer at MIDDLEHAND asked and FOREHAND said no; REARHAND's no clears the request.
     const firstNo: GiveUp = { asking_seat: MIDDLEHAND, declined_seat: FOREHAND, refusal_demands: null };
     const standing = table(5, [8, 8, 8], { current: [], giveUp: firstNo });
-    const refused: Cue = { kind: "give-up-refused", seats: [FOREHAND, REARHAND] };
+    const refused: Cue = { kind: "give-up-refused", seats: [FOREHAND, REARHAND], demands: "none" };
 
     it("is the update that clears the declarer's request after the first no and changes nothing else", () => {
         expect(cuesBetween(standing, table(6, [8, 8, 8], { current: [] }))).toEqual([refused]);
@@ -297,6 +297,37 @@ describe("the moment both opponents refused a give-up", () => {
         },
     ] satisfies { name: string; previous: Table | undefined; next: Table }[])("is not $name", ({ previous, next }) => {
         expect(cuesBetween(previous, next).some((cue) => cue.kind === "give-up-refused")).toBe(false);
+    });
+});
+
+describe("the moment the declarer refused an offer", () => {
+    // FOREHAND gave up and the offer names Schneider; the declarer at MIDDLEHAND answers it.
+    const offer: GiveUp = { asking_seat: FOREHAND, declined_seat: null, refusal_demands: "schneider" };
+    const standing = table(5, [8, 8, 8], { current: [], giveUp: offer, answerers: [MIDDLEHAND] });
+    const refused = table(6, [8, 8, 8], { current: [], demanded: "schneider" });
+
+    it("names the declarer and the level the refusal demands", () => {
+        expect(cuesBetween(standing, refused)).toEqual([
+            { kind: "give-up-refused", seats: [MIDDLEHAND], demands: "schneider" },
+        ]);
+    });
+
+    it.each([
+        { name: "a partner's no, which raises no level", next: table(6, [8, 8, 8], { current: [] }) },
+        {
+            name: "a yes, which ends the hand",
+            next: { ...table(6, [8, 8, 8], { demanded: "schneider" }), hand: null },
+        },
+        {
+            name: "a card of the declarer, which takes the request back",
+            next: table(6, [8, 7, 8], {
+                current: [{ seat: MIDDLEHAND, card: KARO_JACK }],
+                demanded: "schneider",
+            }),
+        },
+        { name: "an update that keeps the offer", next: table(6, [8, 8, 8], { current: [], giveUp: offer }) },
+    ] satisfies { name: string; next: Table }[])("is not $name", ({ next }) => {
+        expect(cuesBetween(standing, next).some((cue) => cue.kind === "give-up-refused")).toBe(false);
     });
 });
 

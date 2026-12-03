@@ -567,6 +567,20 @@ describe("gameRows", () => {
         });
     });
 
+    it("names a demanded level as Pflicht and no announcement the declarer did not make", () => {
+        const [row] = gameRows([
+            { ...DECLARED_ENTRY, demanded: "schneider", levels: ["spiel", "schneider", "schneider_announced"] },
+        ]);
+
+        expect(row?.line).toBe(
+            [
+                words["game.handName"]({ game: words["game.grand"] }),
+                words["result.levelSchneider"],
+                words["result.demandedSchneider"],
+            ].join(", "),
+        );
+    });
+
     it("shows a lost game's loss with a minus", () => {
         const [row] = gameRows([LOST_ENTRY]);
 

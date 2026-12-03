@@ -1,5 +1,5 @@
 <script lang="ts">
-    import RuleMark from "#lib/ui/RuleMark.svelte";
+    import RuleMark from "#lib/table/RuleMark.svelte";
     import { words } from "#lib/words.ts";
     import {
         isOn,
@@ -36,6 +36,7 @@
         bock: { name: words["start.ruleBock"], line: words["start.ruleBockLine"] },
         giveUpPartner: { name: words["start.ruleGiveUpPartner"], line: words["start.ruleGiveUpPartnerLine"] },
         giveUpAnyTime: { name: words["start.ruleGiveUpAnyTime"], line: words["start.ruleGiveUpAnyTimeLine"] },
+        giveUpRefusal: { name: words["start.ruleGiveUpRefusal"], line: words["start.ruleGiveUpRefusalLine"] },
     };
     const { name, line } = $derived(NAMES[row]);
     const on = $derived(isOn(sheet, row));

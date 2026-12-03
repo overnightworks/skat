@@ -70,7 +70,7 @@ describe("the word the voice says for a cue", () => {
     it.each([
         { name: "a card", cue: { kind: "card-played", seat: SEAT, card: { suit: "kreuz", rank: "king" } } },
         { name: "the end of the auction", cue: { kind: "auction-ended" } },
-        { name: "a refused give-up", cue: { kind: "give-up-refused", seats: [SEAT] } },
+        { name: "a refused give-up", cue: { kind: "give-up-refused", seats: [SEAT], demands: "none" } },
     ] satisfies { name: string; cue: Cue }[])("is nothing for $name", ({ cue }) => {
         expect(voiceKeysOf(cue)).toEqual([]);
     });

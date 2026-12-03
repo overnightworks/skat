@@ -38,10 +38,10 @@ type TableChanges = {
 };
 
 // The seats the server names as answering the standing request: the opponents answer the declarer's, the partner an
-// opponent's give-up and the declarer an opponent's wrong open play.
+// opponent's give-up, the declarer an opponent's offer and an opponent's wrong open play.
 function answerersOf(request: GiveUp | null, changes: TableChanges): number[] {
     if (changes.answerers !== undefined) return changes.answerers;
-    if (changes.openPlayBy !== undefined) return [DECLARER];
+    if (changes.openPlayBy !== undefined || request?.refusal_demands) return [DECLARER];
     const askingSeat = request?.asking_seat ?? changes.shortening?.asking_seat;
     if (askingSeat === undefined) return [];
     return [1, 2, 3].filter((seat) => seat !== DECLARER && (askingSeat === DECLARER || seat !== askingSeat));

@@ -13,6 +13,7 @@ import {
 } from "#lib/wire.ts";
 import {
     post,
+    type Announcement,
     type Chair,
     type GiveUp,
     type Outcome,
@@ -71,6 +72,8 @@ export type GiveUpView = {
     marks: ReadonlyMap<number, AnswerMark>;
     // The level the declarer demands with his shortening; null for every other request.
     demand: string | null;
+    // The level the declarer's refusal of an opponents' give-up would demand; null unless the give-up is an offer.
+    refusalDemands: string | null;
     // After an open play the one who played it also reads whom the table waits for.
     waitsFor: { text: string; faces: AskFace[] } | null;
     // The declarer's side may not play a card while an opponent's request stands.
@@ -136,7 +139,12 @@ function whoIsAsked(table: Table, askerSeat: number, answererSeats: readonly num
     };
 }
 
-const NO_DEMAND = { demand: null, waitsFor: null } as const;
+const NO_DEMAND = { demand: null, refusalDemands: null, waitsFor: null } as const;
+
+// The word of the level a demand names; no demand has none.
+function demandWord(level: Announcement): string | null {
+    return level === "none" ? null : LEVEL_WORDS[level];
+}
 
 // The seats the answer names answer; while a chair is open the request is not the plaque's to show.
 export function giveUpView(table: Table): GiveUpView | null {
@@ -179,6 +187,7 @@ function giveUpRequestView(asked: Asked, request: GiveUp, declarerSeat: number):
         answers: answering ? offeredAnswers : [],
         marks,
         ...NO_DEMAND,
+        refusalDemands: request.refusal_demands === null ? null : demandWord(request.refusal_demands),
         cardsHeld: !declarerAsks,
     };
 }
@@ -203,7 +212,8 @@ function shorteningView(asked: Asked, request: Shortening): GiveUpView {
         faces,
         answers: answering ? offeredAnswers : [],
         marks,
-        demand: claim === "none" ? null : LEVEL_WORDS[claim],
+        demand: demandWord(claim),
+        refusalDemands: null,
         waitsFor: null,
         cardsHeld: false,
     };
@@ -223,6 +233,7 @@ function openPlayView(asked: Asked): GiveUpView {
         answers: answering ? ["agree", "decline"] : [],
         marks: new Map<number, AnswerMark>(asking ? answererSeats.map((seat) => [seat, "unanswered"]) : []),
         demand: null,
+        refusalDemands: null,
         waitsFor: asking
             ? {
                   text: words["table.waitingFor"]({ names: namesOf(awaited) }),
@@ -237,17 +248,22 @@ function openPlayView(asked: Asked): GiveUpView {
 // update brought none.
 export function requestEndedNotice(cues: readonly Cue[], chairs: readonly Chair[]): SeatNotice | null {
     for (const cue of cues) {
-        if (cue.kind === "give-up-refused") return refusalNotice(chairs, cue.seats);
+        if (cue.kind === "give-up-refused") return refusalNotice(chairs, cue);
         if (cue.kind === "shortening-refused" || cue.kind === "open-play-on") return playOnNotice(chairs, cue);
     }
     return null;
 }
 
-// The notice after the second no: the refusing seats play on, named in the page's list format.
-function refusalNotice(chairs: readonly Chair[], seats: readonly number[]): SeatNotice {
-    const faces = facesOf(chairs, seats);
+// The notice after the second no, where the refusing seats play on, named in the page's list format, and after the
+// declarer's refusal of an offer, which names him and the level he must now reach.
+function refusalNotice(chairs: readonly Chair[], cue: Extract<Cue, { kind: "give-up-refused" }>): SeatNotice {
+    const faces = facesOf(chairs, cue.seats);
+    const level = demandWord(cue.demands);
     return {
-        text: words["table.playingOn"]({ names: namesOf(faces) }),
+        text:
+            level === null
+                ? words["table.playingOn"]({ names: namesOf(faces) })
+                : words["table.refusedDemands"]({ name: namesOf(faces), level }),
         initials: faces.map((face) => face.initial),
         seat: null,
         occupied: false,
@@ -282,16 +298,29 @@ const SHORTENING_BUTTONS: Record<GiveUpAnswer, AskButton<GiveUpAnswer>> = {
 };
 
 // The plaque's drawing of the request: what it says and the answers the viewer may give.
+// An offer's decline key names the level a refusal demands, so only a viewer without that key reads it on the line.
 export function giveUpAsk(view: GiveUpView): AskView<GiveUpAnswer> {
     const buttons = view.line === "wants-to-shorten" ? SHORTENING_BUTTONS : GIVE_UP_BUTTONS;
+    const refuseKey = view.refusalDemands !== null && view.answers.includes("decline");
     return {
         text: view.text,
         faces: view.faces,
         waits: view.line === "waits",
-        demand: view.demand === null ? null : words["table.demands"]({ level: view.demand }),
+        demand: demandLineOf(view, refuseKey),
         waitsFor: view.waitsFor,
-        buttons: view.answers.map((answer) => buttons[answer]),
+        buttons: view.answers.map((answer) =>
+            refuseKey && answer === "decline"
+                ? { ...buttons[answer], word: words["table.refuseDemands"]({ level: view.refusalDemands as string }) }
+                : buttons[answer],
+        ),
     };
+}
+
+function demandLineOf(view: GiveUpView, refuseKey: boolean): AskView<GiveUpAnswer>["demand"] {
+    if (view.demand !== null) return words["table.demands"]({ level: view.demand });
+    if (view.refusalDemands !== null && !refuseKey)
+        return words["table.refusalDemands"]({ level: view.refusalDemands });
+    return null;
 }
 
 // The mark a chair keeps beyond a standing request: the cross of the opponent who refused the declarer's shortening,

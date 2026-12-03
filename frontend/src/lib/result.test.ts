@@ -253,6 +253,49 @@ describe("the chips", () => {
         ]);
     });
 
+    it.each([
+        {
+            name: "Schneider demanded after no announcement",
+            changes: { demanded: "schneider", levels: ["spiel", "schneider", "schneider_announced"] },
+            words: ["result.levelSpiel", "result.levelSchneider", "result.demandedSchneider"],
+        },
+        {
+            name: "Schwarz demanded after no announcement",
+            changes: {
+                demanded: "schwarz",
+                levels: ["spiel", "schneider", "schneider_announced", "schwarz", "schwarz_announced"],
+            },
+            words: [
+                "result.levelSpiel",
+                "result.levelSchneider",
+                "result.demandedSchneider",
+                "result.levelSchwarz",
+                "result.demandedSchwarz",
+            ],
+        },
+        {
+            name: "Schwarz demanded after Schneider was announced",
+            changes: {
+                announcement: "schneider",
+                demanded: "schwarz",
+                levels: ["spiel", "schneider_announced", "schwarz_announced"],
+            },
+            words: ["result.levelSpiel", "result.announcedSchneider", "result.demandedSchwarz"],
+        },
+        {
+            name: "an ouvert game's Schwarz, which no refusal demanded",
+            changes: { ouvert: true, announcement: "schwarz", levels: ["spiel", "ouvert", "schwarz_announced"] },
+            words: ["result.levelSpiel", "result.levelOuvert", "result.announcedSchwarz"],
+        },
+    ] as const)(
+        "reads the demanded level for $name, and no announcement the declarer did not make",
+        ({ changes, words: expected }) => {
+            const chips = resultView(table(2, { ...changes, levels: [...changes.levels] })).chips.slice(1);
+
+            expect(chips.map(({ word }) => word)).toEqual(expected.map((key) => words[key]));
+        },
+    );
+
     it("gives a Null game no chips", () => {
         const view = resultView(table(2, NULL_GAME));
 
@@ -483,6 +526,19 @@ describe("the missed announcement", () => {
 
         expect(view.missed).toBe(words["result.missedSchwarz"]);
         expect(view.gameLine).toBe(words["game.ouvertName"]({ game: words["game.grand"] }));
+    });
+
+    it.each([
+        { demanded: "schneider", missed: words["result.missedDemandedSchneider"] },
+        { demanded: "schwarz", missed: words["result.missedDemandedSchwarz"] },
+    ] as const)("says that the demanded $demanded level was not reached", ({ demanded, missed }) => {
+        const view = resultView(table(2, { ...LOST_GAME, demanded, announcement_missed: true }));
+
+        expect(view.missed).toBe(missed);
+    });
+
+    it("says nothing when a demanded level was reached", () => {
+        expect(resultView(table(2, { demanded: "schneider" })).missed).toBeNull();
     });
 
     it("says nothing when the announcement was reached or none was made", () => {

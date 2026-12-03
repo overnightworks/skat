@@ -17,10 +17,15 @@ import { listFormat, words } from "#lib/words.ts";
 
 type Token<Tokens extends readonly string[]> = Tokens[number];
 
-export type RuleId = "points" | "kontra" | "ramsch" | "pushing" | "bock" | "giveUpPartner" | "giveUpAnyTime";
-// A chip stands for one rule that is on, one „Aufgeben“ chip for both special rules of giving up; the table without
-// any carries the one chip of the official rules.
-export type ChipId = Exclude<RuleId, "pushing" | "giveUpPartner" | "giveUpAnyTime"> | "giveUp" | "official";
+export type RuleId =
+    "points" | "kontra" | "ramsch" | "pushing" | "bock" | "giveUpPartner" | "giveUpAnyTime" | "giveUpRefusal";
+// A chip stands for one rule that is on, one „Aufgeben“ chip for both special rules of giving up and one „Ablehnen“
+// chip for the refusal; the table without any carries the one chip of the official rules.
+export type ChipId =
+    | Exclude<RuleId, "pushing" | "giveUpPartner" | "giveUpAnyTime" | "giveUpRefusal">
+    | "giveUp"
+    | "refusal"
+    | "official";
 // The Bock chip counts the games still to come, the running one included, and stands alone while none is pending.
 export type RuleChip = { id: ChipId; word: string; count: { number: string; label: string } | null };
 // A rule's settings are separate short texts, never one sentence. A table without any rule on names its rulebook in
@@ -94,6 +99,7 @@ const CHIP_WORDS: Record<ChipId, string> = {
     ramsch: words["rules.chipRamsch"],
     bock: words["rules.chipBock"],
     giveUp: words["rules.chipGiveUp"],
+    refusal: words["rules.chipRefusal"],
     official: words["rules.chipOfficial"],
 };
 // The rows a chip stands for; Schieberamsch is part of the Ramsch chip.
@@ -105,6 +111,7 @@ const CHIP_OF_ROW: Record<RuleId, Exclude<ChipId, "official"> | null> = {
     bock: "bock",
     giveUpPartner: "giveUp",
     giveUpAnyTime: "giveUp",
+    giveUpRefusal: "refusal",
 };
 
 const OFFICIAL_ROW: RuleRow = {
@@ -180,6 +187,13 @@ function rulesOf(options: Options): HouseRuleRow[] {
             : null,
         giveUp.any_time
             ? { id: "giveUpAnyTime", name: words["rules.nameGiveUpAnyTime"], settings: [words["rules.giveUpAnyTime"]] }
+            : null,
+        giveUp.refusing_costs_schneider
+            ? {
+                  id: "giveUpRefusal",
+                  name: words["rules.nameGiveUpRefusal"],
+                  settings: [words["rules.giveUpRefusal"], words["rules.giveUpRefusalAgain"]],
+              }
             : null,
     ];
     return rules.filter((rule) => rule !== null);

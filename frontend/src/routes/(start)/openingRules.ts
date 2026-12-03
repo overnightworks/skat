@@ -34,6 +34,8 @@ export function isOn(sheet: Options, row: RuleRow): boolean {
             return sheet.give_up.partner_agrees;
         case "giveUpAnyTime":
             return sheet.give_up.any_time;
+        case "giveUpRefusal":
+            return sheet.give_up.refusing_costs_schneider;
         default:
             return sheet[row] !== null;
     }
@@ -84,6 +86,8 @@ export function switchRule(sheet: Options, row: RuleRow, on: boolean, picked: Op
             return { ...sheet, give_up: { ...sheet.give_up, partner_agrees: on } };
         case "giveUpAnyTime":
             return { ...sheet, give_up: { ...sheet.give_up, any_time: on } };
+        case "giveUpRefusal":
+            return { ...sheet, give_up: { ...sheet.give_up, refusing_costs_schneider: on } };
     }
 }
 
@@ -256,7 +260,9 @@ function held(options: Options, rule: Exclude<ChipId, "official">): unknown {
         case "points":
             return options.show_running_points;
         case "giveUp":
-            return options.give_up;
+            return [options.give_up.partner_agrees, options.give_up.any_time];
+        case "refusal":
+            return options.give_up.refusing_costs_schneider;
         default:
             return options[rule];
     }

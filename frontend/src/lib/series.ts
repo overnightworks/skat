@@ -1,6 +1,6 @@
 import { possessive, type SeatNotice } from "#lib/openChair.ts";
 import { facesOf, namesOf, type AnswerMark, type AskButton, type AskView } from "#lib/giveUp.ts";
-import { declaredResult, LEVEL_WORDS, ramschResultView, withMinus } from "#lib/result.ts";
+import { declaredResult, levelWord, ramschResultView, withMinus } from "#lib/result.ts";
 import { tableRules, type RuleChip } from "#lib/tableRules.ts";
 import { listFormat, words } from "#lib/words.ts";
 import type { SeriesEntry } from "../routes/(start)/seriesList.ts";
@@ -281,7 +281,7 @@ function nameOrNobody(name: string | null): string {
 
 function declaredRow(entry: Extract<SeriesEntry, { kind: "declared" }>): GameRow {
     const name = nameOrNobody(entry.declarer_name);
-    const levels = entry.levels.filter((level) => !PLAIN_LEVELS.has(level)).map((level) => LEVEL_WORDS[level]);
+    const levels = entry.levels.filter((level) => !PLAIN_LEVELS.has(level)).map((level) => levelWord(level, entry));
     return {
         number: entry.number,
         name,
