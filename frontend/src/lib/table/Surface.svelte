@@ -96,8 +96,8 @@
         held: () => held,
         hidden: () =>
             new Map(
-                others.flatMap((chair) =>
-                    chair.open === null && chair.hand !== null ? [[chair.seat, chair.hand.cardsLeft]] : [],
+                (tableScene?.chairs ?? []).flatMap((chair) =>
+                    chair.faceDown === null ? [] : [[chair.seat, chair.faceDown]],
                 ),
             ),
         placesBefore,

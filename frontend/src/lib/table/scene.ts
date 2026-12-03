@@ -123,6 +123,11 @@ export interface ChairScene {
     readonly marks: readonly AnswerMark[];
     /** The cards the chair holds open to every viewer, in a hand's order; none while it holds none. */
     readonly open: readonly Card[] | null;
+    /**
+     * How many cards the chair holds face down beside it, one back each; none for the viewer's own chair, whose hand is
+     * not the chair's to draw, for a chair whose cards lie open and between hands.
+     */
+    readonly faceDown: number | null;
     /** The chair's cards cannot be played while a request or the first card's wait holds them. */
     readonly held: boolean;
     /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */

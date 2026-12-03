@@ -27,9 +27,7 @@
     );
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
-    // The others' cards lie face down beside their chairs; the viewer's own hand is not the chair's to draw.
-    const hidden = $derived(chair.mine || chair.open !== null ? null : chair.hand);
-    const backs = $derived(Array.from({ length: hidden?.cardsLeft ?? 0 }, (_, index) => index));
+    const backs = $derived(Array.from({ length: chair.faceDown ?? 0 }, (_, index) => index));
     const ownOpen = $derived(chair.mine && chair.open !== null);
 </script>
 
@@ -159,7 +157,7 @@
             {/each}
         </ul>
     {/if}
-    {#if hidden !== null}
+    {#if chair.faceDown !== null}
         <span class="backs" class:spent={backs.length === 0} aria-hidden="true">
             <i class="leaving" {@attach marks({ role: "backs", seat: chair.seat })}></i>
             {#each backs as index (index)}
