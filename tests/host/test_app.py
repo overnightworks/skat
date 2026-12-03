@@ -30,9 +30,9 @@ from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.log_lines import lines_of, logged
 from tests.support.page_build import (
     CALL_PAGE_SCRIPT_HASHES,
+    FIXTURE_DIRECTORY,
     FIXTURE_SCRIPT_HASH,
     SIGN_IN_STYLESHEET,
-    fixture_page_build,
 )
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, seed_member
@@ -53,7 +53,7 @@ def signed_in_client(settings: ServerSettings) -> TestClient:
     stores = in_memory_stores()
     app = create_app(
         settings,
-        page_build=fixture_page_build(),
+        page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),
         stores=stores,
@@ -134,7 +134,7 @@ class TestCreateApp:
         store.holds[table_id, VISITOR.account_id] = time.moment() - timedelta(seconds=1)
         app = create_app(
             sign_in_settings().settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -157,7 +157,7 @@ class TestCreateApp:
         settings = sign_in_settings().settings
         app = create_app(
             settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -180,7 +180,7 @@ class TestCreateApp:
         settings = sign_in_settings(empty_table_seconds=1).settings
         app = create_app(
             settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -208,7 +208,7 @@ class TestCreateApp:
         stores = in_memory_stores()
         app = create_app(
             settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=stores,
@@ -239,7 +239,7 @@ class TestCreateApp:
         settings = sign_in_settings(paused_table_days=7).settings
         app = create_app(
             settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=stores,
@@ -265,7 +265,7 @@ class TestCreateApp:
 
         app = create_app(
             sign_in_settings().settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=TableService(Unreadable()),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -280,7 +280,7 @@ class TestCreateApp:
         leases.serving_fails = [RuntimeError("the lapse loop is broken")]
         app = create_app(
             sign_in_settings().settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -310,7 +310,7 @@ class TestCreateApp:
 
         app = create_app(
             sign_in_settings().settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -331,7 +331,7 @@ class TestCreateApp:
         channel = FakeWakeBus().pod()
         app = create_app(
             sign_in_settings().settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=TableService(store),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -368,7 +368,7 @@ class TestCreateApp:
         settings = sign_in_settings(empty_table_seconds=1).settings
         app = create_app(
             settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             clocks=Clocks(chair=time.clock),
@@ -390,7 +390,7 @@ class TestCreateApp:
         settings = sign_in_settings(empty_table_seconds=1).settings
         app = create_app(
             settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
@@ -419,7 +419,7 @@ class TestCreateApp:
         config = installed_web_auth_config(
             create_app(
                 sign_in.settings,
-                page_build=fixture_page_build(),
+                page_build=FIXTURE_DIRECTORY,
                 tables=in_memory_tables(),
                 rule_sets=in_memory_rule_sets(),
                 stores=in_memory_stores(),
@@ -433,7 +433,7 @@ class TestCreateApp:
         settings = sign_in_settings().settings
         settings.session_secret_file.unlink()
         arguments = {
-            "page_build": fixture_page_build(),
+            "page_build": FIXTURE_DIRECTORY,
             "tables": in_memory_tables(),
             "rule_sets": in_memory_rule_sets(),
             "stores": in_memory_stores(),
@@ -447,7 +447,7 @@ class TestCreateApp:
         issuer = SkatIssuer(sign_in)
         app = create_app(
             sign_in.settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             issuer_calls=issuer.calls,
@@ -467,7 +467,7 @@ class TestCreateApp:
         stores = in_memory_stores()
         app = create_app(
             sign_in.settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             issuer_calls=issuer.calls,

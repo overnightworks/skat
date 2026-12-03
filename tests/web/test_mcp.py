@@ -204,7 +204,7 @@ class TestReadTable:
             "kontra": None,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
         }
         assert view == skat.client.get(f"{TABLES_PATH}/{table_id}", headers=headers).json()
 
@@ -420,6 +420,7 @@ class TestGiveUpGame:
         assert agent.read(table.table_id).json()["hand"]["playing"]["give_up"] == {
             "asking_seat": 1,
             "declined_seat": None,
+            "refusal_demands": None,
         }
 
     def test_a_refused_give_up_is_a_failed_result_with_the_reason_and_spends_the_id(self, agent, forehand_table):
@@ -458,6 +459,7 @@ class TestAnsweringAGiveUp:
         assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {
             "asking_seat": 1,
             "declined_seat": None,
+            "refusal_demands": None,
         }
 
         answer = self.answer(agent, asked, AGREE_TO_GIVE_UP_TOOL)
@@ -473,7 +475,11 @@ class TestAnsweringAGiveUp:
         answer = self.answer(agent, asked, DECLINE_GIVE_UP_TOOL)
 
         assert not answer.is_error, answer.text
-        assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {"asking_seat": 1, "declined_seat": 3}
+        assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {
+            "asking_seat": 1,
+            "declined_seat": 3,
+            "refusal_demands": None,
+        }
         assert asked.record.hand is not None
 
     @pytest.mark.parametrize("tool", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL])

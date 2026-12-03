@@ -7,7 +7,7 @@ from skat.web.call import CALL_ORIGIN_PATH
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, seed_member
 
@@ -17,7 +17,7 @@ CALL_ORIGIN = "https://call.test.invalid"
 def _client(sign_in_settings, stores, **overrides):
     app = create_app(
         sign_in_settings(**overrides).settings,
-        page_build=fixture_page_build(),
+        page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),
         stores=stores,

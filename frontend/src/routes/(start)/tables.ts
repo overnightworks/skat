@@ -20,6 +20,7 @@ import {
     type STOP_OUTCOME_TOKENS,
     type TableAnswer,
     AUTH_START_PATH,
+    LOGIN_PATH,
     REFUSAL_TOKENS,
     type ANNOUNCEMENT_TOKENS,
     type LEVEL_TOKENS,
@@ -123,8 +124,11 @@ export type StopOutcome = (typeof STOP_OUTCOME_TOKENS)[number];
 export type PlanChoice = { kind: "limit"; value: number; mode: PlanMode } | { kind: "pass" } | null;
 export type EndReason = (typeof END_REASON_TOKENS)[number];
 export type Ended = NonNullable<TableAnswer["ended"]>;
-// What an opener sends: a rule that is off is left out, the running points and the give-up rules only when on.
-export type OptionsRequest = { show_running_points?: true; give_up?: OptionsAnswer["give_up"] } & {
+// What an opener sends: a rule that is off is left out, the running points and each give-up rule only when on.
+export type OptionsRequest = {
+    show_running_points?: true;
+    give_up?: { [Switch in keyof OptionsAnswer["give_up"]]?: true };
+} & {
     [Rule in "kontra" | "bock" | "ramsch"]?: NonNullable<OptionsAnswer[Rule]>;
 };
 // A look's style id; one the registry does not know is drawn as the default look.
@@ -330,12 +334,17 @@ export function readTable(id: string): Promise<Outcome> {
 }
 
 // The page that the sign-in returns to carries a marker in its address, so nothing is kept on the device.
-// The reload of a table address is answered with the sign-in page while the session stays ended.
-// A framed call-mode page reloads too: the issuer refuses to be framed, and the gate leads the frame to the
-// call sign-in page, where one tap signs in through a separate window.
+// A framed call-mode page reloads: the issuer refuses to be framed, and the gate leads the frame to the call
+// sign-in page, where one tap signs in through a separate window.
+// A refusal right after a sign-in shows the signed-out page instead of going to the issuer again, which would
+// loop while the session stays ended.
 function signInAgain(id: string, reachedBySigningIn: boolean): void {
-    if (isFramedInCallMode() || (reachedBySigningIn && performance.now() < RESIGN_IN_WINDOW_MILLISECONDS)) {
+    if (isFramedInCallMode()) {
         location.reload();
+        return;
+    }
+    if (reachedBySigningIn && performance.now() < RESIGN_IN_WINDOW_MILLISECONDS) {
+        location.assign(LOGIN_PATH);
         return;
     }
     const returnPath = `${tablePath(id)}?${SIGNED_IN_AGAIN_QUERY_NAME}=1`;

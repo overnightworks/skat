@@ -140,8 +140,8 @@ def play_open(table_id: TableIdInPath, body: PlayOpenRequest) -> PlayOpenCommand
 
 @command_route(TABLE_GIVE_UP_AGREE_SUFFIX, AGREE_TO_GIVE_UP, AGREE_TO_GIVE_UP_MARK)
 def agree_to_give_up(table_id: TableIdInPath, body: AgreeToGiveUpRequest) -> AgreeToGiveUpCommand:
-    """Say yes to the give-up, shortening or open play your ask names; the game ends at once. This cannot be
-    undone.
+    """Say yes to the give-up, give-up offer, shortening or open play your ask names; the game ends at once. This
+    cannot be undone.
     """
     return AgreeToGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
 
@@ -149,7 +149,8 @@ def agree_to_give_up(table_id: TableIdInPath, body: AgreeToGiveUpRequest) -> Agr
 @command_route(TABLE_GIVE_UP_DECLINE_SUFFIX, DECLINE_GIVE_UP, DECLINE_GIVE_UP_MARK)
 def decline_give_up(table_id: TableIdInPath, body: DeclineGiveUpRequest) -> DeclineGiveUpCommand:
     """Say no to the give-up, shortening or open play your ask names: play goes on and the request counts as not
-    made.
+    made. Declining a give-up offer (`give_up_offer`) plays on too, but the game is then won only at the level its
+    `refusal_demands` names, whatever ends it.
     """
     return DeclineGiveUpCommand(command_id=body.command_id, table_id=table_id, version=body.version)
 

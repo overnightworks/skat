@@ -1,15 +1,20 @@
 import json
-import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
 
-from skat.web.constants import ACCOUNT_CONSOLE_PATH, ACCOUNT_PATH, LOGIN_PATH
+from skat.web.constants import ACCOUNT_CONSOLE_PATH, ACCOUNT_PATH, AUTH_START_PATH, LOGIN_PATH
 from skat.web.lobby import LOBBY_EVENTS_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.browser import ISSUER_END_SESSION_URL, LEGAL_LINKS, NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.browser import (
+    ISSUER_END_SESSION_URL,
+    LEGAL_LINKS,
+    NEW_TABLE_BUTTON,
+    open_documents,
+    record_page_errors,
+)
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.lobby_stream import open_table_answer, serve_streams_in_turn, stream_of
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
@@ -273,12 +278,14 @@ def test_a_menu_the_account_cannot_name_is_called_account_and_still_logs_out(
     expect(person.get_by_role("button", name=LOG_OUT)).to_be_visible()
 
 
-def test_a_session_that_ended_sends_the_page_to_the_sign_in_page_once_when_the_account_answers_401(
+def test_a_session_that_ended_sends_the_page_to_the_issuer_once_when_the_account_answers_401(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], Any],
     e2e_server: RunningServer,
     page_errors: list[str],
+    expected_request_failures: list[str],
 ) -> None:
+    expected_request_failures.append(TEST_ISSUER)
     # The answered 401 is the console error the browser logs for it, so only script errors are recorded.
     person = record_page_errors(open_person(**DESKTOP), page_errors, console=False)
     account_requests: list[str] = []
@@ -292,10 +299,12 @@ def test_a_session_that_ended_sends_the_page_to_the_sign_in_page_once_when_the_a
     # The list's own stream would meet the ended session too and reload the page a second time; it stays unanswered.
     person.route(f"**{LOBBY_EVENTS_PATH}", lambda _route: None)
 
-    person.goto(f"{e2e_server.base_url}/")
+    documents = open_documents(person)
+    with person.expect_event("requestfailed"):
+        person.goto(f"{e2e_server.base_url}/")
 
-    expect(person).to_have_url(re.compile(rf"{re.escape(LOGIN_PATH)}\?"))
-    expect(person.get_by_role("link", name=kit_text("signIn.logIn"), exact=True)).to_be_visible()
+    assert [urlsplit(url).path for url in documents[-4:-1]] == ["/", LOGIN_PATH, AUTH_START_PATH]
+    assert documents[-1].startswith(TEST_ISSUER)
     assert len(account_requests) == 1
 
 

@@ -67,6 +67,7 @@ function playing(changes: Partial<Playing>): Playing {
         answerer_seats: [],
         open_hands: [],
         kontra: null,
+        demanded: "none",
         ...changes,
     };
 }

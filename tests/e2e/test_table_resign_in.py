@@ -1,5 +1,4 @@
 import json
-import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -44,11 +43,8 @@ def watching_signed_in_at_the_issuer(
     """Ben signs in through the shared link and watches the table; the list fills with every sign-in start he makes."""
     # The 401 the page's session check meets is the console error, so only script errors are recorded.
     ben = record_page_errors(open_person(signed_in=False, **form_factor), page_errors, console=False)
-    sign_in_at_issuer(ben, server, username="ben")
-    sign_in_starts: list[str] = []
-    ben.on("request", lambda request: sign_in_starts.append(request.url) if AUTH_START_PATH in request.url else None)
+    sign_in_starts = sign_in_at_issuer(ben, server, username="ben")
     ben.goto(f"{server.base_url}{path}")
-    ben.get_by_role("link", name=kit_text("signIn.logIn"), exact=True).click()
     expect(ben).to_have_url(f"{server.base_url}{path}")
     expect_the_table_shown(ben)
     sign_in_starts.clear()
@@ -98,7 +94,7 @@ def test_a_second_refusal_soon_after_the_sign_in_shows_the_sign_in_page_instead_
     end_sessions_of(e2e_server, "ben")
     cleo.close()
 
-    expect(ben).to_have_url(re.compile(rf"{re.escape(LOGIN_PATH)}\?"))
+    expect(ben).to_have_url(f"{e2e_server.base_url}{LOGIN_PATH}")
     expect(ben.get_by_role("link", name=kit_text("signIn.logIn"), exact=True)).to_be_visible()
     assert len(sign_in_starts) == 1
 

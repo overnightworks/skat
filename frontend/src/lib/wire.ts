@@ -3,6 +3,7 @@
 export const AUTH_START_PATH = "/auth/start";
 export const RETURN_PATH_QUERY_NAME = "next";
 export const SIGNED_IN_AGAIN_QUERY_NAME = "signedInAgain";
+export const LOGIN_PATH = "/login";
 export const NO_ACCESS_PATH = "/no-access";
 export const CALL_SIGN_IN_PATH = "/login/call";
 export const MODE_QUERY_NAME = "mode";
@@ -247,6 +248,7 @@ export const SWITCH_ON_OPTIONS = {
     give_up: {
         partner_agrees: false,
         any_time: false,
+        refusing_costs_schneider: false,
     },
 } as const;
 export const TRUMPS = {
@@ -473,10 +475,12 @@ export type GameSheetAnswer = {
 export type GiveUpAnswer = {
     asking_seat: number;
     declined_seat: number | null;
+    refusal_demands: (typeof ANNOUNCEMENT_TOKENS)[number] | null;
 };
 export type GiveUpOptionsAnswer = {
     partner_agrees: boolean;
     any_time: boolean;
+    refusing_costs_schneider: boolean;
 };
 export type HandAnswer = {
     dealer_seat: number;
@@ -639,6 +643,7 @@ export type PlayingAnswer = {
     answerer_seats: number[];
     open_hands: OpenHandAnswer[];
     kontra: KontraAnswer | null;
+    demanded: (typeof ANNOUNCEMENT_TOKENS)[number];
 };
 export type PushingAnswer = {
     turn_seat: number;
@@ -721,6 +726,7 @@ export type ResultAnswer = {
     hand: boolean;
     ouvert: boolean;
     announcement: (typeof ANNOUNCEMENT_TOKENS)[number];
+    demanded: (typeof ANNOUNCEMENT_TOKENS)[number];
     schneider: boolean;
     schwarz: boolean;
     matadors: MatadorsAnswer | null;
@@ -794,6 +800,7 @@ export type SeriesEntryAnswer = {
     hand: boolean;
     ouvert: boolean;
     announcement: (typeof ANNOUNCEMENT_TOKENS)[number];
+    demanded: (typeof ANNOUNCEMENT_TOKENS)[number];
     levels: (typeof LEVEL_TOKENS)[number][];
     settled_value: number;
     score: number;

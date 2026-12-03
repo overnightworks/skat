@@ -78,6 +78,7 @@ from skat.web.constants import (  # noqa: E402
     AUTH_START_PATH,
     CALL_MODE,
     CALL_SIGN_IN_PATH,
+    LOGIN_PATH,
     LOGOUT_PATH,
     MODE_QUERY_NAME,
     NO_ACCESS_PATH,
@@ -391,11 +392,16 @@ def trump_projection() -> str:
     )
 
 
-def page_path_constants() -> dict[str, str]:
+def path_constants() -> dict[str, str]:
+    return {**_page_path_constants(), **_table_path_constants(), **table_suffix_constants()}
+
+
+def _page_path_constants() -> dict[str, str]:
     return {
         "AUTH_START_PATH": AUTH_START_PATH,
         "RETURN_PATH_QUERY_NAME": RETURN_PATH_QUERY_NAME,
         "SIGNED_IN_AGAIN_QUERY_NAME": SIGNED_IN_AGAIN_QUERY_NAME,
+        "LOGIN_PATH": LOGIN_PATH,
         "NO_ACCESS_PATH": NO_ACCESS_PATH,
         "CALL_SIGN_IN_PATH": CALL_SIGN_IN_PATH,
         "MODE_QUERY_NAME": MODE_QUERY_NAME,
@@ -408,6 +414,11 @@ def page_path_constants() -> dict[str, str]:
         "TABLES_PATH": TABLES_PATH,
         "RULE_SETS_PATH": RULE_SETS_PATH,
         "LOBBY_EVENTS_PATH": LOBBY_EVENTS_PATH,
+    }
+
+
+def _table_path_constants() -> dict[str, str]:
+    return {
         "TABLE_PAGE_PREFIX": TABLE_PAGE_PREFIX,
         "TABLE_ID_PATTERN": TABLE_ID_PATTERN,
         "DEFAULT_TABLE_STYLE": DEFAULT_TABLE_STYLE,
@@ -456,10 +467,6 @@ def table_suffix_constants() -> dict[str, str]:
         "TABLE_REACTION_SUFFIX": TABLE_REACTION_SUFFIX,
         "TABLE_PERSON_KEYS_SUFFIX": TABLE_PERSON_KEYS_SUFFIX,
     }
-
-
-def path_constants() -> dict[str, str]:
-    return {**page_path_constants(), **table_suffix_constants()}
 
 
 def render() -> str:

@@ -51,6 +51,7 @@ const PLAYING: Playing = {
     open_hands: [],
     kontra: null,
     running_points: null,
+    demanded: "none",
 };
 
 function stage(changes: Partial<Pushing>): Pushing {

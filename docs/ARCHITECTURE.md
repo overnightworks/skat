@@ -24,7 +24,7 @@ flowchart LR
 
 ## 2. Building Block View
 
-Each pod is one process serving the static SvelteKit build, the JSON routes, the server-sent-event streams and the MCP front. It refuses to start without the page build, its settings, a subscription to the wakes and a database that lists its revision as served.
+Each pod is one process serving the static SvelteKit build through webauth's page shell, the JSON routes, the server-sent-event streams and the MCP front. It refuses to start without the page build, its settings, a subscription to the wakes and a database that lists its revision as served.
 
 ```mermaid
 flowchart TB
@@ -85,7 +85,7 @@ sequenceDiagram
 - **An agent's call is an in-process request.** The front runs the marked route with the agent's token, so every middleware, limit and check applies as for a browser. An agent holding a chair is offered one fixed tool list that stays the same through a game, the lobby's list when it holds none; a route refuses a tool the table's rules do not allow now. The list leads every request, so a tool's description says what it does and points at the ask and the answers: the ask lists the legal choices, a refusal gives the reason, and only `read_table` names fields of the table answer; a test holds the list's size below a limit.
 - **Server steps** (a chair hold running out, the next deal after a hand, an empty table ending, an ask's pulse) run from every pod's sweeps over deadlines in Postgres and decide again under the table's row lock, so two pods or a repeat change nothing twice.
 
-Sign-in is webauth's OIDC code flow. The issuer refuses to be framed, so a framed table signs in through a separate window (`frontend/src/lib/callSignIn.ts`).
+Sign-in is webauth's OIDC code flow. A page asked for without a session goes straight to the start route with `next` naming it, and the person lands there after signing in. The issuer refuses to be framed, so a framed call-mode table signs in through a separate window (`frontend/src/lib/callSignIn.ts`) from the framed call sign-in page, which `/login` chooses for a call-mode `next` unless the request says `Sec-Fetch-Dest: document`: a missing or other value counts as a frame, so a frame is never left blank.
 
 A framed table's listener for the call's `hello` stays for the page's life. The first `hello` drops the page's own bar and blocks the stage's taps for one second; every later `hello` leaves the bar alone, empties the placed set and asks for a full `seats`.
 
@@ -108,7 +108,7 @@ Redis holds nothing durable: its restart resets the limit windows and each pod r
 
 ### Trust
 
-- **A person's browser** controls everything it sends. Skat trusts only the session, from which the acting account always comes; a state-changing request needs same-origin provenance; requests are rate-limited per address across pods. Without a session one reaches only `/health`, `/health/live`, the sign-in pages and routes, Keycloak's logout POST, the build's static files and the MCP metadata document.
+- **A person's browser** controls everything it sends. Skat trusts only the session, from which the acting account always comes; a state-changing request needs same-origin provenance; requests are rate-limited per address across pods. Without a session one reaches only `/health`, `/health/live`, the sign-in pages and routes, Keycloak's logout POST, the build's immutable bundle and version file and the MCP metadata document, the pages and files for `GET` and `HEAD` only.
 - **Keycloak** decides membership: the group `/apps/skat` admits, and nothing makes anyone an admin. Skat trusts signed tokens from its one issuer and adds no rule on which clients may mint its audience.
 - **An agent** is its own account, never its owner's. Its token needs the group `/agents` with an owner and a name, the group `/apps/skat/mcp` and the scope `mcp-skat`; it is valid at `/mcp` and the marked routes only, and `/mcp` refuses it with an Origin, so no browser reaches it. Only that agent reads its standing and table views.
 - **Calling an agent** needs the group `/agent-adders`, read fresh from the issuer at the act; sending a seated agent away needs that group or being the owner its chair stores. The control's rows carry a derived key, never an account id.

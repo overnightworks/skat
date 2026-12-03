@@ -23,12 +23,22 @@ class TestRuleSets:
             "kontra": None,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
         }
         assert skat.client.get(RULE_SETS_PATH, headers=owner).json() == {"sets": []}
         assert [each.owner_account for each in skat.rule_set_store.rule_sets.values()] == [
             skat.stores.accounts.get(SUBJECT).id
         ]
+
+    def test_an_agent_saves_a_set_with_the_give_up_offer_switched_on(self, agent):
+        saved = agent.call(SAVE_RULE_SET_TOOL, name="Abend", options={"give_up": {"refusing_costs_schneider": True}})
+
+        assert not saved.is_error
+        assert saved.json()["options"]["give_up"] == {
+            "partner_agrees": False,
+            "any_time": False,
+            "refusing_costs_schneider": True,
+        }
 
     def test_a_refused_save_is_a_failed_result_with_its_reason(self, agent):
         agent.call(SAVE_RULE_SET_TOOL, name="Abend", options={})

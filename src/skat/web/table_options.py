@@ -87,6 +87,7 @@ class GiveUpOptionsRequest(BaseModel):
 
     partner_agrees: Annotated[bool, Field(strict=True)] = GiveUpOptions().partner_agrees
     any_time: Annotated[bool, Field(strict=True)] = GiveUpOptions().any_time
+    refusing_costs_schneider: Annotated[bool, Field(strict=True)] = GiveUpOptions().refusing_costs_schneider
 
 
 class OptionsRequest(BaseModel):
@@ -135,6 +136,7 @@ class RamschOptionsAnswer(BaseModel):
 class GiveUpOptionsAnswer(BaseModel):
     partner_agrees: bool
     any_time: bool
+    refusing_costs_schneider: bool
 
 
 class OptionsAnswer(BaseModel):
@@ -171,7 +173,11 @@ def options_answer_of(options: TableOptions) -> OptionsAnswer:
             triggers=[trigger for trigger in BockTrigger if trigger in bock.triggers], overlap=bock.overlap
         ),
         ramsch=None if ramsch is None else ramsch_answer_of(ramsch),
-        give_up=GiveUpOptionsAnswer(partner_agrees=options.give_up.partner_agrees, any_time=options.give_up.any_time),
+        give_up=GiveUpOptionsAnswer(
+            partner_agrees=options.give_up.partner_agrees,
+            any_time=options.give_up.any_time,
+            refusing_costs_schneider=options.give_up.refusing_costs_schneider,
+        ),
     )
 
 
@@ -194,5 +200,9 @@ def table_options_of(requested: OptionsRequest | None) -> TableOptions:
         kontra=None if kontra is None else KontraOptions(kontra.sayer, kontra.reach, kontra.deadline),
         bock=None if bock is None else BockOptions(frozenset(bock.triggers), bock.overlap),
         ramsch=None if ramsch is None else ramsch_setting_of(ramsch),
-        give_up=GiveUpOptions(partner_agrees=requested.give_up.partner_agrees, any_time=requested.give_up.any_time),
+        give_up=GiveUpOptions(
+            partner_agrees=requested.give_up.partner_agrees,
+            any_time=requested.give_up.any_time,
+            refusing_costs_schneider=requested.give_up.refusing_costs_schneider,
+        ),
     )

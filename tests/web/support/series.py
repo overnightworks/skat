@@ -6,6 +6,7 @@ from skat.engine.deal import positions_from
 from skat.table.records import Series, TableId
 from skat.table.service import TableService
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
+from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX
 from skat.web.tables import TABLES_PATH
@@ -14,6 +15,14 @@ from tests.support.payload_cards import DEALER_SEAT, with_known_deal
 from tests.support.played_game import a_whole_game
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import Table
+
+
+def entries_of(skat, table):
+    """The numbered entries of the table's list as a watcher reads them."""
+    skat.client.cookies.clear()
+    answer = skat.client.get(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}", headers=table.watcher)
+    assert answer.status_code == 200, answer.text
+    return answer.json()["entries"]
 
 
 def tap_weiter(skat, headers, table_id, command_id, ordinal=1, series=1):

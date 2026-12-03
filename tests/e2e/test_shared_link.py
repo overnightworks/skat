@@ -1,11 +1,10 @@
-import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.web.constants import LOGIN_PATH, NO_ACCESS_PATH
+from skat.web.constants import NO_ACCESS_PATH
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors, sign_in_at_issuer
@@ -46,8 +45,6 @@ def follow_a_shared_link_and_sign_in(
 ) -> None:
     sign_in_at_issuer(visitor, server, username=username, groups=groups)
     visitor.goto(f"{server.base_url}{path}")
-    expect(visitor).to_have_url(re.compile(rf"{re.escape(LOGIN_PATH)}\?"))
-    visitor.get_by_role("link", name=kit_text("signIn.logIn"), exact=True).click()
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)

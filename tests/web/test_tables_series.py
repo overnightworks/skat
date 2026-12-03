@@ -8,8 +8,8 @@ from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import cards_in, with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import Table
+from tests.web.support.series import change_next_settings, headers_of, pass_the_hand_in, play_a_series, tap_weiter
 from tests.web.support.series import deal_next as deal_the_next
-from tests.web.support.series import headers_of, pass_the_hand_in, play_a_series, tap_weiter
 from tests.web.support.skat import FETCH, read
 
 SERIES_LENGTH = 12
@@ -147,6 +147,23 @@ class TestRetry:
         assert skat.create(headers, series_length=SERIES_LENGTH).status_code == 409
 
 
+class TestTheNextSeriesMayOpenWithTheVariant:
+    def test_a_table_opened_before_changes_its_options_only_by_a_deliberate_setting_for_the_next_series(self, skat):
+        table_id, people = open_series(skat, SERIES_LENGTH)
+        play_through(skat, table_id, people, SERIES_LENGTH)
+        (owner, account), switched_on = people[0], {"give_up": {"refusing_costs_schneider": True}}
+
+        saved = change_next_settings(
+            skat, owner, table_id, "save-variant", series_length=SERIES_LENGTH, options=switched_on
+        )
+        answer = read(skat, owner, table_id).json()
+
+        assert saved.status_code == 200, saved.text
+        assert answer["options"]["give_up"]["refusing_costs_schneider"] is False
+        assert answer["series"]["next_settings"]["options"]["give_up"]["refusing_costs_schneider"] is True
+        assert '"refusing_costs_schneider":true' in skat.store.receipts[(account.id, "save-variant")].payload
+
+
 class TestOptions:
     def test_a_table_opened_with_the_switch_on_answers_it_on_from_its_creation(self, skat):
         headers, _ = skat.member()
@@ -158,7 +175,7 @@ class TestOptions:
             "kontra": None,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
         }
 
     @pytest.mark.parametrize("extra", [{}, {"options": {}}, {"options": {"show_running_points": False}}])
@@ -170,7 +187,7 @@ class TestOptions:
             "kontra": None,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
         }
 
     def test_a_read_and_a_watcher_see_the_options_the_table_was_opened_with(self, skat):
@@ -183,7 +200,7 @@ class TestOptions:
             "kontra": None,
             "bock": None,
             "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False},
+            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
         }
 
     @pytest.mark.parametrize(

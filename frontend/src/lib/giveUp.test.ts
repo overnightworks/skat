@@ -26,9 +26,9 @@ import {
 import type { GiveUp, Shortening } from "../routes/(start)/tables.ts";
 import { DECLARER, FIRST_OPPONENT, SECOND_OPPONENT, WATCHER, tableWith } from "#lib/giveUp.fixtures.ts";
 
-const DECLARER_ASKS: GiveUp = { asking_seat: DECLARER, declined_seat: null };
-const ONE_NO: GiveUp = { asking_seat: DECLARER, declined_seat: SECOND_OPPONENT };
-const OPPONENT_ASKS: GiveUp = { asking_seat: FIRST_OPPONENT, declined_seat: null };
+const DECLARER_ASKS: GiveUp = { asking_seat: DECLARER, declined_seat: null, refusal_demands: null };
+const ONE_NO: GiveUp = { asking_seat: DECLARER, declined_seat: SECOND_OPPONENT, refusal_demands: null };
+const OPPONENT_ASKS: GiveUp = { asking_seat: FIRST_OPPONENT, declined_seat: null, refusal_demands: null };
 
 describe("a give-up request on the table", () => {
     it("names the declarer who asks with his face and offers both answers to an opponent", () => {

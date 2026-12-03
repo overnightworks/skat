@@ -46,6 +46,7 @@ from skat.web.constants import (
     AUTH_START_PATH,
     CALL_MODE,
     CALL_SIGN_IN_PATH,
+    LOGIN_PATH,
     LOGOUT_PATH,
     MODE_QUERY_NAME,
     NO_ACCESS_PATH,
@@ -97,6 +98,7 @@ def test_render_names_every_path_the_page_uses() -> None:
 
     for name, path in [
         ("AUTH_START_PATH", AUTH_START_PATH),
+        ("LOGIN_PATH", LOGIN_PATH),
         ("LOGOUT_PATH", LOGOUT_PATH),
         ("ACCOUNT_PATH", ACCOUNT_PATH),
         ("VERSION_FILE_PATH", VERSION_FILE_PATH),

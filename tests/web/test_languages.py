@@ -81,7 +81,7 @@ SIGN_IN_PAGES = pytest.mark.parametrize(
     [
         (LOGIN_PATH, "login.html", 200),
         (NO_ACCESS_PATH, "no-access.html", 200),
-        (CALL_SIGN_IN_PATH, "login/call.html", 200),
+        (CALL_SIGN_IN_PATH, "login/framed.html", 200),
         (f"{AUTH_CALLBACK_PATH}?state=forged&code=x", "login-failed.html", 403),
     ],
     ids=["signed-out", "no-access", "call", "login-failed"],

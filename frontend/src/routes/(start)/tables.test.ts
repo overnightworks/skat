@@ -4,6 +4,7 @@ import { seriesAt } from "#lib/series.fixtures.ts";
 import { table as tableWithResult } from "#lib/result.fixtures.ts";
 import {
     AUTH_START_PATH,
+    LOGIN_PATH,
     CALL_MODE,
     MODE_QUERY_NAME,
     SIGNED_IN_AGAIN_QUERY_NAME,
@@ -243,12 +244,12 @@ describe("watchTable after a stream error", () => {
         expect(answers).toHaveLength(1);
     });
 
-    it("reloads instead of navigating when the page was reached by signing in a moment ago", async () => {
+    it("shows the signed-out page instead of going to the issuer again when the page was reached by signing in a moment ago", async () => {
         location(`?${SIGNED_IN_AGAIN_QUERY_NAME}=1`);
         await refuseAfterTheFirstRead();
 
-        expect(reload).toHaveBeenCalledTimes(1);
-        expect(assign).not.toHaveBeenCalled();
+        expect(assign).toHaveBeenCalledExactlyOnceWith(LOGIN_PATH);
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -338,7 +339,7 @@ describe("asking for a table", () => {
         kontra: null,
         bock: null,
         ramsch: null,
-        give_up: { partner_agrees: false, any_time: false },
+        give_up: { partner_agrees: false, any_time: false, refusing_costs_schneider: false },
     };
     const table = {
         id: TABLE_ID,

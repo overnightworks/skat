@@ -409,7 +409,7 @@ describe("the series' end", () => {
         kontra: null,
         bock: null,
         ramsch: null,
-        give_up: { partner_agrees: false, any_time: false },
+        give_up: { partner_agrees: false, any_time: false, refusing_costs_schneider: false },
     };
 
     it.each([
