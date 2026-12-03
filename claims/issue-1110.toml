@@ -1,7 +1,0 @@
-claim_id = "50f20b363cda4181877f2b2cf9520c84"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "a5f7718967b15ebc3a04d3d8ab321bac78bffd9d"
-branch = "claude/issue-1110-the-result-rises-under-the-held-clock"
-scope = ["frontend/src/lib/table/moments.ts", "frontend/src/lib/table/trickMoments.svelte.ts", "tests/e2e/test_table_last_trick.py"]
-opened_commit = "79fe7fbfab097df7f999c2123cec657644eb86fd"
