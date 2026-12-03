@@ -6,11 +6,13 @@ import {
     type Card,
     type Declaring,
     type Hand,
+    type Pushing,
     type Kontra,
     type Table,
 } from "../../routes/(start)/tables.ts";
 import { wordLabel } from "#lib/kontra.ts";
 import { followLine, handScene } from "./hand.ts";
+import { FOREHAND as PUSHER, table as pushTable } from "#lib/pushView.fixtures.ts";
 
 const JACK: Card = { suit: "karo", rank: "jack" };
 const HERZ_ACE: Card = { suit: "herz", rank: "ace" };
@@ -156,6 +158,36 @@ describe("handScene while the declarer decides", () => {
 
         expect(scene?.picking).toBeNull();
         expect(scene?.cards.every(({ picked }) => picked === null)).toBe(true);
+    });
+});
+
+// A Ramsch's seat on turn put the skat in its hand and picks two cards, of which the rules keep the jacks.
+function ramschPutsBack(mine: number): Table {
+    const dealt = pushTable(mine, "discarding", { own_cards: OWN });
+    const hand = dealt.hand as Hand;
+    return { ...dealt, hand: { ...hand, pushing: { ...(hand.pushing as Pushing), put_back_cards: [HERZ_ACE] } } };
+}
+
+describe("handScene while a Ramsch's seat puts the skat back", () => {
+    it("offers picking, and lets only the cards the rules name go back", () => {
+        const scene = handScene(ramschPutsBack(PUSHER), null, null, { game: null, picked: [HERZ_ACE] });
+
+        expect(scene?.picking).toEqual({ disabled: false });
+        expect(scene?.cards.filter(({ mayPick }) => mayPick).map(({ card }) => card)).toEqual([HERZ_ACE]);
+        expect(scene?.cards.filter(({ picked }) => picked === true).map(({ card }) => card)).toEqual([HERZ_ACE]);
+    });
+
+    it("lets every card go back while the declarer picks", () => {
+        const scene = handScene(decidingAt("discarding"), null);
+
+        expect(scene?.cards.every(({ mayPick }) => mayPick)).toBe(true);
+    });
+
+    it("offers no picking to a seat that is not on turn", () => {
+        const dealt = ramschPutsBack(PUSHER);
+        const watching = { ...dealt, chairs: dealt.chairs.map((chair) => ({ ...chair, is_mine: false })) };
+
+        expect(handScene(watching, null)?.picking).toBeNull();
     });
 });
 

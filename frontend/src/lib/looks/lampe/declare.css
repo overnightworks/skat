@@ -164,3 +164,13 @@
     flex: 1 1 0;
     color: var(--ink-2);
 }
+
+/* The Grand Hand key of a Ramsch's tray stands in the row of the other two; armed, it says one more tap sends it. */
+[data-look="lampe"] .declare .armed-key {
+    position: relative;
+}
+
+[data-look="lampe"] .declare .armed-key.arm {
+    color: var(--ink-dark);
+    background: var(--brass);
+}
