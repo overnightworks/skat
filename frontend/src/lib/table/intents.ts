@@ -32,7 +32,7 @@ import {
 import { declareTalk, choose, pick, playHand, tick } from "./declareTalk.svelte.ts";
 import { declarationOf, type GameLevel } from "./declaring.ts";
 import { lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
-import { sendCard, tapCard } from "./playTalk.svelte.ts";
+import { markAhead, sendCard, tapCard } from "./playTalk.svelte.ts";
 import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
 import { weiter } from "../../routes/(start)/seriesCommands.ts";
 
@@ -110,6 +110,8 @@ export interface SurfaceIntents extends TableIntents {
     lift: (card: Card) => void;
     /** A card moved up past the threshold plays at once; false when the play was refused and the card stays. */
     play: (card: Card) => Promise<boolean>;
+    /** A tap on a card off turn: it is chosen to fall on the viewer's turn, a tap on another moves the choice, and a second tap takes it back. */
+    ahead: (card: Card) => void;
     /** The Kontra and Re words. */
     kontra: KontraIntents;
     /** Giving up, shortening, playing open and aborting, and the answers to them. */
@@ -127,7 +129,7 @@ export interface SurfaceIntents extends TableIntents {
 }
 
 // A refused play says so in the table's note, which the announcement reads.
-function tellOnTheNote(note: string): void {
+export function tellOnTheNote(note: string): void {
     chairTalk.note = note;
 }
 
@@ -242,6 +244,7 @@ export function surfaceIntents(table: Table): SurfaceIntents {
             tapCard(table.id, table, card, tellOnTheNote);
         },
         play: (card) => sendCard(table.id, table, card, tellOnTheNote),
+        ahead: markAhead,
         kontra: kontraIntents(table),
         earlyEnd: earlyEndIntents(table),
         declaring: declareIntents(table),
