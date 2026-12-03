@@ -1,31 +1,24 @@
 <script lang="ts">
-    import { gameSheetView, hasEleventhRow, type GameSheetView, type SheetSeat } from "#lib/gameSheet.ts";
+    import { hasEleventhRow, type SheetSeat } from "#lib/gameSheet.ts";
     import type { GameRow } from "#lib/series.ts";
+    import { GameSheetLoad } from "#lib/table/seriesList.svelte.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import GameRowFace from "#lib/ui/GameRowFace.svelte";
     import PointsBar from "#lib/ui/PointsBar.svelte";
     import { words } from "#lib/words.ts";
     import type { Card } from "../../routes/(start)/tables.ts";
-    import { readGameSheet } from "../../routes/(start)/tables.ts";
 
     // One game of the list opened in the list's own panel: its row and the way back above, then the skat, the count and
     // every seat's cards, then its tricks, which are all that scrolls.
     const { id, row, back }: { id: string; row: GameRow; back: () => void } = $props();
 
-    let view = $state<GameSheetView | null>(null);
-    let failed = $state(false);
+    const load = new GameSheetLoad();
+    const number = $derived(row.number);
+    const game = $derived(row.game);
+    const view = $derived(load.view);
+    const failed = $derived(load.failed);
 
-    $effect(() => {
-        let current = true;
-        void readGameSheet(id, row.number).then((sheet) => {
-            if (!current) return;
-            failed = sheet === null;
-            view = sheet === null ? null : gameSheetView(sheet, row.game);
-        });
-        return () => {
-            current = false;
-        };
-    });
+    $effect(() => load.read(id, number, game));
 </script>
 
 {#snippet dot(seat: SheetSeat, label?: string)}
