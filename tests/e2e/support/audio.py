@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from skat.web.words import SOURCE_LANGUAGE, WORDS
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.people import PHONE
@@ -18,7 +17,6 @@ if TYPE_CHECKING:
     from tests.support.signed_in import SeededMember
 
 RECORDING_AUDIO_SCRIPT = Path(__file__).with_name("recording_audio.js")
-FELT_FACE = old_surface.FELT_FACE
 # A card in the set a device starts with, „Stammtisch“, sounds as two noise bursts and one tone, and its voices start at
 # the cue's time plus the engine's lead.
 VOICES_OF_ONE_CARD = 3

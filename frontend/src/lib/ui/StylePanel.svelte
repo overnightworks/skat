@@ -5,7 +5,7 @@
     import { tableStyle } from "#lib/tableStyle.svelte.ts";
     import { words } from "#lib/words.ts";
     import { chooseStyle } from "../../routes/(start)/tables.ts";
-    import AnchoredPanel from "./AnchoredPanel.svelte";
+    import AnchoredPanel from "#lib/table/AnchoredPanel.svelte";
     import PaletteMark from "./PaletteMark.svelte";
     import StylePreview from "./StylePreview.svelte";
 
