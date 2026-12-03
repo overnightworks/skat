@@ -186,11 +186,11 @@
     filter: none;
 }
 
-[data-look="lampe"] .held.ahead {
+[data-look="lampe"] .held.markable.ahead {
     --rise: var(--lift);
 }
 
-[data-look="lampe"] .held.ahead .face-key {
+[data-look="lampe"] .held.markable.ahead .face-key {
     box-shadow:
         0 0 0 calc(2.5 * var(--u)) var(--brass),
         0 0 calc(22 * var(--u)) rgba(255, 200, 110, 0.6);

@@ -74,5 +74,6 @@ export function fallAhead(id: string, table: Table, moving: boolean, tell: Tell)
     if (card === null || offered === null || moving || handHeld(table) || cardIsUnderWay(table)) return;
     playTalk.ahead = null;
     if (includesCard(offered, card)) void sendCard(id, table, card, tell);
+    // Without a lead every card is offered, so a card that is not offered means a lead stands and followLine is set.
     else tell(words["play.aheadNotAllowed"]({ reason: followLine(table) as string }));
 }

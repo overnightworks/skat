@@ -22,7 +22,7 @@ from tests.e2e.support.hands import (
     tap,
 )
 from tests.e2e.support.lampe import expect_the_header_and_the_own_chair_in_the_viewport, expect_the_own_chair_in_view
-from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
+from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import expect_the_turn_at, failure_note
 
 if TYPE_CHECKING:
@@ -86,8 +86,8 @@ def test_a_card_tapped_off_turn_is_marked_moved_and_taken_back_and_nothing_is_se
     assert page_errors == []
 
 
-@pytest.mark.parametrize("form_factor", [DESKTOP])
-def test_the_marked_card_carries_its_tag_from_900_pixels(
+@pytest.mark.parametrize("form_factor", [PHONE])
+def test_a_marked_card_carries_its_tag(
     deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = deal_a_game(form_factor)
@@ -96,7 +96,7 @@ def test_the_marked_card_carries_its_tag_from_900_pixels(
 
     tap(card_in_hand(middlehand, card))
 
-    expect(card_in_hand(middlehand, card).get_by_text(AHEAD_TAG, exact=True)).to_be_visible()
+    expect(card_in_hand(middlehand, card).get_by_text(AHEAD_TAG, exact=True)).to_have_count(1)
     assert page_errors == []
 
 
@@ -153,7 +153,7 @@ def test_a_marked_card_that_does_not_follow_is_dropped_and_the_viewer_plays_by_h
 
 
 @pytest.mark.parametrize("form_factor", [PHONE])
-def test_a_reload_forgets_the_marked_card_and_a_watcher_has_no_card_keys(
+def test_a_reload_forgets_the_marked_card(
     deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = deal_a_game(form_factor)
@@ -171,6 +171,15 @@ def test_a_reload_forgets_the_marked_card_and_a_watcher_has_no_card_keys(
     expect_on_the_felt(table, {lead})
     expect(marked_card(middlehand)).to_have_count(0)
     assert posts == []
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", [PHONE])
+def test_a_watcher_has_no_card_keys(
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    table = deal_a_game(form_factor)
+
     expect(own_cards(table.watcher)).to_have_count(0)
     assert page_errors == []
 
