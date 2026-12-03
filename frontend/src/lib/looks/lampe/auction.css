@@ -156,7 +156,10 @@
 [data-look="lampe"] .plaque.ask {
     z-index: 9;
     gap: calc(10 * var(--u));
+    width: max-content;
     min-width: calc(240 * var(--u));
+    max-width: calc(100% - 70 * var(--u));
+    padding: calc(12 * var(--u)) calc(14 * var(--u));
     pointer-events: auto;
 }
 
@@ -208,7 +211,9 @@
 
 [data-look="lampe"] .plaque.ask .answers {
     display: flex;
-    gap: calc(10 * var(--u));
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(8 * var(--u));
 }
 
 [data-look="lampe"] .plaque.ask .answers button {
@@ -216,8 +221,8 @@
     align-items: center;
     justify-content: center;
     gap: calc(6 * var(--u));
-    min-width: calc(120 * var(--u));
-    padding: 0 calc(16 * var(--u));
+    flex: 1 1 auto;
+    padding: 0 calc(10 * var(--u));
 }
 
 [data-look="lampe"] .plaque.ask .answers button:focus-visible {
@@ -248,6 +253,16 @@
     [data-look="lampe"] .standing,
     [data-look="lampe"] .plaque {
         top: calc(226 * var(--u));
+    }
+
+    /* A wide felt keeps the plaque in one row over the trick's upper edge, so a card laid first stays clear. */
+    [data-look="lampe"] .plaque.ask {
+        top: calc(212 * var(--u));
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: calc(8 * var(--u)) calc(16 * var(--u));
+        padding: calc(8 * var(--u)) calc(14 * var(--u));
     }
 
     [data-look="lampe"] .standing .value {
