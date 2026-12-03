@@ -3,21 +3,29 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
+from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.audio import open_at
 from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.hands import felt_cards, own_cards, room_in_motion, strip_point
+from tests.e2e.support.hands import PlayingTable, felt_cards, own_cards, room_in_motion, strip_point
+from tests.e2e.support.looks import Look, look_of, show_on
+from tests.e2e.support.motion import motion_played, watch_the_motion
 from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.style import STYLE_KEY
+from tests.e2e.support.table_menu import menu_button, open_table_menu
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tests.e2e.support.hands import PlayingTable
+    from tests.e2e.support.declaring import DeclaringTable
 
 pytestmark = pytest.mark.e2e
 
 MOTION = "no-preference"
+NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
+# The seats play in this order, so the seat at a position has played once this many cards lie.
+POSITIONS_IN_TURN = ("forehand", "middlehand", "rearhand")
 
 
 def with_motion(own: Page) -> Page:
@@ -25,6 +33,21 @@ def with_motion(own: Page) -> Page:
     own.emulate_media(reduced_motion=MOTION)
     reload_and_wait(own)
     return own
+
+
+def seats_thrown_onto_the_felt(page: Page) -> set[int]:
+    """The seats whose card on the felt `page` has played a moment on since it was watched."""
+    return {piece["seat"] for piece in motion_played(page) if piece["seat"] is not None}
+
+
+def switch_the_look(person: Page, look: Look) -> None:
+    """The person flips „Neuer Look (im Bau)“ in the menu of the surface she is on, which shows `look` from then on."""
+    if look_of(person) is Look.TODAY:
+        menu_button(person, STYLE_KEY).click()
+    else:
+        open_table_menu(person)
+    person.get_by_role("switch", name=NEW_LOOK).click()
+    show_on(person.context, look)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -107,6 +130,43 @@ def test_a_card_the_viewers_seat_played_on_another_device_lies_on_the_felt_of_a_
     table.play_out(1)
 
     expect(felt_cards(own)).to_have_count(1)
+    assert page_errors == []
+
+
+def test_a_card_played_from_open_cards_is_thrown_onto_the_felt_of_a_page_that_moves(
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str]
+) -> None:
+    declaring = deal_a_declaring_table(PHONE)
+    declaring.declare_through_the_api(action="declare", game="null", hand=True, ouvert=True, announcement="none")
+    table = PlayingTable(declaring, None)
+    onlooker = with_motion(declaring.others[0])
+    watch_the_motion(onlooker)
+
+    cards_until_the_declarers = POSITIONS_IN_TURN.index(declaring.declarer_position) + 1
+    table.play_out(cards_until_the_declarers)
+
+    expect(felt_cards(onlooker)).to_have_count(cards_until_the_declarers)
+    assert table.declarer_seat in seats_thrown_onto_the_felt(onlooker)
+    assert page_errors == []
+
+
+def test_a_look_switched_on_within_a_trick_shows_the_trick_lying_and_throws_none_of_its_cards_again(
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
+) -> None:
+    table = deal_a_game(PHONE)
+    own = with_motion(table.pages[table.declarer_seat])
+    cards_lying = len(POSITIONS_IN_TURN) - 1
+    table.play_out(cards_lying)
+    expect(felt_cards(own)).to_have_count(cards_lying)
+    if look_of(own) is not Look.TODAY:
+        switch_the_look(own, Look.TODAY)
+        expect(felt_cards(own)).to_have_count(cards_lying)
+    watch_the_motion(own)
+
+    switch_the_look(own, Look.LAMPE)
+
+    expect(felt_cards(own)).to_have_count(cards_lying)
+    assert seats_thrown_onto_the_felt(own) == set()
     assert page_errors == []
 
 

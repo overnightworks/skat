@@ -35,15 +35,13 @@ export interface TrickCard extends LaidCard {
     readonly face: string;
 }
 
-/** One card of the trick on the felt: how it lies there, and what it is to the viewer and to the trick. */
+/** One card of the trick on the felt: how it lies there, and what it is to the trick. */
 export interface FeltCard extends TrickCard {
     /**
      * How far the card rests off its slot and how far it is turned off it: the same for every seat and watcher, after
      * a reload and with or without motion.
      */
     readonly lie: Lie;
-    /** The viewer's seat laid it. */
-    readonly mine: boolean;
     /** It took the finished trick that lies on the felt. */
     readonly takes: boolean;
 }
@@ -84,7 +82,6 @@ export function trickScene(table: Table, { stage, mode }: Pick<TrickInput, "stag
             ...laid,
             face: cardName(laid.card),
             lie: lieOf(seed, laid.card),
-            mine: laid.seat === mine?.seat,
             takes: laid.seat === finished?.taker_seat,
         })),
         seed,

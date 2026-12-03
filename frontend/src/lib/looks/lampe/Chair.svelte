@@ -14,9 +14,9 @@
     // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
     // portrait until the hand ends. From the auction's end through the result the chair names its role, the declarer's
     // in gold and the defenders' outlined. A chair carries its answer to a question to the table as marks, and the cards
-    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open. Two places
-    // are marked for the moments that move a card: where a card leaves the cards the chair holds hidden, and the top
-    // card a trick becomes as it arrives on the pile.
+    // it holds open lie face up in place of its backs; the viewer's own chair says only that they lie open. The places
+    // are marked that the moments which move a card need: where a card leaves the cards the chair holds hidden, each
+    // card it holds open, and the top card a trick becomes as it arrives on the pile.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -152,7 +152,7 @@
     {#if chair.open !== null && !chair.mine}
         <ul class="open-hand" aria-label={words["table.openForAll"]}>
             {#each chair.open as card (`${card.suit}-${card.rank}`)}
-                <li><CardFace {card} /></li>
+                <li {@attach marks({ role: "held", card })}><CardFace {card} /></li>
             {/each}
         </ul>
     {/if}
