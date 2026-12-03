@@ -230,6 +230,11 @@ def plaque(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".summary")
 
 
+def ramsch_plaque(scope: Scope) -> Locator:
+    """The plaque while the table plays a Ramsch, from its stage to its result."""
+    return scope.get_by_role("main", name=TABLE).locator(".summary.ramsch")
+
+
 def header_plaque(scope: Scope) -> Locator:
     """The plaque as the header's badge holds it."""
     return scope.get_by_role("main", name=TABLE).locator(".top .badge .summary")
