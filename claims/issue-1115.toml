@@ -1,0 +1,8 @@
+claim_id = "97c3cb5d75894e4d85fc341123e48505"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "67b3830911b28c456255ea28006a6c95fa629e25"
+branch = "claude/issue-1115-series-skatblock-and-sheet"
+scope = ["frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/looks/lampe/List.svelte", "frontend/src/lib/looks/lampe/Sheet.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/entry.ts", "frontend/src/lib/looks/lampe/list.css", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/table/seriesList.svelte.test.ts", "frontend/src/lib/table/seriesList.svelte.ts", "frontend/src/lib/table/skatblock.test.ts", "frontend/src/lib/table/skatblock.ts", "frontend/src/lib/ui/GameSheet.svelte", "frontend/src/lib/ui/SeriesCount.svelte", "frontend/src/lib/words", "quality/baseline.toml", "src/skat/web/words.py"]
+opened_commit = "886cfc463a5b26f4f138853879a0342d910d3806"
+whole_reason = "The list exists to open a game's sheet: every module that reads the list opens a sheet, so the list alone turns no module on and the sheet alone has no way in; the five new files carry the weight, and the end of the series and the ended table are already cut off as L6b-2 and L6b-3."
