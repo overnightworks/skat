@@ -1,7 +1,6 @@
 import { reactionVoices, type Timbre } from "./reactionSounds.ts";
 import type { NoiseVoice, ToneVoice, Voice } from "./sound.ts";
 import type { Key } from "./words.ts";
-import { REACTION_TOKENS } from "./wire.ts";
 import type { Reaction } from "../routes/(start)/reaction.ts";
 
 export type SoundMoment =
@@ -25,7 +24,7 @@ export interface SoundSet {
     /** For each moment, the voices it sounds at the given gain (1 is a moment of the player's own). */
     readonly voices: Readonly<Record<SoundMoment, (gain: number) => readonly Voice[]>>;
     /** For each reaction thrown at the table, the voices it sounds at the given gain. */
-    readonly reactions: Readonly<Record<Reaction, (gain: number) => readonly Voice[]>>;
+    readonly reactions: (reaction: Reaction, gain: number) => readonly Voice[];
     /** The ticks of the gains counting up over the given seconds, and the chime that ends them. */
     readonly counts: (gain: number, seconds: number) => readonly Voice[];
 }
@@ -565,10 +564,8 @@ function levelled(voices: VoicesOf, level: number): VoicesOf {
 }
 
 // A reaction sounds in the colour of its set: a soft sine, a deep triangle or a bright one.
-function reactionsIn(timbre: Timbre): Record<Reaction, VoicesOf> {
-    return Object.fromEntries(
-        REACTION_TOKENS.map((reaction) => [reaction, (gain: number) => reactionVoices(reaction, timbre, gain)]),
-    ) as Record<Reaction, VoicesOf>;
+function reactionsIn(timbre: Timbre): SoundSet["reactions"] {
+    return (reaction, gain) => reactionVoices(reaction, timbre, gain);
 }
 
 type CountsOf = (gain: number, seconds: number) => readonly Voice[];

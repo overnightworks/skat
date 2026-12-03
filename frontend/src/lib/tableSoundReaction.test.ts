@@ -10,7 +10,15 @@ describe("the sound of a reaction", () => {
 
         soundAt(port, { soundSet: "stammtisch" }).forReaction(reaction);
 
-        expect(port.played.map(({ voice }) => voice)).toEqual(SOUND_SETS.stammtisch.reactions[reaction](1));
+        expect(port.played.map(({ voice }) => voice)).toEqual(SOUND_SETS.stammtisch.reactions(reaction, 1));
+    });
+
+    it.each(["unheard-of", "constructor"])("sounds nothing for %s, which no source names", (reaction) => {
+        const port = new FakePort();
+
+        soundAt(port).forReaction(reaction);
+
+        expect(port.played).toEqual([]);
     });
 
     it("lands an emote when it touches the felt and an object when it makes its first move, as late as its motion set says", () => {

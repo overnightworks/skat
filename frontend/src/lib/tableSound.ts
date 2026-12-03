@@ -232,7 +232,7 @@ export function createTableSound(parts: TableSoundParts): TableSound {
         forReaction(reaction) {
             const moving = motion();
             const movesSeconds = isTableObject(reaction) ? moving?.objectMovesSeconds : moving?.emoteLandsSeconds;
-            sound.play(shifted(soundSet().reactions[reaction](1), movesSeconds ?? 0));
+            sound.play(shifted(soundSet().reactions(reaction, 1), movesSeconds ?? 0));
         },
         forGlide() {
             sound.play(shifted(soundSet().voices["trick-swept"](1), glidesAfter(motion())));

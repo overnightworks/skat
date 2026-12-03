@@ -237,8 +237,8 @@ describe.each(Object.values(SOUND_SETS))("the set $id", (set) => {
     });
 
     it.each(REACTION_TOKENS)("sounds the reaction %s briefly, and louder at a higher gain", (reaction) => {
-        const voices = set.reactions[reaction](1);
-        const loudest = (gain: number): number => Math.max(...set.reactions[reaction](gain).map((voice) => voice.gain));
+        const voices = set.reactions(reaction, 1);
+        const loudest = (gain: number): number => Math.max(...set.reactions(reaction, gain).map((voice) => voice.gain));
 
         expect(voices.length).toBeGreaterThan(0);
         for (const voice of voices) expect(voice.at + voice.seconds).toBeLessThan(LONGEST_REACTION_SECONDS);
@@ -273,7 +273,7 @@ describe("the sets together", () => {
         const cueMean = MEASURES.reduce((sum, measure) => sum + measure.decibels, 0) / MEASURES.length;
         const reactions = Object.values(SOUND_SETS).flatMap((set) =>
             REACTION_TOKENS.map((reaction) => {
-                const draws = renderDraws(set.reactions[reaction](1));
+                const draws = renderDraws(set.reactions(reaction, 1));
                 const decibels = draws.map(loudnessDecibels);
                 return {
                     decibels: decibels.reduce((sum, each) => sum + each, 0) / decibels.length,

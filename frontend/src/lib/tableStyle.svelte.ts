@@ -1,13 +1,13 @@
-import type { TableStyle } from "../routes/(start)/tables.ts";
+import { knownStyle } from "#lib/looks/registry.ts";
 
 // The style of the table the page shows: the streamed table sets it and every part that draws the look reads it.
-let current = $state<TableStyle>("klassik");
+let current = $state<string>(knownStyle(null));
 
-export function tableStyle(): TableStyle {
+export function tableStyle(): string {
     return current;
 }
 
-/** A table that has ended carries no style; the page falls back to the classic look. */
-export function showTableStyle(style: TableStyle | null): void {
-    current = style ?? "klassik";
+/** A table that has ended carries no style, and a style the registry does not know is none: the page draws the default. */
+export function showTableStyle(style: string | null): void {
+    current = knownStyle(style);
 }
