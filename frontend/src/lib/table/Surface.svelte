@@ -27,6 +27,14 @@
     import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { resultMoment } from "./resultMoment.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
+    import {
+        closeList,
+        openedSheet,
+        readOpenedSheet,
+        rereadWhileOpen,
+        seriesList,
+        settleList,
+    } from "./seriesList.svelte.ts";
     import StatusLine from "./StatusLine.svelte";
     import { stepSent } from "./stepSent.svelte.ts";
     import { trickMoments } from "./trickMoments.svelte.ts";
@@ -60,6 +68,7 @@
                       status: connection.sentence,
                       auctionWon: auctionWon.now,
                       declaring: declareTalk,
+                      series: { list: seriesList, sheet: openedSheet },
                   },
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),
@@ -83,6 +92,18 @@
         if (face.kind === "table") settleDeclaring(face.table);
     });
 
+    $effect(() => {
+        if (face.kind === "table") settleList(face.table);
+    });
+
+    $effect(() => {
+        if (face.kind === "table") return rereadWhileOpen(face.table);
+    });
+
+    const tableId = $derived(face.kind === "table" ? face.table.id : null);
+    $effect(() => (tableId === null ? undefined : readOpenedSheet(tableId)));
+
+    $effect(() => closeList);
     $effect(() => resetPlayTalk);
     $effect(() => resetDeclareTalk);
 </script>

@@ -136,6 +136,8 @@ export type Words = {
     readonly "table.seriesNameless": string;
     readonly "table.seriesRamschOf": (gaps: { readonly name: string }) => string;
     readonly "table.seriesPushed": (gaps: { readonly count: number }) => string;
+    readonly "series.blockHead": (count: number) => string;
+    readonly "series.blockTotal": string;
     readonly "table.sheetTitle": (gaps: { readonly number: string }) => string;
     readonly "table.sheetBack": string;
     readonly "table.sheetFailed": string;
@@ -785,6 +787,15 @@ export const words: Words = {
     "table.seriesNameless": "Jemand",
     "table.seriesRamschOf": (gaps: { readonly name: string }) => "Ramsch, " + gaps.name,
     "table.seriesPushed": (gaps: { readonly count: number }) => numberFormat.format(gaps.count) + "× geschoben",
+    "series.blockHead": (count: number) => ({
+        zero: "Serie · " + numberFormat.format(count) + " Spiele",
+        one: "Serie · " + numberFormat.format(count) + " Spiel",
+        two: "Serie · " + numberFormat.format(count) + " Spiele",
+        few: "Serie · " + numberFormat.format(count) + " Spiele",
+        many: "Serie · " + numberFormat.format(count) + " Spiele",
+        other: "Serie · " + numberFormat.format(count) + " Spiele",
+    })[pluralRules.select(count)],
+    "series.blockTotal": "Stand",
     "table.sheetTitle": (gaps: { readonly number: string }) => "Spiel " + gaps.number,
     "table.sheetBack": "Zurück zur Liste",
     "table.sheetFailed": "Das Spiel lässt sich nicht laden",

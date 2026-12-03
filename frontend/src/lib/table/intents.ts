@@ -33,6 +33,7 @@ import { declareTalk, choose, pick, playHand, tick } from "./declareTalk.svelte.
 import { declarationOf, type GameLevel } from "./declaring.ts";
 import { lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
 import { sendCard, tapCard } from "./playTalk.svelte.ts";
+import { back, closeList, openGame, openList } from "./seriesList.svelte.ts";
 import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
 import { weiter } from "../../routes/(start)/seriesCommands.ts";
 
@@ -95,6 +96,15 @@ export interface DeclareIntents {
     declare: () => void;
 }
 
+/** What a person does with the series' list: opens and closes it, and opens a game of it or goes back to the list. */
+export interface SeriesIntents {
+    open: () => void;
+    close: () => void;
+    /** Opens the sheet of the game with this number, in place of the list. */
+    openGame: (number: number) => void;
+    back: () => void;
+}
+
 /** What a person may do at a table whose look draws the whole surface. */
 export interface SurfaceIntents extends TableIntents {
     auction: AuctionIntents;
@@ -124,6 +134,8 @@ export interface SurfaceIntents extends TableIntents {
     showLastTrick: (takerSeat: number) => void;
     /** The last trick goes back to its pile. */
     hideLastTrick: () => void;
+    /** The list of the series' games and each game's sheet. */
+    series: SeriesIntents;
 }
 
 // A refused play says so in the table's note, which the announcement reads.
@@ -253,5 +265,6 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         },
         showLastTrick: lookAtLastTrick,
         hideLastTrick: stopLooking,
+        series: { open: openList, close: closeList, openGame, back },
     };
 }

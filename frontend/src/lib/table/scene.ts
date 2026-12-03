@@ -12,6 +12,7 @@ import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
 import { pageSentence, type PageState } from "./pageState.ts";
 import { gameRows, requestScene, type GameRows, type RequestScene } from "./request.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
+import { NOTHING_SERIES_TALK, seriesScene, type SeriesScene, type SeriesTalk } from "./seriesScene.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
 import {
@@ -57,6 +58,18 @@ export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene,
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
 export type { FeltCard, LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
+export type {
+    GameSheetView,
+    SheetCards,
+    SheetCount,
+    SheetEnd,
+    SheetHand,
+    SheetSeat,
+    SheetTrick,
+} from "#lib/gameSheet.ts";
+export type { GameRow } from "#lib/series.ts";
+export type { BlockPanel, BockChip, SeriesScene, SheetPanel } from "./seriesScene.ts";
+export type { Skatblock, SkatblockColumn, SkatblockFoot, SkatblockRow, SkatblockTotal } from "./skatblock.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
 export interface TableScene {
@@ -210,6 +223,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly game: GameRows;
     /** The declarer's tray: the choice, the two cards put back and the game with its levels; none for everyone else and once the game is declared. */
     readonly declaring: DeclareScene | null;
+    /** The series' count, its Bock chip and the list of its games while it is open; none before the first deal and once the series is over. */
+    readonly series: SeriesScene | null;
 }
 
 /** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
@@ -241,6 +256,7 @@ export interface Happenings {
     readonly status?: string | null;
     readonly auctionWon?: boolean;
     readonly declaring?: DeclareTalk;
+    readonly series?: SeriesTalk;
 }
 
 /** The scene of a running table as the page shows it. */
@@ -255,6 +271,7 @@ export function surfaceScene(
         status = null,
         auctionWon = false,
         declaring = NOTHING_DECLARED,
+        series = NOTHING_SERIES_TALK,
     }: Happenings = {},
 ): TableSurfaceScene {
     return {
@@ -287,6 +304,7 @@ export function surfaceScene(
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
+        series: seriesScene(table, series),
     };
 }
 
@@ -300,12 +318,14 @@ export function seatSentence(scene: TableSurfaceScene): string | null {
     return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
 }
 
-/** What the surface says aloud: a page state's sentence, or the table's: the result's sentence while it stands, then the sentence about the chairs. */
+/** What the surface says aloud: a page state's sentence, or the table's: the result's sentence while it stands, then the sentence about the chairs, then the series' list's failure. */
 export function told(scene: SurfaceScene): string | null {
     if (scene.page !== null) return pageSentence(scene.page);
-    const sentences = [scene.result?.said === true ? scene.result.sentence : null, seatSentence(scene)].filter(
-        (sentence) => sentence !== null,
-    );
+    const sentences = [
+        scene.result?.said === true ? scene.result.sentence : null,
+        seatSentence(scene),
+        scene.series?.said ?? null,
+    ].filter((sentence) => sentence !== null);
     return sentences.length === 0 ? null : sentences.join(". ");
 }
 

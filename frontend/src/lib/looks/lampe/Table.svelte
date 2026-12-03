@@ -17,6 +17,8 @@
     import Hand from "./Hand.svelte";
     import LastTrick from "./LastTrick.svelte";
     import Lamp from "./Lamp.svelte";
+    import List from "./List.svelte";
+    import ListKey from "./ListKey.svelte";
     import LobbyKey from "./LobbyKey.svelte";
     import Plaque from "./Plaque.svelte";
     import Skat from "./Skat.svelte";
@@ -78,6 +80,9 @@
                 {/if}
             </Badge>
             <div class="tools">
+                {#if scene.series !== null}
+                    <ListKey series={scene.series} {intents} />
+                {/if}
                 <p class="watchers">
                     <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                         <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
@@ -158,6 +163,9 @@
                 }}
                 ondecline={intents.decline}
             />
+        {/if}
+        {#if scene.series !== null}
+            <List series={scene.series} {intents} />
         {/if}
     </div>
 </main>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY } from "#lib/series.fixtures.ts";
+import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY, seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import { TABLE_LIST_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
 import {
@@ -13,6 +13,7 @@ import {
     readOpenedSheet,
     rereadWhileOpen,
     seriesList,
+    settleList,
 } from "./seriesList.svelte.ts";
 
 const ID = "a".repeat(32);
@@ -181,5 +182,15 @@ describe("the series' list", () => {
             expect(openedSheet.failed).toBe(true);
         });
         expect(openedSheet.view).toBeNull();
+    });
+
+    it("closes once the table shows no count, and stays open while it does", () => {
+        openList();
+        settleList(tableBetweenGames(0, seriesAt({ game_number: 2 })));
+        expect(seriesList.open).toBe(true);
+
+        settleList(tableBetweenGames(0, seriesAt({ game_number: 3, over: true })));
+
+        expect(seriesList.open).toBe(false);
     });
 });

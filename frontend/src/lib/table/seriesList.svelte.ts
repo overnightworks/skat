@@ -1,7 +1,8 @@
 import { untrack } from "svelte";
 import { gameSheetView, type GameSheetView } from "#lib/gameSheet.ts";
 import { readSeriesList, type SeriesEntry } from "../../routes/(start)/seriesList.ts";
-import { readGameSheet, type Game } from "../../routes/(start)/tables.ts";
+import { seriesCountText } from "#lib/series.ts";
+import { readGameSheet, type Game, type Table } from "../../routes/(start)/tables.ts";
 
 /** What this page holds of the series' list: whether it is open, the games the server lists, and the game opened from it. */
 export const seriesList = $state<{
@@ -25,6 +26,7 @@ export function closeList(): void {
 }
 
 export function openGame(number: number): void {
+    openedSheet.clear();
     seriesList.opened = number;
 }
 
@@ -56,10 +58,14 @@ export class GameSheetLoad {
     view = $state<GameSheetView | null>(null);
     failed = $state(false);
 
-    /** Starts the read and returns what ends it, so a sheet that arrives after a newer read or a close is dropped. */
-    read(id: string, number: number, game: Game | null): () => void {
+    clear(): void {
         this.view = null;
         this.failed = false;
+    }
+
+    /** Starts the read and returns what ends it, so a sheet that arrives after a newer read or a close is dropped. */
+    read(id: string, number: number, game: Game | null): () => void {
+        this.clear();
         let current = true;
         void readGameSheet(id, number).then((sheet) => {
             if (!current) return;
@@ -82,4 +88,9 @@ export function readOpenedSheet(id: string): (() => void) | undefined {
     const entry = untrack(() => seriesList.entries)?.find((each) => each.number === number);
     if (entry === undefined) return undefined;
     return openedSheet.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
+}
+
+/** A table that shows no count has no list: it closes when the series ends or the page leaves the table. */
+export function settleList(table: Table): void {
+    if (seriesCountText(table) === null) closeList();
 }
