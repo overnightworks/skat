@@ -131,7 +131,7 @@ def test_a_person_sees_the_official_rules_picked_and_their_own_sets_and_nobody_e
     expect(person.get_by_role("radiogroup", name=RULES).get_by_role("radio")).to_have_count(3)
     expect(set_pill(person, OFFICIAL)).to_be_checked()
     expect(set_pill(person, EVENING_SET)).not_to_be_checked()
-    expect(person.get_by_role("switch")).to_have_count(6)
+    expect(person.get_by_role("switch")).to_have_count(7)
     expect(set_pill(other, OFFICIAL)).to_be_checked()
     expect(other.get_by_role("radiogroup", name=RULES).get_by_role("radio")).to_have_count(1)
 
