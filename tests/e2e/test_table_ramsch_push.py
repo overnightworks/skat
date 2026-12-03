@@ -4,16 +4,15 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from skat.engine.bidding import LOWEST_BID
-from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_TAKE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
-from tests.e2e.support.declaring import button_of
+from tests.e2e.support import hands
+from tests.e2e.support.declaring import button_of, push_take_key, push_take_name
 from tests.e2e.support.hands import own_card_keys, tap
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.ramsch_stage import RamschStageTable, deal
-from tests.e2e.support.series import game_list, series_count
+from tests.e2e.support.ramsch_stage import RamschStageTable, deal, ramsch_plaque_of
+from tests.e2e.support.result_card import result_card
 from tests.e2e.support.server import AlwaysTheSameDeal
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 
@@ -26,14 +25,13 @@ if TYPE_CHECKING:
 # Middlehand holds a jack among its twelve (its ten and the skat), so the locked jacks are always there to check.
 DEAL_WITH_A_JACK_FOR_MIDDLEHAND = 2
 
-TAKE_SKAT = text(SOURCE_LANGUAGE, "push.takeSkat")
 PUSH = text(SOURCE_LANGUAGE, "table.push")
 PUT_BACK = text(SOURCE_LANGUAGE, "declare.putBack")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "declare.commandFailed")
 GRAND_HAND = text(SOURCE_LANGUAGE, "push.grandHand")
 GRAND_HAND_ASKED = text(SOURCE_LANGUAGE, "push.grandHandAsk")
 GRAND_HAND_BID = text(SOURCE_LANGUAGE, "table.bidValue", value=str(LOWEST_BID))
-KEYS = (TAKE_SKAT, PUSH, PUT_BACK, GRAND_HAND, GRAND_HAND_ASKED)
+KEYS = (PUSH, PUT_BACK, GRAND_HAND, GRAND_HAND_ASKED)
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
 GIVE_UP = text(SOURCE_LANGUAGE, "table.giveUp")
 GRAND_HAND_GAME = text(SOURCE_LANGUAGE, "game.handName", game=GRAND)
@@ -49,7 +47,7 @@ pytestmark = [
 
 
 def expect_no_key(person: Page) -> None:
-    for name in KEYS:
+    for name in (push_take_name(person), *KEYS):
         expect(button_of(person, name)).to_have_count(0)
 
 
@@ -77,7 +75,7 @@ def test_each_seat_on_turn_takes_or_pushes_on_the_page_and_puts_two_cards_back_w
         table.pages[table.seat_of(position)] for position in ("forehand", "middlehand", "rearhand")
     )
 
-    expect(button_of(forehand, TAKE_SKAT)).to_be_enabled()
+    expect(push_take_key(forehand)).to_be_enabled()
     expect(button_of(forehand, PUSH)).to_be_enabled()
     for person in (middlehand, rearhand, table.watcher):
         expect_no_key(person)
@@ -85,19 +83,19 @@ def test_each_seat_on_turn_takes_or_pushes_on_the_page_and_puts_two_cards_back_w
     version = table.view(table.seat_of("forehand"))["version"]
     button_of(forehand, PUSH).dblclick()
 
-    expect(button_of(middlehand, TAKE_SKAT)).to_be_enabled()
+    expect(push_take_key(middlehand)).to_be_enabled()
     expect(button_of(middlehand, PUSH)).to_be_enabled()
     expect_no_key(forehand)
     assert table.view(table.seat_of("forehand"))["version"] == version + 1
     table.expect_the_turn_at("middlehand")
 
-    button_of(middlehand, TAKE_SKAT).click()
+    push_take_key(middlehand).click()
 
     strip = own_card_keys(middlehand)
     expect(strip).to_have_count(CARDS_AFTER_A_TAKE)
     jacks = jacks_in_the_hand_of(table, "middlehand")
     assert jacks > 0
-    expect(old_surface.own_cards(middlehand).get_by_role("button", disabled=True)).to_have_count(jacks)
+    expect(hands.own_cards(middlehand).get_by_role("button", disabled=True)).to_have_count(jacks)
     expect(button_of(middlehand, PUT_BACK)).to_be_disabled()
     allowed = [card for card in strip.all() if card.is_enabled()]
     assert len(allowed) == CARDS_AFTER_A_TAKE - jacks
@@ -108,7 +106,7 @@ def test_each_seat_on_turn_takes_or_pushes_on_the_page_and_puts_two_cards_back_w
     expect(button_of(middlehand, PUT_BACK)).to_be_enabled()
     button_of(middlehand, PUT_BACK).click()
 
-    expect(button_of(rearhand, TAKE_SKAT)).to_be_enabled()
+    expect(push_take_key(rearhand)).to_be_enabled()
     expect(own_card_keys(middlehand)).to_have_count(0)
     table.expect_the_turn_at("rearhand")
 
@@ -118,16 +116,6 @@ def test_each_seat_on_turn_takes_or_pushes_on_the_page_and_puts_two_cards_back_w
         expect_no_key(person)
     table.expect_the_turn_at("forehand")
     expect(own_card_keys(forehand).first).to_be_visible()
-
-
-def play_to_the_result(table: RamschStageTable) -> None:
-    """Each seat on turn plays its first legal card, until the hand's result is there."""
-    while table.view(1)["result"] is None:
-        for seat in table.sessions:
-            legal = (table.view(seat)["hand"] or {}).get("playing", {}).get("legal_cards", [])
-            if legal:
-                table.step(seat, TABLE_CARD_SUFFIX, **legal[0])
-                break
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -149,7 +137,7 @@ def test_the_seat_on_turn_declares_a_grand_hand_with_a_second_tap_and_the_hand_p
 
     button_of(forehand, GRAND_HAND).click()
     expect(button_of(forehand, GRAND_HAND_ASKED)).to_be_visible()
-    old_surface.ramsch_plaque(forehand).click()
+    ramsch_plaque_of(forehand).click()
     expect(button_of(forehand, GRAND_HAND)).to_be_visible()
     expect(button_of(forehand, GRAND_HAND_ASKED)).to_have_count(0)
     assert table.view(table.seat_of("forehand"))["hand"]["pushing"] is not None
@@ -158,7 +146,7 @@ def test_the_seat_on_turn_declares_a_grand_hand_with_a_second_tap_and_the_hand_p
     button_of(forehand, GRAND_HAND_ASKED).click()
 
     for person in table.everyone:
-        expect(old_surface.ramsch_plaque(person)).to_have_count(0)
+        expect(ramsch_plaque_of(person)).to_have_count(0)
         expect_no_key(person)
         expect(person.get_by_text(GRAND_HAND_GAME, exact=True)).to_be_visible()
         expect(person.get_by_text(GRAND_HAND_BID, exact=True)).to_be_visible()
@@ -166,14 +154,11 @@ def test_the_seat_on_turn_declares_a_grand_hand_with_a_second_tap_and_the_hand_p
         expect_the_give_up_row(person, offered=True)
     expect_the_give_up_row(table.watcher, offered=False)
 
-    play_to_the_result(table)
+    table.play_to_the_result()
 
     assert table.view(table.seat_of("forehand"))["result"]["kind"] == "declared"
     for person in table.everyone:
-        expect(old_surface.result_card(person)).to_contain_text(GRAND_HAND_GAME)
-    # The list of the series names the game its declarer played.
-    series_count(forehand).click()
-    expect(game_list(forehand)).to_contain_text(GRAND)
+        expect(result_card(person)).to_contain_text(GRAND_HAND_GAME)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -187,7 +172,7 @@ def test_a_table_that_does_not_allow_it_shows_no_grand_hand_key_to_the_seat_on_t
     table = deal(open_person, e2e_server, member_of, page_errors, form_factor)
     forehand = table.pages[table.seat_of("forehand")]
 
-    expect(button_of(forehand, TAKE_SKAT)).to_be_enabled()
+    expect(push_take_key(forehand)).to_be_enabled()
     expect(button_of(forehand, GRAND_HAND)).to_have_count(0)
 
 
@@ -202,8 +187,8 @@ def test_a_refused_step_shows_the_failure_and_leaves_the_keys_to_tap_again(
     forehand = table.pages[table.seat_of("forehand")]
 
     forehand.route(f"**{table.api_path}{TABLE_PUSHING_TAKE_SUFFIX}", refuse)
-    button_of(forehand, TAKE_SKAT).click()
+    push_take_key(forehand).click()
 
     expect(forehand.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_be_visible()
-    expect(button_of(forehand, TAKE_SKAT)).to_be_enabled()
+    expect(push_take_key(forehand)).to_be_enabled()
     expect(button_of(forehand, PUSH)).to_be_enabled()

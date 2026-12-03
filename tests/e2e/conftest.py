@@ -161,6 +161,7 @@ FAMILY_OF_MODULE = {
     "test_table_ramsch_push": frozenset({Family.DEAL, Family.PUSH, Family.HAND, Family.RESULT, Family.FRAME}),
     "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
     "test_table_ramsch_stage": frozenset({Family.AUCTION, Family.PUSH, Family.TRICK, Family.FRAME}),
+    "test_table_ramsch_thinks": frozenset({Family.AUCTION, Family.PUSH, Family.FRAME, Family.THINKS_CHIP}),
     "test_table_reactions": frozenset({Family.REACTIONS, Family.FRAME, Family.SETTINGS}),
     "test_table_reckoning": frozenset({Family.RESULT}),
     "test_table_resign_in": frozenset({Family.FRAME, Family.PAGE_STATES}),
@@ -208,6 +209,7 @@ FAMILIES_ON = {
             Family.PAGE_STATES,
             Family.KONTRA,
             Family.EARLY_END,
+            Family.PUSH,
         }
     ),
 }
