@@ -253,8 +253,8 @@ def pile(scope: Scope, seat: int | None = None) -> Locator:
     return scope.locator(PILE if seat is None else f"{PILE}[{SEAT_ATTRIBUTE}='{seat}']")
 
 
-def pile_tricks(scope: Scope, seat: int) -> Locator:
-    """The tricks the pile of the chair at `seat` holds, one card each."""
+def pile_tricks(scope: Scope, seat: int | None = None) -> Locator:
+    """The tricks the pile of the chair at `seat` holds, or every pile's tricks; one card each."""
     return pile(scope, seat).locator(".card")
 
 
