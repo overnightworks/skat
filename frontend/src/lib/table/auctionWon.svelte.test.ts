@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { auctionEnded, auctionWon, resetAuctionWon } from "./auctionWon.svelte.ts";
+import { WON_MOMENT_MILLISECONDS, auctionEnded, auctionWon, resetAuctionWon } from "./auctionWon.svelte.ts";
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -17,7 +17,7 @@ describe("what a page saw of the auction's end", () => {
         auctionEnded();
         expect(auctionWon.now).toBe(true);
 
-        vi.advanceTimersByTime(2499);
+        vi.advanceTimersByTime(WON_MOMENT_MILLISECONDS - 1);
         expect(auctionWon.now).toBe(true);
         vi.advanceTimersByTime(1);
         expect(auctionWon.now).toBe(false);
@@ -31,19 +31,19 @@ describe("what a page saw of the auction's end", () => {
 
         auctionEnded();
         resetAuctionWon();
-        vi.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(2 * WON_MOMENT_MILLISECONDS);
         expect(auctionWon.now).toBe(false);
     });
 
     it("starts the moment anew when a second end comes before the first has gone", () => {
         auctionEnded();
-        vi.advanceTimersByTime(2000);
+        vi.advanceTimersByTime(WON_MOMENT_MILLISECONDS * 0.8);
 
         auctionEnded();
-        vi.advanceTimersByTime(2000);
+        vi.advanceTimersByTime(WON_MOMENT_MILLISECONDS * 0.8);
 
         expect(auctionWon.now).toBe(true);
-        vi.advanceTimersByTime(500);
+        vi.advanceTimersByTime(WON_MOMENT_MILLISECONDS * 0.2);
         expect(auctionWon.now).toBe(false);
     });
 });

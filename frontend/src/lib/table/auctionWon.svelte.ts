@@ -1,4 +1,4 @@
-const WON_MOMENT_MILLISECONDS = 2500;
+export const WON_MOMENT_MILLISECONDS = 2500;
 
 /** Whether this page saw the auction end a moment ago: the first moment of the declaring, which only a page that watched it shows. */
 export const auctionWon = $state<{ now: boolean }>({ now: false });
