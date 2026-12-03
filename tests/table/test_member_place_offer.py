@@ -4,21 +4,17 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from agents.calling import ControlOutcome, InviteRefusal, OfferState
 from agents.member import INVITATION_SECONDS
 
 from skat.table.member_place import (
     ENDED_CALL_KEPT,
     BookEntry,
     CallOffer,
-    CallOutcome,
     InvitationId,
-    InviteRefusal,
-    OfferState,
     OpenInvitation,
     call_offer_of,
-    control_shown,
     decide_invite,
-    offer_of,
 )
 from skat.table.records import HandProgress, SeatHeld
 from tests.support.calls import call_facts
@@ -56,41 +52,33 @@ def seated_facts(table):
 
 class TestWhatACallComesTo:
     def test_a_member_present_calls_a_listening_agent_whose_owner_is_present_to_a_table_with_a_free_chair(self):
-        assert offer_of(facts(), a_table_with_a_free_chair(), None, NOW) is OfferState.AVAILABLE
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), None, NOW).answer is OfferState.AVAILABLE
 
     @pytest.mark.parametrize(
         ("changes", "refusal"),
         [
             pytest.param({"viewer_present": False}, InviteRefusal.NOT_PRESENT, id="the-viewer-is-not-at-the-table"),
             pytest.param({"viewer_is_member": False}, InviteRefusal.NOT_A_MEMBER, id="the-viewer-is-no-member"),
-            pytest.param({"agent_listens": False}, InviteRefusal.NOT_OFFERED, id="the-agent-does-not-listen"),
+            pytest.param({"agent_listens": False}, InviteRefusal.NOT_LISTENING, id="the-agent-does-not-listen"),
             pytest.param({"owner_present": False}, InviteRefusal.OWNER_ABSENT, id="the-owner-is-away"),
         ],
     )
     def test_a_fact_against_the_call_refuses_it_with_its_reason(self, changes, refusal):
-        assert offer_of(facts(**changes), a_table_with_a_free_chair(), None, NOW) is refusal
-
-    def test_an_agent_without_a_known_owner_is_not_offered(self):
-        assert offer_of(replace(facts(), owner_account=None), a_table_with_a_free_chair(), None, NOW) is (
-            InviteRefusal.NOT_OFFERED
-        )
-
-    def test_a_table_that_is_not_live_offers_nothing(self):
-        assert offer_of(facts(), None, None, NOW) is InviteRefusal.NO_TABLE
+        assert call_offer_of(facts(**changes), a_table_with_a_free_chair(), None, NOW).answer is refusal
 
     def test_a_table_without_a_free_chair_has_no_room(self):
-        assert offer_of(facts(), table_in(HandProgress()), None, NOW) is InviteRefusal.NO_FREE_CHAIR
+        assert call_offer_of(facts(), table_in(HandProgress()), None, NOW).answer is InviteRefusal.NO_FREE_SEAT
 
     @pytest.mark.parametrize("phase", PHASES)
     def test_the_chair_a_running_hand_waits_for_counts_as_free_in_every_phase(self, phase):
         table = sent_away(PHASES[phase](), REARHAND_SEAT)
 
-        assert offer_of(facts(), table, None, NOW) is OfferState.AVAILABLE
+        assert call_offer_of(facts(), table, None, NOW).answer is OfferState.AVAILABLE
 
     @pytest.mark.parametrize(
         ("held_seat", "offer"),
         [
-            pytest.param(1, InviteRefusal.NO_FREE_CHAIR, id="taken"),
+            pytest.param(1, InviteRefusal.NO_FREE_SEAT, id="taken"),
             pytest.param(REARHAND_SEAT, OfferState.AVAILABLE, id="free"),
         ],
     )
@@ -98,13 +86,13 @@ class TestWhatACallComesTo:
         table = sent_away(PHASES["auction"](), REARHAND_SEAT)
         held = replace(table, progress=replace(table.progress, seats_held=frozenset({SeatHeld(AGENT, held_seat)})))
 
-        assert offer_of(facts(), held, None, NOW) is offer
+        assert call_offer_of(facts(), held, None, NOW).answer is offer
 
     def test_a_chair_between_hands_counts_as_free(self):
         between = after_the_first_game(table_in(HandProgress()))
         table = replace(between, chairs=(*between.chairs[:2], replace(between.chairs[2], occupant=None)))
 
-        assert offer_of(facts(), table, None, NOW) is OfferState.AVAILABLE
+        assert call_offer_of(facts(), table, None, NOW).answer is OfferState.AVAILABLE
 
     @pytest.mark.parametrize(
         "changes",
@@ -112,13 +100,12 @@ class TestWhatACallComesTo:
             pytest.param({}, id="listening-with-its-owner-present"),
             pytest.param({"agent_listens": False}, id="not-listening"),
             pytest.param({"owner_present": False}, id="owner-away"),
-            pytest.param({"agent_listens": False, "owner_account": None, "owner_present": False}, id="no-owner-known"),
         ],
     )
     def test_an_agent_that_holds_a_chair_at_the_table_is_here_whether_it_listens_or_its_owner_is_present(self, changes):
         seated = with_agents(a_table_with_a_free_chair(), 1)
 
-        assert offer_of(replace(seated_facts(seated), **changes), seated, None, NOW) is OfferState.HERE
+        assert call_offer_of(replace(seated_facts(seated), **changes), seated, None, NOW).answer is OfferState.HERE
 
     @pytest.mark.parametrize(
         ("changes", "refusal"),
@@ -130,7 +117,7 @@ class TestWhatACallComesTo:
     def test_a_seated_agent_is_not_here_for_a_person_who_is_absent_or_no_member(self, changes, refusal):
         seated = with_agents(a_table_with_a_free_chair(), 1)
 
-        assert offer_of(replace(seated_facts(seated), **changes), seated, None, NOW) is refusal
+        assert call_offer_of(replace(seated_facts(seated), **changes), seated, None, NOW).answer is refusal
 
     @pytest.mark.parametrize(
         ("changes", "answer"),
@@ -144,14 +131,14 @@ class TestWhatACallComesTo:
         seated = with_agents(a_table_with_a_free_chair(), 1, owner_account=OWNER)
         outside_the_group = replace(call_facts(seated_agent(seated), OWNER, OWNER), viewer_is_member=False)
 
-        assert offer_of(replace(outside_the_group, **changes), seated, None, NOW) is answer
+        assert call_offer_of(replace(outside_the_group, **changes), seated, None, NOW).answer is answer
 
     @pytest.mark.parametrize("stored_owner", [None, OTHER_PERSON], ids=["no-owner-stored", "another-owner"])
     def test_a_person_outside_the_group_has_no_right_to_an_agent_whose_chair_stores_another_owner(self, stored_owner):
         seated = with_agents(a_table_with_a_free_chair(), 1, owner_account=stored_owner)
         outside_the_group = replace(call_facts(seated_agent(seated), OWNER, OWNER), viewer_is_member=False)
 
-        assert offer_of(outside_the_group, seated, None, NOW) is InviteRefusal.NOT_A_MEMBER
+        assert call_offer_of(outside_the_group, seated, None, NOW).answer is InviteRefusal.NOT_A_MEMBER
 
     def test_a_seated_agent_is_here_even_when_an_invitation_to_it_stands(self):
         seated = with_agents(a_table_with_a_free_chair(), 1)
@@ -159,65 +146,25 @@ class TestWhatACallComesTo:
             seated.id, seated_agent(seated), 0, OpenInvitation("invitation-1", NOW + LASTING, OWNER, VIEWER)
         )
 
-        assert offer_of(seated_facts(seated), seated, entry, NOW) is OfferState.HERE
+        assert call_offer_of(seated_facts(seated), seated, entry, NOW).answer is OfferState.HERE
 
     def test_an_invitation_of_someone_else_makes_the_agent_not_offered(self):
         entry = entry_inviting(OTHER_PERSON)
 
-        assert offer_of(facts(), a_table_with_a_free_chair(), entry, NOW) is InviteRefusal.NOT_OFFERED
+        assert (
+            call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).answer is InviteRefusal.INVITED_BY_ANOTHER
+        )
 
     def test_the_agent_the_viewer_invited_is_inviting_whatever_the_room_or_the_owner(self):
         entry = entry_inviting(VIEWER)
         full = table_in(HandProgress())
 
-        assert offer_of(facts(owner_present=False), full, entry, NOW) is OfferState.INVITING
+        assert call_offer_of(facts(owner_present=False), full, entry, NOW).answer is OfferState.INVITING
 
     def test_an_invitation_that_ran_out_offers_the_agent_again_to_everyone(self):
         entry = entry_inviting(OTHER_PERSON, expires_at=NOW)
 
-        assert offer_of(facts(), a_table_with_a_free_chair(), entry, NOW) is OfferState.AVAILABLE
-
-    def test_the_reasons_are_decided_in_their_order(self):
-        full = table_in(HandProgress())
-        facts_against = facts(viewer_present=False, viewer_is_member=False, agent_listens=False, owner_present=False)
-        mending = [
-            {"viewer_present": True},
-            {"viewer_is_member": True},
-            {"agent_listens": True},
-            {"owner_present": True},
-        ]
-        reasons = [
-            InviteRefusal.NOT_PRESENT,
-            InviteRefusal.NOT_A_MEMBER,
-            InviteRefusal.NOT_OFFERED,
-            InviteRefusal.OWNER_ABSENT,
-            InviteRefusal.NO_FREE_CHAIR,
-        ]
-
-        answered = []
-        for mended in [{}, *mending]:
-            facts_against = replace(facts_against, **mended)
-            answered.append(offer_of(facts_against, full, None, NOW))
-
-        assert answered == reasons
-
-
-class TestTheControlIsShown:
-    @pytest.mark.parametrize(
-        ("present", "member", "sends_away", "shown"),
-        [
-            (True, True, False, True),
-            (True, False, False, False),
-            (False, True, False, False),
-            (False, False, False, False),
-            (True, False, True, True),
-            (False, False, True, False),
-        ],
-    )
-    def test_to_a_member_or_one_who_may_send_an_agent_away_and_is_at_the_table_and_to_nobody_else(
-        self, present, member, sends_away, shown
-    ):
-        assert control_shown(viewer_present=present, viewer_is_member=member, sends_agent_away=sends_away) is shown
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).answer is OfferState.AVAILABLE
 
 
 class TestAnInvitingRowTellsWhenItsInvitationEnds:
@@ -245,9 +192,11 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
     @pytest.mark.parametrize(
         ("ended", "outcome"),
         [
-            pytest.param(None, CallOutcome.NO_ANSWER, id="the-invitation-ran-out"),
-            pytest.param(CallOutcome.BUSY, CallOutcome.BUSY, id="the-accept-was-busy"),
-            pytest.param(CallOutcome.OWNER_ABSENT, CallOutcome.OWNER_ABSENT, id="the-accept-found-the-owner-away"),
+            pytest.param(None, ControlOutcome.NO_ANSWER, id="the-invitation-ran-out"),
+            pytest.param(ControlOutcome.BUSY, ControlOutcome.BUSY, id="the-accept-was-busy"),
+            pytest.param(
+                ControlOutcome.OWNER_ABSENT, ControlOutcome.OWNER_ABSENT, id="the-accept-found-the-owner-away"
+            ),
         ],
     )
     def test_the_caller_has_the_outcome_of_the_call_that_ended(self, ended, outcome):
@@ -258,14 +207,14 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
         assert offer == CallOffer(OfferState.AVAILABLE, outcome=outcome)
 
     def test_the_outcome_stays_with_the_row_when_the_call_cannot_be_made_again_for_the_room_or_the_owner(self):
-        busy = entry_inviting(VIEWER, expires_at=NOW, ended=CallOutcome.BUSY)
-        away = entry_inviting(VIEWER, expires_at=NOW, ended=CallOutcome.OWNER_ABSENT)
+        busy = entry_inviting(VIEWER, expires_at=NOW, ended=ControlOutcome.BUSY)
+        away = entry_inviting(VIEWER, expires_at=NOW, ended=ControlOutcome.OWNER_ABSENT)
 
         assert call_offer_of(facts(), table_in(HandProgress()), busy, NOW) == CallOffer(
-            InviteRefusal.NO_FREE_CHAIR, outcome=CallOutcome.BUSY
+            InviteRefusal.NO_FREE_SEAT, outcome=ControlOutcome.BUSY
         )
         assert call_offer_of(facts(owner_present=False), a_table_with_a_free_chair(), away, NOW) == CallOffer(
-            InviteRefusal.OWNER_ABSENT, outcome=CallOutcome.OWNER_ABSENT
+            InviteRefusal.OWNER_ABSENT, outcome=ControlOutcome.OWNER_ABSENT
         )
 
     def test_only_the_caller_has_it(self):
@@ -281,13 +230,13 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
     def test_it_is_there_just_before_the_kept_time_has_passed(self):
         entry = entry_inviting(VIEWER, expires_at=NOW - ENDED_CALL_KEPT + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is CallOutcome.NO_ANSWER
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is ControlOutcome.NO_ANSWER
 
     @pytest.mark.parametrize(
         "ended",
         [
-            pytest.param(CallOutcome.BUSY, id="the-accept-was-busy"),
-            pytest.param(CallOutcome.OWNER_ABSENT, id="the-accept-found-the-owner-away"),
+            pytest.param(ControlOutcome.BUSY, id="the-accept-was-busy"),
+            pytest.param(ControlOutcome.OWNER_ABSENT, id="the-accept-found-the-owner-away"),
         ],
     )
     def test_a_read_on_a_clock_before_the_end_it_sees_still_tells_the_caller(self, ended):
@@ -321,13 +270,13 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
             seated.id,
             seated_agent(seated),
             0,
-            OpenInvitation("invitation-1", NOW, OWNER, VIEWER, CallOutcome.BUSY),
+            OpenInvitation("invitation-1", NOW, OWNER, VIEWER, ControlOutcome.BUSY),
         )
 
         assert call_offer_of(seated_facts(seated), seated, entry, NOW) == CallOffer(OfferState.HERE)
 
     def test_a_call_again_is_offered_and_writes_a_new_invitation(self):
-        entry = entry_inviting(VIEWER, expires_at=NOW, ended=CallOutcome.BUSY)
+        entry = entry_inviting(VIEWER, expires_at=NOW, ended=ControlOutcome.BUSY)
 
         written, _ = decide_invite(a_table_with_a_free_chair(), entry, facts(), InvitationId("invitation-2"), NOW)
 
@@ -375,7 +324,7 @@ class TestDecidingAnInvite:
 
         written = decide_invite(seated, None, seated_facts(seated), InvitationId("i"), NOW)
 
-        assert written is InviteRefusal.NOT_OFFERED
+        assert written is InviteRefusal.ALREADY_THERE
 
     def test_a_table_that_is_not_live_gets_no_invitation(self):
-        assert decide_invite(None, None, facts(), InvitationId("i"), NOW) is InviteRefusal.NO_TABLE
+        assert decide_invite(None, None, facts(), InvitationId("i"), NOW) is None

@@ -5,28 +5,22 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
+from agents.calling import ControlOutcome, ControlView, InviteRefusal, OfferState
 from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, Invitation
 
-from skat.table.member_place import (
-    ENDED_CALL_KEPT,
-    Acceptance,
-    CallOffer,
-    CallOutcome,
-    InviteRefusal,
-    OfferState,
-    SeatedOffer,
-)
+from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, SeatedOffer
 from skat.table.records import (
     CreateTable,
     HandProgress,
     OccupantKind,
+    SeatHeld,
     Series,
     TableId,
 )
 from skat.table.rules import decide_free_chair
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.calls import call_facts
+from tests.support.calls import call_facts, viewer_of
 from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.member_place_scene import (
     BACH,
@@ -41,8 +35,8 @@ from tests.support.member_place_scene import (
     Scene,
     active_standing,
     invited_standing,
-    seated_facts,
 )
+from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import after_the_first_game
 
 
@@ -65,19 +59,23 @@ class TestInviteAnAgent:
         assert scene.standing(BACH) == ()
 
     @pytest.mark.parametrize(
-        ("arrange", "inviter"),
+        ("arrange", "refusal"),
         [
-            pytest.param(lambda scene: scene.invite(inviter=VISITOR.account_id), OWNER, id="someone-else-invited-it"),
-            pytest.param(lambda scene: scene.sit(MOZART, 2), OWNER, id="the-agent-holds-a-chair"),
+            pytest.param(
+                lambda scene: scene.invite(inviter=VISITOR.account_id),
+                InviteRefusal.INVITED_BY_ANOTHER,
+                id="someone-else-invited-it",
+            ),
+            pytest.param(lambda scene: scene.sit(MOZART, 2), InviteRefusal.ALREADY_THERE, id="the-agent-holds-a-chair"),
         ],
     )
     def test_is_refused_and_writes_nothing_when_the_agent_is_invited_by_someone_else_or_seated(
-        self, scene, arrange, inviter
+        self, scene, arrange, refusal
     ):
         arrange(scene)
         before = scene.snapshot()
 
-        assert scene.invite(inviter=inviter) is InviteRefusal.NOT_OFFERED
+        assert scene.invite() is refusal
         assert scene.snapshot() == before
 
     @pytest.mark.parametrize(
@@ -85,7 +83,7 @@ class TestInviteAnAgent:
         [
             ({"viewer_present": False}, InviteRefusal.NOT_PRESENT),
             ({"viewer_is_member": False}, InviteRefusal.NOT_A_MEMBER),
-            ({"agent_listens": False}, InviteRefusal.NOT_OFFERED),
+            ({"agent_listens": False}, InviteRefusal.NOT_LISTENING),
             ({"owner_present": False}, InviteRefusal.OWNER_ABSENT),
         ],
     )
@@ -100,7 +98,7 @@ class TestInviteAnAgent:
         scene.sit(CLEO, 3)
         before = scene.snapshot()
 
-        assert scene.invite() is InviteRefusal.NO_FREE_CHAIR
+        assert scene.invite() is InviteRefusal.NO_FREE_SEAT
         assert scene.snapshot() == before
 
     def test_the_expiry_is_the_duration_after_the_services_own_clock(self, scene):
@@ -123,13 +121,13 @@ class TestInviteAnAgent:
 
     @pytest.mark.parametrize("table_id", [UNKNOWN_TABLE, "not-a-table"])
     def test_is_refused_for_a_table_that_is_not_live(self, scene, table_id):
-        assert scene.invite(table_id=table_id) is InviteRefusal.NO_TABLE
+        assert scene.invite(table_id=table_id) is None
         assert scene.book() is None
 
     def test_is_refused_for_a_table_that_ended(self, scene):
         scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
-        assert scene.invite() is InviteRefusal.NO_TABLE
+        assert scene.invite() is None
 
     def test_an_invitation_that_ran_out_is_replaced_by_a_new_one(self, scene):
         first = scene.invite()
@@ -145,7 +143,8 @@ class TestInviteAnAgent:
 class TestOffersAtATable:
     def offers(self, scene, *agents, table_id=None, **facts):
         calls = [call_facts(agent.account_id, OWNER, **facts) for agent in agents]
-        return scene.service.offers_at(TableId(table_id or scene.table_id), calls, seated_facts)
+        viewer = viewer_of(call_facts(OWNER, OWNER, **facts))
+        return scene.service.offers_at(TableId(table_id or scene.table_id), calls, **viewer)
 
     def test_each_agent_has_its_own_offer_from_one_read(self, scene):
         scene.invite(MOZART)
@@ -165,7 +164,7 @@ class TestOffersAtATable:
         scene.at(START + timedelta(seconds=INVITATION_SECONDS))
         before = scene.snapshot()
 
-        assert self.offers(scene, MOZART).listed == (CallOffer(OfferState.AVAILABLE, outcome=CallOutcome.NO_ANSWER),)
+        assert self.offers(scene, MOZART).listed == (CallOffer(OfferState.AVAILABLE, outcome=ControlOutcome.NO_ANSWER),)
         assert scene.snapshot() == before
 
     @pytest.mark.parametrize("table_id", [UNKNOWN_TABLE, "not-a-table"])
@@ -195,6 +194,36 @@ class TestOffersAtATable:
         scene.sit(VISITOR, 2)
 
         assert self.offers(scene).seated == ()
+
+
+class TestTheControlOfATable:
+    def offers(self, scene, *agents):
+        calls = [call_facts(agent.account_id, OWNER) for agent in agents]
+        return scene.service.offers_at(TableId(scene.table_id), calls, **viewer_of(call_facts(OWNER, OWNER)))
+
+    @pytest.mark.parametrize("agents", [(), (MOZART,), (MOZART, BACH)], ids=["no-call", "one-call", "two-calls"])
+    def test_is_full_exactly_when_no_chair_is_free_whoever_is_offered(self, scene, agents):
+        scene.sit(VISITOR, 2)
+        scene.sit(CLEO, 3)
+
+        assert self.offers(scene, *agents).control == ControlView(shown=True, full=True)
+
+    def test_is_not_full_while_a_chair_is_free(self, scene):
+        assert self.offers(scene, MOZART).control == ControlView(shown=True, full=False)
+
+    def test_is_not_full_while_a_chair_is_free_though_an_agent_that_left_a_taken_chair_is_refused_for_room(self, scene):
+        table = sent_away(PHASES["auction"](), REARHAND_SEAT)
+        held = SeatHeld(MOZART.account_id, 1)
+        scene.store.tables[scene.table_id] = replace(
+            table, id=TableId(scene.table_id), progress=replace(table.progress, seats_held=frozenset({held}))
+        )
+
+        offers = self.offers(scene, MOZART)
+
+        assert (offers.listed, offers.control) == (
+            (CallOffer(InviteRefusal.NO_FREE_SEAT),),
+            ControlView(shown=True, full=False),
+        )
 
 
 class TestAnAcceptSeatsTheAgent:
@@ -344,7 +373,7 @@ class TestTheAcceptDuringARunningHand:
         result = scene.accept(offer)
 
         assert result.refusal is AcceptInvitationRefusal.BUSY
-        assert (scene.table, scene.standing(), scene.book().invitation.ended) == (before, (), CallOutcome.BUSY)
+        assert (scene.table, scene.standing(), scene.book().invitation.ended) == (before, (), ControlOutcome.BUSY)
 
     def test_an_agent_that_held_no_chair_of_the_hand_takes_the_lowest_free_chair(self, scene):
         scene.sit(VISITOR, 2)
@@ -444,10 +473,10 @@ class TestAnEndedCallIsKeptWhileItIsTold:
         ("full", "connected", "owner_present", "outcome", "answer"),
         [
             pytest.param(
-                False, NOBODY, False, CallOutcome.OWNER_ABSENT, InviteRefusal.OWNER_ABSENT, id="the-owner-was-away"
+                False, NOBODY, False, ControlOutcome.OWNER_ABSENT, InviteRefusal.OWNER_ABSENT, id="the-owner-was-away"
             ),
             pytest.param(
-                True, frozenset({OWNER}), True, CallOutcome.BUSY, InviteRefusal.NO_FREE_CHAIR, id="no-chair-was-free"
+                True, frozenset({OWNER}), True, ControlOutcome.BUSY, InviteRefusal.NO_FREE_SEAT, id="no-chair-was-free"
             ),
         ],
     )
@@ -489,9 +518,9 @@ class TestSponsorAway:
         assert result.refusal is AcceptInvitationRefusal.SPONSOR_AWAY
         assert scene.table == before
         assert scene.standing() == ()
-        assert scene.book().invitation.ended is CallOutcome.OWNER_ABSENT
+        assert scene.book().invitation.ended is ControlOutcome.OWNER_ABSENT
         assert scene.offers_to_the_caller(owner_present=False) == CallOffer(
-            InviteRefusal.OWNER_ABSENT, outcome=CallOutcome.OWNER_ABSENT
+            InviteRefusal.OWNER_ABSENT, outcome=ControlOutcome.OWNER_ABSENT
         )
 
     def test_when_the_owner_is_seated_but_away(self, scene):
@@ -522,8 +551,8 @@ class TestBusy:
         assert result.refusal is AcceptInvitationRefusal.BUSY
         assert scene.table == before
         assert scene.standing() == ()
-        assert scene.book().invitation.ended is CallOutcome.BUSY
-        assert scene.offers_to_the_caller() == CallOffer(InviteRefusal.NO_FREE_CHAIR, outcome=CallOutcome.BUSY)
+        assert scene.book().invitation.ended is ControlOutcome.BUSY
+        assert scene.offers_to_the_caller() == CallOffer(InviteRefusal.NO_FREE_SEAT, outcome=ControlOutcome.BUSY)
 
     def test_a_new_invitation_to_the_same_agent_works_after_a_refusal(self, scene):
         offer = scene.invite()
@@ -538,7 +567,7 @@ class TestAnExpiredInvitation:
         scene.at(START + timedelta(seconds=INVITATION_SECONDS))
 
         assert scene.standing() == ()
-        assert scene.offers_to_the_caller() == CallOffer(OfferState.AVAILABLE, outcome=CallOutcome.NO_ANSWER)
+        assert scene.offers_to_the_caller() == CallOffer(OfferState.AVAILABLE, outcome=ControlOutcome.NO_ANSWER)
 
     def test_is_forgotten_with_its_two_people_by_the_read_after_the_outcome_is_kept(self, scene):
         scene.invite()

@@ -4,11 +4,11 @@ import threading
 from datetime import datetime, timedelta
 
 import pytest
+from agents.calling import ControlRefusal
 from agents.member import INVITATION_SECONDS
 
 from skat.table.member_place import ENDED_CALL_KEPT
 from skat.table.records import OccupantKind
-from skat.web.calling import CallRefusal
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.ended_tables import end_the_table_nobody_is_at
 from tests.web.support.agent import Agent
@@ -60,6 +60,13 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
             answer = read_control(skat, felix, table_id)
 
         assert answer.json() == {"shown": True, "full": True, "rows": []}
+
+    def test_a_member_at_a_table_whose_chairs_are_taken_sees_the_control_full_when_no_agent_listens(
+        self, skat, felix, table_id
+    ):
+        seat_of_nobody_but(skat, table_id, 2)
+
+        assert read_control(skat, felix, table_id).json() == {"shown": True, "full": True, "rows": []}
 
     def test_a_member_at_a_table_with_a_free_chair_sees_the_control_not_full(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA):
@@ -461,7 +468,7 @@ class TestACallThatChangesNothing(CallingTable):
             with streams_of(skat, table_id, [(outsider.headers, None)]):
                 answer = call(skat, outsider, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
             assert invitations_of(nova) == []
 
     def test_a_person_without_a_stream_is_not_allowed_and_costs_no_grant(self, skat, issuer, felix, table_id):
@@ -472,7 +479,7 @@ class TestACallThatChangesNothing(CallingTable):
 
             answer = call(skat, absent, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
             assert (invitations_of(nova), refresh_grants(issuer)) == ([], before)
 
     @pytest.mark.parametrize(
@@ -493,7 +500,7 @@ class TestACallThatChangesNothing(CallingTable):
 
             answer = call(skat, felix, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.TRY_AGAIN}), name
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN}), name
             assert invitations_of(nova) == []
 
     def test_a_session_without_a_refresh_token_means_try_again_and_makes_no_grant(self, skat, issuer, felix, table_id):
@@ -507,7 +514,7 @@ class TestACallThatChangesNothing(CallingTable):
 
             answer = call(skat, no_token, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.TRY_AGAIN})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN})
             assert (invitations_of(nova), refresh_grants(issuer)) == ([], before)
 
     def test_a_refused_fresh_read_leaves_the_held_display_answer_as_it_is(self, skat, issuer, felix, table_id):
@@ -530,7 +537,7 @@ class TestACallThatChangesNothing(CallingTable):
             answer = call(skat, felix, table_id, key)
             control = read_control(skat, felix, table_id).json()
 
-        assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+        assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
         assert (control, invitations_of(nova)) == ({"shown": False, "full": False, "rows": []}, [])
 
     def test_a_person_added_to_the_group_after_the_display_sees_the_control_at_the_next_call(
@@ -554,7 +561,7 @@ class TestACallThatChangesNothing(CallingTable):
         with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             answer = call(skat, felix, table_id, UNKNOWN_KEY)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
             assert invitations_of(nova) == []
 
     def test_a_table_that_is_not_live_answers_404(self, skat, issuer, felix, table_id):
@@ -584,9 +591,9 @@ class TestACallThatChangesNothing(CallingTable):
     @pytest.mark.parametrize(
         ("arrange", "reason"),
         [
-            pytest.param("full", CallRefusal.PLACE_FULL, id="no-chair-is-free"),
-            pytest.param("seated", CallRefusal.AGENT_UNAVAILABLE, id="the-agent-sits-here-as-a-here-row"),
-            pytest.param("invited-by-someone", CallRefusal.AGENT_UNAVAILABLE, id="someone-else-invited-it"),
+            pytest.param("full", ControlRefusal.PLACE_FULL, id="no-chair-is-free"),
+            pytest.param("seated", ControlRefusal.AGENT_UNAVAILABLE, id="the-agent-sits-here-as-a-here-row"),
+            pytest.param("invited-by-someone", ControlRefusal.AGENT_UNAVAILABLE, id="someone-else-invited-it"),
         ],
     )
     def test_each_cheap_reason_is_answered_without_a_grant_and_writes_nothing(
@@ -620,7 +627,7 @@ class TestACallThatChangesNothing(CallingTable):
 
             answer = call(skat, felix, table_id, key)
 
-            assert (gone, answer.status_code, answer.json()) == ([], 409, {"reason": CallRefusal.OWNER_ABSENT})
+            assert (gone, answer.status_code, answer.json()) == ([], 409, {"reason": ControlRefusal.OWNER_ABSENT})
             assert (invitations_of(nova), refresh_grants(issuer)) == ([], before)
 
 
@@ -664,7 +671,7 @@ class TestTwoOverlappingCallsOfOneSession(CallingTable):
 
             assert sorted(answer.status_code for answer in answers) == [200, 409]
             assert [answer.json() for answer in answers if answer.status_code == 409] == [
-                {"reason": CallRefusal.TRY_AGAIN}
+                {"reason": ControlRefusal.TRY_AGAIN}
             ]
             assert len(invitations_of(nova)) == 1
             assert (next_call.status_code, len(invitations_of(bach))) == (200, 1)

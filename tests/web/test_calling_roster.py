@@ -4,7 +4,6 @@ lease record that does not answer lists no agent until it answers again.
 """
 
 import asyncio
-import base64
 
 import pytest
 from agents.mcp_server import MemberLeases, PlaceStoreError
@@ -18,7 +17,6 @@ ISSUER = "an-issuer"
 NOVA = Principal(iss=ISSUER, sub="agent-nova")
 BACH = Principal(iss=ISSUER, sub="agent-bach")
 SIGNING_KEY = b"a-session-secret-of-the-test"
-BYTES_OF_A_KEY = 16
 
 
 class Listeners:
@@ -49,8 +47,8 @@ def records():
     return InMemoryLeaseRecord()
 
 
-def roster_of(listeners, records, *, signing_key=SIGNING_KEY):
-    return AgentRoster(listeners, ISSUER, MemberLeases(records, lease_ended=no_lapse_handled), signing_key)
+def roster_of(listeners, records):
+    return AgentRoster(listeners, ISSUER, MemberLeases(records, lease_ended=no_lapse_handled), SIGNING_KEY)
 
 
 def entries_of(roster):
@@ -123,30 +121,7 @@ class TestAStoreThatDoesNotAnswer:
         assert (while_down, set(entries_of(roster))) == ({}, {NOVA.sub})
 
 
-class TestARowKeyIsDerivedFromTheSessionSecret:
-    def test_every_pod_with_the_secret_derives_the_same_key(self, listeners, records):
-        one_pod = roster_of(listeners, records)
-        another_pod = roster_of(listeners, records)
-
-        assert one_pod.key_of(NOVA.sub) == another_pod.key_of(NOVA.sub)
-
-    def test_another_secret_or_another_account_derives_another_key(self, listeners, records):
-        roster = roster_of(listeners, records)
-
-        keys = {
-            roster.key_of(NOVA.sub),
-            roster.key_of(BACH.sub),
-            roster_of(listeners, records, signing_key=b"another-secret").key_of(NOVA.sub),
-        }
-
-        assert len(keys) == 3
-
-    def test_the_key_names_no_account_and_keeps_at_least_128_bits(self, listeners, records):
-        key = roster_of(listeners, records).key_of(NOVA.sub)
-
-        assert NOVA.sub not in key
-        assert len(base64.urlsafe_b64decode(key + "=" * (-len(key) % 4))) >= BYTES_OF_A_KEY
-
+class TestARowKeyIsTheRostersOwn:
     def test_an_entry_has_the_key_of_its_account(self, listeners, records):
         roster = roster_of(listeners, records)
         heard(records, NOVA, MemberFacts(owner="owner-felix", name="Nova"))

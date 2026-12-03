@@ -1,10 +1,10 @@
 """A person calls an agent to a table or sends one away: the control's rows, the call, the send-away, the roster of
 listening agents and the held answers of whether a session's person may call.
 
-`skat.table.member_place` decides who may call which agent and which agent is here; this module gathers the facts of a
-call (who is at the table, which agents listen, whether the person counts as a member of the calling group), runs that
-decision through `TableService` and maps its refusals onto the kit's reason tokens. Every route here is a person's act
-and no agent's tool, and every one runs on the event loop.
+`agents.calling` decides who may call which agent, which agent is here, what the control shows, the row keys and the
+kit's reason tokens; this module gathers the facts of a call (who is at the table, which agents listen, whether the
+person counts as a member of the calling group), runs that decision through `TableService` and maps its refusals onto
+the tokens. Every route here is a person's act and no agent's tool, and every one runs on the event loop.
 
 The roster is read from what every pod shares, at each control: an agent is listed while the place store says it
 listens on its standing under the issuer, which holds it until the library's `LISTEN_ALLOWANCE_SECONDS` after its last
@@ -16,15 +16,12 @@ answers are one yes or no per session, kept in this process only: the display ne
 call or a send-away reads the person's groups fresh at the act.
 """
 
-import base64
-import hashlib
-import hmac
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Literal
 
 import structlog
+from agents import calling as core
 from agents.member import STANDING_URI
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -34,14 +31,7 @@ from webauth.admission import AdmissionConfig, GroupPath, NoAdmins, app_role
 from webauth.dependencies import session_id_from_request
 from webauth.oidc_login import AccessTokenRefusal
 
-from skat.table.member_place import (
-    CallFacts,
-    CallOutcome,
-    InviteRefusal,
-    OfferState,
-    control_shown,
-    seated_call_facts,
-)
+from skat.table.member_place import CallFacts
 from skat.table.records import SendAway, TableId
 from skat.table.service import CommandIdReusedError
 from skat.web.mcp import Exclusion, excluded
@@ -68,9 +58,6 @@ TABLE_AGENT_SEND_AWAY_SUFFIX: Final = "/send-away"
 AGENT_ADDERS_GROUP: Final = "/agent-adders"
 # How long a read of the groups the issuer refused counts as "not a member" before the next control read asks again.
 DISPLAY_REFUSAL_HOLD: Final = timedelta(minutes=5)
-# Domain separation of the row keys from webauth's own signatures with the same secret.
-ROW_KEY_LABEL: Final = b"skat-agent-row-key\x00"
-ROW_KEY_BYTES: Final = 16
 NO_TABLE_DETAIL: Final = "table not found"
 
 LISTENING_READ_FAILED_EVENT: Final = "agent_listening_read.failed"
@@ -78,33 +65,12 @@ LISTENING_READ_FAILED_EVENT: Final = "agent_listening_read.failed"
 logger = structlog.get_logger()
 
 
-class CallRefusal(StrEnum):
-    """Why a call or a send-away changed nothing, in the words the kit's control has a sentence for."""
-
-    NOT_ALLOWED = "not-allowed"
-    OWNER_ABSENT = "owner-absent"
-    PLACE_FULL = "place-full"
-    AGENT_UNAVAILABLE = "agent-unavailable"
-    TRY_AGAIN = "try-again"
-
-
-# Many reasons are one token, so the page tells no more than the call's person may know. Only what `offer_of` decides
-# maps here; `try-again` is this module's own answer to a read of the issuer or a command id it cannot use.
-REFUSAL_TOKENS: Final = {
-    InviteRefusal.NOT_PRESENT: CallRefusal.NOT_ALLOWED,
-    InviteRefusal.NOT_A_MEMBER: CallRefusal.NOT_ALLOWED,
-    InviteRefusal.OWNER_ABSENT: CallRefusal.OWNER_ABSENT,
-    InviteRefusal.NO_FREE_CHAIR: CallRefusal.PLACE_FULL,
-    InviteRefusal.NOT_OFFERED: CallRefusal.AGENT_UNAVAILABLE,
-}
-
-
 class AvailableAgentRowAnswer(BaseModel):
     """An agent the person may call; `key` is opaque and the same in every state of the row."""
 
     key: str
     name: str
-    state: Literal[OfferState.AVAILABLE]
+    state: Literal[core.OfferState.AVAILABLE]
     outcome: None
     ends_in_seconds: None
 
@@ -116,7 +82,7 @@ class InvitingAgentRowAnswer(BaseModel):
 
     key: str
     name: str
-    state: Literal[OfferState.INVITING]
+    state: Literal[core.OfferState.INVITING]
     outcome: None
     ends_in_seconds: int
 
@@ -126,7 +92,7 @@ class HereAgentRowAnswer(BaseModel):
 
     key: str
     name: str
-    state: Literal[OfferState.HERE]
+    state: Literal[core.OfferState.HERE]
     outcome: None
     ends_in_seconds: None
 
@@ -139,24 +105,22 @@ class EndedAgentRowAnswer(BaseModel):
     key: str
     name: str
     state: Literal["ended"]
-    outcome: CallOutcome
+    outcome: core.ControlOutcome
     ends_in_seconds: None
     may_call_again: bool
 
 
 # One agent the person may call or send away; the four shapes keep every key in this order.
 AgentRowAnswer = AvailableAgentRowAnswer | InvitingAgentRowAnswer | HereAgentRowAnswer | EndedAgentRowAnswer
-_OPEN_ROW_MODELS: Final[Mapping[OfferState, type[AgentRowAnswer]]] = {
-    OfferState.AVAILABLE: AvailableAgentRowAnswer,
-    OfferState.INVITING: InvitingAgentRowAnswer,
-    OfferState.HERE: HereAgentRowAnswer,
+_OPEN_ROW_MODELS: Final[Mapping[core.OfferState, type[AgentRowAnswer]]] = {
+    core.OfferState.AVAILABLE: AvailableAgentRowAnswer,
+    core.OfferState.INVITING: InvitingAgentRowAnswer,
+    core.OfferState.HERE: HereAgentRowAnswer,
 }
 
 
 class AgentControlAnswer(BaseModel):
-    """The person's control: whether it is shown at all, whether the table has no free chair for an agent the person
-    could otherwise call, and its rows.
-    """
+    """The person's control: whether it is shown at all, whether the table has no free chair, and its rows."""
 
     shown: bool
     full: bool
@@ -166,7 +130,7 @@ class AgentControlAnswer(BaseModel):
 class CallRefusalAnswer(BaseModel):
     """A call or a send-away that changed nothing, as one of the control's five reasons."""
 
-    reason: CallRefusal
+    reason: core.ControlRefusal
 
 
 class SendAwayRequest(CommandRequest):
@@ -222,8 +186,7 @@ class AgentRoster:
         """The agent's key: the same on every pod that has the session secret, and the account's own at every state of
         its row.
         """
-        digest = hmac.digest(self._signing_key, ROW_KEY_LABEL + account_id.encode(), hashlib.sha256)
-        return base64.urlsafe_b64encode(digest[:ROW_KEY_BYTES]).rstrip(b"=").decode()
+        return core.row_key(self._signing_key, account_id)
 
 
 @dataclass(frozen=True)
@@ -321,13 +284,21 @@ def _facts_of(
 
 @dataclass(frozen=True)
 class _Offered:
-    """An agent of the control with the key of its row, the facts of the person's call to it and what that comes to."""
+    """An agent of the control with the key of its row and what the person's call to it comes to."""
 
     account: str
     key: str
     name: str
-    facts: CallFacts
     offer: CallOffer
+
+
+@dataclass(frozen=True)
+class _Offers:
+    """The agents of the control, the facts of the call to each one the roster lists, and what the control shows."""
+
+    rows: list[_Offered]
+    calls: Mapping[str, CallFacts]
+    control: core.ControlView
 
 
 def _row_of(offered: _Offered) -> AgentRowAnswer | None:
@@ -339,9 +310,9 @@ def _row_of(offered: _Offered) -> AgentRowAnswer | None:
             state="ended",
             outcome=offer.outcome,
             ends_in_seconds=None,
-            may_call_again=offer.answer is OfferState.AVAILABLE,
+            may_call_again=offer.answer is core.OfferState.AVAILABLE,
         )
-    if not isinstance(offer.answer, OfferState):
+    if not isinstance(offer.answer, core.OfferState):
         return None
     return _OPEN_ROW_MODELS[offer.answer].model_validate(
         {
@@ -377,95 +348,81 @@ class _Calling:
             self.tables.accounts_at_the_table, table_id, await self.presence.attendance(table_id.value)
         )
 
-    async def _offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> list[_Offered]:
+    async def _offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> _Offers:
         """Every agent of the control, the roster's first and then the seated agents it does not hold, from one read of
         the table.
         """
         viewer = actor_of(request).account_id
         streams = await self.presence.connected(table_id.value)
         viewer_present = viewer in await self._at_the_table(table_id)
-        calls = [
-            (
+        listening = await self.roster.entries()
+        calls = {
+            account: _facts_of(
                 account,
                 entry,
-                _facts_of(
-                    account,
-                    entry,
-                    viewer=viewer,
-                    viewer_present=viewer_present,
-                    streams=streams,
-                    viewer_is_member=viewer_is_member,
-                ),
+                viewer=viewer,
+                viewer_present=viewer_present,
+                streams=streams,
+                viewer_is_member=viewer_is_member,
             )
-            for account, entry in (await self.roster.entries()).items()
-        ]
-
-        def seated_facts(account: str) -> CallFacts:
-            return seated_call_facts(
-                account, viewer_account=viewer, viewer_present=viewer_present, viewer_is_member=viewer_is_member
-            )
-
+            for account, entry in listening.items()
+        }
         offers = await run_in_threadpool(
-            self.tables.offers_at, table_id, [facts for _, _, facts in calls], seated_facts
+            self.tables.offers_at,
+            table_id,
+            list(calls.values()),
+            viewer_account=viewer,
+            viewer_present=viewer_present,
+            viewer_is_member=viewer_is_member,
         )
         if offers is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
         listed = [
-            _Offered(account, entry.key, entry.name, facts, offer)
-            for (account, entry, facts), offer in zip(calls, offers.listed, strict=True)
+            _Offered(account, entry.key, entry.name, offer)
+            for (account, entry), offer in zip(listening.items(), offers.listed, strict=True)
         ]
         seated = [
-            _Offered(
-                seated.account,
-                self.roster.key_of(seated.account),
-                seated.name,
-                seated_facts(seated.account),
-                seated.offer,
-            )
+            _Offered(seated.account, self.roster.key_of(seated.account), seated.name, seated.offer)
             for seated in offers.seated
         ]
-        return listed + seated
+        return _Offers(listed + seated, calls, offers.control)
 
     async def control_of(self, request: Request, table_id: TableId) -> AgentControlAnswer:
         viewer_present = actor_of(request).account_id in await self._at_the_table(table_id)
         viewer_is_member = viewer_present and await self.membership.displayed(request)
         offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
-        rows = [row for agent in offered if (row := _row_of(agent))]
-        sends_agent_away = any(row.state is OfferState.HERE for row in rows)
-        shown = control_shown(
-            viewer_present=viewer_present, viewer_is_member=viewer_is_member, sends_agent_away=sends_agent_away
-        )
-        full = any(agent.offer.answer is InviteRefusal.NO_FREE_CHAIR for agent in offered)
-        return AgentControlAnswer(shown=shown, full=full, rows=rows)
+        rows = [row for agent in offered.rows if (row := _row_of(agent))]
+        return AgentControlAnswer(shown=offered.control.shown, full=offered.control.full, rows=rows)
 
-    async def call_of(self, request: Request, table_id: TableId, key: str) -> CallRefusal | None:
+    async def call_of(self, request: Request, table_id: TableId, key: str) -> core.ControlRefusal | None:
         """What the call comes to. The cheap checks run first with the person counted a member, so a double tap, a full
         table or an absent owner cost no read of the issuer; the membership that grants the write is the fresh one.
         """
-        chosen = next(
-            (agent for agent in await self._offered(request, table_id, viewer_is_member=True) if agent.key == key), None
-        )
+        offered = await self._offered(request, table_id, viewer_is_member=True)
+        chosen = next((agent for agent in offered.rows if agent.key == key), None)
         if chosen is None:
-            return CallRefusal.AGENT_UNAVAILABLE
+            return core.ControlRefusal.AGENT_UNAVAILABLE
         answer = chosen.offer.answer
-        if answer is OfferState.INVITING:
+        if answer is core.OfferState.INVITING:
             return None
-        if answer is OfferState.HERE:
-            return CallRefusal.AGENT_UNAVAILABLE
-        if isinstance(answer, InviteRefusal):
-            return REFUSAL_TOKENS[answer]
+        if answer is core.OfferState.HERE:
+            return core.ControlRefusal.AGENT_UNAVAILABLE
+        if isinstance(answer, core.InviteRefusal):
+            return core.control_refusal(answer)
         fresh = await self.membership.fresh(request)
         if isinstance(fresh, AccessTokenRefusal):
-            return CallRefusal.TRY_AGAIN
+            return core.ControlRefusal.TRY_AGAIN
         written = await run_in_threadpool(
-            self.tables.invite_agent, table_id, replace(chosen.facts, viewer_is_member=fresh)
+            self.tables.invite_agent, table_id, replace(offered.calls[chosen.account], viewer_is_member=fresh)
         )
-        if written is InviteRefusal.NO_TABLE:
+        if written is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
-        return REFUSAL_TOKENS[written] if isinstance(written, InviteRefusal) else None
+        return core.control_refusal(written) if isinstance(written, core.InviteRefusal) else None
 
-    async def send_away_of(self, request: Request, table_id: TableId, key: str, command_id: str) -> CallRefusal | None:
-        """What the send-away comes to. `offer_of` decides it as it decides the row: a `here` answer with the person
+    async def send_away_of(
+        self, request: Request, table_id: TableId, key: str, command_id: str
+    ) -> core.ControlRefusal | None:
+        """What the send-away comes to. core decides it as it decides the row: a `here` answer with the person
         counted a member, then the same answer with the groups read fresh, and the service decides under the table's
         lock whether the agent still holds a chair and the person may send it away. The owner its chair stores for the
         agent may, whether or not the issuer answers the read. An agent that is not here is no new act, but a command
@@ -477,9 +434,9 @@ class _Calling:
             fresh = await self.membership.fresh(request)
             is_member = fresh is True
             sendable = await self._sendable(request, table_id, key, viewer_is_member=is_member)
-            if sendable is CallRefusal.NOT_ALLOWED and isinstance(fresh, AccessTokenRefusal):
-                return CallRefusal.TRY_AGAIN
-        if sendable is CallRefusal.AGENT_UNAVAILABLE:
+            if sendable is core.ControlRefusal.NOT_ALLOWED and isinstance(fresh, AccessTokenRefusal):
+                return core.ControlRefusal.TRY_AGAIN
+        if sendable is core.ControlRefusal.AGENT_UNAVAILABLE:
             return await self._replayed_send_away(request, table_id, key, command_id)
         if not isinstance(sendable, _Offered):
             return sendable
@@ -488,40 +445,34 @@ class _Calling:
         try:
             sent = await run_in_threadpool(self.tables.send_away, actor_of(request), command, attendance, is_member)
         except CommandIdReusedError:
-            return CallRefusal.TRY_AGAIN
+            return core.ControlRefusal.TRY_AGAIN
         if sent is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
         if sent.refusal is not None:
-            return CallRefusal.AGENT_UNAVAILABLE
+            return core.ControlRefusal.AGENT_UNAVAILABLE
         self.presence.wake_table(table_id.value)
         return None
 
     async def _sendable(
         self, request: Request, table_id: TableId, key: str, *, viewer_is_member: bool
-    ) -> _Offered | CallRefusal:
-        """The agent of the key exactly when `offer_of` answers `here` for it; the person's own refusals keep their
+    ) -> _Offered | core.ControlRefusal:
+        """The agent of the key exactly when core answers `here` for it; the person's own refusals keep their
         tokens and any other answer, an agent that holds no chair here, is `agent-unavailable`, never a call's reason.
         """
-        chosen = next(
-            (
-                agent
-                for agent in await self._offered(request, table_id, viewer_is_member=viewer_is_member)
-                if agent.key == key
-            ),
-            None,
-        )
+        offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
+        chosen = next((agent for agent in offered.rows if agent.key == key), None)
         if chosen is None:
-            return CallRefusal.AGENT_UNAVAILABLE
+            return core.ControlRefusal.AGENT_UNAVAILABLE
         answer = chosen.offer.answer
-        if answer is OfferState.HERE:
+        if answer is core.OfferState.HERE:
             return chosen
-        if answer is InviteRefusal.NOT_PRESENT or answer is InviteRefusal.NOT_A_MEMBER:
-            return REFUSAL_TOKENS[answer]
-        return CallRefusal.AGENT_UNAVAILABLE
+        if answer is core.InviteRefusal.NOT_PRESENT or answer is core.InviteRefusal.NOT_A_MEMBER:
+            return core.control_refusal(answer)
+        return core.ControlRefusal.AGENT_UNAVAILABLE
 
     async def _replayed_send_away(
         self, request: Request, table_id: TableId, key: str, command_id: str
-    ) -> CallRefusal | None:
+    ) -> core.ControlRefusal | None:
         try:
             replayed = await run_in_threadpool(
                 self.tables.replayed_send_away,
@@ -531,14 +482,14 @@ class _Calling:
                 lambda account: self.roster.key_of(account) == key,
             )
         except CommandIdReusedError:
-            return CallRefusal.TRY_AGAIN
+            return core.ControlRefusal.TRY_AGAIN
         if replayed is None or replayed.refusal is not None:
-            return CallRefusal.AGENT_UNAVAILABLE
+            return core.ControlRefusal.AGENT_UNAVAILABLE
         return None
 
 
 async def _answered(
-    calling: _Calling, request: Request, table_id: TableId, refusal: CallRefusal | None
+    calling: _Calling, request: Request, table_id: TableId, refusal: core.ControlRefusal | None
 ) -> Response | AgentControlAnswer:
     """The viewer's control after an act that changed something, or the refusal of one that changed nothing."""
     if refusal is None:
