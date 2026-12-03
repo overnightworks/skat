@@ -121,15 +121,20 @@ describe("the chips", () => {
         ]);
     });
 
-    it("keeps the Aufgeben chip beside the Ablehnen chip and the refusal's row after the give-up rows", () => {
+    it("places the refusal's chip and row right after Bock, before the give-up rules", () => {
         const both: Options = { ...EVERYTHING, give_up: { ...EVERYTHING.give_up, refusing_costs_schneider: true } };
 
-        expect(chipWords(both).slice(-2)).toEqual(["Aufgeben", "Ablehnen"]);
-        expect(
-            tableRules(both, null)
-                .rows.map((row) => row.id)
-                .slice(-3),
-        ).toEqual(["giveUpPartner", "giveUpAnyTime", "giveUpRefusal"]);
+        expect(chipWords(both)).toEqual(["Augen", "Kontra", "Ramsch", "Bock", "Ablehnen", "Aufgeben"]);
+        expect(tableRules(both, null).rows.map((row) => row.id)).toEqual([
+            "points",
+            "kontra",
+            "ramsch",
+            "pushing",
+            "bock",
+            "giveUpRefusal",
+            "giveUpPartner",
+            "giveUpAnyTime",
+        ]);
     });
 });
 

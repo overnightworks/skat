@@ -18,7 +18,7 @@ import { listFormat, words } from "#lib/words.ts";
 type Token<Tokens extends readonly string[]> = Tokens[number];
 
 export type RuleId =
-    "points" | "kontra" | "ramsch" | "pushing" | "bock" | "giveUpPartner" | "giveUpAnyTime" | "giveUpRefusal";
+    "points" | "kontra" | "ramsch" | "pushing" | "bock" | "giveUpRefusal" | "giveUpPartner" | "giveUpAnyTime";
 // A chip stands for one rule that is on, one „Aufgeben“ chip for both special rules of giving up and one „Ablehnen“
 // chip for the refusal; the table without any carries the one chip of the official rules.
 export type ChipId =
@@ -178,6 +178,13 @@ function rulesOf(options: Options): HouseRuleRow[] {
         ramsch === null ? null : ramschRow(ramsch),
         ramsch?.pushing == null ? null : pushingRow(ramsch.pushing),
         bock === null ? null : bockRow(bock),
+        giveUp.refusing_costs_schneider
+            ? {
+                  id: "giveUpRefusal",
+                  name: words["rules.nameGiveUpRefusal"],
+                  settings: [words["rules.giveUpRefusal"], words["rules.giveUpRefusalAgain"]],
+              }
+            : null,
         giveUp.partner_agrees
             ? {
                   id: "giveUpPartner",
@@ -187,13 +194,6 @@ function rulesOf(options: Options): HouseRuleRow[] {
             : null,
         giveUp.any_time
             ? { id: "giveUpAnyTime", name: words["rules.nameGiveUpAnyTime"], settings: [words["rules.giveUpAnyTime"]] }
-            : null,
-        giveUp.refusing_costs_schneider
-            ? {
-                  id: "giveUpRefusal",
-                  name: words["rules.nameGiveUpRefusal"],
-                  settings: [words["rules.giveUpRefusal"], words["rules.giveUpRefusalAgain"]],
-              }
             : null,
     ];
     return rules.filter((rule) => rule !== null);

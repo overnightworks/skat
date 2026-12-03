@@ -47,9 +47,9 @@
                 "ramsch",
                 "pushing",
                 "bock",
+                "giveUpRefusal",
                 "giveUpPartner",
                 "giveUpAnyTime",
-                "giveUpRefusal",
             ] as const
         ).filter((row) => row !== "pushing" || isOn(sheet, "ramsch")),
     );

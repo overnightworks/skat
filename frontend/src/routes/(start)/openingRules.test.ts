@@ -24,9 +24,9 @@ const ROWS: readonly RuleRow[] = [
     "ramsch",
     "pushing",
     "bock",
+    "giveUpRefusal",
     "giveUpPartner",
     "giveUpAnyTime",
-    "giveUpRefusal",
 ];
 
 // Every rule on with values that differ from the start values in each variant.
