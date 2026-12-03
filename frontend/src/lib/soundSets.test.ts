@@ -13,6 +13,9 @@ import {
     TONE_ATTACK_SECONDS,
 } from "./webAudio.ts";
 
+// The emotes of the wire and the objects of today's looks, whose sounds stay measured.
+const REACTIONS = [...REACTION_TOKENS, "cocktail", "shell", "coaster", "lamp"] as const;
+
 const MOMENTS: SoundMoment[] = [
     "card-played",
     "bid-said",
@@ -236,7 +239,7 @@ describe.each(Object.values(SOUND_SETS))("the set $id", (set) => {
         expect(loudest(1)).toBeGreaterThan(loudest(0.5));
     });
 
-    it.each(REACTION_TOKENS)("sounds the reaction %s briefly, and louder at a higher gain", (reaction) => {
+    it.each(REACTIONS)("sounds the reaction %s briefly, and louder at a higher gain", (reaction) => {
         const voices = set.reactions(reaction, 1);
         const loudest = (gain: number): number => Math.max(...set.reactions(reaction, gain).map((voice) => voice.gain));
 
@@ -272,7 +275,7 @@ describe("the sets together", () => {
     it("sound every reaction below the limiter's threshold and no louder than the cues", () => {
         const cueMean = MEASURES.reduce((sum, measure) => sum + measure.decibels, 0) / MEASURES.length;
         const reactions = Object.values(SOUND_SETS).flatMap((set) =>
-            REACTION_TOKENS.map((reaction) => {
+            REACTIONS.map((reaction) => {
                 const draws = renderDraws(set.reactions(reaction, 1));
                 const decibels = draws.map(loudnessDecibels);
                 return {

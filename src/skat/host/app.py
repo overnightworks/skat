@@ -39,6 +39,7 @@ from skat.web.game_list import create_game_list_router
 from skat.web.gate import session_gate
 from skat.web.kontra import create_kontra_router
 from skat.web.lobby import AttentionSource, create_lobby_router
+from skat.web.look_manifests import LookManifests, read_look_manifests
 from skat.web.mcp import McpAccess, mount_mcp
 from skat.web.member_place import member_front, standing_signal, tools_signal, view_changed_signal, view_signal
 from skat.web.nudging import create_nudging_router
@@ -389,7 +390,7 @@ def _include_stream_routers(
 
 
 def _include_table_sub_routers(
-    app: FastAPI, settings: ServerSettings, tables: TableService, presence: Presence
+    app: FastAPI, settings: ServerSettings, tables: TableService, presence: Presence, looks: LookManifests
 ) -> None:
     app.include_router(create_auction_router(tables, presence))
     app.include_router(create_declaring_router(tables, presence))
@@ -400,7 +401,7 @@ def _include_table_sub_routers(
     app.include_router(create_series_end_router(tables, presence))
     app.include_router(create_abort_router(tables, presence))
     app.include_router(create_style_router(tables, presence))
-    app.include_router(create_reacting_router(tables, presence))
+    app.include_router(create_reacting_router(tables, presence, looks.objects))
     app.include_router(create_game_list_router(tables))
     app.include_router(create_paused_router(tables, settings.paused_table_days))
 
@@ -610,6 +611,7 @@ def create_app(
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
     pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
+    looks = read_look_manifests(page_build)
 
     auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
     relying_party = auth.relying_party
@@ -642,7 +644,7 @@ def create_app(
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))
-    _include_table_sub_routers(app, settings, tables, presence)
+    _include_table_sub_routers(app, settings, tables, presence, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
     app.include_router(create_pages_router(pages))

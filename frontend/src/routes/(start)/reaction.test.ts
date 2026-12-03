@@ -36,24 +36,31 @@ describe("the reactions a table update brings", () => {
     });
 });
 
-describe("the closed set of reactions", () => {
-    it.each(REACTION_TOKENS)("names %s in the catalog and tells an emote from an object of the table", (reaction) => {
-        expect(reactionName(reaction)).toMatch(/^table\.(reaction|object)/u);
-        expect(isTableObject(reaction)).toBe(reactionMark(reaction) === null);
+// The objects the page names itself until a look carries its objects' names; the wire lists only the emotes.
+const OBJECTS_OF_TODAYS_LOOKS = ["cocktail", "shell", "coaster", "lamp"] as const;
+
+describe("the emotes", () => {
+    it.each(REACTION_TOKENS)("name %s in the catalog and draw it as a glyph, no object of the table", (reaction) => {
+        expect(reactionName(reaction)).toMatch(/^table\.reaction/u);
+        expect(emoteGlyph(reaction)).not.toBe("");
+        expect(isTableObject(reaction)).toBe(false);
     });
 
-    it.each(REACTION_TOKENS)(
-        "draws %s as a glyph if it is an emote and as none if it is an object of the table",
-        (reaction) => {
-            expect(emoteGlyph(reaction) === "").toBe(isTableObject(reaction));
+    it("are what the tray offers, in the order the wire lists them", () => {
+        expect(EMOTES).toEqual(REACTION_TOKENS);
+    });
+});
+
+describe("the objects of today's looks", () => {
+    it.each(OBJECTS_OF_TODAYS_LOOKS)(
+        "name %s in the catalog and draw it as no glyph, an object of the table",
+        (object) => {
+            expect(reactionName(object)).toMatch(/^table\.object/u);
+            expect(reactionMark(object)).toBeNull();
+            expect(emoteGlyph(object)).toBe("");
+            expect(isTableObject(object)).toBe(true);
         },
     );
-
-    it("offers the emotes in the tray and the objects of the table not", () => {
-        expect(EMOTES).toEqual(REACTION_TOKENS.filter((reaction) => !isTableObject(reaction)));
-        expect(EMOTES.length).toBeGreaterThan(0);
-        expect(EMOTES.length).toBeLessThan(REACTION_TOKENS.length);
-    });
 });
 
 describe.each(["unheard-of", "constructor"])("the reaction %s, which no source names", (token) => {

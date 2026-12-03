@@ -5,11 +5,11 @@ table, a watcher's included, reads it in its answer's `reactions` and plays it. 
 of the presence; the rules are `skat.table.reacting`.
 """
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Annotated, Final
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from skat.table.reacting import Reaction, ReactionRefusal, reaction_refusal, throwing_seat
@@ -17,6 +17,8 @@ from skat.web.mcp import THROW_REACTION_MARK
 from skat.web.tables import TABLES_PATH, RefusalAnswer, TableIdInPath, actor_of
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -34,35 +36,49 @@ REACTION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 _REFUSAL_STATUS: Final = {ReactionRefusal.NOT_AT_THE_TABLE: 409, ReactionRefusal.TOO_FAST: TOO_MANY_REQUESTS}
 
 
-class ReactionBody(BaseModel):
-    """What a person throws; who throws it comes from the session."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    reaction: Reaction
-
-
 class ReactionThrownAnswer(BaseModel):
     """The throw's number at the table, as the table's `reactions` carry it."""
 
     number: int
 
 
-def create_reacting_router(tables: TableService, presence: Presence) -> APIRouter:
+def _description(objects: Sequence[str]) -> str:
+    """The text of the throw, which an agent reads as the tool's description."""
+    emotes = ", ".join(emote.value for emote in Reaction)
+    return (
+        "Throw a reaction at the table, for everyone at it to see and hear; it changes nothing at the table. You may "
+        f"throw it while you sit at the table. The reaction is an emote ({emotes}) or an object a tap sets off "
+        f"({', '.join(objects)})."
+    )
+
+
+def create_reacting_router(tables: TableService, presence: Presence, objects: Sequence[str]) -> APIRouter:
+    """The throw route, admitting the emotes and the `objects` the page build's looks announce."""
     router = APIRouter()
+    admitted = (*(emote.value for emote in Reaction), *objects)
+
+    def admit(reaction: str) -> str:
+        if reaction not in admitted:
+            raise ValueError(f"not a reaction of this server: {reaction}")
+        return reaction
+
+    class ReactionBody(BaseModel):
+        """What a person throws; who throws it comes from the session."""
+
+        model_config = ConfigDict(extra="forbid")
+
+        reaction: Annotated[str, AfterValidator(admit), Field(json_schema_extra={"enum": list(admitted)})]
 
     @router.post(
         TABLES_PATH + "/{table_id}" + TABLE_REACTION_SUFFIX,
         response_model=ReactionThrownAnswer,
         responses=REACTION_RESPONSES,
         openapi_extra=THROW_REACTION_MARK,
+        description=_description(objects),
     )
     async def throw_reaction(
         table_id: TableIdInPath, body: ReactionBody, request: Request, response: Response
     ) -> Response | ReactionThrownAnswer:
-        """Throw a reaction at the table, for everyone at it to see and hear; it changes nothing at the table. You may
-        throw it while you sit at the table.
-        """
         response.headers["Cache-Control"] = "no-store"
         actor = actor_of(request)
         attendance = await presence.attendance(table_id)

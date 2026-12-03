@@ -1,0 +1,4 @@
+[
+  { "style": "klassik", "objects": ["fixture-bell", "fixture-stool"] },
+  { "style": "fixture-look", "objects": ["fixture-stool", "fixture-candle"] }
+]

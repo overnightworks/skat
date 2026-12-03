@@ -9,7 +9,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from skat.table.reacting import REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW, Reaction
+from skat.table.reacting import REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -25,10 +25,11 @@ SHOWN_AT_MOST: Final = 12
 
 @dataclass(frozen=True)
 class Thrown:
-    """One reaction: its number at the table, what it is, and who threw it; a watcher is no seat and has no name."""
+    """One reaction: its number at the table, the id of what was thrown, and who threw it; a watcher is no seat and has
+    no name."""
 
     number: int
-    reaction: Reaction
+    reaction: str
     by_seat: int | None
     thrown_at: float
 
@@ -49,7 +50,7 @@ class ReactionLog:
         """When the account threw within the window, at whichever table."""
         return tuple(self._people.get(account_id, ()))
 
-    def throw(self, table_id: str, account_id: str, reaction: Reaction, by_seat: int | None) -> int:
+    def throw(self, table_id: str, account_id: str, reaction: str, by_seat: int | None) -> int:
         """Records a throw the caller has judged allowed, which counts against the account and shows at the table.
 
         Returns the throw's number at the table.
