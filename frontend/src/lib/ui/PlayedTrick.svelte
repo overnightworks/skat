@@ -6,7 +6,7 @@
     import { motionOnStage } from "#lib/stage.svelte.ts";
     import { gatherTimeline, liftTimeline, takerTimeline } from "#lib/takt/gather.ts";
     import { carryOf, landTimeline, lieOf } from "#lib/takt/land.ts";
-    import { letGoPlaceOf } from "#lib/takt/letGo.ts";
+    import { letGoPlaceOf } from "#lib/table/letGo.ts";
     import { fade, letRest, move, placeOf } from "#lib/takt/player.ts";
     import type { Place } from "#lib/takt/timeline.ts";
     import CardBack from "#lib/ui/CardBack.svelte";

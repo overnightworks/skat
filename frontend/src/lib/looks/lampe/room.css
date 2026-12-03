@@ -25,6 +25,9 @@
     --hud: rgba(22, 14, 9, 0.8);
     --hud-line: rgba(255, 226, 160, 0.16);
     --plate: rgba(14, 9, 6, 0.55);
+    /* The back of the deck, as every card that lies or flies face down shows it. */
+    --deck-back: linear-gradient(135deg, #8c1f2f, #5a101d);
+    --deck-edge: #efe4cc;
     /* The sheet the room is drawn on, in units: a phone held upright. */
     --sheet-width: 390;
     --sheet-height: 700;

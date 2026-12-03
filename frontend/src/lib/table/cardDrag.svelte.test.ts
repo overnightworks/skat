@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { letGoPlaceOf } from "#lib/takt/letGo.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 import { cardDrag, type CardActions, type Press } from "./cardDrag.svelte.ts";
+import { letGoPlaceOf } from "./letGo.ts";
 
 const CARD: Card = { suit: "herz", rank: "ace" };
 const CARD_HEIGHT = 100;

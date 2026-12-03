@@ -23,6 +23,18 @@ const FINISHED: LastTrick = {
     taker_seat: MIDDLEHAND,
 };
 const GLIDING: StageState = { ...SETTLED, phase: "gliding", trick: FINISHED, until: 1 };
+// The trick before it, which the forehand took.
+const EARLIER: LastTrick = { cards: [HERZ_TEN, KARO_SEVEN, KARO_ACE], leader_seat: FOREHAND, taker_seat: FOREHAND };
+// The tricks taken once both have been counted.
+const TAKEN = [
+    { seat: FOREHAND, tricks: 1 },
+    { seat: MIDDLEHAND, tricks: 1 },
+    { seat: REARHAND, tricks: 0 },
+];
+const LAID = [
+    { seat: FOREHAND, card: KARO_SEVEN },
+    { seat: MIDDLEHAND, card: KARO_ACE },
+];
 
 function declaring(game: "grand" | "null" | "kreuz"): Declaring {
     return {
@@ -121,16 +133,66 @@ describe("trickScene", () => {
         ]);
     });
 
-    it("lands the finished trick on its taker's pile while the stage glides it there", () => {
-        const taken = [
-            { seat: FOREHAND, tricks: 0 },
-            { seat: MIDDLEHAND, tricks: 1 },
-            { seat: REARHAND, tricks: 0 },
-        ];
+    it("leaves the trick that glides onto a pile out of the pile's count and rim, and names the pile it arrives on", () => {
+        const gliding = { ...GLIDING, before: playing({ last_trick: EARLIER }) };
 
-        const scene = trickScene(gameAt(null, { taken, last_trick: FINISHED }), { stage: GLIDING, mode: "sweep" });
+        const scene = trickScene(gameAt(null, { taken: TAKEN, last_trick: FINISHED }), {
+            stage: gliding,
+            mode: "sweep",
+        });
 
-        expect(scene?.piles.get(MIDDLEHAND)).toEqual({ tricks: 1, rimmed: true, landing: true });
+        expect([FOREHAND, MIDDLEHAND].map((seat) => scene?.piles.get(seat))).toEqual([
+            { tricks: 1, rimmed: true, landing: false },
+            { tricks: 0, rimmed: false, landing: true },
+        ]);
+    });
+
+    it("holds the trick in its taker's pile, count and rim, once the stage has settled", () => {
+        const scene = trickScene(gameAt(null, { taken: TAKEN, last_trick: FINISHED }), {
+            stage: SETTLED,
+            mode: "sweep",
+        });
+
+        expect([FOREHAND, MIDDLEHAND].map((seat) => scene?.piles.get(seat))).toEqual([
+            { tricks: 1, rimmed: false, landing: false },
+            { tricks: 1, rimmed: true, landing: false },
+        ]);
+    });
+
+    it.each([
+        { viewers: [FOREHAND, MIDDLEHAND], case: "two seats" },
+        { viewers: [REARHAND, null], case: "a seat and a watcher" },
+    ])("lays every card with the same lie for $case", ({ viewers }) => {
+        const [one, other] = viewers.map((viewer) =>
+            trickScene(gameAt(viewer, { current_trick: LAID }), NO_TRICK_INPUT)?.cards.map(({ lie }) => lie),
+        );
+
+        expect(one).toHaveLength(LAID.length);
+        expect(one).toEqual(other);
+    });
+
+    it("lays two cards of a trick with different lies", () => {
+        const lies = trickScene(gameAt(null, { current_trick: LAID }), NO_TRICK_INPUT)?.cards.map(({ lie }) => lie);
+
+        expect(lies?.[0]).not.toEqual(lies?.[1]);
+    });
+
+    it("tells the viewer's own card from the others", () => {
+        const scene = trickScene(gameAt(MIDDLEHAND, { current_trick: LAID }), NO_TRICK_INPUT);
+
+        expect(scene?.cards.map(({ mine }) => mine)).toEqual([false, true]);
+    });
+
+    it("tells the card that took a finished trick while that trick lies on the felt, and none of a trick in play", () => {
+        const lying = trickScene(gameAt(null, { last_trick: FINISHED }), { stage: GLIDING, mode: "sweep" });
+        const inPlay = trickScene(gameAt(null, { current_trick: LAID }), NO_TRICK_INPUT);
+
+        expect(lying?.cards.map(({ card, takes }) => [card, takes])).toEqual([
+            [KARO_SEVEN, false],
+            [KARO_ACE, true],
+            [HERZ_TEN, false],
+        ]);
+        expect(inPlay?.cards.map(({ takes }) => takes)).toEqual([false, false]);
     });
 });
 

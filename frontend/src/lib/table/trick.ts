@@ -11,8 +11,10 @@ import {
 } from "#lib/playView.ts";
 import type { MotionSetId } from "#lib/motionSets.ts";
 import { SETTLED, type LastTrickMode, type StageState } from "#lib/stage.ts";
+import { lieOf, type Lie } from "#lib/takt/land.ts";
+import { seedOf } from "#lib/takt/seed.ts";
 import { words } from "#lib/words.ts";
-import { cardName, type Game, type Table } from "../../routes/(start)/tables.ts";
+import { cardName, type Game, type Playing, type Table } from "../../routes/(start)/tables.ts";
 
 /**
  * What a page knows of the trick besides the table: how the stage paces it, which way the finished one leaves, and the
@@ -33,12 +35,27 @@ export interface TrickCard extends LaidCard {
     readonly face: string;
 }
 
+/** One card of the trick on the felt: how it lies there, and what it is to the viewer and to the trick. */
+export interface FeltCard extends TrickCard {
+    /**
+     * How far the card rests off its slot and how far it is turned off it: the same for every seat and watcher, after
+     * a reload and with or without motion.
+     */
+    readonly lie: Lie;
+    /** The viewer's seat laid it. */
+    readonly mine: boolean;
+    /** It took the finished trick that lies on the felt. */
+    readonly takes: boolean;
+}
+
 /** The trick on the felt and the tricks each chair has taken, as every viewer reads them. */
 export interface TrickScene {
     /** The list's name. */
     readonly name: string;
     /** The cards of the trick, each at its player's side and under that player's name. */
-    readonly cards: readonly TrickCard[];
+    readonly cards: readonly FeltCard[];
+    /** The seed of the game being played, from which every seat draws what a card does on its way alike. */
+    readonly seed: string;
     /** The game being played, whose sign stands on the felt; none in a Ramsch. */
     readonly sign: Game | null;
     /** What the felt says while the trick that lies there is the viewer's; none otherwise. */
@@ -47,21 +64,33 @@ export interface TrickScene {
     readonly piles: ReadonlyMap<number, Pile>;
 }
 
+// A trick that glides onto a pile is none of the pile's tricks until the stage settles: the pile's count and rim stand
+// as they did while the trick lay on the felt, and `landing` alone names the pile it arrives on.
+function pileBeside(seat: number, playing: Playing, stage: StageState, mode: LastTrickMode): Pile {
+    const lying: StageState = stage.phase === "gliding" ? { ...stage, phase: "lifting" } : stage;
+    return { ...pileOf(seat, playing, lying, mode), landing: pileOf(seat, playing, stage, mode).landing };
+}
+
 /** The trick of a game being played or of a Ramsch; none before the first card is due and between hands. */
 export function trickScene(table: Table, { stage, mode }: Pick<TrickInput, "stage" | "mode">): TrickScene | null {
     const playing = playingOf(table);
     if (playing === null) return null;
     const mine = table.chairs.find((chair) => chair.is_mine);
     const finished = finishedTrickOnTheFelt(playing, stage, mode);
+    const seed = seedOf(table);
     return {
         name: words["play.trick"],
         cards: trickOnTheFelt(table.chairs, playing, stage, mode).map((laid) => ({
             ...laid,
             face: cardName(laid.card),
+            lie: lieOf(seed, laid.card),
+            mine: laid.seat === mine?.seat,
+            takes: laid.seat === finished?.taker_seat,
         })),
+        seed,
         sign: gameInPlay(table)?.declaration.game ?? null,
         forYou: mine !== undefined && finished?.taker_seat === mine.seat ? words["play.trickForYou"] : null,
-        piles: new Map(table.chairs.map((chair) => [chair.seat, pileOf(chair.seat, playing, stage, mode)])),
+        piles: new Map(table.chairs.map((chair) => [chair.seat, pileBeside(chair.seat, playing, stage, mode)])),
     };
 }
 

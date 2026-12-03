@@ -50,12 +50,17 @@ const layoutOutsideLooks = [
     ownSpecifierWithoutExtension,
 ];
 // A look reads the table only through lib/table/, so it never depends on the routes, a store or the wire, not even
-// for a type: lib/table/ passes on each type a look draws.
+// for a type: lib/table/ passes on each type a look draws. It says where its things are by marking them and holds no
+// way and no duration of a movement: lib/table/ plays Takt on what a look marks.
 const insideLooksMessage =
     "A look reads the table through lib/table/: no routes module, no store outside lib/looks/, no wire.ts.";
+const marksOnlyMessage =
+    "A look marks its places with marks() of lib/table/anchors.ts and moves nothing: lib/table/ plays Takt on them.";
 const insideLooks = [
     { group: ["**/routes/**", "**/wire.ts", "**/wire.js"], message: insideLooksMessage },
     { group: ["**/*.svelte.ts", "!./**", "!#lib/looks/**"], message: insideLooksMessage },
+    { group: ["**/takt/**"], message: marksOnlyMessage },
+    { group: ["**/table/anchors.ts", "**/table/anchors.js"], allowImportNames: ["marks"], message: marksOnlyMessage },
     ownSpecifierWithoutExtension,
 ];
 
