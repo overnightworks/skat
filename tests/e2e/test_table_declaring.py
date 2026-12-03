@@ -31,9 +31,12 @@ from tests.e2e.support.declaring import (
     take_key,
 )
 from tests.e2e.support.hands import PlayingTable, faces_of, own_card_keys, own_cards, tap
-from tests.e2e.support.people import WIDTHS
+from tests.e2e.support.looks import Look, look_of
+from tests.e2e.support.motion import motion_played, watch_the_motion
+from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import result_card
 from tests.e2e.support.tables import own_chair_of
+from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -139,6 +142,49 @@ def test_the_winner_takes_the_skat_puts_two_back_and_declares_with_a_reload_at_e
     expect(declarer.get_by_text(NULL_HAND)).to_have_count(0)
     reload_and_wait(declarer)
     expect_no_controls(declarer)
+    assert page_errors == []
+
+
+# The pieces the new look moves, as the page names what it plays on: a held card that slides to its place, a card
+# carried into the hand, and a back of the skat.
+SLIDES, CARRIED, SKAT_BACK = "slides", "flies", "skat-back"
+
+
+def expect_moved(person: Page, *pieces: str) -> None:
+    """The new look has played a moment on each of `pieces` since `person` was watched; today's surface moves none."""
+    moved = {piece["piece"] for piece in motion_played(person)}
+    assert set(pieces) & moved == (set(pieces) if look_of(person) is Look.LAMPE else set())
+
+
+def test_the_winner_takes_the_skat_puts_two_back_and_declares_on_pages_that_move(
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str]
+) -> None:
+    table = deal_a_declaring_table(PHONE)
+    declarer, onlooker = let_it_move(table.declarer), let_it_move(table.others[0])
+    watch_the_motion(declarer)
+    watch_the_motion(onlooker)
+
+    take_key(declarer).click()
+    expect(own_cards(declarer)).to_have_count(CARDS_AFTER_THE_TAKE)
+    assert table.skat() <= faces_of(declarer)
+    for person in (declarer, onlooker):
+        expect(skat_cards_of(person)).to_have_count(0)
+    expect_moved(declarer, SLIDES, CARRIED)
+
+    cards = own_card_keys(declarer)
+    tap(cards.nth(0))
+    tap(cards.nth(1))
+    button_of(declarer, PUT_BACK).click()
+    expect(own_cards(declarer)).to_have_count(CARDS_IN_A_HAND)
+    for person in (declarer, onlooker):
+        expect(skat_cards_of(person)).to_have_count(2)
+        expect_moved(person, SKAT_BACK)
+
+    button_of(declarer, NULL_GAME).click()
+    button_of(declarer, ANNOUNCE).click()
+    expect_no_controls(declarer)
+    assert table.declaring_as_the_declarer_sees_it()["declaration"]["game"] == "null"
+    expect(own_cards(declarer)).to_have_count(CARDS_IN_A_HAND)
     assert page_errors == []
 
 

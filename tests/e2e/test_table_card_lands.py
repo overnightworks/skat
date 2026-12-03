@@ -8,7 +8,7 @@ from tests.e2e.support.browser import hide_the_tab
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import PlayingTable, felt_cards, own_cards, room_in_motion, strip_point
 from tests.e2e.support.looks import Look, look_of
-from tests.e2e.support.motion import motion_played, watch_the_motion
+from tests.e2e.support.motion import FLIES_FACE_UP, arrival_of, motion_played, watch_the_motion
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.table_menu import switch_the_look
 from tests.e2e.support.turn_key import let_it_move
@@ -156,6 +156,8 @@ def test_a_card_played_from_open_cards_is_thrown_onto_the_felt_of_a_page_that_mo
 
     expect(felt_cards(onlooker)).to_have_count(cards_lying)
     assert table.declarer_seat in seats_thrown_onto_the_felt(onlooker)
+    thrown = [piece for piece in motion_played(onlooker) if piece["seat"] == table.declarer_seat]
+    assert arrival_of(thrown) == FLIES_FACE_UP
     assert page_errors == []
 
 

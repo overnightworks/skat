@@ -343,6 +343,11 @@
     bottom: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
 }
 
+/* Both stand between the felt and the hand and below the hand's layer, so a card carried into the hand passes over them. */
+[data-look="lampe"]:has(.holding) :is(.bid, .declare) {
+    z-index: 5;
+}
+
 /* On a desktop the panel stands lower, so the skat at the felt's centre lies clear above it. */
 @media (min-width: 960px) {
     [data-look="lampe"]:has(.holding) :is(.bid, .declare) {

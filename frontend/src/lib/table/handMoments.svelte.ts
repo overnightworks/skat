@@ -60,14 +60,10 @@ const told = ({ game, own, open, skat, hidden }: Drawing): string =>
 const stayed = (from: Place, to: Place): boolean =>
     [from.x - to.x, from.y - to.y, from.turn - to.turn].every((off) => Math.abs(off) < STAYS_WITHIN);
 
-// What one change of the drawing moves in `set`. A hand that changes always slides: every held card that was drawn
-// before moves from where it stood. The skat taken is carried to whoever holds more cards for it: face up into the
-// viewer's own hand, as backs onto another chair's fan. The skat put back is carried from whoever holds fewer: out of
-// the own hand from where the cards that left stood, opening from edge-on so that it never shows a face, and from
-// another chair's hidden cards as backs. A card that left for the trick is the trick's to move.
-function movesOf(before: Drawing, now: Drawing, { placesBefore }: HandReadings, set: HandSet): Move[] {
-    const seed = now.game as string;
-    const slide = (card: Card, from: Place): Move => {
+// A held card slides from where it stood to where it rests now; one that rests where it stood plays nothing.
+const sliding =
+    (set: HandSet, seed: string) =>
+    (card: Card, from: Place): Move => {
         const anchor: Anchor = { role: "held", card };
         return {
             anchor,
@@ -79,7 +75,12 @@ function movesOf(before: Drawing, now: Drawing, { placesBefore }: HandReadings, 
             },
         };
     };
-    const carry = (anchor: Anchor, leaves: () => Place | undefined, sides: Sides, index: number): Move => ({
+
+// A card is carried to where it rests from the place `leaves` answers once the look has drawn it; one with no place
+// to leave from plays nothing.
+const carrying =
+    (set: HandSet, seed: string) =>
+    (anchor: Anchor, leaves: () => Place | undefined, sides: Sides, index: number): Move => ({
         anchor,
         slides: false,
         start: (to) => {
@@ -89,6 +90,14 @@ function movesOf(before: Drawing, now: Drawing, { placesBefore }: HandReadings, 
             return playPartsAt(anchor, tracks, seconds);
         },
     });
+
+// What one change of the drawing moves in `set`. A hand that changes always slides: every held card that was drawn
+// before moves from where it stood. The skat taken is carried to whoever holds more cards for it: face up into the
+// viewer's own hand, as backs onto another chair's fan. The skat put back is carried from whoever holds fewer: out of
+// the own hand from where the cards that left stood, opening from edge-on so that it never shows a face, and from
+// another chair's hidden cards as backs. A card that left for the trick is the trick's to move.
+function movesOf(before: Drawing, now: Drawing, { placesBefore }: HandReadings, set: HandSet): Move[] {
+    const [slide, carry] = [sliding(set, now.game as string), carrying(set, now.game as string)];
     const fewer = (seat: number, count: number): number => (before.hidden.get(seat) ?? count) - count;
     const taken = before.skat > 0 && now.skat === 0;
     const putBack = before.skat === 0 && now.skat > 0;
