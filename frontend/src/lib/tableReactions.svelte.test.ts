@@ -68,6 +68,12 @@ describe("what the table plays of the reactions it receives", () => {
         ]);
     });
 
+    it("counts a thrown token no source names as a tap and flies nothing", () => {
+        receiveReactions([thrown(1, "unheard-of")]);
+
+        expect([tapCounts(), flyingEmotes(), beatOf("unheard-of")]).toEqual([{ "unheard-of": 1 }, [], "odd"]);
+    });
+
     it("forgets the flying emotes and the taps and closes the tray when the page leaves the table", () => {
         receiveReactions([thrown(1, "gasp"), thrown(2, "shell")]);
         setReactionTray(true, 60);
