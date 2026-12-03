@@ -85,7 +85,7 @@ CONTRACTING_STEPS = {
     ),
     "replaces a list with a format a listed value misses": (
         "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^[a-b]$')",
+        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^a$')",
         "check",
     ),
     "replaces nothing with a format on a column that had no list": (
