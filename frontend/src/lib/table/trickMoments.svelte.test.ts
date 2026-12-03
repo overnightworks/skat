@@ -21,7 +21,7 @@ const OTHER_SLOTS: Place[] = [
     { x: 200, y: 320, width: 64, turn: 0 },
 ];
 const BACKS: Place = { x: 40, y: 60, width: 21, turn: 0 };
-const OWN_HAND: Place = { x: 200, y: 700, width: 84, turn: 0 };
+const HELD: Place = { x: 200, y: 700, width: 84, turn: 0 };
 const LET_GO: Place = { x: 260, y: 640, width: 84, turn: 0 };
 const PILE: Place = { x: 40, y: 120, width: 18, turn: 0 };
 
@@ -40,18 +40,18 @@ const laid = (seat: number, card: Card, about: Partial<FeltCard> = {}): FeltCard
     initial: "",
     face: "",
     lie: { x: 0, y: 0, turn: 0 },
-    mine: false,
     takes: false,
     ...about,
 });
-const trickOf = (...cards: FeltCard[]): TrickScene => ({
+const trickIn = (seed: string, ...cards: FeltCard[]): TrickScene => ({
     name: "",
     cards,
-    seed: "a game",
+    seed,
     sign: null,
     forYou: null,
     piles: new Map(),
 });
+const trickOf = (...cards: FeltCard[]): TrickScene => trickIn("a game", ...cards);
 // A finished trick the left seat took.
 const finished = (): TrickScene => trickOf(laid(LEFT, SEVEN, { takes: true }), laid(RIGHT, ACE), laid(NEAR, TEN));
 
@@ -67,7 +67,23 @@ describe("the trick's moments", () => {
     let takingSeat = $state<number | null>(null);
     let sweepingTo = $state<number | null>(null);
     let motion = $state.raw<MotionSet | undefined>(MOVING);
+    // The card that stood among the cards held face up before the drawing that took it from them.
+    let stoodHeld: Card | undefined;
     let stop: () => void;
+
+    // A surface starts the moments on the page as it stands.
+    function start(): void {
+        stop = $effect.root(() => {
+            trickMoments({
+                trick: () => trick,
+                playedThisHand: () => played,
+                heldPlaceBefore: (card) => (card === stoodHeld ? HELD : undefined),
+                takingSeat: () => takingSeat,
+                sweepingTo: () => sweepingTo,
+                motion: () => motion,
+            });
+        });
+    }
 
     beforeEach(() => {
         trick = null;
@@ -75,15 +91,8 @@ describe("the trick's moments", () => {
         takingSeat = null;
         sweepingTo = null;
         motion = MOVING;
-        stop = $effect.root(() => {
-            trickMoments({
-                trick: () => trick,
-                playedThisHand: () => played,
-                takingSeat: () => takingSeat,
-                sweepingTo: () => sweepingTo,
-                motion: () => motion,
-            });
-        });
+        stoodHeld = undefined;
+        start();
     });
 
     afterEach(() => {
@@ -171,6 +180,48 @@ describe("the trick's moments", () => {
             expect(slot.card.playing).toHaveLength(1);
         });
 
+        it("lets the cards lie that lay on the felt as the moments started, and throws the one played since", () => {
+            stop();
+            played = [SEVEN];
+            trick = trickOf(laid(LEFT, SEVEN));
+            start();
+            for (const seat of [LEFT, RIGHT]) mark(drawnAt(BACKS), backsOf(seat));
+            const [lying, thrown] = slotsDrawn();
+            flushSync();
+
+            seePlayed(laid(LEFT, SEVEN), laid(RIGHT, ACE));
+
+            expect(playingOn(lying as Record<string, Drawn>)).toEqual([]);
+            expect(thrown?.card.playing).toHaveLength(1);
+        });
+
+        it("does not throw a card again on a slot drawn anew after its trick was gone from the page", () => {
+            mark(drawnAt(BACKS), backsOf(LEFT));
+            laidAt(slotOf(LEFT), SLOT);
+            seePlayed(laid(LEFT, SEVEN));
+            takeAllAway();
+            trick = null;
+            flushSync();
+
+            mark(drawnAt(BACKS), backsOf(LEFT));
+            const anew = laidAt(slotOf(LEFT), SLOT);
+            trick = trickOf(laid(LEFT, SEVEN));
+            flushSync();
+
+            expect(playingOn(anew)).toEqual([]);
+        });
+
+        it("throws a card of the same suit and rank again in the game after", () => {
+            mark(drawnAt(BACKS), backsOf(LEFT));
+            const slot = laidAt(slotOf(LEFT), SLOT);
+            seePlayed(laid(LEFT, SEVEN));
+
+            trick = trickIn("the game after", laid(LEFT, SEVEN));
+            flushSync();
+
+            expect(slot.card.playing).toHaveLength(2);
+        });
+
         it("lands the card the taker leads as its trick leaves the felt", () => {
             const lead: Card = { suit: "pik", rank: "king" };
             finishedTrickDrawn();
@@ -192,44 +243,51 @@ describe("the trick's moments", () => {
         it.each([
             {
                 from: "where the own hand let it go",
-                mine: true,
                 leaves: LET_GO,
                 arrange: () => {
-                    mark(drawnAt(OWN_HAND), { role: "own-hand" });
+                    stoodHeld = SEVEN;
                     cardLetGo(SEVEN, drawnAt(LET_GO));
                 },
             },
             {
-                from: "the own hand when no hand of this page let it go",
-                mine: true,
-                leaves: OWN_HAND,
-                arrange: () => mark(drawnAt(OWN_HAND), { role: "own-hand" }),
+                from: "where it stood among the cards held face up when no hand of this page let it go",
+                leaves: HELD,
+                arrange: () => {
+                    stoodHeld = SEVEN;
+                },
+            },
+            {
+                from: "where it lay open as its chair's last card, though the chair shows a back since",
+                leaves: HELD,
+                arrange: () => {
+                    stoodHeld = SEVEN;
+                    mark(drawnAt(BACKS), backsOf(LEFT));
+                },
             },
             {
                 from: "the cards its chair holds hidden",
-                mine: false,
                 leaves: BACKS,
                 arrange: () => mark(drawnAt(BACKS), backsOf(LEFT)),
             },
-        ])("lets a card leave from $from", ({ mine, leaves, arrange }) => {
+        ])("lets a card leave from $from", ({ leaves, arrange }) => {
             arrange();
             const slot = laidAt(slotOf(LEFT), SLOT);
 
-            seePlayed(laid(LEFT, SEVEN, { mine }));
+            seePlayed(laid(LEFT, SEVEN));
 
             expect(startsOff(slot.card.playing[0])).toEqual([leaves.x - SLOT.x, leaves.y - SLOT.y]);
         });
 
         it.each([
-            { hand: "a hidden hand", mine: false, back: "shows", shown: 1 },
-            { hand: "the viewer's own hand", mine: true, back: "hides", shown: 0 },
-        ])("$back the back of a card as it leaves $hand, in a set that turns cards over", ({ mine, shown }) => {
+            { hand: "a hidden hand", held: undefined, back: "shows", shown: 1 },
+            { hand: "the cards held face up", held: SEVEN, back: "hides", shown: 0 },
+        ])("$back the back of a card as it leaves $hand, in a set that turns cards over", ({ held, shown }) => {
             motion = TURNING_OVER;
             mark(drawnAt(BACKS), backsOf(LEFT));
-            mark(drawnAt(OWN_HAND), { role: "own-hand" });
+            stoodHeld = held;
             const slot = laidAt(slotOf(LEFT), SLOT);
 
-            seePlayed(laid(LEFT, SEVEN, { mine }));
+            seePlayed(laid(LEFT, SEVEN));
 
             expect(slot.rear.playing[0]?.frames[0]).toEqual({ opacity: shown });
         });

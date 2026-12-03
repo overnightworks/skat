@@ -255,6 +255,9 @@ export type Words = {
     readonly "play.handName": string;
     readonly "play.followSuit": (gaps: { readonly suit: string }) => string;
     readonly "play.followTrump": string;
+    readonly "play.aheadTag": string;
+    readonly "play.aheadLine": string;
+    readonly "play.aheadNotAllowed": (gaps: { readonly reason: string }) => string;
     readonly "play.sideUs": string;
     readonly "play.sideThem": string;
     readonly "play.trick": string;
@@ -948,6 +951,9 @@ export const words: Words = {
     "play.handName": "Deine Hand",
     "play.followSuit": (gaps: { readonly suit: string }) => gaps.suit + " bedienen",
     "play.followTrump": "Trumpf bedienen",
+    "play.aheadTag": "fällt gleich",
+    "play.aheadLine": "Deine Karte fällt, sobald du dran bist",
+    "play.aheadNotAllowed": (gaps: { readonly reason: string }) => "Vorgewählt geht nicht: " + gaps.reason,
     "play.sideUs": "Wir",
     "play.sideThem": "Gegner",
     "play.trick": "Stich",

@@ -35,8 +35,7 @@ from tests.e2e.support.result_card import (
     waiting_for,
     weiter_key,
 )
-from tests.e2e.support.style import STYLE_KEY
-from tests.e2e.support.table_menu import close_table_menu, menu_button, open_agents_panel
+from tests.e2e.support.table_menu import STYLE_KEY, close_table_menu, menu_button, open_agents_panel
 from tests.e2e.support.tables import SIT_DOWN, chair_of, expect_the_table_shown, plate_of
 
 if TYPE_CHECKING:

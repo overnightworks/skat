@@ -11,8 +11,15 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.lampe import account_panel, table_menu
 from tests.e2e.support.looks import Look
 from tests.e2e.support.people import DESKTOP, SMALL_PHONE
-from tests.e2e.support.style import STYLE_KEY, STYLES, give_the_table_its_style
-from tests.e2e.support.table_menu import menu_button, open_account_panel, open_table_menu
+from tests.e2e.support.style import STYLES, give_the_table_its_style
+from tests.e2e.support.table_menu import (
+    NEW_LOOK,
+    STYLE_KEY,
+    menu_button,
+    open_account_panel,
+    open_table_menu,
+    switch_the_look,
+)
 from tests.e2e.support.tables import open_new_table, watch
 
 if TYPE_CHECKING:
@@ -22,7 +29,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 COPY_LINK = text(SOURCE_LANGUAGE, "table.copyLink")
@@ -47,8 +53,7 @@ def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_swi
     new_surface = anna.get_by_role("main", name=TABLE)
     expect(new_surface).to_have_count(0)
 
-    menu_button(anna, STYLE_KEY).click()
-    anna.get_by_role("switch", name=NEW_LOOK).click()
+    switch_the_look(anna, Look.LAMPE)
 
     expect(new_surface).to_be_visible()
     new_surface.get_by_role("button", name=MENU).click()
@@ -62,7 +67,7 @@ def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_swi
     new_surface.get_by_role("button", name=MENU).click()
     expect(anna.get_by_role("switch", name=NEW_LOOK)).to_be_checked()
 
-    anna.get_by_role("switch", name=NEW_LOOK).click()
+    switch_the_look(anna, Look.TODAY)
 
     expect(new_surface).to_have_count(0)
     expect(anna.get_by_role("main")).to_be_visible()

@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.looks import Family, Look, look_of, on_its_look
+from tests.e2e.support.looks import Family, Look, look_of, on_its_look, show_on
 from tests.e2e.support.tables import until_the_agents_are_read
 
 if TYPE_CHECKING:
@@ -26,6 +26,8 @@ AGENTS_PANEL = old_surface.AGENTS_PANEL
 EDGE_MARGIN = 16
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 ACCOUNT_PANEL = old_surface.ACCOUNT_PANEL
+STYLE_KEY = text(SOURCE_LANGUAGE, "table.style")
+NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
 # A point of today's page that lies outside the menu and on nothing that takes a tap.
 TODAY_BESIDE_THE_MENU = (4, 4)
 
@@ -81,6 +83,16 @@ def tap_beside_the_menu(person: Page) -> None:
 def menu_button(person: Page | FrameLocator, name: str) -> Locator:
     """The menu's button of this exact name, with the menu opened first."""
     return open_table_menu(person).get_by_role("button", name=name, exact=True)
+
+
+def switch_the_look(person: Page, look: Look) -> None:
+    """The person flips „Neuer Look (im Bau)“ in the menu of the surface she is on, which shows `look` from then on."""
+    if look_of(person) is Look.TODAY:
+        menu_button(person, STYLE_KEY).click()
+    else:
+        open_table_menu(person)
+    person.get_by_role("switch", name=NEW_LOOK).click()
+    show_on(person.context, look)
 
 
 def open_agents_panel(person: Page | FrameLocator) -> Locator:

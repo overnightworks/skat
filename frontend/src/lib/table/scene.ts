@@ -246,13 +246,14 @@ function questionOf(table: Table, asking: number | null): SitQuestion | null {
     return chair === undefined ? null : { seat: chair.seat, line: sitQuestionLine(chair.former_holder_name) };
 }
 
-/** What the viewer has done with her hand on turn: the card a first tap lifted, and the version a card was sent at. */
+/** What the viewer has done with her hand: the card a first tap lifted on turn, the card chosen ahead, and the version a card was sent at. */
 export interface Played {
     readonly lifted: Card | null;
+    readonly ahead: Card | null;
     readonly sentAtVersion: number | null;
 }
 
-const NOTHING_PLAYED: Played = { lifted: null, sentAtVersion: null };
+const NOTHING_PLAYED: Played = { lifted: null, ahead: null, sentAtVersion: null };
 
 /** What the page holds besides the table and what was said: the viewer's hand, the result, the trick, the connection and the auction. */
 export interface Happenings {
@@ -293,7 +294,7 @@ export function surfaceScene(
         notice: said.notice,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
-        hand: handScene(table, played.lifted, result.sentFrom, declaring),
+        hand: handScene(table, played.lifted, result.sentFrom, declaring, played.ahead),
         skat: skatScene(table),
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),

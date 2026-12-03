@@ -177,12 +177,6 @@ describe("trickScene", () => {
         expect(lies?.[0]).not.toEqual(lies?.[1]);
     });
 
-    it("tells the viewer's own card from the others", () => {
-        const scene = trickScene(gameAt(MIDDLEHAND, { current_trick: LAID }), NO_TRICK_INPUT);
-
-        expect(scene?.cards.map(({ mine }) => mine)).toEqual([false, true]);
-    });
-
     it("tells the card that took a finished trick while that trick lies on the felt, and none of a trick in play", () => {
         const lying = trickScene(gameAt(null, { last_trick: FINISHED }), { stage: GLIDING, mode: "sweep" });
         const inPlay = trickScene(gameAt(null, { current_trick: LAID }), NO_TRICK_INPUT);

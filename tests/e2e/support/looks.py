@@ -44,6 +44,7 @@ class Family(StrEnum):
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `STYLE` is the table's style chooser, which only today's surface draws until the new look has variants.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
+    `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
     `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
     the standings, the series' end and the next series' sheet.

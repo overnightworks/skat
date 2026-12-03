@@ -19,8 +19,8 @@ from tests.e2e.support.audio import (
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.style import STYLE_KEY, built_styles, choose_style, chosen_style, expect_the_style
-from tests.e2e.support.table_menu import menu_button, open_table_menu
+from tests.e2e.support.style import built_styles, choose_style, chosen_style, expect_the_style
+from tests.e2e.support.table_menu import STYLE_KEY, menu_button, open_table_menu
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -5,6 +5,7 @@ import { carryOf, landTimeline, type Flight } from "#lib/takt/land.ts";
 import type { Place } from "#lib/takt/timeline.ts";
 import { includesCard, type Card } from "../../routes/(start)/tables.ts";
 import { placeAt, type Anchor } from "./anchors.ts";
+import type { HeldPlaceBefore } from "./heldPlaces.svelte.ts";
 import { letGoPlaceOf } from "./letGo.ts";
 import { markedAt, playAt, playPartsAt, type Ending } from "./moments.ts";
 import type { FeltCard, TrickScene } from "./trick.ts";
@@ -15,6 +16,8 @@ export interface TrickReadings {
     readonly trick: () => TrickScene | null;
     /** The cards this page saw played in the running hand; only those land. */
     readonly playedThisHand: () => readonly Card[];
+    /** Where a card stood among the cards held face up before the drawing that took it from them. */
+    readonly heldPlaceBefore: HeldPlaceBefore;
     /** The seat whose card took the finished trick, from when that card lifts until the trick has left the felt. */
     readonly takingSeat: () => number | null;
     /** The seat whose pile the finished trick glides to, while it glides. */
@@ -24,7 +27,6 @@ export interface TrickReadings {
 }
 
 const HELD = { stays: true };
-const OWN_HAND: Anchor = { role: "own-hand" };
 const slotOf = (seat: number): Anchor => ({ role: "trick-slot", seat });
 
 // A look that marks a moment's anchor has marked the places the moment measures with it.
@@ -36,10 +38,11 @@ function middleOf(places: readonly Place[]): { x: number; y: number } {
     return { x: mean(({ x }) => x), y: mean(({ y }) => y) };
 }
 
-// A card leaves from where the own hand let it go, else from the own hand when the viewer's seat played it elsewhere,
-// else from its chair's hidden cards, face down.
-function leavingOf({ card, seat, mine }: FeltCard): Pick<Flight, "from" | "faceDown"> {
-    const shown = letGoPlaceOf(card) ?? (mine ? placeAt(OWN_HAND) : undefined);
+// A card leaves from where the own hand let it go, else from where it stood among the cards held face up, as the
+// viewer's own card played on another device and a card of a hand that lies open do, else from its chair's hidden
+// cards, face down.
+function leavingOf({ card, seat }: FeltCard, heldPlaceBefore: HeldPlaceBefore): Pick<Flight, "from" | "faceDown"> {
+    const shown = letGoPlaceOf(card) ?? heldPlaceBefore(card);
     return { from: shown ?? placeAt({ role: "backs", seat }), faceDown: shown === undefined };
 }
 
@@ -59,27 +62,35 @@ function onceMarked(anchor: Anchor, start: () => Ending | undefined): Ending {
     };
 }
 
-// A card this page saw played is thrown onto its slot once, when a look marks the slot for it. A card a reload or a
-// late join finds on the felt, one with no place to leave from and every card while the stage does not move lie at once.
-function landings({ trick, playedThisHand, motion }: TrickReadings): void {
-    const seen = new WeakSet<object>();
+// The cards of one game that lie on the felt for good: each was thrown or lay at once, and none is thrown again.
+interface Settled {
+    readonly seed: string | undefined;
+    readonly cards: readonly Card[];
+}
+
+// A card this page saw played is thrown onto its slot once in its game, when a look marks the slot for it, whatever
+// draws the slot anew. The cards that lie on the felt as the moments start, a card a reload or a late join finds
+// there, one with no place to leave from and every card while the stage does not move lie at once.
+function landings({ trick, playedThisHand, heldPlaceBefore, motion }: TrickReadings): void {
+    const lyingAtStart = untrack(trick);
+    let settled: Settled = { seed: lyingAtStart?.seed, cards: lyingAtStart?.cards.map(({ card }) => card) ?? [] };
 
     function land(seed: string, laid: FeltCard): void {
         const set = motion()?.land;
         if (set === undefined || !includesCard(playedThisHand(), laid.card)) return;
         const slot = slotOf(laid.seat);
-        const flight = { ...leavingOf(laid), to: measured(slot), carry: carryOf(seed, laid.card, set) };
-        const landing = landTimeline(set, flight);
+        const leaving = leavingOf(laid, heldPlaceBefore);
+        const landing = landTimeline(set, { ...leaving, to: measured(slot), carry: carryOf(seed, laid.card, set) });
         if (landing !== undefined) playPartsAt(slot, landing.tracks, landing.seconds);
     }
 
     $effect(() => {
         const lying = trick();
         if (lying === null) return;
+        if (lying.seed !== settled.seed) settled = { seed: lying.seed, cards: [] };
         for (const laid of lying.cards) {
-            const marked = markedAt(slotOf(laid.seat));
-            if (marked === undefined || seen.has(marked)) continue;
-            seen.add(marked);
+            if (includesCard(settled.cards, laid.card) || markedAt(slotOf(laid.seat)) === undefined) continue;
+            settled = { seed: lying.seed, cards: [...settled.cards, laid.card] };
             untrack(() => {
                 land(lying.seed, laid);
             });

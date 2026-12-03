@@ -114,6 +114,7 @@ FAMILY_OF_MODULE = {
     "test_table_bid_scale": frozenset({Family.AUCTION}),
     "test_table_bidding": frozenset({Family.DEAL, Family.AUCTION, Family.HAND, Family.FRAME}),
     "test_table_bock": frozenset({Family.HAND, Family.KONTRA, Family.RESULT, Family.SERIES}),
+    "test_table_card_ahead": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.CARD_AHEAD}),
     "test_table_card_lands": frozenset({Family.HAND, Family.TRICK}),
     "test_table_card_sound": frozenset({Family.HAND, Family.TRICK}),
     "test_table_cards": frozenset({Family.SEATS, Family.DEAL, Family.HAND}),
@@ -192,9 +193,10 @@ FAMILY_OF_MODULE = {
     "test_tables": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
 }
 
-# The regions each look draws. Today's surface gives a chair no name, and no look draws a module off the table.
+# The regions each look draws. Today's surface gives a chair no name and chooses no card ahead, which ends when it goes,
+# and no look draws a module off the table.
 FAMILIES_ON = {
-    Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW},
+    Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD},
     Look.LAMPE: frozenset(
         {
             Family.CHAIRS,
@@ -213,6 +215,7 @@ FAMILIES_ON = {
             Family.PAGE_STATES,
             Family.KONTRA,
             Family.EARLY_END,
+            Family.CARD_AHEAD,
             Family.PUSH,
             Family.SETTINGS,
         }
