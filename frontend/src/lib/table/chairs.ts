@@ -1,11 +1,15 @@
 import { turnOf } from "#lib/cues.ts";
+import { ANSWER_MARK_WORDS, type AnswerMark } from "#lib/giveUp.ts";
 import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
+import { openCardsOf } from "#lib/playView.ts";
 import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
-import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
+import { drawingOrder, positionWord, type Card, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
+import { cardsHeld, chairMarks } from "./request.ts";
 import type { ChairAuction, ChairHand, ChairPlace, ChairScene, ChairWord, Sitter } from "./scene.ts";
+import { gamePlayed, inHandOrder } from "./trumps.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
 const PLACES: readonly ChairPlace[] = ["left", "right", "near"];
@@ -52,7 +56,7 @@ function auctionFact(who: string, auction: ChairAuction, mine: boolean): string 
 // Whether the chair is ready for the next deal, when the table asks; null when it does not.
 function readyFact(ready: boolean | null): string | null {
     if (ready === null) return null;
-    return ready ? words["table.readyMark"] : words["table.notReadyMark"];
+    return ANSWER_MARK_WORDS[ready ? "ready" : "unready"];
 }
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
@@ -62,6 +66,7 @@ function nameOf(
     hand: ChairHand | null,
     auction: ChairAuction,
     mine: boolean,
+    marks: readonly AnswerMark[],
     onTurn: boolean,
     ready: boolean | null,
 ): string {
@@ -74,6 +79,7 @@ function nameOf(
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
         auctionFact(who, auction, mine),
+        ...marks.map((mark) => ANSWER_MARK_WORDS[mark]),
         readyFact(ready),
         auction.waits ? words["table.waitsForYou"] : null,
         onTurn ? words["table.chairOnTurn"] : null,
@@ -86,6 +92,12 @@ function wordOf(table: Table, seat: number): ChairWord | null {
     const said = table.hand?.playing?.kontra?.said.findLast((each) => each.seat === seat);
     if (said === undefined) return null;
     return { text: wordLabel(said.word), label: stampOf(table, said).label, kind: said.word };
+}
+
+// The cards the chair holds open to every viewer, in the order a hand shows them; none while it holds none.
+function openOf(table: Table, chair: Chair): readonly Card[] | null {
+    const cards = chair.hand === null ? [] : openCardsOf(table, chair.seat);
+    return cards.length === 0 ? null : inHandOrder(cards, gamePlayed(table));
 }
 
 /**
@@ -101,6 +113,7 @@ export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
         const hand = handOf(chair, table);
         const onTurn = turn.includes(chair.seat);
         const auction = chairAuction(table, chair.seat);
+        const marks = sitter.kind === "free" ? [] : chairMarks(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
         return {
             seat: chair.seat,
@@ -113,8 +126,11 @@ export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
             ready,
             auction,
             word: wordOf(table, chair.seat),
+            marks,
+            open: openOf(table, chair),
+            held: cardsHeld(table, chair.seat),
             free: freeChairAt(table, chair.seat),
-            name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn, ready),
+            name: nameOf(sitter, who, hand, auction, chair.is_mine, marks, onTurn, ready),
         };
     });
 }

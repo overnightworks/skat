@@ -1,12 +1,15 @@
 import { takenBack } from "#lib/bidBar.ts";
+import { answerGiveUp, giveUp, playOpen, shorten, type GiveUpAnswer } from "#lib/giveUp.ts";
 import { keyWord } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
 import { throwReaction, type Reaction } from "../../routes/(start)/reaction.ts";
 import {
+    answerAbort,
     sayKontra,
     sayNoWord,
     setAuctionPlan,
     takeAuctionStep,
+    type AbortAnswer,
     type AuctionAction,
     type Card,
     type PlanChoice,
@@ -55,6 +58,20 @@ export interface KontraIntents {
     decline: () => void;
 }
 
+/** What a seated person does to end a hand early, or answers to a request that asks the table. */
+export interface EarlyEndIntents {
+    /** The viewer gives up. */
+    giveUp: () => void;
+    /** The declarer asks to shorten the game. */
+    shorten: () => void;
+    /** An opponent plays open. */
+    playOpen: () => void;
+    /** The viewer votes to abort the hand while a chair is open. */
+    abort: () => void;
+    answerGiveUp: (answer: GiveUpAnswer) => void;
+    answerAbort: (answer: AbortAnswer) => void;
+}
+
 /** What a person may do at a table whose look draws the whole surface. */
 export interface SurfaceIntents extends TableIntents {
     auction: AuctionIntents;
@@ -72,6 +89,8 @@ export interface SurfaceIntents extends TableIntents {
     play: (card: Card) => Promise<boolean>;
     /** The Kontra and Re words. */
     kontra: KontraIntents;
+    /** Giving up, shortening, playing open and aborting, and the answers to them. */
+    earlyEnd: EarlyEndIntents;
     /** „Weiter“, or „Neue Serie“ after the series' last game: the person is ready for the next deal. */
     weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
@@ -118,17 +137,42 @@ export function auctionIntents(table: Table): AuctionIntents {
 }
 
 // A double tap sends one request: a step sent from this version stays under way until a newer version arrives.
+function sendOnce(table: Table, request: () => Promise<Outcome>): void {
+    if (!stepIsUnderWay(table)) void sendStep(table, request());
+}
+
 function kontraIntents(table: Table): KontraIntents {
-    const send = (request: () => Promise<Outcome>): void => {
-        if (!stepIsUnderWay(table)) void sendStep(table, request());
-    };
     return {
         say: () => {
-            send(() => sayKontra(table.id, table.version, crypto.randomUUID(), keyWord(table) as Word));
+            sendOnce(table, () => sayKontra(table.id, table.version, crypto.randomUUID(), keyWord(table) as Word));
         },
         decline: () => {
-            send(() => sayNoWord(table.id, table.version, crypto.randomUUID()));
+            sendOnce(table, () => sayNoWord(table.id, table.version, crypto.randomUUID()));
         },
+    };
+}
+
+function earlyEndIntents(table: Table): EarlyEndIntents {
+    const answerTheAbort = (answer: AbortAnswer): void => {
+        sendOnce(table, () => answerAbort(table.id, crypto.randomUUID(), answer));
+    };
+    return {
+        giveUp: () => {
+            sendOnce(table, () => giveUp(table.id, table.version, crypto.randomUUID()));
+        },
+        shorten: () => {
+            sendOnce(table, () => shorten(table.id, table.version, crypto.randomUUID()));
+        },
+        playOpen: () => {
+            sendOnce(table, () => playOpen(table.id, table.version, crypto.randomUUID()));
+        },
+        abort: () => {
+            answerTheAbort("agree");
+        },
+        answerGiveUp: (answer) => {
+            sendOnce(table, () => answerGiveUp(table.id, table.version, crypto.randomUUID(), answer));
+        },
+        answerAbort: answerTheAbort,
     };
 }
 
@@ -152,6 +196,7 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         },
         play: (card) => sendCard(table.id, table, card, tellOnTheNote),
         kontra: kontraIntents(table),
+        earlyEnd: earlyEndIntents(table),
         weiter: () => {
             void sendStep(table, weiter(table.id, table));
         },

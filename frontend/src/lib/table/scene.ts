@@ -2,12 +2,14 @@ import { reactionName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
+import type { AnswerMark } from "#lib/giveUp.ts";
 import { auctionOf, type AuctionScene, type ChairAuction } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
 import { pageSentence, type PageState } from "./pageState.ts";
+import { gameRows, requestScene, type GameRows, type RequestScene } from "./request.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
@@ -28,7 +30,9 @@ export type { Position, Sides, TableStyle } from "../../routes/(start)/tables.ts
 export { positionWord } from "../../routes/(start)/tables.ts";
 export type { FreeChair } from "./choice.ts";
 export type { LobbyKey } from "./lobbyKey.svelte.ts";
-export type { Card } from "../../routes/(start)/tables.ts";
+export type { AbortAnswer, Card } from "../../routes/(start)/tables.ts";
+export type { AnswerMark, AskFace, AskView, GiveUpAnswer } from "#lib/giveUp.ts";
+export type { GameRows, RequestScene } from "./request.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
 export type { HandCard, HandScene, KontraKeys } from "./hand.ts";
@@ -93,6 +97,12 @@ export interface ChairScene {
     readonly auction: ChairAuction;
     /** The last Kontra or Re word the chair said in the running hand; none before one. */
     readonly word: ChairWord | null;
+    /** The marks the chair carries beyond the auction: its answer to a question to the table, then the first card's cross. */
+    readonly marks: readonly AnswerMark[];
+    /** The cards the chair holds open to every viewer, in a hand's order; none while it holds none. */
+    readonly open: readonly Card[] | null;
+    /** The chair's cards cannot be played while a request or the first card's wait holds them. */
+    readonly held: boolean;
     /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */
     readonly free: FreeChair | null;
     /** The chair's accessible name, which tells every fact above. */
@@ -174,6 +184,10 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly auction: AuctionScene;
     /** The sentence that says a plan was taken back, while it stands. */
     readonly planTakenBack: string | null;
+    /** The request that asks the table, which answers through it; none while no request stands. */
+    readonly request: RequestScene | null;
+    /** The rows of the menu's game group. */
+    readonly game: GameRows;
 }
 
 /** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
@@ -233,6 +247,8 @@ export function surfaceScene(
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),
         planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
+        request: requestScene(table, result.sentFrom),
+        game: gameRows(table, result.sentFrom),
     };
 }
 

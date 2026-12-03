@@ -1,11 +1,16 @@
 <script module lang="ts">
-    /** What a running table adds to the menu: standing, its link and its rules. */
+    /** What a running table adds to the menu: standing, its link and its rules, and the game group the table offers. */
     export interface TableRows {
         seated: boolean;
         handRuns: boolean;
         rules: readonly RuleRow[];
+        game: GameRows;
         onstand: () => void;
         oncopy: () => void;
+        onshorten: () => void;
+        onplayopen: () => void;
+        ongiveup: () => void;
+        onabort: () => void;
     }
 </script>
 
@@ -19,12 +24,13 @@
     import SkatAccountMenu from "#lib/ui/SkatAccountMenu.svelte";
     import { words } from "#lib/words.ts";
     import LookSwitch from "./LookSwitch.svelte";
+    import type { GameRows } from "./request.ts";
     import RulesSheet from "./RulesSheet.svelte";
     import TwoTapKey from "./TwoTapKey.svelte";
 
     // The shell of the table's menu on a look that draws the whole surface: its key, and the panel with the rows every
-    // table has: standing, while the viewer sits, the switch back to today's surface, the table's link and rules, and
-    // at its foot the account with the legal links. A page without a running table has no table's rows. The class names
+    // table has: standing, while the viewer sits, the switch back to today's surface, the table's link and rules, the
+    // game group while the table offers one of its rows, and at its foot the account with the legal links. A page without a running table has no table's rows. The class names
     // are the look's hooks.
     const { table, kitWords }: { table: TableRows | null; kitWords: KitWords } = $props();
 
@@ -112,6 +118,62 @@
                     </svg>
                     <span class="label">{words["rules.title"]}</span>
                 </button>
+            {/if}
+            {#if table !== null && (table.game.shorten || table.game.playOpen || table.game.giveUp || table.game.abort)}
+                {@const game = table.game}
+                <h3 class="menu-section">{words["table.menuGame"]}</h3>
+                {#if game.shorten}
+                    <button
+                        type="button"
+                        class="row shorten"
+                        disabled={game.busy}
+                        onclick={() => {
+                            open = false;
+                            table.onshorten();
+                        }}
+                    >
+                        <span class="label">{words["table.shorten"]}</span>
+                    </button>
+                {/if}
+                {#key game.version}
+                    {#if game.playOpen}
+                        <TwoTapKey
+                            class="row play-open"
+                            idle={words["table.playOpen"]}
+                            armedWord={words["table.playOpenSure"]}
+                            disabled={game.busy}
+                            onconfirm={() => {
+                                open = false;
+                                table.onplayopen();
+                            }}
+                        />
+                    {/if}
+                    {#if game.giveUp}
+                        <TwoTapKey
+                            class="row give-up danger"
+                            idle={words["table.giveUp"]}
+                            armedWord={words["table.giveUpSure"]}
+                            disabled={game.busy}
+                            onconfirm={() => {
+                                open = false;
+                                table.ongiveup();
+                            }}
+                        />
+                    {/if}
+                {/key}
+                {#if game.abort}
+                    <TwoTapKey
+                        class="row abort danger"
+                        idle={words["table.abort"]}
+                        armedWord={words["table.abortSure"]}
+                        disarmOnOtherTap={false}
+                        disabled={game.busy}
+                        onconfirm={() => {
+                            open = false;
+                            table.onabort();
+                        }}
+                    />
+                {/if}
             {/if}
             <button
                 type="button"
