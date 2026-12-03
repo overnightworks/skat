@@ -50,6 +50,8 @@ CARDS_IN_A_HAND = 30
 # In this deal the forehand's Null, his strongest card on each trick against the opponents' weakest, falls in trick 3.
 DEAL_WHERE_THE_FOREHANDS_NULL_FALLS_IN_THE_THIRD_TRICK = 12
 CARDS_UNTIL_THE_DECIDING_TRICK_ENDS = 3 * CARDS_IN_A_TRICK
+TRICKS_BEFORE_THE_HANDS_LAST = CARDS_IN_A_HAND // CARDS_IN_A_TRICK - 1
+TRICKS_BEFORE_THE_DECIDING_ONE = CARDS_UNTIL_THE_DECIDING_TRICK_ENDS // CARDS_IN_A_TRICK - 1
 # An installed clock keeps ticking until paused, and pausing only moves time forward, so it stops this far ahead.
 CLOCK_HOLD_LEAD = timedelta(seconds=5)
 # Whether a moment plays is no matter of the width, so its proof runs at one.
@@ -193,22 +195,21 @@ def expect_the_last_trick_on(page: Page, seat: int) -> None:
     expect(last_trick_pile_of(page, seat)).to_have_count(1)
 
 
-def expect_the_last_trick_laid(page: Page) -> None:
-    """The page has the hand's last card and its trick lies whole on the felt; a seated player's hand holds no card.
+def expect_the_last_trick_laid(page: Page, tricks_before: int) -> None:
+    """The page has the hand's last card: its trick lies whole on the felt and the `tricks_before` it follows are piled.
 
-    For a watcher the empty own hand holds trivially, so only the felt count proves the state there.
-
-    The page learns of a card by the server's push and draws the last trick from the game's sheet, so the held clock
-    steps from this state and not from the moment the card was sent: its bound counts the clock's time, not the
-    answers'.
+    The piles prove it for a watcher and a seated player alike: a finished trick lies whole on the felt until the next
+    card arrives, so only the last trick's lying there with every earlier trick piled shows the last push processed.
+    The held clock steps from this state and not from the moment the card was sent: its bound counts the clock's time,
+    not the answers'.
     """
     expect(felt_cards(page)).to_have_count(CARDS_IN_A_TRICK)
-    expect(own_cards(page)).to_have_count(0)
+    expect(pile_tricks_of(page)).to_have_count(tricks_before)
 
 
-def expect_the_result_only_after_the_last_trick_rested(watcher: Page) -> None:
+def expect_the_result_only_after_the_last_trick_rested(watcher: Page, tricks_before: int) -> None:
     """The hand's last trick lies on the felt with no result yet, and the result shows once the trick has left it."""
-    expect_the_last_trick_laid(watcher)
+    expect_the_last_trick_laid(watcher, tricks_before)
     expect(result_card(watcher)).to_have_count(0)
     assert run_until(watcher, result_card(watcher), 1) > 0
     expect(felt_cards(watcher)).to_have_count(0)
@@ -272,7 +273,7 @@ def test_the_result_shows_only_after_the_last_trick_has_left_the_felt(
 
     hand.play_out(CARDS_IN_A_HAND)
 
-    expect_the_result_only_after_the_last_trick_rested(watcher)
+    expect_the_result_only_after_the_last_trick_rested(watcher, TRICKS_BEFORE_THE_HANDS_LAST)
     assert hand.result()["won"] is (dealt == "won_table")
     assert page_errors == []
 
@@ -317,7 +318,7 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
     hold_the_clock(player)
     let_it_move(player, motion_set)
     table.play_out(CARDS_IN_A_HAND)
-    expect_the_last_trick_laid(player)
+    expect_the_last_trick_laid(player, TRICKS_BEFORE_THE_HANDS_LAST)
 
     run_until(player, result_card(player), 1)
 
@@ -545,7 +546,7 @@ def test_a_null_lost_early_shows_its_result_only_after_its_deciding_trick_has_re
     played = null_table.play_until_the_declarer_takes_a_trick()
 
     assert played == CARDS_UNTIL_THE_DECIDING_TRICK_ENDS
-    expect_the_result_only_after_the_last_trick_rested(watcher)
+    expect_the_result_only_after_the_last_trick_rested(watcher, TRICKS_BEFORE_THE_DECIDING_ONE)
     assert null_table.result()["won"] is False
     assert page_errors == []
 
