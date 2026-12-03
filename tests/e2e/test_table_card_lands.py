@@ -120,6 +120,21 @@ def test_a_card_the_viewers_seat_played_on_another_device_lies_on_the_felt_of_a_
     assert page_errors == []
 
 
+def test_a_card_the_viewers_seat_played_on_another_device_is_thrown_onto_the_felt_of_a_page_that_moves(
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
+) -> None:
+    table = deal_a_game(PHONE)
+    viewer = table.turn_seat()
+    own = with_motion(table.pages[viewer])
+    watch_the_motion(own)
+
+    table.play_out(1)
+
+    expect(felt_cards(own)).to_have_count(1)
+    assert viewer in seats_thrown_onto_the_felt(own)
+    assert page_errors == []
+
+
 def test_a_card_played_from_open_cards_is_thrown_onto_the_felt_of_a_page_that_moves(
     deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str]
 ) -> None:
