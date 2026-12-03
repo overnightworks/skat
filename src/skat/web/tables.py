@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from skat.table.declaring import DeclaringView
     from skat.table.kontra import KontraView
     from skat.table.nudging import NudgeState
-    from skat.table.playing import PlayingView
+    from skat.table.playing import GiveUpView, PlayingView
     from skat.table.pushing import PushingView
     from skat.table.rules import Attendance
     from skat.table.service import TableService
@@ -496,6 +496,17 @@ def kontra_answer_of(kontra: KontraView | None) -> KontraAnswer | None:
     )
 
 
+def give_up_answer_of(give_up: GiveUpView | None) -> GiveUpAnswer | None:
+    if give_up is None:
+        return None
+    refusal_demands = give_up.refusal_demands
+    return GiveUpAnswer(
+        asking_seat=give_up.asking_seat,
+        declined_seat=give_up.declined_seat,
+        refusal_demands=None if refusal_demands is None else ANNOUNCEMENT_TOKENS[refusal_demands],
+    )
+
+
 def playing_answer_of(playing: PlayingView | None) -> PlayingAnswer | None:
     if playing is None:
         return None
@@ -517,15 +528,7 @@ def playing_answer_of(playing: PlayingView | None) -> PlayingAnswer | None:
         running_points=None
         if playing.running_points is None
         else SidesAnswer(declarer=playing.running_points.declarer, opponents=playing.running_points.opponents),
-        give_up=None
-        if playing.give_up is None
-        else GiveUpAnswer(
-            asking_seat=playing.give_up.asking_seat,
-            declined_seat=playing.give_up.declined_seat,
-            refusal_demands=None
-            if playing.give_up.refusal_demands is None
-            else ANNOUNCEMENT_TOKENS[playing.give_up.refusal_demands],
-        ),
+        give_up=give_up_answer_of(playing.give_up),
         shortening=None
         if playing.shortening is None
         else ShorteningAnswer(
