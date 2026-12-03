@@ -116,9 +116,6 @@ person_steps = [["tests/web/support/playing.py", "Table._post"]]
 [clones."tests/web/support/presence.py"]
 post_pass = [["tests/web/test_declaring.py", "post_declaring"]]
 
-[clones."tests/web/support/ramsch_stage.py"]
-list_rows = [["tests/web/test_ready_new_series.py", "entries_of"]]
-
 [clones."tests/web/test_auction.py"]
 "TestRefused.test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing" = [["tests/web/test_declaring.py", "TestContract.test_a_body_that_breaks_the_contract_is_refused_and_stores_nothing"]]
 "TestRefused.test_an_unknown_table_answers_404" = [["tests/web/test_declaring.py", "TestContract.test_an_unknown_table_answers_404"]]

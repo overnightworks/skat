@@ -5,13 +5,12 @@ import pytest
 
 from skat.engine.deal import next_dealer
 from skat.table.records import Ending, Refusal, TableId
-from skat.web.game_list import TABLE_LIST_SUFFIX
-from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import cards_in, with_known_deal
 from tests.support.played_game import a_whole_game
 from tests.web.support.series import (
     change_next_settings,
     deal_next,
+    entries_of,
     headers_of,
     play_a_series,
     play_the_dealt_series,
@@ -23,13 +22,6 @@ from tests.web.support.skat import streams_of
 
 def marks(answer):
     return [chair["ready"] for chair in answer.json()["chairs"]]
-
-
-def entries_of(skat, table):
-    skat.client.cookies.clear()
-    answer = skat.client.get(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}", headers=table.watcher)
-    assert answer.status_code == 200, answer.text
-    return answer.json()["entries"]
 
 
 def deal_the_next_series(skat, table, accounts=None):

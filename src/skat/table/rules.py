@@ -151,7 +151,11 @@ def create_payload(command: CreateTable) -> str:
         )
     give_up = command.options.give_up
     if give_up != GiveUpOptions():
-        switched_on = (("any_time", give_up.any_time), ("partner_agrees", give_up.partner_agrees))
+        switched_on = (
+            ("any_time", give_up.any_time),
+            ("partner_agrees", give_up.partner_agrees),
+            ("refusing_costs_schneider", give_up.refusing_costs_schneider),
+        )
         members.append(f'"give_up":{{{",".join(f'"{name}":true' for name, on in switched_on if on)}}}')
     if command.visibility is Visibility.PRIVATE:
         members.append(f'"visibility":"{Visibility.PRIVATE.value}"')

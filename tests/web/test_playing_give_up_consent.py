@@ -16,6 +16,7 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import DEALER_SEAT, KNOWN_DEAL, cards_in_text
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
+from tests.web.support.giving_up import agree, decline, every_viewer_reads, playing_as
 from tests.web.support.playing import DECLARER_SEAT, EIGHT_CARDS, Table, card, cards, ending_of, game_of, reason_of, say
 from tests.web.support.presence import OvertakenStore, occupied_seats
 from tests.web.support.skat import Skat, streams_of
@@ -23,7 +24,7 @@ from tests.web.support.skat import Skat, streams_of
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 # Seats: the declarer (middlehand) sits in seat 1, rearhand in seat 2, forehand in seat 3.
-ASKED_BY_THE_DECLARER = {"asking_seat": 1, "declined_seat": None}
+ASKED_BY_THE_DECLARER = {"asking_seat": 1, "declined_seat": None, "refusal_demands": None}
 HERZ_GAME = game_of(
     "S7 S9 D7 / H7 DJ CJ / S8 ST D8 / SQ D9 C7 / SK DT C8",
     "SA DQ C9 / SJ HJ CT / H8 HQ CQ / HK CK H9 / HA CA HT",
@@ -67,24 +68,6 @@ def ask(table, headers=None, *, body=None):
     return answer
 
 
-def agree(table, position, *, body=None):
-    return table.act(TABLE_GIVE_UP_AGREE_SUFFIX, table.at[position], body=body)
-
-
-def decline(table, position, *, body=None):
-    return table.act(TABLE_GIVE_UP_DECLINE_SUFFIX, table.at[position], body=body)
-
-
-def request_of(table, headers):
-    answer = table.read_as(headers)
-    assert answer.status_code == 200, answer.text
-    return answer.json()["hand"]["playing"]["give_up"]
-
-
-def everyone_reads(table):
-    return [request_of(table, headers) for headers in (table.watcher, *table.at.values())]
-
-
 def lost_at_30(answer):
     result = answer.json()["result"]
     assert {key: result[key] for key in HERZ_HAND_LOST_AT_30} == HERZ_HAND_LOST_AT_30
@@ -110,7 +93,7 @@ class TestKontraAndTheRequestAreIndependent:
         ask(kontra_table)
 
         assert kontra_of(kontra_table)["factor"] == 2
-        assert request_of(kontra_table, kontra_table.watcher) == ASKED_BY_THE_DECLARER
+        assert playing_as(kontra_table, kontra_table.watcher)["give_up"] == ASKED_BY_THE_DECLARER
         result = agree(kontra_table, REARHAND).json()["result"]
         assert (result["kontra"]["steps"][-1]["word"], result["score"], result["list_bonus"]) == ("kontra", -120, -50)
         assert [entry.kontra_word for entry in kontra_table.record.game_list] == ["kontra"]
@@ -125,7 +108,7 @@ class TestKontraAndTheRequestAreIndependent:
         say(kontra_table, FOREHAND, "supra")
 
         assert kontra_of(kontra_table)["factor"] == 8
-        assert request_of(kontra_table, kontra_table.watcher) == ASKED_BY_THE_DECLARER
+        assert playing_as(kontra_table, kontra_table.watcher)["give_up"] == ASKED_BY_THE_DECLARER
         result = agree(kontra_table, REARHAND).json()["result"]
         assert (result["kontra"]["steps"][-1]["word"], result["score"]) == ("supra", -480)
 
@@ -140,7 +123,7 @@ class TestTheDeclarerAsks:
         assert eight_cards.record.version == before.version + 1
         assert eight_cards.record.game_list == ()
         assert answer.json()["hand"]["playing"]["give_up"] == ASKED_BY_THE_DECLARER
-        assert everyone_reads(eight_cards) == [ASKED_BY_THE_DECLARER] * 4
+        assert every_viewer_reads(eight_cards, "give_up") == [ASKED_BY_THE_DECLARER] * 4
 
     def test_with_nine_cards_the_game_is_lost_at_once_and_nothing_is_asked(self, herz_hand):
         herz_hand.played_out(EIGHT_CARDS[:3])
@@ -172,11 +155,11 @@ class TestTheDeclarerAsks:
     def test_asking_again_after_both_said_no_asks_without_a_no(self, asked):
         decline(asked, FOREHAND)
         decline(asked, REARHAND)
-        assert everyone_reads(asked) == [None] * 4
+        assert every_viewer_reads(asked, "give_up") == [None] * 4
 
         ask(asked)
 
-        assert everyone_reads(asked) == [ASKED_BY_THE_DECLARER] * 4
+        assert every_viewer_reads(asked, "give_up") == [ASKED_BY_THE_DECLARER] * 4
 
     def test_asking_again_after_a_card_asks_without_a_no(self, asked):
         decline(asked, FOREHAND)
@@ -184,7 +167,7 @@ class TestTheDeclarerAsks:
 
         ask(asked)
 
-        assert everyone_reads(asked) == [ASKED_BY_THE_DECLARER] * 4
+        assert every_viewer_reads(asked, "give_up") == [ASKED_BY_THE_DECLARER] * 4
 
     def test_the_skat_cards_that_change_no_matador_change_nothing_the_viewers_read(self, skat):
         swapped = Deal(
@@ -201,9 +184,9 @@ class TestTheDeclarerAsks:
             table.played_out(EIGHT_CARDS)
             ask(table)
             decline(table, FOREHAND)
-            reads.append(everyone_reads(table))
+            reads.append(every_viewer_reads(table, "give_up"))
 
-        assert reads[0] == reads[1] == [{"asking_seat": 1, "declined_seat": 3}] * 4
+        assert reads[0] == reads[1] == [{"asking_seat": 1, "declined_seat": 3, "refusal_demands": None}] * 4
 
 
 class TestAnOpponentSaysYes:
@@ -325,7 +308,10 @@ class TestAnOpponentSaysNo:
 
         assert answer.status_code == 200, answer.text
         assert asked.record.version == before + 1
-        assert everyone_reads(asked) == [{"asking_seat": 1, "declined_seat": 3}] * 4
+        assert (
+            every_viewer_reads(asked, "give_up")
+            == [{"asking_seat": 1, "declined_seat": 3, "refusal_demands": None}] * 4
+        )
 
     def test_both_noes_end_the_request_and_the_game_goes_on(self, asked):
         before = asked.record.version
@@ -335,7 +321,7 @@ class TestAnOpponentSaysNo:
 
         assert asked.record.version == before + 2
         assert asked.record.hand is not None
-        assert everyone_reads(asked) == [None] * 4
+        assert every_viewer_reads(asked, "give_up") == [None] * 4
 
     def test_the_same_opponent_saying_no_twice_changes_nothing(self, asked):
         decline(asked, FOREHAND)
@@ -361,7 +347,7 @@ class TestACardEndsTheRequest:
 
         herz_hand.accepted(card(next_card))
 
-        assert everyone_reads(herz_hand) == [None] * 4
+        assert every_viewer_reads(herz_hand, "give_up") == [None] * 4
         herz_hand.refused_act(TABLE_GIVE_UP_AGREE_SUFFIX, herz_hand.at[FOREHAND], Refusal.NO_REQUEST)
 
 
@@ -507,13 +493,17 @@ class TestWhatViewersSee:
             assert next(watcher)["hand"]["playing"]["give_up"] == ASKED_BY_THE_DECLARER
 
             decline(herz_hand, REARHAND)
-            assert next(watcher)["hand"]["playing"]["give_up"] == {"asking_seat": 1, "declined_seat": 2}
+            assert next(watcher)["hand"]["playing"]["give_up"] == {
+                "asking_seat": 1,
+                "declined_seat": 2,
+                "refusal_demands": None,
+            }
 
     def test_after_the_yes_every_viewer_reads_one_result_and_no_card_of_an_ouvert_hand(self, table):
         table.declared_grand_ouvert()
         table.played_out(cards("S7 S9 D7 H7"))
         ask(table)
-        assert everyone_reads(table) == [ASKED_BY_THE_DECLARER] * 4
+        assert every_viewer_reads(table, "give_up") == [ASKED_BY_THE_DECLARER] * 4
 
         agree(table, FOREHAND)
 

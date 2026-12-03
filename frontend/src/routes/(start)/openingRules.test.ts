@@ -33,12 +33,16 @@ const OTHER: Options = {
         pushing: OTHER_PUSHING,
     },
     bock: { triggers: ["re", "schneider", "schwarz"], overlap: "multiply" },
-    give_up: { partner_agrees: true, any_time: true },
+    give_up: { partner_agrees: true, any_time: true, refusing_costs_schneider: false },
 };
 const RAMSCH_ALONE: Options = { ...OFFICIAL, ramsch: { ...(OTHER.ramsch as Ramsch), pushing: null } };
 const POINTS_ONLY: Options = { ...OFFICIAL, show_running_points: true };
 const KONTRA_ONLY: Options = { ...OFFICIAL, kontra: OTHER.kontra };
-const PARTNER_AGREES_ONLY: Options = { ...OFFICIAL, give_up: { partner_agrees: true, any_time: false } };
+const PARTNER_AGREES_ONLY: Options = {
+    ...OFFICIAL,
+    give_up: { partner_agrees: true, any_time: false, refusing_costs_schneider: false },
+};
+const REFUSING_ONLY: Options = { ...OFFICIAL, give_up: { ...OFFICIAL.give_up, refusing_costs_schneider: true } };
 const NONE_ON = { points: false, kontra: false, ramsch: false, pushing: false, bock: false };
 const GIVE_UP_OFF = { giveUpPartner: false, giveUpAnyTime: false };
 
@@ -93,12 +97,13 @@ describe("a set picked and left unchanged", () => {
         ["a set holding no rule", OFFICIAL, undefined],
         ["a set holding the points only", POINTS_ONLY, { show_running_points: true }],
         ["a set holding Kontra only", KONTRA_ONLY, { kontra: OTHER.kontra }],
+        ["a set holding only that the partner must agree", PARTNER_AGREES_ONLY, { give_up: { partner_agrees: true } }],
         [
-            "a set holding only that the partner must agree",
-            PARTNER_AGREES_ONLY,
-            { give_up: { partner_agrees: true, any_time: false } },
+            "a set holding only that refusing costs Schneider",
+            REFUSING_ONLY,
+            { give_up: { refusing_costs_schneider: true } },
         ],
-        ["a set holding every rule", OTHER, OTHER],
+        ["a set holding every rule", OTHER, { ...OTHER, give_up: { partner_agrees: true, any_time: true } }],
     ])("opens with the options of %s as it answers them", (_name, options, request) => {
         expect(requestOf(options)).toEqual(request);
     });
@@ -194,7 +199,7 @@ describe("switching a rule off", () => {
     it("keeps the other give-up rule when one goes", () => {
         const sheet = switchRule(OTHER, "giveUpPartner", false, OTHER);
 
-        expect(requestOf(sheet)?.give_up).toEqual({ partner_agrees: false, any_time: true });
+        expect(requestOf(sheet)?.give_up).toEqual({ any_time: true });
     });
 
     it("takes Schieberamsch with Ramsch", () => {

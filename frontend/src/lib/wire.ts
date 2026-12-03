@@ -246,6 +246,7 @@ export const SWITCH_ON_OPTIONS = {
     give_up: {
         partner_agrees: false,
         any_time: false,
+        refusing_costs_schneider: false,
     },
 } as const;
 export const TRUMPS = {
@@ -472,10 +473,12 @@ export type GameSheetAnswer = {
 export type GiveUpAnswer = {
     asking_seat: number;
     declined_seat: number | null;
+    refusal_demands: (typeof ANNOUNCEMENT_TOKENS)[number] | null;
 };
 export type GiveUpOptionsAnswer = {
     partner_agrees: boolean;
     any_time: boolean;
+    refusing_costs_schneider: boolean;
 };
 export type HandAnswer = {
     dealer_seat: number;
@@ -638,6 +641,7 @@ export type PlayingAnswer = {
     answerer_seats: number[];
     open_hands: OpenHandAnswer[];
     kontra: KontraAnswer | null;
+    demanded: (typeof ANNOUNCEMENT_TOKENS)[number];
 };
 export type PushingAnswer = {
     turn_seat: number;
@@ -720,6 +724,7 @@ export type ResultAnswer = {
     hand: boolean;
     ouvert: boolean;
     announcement: (typeof ANNOUNCEMENT_TOKENS)[number];
+    demanded: (typeof ANNOUNCEMENT_TOKENS)[number];
     schneider: boolean;
     schwarz: boolean;
     matadors: MatadorsAnswer | null;
@@ -793,6 +798,7 @@ export type SeriesEntryAnswer = {
     hand: boolean;
     ouvert: boolean;
     announcement: (typeof ANNOUNCEMENT_TOKENS)[number];
+    demanded: (typeof ANNOUNCEMENT_TOKENS)[number];
     levels: (typeof LEVEL_TOKENS)[number][];
     settled_value: number;
     score: number;

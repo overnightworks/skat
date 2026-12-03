@@ -4,14 +4,17 @@ from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLES_PATH
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
+ALL_OFF = {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False}
 SWITCHES = [
-    pytest.param({}, {"partner_agrees": False, "any_time": False}, id="both-left-out"),
-    pytest.param({"partner_agrees": True}, {"partner_agrees": True, "any_time": False}, id="partner-agrees"),
-    pytest.param({"any_time": True}, {"partner_agrees": False, "any_time": True}, id="any-time"),
-    pytest.param({"partner_agrees": True, "any_time": True}, {"partner_agrees": True, "any_time": True}, id="both-on"),
-    pytest.param(
-        {"partner_agrees": False, "any_time": False}, {"partner_agrees": False, "any_time": False}, id="both-off"
-    ),
+    pytest.param(requested, ALL_OFF | requested, id=name)
+    for name, requested in {
+        "all-left-out": {},
+        "partner-agrees": {"partner_agrees": True},
+        "any-time": {"any_time": True},
+        "refusing-costs-schneider": {"refusing_costs_schneider": True},
+        "all-on": {"partner_agrees": True, "any_time": True, "refusing_costs_schneider": True},
+        "all-off": ALL_OFF,
+    }.items()
 ]
 
 
@@ -28,17 +31,34 @@ class TestOpeningATable:
 
         assert (opened.json()["options"]["give_up"], read.json()["options"]["give_up"]) == (answered, answered)
 
+    def test_the_receipt_names_the_switch_only_when_it_is_on(self, skat):
+        headers, account = skat.member()
+        skat.create(headers, command_id="switched-on", options={"give_up": {"refusing_costs_schneider": True}})
+        skat.create(headers, command_id="switched-off", options={"give_up": {"refusing_costs_schneider": False}})
+
+        payloads = {
+            command: skat.store.receipts[(account.id, command)].payload for command in ("switched-on", "switched-off")
+        }
+
+        assert ("refusing_costs_schneider" in payloads["switched-on"], "give_up" in payloads["switched-off"]) == (
+            True,
+            False,
+        )
+
     def test_a_table_opened_without_options_gives_up_by_the_isko(self, skat):
         headers, _ = skat.member()
 
         opened = skat.create(headers)
 
-        assert opened.json()["options"]["give_up"] == {"partner_agrees": False, "any_time": False}
+        assert opened.json()["options"]["give_up"] == ALL_OFF
 
     @pytest.mark.parametrize(
         "retry",
-        [{"partner_agrees": True}, {"partner_agrees": True, "any_time": False}],
-        ids=["same-switch-on", "switch-given-off"],
+        [
+            {"partner_agrees": True},
+            {"partner_agrees": True, "any_time": False, "refusing_costs_schneider": False},
+        ],
+        ids=["same-switch-on", "switches-given-off"],
     )
     def test_a_retry_with_the_same_special_rules_is_the_same_table(self, skat, retry):
         headers, _ = skat.member()
@@ -49,8 +69,12 @@ class TestOpeningATable:
 
     @pytest.mark.parametrize(
         "retry",
-        [{}, {"options": {"give_up": {"any_time": True}}}],
-        ids=["without-special-rules", "other-special-rule"],
+        [
+            {},
+            {"options": {"give_up": {"any_time": True}}},
+            {"options": {"give_up": {"partner_agrees": True, "refusing_costs_schneider": True}}},
+        ],
+        ids=["without-special-rules", "other-special-rule", "added-special-rule"],
     )
     def test_other_special_rules_under_the_same_command_id_are_a_reused_id(self, skat, retry):
         headers, _ = skat.member()
@@ -61,7 +85,16 @@ class TestOpeningATable:
 
     @pytest.mark.parametrize(
         "give_up",
-        [{"partner_agrees": "yes"}, {"any_time": 1}, {"any_time": None}, {"other": True}, True, None],
+        [
+            {"partner_agrees": "yes"},
+            {"any_time": 1},
+            {"any_time": None},
+            {"refusing_costs_schneider": 1},
+            {"refusing_costs_schneider": None},
+            {"other": True},
+            True,
+            None,
+        ],
     )
     def test_refuses_special_rules_that_are_no_strict_switch_and_stores_nothing(self, skat, give_up):
         headers, _ = skat.member()

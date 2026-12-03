@@ -24,9 +24,6 @@ if TYPE_CHECKING:
 
 skat = pytest.fixture(name="skat")(running_skat)
 
-# No table option answer or request carries this switch yet, so the text names it once the web can set it.
-OPTIONS_NOT_YET_SET_BY_THE_WEB = frozenset({"give_up.refusing_costs_schneider"})
-
 TOKEN_ENUMS = (
     BockOverlap,
     BockTrigger,
@@ -93,6 +90,4 @@ class TestTheRulesTextNamesWhatTheAppPlays:
         options = [field.name for field in dataclasses.fields(TableOptions)]
         give_up = [f"give_up.{field.name}" for field in dataclasses.fields(GiveUpOptions)]
 
-        named = [name for name in (*options, *give_up) if name not in OPTIONS_NOT_YET_SET_BY_THE_WEB]
-
-        assert [name for name in named if name not in text] == []
+        assert [name for name in (*options, *give_up) if name not in text] == []

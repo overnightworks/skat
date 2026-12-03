@@ -33,6 +33,7 @@ class SeriesEntryAnswer(BaseModel):
     hand: bool
     ouvert: bool
     announcement: AnnouncementToken
+    demanded: AnnouncementToken
     levels: list[Level]
     settled_value: int
     score: int
@@ -87,6 +88,7 @@ def _entry_answer_of(entry: SeriesEntryView | RamschSeriesEntryView) -> SeriesEn
         hand=declaration.hand,
         ouvert=declaration.ouvert,
         announcement=ANNOUNCEMENT_TOKENS[declaration.announcement],
+        demanded=ANNOUNCEMENT_TOKENS[entry.demanded],
         levels=list(entry.levels),
         settled_value=entry.settled_value,
         score=entry.score,

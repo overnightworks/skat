@@ -13,20 +13,20 @@ OFFICIAL = {
     "kontra": None,
     "bock": None,
     "ramsch": None,
-    "give_up": {"partner_agrees": False, "any_time": False},
+    "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
 }
 EVENING_ANSWER = {
     "show_running_points": True,
     "kontra": None,
     "bock": None,
     "ramsch": None,
-    "give_up": {"partner_agrees": False, "any_time": False},
+    "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
 }
 FELIX_ANSWER = {
     "show_running_points": False,
     "bock": None,
     "ramsch": None,
-    "give_up": {"partner_agrees": False, "any_time": False},
+    "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
     **FELIX,
 }
 BOCK = {"bock": {"triggers": ["re", "schwarz"], "overlap": "multiply"}}
@@ -35,7 +35,7 @@ BOCK_ANSWER = {
     "show_running_points": False,
     "kontra": None,
     "ramsch": None,
-    "give_up": {"partner_agrees": False, "any_time": False},
+    "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
     **BOCK,
 }
 SAME_ORIGIN = {"origin": TEST_PUBLIC_ORIGIN}

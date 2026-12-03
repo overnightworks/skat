@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Final, Protocol
 
 from skat.engine.cards import DECK
 from skat.engine.deal import seats_from
+from skat.engine.declaration import Announcement
 from skat.engine.giving_up import (
     give_up,
     give_up_is_an_offer,
@@ -15,7 +16,7 @@ from skat.engine.giving_up import (
 )
 from skat.engine.kontra import KontraRefusal
 from skat.engine.ramsch import RamschPlayedOut, RamschPlaying, play_ramsch_card
-from skat.engine.tricks import CardPlayed, Ending, Playing, PlayRefusal, play_card, tricks_taken_by
+from skat.engine.tricks import CardPlayed, Ending, Playing, PlayRefusal, next_announcement, play_card, tricks_taken_by
 from skat.table.awaiting import answerer_seats
 from skat.table.bock import bock_after
 from skat.table.game_cards import SeatedCard, game_cards_of
@@ -55,7 +56,6 @@ if TYPE_CHECKING:
     from skat.engine.bock import BockRounds
     from skat.engine.cards import Card
     from skat.engine.deal import Position
-    from skat.engine.declaration import Announcement
     from skat.engine.tricks import PlayedOut, PlayOutcome, Sides
     from skat.table.game_list import GameEntry
     from skat.table.kontra import KontraView
@@ -166,12 +166,13 @@ class TakenTricks:
 @dataclass(frozen=True)
 class GiveUpView:
     """A give-up waiting for the other side's answer, by seat: who asked, the opponent who said no to the declarer's,
-    and whether it is an opponent's give-up that the declarer alone answers, with a refusal that raises the level.
+    and, for an opponent's give-up that the declarer alone answers as an offer, `refusal_demands`, the level a refusal
+    would demand from now on; None for every other give-up.
     """
 
     asking_seat: int
     declined_seat: int | None
-    offer: bool = False
+    refusal_demands: Announcement | None = None
 
 
 @dataclass(frozen=True)
@@ -201,7 +202,8 @@ class PlayingView:
     the opponent whose no to the declarer's shortening left his cards open, `open_play_seat` the opponent whose open
     play waits for the declarer's answer, `answerer_seats` the seats that answer the request that stands, none while
     no request stands, and `open_hands` the opponents' cards that stay open after it. `taken` is
-    the completed tricks of each of the three seats in seat order, the same for every viewer.
+    the completed tricks of each of the three seats in seat order, the same for every viewer. `demanded` is the level
+    the declarer's refusals of give-ups raised beside the declared announcement, none until one and in a Ramsch.
     """
 
     turn_seat: int
@@ -217,6 +219,7 @@ class PlayingView:
     answerer_seats: tuple[int, ...]
     open_hands: tuple[OpenHand, ...]
     kontra: KontraView | None
+    demanded: Announcement
 
 
 def card_payload(command: PlayCardCommand) -> str:
@@ -598,21 +601,26 @@ def playing_view_of(
         running_points=state.tally.points
         if show_running_points and isinstance(state, Playing) and state.counts_card_points
         else None,
-        give_up=_give_up_view_of(asked, seats),
+        give_up=_give_up_view_of(state, asked, seats),
         shortening=_shortening_view_of(asked, seats),
         shortening_refused_seat=None if shortening_refused_by is None else seats[shortening_refused_by],
         open_play_seat=_open_play_seat_of(asked, seats),
         answerer_seats=_answerer_seats_of(state, asked, seats),
         open_hands=_open_hands_of(state, played_open, seats),
         kontra=kontra,
+        demanded=state.demanded if isinstance(state, Playing) else Announcement.NONE,
     )
 
 
-def _give_up_view_of(asked: StandingRequest | None, seats: dict[Position, int]) -> GiveUpView | None:
+def _give_up_view_of(
+    state: Playing | RamschPlaying, asked: StandingRequest | None, seats: dict[Position, int]
+) -> GiveUpView | None:
     if not isinstance(asked, GiveUpAsked) or asked.open_play:
         return None
+    # An offer stands only in a suit or Grand game; the engine's next level above the one in force is its demand.
+    refusal_demands = next_announcement(state.announcement) if asked.offer and isinstance(state, Playing) else None
     return GiveUpView(
-        seats[asked.asker], None if asked.declined_by is None else seats[asked.declined_by], offer=asked.offer
+        seats[asked.asker], None if asked.declined_by is None else seats[asked.declined_by], refusal_demands
     )
 
 

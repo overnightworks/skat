@@ -158,13 +158,13 @@ class TestAnOpponentsGiveUpBecomesAnOffer:
         assert (decision.table.hand, decision.table.game_list) == (table.hand, ())
         assert decision.table.version == table.version + 1
 
-    def test_only_the_declarer_is_awaited_and_the_view_says_the_request_is_an_offer(self):
+    def test_only_the_declarer_is_awaited_and_the_view_says_the_request_is_an_offer_and_what_a_refusal_demands(self):
         table = offered(in_play())
 
         view = view_of(table, "account-middlehand", NOBODY)
 
         assert awaited_seats(view) == {DECLARER_SEAT}
-        assert view.hand.playing.give_up.offer
+        assert view.hand.playing.give_up.refusal_demands is Announcement.SCHNEIDER
 
     @pytest.mark.parametrize("answer", [agrees, declines], ids=["yes", "no"])
     @pytest.mark.parametrize("answerer", [FOREHAND, REARHAND], ids=["asker", "partner"])
@@ -303,6 +303,7 @@ class TestThePartnersYesComesFirst:
         asked = gives_up(in_play(options=PARTNER_MUST_AGREE)).table
 
         assert asked.progress.give_up == GiveUpAsked(FOREHAND)
+        assert view_of(asked, "account-middlehand", NOBODY).hand.playing.give_up.refusal_demands is None
         assert agrees(asked, MIDDLEHAND).refusal is PlayRefusal.NOT_AN_OPPONENT
         decision = agrees(asked, REARHAND)
 

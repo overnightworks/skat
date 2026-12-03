@@ -55,6 +55,7 @@ SCENES = [
     ("the-game", asks.the_game_is_declared, "turn", [DECLARE_GAME_TOOL]),
     ("a-card", asks.a_card_is_due, "turn", [PLAY_CARD_TOOL]),
     ("a-give-up-request", asks.a_give_up_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
+    ("a-give-up-offer", asks.a_give_up_offer_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
     ("a-shortening-request", asks.a_shortening_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
     ("an-open-play-request", asks.an_open_play_is_asked, "give_up", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL]),
     ("a-kontra-word", asks.a_kontra_word_is_open, "kontra", [SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL]),
@@ -88,9 +89,15 @@ SCENES = [
     ),
 ]
 ASKS = [pytest.param(scene, case, tools, id=name) for name, scene, case, tools in SCENES]
-# The request each scene of a request names: the kind, the seat that made it and the level a shortening demands.
+# The request each scene of a request names: the kind, the seat that made it, the level a shortening demands and the
+# level a refusal of an offer demands.
 REQUESTS = [
     pytest.param(asks.a_give_up_is_asked, {"kind": "give_up", "seat": SEAT[MIDDLEHAND]}, id="a-give-up"),
+    pytest.param(
+        asks.a_give_up_offer_is_asked,
+        {"kind": "give_up_offer", "seat": SEAT[FOREHAND], "refusal_demands": AnnouncementToken.SCHNEIDER},
+        id="a-give-up-offer",
+    ),
     pytest.param(
         asks.a_shortening_is_asked,
         {"kind": "shortening", "seat": SEAT[MIDDLEHAND], "claim": AnnouncementToken.SCHNEIDER},

@@ -284,7 +284,8 @@ class KontraResult:
 @dataclass(frozen=True)
 class ResultView:
     """The last game's result while it stands, the same for every viewer; it names no account and no card. `seat_names`
-    are the names the seats had at the game's end (None for an entry stored before they were kept).
+    are the names the seats had at the game's end (None for an entry stored before they were kept). `demanded` is the
+    level the declarer's refusals of a give-up raised, beside the declaration's announcement.
     """
 
     ordinal: int
@@ -313,6 +314,7 @@ class ResultView:
     bock_factor: int
     ending: GameEnding
     ended_by_seat: int | None
+    demanded: Announcement
 
 
 @dataclass(frozen=True)
@@ -471,6 +473,7 @@ def result_view_of(table: TableRecord) -> ResultView | RamschResultView | None:
         bock_factor=entry.bock_factor,
         ending=entry.ending,
         ended_by_seat=entry.ended_by_seat,
+        demanded=entry.demanded,
     )
 
 
@@ -478,8 +481,8 @@ def result_view_of(table: TableRecord) -> ResultView | RamschResultView | None:
 class SeriesEntryView:
     """One finished game in the table's list, the same for every viewer: its place, its declarer by the name and kind
     stored with the game (None for an entry stored before they were kept) and the seat he sat in, the game, its
-    levels, its value, the declarer's gain or loss and the card points he is credited with. It names no account and no
-    card.
+    levels, its value, the declarer's gain or loss and the card points he is credited with. `demanded` is the level the
+    declarer's refusals of a give-up raised, beside the declaration's announcement. It names no account and no card.
     """
 
     number: int
@@ -493,6 +496,7 @@ class SeriesEntryView:
     declarer_points: int
     kontra_word: Word | None
     bock_factor: int
+    demanded: Announcement
 
 
 @dataclass(frozen=True)
@@ -553,6 +557,7 @@ def _series_entry_view_of(
         declarer_points=entry.declarer_points,
         kontra_word=entry.kontra_word,
         bock_factor=entry.bock_factor,
+        demanded=entry.demanded,
     )
 
 

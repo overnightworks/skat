@@ -114,6 +114,7 @@ def result_fields(**changed):
         "hand": False,
         "ouvert": False,
         "announcement": "none",
+        "demanded": "none",
         "schneider": False,
         "schwarz": False,
         "doubled": False,

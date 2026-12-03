@@ -21,7 +21,7 @@ const NOTHING: Options = {
     kontra: null,
     bock: null,
     ramsch: null,
-    give_up: { partner_agrees: false, any_time: false },
+    give_up: { partner_agrees: false, any_time: false, refusing_costs_schneider: false },
 };
 const KONTRA: NonNullable<Options["kontra"]> = {
     sayer: "bidders-only",
@@ -43,7 +43,7 @@ const EVERYTHING: Options = {
     kontra: KONTRA,
     ramsch: { ...RAMSCH, pushing: { rule: "jacks-stay", grand_hand: "off" } },
     bock: { triggers: ["sixty-sixty", "schneider", "schwarz"], overlap: "append" },
-    give_up: { partner_agrees: true, any_time: true },
+    give_up: { partner_agrees: true, any_time: true, refusing_costs_schneider: false },
 };
 
 const chipWords = (options: Options): string[] => tableRules(options, null).chips.map((chip) => chip.word);
@@ -83,9 +83,21 @@ describe("the chips", () => {
     });
 
     it.each([
-        ["that the partner must agree", { partner_agrees: true, any_time: false }, ["Partner muss zustimmen"]],
-        ["giving up at any time", { partner_agrees: false, any_time: true }, ["Aufgeben immer"]],
-        ["both special rules", { partner_agrees: true, any_time: true }, ["Partner muss zustimmen", "Aufgeben immer"]],
+        [
+            "that the partner must agree",
+            { partner_agrees: true, any_time: false, refusing_costs_schneider: false },
+            ["Partner muss zustimmen"],
+        ],
+        [
+            "giving up at any time",
+            { partner_agrees: false, any_time: true, refusing_costs_schneider: false },
+            ["Aufgeben immer"],
+        ],
+        [
+            "both special rules",
+            { partner_agrees: true, any_time: true, refusing_costs_schneider: false },
+            ["Partner muss zustimmen", "Aufgeben immer"],
+        ],
     ])("gives %s one Aufgeben chip and a row each", (_name, giveUp, rowNames) => {
         const withGiveUp: Options = { ...NOTHING, give_up: giveUp };
 

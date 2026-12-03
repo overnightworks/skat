@@ -231,9 +231,9 @@ def test_bock_switched_on_shows_the_house_triggers_and_a_trigger_turned_on_opens
 @pytest.mark.parametrize(
     ("switched_on", "opened"),
     [
-        ((), {"partner_agrees": False, "any_time": False}),
-        ((GIVE_UP_PARTNER,), {"partner_agrees": True, "any_time": False}),
-        ((GIVE_UP_ANY_TIME,), {"partner_agrees": False, "any_time": True}),
+        ((), {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False}),
+        ((GIVE_UP_PARTNER,), {"partner_agrees": True, "any_time": False, "refusing_costs_schneider": False}),
+        ((GIVE_UP_ANY_TIME,), {"partner_agrees": False, "any_time": True, "refusing_costs_schneider": False}),
     ],
     ids=["neither", "partner-agrees", "any-time"],
 )
