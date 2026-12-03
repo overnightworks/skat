@@ -12,7 +12,8 @@
 }
 
 [data-look="lampe"] .watchers,
-[data-look="lampe"] .menu-key {
+[data-look="lampe"] .menu-key,
+[data-look="lampe"] .sound-button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -45,7 +46,8 @@
 }
 
 /* The word is for a screen reader; the eye reads the eye. */
-[data-look="lampe"] .reader {
+[data-look="lampe"] .reader,
+[data-look="lampe"] .sound-word {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -54,16 +56,18 @@
     white-space: nowrap;
 }
 
-[data-look="lampe"] .menu-key {
+[data-look="lampe"] .menu-key,
+[data-look="lampe"] .sound-button {
     cursor: pointer;
 }
 
-[data-look="lampe"] .menu-key svg {
+[data-look="lampe"] .menu-key svg,
+[data-look="lampe"] .sound-face svg {
     width: calc(24 * var(--u));
     height: calc(24 * var(--u));
 }
 
-[data-look="lampe"] :is(.menu-key, .take, .row, .sit-question button):focus-visible {
+[data-look="lampe"] :is(.menu-key, .sound-button, .take, .row, .sit-question button):focus-visible {
     outline: calc(3 * var(--u)) solid var(--brass-hi);
     outline-offset: calc(3 * var(--u));
 }
@@ -83,10 +87,17 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: calc(16 * var(--u));
+    --panel-drop: calc(10 * var(--u)) calc(28 * var(--u));
+}
+
+/* The glass of a panel over the table: the menu's and the sound panel's. */
+[data-look="lampe"] .menu-panel,
+[data-look="lampe"] .anchored-panel {
+    color: var(--ink);
     background: rgba(22, 14, 9, 0.96);
     box-shadow:
         inset 0 0 0 1px var(--hud-line),
-        0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(0, 0, 0, 0.55);
+        0 var(--panel-drop) rgba(0, 0, 0, 0.55);
 }
 
 [data-look="lampe"] .menu-panel .row {

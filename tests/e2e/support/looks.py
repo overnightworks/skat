@@ -22,6 +22,11 @@ type Scope = Page | FrameLocator
 # The attribute every look's chair carries its seat in.
 SEAT_ATTRIBUTE = "data-seat"
 
+# The key the player's choice is kept under in the browser, which the privacy notice names, and the field of that record
+# that holds the device's switch to the look under construction.
+SETTINGS_KEY = "skat.settings"
+NEW_LOOK_SWITCH_FIELD = "newLook"
+
 
 class Look(StrEnum):
     """A surface a page shows the table on: today's, or a look that draws the whole table, named by its id."""
@@ -35,6 +40,7 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
+    `STYLE` is the table's style chooser, which only today's surface draws until the new look has variants.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
     the standings, the series' end and the next series' sheet.
@@ -63,6 +69,7 @@ class Family(StrEnum):
     CALL = "call"
     FRAME = "frame"
     SETTINGS = "settings"
+    STYLE = "the table's style chooser"
     AGENTS = "agents"
     PAGE_STATES = "page states"
     OFF_TABLE = "off-table"
