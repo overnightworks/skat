@@ -179,6 +179,46 @@
     box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--ink);
 }
 
+/* Off turn every card is a key that chooses it ahead; the chosen card stands raised in a brass ring and, from 900 px,
+   carries its tag. */
+[data-look="lampe"] .held.markable {
+    --rise: calc(12 * var(--u));
+    filter: none;
+}
+
+[data-look="lampe"] .held.markable.ahead {
+    --rise: var(--lift);
+}
+
+[data-look="lampe"] .held.markable.ahead .face-key {
+    box-shadow:
+        0 0 0 calc(2.5 * var(--u)) var(--brass),
+        0 0 calc(22 * var(--u)) rgba(255, 200, 110, 0.6);
+}
+
+[data-look="lampe"] .ahead-tag {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6 * var(--u));
+    transform: translateX(-50%);
+    padding: calc(3 * var(--u)) calc(8 * var(--u));
+    border-radius: calc(8 * var(--u));
+    font-family: var(--font-body);
+    font-size: calc(11 * var(--u));
+    font-weight: 800;
+    white-space: nowrap;
+    color: var(--ink-dark);
+    background: var(--brass);
+    pointer-events: none;
+}
+
+@media (min-width: 900px) {
+    [data-look="lampe"] .ahead-tag {
+        display: block;
+    }
+}
+
 [data-look="lampe"] .held.dragging {
     z-index: 60;
     transition: none;
@@ -359,7 +399,7 @@
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-/* What the card led asks the player on turn to follow. */
+/* What the card led asks the player on turn to follow, or off turn that the card chosen ahead falls on her turn. */
 [data-look="lampe"] .follow {
     margin: 0;
     padding: calc(6 * var(--u)) calc(14 * var(--u));

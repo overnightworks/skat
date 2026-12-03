@@ -11,7 +11,9 @@
     // holds that sentence and, while the table offers the viewer a Kontra or Re word, its live key; while the first card
     // waits on her, „Kein …“ stands beside it. A key never stands greyed: it shows only while the word can be said, and a
     // word under way keeps its colour. The middle card marks where a card of the viewer's leaves the hand when no tap
-    // or drag of this page let it go.
+    // or drag of this page let it go. Off turn, while a hand is in play, every card is a toggle key that chooses it ahead
+    // (a tap on another moves the choice, a second tap takes it back): the chosen card stands raised with its tag, and
+    // the play row says it falls once the viewer is on turn.
     const {
         hand,
         follow,
@@ -21,10 +23,12 @@
         hand: HandScene;
         follow: string | null;
         busy: boolean;
-        intents: Pick<SurfaceIntents, "lift" | "play" | "kontra" | "declaring">;
+        intents: Pick<SurfaceIntents, "lift" | "play" | "ahead" | "kontra" | "declaring">;
     } = $props();
 
     const dragged = cardDrag(() => hand.cards.map((entry) => entry.card));
+    // The viewer is on turn or off turn, never both, so one line serves: what to follow, or that the chosen card falls.
+    const line = $derived(follow ?? hand.aheadLine);
     const middle = $derived(Math.floor(hand.cards.length / 2));
     const actions: CardActions = {
         tap: (card) => {
@@ -40,6 +44,8 @@
             class="held"
             class:playable={entry.playable}
             class:lifted={entry.lifted}
+            class:markable={hand.marking}
+            class:ahead={entry.ahead}
             class:pickable={entry.picked !== null && entry.mayPick}
             class:picked={entry.picked === true}
             class:dragging={dragged.isRaised(entry.card)}
@@ -72,6 +78,21 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
                     </span>
                 {/if}
+            {:else if hand.marking}
+                <button
+                    type="button"
+                    class="face-key"
+                    aria-pressed={entry.ahead}
+                    aria-label={entry.name}
+                    onclick={() => {
+                        intents.ahead(entry.card);
+                    }}
+                >
+                    <CardFace card={entry.card} />
+                </button>
+                {#if entry.ahead}
+                    <span class="ahead-tag">{words["play.aheadTag"]}</span>
+                {/if}
             {:else if hand.picking !== null}
                 <button
                     type="button"
@@ -93,7 +114,7 @@
         </li>
     {/each}
 </ul>
-{#if follow !== null || hand.kontra !== null}
+{#if line !== null || hand.kontra !== null}
     <div class="play-row">
         {#if hand.kontra !== null}
             {@const kontra = hand.kontra}
@@ -114,8 +135,8 @@
                 </button>
             </div>
         {/if}
-        {#if follow !== null}
-            <p class="follow">{follow}</p>
+        {#if line !== null}
+            <p class="follow">{line}</p>
         {/if}
     </div>
 {/if}
