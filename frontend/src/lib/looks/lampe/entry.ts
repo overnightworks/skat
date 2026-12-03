@@ -5,6 +5,7 @@ import "./controls.css";
 import "./frame.css";
 import "./faces.css";
 import "./auction.css";
+import "./declare.css";
 import "./hand.css";
 import "./skat.css";
 import "./result.css";

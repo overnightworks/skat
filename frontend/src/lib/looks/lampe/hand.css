@@ -165,6 +165,20 @@
     --rise: var(--lift);
 }
 
+/* While the declarer picks two cards for the skat, every card is a key; a picked card stands raised and marked. */
+[data-look="lampe"] .held.pickable {
+    --rise: calc(12 * var(--u));
+    filter: none;
+}
+
+[data-look="lampe"] .held.picked {
+    --rise: var(--lift);
+}
+
+[data-look="lampe"] .held.picked .face-key {
+    box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--ink);
+}
+
 [data-look="lampe"] .held.dragging {
     z-index: 60;
     transition: none;
@@ -265,14 +279,14 @@
     bottom: calc(var(--peek) + var(--lift) + 8 * var(--u) + env(safe-area-inset-bottom));
 }
 
-/* The bid panel stands above that chair, so the viewer sees her own seat while she bids. */
-[data-look="lampe"]:has(.holding) .bid {
+/* The bid panel and the declarer's tray stand above that chair, so the viewer sees her own seat while she bids. */
+[data-look="lampe"]:has(.holding) :is(.bid, .declare) {
     bottom: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
 }
 
 /* On a desktop the panel stands lower, so the skat at the felt's centre lies clear above it. */
 @media (min-width: 960px) {
-    [data-look="lampe"]:has(.holding) .bid {
+    [data-look="lampe"]:has(.holding) :is(.bid, .declare) {
         bottom: calc(var(--peek) + var(--lift) + 20 * var(--u) + env(safe-area-inset-bottom));
     }
 }

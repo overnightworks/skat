@@ -21,7 +21,7 @@
         hand: HandScene;
         follow: string | null;
         busy: boolean;
-        intents: Pick<SurfaceIntents, "lift" | "play" | "kontra">;
+        intents: Pick<SurfaceIntents, "lift" | "play" | "kontra" | "declaring">;
     } = $props();
 
     const dragged = cardDrag(() => hand.cards.map((entry) => entry.card));
@@ -40,6 +40,8 @@
             class="held"
             class:playable={entry.playable}
             class:lifted={entry.lifted}
+            class:pickable={entry.picked !== null}
+            class:picked={entry.picked === true}
             class:dragging={dragged.isRaised(entry.card)}
             data-trump={entry.trump}
             {@attach index === middle ? marks({ role: "own-hand" }) : undefined}
@@ -70,6 +72,19 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
                     </span>
                 {/if}
+            {:else if hand.picking !== null}
+                <button
+                    type="button"
+                    class="face-key"
+                    aria-pressed={entry.picked === true}
+                    aria-label={entry.name}
+                    disabled={hand.picking.disabled}
+                    onclick={() => {
+                        intents.declaring.pick(entry.card);
+                    }}
+                >
+                    <CardFace card={entry.card} />
+                </button>
             {:else}
                 <span class="face-key" role="img" aria-label={entry.name}>
                     <CardFace card={entry.card} />

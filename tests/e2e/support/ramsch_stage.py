@@ -55,13 +55,11 @@ def factor(value: int) -> str:
 
 def ramsch_plaque_of(person: Page) -> Locator:
     """The plaque of the Ramsch's pushing and play."""
-    return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.plaque})(
-        person
-    )
+    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque, Look.LAMPE: lampe.plaque})(person)
 
 
 def push_bubbles_of(person: Page) -> Locator:
-    return on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.push_bubbles})(person)
+    return on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.push_bubbles})(person)
 
 
 def ramsch_options(rule: str, grand_hand: str) -> dict[str, Any]:
@@ -233,14 +231,11 @@ class RamschStageTable(TableViews):
     def expect_the_push_bubble_to_overlap_no_other_bubble_or_key(self) -> None:
         for person in self.everyone:
             expect(push_bubbles_of(person)).to_have_count(1)
-            assert (
-                on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.covered_by_the_push_bubble})(person)
-                == []
-            )
+            assert on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.covered_by_the_push_bubble})(person) == []
 
     def expect_the_plaque_lines_to_read_alike(self, people: list[Page]) -> None:
         for person in people:
-            lines = on_its_look(person, Family.DECLARING, {Look.TODAY: old_surface.ramsch_plaque_lines})(person)
+            lines = on_its_look(person, Family.PUSH, {Look.TODAY: old_surface.ramsch_plaque_lines})(person)
             sizes = lines.evaluate_all("lines => lines.map(line => getComputedStyle(line).fontSize)")
             assert len(sizes) >= TWO_LINES
             assert len(set(sizes)) == 1

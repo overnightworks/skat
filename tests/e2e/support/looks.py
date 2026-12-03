@@ -35,6 +35,7 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
+    `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     """
 
     CHAIRS = "chairs"
@@ -43,6 +44,9 @@ class Family(StrEnum):
     DEAL = "deal"
     DECISION = "decision"
     DECLARING = "declaring"
+    PUSH = "Ramsch push"
+    RUNGS = "today's declaring: Hand's levels before the game, one level at a time, the Null ouvert tile"
+    GAME_ROW = "one row of games with the chosen game's levels"
     HAND = "hand"
     TRICK = "trick"
     LAST_TRICK = "last trick"

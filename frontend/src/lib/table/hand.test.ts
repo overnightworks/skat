@@ -109,6 +109,56 @@ describe("handScene", () => {
     });
 });
 
+// The viewer is the declarer, who decides at `stage` with `OWN` in her hand.
+function decidingAt(stage: Declaring["stage"]): Table {
+    const dealt = table(1, [4, 4, 4], { declaring: declaringAt(stage) });
+    const hand = dealt.hand as Hand;
+    return {
+        ...dealt,
+        chairs: dealt.chairs.map((chair) => ({ ...chair, is_mine: chair.seat === MIDDLEHAND })),
+        hand: { ...hand, own_cards: OWN },
+    };
+}
+
+describe("handScene while the declarer decides", () => {
+    it("sorts and edges the hand to the game she tapped", () => {
+        const tapped = handScene(decidingAt("picked"), null, null, { game: "herz", picked: [] });
+
+        expect(tapped?.cards.map(({ card }) => card)).toEqual([JACK, HERZ_ACE, PIK_TEN, KARO_KING]);
+        expect(tapped?.cards.map(({ trump }) => trump)).toEqual([true, true, false, false]);
+    });
+
+    it("sorts each jack among its suit once Null is tapped, with no trump edge", () => {
+        const tapped = handScene(decidingAt("picked"), null, null, { game: "null", picked: [] });
+
+        const order = tapped?.cards.map(({ card }) => card) ?? [];
+        expect(Math.abs(order.indexOf(JACK) - order.indexOf(KARO_KING))).toBe(1);
+        expect(tapped?.cards.some(({ trump }) => trump)).toBe(false);
+    });
+
+    it("follows no game before one is tapped, as before the declaring", () => {
+        expect(handScene(decidingAt("picked"), null)?.cards.map(({ card }) => card)).toEqual(
+            handScene(decidingAt("choosing"), null)?.cards.map(({ card }) => card),
+        );
+    });
+
+    it("marks the cards she picked for the skat, and holds them off while a step is under way", () => {
+        const picking = decidingAt("discarding");
+
+        const scene = handScene(picking, null, null, { game: null, picked: [HERZ_ACE] });
+        expect(scene?.picking).toEqual({ disabled: false });
+        expect(scene?.cards.filter(({ picked }) => picked === true).map(({ card }) => card)).toEqual([HERZ_ACE]);
+        expect(handScene(picking, null, picking.version)?.picking).toEqual({ disabled: true });
+    });
+
+    it.each(["choosing", "picked"] as const)("marks no card picked and offers no picking at the stage %s", (stage) => {
+        const scene = handScene(decidingAt(stage), null, null, { game: null, picked: [HERZ_ACE] });
+
+        expect(scene?.picking).toBeNull();
+        expect(scene?.cards.every(({ picked }) => picked === null)).toBe(true);
+    });
+});
+
 describe("followLine", () => {
     it.each([
         ["a card of a suit", HERZ_ACE, words["play.followSuit"]({ suit: "Herz" })],
