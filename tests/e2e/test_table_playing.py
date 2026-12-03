@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Page, Route, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.playing import TABLE_CARD_SUFFIX
@@ -21,6 +21,7 @@ from tests.e2e.support.hands import (
     pile_of,
     pile_tricks_of,
     plaque_of,
+    pressed_card,
     strip_of,
     strip_point,
     tap,
@@ -44,17 +45,12 @@ CARDS_IN_A_HAND = 10
 CARDS_IN_A_TRICK = 3
 
 
-def lifted_card(person: Page) -> Locator:
-    """The card a first tap or key press lifted; while a game is played, only a card of the own hand is pressed."""
-    return person.get_by_role("button", pressed=True)
-
-
 def expect_no_key_takes_a_card_off_turn(person: Page) -> None:
     """Off turn no card plays on a tap: today's surface offers no key, and where a card can be chosen ahead the keys
     only choose it."""
     if look_of(person) is Look.TODAY:
         expect(own_cards(person).locator("button")).to_have_count(0)
-    expect(lifted_card(person)).to_have_count(0)
+    expect(pressed_card(person)).to_have_count(0)
 
 
 def expect_on_the_felt(table: PlayingTable, laid: list[tuple[int, WireCard]]) -> None:
@@ -115,14 +111,14 @@ def lead_after_moving_the_lift(table: PlayingTable, posts: dict[int, list[str]])
             expect_no_key_takes_a_card_off_turn(person)
             tap(own_cards(person).first)
             tap(own_cards(person).first)
-            expect(lifted_card(person)).to_have_count(0)
+            expect(pressed_card(person)).to_have_count(0)
     lead = table.a_lead_the_middlehand_must_follow()
     other = next(card for card in table.own_cards(forehand_seat) if card != lead)
 
     tap(card_in_hand(forehand, lead))
-    assert faces_of(lifted_card(forehand)) == {lead}
+    assert faces_of(pressed_card(forehand)) == {lead}
     tap(card_in_hand(forehand, other))
-    assert faces_of(lifted_card(forehand)) == {other}
+    assert faces_of(pressed_card(forehand)) == {other}
     tap(card_in_hand(forehand, lead))
     expect_on_the_felt(table, [])
     assert all(sent == [] for sent in posts.values())
@@ -144,10 +140,10 @@ def follow_by_a_double_tap(table: PlayingTable, posts: dict[int, list[str]]) -> 
     assert faces_of(own_cards(middlehand).locator("button")) == legal
     assert faces_of(own_cards(middlehand)) == held
     tap(card_in_hand(middlehand, sorted(held - legal)[0]))
-    expect(lifted_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
     follow = sorted(legal)[0]
     tap(card_in_hand(middlehand, follow))
-    expect(lifted_card(middlehand)).to_have_count(1)
+    expect(pressed_card(middlehand)).to_have_count(1)
     followed = card_in_hand(middlehand, follow)
     followed.dblclick(position=strip_point(followed))
     return follow
@@ -217,9 +213,9 @@ def test_on_the_smallest_phone_every_card_of_the_hand_takes_a_tap_and_two_taps_p
     for card in reversed(own_cards(forehand).locator("button").all()):
         card.tap(position=strip_point(card))
         expect(card).to_have_attribute("aria-pressed", "true")
-        expect(lifted_card(forehand)).to_have_count(1)
-    (first,) = faces_of(lifted_card(forehand))
-    lifted = lifted_card(forehand)
+        expect(pressed_card(forehand)).to_have_count(1)
+    (first,) = faces_of(pressed_card(forehand))
+    lifted = pressed_card(forehand)
     lifted.tap(position=strip_point(lifted))
 
     expect_on_the_felt(table, [(forehand_seat, first)])
@@ -263,8 +259,8 @@ def test_the_keyboard_reaches_only_the_legal_cards_and_plays_with_two_presses(
         middlehand.keyboard.press("Tab")
         expect(buttons.nth(index)).to_be_focused()
     middlehand.keyboard.press("Enter")
-    expect(lifted_card(middlehand)).to_have_count(1)
-    lifted = faces_of(lifted_card(middlehand))
+    expect(pressed_card(middlehand)).to_have_count(1)
+    lifted = faces_of(pressed_card(middlehand))
     assert lifted <= legal
     assert posts == []
     middlehand.keyboard.press("Enter")
@@ -320,7 +316,7 @@ def test_a_card_moved_upward_past_the_threshold_plays_and_a_short_move_or_a_card
     pointer.press(*strip_of(held))
     pointer.move_by(0, -height * SHORT_RISE)
     pointer.release()
-    expect(lifted_card(forehand)).to_have_count(0)
+    expect(pressed_card(forehand)).to_have_count(0)
     expect_on_the_felt(table, [])
     assert posts == []
 
@@ -336,7 +332,7 @@ def test_a_card_moved_upward_past_the_threshold_plays_and_a_short_move_or_a_card
     pointer.press(*strip_of(card_in_hand(middlehand, may_not_follow)))
     pointer.move_by(0, -height * LONG_RISE)
     pointer.release()
-    expect(lifted_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
     expect(own_cards(middlehand)).to_have_count(CARDS_IN_A_HAND)
     assert middle_posts == []
     assert page_errors == []
@@ -356,7 +352,7 @@ def test_a_key_pressed_on_a_card_after_a_touch_drag_that_did_not_play_acts_at_on
     held.locator("button").focus()
     forehand.keyboard.press("Enter")
 
-    expect(lifted_card(forehand)).to_have_count(1)
+    expect(pressed_card(forehand)).to_have_count(1)
     assert page_errors == []
 
 
@@ -373,7 +369,7 @@ def test_a_move_the_system_cancels_plays_no_card(
 
     pointer.cancel()
 
-    expect(lifted_card(forehand)).to_have_count(0)
+    expect(pressed_card(forehand)).to_have_count(0)
     expect_on_the_felt(table, [])
     assert posts == []
     assert page_errors == []
@@ -392,7 +388,7 @@ def test_a_card_moved_with_the_secondary_mouse_button_is_not_played(
 
     pointer.release()
 
-    expect(lifted_card(forehand)).to_have_count(0)
+    expect(pressed_card(forehand)).to_have_count(0)
     expect_on_the_felt(table, [])
     assert posts == []
     assert page_errors == []
@@ -415,7 +411,7 @@ def test_a_second_finger_moved_far_while_a_first_drags_a_card_plays_no_card(
 
     pointer.lift_second_finger()
 
-    expect(lifted_card(forehand)).to_have_count(0)
+    expect(pressed_card(forehand)).to_have_count(0)
     assert posts == []
     pointer.release()
     expect_on_the_felt(table, [])
@@ -456,7 +452,7 @@ def test_a_mouse_pressed_outside_the_hand_and_let_go_over_a_card_neither_plays_n
 
     pointer.release()
 
-    expect(lifted_card(forehand)).to_have_count(0)
+    expect(pressed_card(forehand)).to_have_count(0)
     expect_on_the_felt(table, [])
     assert posts == []
     assert page_errors == []

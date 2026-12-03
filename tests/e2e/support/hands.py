@@ -301,6 +301,12 @@ def tap(card: Locator) -> None:
     card.click(position=strip_point(card))
 
 
+def pressed_card(person: Page) -> Locator:
+    """The card a first tap or key press lifted, or the card chosen ahead: while a game is played, only a card of the
+    own hand is pressed."""
+    return person.get_by_role("button", pressed=True)
+
+
 def faces_of(scope: Scope | Locator) -> set[WireCard]:
     return set(drawn_cards_of(scope))
 

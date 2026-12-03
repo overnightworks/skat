@@ -7,7 +7,7 @@ The module runs on `lampe` alone, the one look that draws `CARD_AHEAD`.
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import CARDS_IN_A_HAND, reload_and_wait
@@ -19,6 +19,7 @@ from tests.e2e.support.hands import (
     faces_of,
     felt_cards,
     own_cards,
+    pressed_card,
     tap,
 )
 from tests.e2e.support.lampe import expect_the_header_and_the_own_chair_in_the_viewport, expect_the_own_chair_in_view
@@ -36,14 +37,9 @@ NOT_ALLOWED = text(SOURCE_LANGUAGE, "play.aheadNotAllowed", reason="").strip()
 SUIT_TO_FOLLOW = text(SOURCE_LANGUAGE, "play.followSuit", suit="").strip()
 
 
-def marked_card(person: Page) -> Locator:
-    """The card chosen ahead: the own hand's one key that is pressed."""
-    return person.get_by_role("button", pressed=True)
-
-
 def expect_the_mark_on(person: Page, card: WireCard) -> None:
-    expect(marked_card(person)).to_have_count(1)
-    assert faces_of(marked_card(person)) == {card}
+    expect(pressed_card(person)).to_have_count(1)
+    assert faces_of(pressed_card(person)) == {card}
 
 
 def expect_on_the_felt(table: PlayingTable, laid: set[WireCard]) -> None:
@@ -70,7 +66,7 @@ def test_a_card_tapped_off_turn_is_marked_moved_and_taken_back_and_nothing_is_se
     posts = card_posts(middlehand)
     first, second = sorted(table.own_cards(table.seat_at["middlehand"]))[:2]
     expect(own_cards(middlehand)).to_have_count(CARDS_IN_A_HAND)
-    expect(marked_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
 
     tap(card_in_hand(middlehand, first))
     expect_the_mark_on(middlehand, first)
@@ -80,7 +76,7 @@ def test_a_card_tapped_off_turn_is_marked_moved_and_taken_back_and_nothing_is_se
     expect_the_mark_on(middlehand, second)
 
     tap(card_in_hand(middlehand, second))
-    expect(marked_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
     expect(middlehand.get_by_text(AHEAD_LINE, exact=True)).to_have_count(0)
     assert posts == []
     assert page_errors == []
@@ -118,7 +114,7 @@ def test_a_marked_card_that_follows_falls_once_the_lead_is_played_and_every_page
 
     expect_on_the_felt(table, {lead, card})
     expect(own_cards(middlehand)).to_have_count(CARDS_IN_A_HAND - 1)
-    expect(marked_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
     assert len(posts) == 1
     assert page_errors == []
 
@@ -140,7 +136,7 @@ def test_a_marked_card_that_does_not_follow_is_dropped_and_the_viewer_plays_by_h
     table.play_through_the_api(lead)
 
     expect(failure_note(middlehand, NOT_ALLOWED)).to_contain_text(SUIT_TO_FOLLOW)
-    expect(marked_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
     expect(own_cards(middlehand)).to_have_count(CARDS_IN_A_HAND)
     assert posts == []
 
@@ -162,14 +158,14 @@ def test_a_reload_forgets_the_marked_card(
     posts = card_posts(middlehand)
     lead, following, _ = lead_and_follow_candidates(table)
     tap(card_in_hand(middlehand, sorted(following)[0]))
-    expect(marked_card(middlehand)).to_have_count(1)
+    expect(pressed_card(middlehand)).to_have_count(1)
 
     reload_and_wait(middlehand)
     table.play_through_the_api(lead)
 
     expect_the_turn_at(middlehand, middlehand_seat)
     expect_on_the_felt(table, {lead})
-    expect(marked_card(middlehand)).to_have_count(0)
+    expect(pressed_card(middlehand)).to_have_count(0)
     assert posts == []
     assert page_errors == []
 
@@ -194,7 +190,7 @@ def test_the_own_chair_and_the_lobby_key_stay_in_view_while_a_card_is_marked(
 
     tap(card_in_hand(middlehand, sorted(table.own_cards(table.seat_at["middlehand"]))[0]))
 
-    expect(marked_card(middlehand)).to_have_count(1)
+    expect(pressed_card(middlehand)).to_have_count(1)
     expect_the_own_chair_in_view(middlehand)
     expect_the_header_and_the_own_chair_in_the_viewport(middlehand)
     assert page_errors == []
