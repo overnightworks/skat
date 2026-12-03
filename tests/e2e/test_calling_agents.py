@@ -288,10 +288,6 @@ def test_a_busy_answer_shows_on_the_callers_row_alone_and_the_row_leaves_once_re
 
         agent.accept_refused(invitation)
 
-        # No message follows the refusal, and a read of the list that overlaps it answers without the outcome and
-        # leaves the page nothing to read again for; opening the list reads it anew, after the refusal.
-        close_table_menu(felix)
-        open_agents_panel(felix)
         expect(felix.get_by_text(BUSY)).to_be_visible()
         expect(guests[0].get_by_text(BUSY)).to_have_count(0)
         expect(panel.get_by_text("Michelangelo")).to_have_count(0, timeout=OUTCOME_LAPSES_MS)
