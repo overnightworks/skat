@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Pose } from "#lib/takt/timeline.ts";
 import { drawnAt, laidAt, mark, takeAllAway } from "./anchors.fixtures.ts";
 import type { Anchor } from "./anchors.ts";
-import { markedAt, playAt, playPartsAt, restAt } from "./moments.ts";
+import { markedAt, playAt, playPartsAt } from "./moments.ts";
 
 const SLOT: Anchor = { role: "trick-slot", seat: 1 };
 const TOP: Anchor = { role: "pile", seat: 1 };
@@ -84,25 +84,35 @@ describe("a track played at an anchor itself", () => {
     });
 });
 
-describe("an anchor let rest", () => {
-    it("ends what plays on it and on its parts", () => {
+describe("the ending of what was played", () => {
+    it("lets every part it played on rest", () => {
         const laid = laidAt(SLOT, PLACE);
-        playPartsAt(SLOT, { card: moves, shade: moves, rear: shows, name: shows }, 0.5, { stays: true });
-        playAt(SLOT, shows, 0.5, { stays: true });
+        const end = playPartsAt(SLOT, { card: moves, shade: moves, rear: shows, name: shows }, 0.5, { stays: true });
 
-        restAt(SLOT);
+        end();
 
         expect(Object.values(laid).flatMap((drawn) => drawn.playing)).toEqual([]);
     });
 
-    it("leaves what plays at another anchor", () => {
+    it("lets what was marked for the anchor itself rest", () => {
         const top = drawnAt(PLACE);
         mark(top, TOP);
-        playAt(TOP, shows, 0.5, { stays: true });
+        const end = playAt(TOP, shows, 0.5, { stays: true });
 
-        restAt(SLOT);
+        end();
 
-        expect(top.playing).toHaveLength(1);
+        expect(top.playing).toEqual([]);
+    });
+
+    it("leaves what a look marks for the same anchor afterwards", () => {
+        laidAt(SLOT, PLACE);
+        const end = playPartsAt(SLOT, { card: moves, name: shows }, 0.5, { stays: true });
+        const next = laidAt(SLOT, PLACE);
+        playPartsAt(SLOT, { card: moves, name: shows }, 0.5);
+
+        end();
+
+        for (const part of [next.card, next.name]) expect(part.playing).toHaveLength(1);
     });
 });
 

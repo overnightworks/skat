@@ -169,6 +169,24 @@ describe("the trick's moments", () => {
             expect(slot.card.playing).toHaveLength(1);
         });
 
+        it("lands the card the taker leads as its trick leaves the felt", () => {
+            const lead: Card = { suit: "pik", rank: "king" };
+            finishedTrickDrawn();
+            mark(drawnAt(PILE), TOP);
+            takingSeat = LEFT;
+            sweepingTo = LEFT;
+            flushSync();
+
+            takeAllAway();
+            mark(drawnAt(BACKS), backsOf(LEFT));
+            const slot = laidAt(slotOf(LEFT), SLOT);
+            takingSeat = null;
+            sweepingTo = null;
+            seePlayed(laid(LEFT, lead));
+
+            expect(slot.card.playing).toEqual([expect.objectContaining({ stays: false })]);
+        });
+
         it.each([
             {
                 from: "where the own hand let it go",

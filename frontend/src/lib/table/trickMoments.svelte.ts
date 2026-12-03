@@ -6,7 +6,7 @@ import type { Place } from "#lib/takt/timeline.ts";
 import { includesCard, type Card } from "../../routes/(start)/tables.ts";
 import { placeAt, type Anchor } from "./anchors.ts";
 import { letGoPlaceOf } from "./letGo.ts";
-import { markedAt, playAt, playPartsAt, restAt } from "./moments.ts";
+import { markedAt, playAt, playPartsAt, type Ending } from "./moments.ts";
 import type { FeltCard, TrickScene } from "./trick.ts";
 
 /** What the trick's moments read of the page, each as it stands when it is asked. */
@@ -44,14 +44,19 @@ function leavingOf({ card, seat, mine }: FeltCard): Pick<Flight, "from" | "faceD
 }
 
 // Starts a moment once a look has marked `anchor`, and no second time while the stage phase that asked for it lasts,
-// whether the mark or the phase comes first and whatever takes the mark away and brings it back.
-function onceMarked(anchor: Anchor, start: () => void): void {
+// whether the mark or the phase comes first and whatever takes the mark away and brings it back. The answer ends the
+// moment on what it played on, so what a look marks there afterwards plays on undisturbed.
+function onceMarked(anchor: Anchor, start: () => Ending | undefined): Ending {
+    let end: Ending | undefined;
     let started = false;
     $effect(() => {
         if (started || markedAt(anchor) === undefined) return;
         started = true;
-        untrack(start);
+        end = untrack(start);
     });
+    return () => {
+        end?.();
+    };
 }
 
 // A card this page saw played is thrown onto its slot once, when a look marks the slot for it. A card a reload or a
@@ -90,15 +95,12 @@ function lift({ takingSeat, motion }: TrickReadings): void {
     $effect(() => {
         if (lifted === null) return;
         const slot = slotOf(lifted);
-        onceMarked(slot, () => {
+        return onceMarked(slot, () => {
             const set = motion()?.trick;
-            if (set === undefined) return;
+            if (set === undefined) return undefined;
             const { tracks, seconds } = liftTimeline(set, measured(slot));
-            playPartsAt(slot, tracks, seconds, HELD);
+            return playPartsAt(slot, tracks, seconds, HELD);
         });
-        return () => {
-            restAt(slot);
-        };
     });
 }
 
@@ -108,9 +110,9 @@ function lift({ takingSeat, motion }: TrickReadings): void {
 function gathering({ trick, sweepingTo, motion }: TrickReadings): void {
     const sweptTo = $derived(sweepingTo());
 
-    function gather(top: Anchor): readonly Anchor[] {
+    function gather(top: Anchor): Ending | undefined {
         const set = motion()?.trick;
-        if (set === undefined) return [];
+        if (set === undefined) return undefined;
         const { cards, seed } = trick() as TrickScene;
         const slots = cards.map(({ seat }) => slotOf(seat));
         const lie = slots.map(measured);
@@ -119,22 +121,19 @@ function gathering({ trick, sweepingTo, motion }: TrickReadings): void {
             middle: middleOf(lie),
             pile: measured(top),
         });
-        for (const [index, slot] of slots.entries())
-            playPartsAt(slot, tracks.cards[index] as CardTracks, seconds, HELD);
-        playAt(top, tracks.pile, seconds, HELD);
-        return [top, ...slots];
+        const endings = [
+            ...slots.map((slot, index) => playPartsAt(slot, tracks.cards[index] as CardTracks, seconds, HELD)),
+            playAt(top, tracks.pile, seconds, HELD),
+        ];
+        return () => {
+            for (const end of endings) end();
+        };
     }
 
     $effect(() => {
         if (sweptTo === null) return;
         const top: Anchor = { role: "pile", seat: sweptTo };
-        let gathered: readonly Anchor[] = [];
-        onceMarked(top, () => {
-            gathered = gather(top);
-        });
-        return () => {
-            gathered.forEach(restAt);
-        };
+        return onceMarked(top, () => gather(top));
     });
 }
 
