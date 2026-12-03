@@ -1,8 +1,0 @@
-claim_id = "eb4e2364e06e4216870c9dc8bf656f31"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "2d2a01b0ea8b6329b9c2eda84bb2add4f1999963"
-branch = "claude/issue-777-take-press-slide-motion"
-scope = ["frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/looks/lampe/Skat.svelte", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/hand.css", "frontend/src/lib/looks/lampe/skat.css", "frontend/src/lib/motionSets.ts", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/anchors.fixtures.ts", "frontend/src/lib/table/anchors.test.ts", "frontend/src/lib/table/anchors.ts", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/chairs.ts", "frontend/src/lib/table/handMoments.svelte.test.ts", "frontend/src/lib/table/handMoments.svelte.ts", "frontend/src/lib/table/heldPlaces.svelte.test.ts", "frontend/src/lib/table/heldPlaces.svelte.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/table/trickMoments.svelte.test.ts", "frontend/src/lib/takt/gather.ts", "frontend/src/lib/takt/handling.test.ts", "frontend/src/lib/takt/handling.ts", "frontend/src/lib/takt/land.ts", "frontend/src/lib/takt/timeline.test.ts", "frontend/src/lib/takt/timeline.ts", "quality/baseline.toml", "tests/e2e/test_table_declaring.py"]
-opened_commit = "5244f676152cab5688f049a3e161096ff622528b"
-whole_reason = "The carried flight, the back and skat roles and the rear part serve the take, the press and the slide alike, and each moment proves its ruled step only with them; built apart, a half lands roles without a moment that plays on them."
