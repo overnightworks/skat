@@ -41,7 +41,7 @@ export function settleDeclaring(table: Table): void {
     if (stage !== "discarding" && declareTalk.picked.length > 0) declareTalk.picked = [];
     if (stage !== "choosing" && declareTalk.hand) declareTalk.hand = false;
     const declaring = stage === "picked" || (stage === "choosing" && declareTalk.hand);
-    if (!declaring && (declareTalk.game !== null || declareTalk.ticked.length > 0)) {
+    if (!declaring && declareTalk.game !== null) {
         declareTalk.game = null;
         declareTalk.ticked = [];
     }
