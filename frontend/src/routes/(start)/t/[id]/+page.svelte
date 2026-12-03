@@ -76,7 +76,7 @@
     import SeriesEnd from "#lib/ui/SeriesEnd.svelte";
     import SitQuestion from "#lib/ui/SitQuestion.svelte";
     import TakenNotice from "#lib/ui/TakenNotice.svelte";
-    import SoundButton from "#lib/ui/SoundButton.svelte";
+    import SoundButton from "#lib/table/SoundButton.svelte";
     import ThrownEmotes from "#lib/ui/ThrownEmotes.svelte";
     import StyleScene from "#lib/ui/StyleScene.svelte";
     import TrickPile from "#lib/ui/TrickPile.svelte";
