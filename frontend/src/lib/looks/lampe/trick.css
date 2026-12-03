@@ -3,6 +3,8 @@
    the name of whoever laid it. The game's sign lies behind as a soft mark, and the word for a trick of the viewer's above. */
 [data-look="lampe"] {
     --trick-card: calc(64 * var(--u));
+    /* What the last-trick key takes of the near row's width, with the gap to the chair. */
+    --last-key-room: calc(100 * var(--u));
 }
 
 [data-look="lampe"] .trick-area {
@@ -157,7 +159,107 @@
     box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.45);
 }
 
+/* The key that shows the last trick again: in the near row at the viewer's right, level with the own chair. It stands
+   from the first deal on and is dimmed until a trick lies in a pile. */
+[data-look="lampe"] .last-key {
+    position: absolute;
+    right: calc(10 * var(--u));
+    bottom: calc(16 * var(--u) + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(5 * var(--u));
+    min-width: max(44px, calc(44 * var(--u)));
+    height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(10 * var(--u));
+    border: 0;
+    border-radius: calc(12 * var(--u));
+    font: inherit;
+    color: var(--ink);
+    background: rgba(30, 20, 13, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.18);
+    cursor: pointer;
+}
+
+[data-look="lampe"]:has(.holding) .last-key {
+    bottom: calc(var(--peek) + var(--lift) + 8 * var(--u) + env(safe-area-inset-bottom));
+}
+
+[data-look="lampe"] .last-key svg {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+}
+
+[data-look="lampe"] .last-key span {
+    font-size: calc(12 * var(--u));
+    font-weight: 700;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .last-key:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+[data-look="lampe"] .last-key:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(2 * var(--u));
+}
+
+/* The last trick over the felt: a dark plate headed by who took it, the cards in a row each over its player's name. */
+[data-look="lampe"] .last-trick {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    z-index: 9;
+    padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u));
+    transform: translate(-50%, -50%);
+    border-radius: calc(18 * var(--u));
+    text-align: center;
+    background: rgba(16, 10, 6, 0.92);
+    box-shadow:
+        inset 0 0 0 1px var(--hud-line),
+        0 calc(18 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+[data-look="lampe"] .last-trick b {
+    display: block;
+    margin-bottom: calc(8 * var(--u));
+    font-size: calc(15 * var(--u));
+    font-weight: 800;
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .last-trick ul {
+    display: flex;
+    gap: calc(8 * var(--u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+[data-look="lampe"] .last-trick li {
+    display: grid;
+    gap: calc(4 * var(--u));
+    font-size: calc(12 * var(--u));
+    font-weight: 700;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .last-trick .face {
+    display: block;
+    width: var(--trick-card);
+    height: calc(var(--trick-card) * 1.4);
+    border-radius: calc(6 * var(--u));
+}
+
 @media (min-width: 960px) {
+    [data-look="lampe"] .last-key {
+        right: calc(28 * var(--u));
+        bottom: calc(24 * var(--u));
+    }
+
     [data-look="lampe"] {
         --trick-card: calc(84 * var(--u));
     }

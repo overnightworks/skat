@@ -17,6 +17,8 @@ from tests.e2e.support.looks import (
     CARDS_DRAWN,
     FELT_CARDS,
     FELT_FACES,
+    LAST_TRICK_KEY,
+    LAST_TRICK_PILE,
     OWN_CARDS,
     OWN_HAND,
     PILE_TRICKS,
@@ -43,6 +45,7 @@ MENU = text(SOURCE_LANGUAGE, "table.menu")
 HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
+LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
@@ -315,6 +318,21 @@ def pile_tricks(scope: Scope, seat: int) -> Locator:
     return pile(scope, seat).locator("i")
 
 
+def last_trick_key(scope: Scope) -> Locator:
+    """The key that shows the last trick, whether it can be pressed or not."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("button", name=LAST_TRICK, exact=True)
+
+
+def last_trick_way_in(scope: Scope) -> Locator:
+    """The key as a way to the last trick: a disabled key counts as none, as today's missing pile does."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("button", name=LAST_TRICK, exact=True, disabled=False)
+
+
+def last_trick_pile(scope: Scope, seat: int | None = None) -> Locator:
+    """The rimmed back of the pile at `seat`, or of every pile, which marks the pile that holds the last trick."""
+    return pile(scope, seat).locator("i.rimmed")
+
+
 def game_sign(scope: Scope) -> Locator:
     """The sign of the game in play, behind the trick on the felt; the page hides it from a screen reader."""
     return scope.get_by_role("main", name=TABLE).locator(".trick-sign")
@@ -378,4 +396,6 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     PILES: pile,
     PILE_TRICKS: pile_tricks,
     ROOM_IN_MOTION: room_in_motion,
+    LAST_TRICK_KEY: last_trick_way_in,
+    LAST_TRICK_PILE: last_trick_pile,
 }

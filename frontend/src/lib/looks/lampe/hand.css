@@ -205,25 +205,25 @@
     pointer-events: none;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face {
     display: block;
     width: 100%;
     height: 100%;
     pointer-events: none;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face .index {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face .index {
     font-family: var(--font-body);
     font-size: 21px;
     font-weight: 600;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face .index.ten {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face .index.ten {
     font-size: 19px;
     letter-spacing: -2px;
 }
 
-[data-look="lampe"] :is(.holding, .deciding, .laid) .card-face .court {
+[data-look="lampe"] :is(.holding, .deciding, .laid, .last-trick) .card-face .court {
     font-family: var(--font-display);
     font-size: 40px;
     font-weight: 700;
@@ -272,12 +272,12 @@
     }
 }
 
-/* The play row on the felt above the hand: the live key of a word the viewer may say, and under it what the card led
-   asks the player on turn to follow. */
+/* The play row on the felt above the hand and above the last-trick key: the live key of a word the viewer may say, and
+   under it what the card led asks the player on turn to follow. */
 [data-look="lampe"] .play-row {
     position: absolute;
     right: calc(12 * var(--u));
-    bottom: calc(var(--peek) + var(--lift) + 14 * var(--u) + env(safe-area-inset-bottom));
+    bottom: calc(var(--peek) + var(--lift) + 66 * var(--u) + env(safe-area-inset-bottom));
     z-index: 7;
     display: flex;
     flex-direction: column;

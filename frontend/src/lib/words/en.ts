@@ -348,6 +348,7 @@ const translated = {
     "play.trick": "Trick",
     "play.trickForYou": "Trick for you",
     "play.lastTrick": "Last trick",
+    "play.lastTrickKey": "Last",
     "play.sideYou": "You",
     "kontra.kontra": "Kontra",
     "kontra.re": "Re",

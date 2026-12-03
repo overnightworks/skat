@@ -88,9 +88,12 @@ function wordOf(table: Table, seat: number): ChairWord | null {
     return { text: wordLabel(said.word), label: stampOf(table, said).label, kind: said.word };
 }
 
-/** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
-export function chairScenes(table: Table): ChairScene[] {
-    const turn = seatsOnTurn(table);
+/**
+ * The table's three chairs, each with its place, its facts and the accessible name composed from them. While a finished
+ * trick rests or glides (`trickMoving`) no chair stands on turn, as the next lead waits for the trick to leave the felt.
+ */
+export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
+    const turn = trickMoving ? [] : seatsOnTurn(table);
     const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);

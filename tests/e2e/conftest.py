@@ -136,7 +136,7 @@ FAMILY_OF_MODULE = {
     # The stamp that leaves the felt is today's moment; the reactions' region, which L7's stamps bring, ends it.
     "test_table_kontra_stamp": frozenset({Family.HAND, Family.KONTRA, Family.REACTIONS}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
-    "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA}),
+    "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.LAST_TRICK, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
@@ -188,6 +188,7 @@ FAMILIES_ON = {
             Family.SEATS,
             Family.HAND,
             Family.TRICK,
+            Family.LAST_TRICK,
             Family.FRAME,
             Family.AUCTION,
             Family.DEAL,

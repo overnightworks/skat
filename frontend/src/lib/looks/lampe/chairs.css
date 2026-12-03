@@ -43,7 +43,8 @@
 [data-look="lampe"] .chair[data-place="near"] {
     left: calc(10 * var(--u));
     bottom: calc(16 * var(--u) + env(safe-area-inset-bottom));
-    max-width: calc(100% - 20 * var(--u));
+    /* The last-trick key stands at the right of this row and keeps its room. */
+    max-width: calc(100% - 20 * var(--u) - var(--last-key-room));
     grid-template-columns: auto 1fr auto auto;
     grid-template-areas: "portrait plate backs pile";
     padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
@@ -432,6 +433,7 @@
     [data-look="lampe"] .chair[data-place="near"] {
         left: calc(28 * var(--u));
         bottom: calc(24 * var(--u));
+        max-width: calc(100% - 56 * var(--u) - var(--last-key-room));
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .portrait {

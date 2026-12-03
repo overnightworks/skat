@@ -49,6 +49,7 @@ from tests.e2e.support.lampe import (
     expect_the_own_chair_in_view,
     game_sign,
     header_plaque,
+    last_trick_key,
     trick_for_you,
 )
 from tests.e2e.support.page_states import status_line
@@ -86,9 +87,13 @@ RAMSCH = text(SOURCE_LANGUAGE, "table.ramsch")
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 TRICK_FOR_YOU = text(SOURCE_LANGUAGE, "play.trickForYou")
+LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 ANY_PUSH_COUNT = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.pushCount", count=7)).replace("7", r"\d+"))
 ANY_FACTOR = re.compile(text(SOURCE_LANGUAGE, "table.pushFactor", factor=r"\d"))
 LONG_AFTER_THE_RESULT_WAS_SAID_MILLISECONDS = 60_000
+# A short step of the page's clock, and a run far past any timed moment the page holds.
+A_SHORT_WHILE_MILLISECONDS = 100
+FAR_PAST_ANY_TIMED_MOMENT_MILLISECONDS = 60_000
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 
 
@@ -318,6 +323,36 @@ def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_r
     table.play_out(1)
 
     expect(trick_for_you(table.pages[taker])).to_have_count(0)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_last_trick_key_waits_for_a_trick_in_a_pile_and_its_sheet_closes_by_itself(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
+    for person in table.everyone:
+        expect(last_trick_key(person)).to_be_disabled()
+
+    table.play_out(CARDS_IN_A_TRICK)
+
+    for person in table.everyone:
+        expect(last_trick_key(person)).to_be_enabled()
+        person.clock.install()
+        person.clock.pause_at(datetime.now(UTC) + timedelta(seconds=1))
+        sheet = person.get_by_role("dialog", name=LAST_TRICK, exact=True)
+
+        last_trick_key(person).click()
+
+        expect(sheet).to_have_count(1)
+        person.clock.run_for(A_SHORT_WHILE_MILLISECONDS)
+        expect(sheet).to_have_count(1)
+        person.clock.run_for(FAR_PAST_ANY_TIMED_MOMENT_MILLISECONDS)
+        expect(sheet).to_have_count(0)
     assert page_errors == []
 
 

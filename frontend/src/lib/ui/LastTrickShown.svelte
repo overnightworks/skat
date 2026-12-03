@@ -2,6 +2,7 @@
     import { closeOnEscape } from "#lib/closeOnEscape.ts";
     import type { LaidCard } from "#lib/playView.ts";
     import { stopLooking } from "#lib/stage.svelte.ts";
+    import { closeOnAnyTap } from "#lib/table/closeOnAnyTap.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
     import { cardName } from "../../routes/(start)/tables.ts";
@@ -13,20 +14,6 @@
 
     // The caret stays this far from the dialog's rounded corners.
     const CARET_MARGIN = 24;
-    const TAPS = ["pointerdown", "pointerup", "click"] as const;
-
-    // A tap swallowed, then the click that ends it puts the trick back.
-    function swallowTaps(): () => void {
-        const swallow = (event: Event): void => {
-            event.stopPropagation();
-            event.preventDefault();
-            if (event.type === "click") stopLooking();
-        };
-        for (const type of TAPS) window.addEventListener(type, swallow, { capture: true });
-        return () => {
-            for (const type of TAPS) window.removeEventListener(type, swallow, { capture: true });
-        };
-    }
 
     // The caret points at the pile the trick came from: down at one below the dialog, up at one above it.
     function hangOnPile(seat: number): Attachment<HTMLElement> {
@@ -51,7 +38,7 @@
     class="lastshow"
     role="dialog"
     aria-label={words["play.lastTrick"]}
-    {@attach swallowTaps}
+    {@attach closeOnAnyTap(stopLooking)}
     {@attach hangOnPile(takerSeat)}
     {@attach closeOnEscape(stopLooking)}
 >

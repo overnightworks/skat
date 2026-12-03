@@ -16,16 +16,18 @@ from tests.e2e.support.hands import (
     deal_playing_table,
     drawn_cards_of,
     felt_cards,
+    last_trick_key,
+    last_trick_pile_of,
+    own_cards,
     pile_of,
     pile_tricks_of,
     room_in_motion,
 )
-from tests.e2e.support.old_surface import card_faces, own_cards
+from tests.e2e.support.hands import tap as tap_card
 from tests.e2e.support.people import WIDTHS
-from tests.e2e.support.result_card import CARD as RESULT_CARD
-from tests.e2e.support.result_card import weiter_key
+from tests.e2e.support.result_card import result_card, result_deciding_cards, weiter_key
 from tests.e2e.support.server import AlwaysTheSameDeal
-from tests.e2e.support.tables import chair_of, expect_nobody_on_turn, expect_the_turn_at, watch
+from tests.e2e.support.tables import expect_nobody_on_turn, expect_the_turn_at, watch
 from tests.e2e.support.turn_key import SETTINGS_KEY, let_it_move
 
 if TYPE_CHECKING:
@@ -36,7 +38,6 @@ if TYPE_CHECKING:
 
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
-DECIDING_TRICK = text(SOURCE_LANGUAGE, "result.decidingTrick")
 CARDS_IN_A_TRICK = 3
 # The page owns how long a trick rests and glides; the clock is stepped this far at a time until a state shows.
 CLOCK_STEP_MILLISECONDS = 50
@@ -141,11 +142,6 @@ def open_watcher(
     return watcher
 
 
-def last_trick_pile(page: Page) -> Locator:
-    """The pile that holds the last trick, which a tap shows again."""
-    return page.get_by_role("button", name=LAST_TRICK, exact=True)
-
-
 def run_until(page: Page, shown: Locator, count: int) -> int:
     """Steps the held clock until `shown` finds `count` elements, and returns the milliseconds that took."""
     elapsed = 0
@@ -175,22 +171,22 @@ def expect_the_piles(page: Page, table: PlayingTable) -> None:
 
 def expect_the_last_trick_on(page: Page, seat: int) -> None:
     """One pile alone shows the last trick again at a tap, and it lies at the chair of `seat`."""
-    expect(last_trick_pile(page)).to_have_count(1)
-    expect(chair_of(page, seat).get_by_role("button", name=LAST_TRICK, exact=True)).to_have_count(1)
+    expect(last_trick_key(page)).to_have_count(1)
+    expect(last_trick_pile_of(page)).to_have_count(1)
+    expect(last_trick_pile_of(page, seat)).to_have_count(1)
 
 
 def expect_the_result_only_after_the_last_trick_rested(watcher: Page) -> None:
     """The hand's last trick lies on the felt with no result yet, and the result shows once the trick has left it."""
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
-    expect(watcher.locator(RESULT_CARD)).to_have_count(0)
-    assert run_until(watcher, watcher.locator(RESULT_CARD), 1) > 0
+    expect(result_card(watcher)).to_have_count(0)
+    assert run_until(watcher, result_card(watcher), 1) > 0
     expect(felt_cards(watcher)).to_have_count(0)
 
 
 def expect_the_deciding_trick_as_a_row_on_the_result(watcher: Page) -> None:
-    expect(watcher.locator(RESULT_CARD)).to_have_count(1)
-    deciding = watcher.locator(RESULT_CARD).get_by_role("list", name=DECIDING_TRICK)
-    expect(deciding.get_by_role("listitem")).to_have_count(CARDS_IN_A_TRICK)
+    expect(result_card(watcher)).to_have_count(1)
+    expect(result_deciding_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
     expect(felt_cards(watcher)).to_have_count(0)
 
 
@@ -261,7 +257,7 @@ def test_the_result_shows_at_once_with_reduced_motion(
     watcher = open_watcher(open_person, page_errors, table, form_factor, moving=False)
     table.play_out(CARDS_IN_A_HAND)
 
-    expect(watcher.locator(RESULT_CARD)).to_have_count(1)
+    expect(result_card(watcher)).to_have_count(1)
     expect(felt_cards(watcher)).to_have_count(0)
     assert page_errors == []
 
@@ -277,7 +273,7 @@ def test_a_reload_shows_the_result_directly(
 
     watcher = open_watcher(open_person, page_errors, table, form_factor)
 
-    expect(watcher.locator(RESULT_CARD)).to_have_count(1)
+    expect(result_card(watcher)).to_have_count(1)
     expect(felt_cards(watcher)).to_have_count(0)
     assert page_errors == []
 
@@ -292,7 +288,7 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
     let_it_move(player, motion_set)
     table.play_out(CARDS_IN_A_HAND)
 
-    run_until(player, player.locator(RESULT_CARD), 1)
+    run_until(player, result_card(player), 1)
 
     expect(weiter_key(player)).to_be_visible()
     assert page_errors == []
@@ -325,29 +321,30 @@ def test_a_tap_on_the_winners_pile_shows_the_last_trick_and_any_tap_or_the_next_
     seated = table.pages[taker]
     expect_the_piles(seated, table)
     expect_the_last_trick_on(seated, taker)
+    hold_the_clock(seated)
     posts: list[str] = []
     seated.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
 
-    last_trick_pile(seated).click()
+    last_trick_key(seated).click()
 
     shown = seated.get_by_role("dialog", name=LAST_TRICK, exact=True)
     expect(shown).to_have_count(1)
-    faces = card_faces(shown)
+    faces = shown.get_by_role("listitem")
     expect(faces).to_have_count(CARDS_IN_A_TRICK)
     assert drawn_cards_of(shown) == [(card["suit"], card["rank"]) for card in last["cards"]]
 
-    own_cards(seated).locator("button").first.click()
+    tap_card(own_cards(seated).locator("button").first)
 
     expect(shown).to_have_count(0)
     expect(seated.get_by_role("button", pressed=True)).to_have_count(0)
     assert posts == []
 
-    last_trick_pile(seated).click()
+    last_trick_key(seated).click()
     expect(shown).to_have_count(1)
     seated.keyboard.press("Escape")
     expect(shown).to_have_count(0)
 
-    last_trick_pile(seated).click()
+    last_trick_key(seated).click()
     expect(shown).to_have_count(1)
     table.play_out(1)
     expect(shown).to_have_count(0)
@@ -365,14 +362,14 @@ def test_with_liegen_lassen_the_trick_lies_until_the_next_lead_also_after_a_relo
     table.play_out(CARDS_IN_A_TRICK)
 
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
-    expect(last_trick_pile(watcher)).to_have_count(0)
+    expect(last_trick_key(watcher)).to_have_count(0)
     expect(pile_of(watcher)).to_have_count(0)
     watcher.clock.run_for(FAR_PAST_ANY_SWEEP_MILLISECONDS)
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
 
     reload_and_wait(watcher)
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
-    expect(last_trick_pile(watcher)).to_have_count(0)
+    expect(last_trick_key(watcher)).to_have_count(0)
 
     table.play_out(1)
 
