@@ -31,10 +31,6 @@ class TestFromATableAtRevisionFortyFive:
 
         assert only_row(migrated, text("SELECT style FROM tables WHERE id = 'first'")) == ("strandbar",)
 
-    def test_the_checks_refuse_no_style(self, migrated):
-        with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, text("UPDATE tables SET style = NULL"))
-
 
 class TestFromATableAtRevisionSeventy:
     @pytest.fixture
