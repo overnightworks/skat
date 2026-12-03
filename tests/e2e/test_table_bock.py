@@ -13,7 +13,8 @@ from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RAMSCH_OPTIONS, RamschTable
 from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
-from tests.e2e.support.series import bock_chip
+from tests.e2e.support.series import bock_chip, series_count
+from tests.e2e.support.table_menu import menu_key
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -66,6 +67,13 @@ def expect_the_plaque_line(table: PlayingTable) -> None:
         expect(bock_line(person, factor)).to_be_visible()
 
 
+def expect_the_header_keys_to_stay_on_the_screen(table: PlayingTable) -> None:
+    """The list key and the menu key, which stands last in the header, stay reachable beside the games to come."""
+    for person in table.everyone:
+        expect(series_count(person)).to_be_in_viewport(ratio=1)
+        expect(menu_key(person)).to_be_in_viewport(ratio=1)
+
+
 def expect_the_chip_to_explain_the_score(table: PlayingTable) -> None:
     result = table.result()
     chip = text(SOURCE_LANGUAGE, "bock.factor", factor=str(result["bock_factor"]))
@@ -93,10 +101,12 @@ def test_every_viewer_reads_the_games_to_come_the_plaque_and_the_card_of_a_bock_
     games_in_the_round = table.view(table.declarer_seat)["bock"]["games_left"]
     expect_the_count(table)
     expect_the_plaque_line(table)
+    expect_the_header_keys_to_stay_on_the_screen(table)
     for person in table.everyone:
         reload_and_wait(person)
     expect_the_count(table)
     expect_the_plaque_line(table)
+    expect_the_header_keys_to_stay_on_the_screen(table)
 
     table.play_out(CARDS_IN_A_GAME)
 

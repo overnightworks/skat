@@ -395,6 +395,12 @@
     font-weight: 600;
 }
 
+@media (max-width: 959px) {
+    [data-look="lampe"] .summary .game {
+        gap: calc(5 * var(--u));
+    }
+}
+
 [data-look="lampe"] .summary .sign {
     width: calc(20 * var(--u));
     height: calc(20 * var(--u));

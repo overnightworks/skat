@@ -46,19 +46,6 @@
     stroke-linejoin: round;
 }
 
-/* A phone's header holds the key's mark alone, as the picture draws it, so the menu stays within the screen; the desktop's
-   header writes the count. */
-@media (max-width: 959px) {
-    [data-look="lampe"] .list-key span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-}
-
 [data-look="lampe"] .bock-chip {
     padding: 0 calc(10 * var(--u));
     color: var(--ink-2);
@@ -89,6 +76,52 @@
     height: calc(14 * var(--u));
     border: calc(1.5 * var(--u)) solid #e0705f;
     border-radius: 50%;
+}
+
+/* A phone's header holds the key's mark alone, as the picture draws it, and the Bock round's games to come ride the key's
+   corner as the lobby key's count does, so the menu stays within the screen; the desktop's header writes both out. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .series-keys {
+        position: relative;
+    }
+
+    [data-look="lampe"] .list-key {
+        min-width: 44px;
+        justify-content: center;
+        padding: 0 calc(8 * var(--u));
+    }
+
+    [data-look="lampe"] .list-key span,
+    [data-look="lampe"] .bock-chip .word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    [data-look="lampe"] .bock-chip {
+        position: absolute;
+        z-index: 1;
+        top: calc(-6 * var(--u));
+        right: calc(-6 * var(--u));
+        min-height: 0;
+        padding: 0 calc(5 * var(--u));
+        border-radius: 999px;
+        font-size: calc(13 * var(--u));
+        color: var(--ink-dark);
+        background: #ead8b0;
+        box-shadow: 0 0 0 calc(2 * var(--u)) var(--ink-dark);
+    }
+
+    [data-look="lampe"] .bock-chip b {
+        color: var(--ink-dark);
+    }
+
+    [data-look="lampe"] .bock-chip .ring {
+        display: none;
+    }
 }
 
 /* The list lies over a dimmed room; the paper and the dark sheet are cards of their own inside the dialog. */

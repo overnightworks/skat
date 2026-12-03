@@ -630,3 +630,16 @@
         transform: scaleY(1);
     }
 }
+
+/* A phone's header has no room for the lamp beside a line that says who bids or plays, and that line wraps. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .badge:has(.says) > svg {
+        display: none;
+    }
+
+    [data-look="lampe"] .badge .says b,
+    [data-look="lampe"] .badge .by {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}

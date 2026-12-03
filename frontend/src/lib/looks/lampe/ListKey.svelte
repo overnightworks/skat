@@ -11,7 +11,7 @@
     {#if series.bock !== null}
         <p class="bock-chip">
             <i class="ring" aria-hidden="true"></i>
-            {series.bock.word}
+            <span class="word">{series.bock.word}</span>
             <b role="img" aria-label={series.bock.label}>{series.bock.number}</b>
         </p>
     {/if}

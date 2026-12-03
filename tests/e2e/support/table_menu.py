@@ -37,6 +37,11 @@ def _until_the_menu_has_read(person: Page | FrameLocator) -> AbstractContextMana
     return nullcontext()
 
 
+def menu_key(person: Page | FrameLocator) -> Locator:
+    """The key that opens the table's menu."""
+    return on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.menu_key, Look.LAMPE: lampe.menu_key})(person)
+
+
 def open_table_menu(person: Page | FrameLocator) -> Locator:
     """The table's menu with its key tapped open; an open one stays open.
 
@@ -46,9 +51,7 @@ def open_table_menu(person: Page | FrameLocator) -> Locator:
     menu = on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
     if not menu.is_visible():
         with _until_the_menu_has_read(person):
-            on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.menu_key, Look.LAMPE: lampe.menu_key})(
-                person
-            ).click()
+            menu_key(person).click()
     expect(menu).to_be_visible()
     return menu
 
