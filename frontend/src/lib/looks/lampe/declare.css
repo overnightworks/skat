@@ -1,0 +1,166 @@
+/* The declarer's tray: the choice between the skat and Hand, the two cards put back, and the row of games with the
+   levels of the chosen one. The panel and its keys come from the bid control's rules in auction.css. */
+[data-look="lampe"] .declare .declare-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(8 * var(--u));
+    margin: 0;
+}
+
+[data-look="lampe"] .declare .declare-head b {
+    font-size: calc(18 * var(--u));
+    font-weight: 800;
+}
+
+[data-look="lampe"] .declare .declare-head span {
+    font-size: calc(14 * var(--u));
+    font-weight: 600;
+    color: var(--ink-2);
+}
+
+[data-look="lampe"] .declare .declare-keys {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .declare .declare-keys .button {
+    flex: 1 1 0;
+}
+
+[data-look="lampe"] .declare .declare-keys .button-stage {
+    flex-grow: 1.4;
+}
+
+/* The two cards to put back stand as two dots that fill as they are picked. */
+[data-look="lampe"] .declare .dots {
+    display: inline-flex;
+    gap: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .declare .dots i {
+    width: calc(10 * var(--u));
+    height: calc(10 * var(--u));
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brass);
+}
+
+[data-look="lampe"] .declare .dots i.on {
+    background: var(--brass);
+}
+
+/* The six games in one row; the chosen one stands raised. */
+[data-look="lampe"] .declare .games {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: calc(6 * var(--u));
+}
+
+[data-look="lampe"] .declare .game {
+    display: grid;
+    justify-items: center;
+    gap: calc(2 * var(--u));
+    min-height: max(44px, calc(62 * var(--u)));
+    padding: calc(8 * var(--u)) 0 calc(6 * var(--u));
+    border: 0;
+    border-radius: calc(13 * var(--u));
+    color: var(--ink-dark);
+    background: linear-gradient(165deg, #fffdf6, #efe3c8);
+    box-shadow:
+        inset 0 calc(-3 * var(--u)) 0 rgba(0, 0, 0, 0.14),
+        0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.35);
+}
+
+[data-look="lampe"] .declare .game[aria-pressed="true"] {
+    transform: translateY(calc(-4 * var(--u)));
+    box-shadow:
+        0 0 0 calc(3 * var(--u)) var(--brass-hi),
+        0 calc(8 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.4);
+}
+
+[data-look="lampe"] .declare .game .sign {
+    display: grid;
+    place-items: center;
+    height: calc(28 * var(--u));
+    font-family: var(--font-display);
+    font-size: calc(26 * var(--u));
+    font-weight: 800;
+    line-height: 1;
+}
+
+[data-look="lampe"] .declare .game .sign svg {
+    width: calc(28 * var(--u));
+    height: calc(28 * var(--u));
+}
+
+[data-look="lampe"] .declare .game .name {
+    font-size: max(11px, calc(11 * var(--u)));
+    font-weight: 700;
+    color: #5a4632;
+}
+
+[data-look="lampe"] .declare .game.karo .sign {
+    color: #c96f00;
+}
+
+[data-look="lampe"] .declare .game.herz .sign {
+    color: #c8102e;
+}
+
+[data-look="lampe"] .declare .game.pik .sign {
+    color: #1d7a3c;
+}
+
+[data-look="lampe"] .declare .game.kreuz .sign {
+    color: #191717;
+}
+
+[data-look="lampe"] .declare .game .sign use {
+    fill: currentColor;
+}
+
+/* The levels of the chosen game keep their row's height, so the games never move. */
+[data-look="lampe"] .declare .levels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    min-height: max(44px, calc(44 * var(--u)));
+}
+
+[data-look="lampe"] .declare .level {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(12 * var(--u));
+    border: 0;
+    border-radius: calc(10 * var(--u));
+    font-size: calc(15 * var(--u));
+    font-weight: 700;
+    color: var(--ink-2);
+    background: rgba(255, 240, 210, 0.07);
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 210, 0.22);
+}
+
+[data-look="lampe"] .declare .level[aria-pressed="true"] {
+    color: var(--ink-dark);
+    background: var(--ink);
+}
+
+[data-look="lampe"] .declare .level svg {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+}
+
+[data-look="lampe"] .declare :is(.no-levels, .tap-a-game) {
+    font-size: calc(14 * var(--u));
+    font-weight: 600;
+    color: var(--ink-3);
+}
+
+[data-look="lampe"] .declare .tap-a-game {
+    flex: 1 1 0;
+    color: var(--ink-2);
+}

@@ -407,6 +407,7 @@ describe("surfaceScene", () => {
             planTakenBack: null,
             request: null,
             game: gameRows(BETWEEN_HANDS, null),
+            declaring: null,
         });
     });
 

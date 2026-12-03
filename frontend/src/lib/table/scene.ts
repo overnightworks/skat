@@ -6,6 +6,7 @@ import type { AnswerMark } from "#lib/giveUp.ts";
 import { auctionOf, declaringPlaqueOf, type AuctionScene, type ChairAuction, type DeclaringPlaque } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
+import { declareScene, NOTHING_DECLARED, type DeclareScene, type DeclareTalk } from "./declaring.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
 import { pageSentence, type PageState } from "./pageState.ts";
@@ -38,6 +39,16 @@ export type { GameRows, RequestScene } from "./request.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
 export type { HandCard, HandScene, KontraKeys } from "./hand.ts";
+export type {
+    ChoosingScene,
+    DeclareHead,
+    DeclareScene,
+    DeclaringScene,
+    DiscardingScene,
+    GameKey,
+    GameLevel,
+    LevelKey,
+} from "./declaring.ts";
 export type { SideNames } from "#lib/playView.ts";
 export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
@@ -197,6 +208,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly request: RequestScene | null;
     /** The rows of the menu's game group. */
     readonly game: GameRows;
+    /** The declarer's tray: the choice, the two cards put back and the game with its levels; none for everyone else and once the game is declared. */
+    readonly declaring: DeclareScene | null;
 }
 
 /** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
@@ -227,6 +240,7 @@ export interface Happenings {
     readonly trick?: TrickInput;
     readonly status?: string | null;
     readonly auctionWon?: boolean;
+    readonly declaring?: DeclareTalk;
 }
 
 /** The scene of a running table as the page shows it. */
@@ -240,6 +254,7 @@ export function surfaceScene(
         trick = NO_TRICK_INPUT,
         status = null,
         auctionWon = false,
+        declaring = NOTHING_DECLARED,
     }: Happenings = {},
 ): TableSurfaceScene {
     return {
@@ -255,7 +270,7 @@ export function surfaceScene(
         notice: said.notice,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
-        hand: handScene(table, played.lifted, result.sentFrom),
+        hand: handScene(table, played.lifted, result.sentFrom, declaring),
         skat: skatScene(table),
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),
@@ -271,6 +286,7 @@ export function surfaceScene(
         planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
+        declaring: declareScene(table, declaring, result.sentFrom === table.version),
     };
 }
 

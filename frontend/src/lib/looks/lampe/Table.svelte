@@ -2,6 +2,7 @@
     import type { KitWords } from "overnightworks-design";
     import AskPlaque from "#lib/table/AskPlaque.svelte";
     import BidControl from "#lib/table/BidControl.svelte";
+    import DeclareControl from "#lib/table/DeclareControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
     import { seatSentence, type TableSurfaceScene } from "#lib/table/scene.ts";
@@ -136,6 +137,9 @@
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
         {/if}
         <BidControl part={scene.auction.bid} auction={intents.auction} />
+        {#if scene.declaring !== null}
+            <DeclareControl part={scene.declaring} declaring={intents.declaring} />
+        {/if}
         {#if notice !== null}
             <p class="notice" aria-hidden="true">{notice}</p>
         {/if}

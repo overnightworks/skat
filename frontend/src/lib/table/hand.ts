@@ -1,7 +1,16 @@
 import { declinableWord, keyWord, wordLabel } from "#lib/kontra.ts";
 import { cardsToPlay } from "#lib/playView.ts";
 import { words } from "#lib/words.ts";
-import { cardName, gameWord, includesCard, type Card, type Table, type Word } from "../../routes/(start)/tables.ts";
+import {
+    cardName,
+    declarerStage,
+    gameWord,
+    includesCard,
+    type Card,
+    type Table,
+    type Word,
+} from "../../routes/(start)/tables.ts";
+import { NOTHING_DECLARED, type DeclareTalk } from "./declaring.ts";
 import { cardsHeld } from "./request.ts";
 import { gamePlayed, inHandOrder, isTrump, playingSuit } from "./trumps.ts";
 
@@ -15,6 +24,8 @@ export interface HandCard {
     readonly playable: boolean;
     /** The viewer tapped it once; a second tap plays it. */
     readonly lifted: boolean;
+    /** The declarer picked it for the skat; none while she does not pick. */
+    readonly picked: boolean | null;
 }
 
 /** The words the viewer may say now: the key's label, and while the first card waits on her, the label that gives it up. */
@@ -38,6 +49,8 @@ export interface HandScene {
     readonly kontra: KontraKeys | null;
     /** The cards cannot be played while a request or the first card's wait holds them. */
     readonly held: boolean;
+    /** The declarer picks two cards for the skat, so every card is a toggle key; none while she does not. */
+    readonly picking: { readonly disabled: boolean } | null;
 }
 
 function kontraKeys(table: Table, sentFrom: number | null): KontraKeys | null {
@@ -53,14 +66,21 @@ function kontraKeys(table: Table, sentFrom: number | null): KontraKeys | null {
 }
 
 /**
- * The viewer's own cards, or none for a watcher and between hands; `lifted` is the card a first tap raised and
- * `sentFrom` the version a step was sent from.
+ * The viewer's own cards, or none for a watcher and between hands; `lifted` is the card a first tap raised,
+ * `sentFrom` the version a step was sent from, and `declaring` what the declarer chose: the game her hand sorts to
+ * until the game is declared, and the cards she picked.
  */
-export function handScene(table: Table, lifted: Card | null, sentFrom: number | null = null): HandScene | null {
+export function handScene(
+    table: Table,
+    lifted: Card | null,
+    sentFrom: number | null = null,
+    declaring: Pick<DeclareTalk, "game" | "picked"> = NOTHING_DECLARED,
+): HandScene | null {
     const own = table.hand?.own_cards ?? [];
     if (own.length === 0) return null;
-    const game = gamePlayed(table);
+    const game = declaring.game ?? gamePlayed(table);
     const legal = cardsToPlay(table) ?? [];
+    const picking = declarerStage(table) === "discarding";
     return {
         name: words["play.handName"],
         cards: inHandOrder(own, game).map((card) => ({
@@ -69,9 +89,11 @@ export function handScene(table: Table, lifted: Card | null, sentFrom: number | 
             trump: isTrump(card, game),
             playable: includesCard(legal, card),
             lifted: lifted !== null && includesCard([lifted], card),
+            picked: picking ? includesCard(declaring.picked, card) : null,
         })),
         kontra: kontraKeys(table, sentFrom),
         held: cardsHeld(table, table.chairs.find((chair) => chair.is_mine)?.seat),
+        picking: picking ? { disabled: sentFrom === table.version } : null,
     };
 }
 

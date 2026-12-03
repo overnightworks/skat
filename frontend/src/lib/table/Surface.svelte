@@ -11,6 +11,7 @@
     import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
+    import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { surfaceIntents } from "./intents.ts";
     import type { Face } from "./pageState.ts";
@@ -48,6 +49,7 @@
                       },
                       status: connection.sentence,
                       auctionWon: auctionWon.now,
+                      declaring: declareTalk,
                   },
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),
@@ -59,7 +61,12 @@
         if (face.kind === "table") settleLift(face.table);
     });
 
+    $effect(() => {
+        if (face.kind === "table") settleDeclaring(face.table);
+    });
+
     $effect(() => resetPlayTalk);
+    $effect(() => resetDeclareTalk);
 </script>
 
 <CardSprite />
