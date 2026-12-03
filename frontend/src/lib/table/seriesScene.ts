@@ -87,17 +87,18 @@ function sheetPanel(game: GameRow, talk: SeriesTalk["sheet"]): SheetPanel {
     };
 }
 
+function blockNote(list: SeriesTalk["list"]): string | null {
+    if (list.failed) return words["table.seriesListFailed"];
+    return list.entries?.length === 0 ? words["table.seriesListEmpty"] : null;
+}
+
 function blockPanel(table: Table, list: SeriesTalk["list"]): BlockPanel {
     const entries = list.entries;
     return {
         kind: "block",
         title: entries === null ? null : words["series.blockHead"](entries.length),
         block: entries === null ? null : skatblock(entries, seatedNames(table.chairs)),
-        note: list.failed
-            ? words["table.seriesListFailed"]
-            : entries?.length === 0
-              ? words["table.seriesListEmpty"]
-              : null,
+        note: blockNote(list),
         failed: list.failed,
     };
 }
