@@ -28,6 +28,36 @@ function reads(path: string): number {
     return vi.mocked(fetch).mock.calls.filter(([each]) => each === path).length;
 }
 
+function answer(path: string): Response {
+    if (path === LIST_PATH)
+        return listed === null ? new Response(null, { status: 500 }) : Response.json({ entries: listed });
+    return sheetFailed ? new Response(null, { status: 500 }) : Response.json(GIVEN_UP_SHEET);
+}
+
+/** Holds every read of `path` until the test answers it, in the order the page started them. */
+function holdReads(path: string): (() => void)[] {
+    const answers: (() => void)[] = [];
+    vi.stubGlobal(
+        "fetch",
+        vi.fn((requested: string) =>
+            requested === path
+                ? new Promise<Response>((resolve) => {
+                      answers.push(() => {
+                          resolve(answer(requested));
+                      });
+                  })
+                : Promise.resolve(answer(requested)),
+        ),
+    );
+    return answers;
+}
+
+function settled(): Promise<void> {
+    return new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
 describe("the series' list", () => {
     let table = $state.raw({ id: ID, version: 1 });
     let stop: () => void;
@@ -37,17 +67,7 @@ describe("the series' list", () => {
         sheetFailed = false;
         vi.stubGlobal(
             "fetch",
-            vi.fn((path: string) =>
-                Promise.resolve(
-                    path === LIST_PATH
-                        ? listed === null
-                            ? new Response(null, { status: 500 })
-                            : Response.json({ entries: listed })
-                        : sheetFailed
-                          ? new Response(null, { status: 500 })
-                          : Response.json(GIVEN_UP_SHEET),
-                ),
-            ),
+            vi.fn((path: string) => Promise.resolve(answer(path))),
         );
         table = { id: ID, version: 1 };
         stop = $effect.root(() => {
@@ -182,6 +202,60 @@ describe("the series' list", () => {
             expect(openedSheet.failed).toBe(true);
         });
         expect(openedSheet.view).toBeNull();
+    });
+
+    it("drops a list read that answers after a newer one", async () => {
+        const answers = holdReads(LIST_PATH);
+        openList();
+        flushSync();
+        listed = [FIRST, SECOND];
+        table = { id: ID, version: 2 };
+        flushSync();
+        answers[1]?.();
+        await vi.waitFor(() => {
+            expect(seriesList.entries).toEqual([FIRST, SECOND]);
+        });
+
+        listed = null;
+        answers[0]?.();
+        await settled();
+
+        expect(seriesList.failed).toBe(false);
+        expect(seriesList.entries).toEqual([FIRST, SECOND]);
+    });
+
+    it("drops a sheet that answers after the way back", async () => {
+        openList();
+        flushSync();
+        await vi.waitFor(() => {
+            expect(seriesList.entries).toEqual([FIRST]);
+        });
+        const answers = holdReads(`${LIST_PATH}/${String(FIRST.number)}`);
+        openGame(FIRST.number);
+        flushSync();
+        back();
+        flushSync();
+
+        answers[0]?.();
+        await settled();
+
+        expect(openedSheet.view).toBeNull();
+    });
+
+    it("opens the sheet of a game nobody declared", async () => {
+        listed = [FIRST, SECOND];
+        openList();
+        flushSync();
+        await vi.waitFor(() => {
+            expect(seriesList.entries).toEqual([FIRST, SECOND]);
+        });
+
+        openGame(SECOND.number);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(openedSheet.view).not.toBeNull();
+        });
     });
 
     it("closes once the table shows no count, and stays open while it does", () => {
