@@ -4,9 +4,6 @@
    Every rule here says where a thing rests; what moves a card, and for how long, is not the sheet's to say. */
 [data-look="lampe"] {
     --trick-card: calc(64 * var(--u));
-    /* The back of the deck, as a card that lies or flies face down shows it. */
-    --deck-back: linear-gradient(135deg, #8c1f2f, #5a101d);
-    --deck-edge: #efe4cc;
     /* What the last-trick key takes of the near row's width, with the gap to the chair. */
     --last-key-room: calc(100 * var(--u));
 }

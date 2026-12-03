@@ -376,9 +376,9 @@
     height: calc(26 * var(--u));
     margin-left: calc(-12 * var(--u));
     border-radius: calc(3 * var(--u));
-    background: linear-gradient(135deg, #1f5a8c, #10294f);
+    background: var(--deck-back);
     box-shadow:
-        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        inset 0 0 0 calc(1.5 * var(--u)) var(--deck-edge),
         0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5);
 }
 
@@ -404,7 +404,7 @@
 
 [data-look="lampe"] .pile i.rimmed {
     box-shadow:
-        inset 0 0 0 calc(1.5 * var(--u)) #efe4cc,
+        inset 0 0 0 calc(1.5 * var(--u)) var(--deck-edge),
         0 0 0 calc(2 * var(--u)) var(--brass-hi),
         0 0 calc(8 * var(--u)) rgba(255, 210, 120, 0.7);
 }
