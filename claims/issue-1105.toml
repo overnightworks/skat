@@ -1,0 +1,8 @@
+claim_id = "431db5212dca4286946fc7ae832ca3e3"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "7c56def9bca364d6216f81d4f30bc60163b20bcf"
+branch = "claude/issue-1105-on-the-new-look-the-declarer-takes-the-s"
+scope = ["frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/auction.css", "frontend/src/lib/looks/lampe/declare.css", "frontend/src/lib/looks/lampe/entry.ts", "frontend/src/lib/looks/lampe/hand.css", "frontend/src/lib/table/DeclareControl.svelte", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/declareTalk.svelte.ts", "frontend/src/lib/table/declaring.test.ts", "frontend/src/lib/table/declaring.ts", "frontend/src/lib/table/hand.test.ts", "frontend/src/lib/table/hand.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/words", "quality/baseline.toml", "src/skat/web/words.py"]
+opened_commit = "55f7a333cd27cca20d2c00da4e9428e9aad73e4a"
+whole_reason = "Take, put back and declare prove declaring only together, and Family.DECLARING turns on for the new look only when all three stand there; the four new files carry the weight and the rest is the wiring any part alone would also need, so a split lands code without a caller or leaves test_table_declaring off on the new look."
