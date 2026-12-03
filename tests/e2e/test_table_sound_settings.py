@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -18,6 +19,7 @@ from tests.e2e.support.audio import (
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.hands import felt_faces, own_cards
+from tests.e2e.support.looks import Look
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import expect_the_table_shown
 
@@ -94,8 +96,23 @@ def switch_of(page: Page) -> Any:
     return page.get_by_role("switch", name=TONE)
 
 
+# The record holds the device's look switch beside the person's choices, which are what the tests read.
+CHOICES_STORED = """key => {
+    const text = localStorage.getItem(key);
+    let record = null;
+    try {
+        record = JSON.parse(text ?? "null");
+    } catch {
+        return text;
+    }
+    if (typeof record !== "object" || record === null) return text;
+    delete record.newLook;
+    return Object.keys(record).length === 0 ? null : JSON.stringify(record);
+}"""
+
+
 def stored_record(page: Page) -> str | None:
-    return page.evaluate("key => localStorage.getItem(key)", SETTINGS_KEY)
+    return page.evaluate(CHOICES_STORED, SETTINGS_KEY)
 
 
 def open_the_panel(page: Page) -> None:
@@ -252,11 +269,17 @@ def test_the_open_panel_follows_its_button_when_the_viewport_changes(
 
 
 def test_changing_the_setting_makes_no_request(
-    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str]
+    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str], look: Look
 ) -> None:
     watcher = record_page_errors(open_person(**PHONE), page_errors)
-    # The page reads the agents once the stream brings its first table, which may come after the chairs show.
-    with watcher.expect_request(lambda request: request.url.endswith(TABLE_AGENTS_SUFFIX)):
+    # Today's page reads the agents once the stream brings its first table, which may come after the chairs show; the
+    # new look reads none.
+    agents_read = (
+        watcher.expect_request(lambda request: request.url.endswith(TABLE_AGENTS_SUFFIX))
+        if look is Look.TODAY
+        else nullcontext()
+    )
+    with agents_read:
         watcher.goto(table.watcher.url)
     expect_the_table_shown(watcher)
     # The first tap fetches the voice's recordings, which a device that never chose the voice has on.
@@ -277,8 +300,12 @@ def test_changing_the_setting_makes_no_request(
 
 @pytest.mark.parametrize("breakage", BROKEN_STORAGE)
 def test_a_broken_storage_leaves_the_table_whole_and_the_switch_working(
-    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str], breakage: str
+    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str], breakage: str, look: Look
 ) -> None:
+    if look is Look.LAMPE and breakage == "a read that throws":
+        pytest.skip(
+            "the new look is switched on in the same storage, so a storage that cannot be read shows today's surface"
+        )
     watcher = record_page_errors(open_person(**PHONE), page_errors)
     watcher.add_init_script(BROKEN_STORAGE[breakage])
     watcher.goto(table.watcher.url)
