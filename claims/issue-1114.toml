@@ -1,8 +1,0 @@
-claim_id = "b9a00834240f4f84b9f4ad9e2e60e27a"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "67b3830911b28c456255ea28006a6c95fa629e25"
-branch = "claude/issue-1114-card-chosen-ahead"
-scope = ["frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/looks/lampe/hand.css", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/hand.test.ts", "frontend/src/lib/table/hand.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/playTalk.svelte.test.ts", "frontend/src/lib/table/playTalk.svelte.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/words", "quality/baseline.toml", "src/skat/web/words.py"]
-opened_commit = "4e08eaf4f73eae965607019c81f33197cf581f04"
-whole_reason = "the card chosen ahead is one page step: its mark, its fall on the turn and its words prove the behaviour only together, across the play talk, the hand's scene and lampe's hand"
