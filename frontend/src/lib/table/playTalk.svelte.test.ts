@@ -235,6 +235,12 @@ describe("a card chosen ahead", () => {
         expect(playTalk.ahead).toBeNull();
     });
 
+    it("is dropped once the table shows the viewer no hand", () => {
+        markAhead(ACE);
+        settleLift({ ...atTable(false), hand: null });
+        expect(playTalk.ahead).toBeNull();
+    });
+
     it("is forgotten by a reset", () => {
         markAhead(ACE);
 
