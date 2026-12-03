@@ -391,7 +391,7 @@ def trump_projection() -> str:
     )
 
 
-def path_constants() -> dict[str, str]:
+def page_path_constants() -> dict[str, str]:
     return {
         "AUTH_START_PATH": AUTH_START_PATH,
         "RETURN_PATH_QUERY_NAME": RETURN_PATH_QUERY_NAME,
@@ -411,6 +411,11 @@ def path_constants() -> dict[str, str]:
         "TABLE_PAGE_PREFIX": TABLE_PAGE_PREFIX,
         "TABLE_ID_PATTERN": TABLE_ID_PATTERN,
         "DEFAULT_TABLE_STYLE": DEFAULT_TABLE_STYLE,
+    }
+
+
+def table_suffix_constants() -> dict[str, str]:
+    return {
         "TABLE_EVENTS_SUFFIX": TABLE_EVENTS_SUFFIX,
         "TABLE_SIT_SUFFIX": TABLE_SIT_SUFFIX,
         "TABLE_STAND_SUFFIX": TABLE_STAND_SUFFIX,
@@ -451,6 +456,10 @@ def path_constants() -> dict[str, str]:
         "TABLE_REACTION_SUFFIX": TABLE_REACTION_SUFFIX,
         "TABLE_PERSON_KEYS_SUFFIX": TABLE_PERSON_KEYS_SUFFIX,
     }
+
+
+def path_constants() -> dict[str, str]:
+    return {**page_path_constants(), **table_suffix_constants()}
 
 
 def render() -> str:
