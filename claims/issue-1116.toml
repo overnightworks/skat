@@ -1,8 +1,0 @@
-claim_id = "4b2276b7e0294d3bac3897a977861a75"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "67b3830911b28c456255ea28006a6c95fa629e25"
-branch = "claude/issue-1116-speaker-key-sound-panel"
-scope = ["frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/controls.css", "frontend/src/lib/looks/lampe/entry.ts", "frontend/src/lib/looks/lampe/sound.css", "frontend/src/lib/table/AnchoredPanel.svelte", "frontend/src/lib/table/SoundButton.svelte", "frontend/src/lib/table/SoundPanel.svelte", "frontend/src/lib/ui/AnchoredPanel.svelte", "frontend/src/lib/ui/MenuKey.svelte", "frontend/src/lib/ui/SoundButton.svelte", "frontend/src/lib/ui/SoundPanel.svelte", "frontend/src/lib/ui/StylePanel.svelte", "frontend/src/lib/ui/TableBar.svelte", "frontend/src/lib/ui/TableMenu.svelte", "frontend/src/routes/(start)/t/[id]/+page.svelte", "quality/baseline.toml"]
-opened_commit = "23b87f3053339d1f8a7db13968f8a382be279ae7"
-whole_reason = "Three style-free controls move whole into lib/table and each frozen caller changes one import line, which only together leave one owner and no copy; past the file limit only by those repoints, far within the line limit."
