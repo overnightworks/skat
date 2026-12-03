@@ -155,11 +155,12 @@
    shortening demands, and the two keys that answer it. The key that moves the table on is brass, the other is quiet. */
 [data-look="lampe"] .plaque.ask {
     z-index: 9;
-    gap: calc(10 * var(--u));
+    top: calc(216 * var(--u));
+    gap: calc(8 * var(--u));
     width: max-content;
     min-width: calc(240 * var(--u));
     max-width: calc(100% - 70 * var(--u));
-    padding: calc(12 * var(--u)) calc(14 * var(--u));
+    padding: calc(8 * var(--u)) calc(14 * var(--u));
     pointer-events: auto;
 }
 
@@ -222,6 +223,7 @@
     justify-content: center;
     gap: calc(6 * var(--u));
     flex: 1 1 auto;
+    height: max(44px, calc(46 * var(--u)));
     padding: 0 calc(10 * var(--u));
 }
 
@@ -257,12 +259,12 @@
 
     /* A wide felt keeps the plaque in one row over the trick's upper edge, so a card laid first stays clear. */
     [data-look="lampe"] .plaque.ask {
-        top: calc(212 * var(--u));
+        top: calc(202 * var(--u));
         flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
         gap: calc(8 * var(--u)) calc(16 * var(--u));
-        padding: calc(8 * var(--u)) calc(14 * var(--u));
+        padding: calc(6 * var(--u)) calc(14 * var(--u));
     }
 
     [data-look="lampe"] .standing .value {

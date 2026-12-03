@@ -347,12 +347,14 @@
     outline-offset: calc(3 * var(--u));
 }
 
-/* The sentence about a chair, over the table's near edge. */
+/* The sentence about a chair, on the felt's far edge in the plaques' place, below the piles: there it covers no chair,
+   no tag and no card of the trick. */
 [data-look="lampe"] .notice {
     position: absolute;
     left: 50%;
-    bottom: calc(96 * var(--u));
+    top: calc(222 * var(--u));
     z-index: 8;
+    width: max-content;
     max-width: calc(100% - 20 * var(--u));
     margin: 0;
     padding: calc(9 * var(--u)) calc(16 * var(--u));
@@ -368,6 +370,10 @@
 }
 
 @media (min-width: 960px) {
+    [data-look="lampe"] .notice {
+        top: calc(202 * var(--u));
+    }
+
     [data-look="lampe"] .lamp {
         display: block;
     }
