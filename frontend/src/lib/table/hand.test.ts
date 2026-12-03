@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { declaringAt, FOREHAND, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
+import { declaringAt, FOREHAND, kontraWith, MIDDLEHAND, playing, table } from "#lib/cues.fixtures.ts";
 import { words } from "#lib/words.ts";
 import {
     cardName,
@@ -26,7 +26,14 @@ function declaredAs(game: "pik" | "null"): Declaring {
 }
 
 // A hand in play: the viewer sits at `MIDDLEHAND` holding `OWN`, and `turn` is the seat on turn.
-function inPlay(changes: { turn: number; led?: Card; legal?: Card[]; game?: "pik" | "null"; watcher?: true }): Table {
+function inPlay(changes: {
+    turn: number;
+    led?: Card;
+    legal?: Card[];
+    game?: "pik" | "null";
+    watcher?: true;
+    kontra?: Kontra;
+}): Table {
     const dealt = table(1, [4, 4, 4], { declaring: declaredAs(changes.game ?? "pik"), current: [] });
     const hand = dealt.hand as Hand;
     return {
@@ -42,6 +49,7 @@ function inPlay(changes: { turn: number; led?: Card; legal?: Card[]; game?: "pik
                 turn_seat: changes.turn,
                 current_trick: changes.led === undefined ? [] : [{ seat: FOREHAND, card: changes.led }],
                 legal_cards: changes.legal ?? [],
+                kontra: changes.kontra ?? null,
             }),
         },
     };
@@ -76,16 +84,7 @@ describe("handScene", () => {
     });
 
     it("offers the viewer the word she may say, with the busy flag of a step sent from this version", () => {
-        const dealt = inPlay({ turn: FOREHAND });
-        const kontra: Kontra = {
-            said: [],
-            factor: 1,
-            my_word: "kontra",
-            first_card_waits_on: [],
-            first_card_declined: [],
-            my_word_answered: false,
-        };
-        const withWord = { ...dealt, hand: { ...(dealt.hand as Hand), playing: playing({ kontra }) } };
+        const withWord = inPlay({ turn: FOREHAND, kontra: kontraWith({ my_word: "kontra" }) });
 
         expect(handScene(withWord, null)?.kontra).toEqual({
             kind: "kontra",
@@ -97,16 +96,10 @@ describe("handScene", () => {
     });
 
     it("lets the viewer give up the word the first card waits on her for", () => {
-        const dealt = inPlay({ turn: FOREHAND });
-        const kontra: Kontra = {
-            said: [],
-            factor: 1,
-            my_word: "kontra",
-            first_card_waits_on: [MIDDLEHAND],
-            first_card_declined: [],
-            my_word_answered: false,
-        };
-        const waiting = { ...dealt, hand: { ...(dealt.hand as Hand), playing: playing({ kontra }) } };
+        const waiting = inPlay({
+            turn: FOREHAND,
+            kontra: kontraWith({ my_word: "kontra", first_card_waits_on: [MIDDLEHAND] }),
+        });
 
         expect(handScene(waiting, null)?.kontra?.decline).toBe(words["kontra.decline"]({ word: wordLabel("kontra") }));
     });
