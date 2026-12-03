@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_TABLE_STYLE } from "#lib/table/scene.ts";
-import { knownStyle, lookOf, TABLE_STYLES } from "./registry.ts";
+import type { LookEntry } from "./look.ts";
+import { knownStyle, lookOf, pairLooks, TABLE_STYLES, type LookManifest } from "./registry.ts";
 
 describe("the look a table is drawn in", () => {
     afterEach(() => {
@@ -24,5 +25,51 @@ describe("the look a table is drawn in", () => {
         }));
 
         await expect(import("./registry.ts")).rejects.toThrow("unheard-of");
+    });
+});
+
+describe("the pairing of the manifests with the entries of the looks", () => {
+    const piece = {} as LookEntry["furniture"][number]["Piece"];
+    const entryFurnishing = (...objects: string[]): LookEntry => ({
+        name: "table.styleKlassik",
+        renderer: {} as LookEntry["renderer"],
+        furniture: objects.map((object) => ({ object, Piece: piece })),
+    });
+    const manifestOf = (style: string, ...objects: string[]): LookManifest => ({ style, objects });
+
+    it("pairs the manifest and the entry of one directory and leaves out a directory with no manifest", () => {
+        const first = entryFurnishing("a");
+
+        const paired = pairLooks(
+            { "./one/manifest.json": manifestOf("first", "a", "b") },
+            { "./one/entry.ts": first, "./two/entry.ts": entryFurnishing() },
+        );
+
+        expect(paired).toEqual([{ manifest: manifestOf("first", "a", "b"), entry: first }]);
+    });
+
+    it("admits a manifest object that no furnishing draws", () => {
+        expect(() =>
+            pairLooks({ "./one/manifest.json": manifestOf("first", "a") }, { "./one/entry.ts": entryFurnishing() }),
+        ).not.toThrow();
+    });
+
+    it("throws for a manifest with no entry", () => {
+        expect(() => pairLooks({ "./one/manifest.json": manifestOf("first") }, {})).toThrow("one");
+    });
+
+    it("throws for a furnishing whose object its manifest lacks", () => {
+        expect(() =>
+            pairLooks({ "./one/manifest.json": manifestOf("first", "a") }, { "./one/entry.ts": entryFurnishing("b") }),
+        ).toThrow("b");
+    });
+
+    it("throws for a style that two manifests name", () => {
+        expect(() =>
+            pairLooks(
+                { "./one/manifest.json": manifestOf("same"), "./two/manifest.json": manifestOf("same") },
+                { "./one/entry.ts": entryFurnishing(), "./two/entry.ts": entryFurnishing() },
+            ),
+        ).toThrow("same");
     });
 });
