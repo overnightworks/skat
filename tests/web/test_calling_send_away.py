@@ -4,10 +4,10 @@ import json
 import threading
 
 import pytest
+from agents.calling import ControlRefusal
 from agents.member import LEASE_SECONDS
 
 from skat.table.records import Actor, SendAway
-from skat.web.calling import CallRefusal
 from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table_nobody_is_at
 from tests.web.support.agent import Agent
@@ -182,7 +182,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
             with streams_of(skat, table_id, [(outsider.headers, None)]):
                 answer = send_away(skat, outsider, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
             assert chair_two(skat, table_id).display_name == "Nova"
 
     def test_a_member_removed_from_the_group_after_the_display_is_refused_and_then_sees_no_control(
@@ -196,7 +196,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
             answer = send_away(skat, felix, table_id, key)
             control = read_control(skat, felix, table_id).json()
 
-        assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+        assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
         assert (control, chair_two(skat, table_id).display_name) == (
             {"shown": False, "full": False, "rows": []},
             "Nova",
@@ -220,7 +220,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
             answer = send_away(skat, felix, table_id, key)
             shown = read_control(skat, felix, table_id).json()["shown"]
 
-        assert (answer.status_code, answer.json(), shown) == (409, {"reason": CallRefusal.TRY_AGAIN}, True)
+        assert (answer.status_code, answer.json(), shown) == (409, {"reason": ControlRefusal.TRY_AGAIN}, True)
         assert chair_two(skat, table_id).display_name == "Nova"
 
     def test_a_person_without_a_stream_is_not_allowed_and_costs_no_grant(self, skat, issuer, felix, table_id):
@@ -232,7 +232,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, absent, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.NOT_ALLOWED})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
             assert (refresh_grants(issuer), chair_two(skat, table_id).display_name) == (before, "Nova")
 
     def test_a_key_the_roster_does_not_know_is_agent_unavailable(self, skat, issuer, felix, table_id):
@@ -241,7 +241,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, felix, table_id, UNKNOWN_KEY)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
             assert chair_two(skat, table_id).display_name == "Nova"
 
     def test_a_listening_agent_that_is_not_seated_here_is_agent_unavailable_and_nothing_changes(
@@ -252,7 +252,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, felix, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
             assert (invitations_of(nova), only_row(skat, felix, table_id)["state"]) == ([], "available")
             assert call(skat, felix, table_id, key).status_code == 200
             assert offer_of(nova).epoch == 0
@@ -267,7 +267,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, felix, table_id, key)
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
             assert (skat.store.tables[table_id].version, invitations_of(nova)) == (before, [])
 
     def test_the_refusal_of_an_agent_that_is_not_seated_leaves_its_command_id_unused(
@@ -295,7 +295,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, felix, table_id, key, "command-lost")
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.AGENT_UNAVAILABLE})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
             assert chair_two(skat, table_id).display_name == "Nova"
 
     def test_a_table_that_is_not_live_answers_404(self, skat, issuer, felix, table_id):
@@ -360,7 +360,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, felix, table_id, rows["Bach"], "command-used")
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.TRY_AGAIN})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN})
 
     def test_two_members_sending_the_same_agent_away_free_the_chair_once_and_raise_the_epoch_once(
         self, skat, issuer, felix, table_id
@@ -377,7 +377,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
             assert (first.status_code, second.status_code, second.json()) == (
                 200,
                 409,
-                {"reason": CallRefusal.AGENT_UNAVAILABLE},
+                {"reason": ControlRefusal.AGENT_UNAVAILABLE},
             )
             assert offer_of(nova).epoch == 1
 
@@ -390,5 +390,5 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             answer = send_away(skat, felix, table_id, rows["Bach"], "command-used")
 
-            assert (answer.status_code, answer.json()) == (409, {"reason": CallRefusal.TRY_AGAIN})
+            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN})
             assert skat.store.tables[table_id].chairs[2].occupant.display_name == "Bach"

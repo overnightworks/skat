@@ -12,6 +12,7 @@ import textwrap
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from agents.calling import ControlOutcome, ControlRefusal, OfferState
 from pydantic.json_schema import GenerateJsonSchema
 
 PRETTIER_WIDTH = 120  # the width prettier wraps the generated array at
@@ -34,7 +35,6 @@ from skat.table.awaiting import WaitingCase  # noqa: E402
 from skat.table.game_list import GameEnding  # noqa: E402
 from skat.table.game_sheet import CardState  # noqa: E402
 from skat.table.look_ids import DEFAULT_TABLE_STYLE  # noqa: E402
-from skat.table.member_place import CallOutcome, OfferState  # noqa: E402
 from skat.table.nudging import NudgeRefusal  # noqa: E402
 from skat.table.pushing import PushAction  # noqa: E402
 from skat.table.reacting import Reaction, ReactionRefusal  # noqa: E402
@@ -68,7 +68,6 @@ from skat.web.calling import (  # noqa: E402
     TABLE_AGENT_SEND_AWAY_SUFFIX,
     TABLE_AGENTS_SUFFIX,
     AgentControlAnswer,
-    CallRefusal,
     CallRefusalAnswer,
 )
 from skat.web.constants import (  # noqa: E402
@@ -192,8 +191,8 @@ TOKEN_TUPLES: dict[str, type[StrEnum]] = {
     "NUDGE_REFUSAL_TOKENS": NudgeRefusal,
     "REACTION_REFUSAL_TOKENS": ReactionRefusal,
     "OFFER_STATE_TOKENS": OfferState,
-    "CALL_OUTCOME_TOKENS": CallOutcome,
-    "CALL_REFUSAL_TOKENS": CallRefusal,
+    "CALL_OUTCOME_TOKENS": ControlOutcome,
+    "CALL_REFUSAL_TOKENS": ControlRefusal,
 }
 ANSWER_ROOTS = (
     TableAnswer,

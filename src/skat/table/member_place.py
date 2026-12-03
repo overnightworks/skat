@@ -6,7 +6,6 @@ pair's epoch, never the membership itself.
 import math
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Literal, Protocol, cast
 
 from agents import calling as core
@@ -23,10 +22,18 @@ from agents.member import (
 
 from skat.table.auction_plans import sit_with_plans
 from skat.table.records import Chair, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
-from skat.table.rules import free_seat_for, hand_was_dealt, seat_of, seated_accounts, seated_people, waits_for_a_person
+from skat.table.rules import (
+    free_seat_for,
+    hand_was_dealt,
+    lowest_free_seat,
+    seat_of,
+    seated_accounts,
+    seated_people,
+    waits_for_a_person,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
     from datetime import datetime
 
     from skat.table.records import Actor, NewHand
@@ -42,11 +49,8 @@ __all__ = [
     "BookEntry",
     "CallFacts",
     "CallOffer",
-    "CallOutcome",
     "InvitationId",
-    "InviteRefusal",
     "MemberBook",
-    "OfferState",
     "OpenInvitation",
     "SeatedAccounts",
     "SeatedAgent",
@@ -58,19 +62,16 @@ __all__ = [
     "agents_told_of_stream",
     "book_after_send_away",
     "call_offer_of",
-    "control_shown",
     "decide_accept",
     "decide_invite",
     "decline_invitation",
     "ended_by_owner_leaving",
     "forgotten_if_expired",
     "keep_turn_state",
-    "may_send_away",
-    "offer_of",
     "offers_at",
     "seated_accounts_of",
     "seated_agents",
-    "seated_call_facts",
+    "seated_facts_of",
     "standing_state_at",
     "standings_among",
     "standings_of",
@@ -87,43 +88,10 @@ TABLE_PLACE_KIND: Final = "table"
 # The most days a chair keeps for its agent: the largest value of the store's integer column.
 MOST_KEEP_DAYS: Final = 2**31 - 1
 
-# The id core is asked about when a read only shows what a call comes to: a call is never stored under it.
-_DISPLAY_INVITATION_ID: Final = "display"
-
-
-class InviteRefusal(StrEnum):
-    """Why a person's call offers an agent nothing: the one vocabulary of a row's absence and a call's refusal."""
-
-    NO_TABLE = "no-table"
-    NOT_PRESENT = "not-present"
-    NOT_A_MEMBER = "not-a-member"
-    NOT_OFFERED = "not-offered"
-    OWNER_ABSENT = "owner-absent"
-    NO_FREE_CHAIR = "no-free-chair"
-
-
-class CallOutcome(StrEnum):
-    """How a call ended without a seat, in the tokens the page hands the kit: the invitation ran out unanswered, the
-    accept found no free chair, or the accept found the owner away.
-    """
-
-    NO_ANSWER = "no-answer"
-    BUSY = "busy"
-    OWNER_ABSENT = "owner-absent"
-
-
-class OfferState(StrEnum):
-    """What an agent is to the person who may call it: free to call, called by that person and not yet answered, or
-    seated at the table, where the person may send it away.
-    """
-
-    AVAILABLE = "available"
-    INVITING = "inviting"
-    HERE = "here"
-
-
 # The answers of a row whose caller may tell the outcome of the last call.
-_CALLABLE_AGAIN: Final = frozenset({OfferState.AVAILABLE, InviteRefusal.OWNER_ABSENT, InviteRefusal.NO_FREE_CHAIR})
+_CALLABLE_AGAIN: Final = frozenset(
+    {core.OfferState.AVAILABLE, core.InviteRefusal.OWNER_ABSENT, core.InviteRefusal.NO_FREE_SEAT}
+)
 
 
 class InvitationId(OpaqueId):
@@ -141,7 +109,7 @@ class OpenInvitation:
     expires_at: datetime
     owner_account: str
     inviter_account: str
-    ended: CallOutcome | None = None
+    ended: core.ControlOutcome | None = None
 
 
 @dataclass(frozen=True)
@@ -157,7 +125,7 @@ class BookEntry:
 @dataclass(frozen=True)
 class CallFacts:
     """What the host gathered for one person's call to one agent: the person, whether it is at the table and counts as
-    a member of the group that may call agents, and the agent with whether it listens and who it works for, if known.
+    a member of the group that may call agents, and the agent with whether it listens and who it works for.
     """
 
     viewer_account: str
@@ -165,7 +133,7 @@ class CallFacts:
     viewer_is_member: bool
     agent_account: str
     agent_listens: bool
-    owner_account: str | None
+    owner_account: str
     owner_present: bool
 
 
@@ -175,9 +143,9 @@ class CallOffer:
     and `outcome` how the caller's last call ended, while it is told.
     """
 
-    answer: OfferState | InviteRefusal
+    answer: core.OfferState | core.InviteRefusal
     ends_in_seconds: int | None = None
-    outcome: CallOutcome | None = None
+    outcome: core.ControlOutcome | None = None
 
 
 @dataclass(frozen=True)
@@ -199,10 +167,13 @@ class SeatedOffer:
 
 @dataclass(frozen=True)
 class TableOffers:
-    """The offers of the named calls, in their order, and those of the seated agents no call named."""
+    """The offers of the named calls, in their order, those of the seated agents no call named, and what the control
+    shows of them all.
+    """
 
     listed: tuple[CallOffer, ...]
     seated: tuple[SeatedOffer, ...]
+    control: core.ControlView
 
 
 @dataclass(frozen=True)
@@ -264,26 +235,6 @@ class MemberBook(Protocol):  # pragma: no cover - a port's method bodies are sig
         ...
 
 
-_OUTCOMES: Final = {
-    core.CallOutcome.NO_ANSWER: CallOutcome.NO_ANSWER,
-    core.CallOutcome.BUSY: CallOutcome.BUSY,
-    core.CallOutcome.OWNER_AWAY: CallOutcome.OWNER_ABSENT,
-}
-_CORE_OUTCOMES: Final = {kept: outcome for outcome, kept in _OUTCOMES.items()}
-
-_REFUSALS: Final = {
-    core.InviteRefusal.NOT_PRESENT: InviteRefusal.NOT_PRESENT,
-    core.InviteRefusal.NOT_A_MEMBER: InviteRefusal.NOT_A_MEMBER,
-    core.InviteRefusal.ALREADY_THERE: InviteRefusal.NOT_OFFERED,
-    core.InviteRefusal.NOT_LISTENING: InviteRefusal.NOT_OFFERED,
-    core.InviteRefusal.INVITED_BY_ANOTHER: InviteRefusal.NOT_OFFERED,
-    core.InviteRefusal.OWNER_ABSENT: InviteRefusal.OWNER_ABSENT,
-    core.InviteRefusal.OWNER_AWAY: InviteRefusal.OWNER_ABSENT,
-    core.InviteRefusal.OWNER_ELSEWHERE: InviteRefusal.OWNER_ABSENT,
-    core.InviteRefusal.NO_FREE_SEAT: InviteRefusal.NO_FREE_CHAIR,
-}
-
-
 def _core_entry(entry: BookEntry) -> core.BookEntry:
     """The row as core reads it. An invitation that ended with an outcome is a kept call, not an invitation: core must
     not read it as one that ran out.
@@ -316,7 +267,7 @@ def _kept_row(row: BookEntry, ended_invitation: core.OpenInvitation, ended: core
     has passed.
     """
     kept = OpenInvitation(
-        ended_invitation.id, ended.at, ended_invitation.owner, ended.inviter, _OUTCOMES[ended.outcome]
+        ended_invitation.id, ended.at, ended_invitation.owner, ended.inviter, core.control_outcome(ended.outcome)
     )
     return BookEntry(row.table_id, row.agent_account, ended.entry.epoch, kept)
 
@@ -334,17 +285,22 @@ def ended_by_owner_leaving(entries: Iterable[BookEntry], owner_account: str, now
     return tuple(ended)
 
 
-def _ended_call(entry: BookEntry, now: datetime) -> core.Ended | None:
+@dataclass(frozen=True)
+class _EndedCall:
+    """A call an entry keeps as ended: who called, when it ended and how."""
+
+    inviter: str
+    at: datetime
+    outcome: core.ControlOutcome
+
+
+def _ended_call(entry: BookEntry, now: datetime) -> _EndedCall | None:
     """The call the entry keeps as ended: one an accept or the owner's leaving closed, or one that ran out."""
     stored = entry.invitation
-    if stored is None or stored.ended is None:
-        return core.expired(_core_entry(entry), now=now)
-    return core.Ended(
-        entry=core.BookEntry(epoch=entry.epoch),
-        inviter=stored.inviter_account,
-        outcome=_CORE_OUTCOMES[stored.ended],
-        at=stored.expires_at,
-    )
+    if stored is not None and stored.ended is not None:
+        return _EndedCall(stored.inviter_account, stored.expires_at, stored.ended)
+    expired = core.expired(_core_entry(entry), now=now)
+    return None if expired is None else _EndedCall(expired.inviter, expired.at, core.control_outcome(expired.outcome))
 
 
 def forgotten_if_expired(entry: BookEntry, now: datetime) -> BookEntry:
@@ -357,14 +313,14 @@ def forgotten_if_expired(entry: BookEntry, now: datetime) -> BookEntry:
     return BookEntry(table_id=entry.table_id, agent_account=entry.agent_account, epoch=entry.epoch)
 
 
-def ended_outcome(entry: BookEntry | None, viewer_account: str, now: datetime) -> CallOutcome | None:
+def ended_outcome(entry: BookEntry | None, viewer_account: str, now: datetime) -> core.ControlOutcome | None:
     """How the viewer's last call to the agent ended, while the entry keeps it; only the one who called is told. A read
     on a clock behind the end it sees tells it too, as it sees the call ended.
     """
     ended = None if entry is None else _ended_call(entry, now)
     if ended is None or ended.inviter != viewer_account or now >= ended.at + ENDED_CALL_KEPT:
         return None
-    return _OUTCOMES[ended.outcome]
+    return ended.outcome
 
 
 def _agent_of(chair: Chair) -> Occupant | None:
@@ -426,140 +382,138 @@ def seated_accounts_of(table: TableRecord) -> SeatedAccounts:
     )
 
 
-def control_shown(*, viewer_present: bool, viewer_is_member: bool, sends_agent_away: bool) -> bool:
-    """Whether the person sees the control that calls agents: at the table and either a member of the calling group or
-    one who may send an agent away.
-    """
-    return viewer_present and (viewer_is_member or sends_agent_away)
-
-
-def may_send_away(
+def seated_facts_of(
     table: TableRecord, agent_account: str, *, viewer_account: str, viewer_present: bool, viewer_is_member: bool
-) -> bool:
-    """Whether the person may send the agent away from the table: present and a member of the calling group, or the
-    owner its chair stores for the agent.
+) -> core.SeatedFacts:
+    """What core asks about a person and an agent that holds a chair: the person is the owner its chair stores for the
+    agent, which a table's own rules give no right beside.
     """
     seated = seat_of(table, agent_account)
     owner = None if seated is None or seated.occupant is None else seated.occupant.owner_account
-    return core.send_away_allowed(
-        sender_present=viewer_present,
-        sender_is_member=viewer_is_member,
-        sender_is_owner=owner == viewer_account,
+    return core.SeatedFacts(
+        viewer_present=viewer_present,
+        viewer_is_member=viewer_is_member,
+        viewer_is_owner=owner == viewer_account,
         place_right=False,
     )
 
 
-def _decided(
-    facts: CallFacts, table: TableRecord, entry: BookEntry | None, invitation_id: str, now: datetime
-) -> core.Invited | Literal[OfferState.HERE] | InviteRefusal:
-    """What the call to the agent at the live table comes to, in this order: the agent holds a chair there, which the
-    person may send it away from or not; then core's order of refusals, ending in the invitation the call writes.
+def _core_call_facts(facts: CallFacts, table: TableRecord) -> core.CallFacts:
+    """The call as core reads it at the live table: a chair left open by a hand that waits for a sitter is free, but an
+    agent that left a chair of that hand is offered that chair only.
+    """
+    return core.CallFacts(
+        inviter=facts.viewer_account,
+        inviter_present=facts.viewer_present,
+        inviter_is_member=facts.viewer_is_member,
+        agent_listens=facts.agent_listens,
+        agent_seated=seat_of(table, facts.agent_account) is not None,
+        owner=facts.owner_account,
+        owner_at=core.OwnerAt.AT_BINDING if facts.owner_present else core.OwnerAt.ABSENT,
+        bound_to=table.id.value,
+        seat_free=free_seat_for(table, facts.agent_account) is not None,
+    )
+
+
+def _offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> core.Offer:
+    """What the person's call to the agent comes to: for an agent that holds a chair, whether the person may send it
+    away; for any other, core's order of refusals.
     """
     if seat_of(table, facts.agent_account) is not None:
-        if may_send_away(
+        return _seated_offer_of(
             table,
             facts.agent_account,
             viewer_account=facts.viewer_account,
             viewer_present=facts.viewer_present,
             viewer_is_member=facts.viewer_is_member,
-        ):
-            return OfferState.HERE
-        return InviteRefusal.NOT_A_MEMBER if facts.viewer_present else InviteRefusal.NOT_PRESENT
-    if facts.owner_account is None:
-        return InviteRefusal.NOT_OFFERED
-    called = core.invite(
-        None if entry is None else _core_entry(entry),
-        core.CallFacts(
-            inviter=facts.viewer_account,
-            inviter_present=facts.viewer_present,
-            inviter_is_member=facts.viewer_is_member,
-            agent_listens=facts.agent_listens,
-            agent_seated=False,
-            owner=facts.owner_account,
-            owner_at=core.OwnerAt.AT_BINDING if facts.owner_present else core.OwnerAt.ABSENT,
-            bound_to=table.id.value,
-            seat_free=free_seat_for(table, facts.agent_account) is not None,
-        ),
-        invitation_id=invitation_id,
-        now=now,
-    )
-    return _REFUSALS[called] if isinstance(called, core.InviteRefusal) else called
+            now=now,
+        )
+    return core.offer(None if entry is None else _core_entry(entry), _core_call_facts(facts, table), now=now)
 
 
-def _offered(
-    facts: CallFacts, table: TableRecord | None, entry: BookEntry | None, now: datetime
-) -> tuple[OfferState | InviteRefusal, datetime | None]:
-    """What the person's call to the agent comes to, and when the open invitation of an inviting answer ends."""
-    if table is None:
-        return InviteRefusal.NO_TABLE, None
-    decided = _decided(facts, table, entry, _DISPLAY_INVITATION_ID, now)
-    if not isinstance(decided, core.Invited):
-        return decided, None
-    standing = None if entry is None else _core_entry(entry).invitation
-    if standing is not None and standing.id == decided.invitation.id:
-        return OfferState.INVITING, decided.invitation.expires_at
-    return OfferState.AVAILABLE, None
-
-
-def offer_of(
-    facts: CallFacts, table: TableRecord | None, entry: BookEntry | None, now: datetime
-) -> OfferState | InviteRefusal:
-    """What the person's call to the agent comes to, which `core.invite` decides but for the agent that holds a chair:
-    the table is not live; the agent holds a chair there, which the person may send it away from, whether it listens
-    or its owner is present; then core's order, with a chair left open by a hand that waits for a sitter free, but an
-    agent that left a chair of that hand offered that chair only.
-    """
-    return _offered(facts, table, entry, now)[0]
-
-
-def seated_call_facts(
-    agent_account: str, *, viewer_account: str, viewer_present: bool, viewer_is_member: bool
-) -> CallFacts:
-    """The facts of a person's call to an agent that holds a chair at the table: no token states its owner and it does
-    not listen, which `offer_of` does not ask of a seated agent.
-    """
-    return CallFacts(
+def _seated_offer_of(
+    table: TableRecord,
+    agent_account: str,
+    *,
+    viewer_account: str,
+    viewer_present: bool,
+    viewer_is_member: bool,
+    now: datetime,
+) -> core.Offer:
+    seated = seated_facts_of(
+        table,
+        agent_account,
         viewer_account=viewer_account,
         viewer_present=viewer_present,
         viewer_is_member=viewer_is_member,
-        agent_account=agent_account,
-        agent_listens=False,
-        owner_account=None,
-        owner_present=False,
     )
+    return core.offer(None, seated, now=now)
 
 
-def call_offer_of(facts: CallFacts, table: TableRecord | None, entry: BookEntry | None, now: datetime) -> CallOffer:
-    """`offer_of`, with how long the invitation of an inviting row stands, in whole seconds on the same clock, and how
-    the caller's last call ended. The outcome is told wherever the person could call the agent again and where only the
-    room or the owner stands in the way, which are the two reasons an accept ends a call with.
-    """
-    answer, ends_at = _offered(facts, table, entry, now)
-    ends_in_seconds = None if ends_at is None else math.ceil((ends_at - now).total_seconds())
+def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str, now: datetime) -> CallOffer:
+    ends_in_seconds = None if offer.ends_at is None else math.ceil((offer.ends_at - now).total_seconds())
     outcome = (
-        None if entry is None or answer not in _CALLABLE_AGAIN else ended_outcome(entry, facts.viewer_account, now)
+        None if entry is None or offer.answer not in _CALLABLE_AGAIN else ended_outcome(entry, viewer_account, now)
     )
-    return CallOffer(answer, ends_in_seconds, outcome)
+    return CallOffer(offer.answer, ends_in_seconds, outcome)
+
+
+def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:
+    """What a call to one agent comes to now, with how long the invitation of an inviting row stands, in whole seconds
+    on the same clock, and how the caller's last call ended. The outcome is told wherever the person could call the
+    agent again and where only the room or the owner stands in the way, which are the two reasons an accept ends a call
+    with.
+    """
+    return _call_offer(_offer_of(facts, table, entry, now), entry, facts.viewer_account, now)
 
 
 def table_offers_of(
     table: TableRecord,
     calls: Sequence[CallFacts],
     entries: Sequence[BookEntry | None],
-    seated_facts: Callable[[str], CallFacts],
     now: datetime,
+    *,
+    viewer_account: str,
+    viewer_present: bool,
+    viewer_is_member: bool,
 ) -> TableOffers:
-    """Each call's offer from the agent's book row, and the offer of each seated agent no call names, on the facts
-    `seated_facts` gives for its account.
+    """Each call's offer from the agent's book row, the offer of each seated agent no call names, and what the control
+    shows of them all: it is full when the table has no free chair, whatever the offers.
     """
     named = {call.agent_account for call in calls}
+    listed = [_offer_of(call, table, entry, now) for call, entry in zip(calls, entries, strict=True)]
+    seated = [
+        (
+            agent,
+            _seated_offer_of(
+                table,
+                agent.account,
+                viewer_account=viewer_account,
+                viewer_present=viewer_present,
+                viewer_is_member=viewer_is_member,
+                now=now,
+            ),
+        )
+        for agent in seated_agents(table)
+        if agent.account not in named
+    ]
+    control = core.control_view(
+        [*listed, *(offer for _, offer in seated)],
+        viewer_present=viewer_present,
+        viewer_is_member=viewer_is_member,
+        place_right=False,
+        seat_free=lowest_free_seat(table) is not None,
+    )
     return TableOffers(
-        tuple(call_offer_of(call, table, entry, now) for call, entry in zip(calls, entries, strict=True)),
         tuple(
-            SeatedOffer(agent.account, agent.name, call_offer_of(seated_facts(agent.account), table, None, now))
-            for agent in seated_agents(table)
-            if agent.account not in named
+            _call_offer(offer, entry, call.viewer_account, now)
+            for call, entry, offer in zip(calls, entries, listed, strict=True)
         ),
+        tuple(
+            SeatedOffer(agent.account, agent.name, _call_offer(offer, None, viewer_account, now))
+            for agent, offer in seated
+        ),
+        control,
     )
 
 
@@ -567,32 +521,48 @@ def offers_at(
     transactions: TableTransactions,
     table_id: TableId,
     calls: Sequence[CallFacts],
-    seated_facts: Callable[[str], CallFacts],
     now: datetime,
+    *,
+    viewer_account: str,
+    viewer_present: bool,
+    viewer_is_member: bool,
 ) -> TableOffers | None:
     """Each call's offer and, from the same read of the table and the agents' rows, the offer of each seated agent no
-    call names, on the facts `seated_facts` gives for its account; None when no live table has the id.
+    call names, for the viewer's facts, with what the control shows; None when no live table has the id.
     """
     with transactions.begin() as transaction:
         if not isinstance(table := transaction.table(table_id), TableRecord):
             return None
         entries = [transaction.locked_book_entry(table_id, call.agent_account) for call in calls]
-    return table_offers_of(table, calls, entries, seated_facts, now)
+    return table_offers_of(
+        table,
+        calls,
+        entries,
+        now,
+        viewer_account=viewer_account,
+        viewer_present=viewer_present,
+        viewer_is_member=viewer_is_member,
+    )
 
 
 def decide_invite(
     table: TableRecord | None, entry: BookEntry | None, facts: CallFacts, invitation_id: InvitationId, now: datetime
-) -> tuple[BookEntry, Invitation] | InviteRefusal:
+) -> tuple[BookEntry, Invitation] | core.InviteRefusal | None:
     """The agent's row with the new invitation, which expires after core's `INVITATION_SECONDS` from `now`, and what
-    the agent is shown of it; or, for a person who already invited the agent, the row as it is; or why the person's
-    call offers nothing.
+    the agent is shown of it; or, for a person who already invited the agent, the row as it is; or why core refuses the
+    call; None when no live table is given.
     """
     if table is None:
-        return InviteRefusal.NO_TABLE
-    decided = _decided(facts, table, entry, invitation_id.value, now)
-    if isinstance(decided, core.Invited):
-        return _row_of(table.id, facts.agent_account, decided.entry), decided.invitation
-    return InviteRefusal.NOT_OFFERED if decided is OfferState.HERE else decided
+        return None
+    invited = core.invite(
+        None if entry is None else _core_entry(entry),
+        _core_call_facts(facts, table),
+        invitation_id=invitation_id.value,
+        now=now,
+    )
+    if isinstance(invited, core.InviteRefusal):
+        return invited
+    return _row_of(table.id, facts.agent_account, invited.entry), invited.invitation
 
 
 def decide_accept(

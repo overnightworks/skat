@@ -2,7 +2,9 @@
 
 from typing import TYPE_CHECKING, Final
 
-from skat.table.member_place import at_the_table, book_after_send_away, may_send_away
+from agents import calling as core
+
+from skat.table.member_place import at_the_table, book_after_send_away, seated_facts_of
 from skat.table.records import Decision, Refusal, SendAway, TableId, TableRecord
 from skat.table.rules import CommandIdReusedError, replayed_decision, seat_of, with_occupant
 
@@ -54,16 +56,22 @@ def decide_send_away(table: TableRecord, account_id: str) -> Decision:
 def decide_send_away_by(
     table: TableRecord, command: SendAway, sender: Actor, attendance: Attendance, is_member: bool
 ) -> Decision:
-    """The send-away of the agent by the sender, if `may_send_away` lets the sender at the table (`at_the_table` of
+    """The send-away of the agent by the sender, if core lets the sender at the table (`at_the_table` of
     the open streams) and either a member of the calling group or the owner its chair stores for the agent. Anyone
     else is `not-allowed` and the table stays; the chair's own reasons are `decide_send_away`'s.
     """
-    allowed = may_send_away(
+    seated = seated_facts_of(
         table,
         command.agent_account,
         viewer_account=sender.account_id,
         viewer_present=sender.account_id in at_the_table(table, attendance.streams),
         viewer_is_member=is_member,
+    )
+    allowed = core.send_away_allowed(
+        sender_present=seated.viewer_present,
+        sender_is_member=seated.viewer_is_member,
+        sender_is_owner=seated.viewer_is_owner,
+        place_right=seated.place_right,
     )
     return decide_send_away(table, command.agent_account) if allowed else Decision(table, Refusal.NOT_ALLOWED)
 

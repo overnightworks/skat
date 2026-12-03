@@ -19,3 +19,12 @@ def call_facts(agent_account: str, owner_account: str, inviter_account: str | No
         owner_present=True,
     )
     return replace(facts, **changes)
+
+
+def viewer_of(facts: CallFacts) -> dict[str, str | bool]:
+    """The person's own facts of a call, as the keywords a table's offers are read for."""
+    return {
+        "viewer_account": facts.viewer_account,
+        "viewer_present": facts.viewer_present,
+        "viewer_is_member": facts.viewer_is_member,
+    }

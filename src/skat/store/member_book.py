@@ -1,10 +1,11 @@
 from typing import TYPE_CHECKING
 
+from agents.calling import ControlOutcome
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from skat.store.schema import member_book
-from skat.table.member_place import BookEntry, CallOutcome, OpenInvitation
+from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import TableId
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ __all__ = ["accounts_at", "forget_table", "locked_entries_at", "locked_entries_o
 def _entry_of(row: Row[tuple[str, str, int, str | None, object, str | None, str | None, str | None]]) -> BookEntry:
     if row.invitation_id is None:
         return BookEntry(TableId(row.table_id), row.agent_account, row.epoch)
-    ended = None if row.ended_outcome is None else CallOutcome(row.ended_outcome)
+    ended = None if row.ended_outcome is None else ControlOutcome(row.ended_outcome)
     invitation = OpenInvitation(
         row.invitation_id, row.invitation_expires_at, row.owner_account, row.inviter_account, ended
     )
