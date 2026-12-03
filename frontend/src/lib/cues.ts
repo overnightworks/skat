@@ -282,7 +282,7 @@ function offerRefusedBetween(previous: Table, next: Table): Refusal | null {
     const before = previous.hand?.playing;
     const after = next.hand?.playing;
     const demands = before?.give_up?.refusal_demands;
-    if (!before || !demands || !after || after.give_up !== null || after.demanded !== demands) return null;
+    if (!before || !demands || after?.give_up !== null || after.demanded !== demands) return null;
     return requestEndedWhileTheGameWentOn(previous, next) ? { seats: before.answerer_seats, demands } : null;
 }
 
