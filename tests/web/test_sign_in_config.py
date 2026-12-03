@@ -108,16 +108,38 @@ class TestSecretFiles:
             assert hidden not in representations
 
 
-class TestRefusedUrls:
+class TestRefusedSettings:
     @pytest.mark.parametrize(
-        ("setting", "value"),
-        [("oidc_issuer", "http://issuer.test.invalid/realms/test")],
+        ("overrides", "refused_setting"),
+        [
+            pytest.param({"oidc_issuer": "http://issuer.test.invalid/realms/test"}, "oidc_issuer", id="http issuer"),
+            pytest.param({"public_origin": "http://skat.test.invalid"}, "public_origin", id="http public origin"),
+        ],
     )
-    def test_an_http_url_stops_the_start_naming_the_settings_and_not_the_value(self, sign_in_settings, setting, value):
-        settings = sign_in_settings(**{setting: value}).settings
-        with pytest.raises(SignInConfigurationError, match="oidc_issuer and public_origin") as refusal:
+    def test_an_http_url_stops_the_start_naming_only_its_setting_and_not_the_value(
+        self, sign_in_settings, overrides, refused_setting
+    ):
+        settings = sign_in_settings().settings.model_copy(update=overrides)
+        with pytest.raises(SignInConfigurationError) as refusal:
             build_sign_in_configs(settings, in_process_rate_limits())
-        assert value not in str(refusal.value)
+        message = str(refusal.value)
+        assert message.startswith(f"{refused_setting} is refused: ")
+        assert "https" in message
+        assert not any(value in message for value in overrides.values())
+
+    def test_a_secret_webauth_refuses_stops_the_start_naming_the_secret_file_setting(self, sign_in_settings):
+        settings = sign_in_settings().settings
+        settings.session_secret_file.write_text("short")
+        with pytest.raises(SignInConfigurationError) as refusal:
+            build_sign_in_configs(settings, in_process_rate_limits())
+        assert str(refusal.value).startswith("session_secret_file is refused: session_secret ")
+
+    def test_a_refused_field_no_setting_owns_names_the_call(self, sign_in_settings):
+        settings = sign_in_settings().settings
+        settings = settings.model_copy(update={"realm": settings.realm.model_copy(update={"client_id": ""})})
+        with pytest.raises(SignInConfigurationError) as refusal:
+            build_sign_in_configs(settings, in_process_rate_limits())
+        assert str(refusal.value).startswith("OidcClientConfig is refused: client_id ")
 
 
 class TestBuiltConfigs:
@@ -168,3 +190,8 @@ class TestBuiltConfigs:
             )
         )
         assert web_auth.allowed_hosts_exact == frozenset({"skat.test.invalid:8443"})
+
+    def test_a_public_origin_in_upper_case_admits_its_lower_case_host_with_the_port(self, sign_in_settings):
+        settings = sign_in_settings().settings.model_copy(update={"public_origin": "https://SKAT.Test.Invalid:8443"})
+        configs = build_sign_in_configs(settings, in_process_rate_limits())
+        assert configs.web_auth.allowed_hosts_exact == frozenset({"skat.test.invalid:8443"})
