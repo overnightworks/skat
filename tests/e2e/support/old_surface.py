@@ -33,12 +33,12 @@ from tests.e2e.support.looks import (
     REQUEST,
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
+    SEAT_NOTICE,
     STRIP_POINT,
     Reader,
     ResultLine,
     cards_drawn,
 )
-from tests.e2e.support.looks import SEAT_NOTICE as SEAT_NOTICE_READER
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -52,7 +52,7 @@ CHAIR = ".chair"
 TURN_CHAIR = ".chair.turn"
 OPEN_CARDS = ".open"
 PILE = ".pile"
-SEAT_NOTICE = ".notice.seat"
+SEAT_NOTICE_SELECTOR = ".notice.seat"
 PASS_MARK = ".mark.pass"
 PUSH_BUBBLE = ".chair .bubble.word"
 WATCHERS = ".watchers span"
@@ -283,7 +283,7 @@ def requests(scope: Scope) -> Locator:
 
 
 def seat_notice(scope: Scope) -> Locator:
-    return scope.locator(SEAT_NOTICE)
+    return scope.locator(SEAT_NOTICE_SELECTOR)
 
 
 def fan_spots(scope: Scope) -> Locator:
@@ -304,7 +304,7 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     OPEN_HAND_CARDS: open_cards,
     FAN_SPOTS: fan_spots,
     REQUEST: requests,
-    SEAT_NOTICE_READER: seat_notice,
+    SEAT_NOTICE: seat_notice,
     FELT_CARDS: felt_cards,
     FELT_FACES: felt_faces,
     PILES: pile,

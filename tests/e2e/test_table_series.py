@@ -474,7 +474,7 @@ def test_a_no_ends_the_proposal_names_its_refuser_at_the_chair_and_offers_no_new
     for person in table.everyone:
         expect(old_surface.requests(person)).to_have_count(0)
         expect(chair_of(person, 2).get_by_title(SAID_NO, exact=True)).to_have_count(1)
-        expect(person.locator(old_surface.SEAT_NOTICE)).to_be_visible()
+        expect(person.locator(old_surface.SEAT_NOTICE_SELECTOR)).to_be_visible()
     expect(weiter_key(first)).to_be_visible()
     expect(menu_button(first, END_SERIES)).to_have_count(0)
     assert page_errors == []
