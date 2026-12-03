@@ -1,8 +1,0 @@
-claim_id = "abd73ba3316f4c92980139a51720044e"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "2d2a01b0ea8b6329b9c2eda84bb2add4f1999963"
-branch = "claude/issue-954-adopt-agents-calling"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "scripts/generate_wire.py", "src/skat/store/member_book.py", "src/skat/table/member_place.py", "src/skat/table/send_away.py", "src/skat/table/service.py", "src/skat/web/calling.py", "uv.lock"]
-opened_commit = "2bbcff61ed3754237260126f55bb5a26a4a0a345"
-whole_reason = "One adoption of one agents release: the row offer, the control's view, the tokens and the row key move together onto agents.calling, and the pin, the store's outcome type, the wire generator and the one architecture sentence follow from the same deletion; split, a half would leave skat's copy and core's both deciding."
