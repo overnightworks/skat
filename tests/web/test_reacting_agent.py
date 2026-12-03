@@ -19,7 +19,7 @@ class TestAnAgentThrowsAReaction:
             pytest.param(fixture_objects()[0], id="an_object_a_look_announces"),
         ],
     )
-    def test_the_table_answers_every_page_with_the_throw_by_the_agents_seat_and_name(
+    def test_a_throw_by_the_agent_reaches_another_seats_table_answer_with_its_seat_and_name(
         self, agent, middlehand_auction, thrown
     ):
         table = middlehand_auction
