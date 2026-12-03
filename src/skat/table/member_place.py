@@ -358,9 +358,11 @@ def forgotten_if_expired(entry: BookEntry, now: datetime) -> BookEntry:
 
 
 def ended_outcome(entry: BookEntry | None, viewer_account: str, now: datetime) -> CallOutcome | None:
-    """How the viewer's last call to the agent ended, while the entry keeps it; only the one who called is told."""
+    """How the viewer's last call to the agent ended, while the entry keeps it; only the one who called is told. A read
+    on a clock behind the end it sees tells it too, as it sees the call ended.
+    """
     ended = None if entry is None else _ended_call(entry, now)
-    if ended is None or ended.inviter != viewer_account or not ended.at <= now < ended.at + ENDED_CALL_KEPT:
+    if ended is None or ended.inviter != viewer_account or now >= ended.at + ENDED_CALL_KEPT:
         return None
     return _OUTCOMES[ended.outcome]
 
