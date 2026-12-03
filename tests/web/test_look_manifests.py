@@ -7,8 +7,8 @@ import pytest
 
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.reacting import Reaction
-from skat.web.look_manifests import LookManifestsRefusedError, read_look_manifests
-from tests.support.page_build import FIXTURE_DIRECTORY, LOOKS_FILE, fixture_build_with_looks, fixture_objects
+from skat.web.look_manifests import LOOK_MANIFESTS_FILE, LookManifestsRefusedError, read_look_manifests
+from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks, fixture_objects
 
 LONGEST_ID = "a" * 32
 
@@ -60,5 +60,5 @@ def test_a_looks_file_the_server_cannot_admit_refuses_the_start_naming_the_file_
     with pytest.raises(LookManifestsRefusedError, match=cause) as refusal:
         read_look_manifests(build)
 
-    assert LOOKS_FILE in str(refusal.value)
+    assert LOOK_MANIFESTS_FILE in str(refusal.value)
     assert "make frontend" in str(refusal.value)

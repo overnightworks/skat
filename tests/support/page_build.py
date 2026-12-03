@@ -11,6 +11,7 @@ import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from skat.web.look_manifests import LOOK_MANIFESTS_FILE
 from skat.web.routes import BuiltPages, load_built_pages
 
 if TYPE_CHECKING:
@@ -24,7 +25,6 @@ FIXTURE_DIRECTORY = Path(__file__).parent / "page_build_fixture"
 FIXTURE_SCRIPT_HASH = "sha256-4LKaLFjkbG7q9xKX2UaD3tcSyvjsmzchYiSkLO5EkO8="
 # The SHA-256 of the style text of the fixture chunk's route announcer, written out for the same reason.
 ANNOUNCER_STYLE_HASH = "sha256-4Ko/a2xSVovnK+NHZgXVLdadpUbilwcSOx7rWnrn36U="
-LOOKS_FILE = "looks.json"
 SIGN_IN_STYLESHEET = "/_app/immutable/assets/sign-in.css"
 SIGN_IN_FONT = "/_app/immutable/assets/fixture-font.woff2"
 # The SHA-256 of the one inline script of the fixture call page of each language.
@@ -40,7 +40,7 @@ VERSION_FILE = "/_app/version.json"
 def fixture_objects() -> list[str]:
     """The objects the fixture's `looks.json` announces, each once, in the order of its entries; read as plain JSON, so
     no test derives them through production code."""
-    entries = json.loads((FIXTURE_DIRECTORY / LOOKS_FILE).read_text())
+    entries = json.loads((FIXTURE_DIRECTORY / LOOK_MANIFESTS_FILE).read_text())
     return list(dict.fromkeys(announced for entry in entries for announced in entry["objects"]))
 
 
@@ -48,9 +48,9 @@ def fixture_build_with_looks(directory: Path, text: str | None) -> Path:
     """A copy of the fixture build under `directory` whose `looks.json` holds `text`, or is missing for None."""
     build = directory / "build"
     shutil.copytree(FIXTURE_DIRECTORY, build)
-    (build / LOOKS_FILE).unlink()
+    (build / LOOK_MANIFESTS_FILE).unlink()
     if text is not None:
-        (build / LOOKS_FILE).write_text(text)
+        (build / LOOK_MANIFESTS_FILE).write_text(text)
     return build
 
 

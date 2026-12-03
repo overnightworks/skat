@@ -18,11 +18,12 @@ from skat.store import migrate as migrate_module
 from skat.store.migrate import RevisionNotServedError, create_store_engine, migrate
 from skat.store.rule_sets import PostgresRuleSets
 from skat.web.constants import LOGIN_PATH
+from skat.web.look_manifests import LOOK_MANIFESTS_FILE
 from skat.web.secret_files import StartRefusedError
 from skat.web.settings import DatabaseSettings
 from tests.e2e.support.server import SERVER_STOP_TIMEOUT_SECONDS
 from tests.support.migrations import head_revision, revision_before_head, serve_only, upgrade_to
-from tests.support.page_build import FIXTURE_DIRECTORY, LOOKS_FILE, fixture_build_with_looks
+from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks
 from tests.support.pods import without_password
 
 
@@ -142,7 +143,7 @@ class TestMain:
     ):
         configured_environment(database_url)
 
-        with pytest.raises(StartRefusedError, match=f"{LOOKS_FILE}.*make frontend"):
+        with pytest.raises(StartRefusedError, match=f"{LOOK_MANIFESTS_FILE}.*make frontend"):
             main(["serve"], run_server=server, build_directory=fixture_build_with_looks(tmp_path, text))
 
         assert server.runs == []
