@@ -194,7 +194,9 @@ def expect_the_last_trick_on(page: Page, seat: int) -> None:
 
 
 def expect_the_last_trick_laid(page: Page) -> None:
-    """The page has the hand's last card, its trick lies whole on the felt and the own hand holds no card.
+    """The page has the hand's last card and its trick lies whole on the felt; a seated player's hand holds no card.
+
+    For a watcher the empty own hand holds trivially, so only the felt count proves the state there.
 
     The page learns of a card by the server's push and draws the last trick from the game's sheet, so the held clock
     steps from this state and not from the moment the card was sent: its bound counts the clock's time, not the
