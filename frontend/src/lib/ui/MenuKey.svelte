@@ -4,7 +4,7 @@
     import { words } from "#lib/words.ts";
     import AccountMark from "./AccountMark.svelte";
     import { readAccount } from "./account.svelte.ts";
-    import AnchoredPanel from "./AnchoredPanel.svelte";
+    import AnchoredPanel from "#lib/table/AnchoredPanel.svelte";
     import { menuPanelWidth } from "./menuWidth.ts";
     import SkatAccountMenu from "./SkatAccountMenu.svelte";
 

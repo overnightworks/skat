@@ -6,9 +6,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.web.calling import TABLE_AGENTS_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.audio import (
-    FELT_FACE,
     RECORDING_COUNT,
     VOICES_OF_ONE_CARD,
     open_at,
@@ -19,6 +17,7 @@ from tests.e2e.support.audio import (
 )
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import reload_and_wait
+from tests.e2e.support.hands import felt_faces, own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import expect_the_table_shown
 
@@ -113,7 +112,7 @@ def switch_the_sound(page: Page, *, on: bool) -> None:
 
 def next_card(table: PlayingTable, watcher: Page, laid: int) -> None:
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(laid)
+    expect(felt_faces(watcher)).to_have_count(laid)
 
 
 def test_a_first_visit_stores_nothing(
@@ -126,7 +125,7 @@ def test_a_first_visit_stores_nothing(
     assert stored_record(watcher) is None
 
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(watcher)).to_have_count(1)
     assert stored_record(watcher) is None
     assert page_errors == []
 
@@ -166,7 +165,7 @@ def test_a_reload_keeps_the_choice(
 
 
 def playable_cards(page: Page) -> Locator:
-    return old_surface.own_cards(page).get_by_role("button")
+    return own_cards(page).get_by_role("button")
 
 
 def uncovered_card_point(page: Page) -> tuple[float, float]:
@@ -197,9 +196,9 @@ def test_the_tap_that_closes_the_panel_reaches_no_card(table: PlayingTable, page
     forehand.mouse.click(*middle)
 
     expect(panel_of(forehand)).to_be_hidden()
-    expect(old_surface.own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(0)
+    expect(own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(0)
     forehand.mouse.click(*middle)
-    expect(old_surface.own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(1)
+    expect(own_cards(forehand).get_by_role("button", pressed=True)).to_have_count(1)
     assert page_errors == []
 
 
@@ -474,7 +473,7 @@ def test_a_played_card_sounds_in_the_picked_set(
     preview = len(voices_started(watcher))
 
     table.play_out(1)
-    expect(watcher.locator(FELT_FACE)).to_have_count(1)
+    expect(felt_faces(watcher)).to_have_count(1)
 
     assert voice_kinds(watcher)[preview:] == kinds
     assert page_errors == []

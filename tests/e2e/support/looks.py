@@ -35,6 +35,7 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
+    `STYLE` is the table's style chooser, which only today's surface draws until the new look has variants.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     """
 
@@ -60,6 +61,7 @@ class Family(StrEnum):
     CALL = "call"
     FRAME = "frame"
     SETTINGS = "settings"
+    STYLE = "the table's style chooser"
     AGENTS = "agents"
     PAGE_STATES = "page states"
     OFF_TABLE = "off-table"
