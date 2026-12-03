@@ -8,7 +8,7 @@ import pytest
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.reacting import Reaction
 from skat.web.look_manifests import LOOK_MANIFESTS_FILE, LookManifestsRefusedError, read_look_manifests
-from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks, fixture_objects
+from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks, fixture_objects, fixture_styles
 
 LONGEST_ID = "a" * 32
 
@@ -23,6 +23,10 @@ def default_look(*objects: str) -> dict[str, object]:
 
 def test_the_fixture_build_reads_to_its_objects_each_once_in_the_order_of_its_entries():
     assert read_look_manifests(FIXTURE_DIRECTORY).objects == tuple(fixture_objects())
+
+
+def test_the_fixture_build_reads_to_its_styles_in_the_order_of_its_entries():
+    assert read_look_manifests(FIXTURE_DIRECTORY).styles == tuple(fixture_styles())
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.table.auction import AuctionAction
-from skat.table.records import PlanMode, TableStyle
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.web.auction import (
     TABLE_AUCTION_BID_SUFFIX,
     TABLE_AUCTION_HOLD_SUFFIX,
@@ -34,6 +34,7 @@ from tests.e2e.support.tables import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from skat.table.records import PlanMode
     from tests.e2e.support.looks import Scope
     from tests.e2e.support.server import RunningServer
 
@@ -91,7 +92,7 @@ def dealt_table(
     form_factor: dict[str, Any],
     *,
     console: bool = True,
-    style: TableStyle = TableStyle.KLASSIK,
+    style: str = DEFAULT_TABLE_STYLE,
 ) -> BiddingTable:
     def person(username: str) -> Page:
         return record_page_errors(open_person(username=username, **form_factor), page_errors, console=console)

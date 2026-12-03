@@ -8,7 +8,7 @@ import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
-import { LOST_GAME, table as withResult } from "#lib/result.fixtures.ts";
+import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 import { NO_TRICK_INPUT } from "./trick.ts";
 
@@ -119,6 +119,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                role: null,
                 ready: null,
                 auction: SAYS_NOTHING,
                 word: null,
@@ -133,6 +134,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                role: null,
                 ready: null,
                 auction: SAYS_NOTHING,
                 word: null,
@@ -147,6 +149,7 @@ describe("chairScenes", () => {
                 mine: false,
                 hand: null,
                 onTurn: false,
+                role: null,
                 ready: null,
                 auction: SAYS_NOTHING,
                 word: null,
@@ -192,7 +195,7 @@ describe("chairScenes", () => {
     it("leaves no chair on turn while a finished trick rests or glides", () => {
         const running = table(1, [10, 9, 1], { current: [] });
 
-        expect(chairScenes(running, true).some(({ onTurn }) => onTurn)).toBe(false);
+        expect(chairScenes(running, { trickMoving: true }).some(({ onTurn }) => onTurn)).toBe(false);
         expect(chairScenes(running).some(({ onTurn }) => onTurn)).toBe(true);
     });
 
@@ -203,17 +206,17 @@ describe("chairScenes", () => {
             {
                 hand: { position: "forehand", dealer: false, cardsLeft: 10 },
                 onTurn: true,
-                name: "player 1, Vorhand, 10 Karten, am Zug",
+                name: "player 1, Vorhand, Gegenspiel, 10 Karten, am Zug",
             },
             {
                 hand: { position: "middlehand", dealer: false, cardsLeft: 9 },
                 onTurn: false,
-                name: "player 2, Mittelhand, 9 Karten",
+                name: "player 2, Mittelhand, spielt, 9 Karten",
             },
             {
                 hand: { position: "rearhand", dealer: true, cardsLeft: 1 },
                 onTurn: false,
-                name: "player 3, Hinterhand, Geber, 1 Karte",
+                name: "player 3, Hinterhand, Geber, Gegenspiel, 1 Karte",
             },
         ]);
     });
@@ -282,6 +285,40 @@ describe("chairScenes", () => {
         expect(chair?.name).toContain(mark);
     });
 
+    it.each([
+        { case: "the declarer decides", source: inHand({ declaring: declaringAt("choosing") }) },
+        {
+            case: "the game is played",
+            source: inHand({ declaring: declaringAt("declared"), playing: playing({ turn_seat: REARHAND }) }),
+        },
+        { case: "the result stands", source: withResult(3, {}) },
+    ])("names the declarer's chair „spielt“ and the two others „Gegenspiel“ while $case", ({ source }) => {
+        const scenes = chairScenes(source);
+
+        expect(scenes.map(({ seat, role }) => [seat, role])).toEqual(
+            expect.arrayContaining([
+                [FOREHAND, "defender"],
+                [MIDDLEHAND, "declarer"],
+                [REARHAND, "defender"],
+            ]),
+        );
+        expect(scenes.find((chair) => chair.role === "declarer")?.name).toContain(words["table.plays"]);
+        expect(scenes.find((chair) => chair.seat === FOREHAND)?.name).toContain(words["table.defends"]);
+    });
+
+    it.each([
+        { case: "a Ramsch is played", source: inHand({ ramsch: true, declaring: null, playing: playing({}) }) },
+        {
+            case: "a Ramsch's result stands",
+            source: { ...withResult(3, null), result: ramschResult([20, 14, 86], [0, 0, -344], {}) },
+        },
+        { case: "the auction runs", source: inHand({ declaring: null }) },
+        { case: "a hand is passed in", source: { ...BETWEEN_HANDS, passed_in: { next_dealer_seat: MIDDLEHAND } } },
+        { case: "no hand runs", source: BETWEEN_HANDS },
+    ])("names no role while $case", ({ source }) => {
+        expect(chairScenes(source).map(({ role }) => role)).toEqual([null, null, null]);
+    });
+
     it("tells no tap of a free chair and none while no result stands", () => {
         const free = chairScenes(withResult(3, {}, { 2: { occupant_name: null, occupant_kind: null } }));
 
@@ -328,14 +365,14 @@ describe("surfaceScene", () => {
             lobby: expect.anything() as unknown,
             rules: expect.any(Array) as unknown,
             auction: auctionOf(BETWEEN_HANDS),
+            declaringPlaque: null,
             planTakenBack: null,
         });
     });
 
     it("carries the motion set in force through to the scene, none while no motion is in force", () => {
-        const moving = surfaceScene(BETWEEN_HANDS, {}, SAID, undefined, undefined, {
-            ...NO_TRICK_INPUT,
-            motion: "verspielt",
+        const moving = surfaceScene(BETWEEN_HANDS, {}, SAID, {
+            trick: { ...NO_TRICK_INPUT, motion: "verspielt" },
         });
 
         expect(moving.motion).toBe("verspielt");
@@ -405,15 +442,7 @@ describe("surfaceScene", () => {
     });
 
     it("carries the status of a lost line and never says it aloud", () => {
-        const lost = surfaceScene(
-            BETWEEN_HANDS,
-            {},
-            SAID,
-            undefined,
-            undefined,
-            undefined,
-            words["table.reconnecting"],
-        );
+        const lost = surfaceScene(BETWEEN_HANDS, {}, SAID, { status: words["table.reconnecting"] });
 
         expect([lost.status, told(lost)]).toEqual([words["table.reconnecting"], null]);
     });
@@ -432,8 +461,8 @@ describe("surfaceScene", () => {
 
     it("says the result's sentence while it stands and no sentence of the chairs, once", () => {
         const input = { counted: 3, still: null, said: 3, sentFrom: null };
-        const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, undefined, input);
-        const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, undefined, { ...input, said: null });
+        const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: input });
+        const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: { ...input, said: null } });
 
         expect(told(appeared)).toBe(appeared.result?.sentence);
         expect(told(later)).toBeNull();
@@ -445,8 +474,7 @@ describe("surfaceScene", () => {
             withResult(3, {}),
             {},
             { ...SAID, notice: "Anna sitzt", note: "Nein" },
-            undefined,
-            input,
+            { result: input },
         );
 
         expect(told(both)).toBe(`${both.result?.sentence ?? ""}. Nein`);

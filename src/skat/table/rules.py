@@ -8,6 +8,7 @@ from skat.engine.bock import BockRounds, advance
 from skat.engine.deal import deal, draw_dealer, next_dealer, positions_from
 from skat.engine.kontra import KontraDeadline
 from skat.engine.schieberamsch import GrandHandRule
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.records import (
     Actor,
     Chair,
@@ -37,7 +38,6 @@ from skat.table.records import (
     StandUp,
     TableId,
     TableRecord,
-    TableStyle,
     Visibility,
     command_kind,
     table_payload,
@@ -111,7 +111,7 @@ def decide_create(
         options=options,
         bock=BockRounds.start(),
         visibility=visibility,
-        style=TableStyle.KLASSIK,
+        style=DEFAULT_TABLE_STYLE,
         waiting_since=waiting_since,
         traces=traces,
     )

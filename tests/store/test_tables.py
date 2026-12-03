@@ -15,6 +15,7 @@ from skat.store.migrate import create_store_engine
 from skat.store.tables import DealtHandRewrittenError, PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_STEP
+from skat.table.look_ids import DEFAULT_TABLE_STYLE, StyleId
 from skat.table.ready import MARK_READY, ReadyCommand
 from skat.table.records import (
     Actor,
@@ -27,7 +28,6 @@ from skat.table.records import (
     StandUp,
     TableId,
     TableOptions,
-    TableStyle,
     Visibility,
 )
 from skat.table.rules import STAND_UP
@@ -50,6 +50,8 @@ from tests.web.support.skat import FakeTime, Skat, streams_of
 pytestmark = pytest.mark.postgres
 
 OPENER, VISITOR, THIRD_PLAYER = SEATED
+# A well-formed style id that no manifest names.
+BEACH = StyleId("beach")
 
 
 service = pytest.fixture(name="service")(service_on)
@@ -107,27 +109,28 @@ def test_a_table_opened_private_is_listed_to_nobody_and_an_open_one_is_after_a_r
     assert service.open_table_ids() == (TableId(listed),)
 
 
-def test_a_style_a_member_chose_reads_back_for_every_viewer_after_a_reload(service):
+def test_a_table_opens_with_the_default_style(service):
     created = service.create(OPENER, CreateTable(command_id="command-1"))
-    assert created.style is TableStyle.KLASSIK
 
-    changed = service.run(
-        CHANGE_STYLE, OPENER, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming()
-    )
+    assert created.style == DEFAULT_TABLE_STYLE
+
+
+def test_a_style_id_no_manifest_names_reads_back_for_every_viewer_after_a_reload(service):
+    created = service.create(OPENER, CreateTable(command_id="command-1"))
+
+    changed = service.run(CHANGE_STYLE, OPENER, StyleCommand("command-style", created.id, BEACH), streaming())
 
     assert changed.refusal is None
-    assert service.view(VISITOR, created.id, streaming()).style is TableStyle.STRANDBAR
+    assert service.view(VISITOR, created.id, streaming()).style == BEACH
 
 
 def test_a_visitor_without_a_chair_cannot_change_the_style_and_it_stays_after_a_reload(service):
     created = service.create(OPENER, CreateTable(command_id="command-1"))
 
-    refused = service.run(
-        CHANGE_STYLE, VISITOR, StyleCommand("command-style", created.id, TableStyle.STRANDBAR), streaming()
-    )
+    refused = service.run(CHANGE_STYLE, VISITOR, StyleCommand("command-style", created.id, BEACH), streaming())
 
     assert refused.refusal is Refusal.NOT_SEATED
-    assert service.view(OPENER, created.id, streaming()).style is TableStyle.KLASSIK
+    assert service.view(OPENER, created.id, streaming()).style == DEFAULT_TABLE_STYLE
 
 
 def test_an_ended_open_table_is_listed_to_nobody(service, engine):

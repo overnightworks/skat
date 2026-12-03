@@ -1,11 +1,12 @@
 import { turnOf } from "#lib/cues.ts";
 import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
+import { declaredResult } from "#lib/result.ts";
 import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
-import type { ChairAuction, ChairHand, ChairPlace, ChairScene, ChairWord, Sitter } from "./scene.ts";
+import type { ChairAuction, ChairHand, ChairPlace, ChairRole, ChairScene, ChairWord, Sitter } from "./scene.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
 const PLACES: readonly ChairPlace[] = ["left", "right", "near"];
@@ -39,6 +40,18 @@ function handOf(chair: Chair, table: Table): ChairHand | null {
     };
 }
 
+/** The word that names a role: the declarer plays, the others defend. */
+export function roleWord(role: ChairRole): string {
+    return words[role === "declarer" ? "table.plays" : "table.defends"];
+}
+
+// The declarer's seat from the declaring, else from the result that stands; none in a Ramsch, with a hand passed in and between hands.
+function roleOf(table: Table, seat: number): ChairRole | null {
+    const declarerSeat = table.hand?.declaring?.declarer_seat ?? declaredResult(table)?.declarer_seat;
+    if (declarerSeat === undefined) return null;
+    return declarerSeat === seat ? "declarer" : "defender";
+}
+
 // What the chair says in the auction: its word, else that it is out.
 function auctionFact(who: string, auction: ChairAuction, mine: boolean): string | null {
     if (auction.word !== null) {
@@ -56,15 +69,7 @@ function readyFact(ready: boolean | null): string | null {
 }
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
-function nameOf(
-    sitter: Sitter,
-    who: string,
-    hand: ChairHand | null,
-    auction: ChairAuction,
-    mine: boolean,
-    onTurn: boolean,
-    ready: boolean | null,
-): string {
+function nameOf({ sitter, who, hand, role, auction, mine, onTurn, ready }: Omit<ChairScene, "name">): string {
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
@@ -72,6 +77,7 @@ function nameOf(
         sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
         hand === null ? null : positionWord(hand.position),
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
+        role === null ? null : roleWord(role),
         hand === null ? null : words["table.chairCards"](hand.cardsLeft),
         auctionFact(who, auction, mine),
         readyFact(ready),
@@ -88,11 +94,16 @@ function wordOf(table: Table, seat: number): ChairWord | null {
     return { text: wordLabel(said.word), label: stampOf(table, said).label, kind: said.word };
 }
 
-/**
- * The table's three chairs, each with its place, its facts and the accessible name composed from them. While a finished
- * trick rests or glides (`trickMoving`) no chair stands on turn, as the next lead waits for the trick to leave the felt.
- */
-export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
+/** What the page saw happen a moment ago, which the chairs show for as long as it stands. */
+export interface Moments {
+    /** A finished trick rests or glides, so no chair stands on turn, as the next lead waits for the trick to leave the felt. */
+    readonly trickMoving?: boolean;
+    /** The auction ended while the page watched, so the two others stand out. */
+    readonly auctionWon?: boolean;
+}
+
+/** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
+export function chairScenes(table: Table, { trickMoving = false, auctionWon = false }: Moments = {}): ChairScene[] {
     const turn = trickMoving ? [] : seatsOnTurn(table);
     const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
     return drawingOrder(table.chairs).map((chair, index) => {
@@ -100,9 +111,10 @@ export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
         const who = nameIn(chair);
         const hand = handOf(chair, table);
         const onTurn = turn.includes(chair.seat);
-        const auction = chairAuction(table, chair.seat);
+        const auction = chairAuction(table, chair.seat, auctionWon);
+        const role = roleOf(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
-        return {
+        const unnamed: Omit<ChairScene, "name"> = {
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
             sitter,
@@ -111,10 +123,11 @@ export function chairScenes(table: Table, trickMoving = false): ChairScene[] {
             hand,
             onTurn,
             ready,
+            role,
             auction,
             word: wordOf(table, chair.seat),
             free: freeChairAt(table, chair.seat),
-            name: nameOf(sitter, who, hand, auction, chair.is_mine, onTurn, ready),
         };
+        return { ...unnamed, name: nameOf(unnamed) };
     });
 }

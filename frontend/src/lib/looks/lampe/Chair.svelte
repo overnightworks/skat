@@ -1,6 +1,6 @@
 <script lang="ts">
     import { marks } from "#lib/table/anchors.ts";
-    import { positionWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
+    import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
@@ -9,8 +9,9 @@
     // key over the whole chair; one she may not take says so. What the chair says in the auction stands in a bubble, and
     // an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one back each, and the
     // one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands as a stamp at the
-    // portrait until the hand ends. Two places are marked for the moments that move a card: where a card leaves the
-    // cards the chair holds hidden, and the top card a trick becomes as it arrives on the pile.
+    // portrait until the hand ends. From the auction's end through the result the chair names its role, the declarer's
+    // in gold and the defenders' outlined. Two places are marked for the moments that move a card: where a card leaves
+    // the cards the chair holds hidden, and the top card a trick becomes as it arrives on the pile.
     const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -78,8 +79,11 @@
                 </span>
             {/if}
         </span>
-        {#if keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null}
+        {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null}
             <span class="tags" aria-hidden="true">
+                {#if chair.role !== null}
+                    <span class="tag role" data-role={chair.role}>{roleWord(chair.role)}</span>
+                {/if}
                 {#if keep !== null}
                     <span class="tag keep">{keep}</span>
                 {/if}

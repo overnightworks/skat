@@ -49,7 +49,6 @@ from skat.table.records import (  # noqa: E402
     PlanMode,
     RamschOccasion,
     Refusal,
-    TableStyle,
     Visibility,
 )
 from skat.table.rule_sets import RULE_SET_NAME_MAX, SWITCH_ON_OPTIONS, RuleSetRefusal  # noqa: E402
@@ -178,7 +177,6 @@ TOKEN_TUPLES: dict[str, type[StrEnum]] = {
     "GAME_ENDING_TOKENS": GameEnding,
     "WORD_TOKENS": Word,
     "VISIBILITY_TOKENS": Visibility,
-    "TABLE_STYLE_TOKENS": TableStyle,
     "REACTION_TOKENS": Reaction,
     "OCCUPANT_KIND_TOKENS": OccupantKind,
     "STOP_OUTCOME_TOKENS": StopOutcome,

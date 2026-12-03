@@ -9,7 +9,7 @@ from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
 from scripts.shard_selection import select_shard
-from skat.table.records import TableStyle
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
@@ -122,7 +122,10 @@ FAMILY_OF_MODULE = {
     "test_table_closed_face": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
     "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.REACTIONS}),
     "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
-    "test_table_declaring": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.RESULT}),
+    "test_table_decision": frozenset({Family.DEAL, Family.AUCTION, Family.DECISION, Family.HAND}),
+    "test_table_declaring": frozenset(
+        {Family.DEAL, Family.AUCTION, Family.DECISION, Family.DECLARING, Family.HAND, Family.RESULT}
+    ),
     "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_end": frozenset({Family.PAGE_STATES}),
     "test_table_game_sheet": frozenset({Family.RESULT, Family.SERIES}),
@@ -192,6 +195,7 @@ FAMILIES_ON = {
             Family.FRAME,
             Family.AUCTION,
             Family.DEAL,
+            Family.DECISION,
             Family.RESULT,
             Family.PAGE_STATES,
             Family.KONTRA,
@@ -575,9 +579,9 @@ def deal_a_game(
 
 
 @pytest.fixture
-def table_style() -> TableStyle:
+def table_style() -> str:
     """The look a test's table is dealt in; a test that proves a scene in every style parametrizes it with `STYLES`."""
-    return TableStyle.KLASSIK
+    return DEFAULT_TABLE_STYLE
 
 
 @pytest.fixture

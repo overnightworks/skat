@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from skat.engine.bock import BockRounds
+from skat.table.look_ids import DEFAULT_TABLE_STYLE, StyleId
 from skat.table.records import (
     Actor,
     Chair,
@@ -15,7 +16,6 @@ from skat.table.records import (
     TableId,
     TableOptions,
     TableRecord,
-    TableStyle,
     Visibility,
 )
 from tests.support.attendance import streaming
@@ -53,7 +53,7 @@ def a_table(
     options: TableOptions | None = None,
     bock: BockRounds | None = None,
     visibility: Visibility = Visibility.OPEN,
-    style: TableStyle = TableStyle.KLASSIK,
+    style: StyleId = DEFAULT_TABLE_STYLE,
     waiting_since: datetime = WAITING_SINCE,
 ) -> TableRecord:
     """The record of a table with Anna, Ben and Cleo seated, no dealer, no hand, nothing played, open and Klassik;

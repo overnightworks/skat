@@ -14,6 +14,7 @@
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import Announcement from "./Announcement.svelte";
+    import { auctionWon } from "./auctionWon.svelte.ts";
     import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
@@ -46,15 +47,18 @@
                       ...chairTalk,
                       waiting: lobbyWaiting.count,
                   },
-                  playTalk,
-                  { ...resultMoment, sentFrom: stepSent.fromVersion },
                   {
-                      stage: currentStage(),
-                      mode: currentSettings().lastTrick,
-                      motion: motionInForce(),
-                      looking: lookingAt() !== null,
+                      played: playTalk,
+                      result: { ...resultMoment, sentFrom: stepSent.fromVersion },
+                      trick: {
+                          stage: currentStage(),
+                          mode: currentSettings().lastTrick,
+                          motion: motionInForce(),
+                          looking: lookingAt() !== null,
+                      },
+                      status: connection.sentence,
+                      auctionWon: auctionWon.now,
                   },
-                  connection.sentence,
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),
     );

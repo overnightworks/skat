@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING, Annotated, Final
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from skat.table.reacting import Reaction, ReactionRefusal, reaction_refusal, throwing_seat
+from skat.web.look_manifests import admitting
 from skat.web.mcp import THROW_REACTION_MARK
 from skat.web.tables import TABLES_PATH, RefusalAnswer, TableIdInPath, actor_of
 
@@ -57,17 +58,12 @@ def create_reacting_router(tables: TableService, presence: Presence, objects: Se
     router = APIRouter()
     admitted = (*(emote.value for emote in Reaction), *objects)
 
-    def admit(reaction: str) -> str:
-        if reaction not in admitted:
-            raise ValueError(f"not a reaction of this server: {reaction}")
-        return reaction
-
     class ReactionBody(BaseModel):
         """What a person throws; who throws it comes from the session."""
 
         model_config = ConfigDict(extra="forbid")
 
-        reaction: Annotated[str, AfterValidator(admit), Field(json_schema_extra={"enum": list(admitted)})]
+        reaction: Annotated[str, *admitting(admitted, "reaction")]
 
     @router.post(
         TABLES_PATH + "/{table_id}" + TABLE_REACTION_SUFFIX,
