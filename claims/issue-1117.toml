@@ -3,6 +3,6 @@ agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
 role = "builder"
 base = "499b9e734ed6f664604a14da172d59801184b74c"
 branch = "claude/issue-1117-open-cards-leave-face-up-no-card-twice"
-scope = ["frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/anchors.fixtures.ts", "frontend/src/lib/table/anchors.test.ts", "frontend/src/lib/table/anchors.ts", "frontend/src/lib/table/heldPlaces.svelte.test.ts", "frontend/src/lib/table/heldPlaces.svelte.ts", "frontend/src/lib/table/trickMoments.svelte.test.ts", "frontend/src/lib/table/trickMoments.svelte.ts", "quality/baseline.toml", "tests/e2e/test_table_card_lands.py"]
+scope = ["frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/anchors.fixtures.ts", "frontend/src/lib/table/anchors.test.ts", "frontend/src/lib/table/anchors.ts", "frontend/src/lib/table/heldPlaces.svelte.test.ts", "frontend/src/lib/table/heldPlaces.svelte.ts", "frontend/src/lib/table/trick.test.ts", "frontend/src/lib/table/trick.ts", "frontend/src/lib/table/trickMoments.svelte.test.ts", "frontend/src/lib/table/trickMoments.svelte.ts", "quality/baseline.toml", "tests/e2e/test_table_card_lands.py"]
 opened_commit = "cae7c864505648338db01de2b2cde2c8e561a7a1"
 whole_reason = "the memory of held places is what both gaps read: open cards leave from it and a remount lands from it, so the role, the memory and the two moments only together have a caller"
