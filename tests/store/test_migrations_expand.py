@@ -83,6 +83,15 @@ CONTRACTING_STEPS = {
         "ALTER TABLE scratch ADD CONSTRAINT status_held_back CHECK (status <> ALL (ARRAY['a']))",
         "check",
     ),
+    "replaces a list with a format a listed value misses": (
+        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
+        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^a$')",
+        "check",
+    ),
+    "replaces nothing with a format on a column that had no list": (
+        "ALTER TABLE scratch ADD CONSTRAINT name_is_lower CHECK (name ~ '^[a-z]+$')",
+        "check",
+    ),
     "adds a foreign key": ("ALTER TABLE scratch ADD FOREIGN KEY (other_id) REFERENCES other (id)", "foreign key"),
     "changes the primary key": (
         "ALTER TABLE scratch DROP CONSTRAINT scratch_pkey, ADD PRIMARY KEY (kept)",
@@ -107,6 +116,10 @@ EXPANDING_STEPS = {
     ),
     "adds a nullable column with a list check and no default": (
         "ALTER TABLE scratch ADD COLUMN mode text, ADD CHECK (mode IN ('a', 'b'))"
+    ),
+    "replaces a list with a format every listed value meets": (
+        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
+        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^[a-z]$')"
     ),
     "adds a plain index": "CREATE INDEX scratch_name ON scratch (name)",
 }

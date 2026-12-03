@@ -43,7 +43,8 @@ if TYPE_CHECKING:
     from skat.engine.deal import Deal, Position
     from skat.engine.declaration import Declaring
     from skat.engine.schieberamsch import Pushing
-    from skat.table.records import Chair, EndProposal, NextSettings, Nudges, TableOptions, TableRecord, TableStyle
+    from skat.table.look_ids import StyleId
+    from skat.table.records import Chair, EndProposal, NextSettings, Nudges, TableOptions, TableRecord
 
 
 @dataclass(frozen=True)
@@ -196,7 +197,7 @@ class TableView:
     series: SeriesView | None
     series_number: int | None
     options: TableOptions | None
-    style: TableStyle | None
+    style: StyleId | None
     bock: BockView | None
     ended: EndedView | None = None
     waiting_since: datetime | None = None

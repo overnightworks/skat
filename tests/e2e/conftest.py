@@ -9,7 +9,7 @@ from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
 from scripts.shard_selection import select_shard
-from skat.table.records import TableStyle
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
@@ -579,9 +579,9 @@ def deal_a_game(
 
 
 @pytest.fixture
-def table_style() -> TableStyle:
+def table_style() -> str:
     """The look a test's table is dealt in; a test that proves a scene in every style parametrizes it with `STYLES`."""
-    return TableStyle.KLASSIK
+    return DEFAULT_TABLE_STYLE
 
 
 @pytest.fixture

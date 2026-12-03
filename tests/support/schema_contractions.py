@@ -13,6 +13,8 @@ IGNORED_TABLES = frozenset({"alembic_version"})
 # (an OR, `num_nonnulls`, a check beside other conditions) is skipped, so that a `<>` inside one is no hold-back.
 _LISTED = re.compile(r"\(?(?P<column>\w+) (?:= ANY \(|<@ )ARRAY\[(?P<values>[^\]]*)\]\)?\)?")
 _HELD_BACK = re.compile(r"\(?(?P<column>\w+) <> ALL \(ARRAY\[(?P<values>[^\]]*)\]\)\)?")
+# A check that is nothing but one column against one regular expression, as Postgres prints it.
+_FORMAT = re.compile(r"\(?(?P<column>\w+) ~ '(?P<pattern>[^']*)'(?:::text)?\)?")
 _QUOTED = re.compile(r"'([^']*)'")
 # A default as Postgres prints it: one quoted text literal with an optional cast.
 _PLAIN_TEXT_DEFAULT = re.compile(r"'(?P<value>[^']*)'(?:::[\w ]+)?")
@@ -137,13 +139,19 @@ def _table_contractions(before: TableFacts, after: TableFacts) -> list[str]:
 
 
 def _only_widens_what_is_read(check: str, before: TableFacts) -> bool:
-    """A new list that keeps every value of the old one, or a hold-back of values the old one did not admit."""
+    """A new list that keeps every value of the old one, a hold-back of values the old one did not admit, or a format
+    that every value of the old list meets."""
     if found := _LISTED.fullmatch(check):
         old = before.admissions().get(found["column"])
         return old is not None and old.listed <= frozenset(_QUOTED.findall(found["values"]))
     if found := _HELD_BACK.fullmatch(check):
         old = before.admissions().get(found["column"])
         return old is not None and not old.listed & frozenset(_QUOTED.findall(found["values"]))
+    if found := _FORMAT.fullmatch(check):
+        old = before.admissions().get(found["column"])
+        # Both anchors are written out, so Python's `re` reads the pattern as Postgres does: `fullmatch` refuses a value
+        # with a trailing newline, which Python's `$` alone would admit.
+        return old is not None and all(re.fullmatch(found["pattern"], value) for value in old.listed)
     return False
 
 

@@ -43,7 +43,7 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.support.page_build import fixture_pages, served_shell
+from tests.support.page_build import fixture_pages, fixture_styles, served_shell
 from tests.support.payload_cards import (
     CARDS_BY_SEAT,
     DEALER_SEAT,
@@ -725,7 +725,7 @@ class TestAnEmptyTableEnds:
             pytest.param(TABLE_NEXT_SETTINGS_SUFFIX, {"series": 1, "series_length": 12}, id="next-series-settings"),
             pytest.param(TABLE_SERIES_END_AGREE_SUFFIX, {}, id="series-end-agree"),
             pytest.param(TABLE_SERIES_END_REFUSE_SUFFIX, {}, id="series-end-refuse"),
-            pytest.param(TABLE_STYLE_SUFFIX, {"style": "strandbar"}, id="style"),
+            pytest.param(TABLE_STYLE_SUFFIX, {"style": fixture_styles()[0]}, id="style"),
         ],
     )
     def test_a_command_at_the_ended_table_is_not_found_and_writes_nothing(self, server, ended, suffix, body):

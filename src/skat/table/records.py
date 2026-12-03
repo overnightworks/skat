@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from skat.engine.schieberamsch import DeclareGrandHand, Push, PushingRule, Put, Take
     from skat.engine.tricks import CardPlayed
     from skat.table.game_list import GameEntry
+    from skat.table.look_ids import StyleId
 
 TABLE_ID_BYTES: Final = 16
 TABLE_ID_PATTERN: Final = "[0-9a-f]{32}"
@@ -64,15 +65,6 @@ class Visibility(StrEnum):
 
     OPEN = "open"
     PRIVATE = "private"
-
-
-class TableStyle(StrEnum):
-    """How a table looks and sounds, for everyone at it: a seated member changes it, a new table starts with the
-    classic one. The stored token, also the request's and the answer's.
-    """
-
-    KLASSIK = "klassik"
-    STRANDBAR = "strandbar"
 
 
 class TableId(OpaqueId):
@@ -619,7 +611,7 @@ class TableRecord:
     options: TableOptions
     bock: BockRounds
     visibility: Visibility
-    style: TableStyle
+    style: StyleId
     waiting_since: datetime
     traces: EntryTraces = EntryTraces()
     ask_due_at: datetime | None = None

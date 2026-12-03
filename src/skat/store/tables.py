@@ -49,6 +49,7 @@ from skat.store.series import (
     series_with_next_settings,
 )
 from skat.table.hand_state import auction_of
+from skat.table.look_ids import StyleId
 from skat.table.records import (
     Chair,
     EndedTable,
@@ -62,7 +63,6 @@ from skat.table.records import (
     SeatHeld,
     TableId,
     TableRecord,
-    TableStyle,
     Visibility,
     parsed_refusal,
 )
@@ -193,7 +193,7 @@ def _table_record(
         options=options_of(current),
         bock=bock_of(current),
         visibility=Visibility(table.visibility),
-        style=TableStyle(table.style),
+        style=StyleId(table.style),
         waiting_since=table.waiting_since,
         traces=replace(step_traces, version=version_trace),
         ask_due_at=table.ask_due_at,
@@ -251,7 +251,7 @@ def _write_table_row(connection: Connection, table: TableRecord, played_at: date
             traceparent=table.traces.version,
             traceparent_version=None if table.traces.version is None else table.version,
             dealer=table.dealer,
-            style=table.style.value,
+            style=table.style,
             **played,
             series_number=series_number_of(table),
         )

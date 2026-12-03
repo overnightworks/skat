@@ -18,7 +18,6 @@ from tests.e2e.support.tables import open_new_table, watch
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from skat.table.records import TableStyle
     from tests.e2e.support.server import RunningServer
 
 pytestmark = pytest.mark.e2e
@@ -37,7 +36,7 @@ VERY_SHORT_SCREEN = {"width": 360, "height": 260}
 
 @pytest.mark.parametrize("style", STYLES)
 def test_a_seated_person_turns_the_new_look_on_for_this_device_alone_and_the_switch_on_it_brings_todays_surface_back(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], style: TableStyle
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], style: str
 ) -> None:
     on_todays_surface = partial(open_person, look=Look.TODAY, **DESKTOP)
     anna = record_page_errors(on_todays_surface(username="anna"), page_errors)

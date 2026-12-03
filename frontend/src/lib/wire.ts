@@ -102,7 +102,6 @@ export const WAITING_CASE_TOKENS = ["turn", "give_up", "kontra", "end_proposal",
 export const GAME_ENDING_TOKENS = ["played-out", "given-up", "thrown-down", "shortened", "played-open"] as const;
 export const WORD_TOKENS = ["kontra", "re", "supra", "hirsch"] as const;
 export const VISIBILITY_TOKENS = ["open", "private"] as const;
-export const TABLE_STYLE_TOKENS = ["klassik", "strandbar"] as const;
 export const REACTION_TOKENS = ["clap", "laugh", "gasp", "fire", "cheers", "knock"] as const;
 export const OCCUPANT_KIND_TOKENS = ["person", "agent"] as const;
 export const STOP_OUTCOME_TOKENS = ["not_enabled", "busy", "budget_spent", "unavailable"] as const;
@@ -852,7 +851,7 @@ export type TableAnswer = {
     series: SeriesAnswer | null;
     series_number: number | null;
     options: OptionsAnswer | null;
-    style: (typeof TABLE_STYLE_TOKENS)[number] | null;
+    style: string | null;
     bock: BockAnswer | null;
     ended:
         | EmptyNoGamesAnswer

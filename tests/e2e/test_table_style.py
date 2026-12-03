@@ -1,9 +1,11 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.table.records import TableStyle
+from skat.store.tables import PostgresTableTransactions
+from skat.table.look_ids import DEFAULT_TABLE_STYLE, StyleId
 from skat.web.style import TABLE_STYLE_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
@@ -17,7 +19,7 @@ from tests.e2e.support.audio import (
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.passed_in_series import refuse
 from tests.e2e.support.people import PHONE, WIDTHS
-from tests.e2e.support.style import STYLE_KEY, choose_style, expect_the_style
+from tests.e2e.support.style import STYLE_KEY, built_styles, choose_style, chosen_style, expect_the_style
 from tests.e2e.support.table_menu import menu_button, open_table_menu
 
 if TYPE_CHECKING:
@@ -32,11 +34,29 @@ pytestmark = pytest.mark.e2e
 SOUND_PANEL = text(SOURCE_LANGUAGE, "sound.panelName")
 TONE = text(SOURCE_LANGUAGE, "sound.tone")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
+# A well-formed style id that no look of the build announces.
+UNANNOUNCED_STYLE = StyleId("no-look-announces-this")
 
 
-def test_a_table_is_classic_until_a_seated_person_changes_it(table: PlayingTable) -> None:
+def test_a_table_has_the_default_style_until_a_seated_person_changes_it(table: PlayingTable) -> None:
     for person in table.everyone:
-        expect_the_style(person, TableStyle.KLASSIK)
+        expect_the_style(person, DEFAULT_TABLE_STYLE)
+
+
+def test_a_stored_style_no_look_announces_is_drawn_in_the_default_look_and_a_chosen_style_takes(
+    table: PlayingTable,
+) -> None:
+    stored = table.declaring.stored()
+    with PostgresTableTransactions(table.declaring.server.engine).begin() as transaction:
+        transaction.save_table(replace(stored, style=UNANNOUNCED_STYLE, version=stored.version + 1), played_at=None)
+    for person in table.everyone:
+        person.reload()
+        expect_the_style(person, DEFAULT_TABLE_STYLE)
+
+    choose_style(table.pages[table.seat_at["forehand"]], chosen_style())
+
+    for person in table.everyone:
+        expect_the_style(person, chosen_style())
 
 
 def test_a_seated_person_changes_the_style_for_every_page_at_the_table_and_it_stays_after_a_reload(
@@ -44,17 +64,17 @@ def test_a_seated_person_changes_the_style_for_every_page_at_the_table_and_it_st
 ) -> None:
     chooser = table.pages[table.seat_at["forehand"]]
 
-    choose_style(chooser, TableStyle.STRANDBAR)
+    choose_style(chooser, chosen_style())
 
     for person in table.everyone:
-        expect_the_style(person, TableStyle.STRANDBAR)
+        expect_the_style(person, chosen_style())
     table.watcher.reload()
-    expect_the_style(table.watcher, TableStyle.STRANDBAR)
+    expect_the_style(table.watcher, chosen_style())
 
-    choose_style(table.pages[table.seat_at["rearhand"]], TableStyle.KLASSIK)
+    choose_style(table.pages[table.seat_at["rearhand"]], DEFAULT_TABLE_STYLE)
 
     for person in table.everyone:
-        expect_the_style(person, TableStyle.KLASSIK)
+        expect_the_style(person, DEFAULT_TABLE_STYLE)
 
 
 def test_a_watcher_has_no_key_for_the_style(table: PlayingTable) -> None:
@@ -64,8 +84,8 @@ def test_a_watcher_has_no_key_for_the_style(table: PlayingTable) -> None:
 
 def test_the_sea_runs_under_the_tables_style_after_a_tap_and_follows_the_mute(table: PlayingTable) -> None:
     watcher = table.watcher
-    choose_style(table.pages[table.seat_at["forehand"]], TableStyle.STRANDBAR)
-    expect_the_style(watcher, TableStyle.STRANDBAR)
+    choose_style(table.pages[table.seat_at["forehand"]], chosen_style())
+    expect_the_style(watcher, chosen_style())
     assert sea_starts(watcher) == 0
 
     tap(watcher)
@@ -76,8 +96,8 @@ def test_the_sea_runs_under_the_tables_style_after_a_tap_and_follows_the_mute(ta
     watcher.get_by_role("switch", name=TONE).set_checked(False)
     wait_for_the_sea_to_fall_silent(watcher)
 
-    choose_style(table.pages[table.seat_at["forehand"]], TableStyle.KLASSIK)
-    expect_the_style(watcher, TableStyle.KLASSIK)
+    choose_style(table.pages[table.seat_at["forehand"]], DEFAULT_TABLE_STYLE)
+    expect_the_style(watcher, DEFAULT_TABLE_STYLE)
     assert sea_levels(watcher)[-1] == 0
 
 
@@ -93,11 +113,11 @@ def test_a_refused_style_shows_the_failure_and_leaves_the_tables_style_marked(
 
     chooser.route(f"**{table.declaring.api_path}{TABLE_STYLE_SUFFIX}", refuse)
     menu_button(chooser, STYLE_KEY).click()
-    old_surface.style_tile(chooser, TableStyle.STRANDBAR.value).click()
+    old_surface.style_tile(chooser, chosen_style()).click()
 
     expect(chooser.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_be_visible()
-    expect(old_surface.style_tile(chooser, TableStyle.KLASSIK.value).get_by_role("radio")).to_be_checked()
-    expect_the_style(chooser, TableStyle.KLASSIK)
+    expect(old_surface.style_tile(chooser, DEFAULT_TABLE_STYLE).get_by_role("radio")).to_be_checked()
+    expect_the_style(chooser, DEFAULT_TABLE_STYLE)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -114,10 +134,10 @@ def test_the_style_panel_offers_every_style_and_changes_the_table_at_every_width
     menu_button(chooser, STYLE_KEY).click()
 
     styles = chooser.get_by_role("radiogroup", name=STYLE_KEY, exact=True).get_by_role("radio")
-    expect(styles).to_have_count(len(TableStyle))
-    old_surface.style_tile(chooser, TableStyle.STRANDBAR.value).click()
+    expect(styles).to_have_count(len(built_styles()))
+    old_surface.style_tile(chooser, chosen_style()).click()
     for person in table.everyone:
-        expect_the_style(person, TableStyle.STRANDBAR)
+        expect_the_style(person, chosen_style())
     chooser.keyboard.press("Escape")
     expect(menu_button(chooser, STYLE_KEY)).to_be_visible()
     assert page_errors == []

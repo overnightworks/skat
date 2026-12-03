@@ -4,43 +4,57 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.table.records import TableStyle
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
+from skat.web.routes import BUILD_DIRECTORY
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.table_menu import menu_button
+from tests.support.page_build import announced_by
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
 STYLE_KEY = text(SOURCE_LANGUAGE, "table.style")
 TABLE_SCENES = Path(__file__).parents[3] / "docs" / "mockups" / "table.html"
-STYLES = [pytest.param(TableStyle.KLASSIK, id="klassik"), pytest.param(TableStyle.STRANDBAR, id="strandbar")]
-# The furniture each style adds as elements: the Strandbar's cocktail and shell, the Klassik's brass lamp.
-DECORATIONS = {TableStyle.STRANDBAR: 2, TableStyle.KLASSIK: 1}
+# The furniture each style of today's surface adds as elements: the Strandbar's cocktail and shell, the Klassik's brass
+# lamp. The surface is frozen, so its styles are scenario data here and not read from the build.
+DECORATIONS = {DEFAULT_TABLE_STYLE: 1, "strandbar": 2}
+STYLES = [pytest.param(style, id=style) for style in DECORATIONS]
 
 
-def choose_style(person: Page, style: TableStyle) -> None:
+def built_styles() -> list[str]:
+    """The styles the real page build announces, read when a test runs: the unit shards collect this module without a
+    build."""
+    return announced_by(BUILD_DIRECTORY).styles
+
+
+def chosen_style() -> str:
+    """A style the real build announces other than the default, which a test chooses."""
+    return next(style for style in built_styles() if style != DEFAULT_TABLE_STYLE)
+
+
+def choose_style(person: Page, style: str) -> None:
     """A seated person picks the table's style through the menu's row and its panel."""
     menu_button(person, STYLE_KEY).click()
-    on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.style_tile})(person, style.value).click()
+    on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.style_tile})(person, style).click()
     person.keyboard.press("Escape")
 
 
-def expect_the_style(person: Page, style: TableStyle) -> None:
-    on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.expect_the_style})(person, style.value)
+def expect_the_style(person: Page, style: str) -> None:
+    on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.expect_the_style})(person, style)
 
 
-def give_the_table_its_style(chooser: Page, everyone: Iterable[Page], style: TableStyle) -> None:
+def give_the_table_its_style(chooser: Page, everyone: Iterable[Page], style: str) -> None:
     """The table has `style` on every page; a new table has Klassik, so that style needs no choosing."""
-    if style is TableStyle.KLASSIK:
+    if style == DEFAULT_TABLE_STYLE:
         return
     choose_style(chooser, style)
     for person in everyone:
         expect_the_style(person, style)
 
 
-def expect_the_furniture_clear(everyone: Iterable[Page], style: TableStyle) -> None:
+def expect_the_furniture_clear(everyone: Iterable[Page], style: str) -> None:
     """The style's furniture is on the page and covers no card, tag or key, wherever the scene is now."""
     for person in everyone:
         expect(on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.furniture})(person)).to_have_count(
