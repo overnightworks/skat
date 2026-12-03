@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
-from skat.table.records import TableStyle
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.audio import (
     RECORDING_COUNT,
@@ -46,9 +46,9 @@ TONE = text(SOURCE_LANGUAGE, "sound.tone")
 # A coaster is a key named by its word and the total it shows.
 COASTER = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.objectCoaster'))} ")
 OBJECTS = [
-    pytest.param(TableStyle.STRANDBAR, "table.objectCocktail", id="cocktail"),
-    pytest.param(TableStyle.STRANDBAR, "table.objectShell", id="shell"),
-    pytest.param(TableStyle.KLASSIK, "table.objectLamp", id="lamp"),
+    pytest.param("strandbar", "table.objectCocktail", id="cocktail"),
+    pytest.param("strandbar", "table.objectShell", id="shell"),
+    pytest.param(DEFAULT_TABLE_STYLE, "table.objectLamp", id="lamp"),
 ]
 POLLING_MILLISECONDS = 100
 
@@ -122,7 +122,7 @@ def test_a_watchers_emote_is_told_on_every_page_without_a_name(
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
 @pytest.mark.parametrize(("style", "object_word"), OBJECTS)
 def test_a_tap_on_an_object_of_the_table_sounds_on_every_page(
-    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any], style: TableStyle, object_word: str
+    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any], style: str, object_word: str
 ) -> None:
     table = deal_a_game(form_factor)
     give_the_table_its_style(table.pages[table.seat_at["forehand"]], table.everyone, style)
@@ -153,7 +153,7 @@ def test_klassiks_ambience_starts_only_after_a_tap_and_follows_the_mute(
 ) -> None:
     table = deal_a_game(DESKTOP)
     watcher = table.watcher
-    expect_the_style(watcher, TableStyle.KLASSIK)
+    expect_the_style(watcher, DEFAULT_TABLE_STYLE)
     assert sea_starts(watcher) == 0
 
     tap(watcher)

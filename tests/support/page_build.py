@@ -3,13 +3,14 @@
 It holds a shell with one inline script, the three plain sign-in pages of each language with their stylesheet,
 the font it references, the framed call sign-in page of each language with a bootstrap script of its own and a
 module file it links, one immutable file, the chunk carrying the route announcer markup, the version file and the
-`looks.json` of two styles whose objects no source names.
+`looks.json` of the default look and of a second look whose style no source names; the objects of both are named by
+no source.
 """
 
 import json
 import shutil
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from skat.web.look_manifests import LOOK_MANIFESTS_FILE
 from skat.web.routes import BuiltPages, load_built_pages
@@ -37,11 +38,29 @@ IMMUTABLE_FILE = "/_app/immutable/x.js"
 VERSION_FILE = "/_app/version.json"
 
 
+class Announced(NamedTuple):
+    styles: list[str]
+    objects: list[str]
+
+
+def announced_by(build: Path) -> Announced:
+    """The styles and the objects the `looks.json` of `build` announces, each once, in the order of its entries; read as
+    plain JSON, so no test derives them through production code."""
+    entries = json.loads((build / LOOK_MANIFESTS_FILE).read_text())
+    return Announced(
+        styles=list(dict.fromkeys(entry["style"] for entry in entries)),
+        objects=list(dict.fromkeys(announced for entry in entries for announced in entry["objects"])),
+    )
+
+
 def fixture_objects() -> list[str]:
-    """The objects the fixture's `looks.json` announces, each once, in the order of its entries; read as plain JSON, so
-    no test derives them through production code."""
-    entries = json.loads((FIXTURE_DIRECTORY / LOOK_MANIFESTS_FILE).read_text())
-    return list(dict.fromkeys(announced for entry in entries for announced in entry["objects"]))
+    """The objects the fixture's `looks.json` announces."""
+    return announced_by(FIXTURE_DIRECTORY).objects
+
+
+def fixture_styles() -> list[str]:
+    """The styles the fixture's `looks.json` announces."""
+    return announced_by(FIXTURE_DIRECTORY).styles
 
 
 def fixture_build_with_looks(directory: Path, text: str | None) -> Path:

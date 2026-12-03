@@ -25,7 +25,6 @@ import {
     TABLE_SERIES_END_AGREE_SUFFIX,
     TABLE_SERIES_END_REFUSE_SUFFIX,
     TABLE_STYLE_SUFFIX,
-    TABLE_STYLE_TOKENS,
     TABLE_AUCTION_BID_SUFFIX,
     TABLE_AUCTION_HOLD_SUFFIX,
     TABLE_AUCTION_PASS_SUFFIX,
@@ -643,7 +642,8 @@ describe("asking for a table", () => {
         });
     });
 
-    it.each(TABLE_STYLE_TOKENS)("sends the command id and the %s style the person chose", async (style) => {
+    it("sends the command id and the style id the person chose", async () => {
+        const style = "a-style-no-source-names";
         answerWith(Response.json(table));
 
         expect(await chooseStyle(TABLE_ID, "command-9", style)).toEqual({ kind: "table", table });
