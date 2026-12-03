@@ -1051,6 +1051,18 @@ msgctxt "play.followTrump"
 msgid "Trumpf bedienen"
 msgstr ""
 
+msgctxt "play.aheadTag"
+msgid "fällt gleich"
+msgstr ""
+
+msgctxt "play.aheadLine"
+msgid "Deine Karte fällt, sobald du dran bist"
+msgstr ""
+
+msgctxt "play.aheadNotAllowed"
+msgid "Vorgewählt geht nicht: {reason}"
+msgstr ""
+
 msgctxt "play.sideUs"
 msgid "Wir"
 msgstr ""

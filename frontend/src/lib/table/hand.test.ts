@@ -85,6 +85,27 @@ describe("handScene", () => {
         expect(scene?.cards.filter(({ lifted }) => lifted).map(({ card }) => card)).toEqual([HERZ_ACE]);
     });
 
+    it.each([
+        ["off turn in a hand in play", { turn: FOREHAND }, true],
+        ["on turn", { turn: MIDDLEHAND, legal: OWN }, false],
+    ] as const)("turns the cards to keys that choose ahead %s: %s", (_name, changes, marking) => {
+        expect(handScene(inPlay(changes), null)?.marking).toBe(marking);
+    });
+
+    it("offers no key that chooses ahead before the play starts", () => {
+        expect(handScene(decidingAt("choosing"), null)?.marking).toBe(false);
+    });
+
+    it("marks the card chosen ahead and says its line only while the cards are keys", () => {
+        const off = handScene(inPlay({ turn: FOREHAND }), null, null, undefined, HERZ_ACE);
+        const on = handScene(inPlay({ turn: MIDDLEHAND, legal: OWN }), null, null, undefined, HERZ_ACE);
+
+        expect(off?.cards.filter(({ ahead }) => ahead).map(({ card }) => card)).toEqual([HERZ_ACE]);
+        expect(off?.aheadLine).toBe(words["play.aheadLine"]);
+        expect(on?.aheadLine).toBeNull();
+        expect(handScene(inPlay({ turn: FOREHAND }), null)?.aheadLine).toBeNull();
+    });
+
     it("offers the viewer the word she may say, with the busy flag of a step sent from this version", () => {
         const withWord = inPlay({ turn: FOREHAND, kontra: kontraWith({ my_word: "kontra" }) });
 

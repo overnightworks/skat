@@ -10,6 +10,7 @@
         motionOnStage,
         sweepingTo,
         takingCard,
+        trickIsMoving,
     } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
@@ -21,11 +22,11 @@
     import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
     import { heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
-    import { surfaceIntents } from "./intents.ts";
+    import { surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
     import { pageScene, surfaceScene, told } from "./scene.ts";
     import { playedThisHand } from "./playedThisHand.svelte.ts";
-    import { playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
+    import { fallAhead, playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { resultMoment } from "./resultMoment.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
     import StatusLine from "./StatusLine.svelte";
@@ -90,6 +91,10 @@
 
     $effect(() => {
         if (face.kind === "table") settleLift(face.table);
+    });
+
+    $effect(() => {
+        if (face.kind === "table") fallAhead(face.table.id, face.table, trickIsMoving(), tellOnTheNote);
     });
 
     $effect(() => {

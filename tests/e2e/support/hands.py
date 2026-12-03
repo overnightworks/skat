@@ -187,6 +187,10 @@ class PlayingTable:
             if self._send(seat, self.view(seat)["version"], card)["hand"] is None:
                 return played
 
+    def cards_that_follow(self, seat: int, lead: WireCard) -> set[WireCard]:
+        """The cards `seat` holds of the playing suit of `lead`."""
+        return {card for card in self.own_cards(seat) if self._playing_suit(card) == self._playing_suit(lead)}
+
     def a_lead_the_middlehand_must_follow(self) -> WireCard:
         """A forehand card whose playing suit the middlehand holds beside another (Kreuz: jacks and Kreuz are trump)."""
         held = {self._playing_suit(card) for card in self.own_cards(self.seat_at["middlehand"])}
@@ -283,8 +287,24 @@ def own_card_keys(person: Page) -> Locator:
     return own_cards(person).get_by_role("button")
 
 
+def card_posts(person: Page) -> list[str]:
+    """The addresses of the card commands `person`'s page sends from now on, which the list fills as they go."""
+    posts: list[str] = []
+    person.on(
+        "request",
+        lambda request: posts.append(request.url) if request.url.endswith(TABLE_CARD_SUFFIX) else None,
+    )
+    return posts
+
+
 def tap(card: Locator) -> None:
     card.click(position=strip_point(card))
+
+
+def pressed_card(person: Page) -> Locator:
+    """The card a first tap or key press lifted, or the card chosen ahead: while a game is played, only a card of the
+    own hand is pressed."""
+    return person.get_by_role("button", pressed=True)
 
 
 def faces_of(scope: Scope | Locator) -> set[WireCard]:
