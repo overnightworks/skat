@@ -5,7 +5,6 @@ import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from skat.table.records import SERIES_LENGTH_STEP
-from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -26,6 +25,9 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.result_card import MINUS, WAITING_FOR_PLAYERS, ready_marks, waiting_for, weiter_key
 from tests.e2e.support.series import (
+    LIST_ROUTE,
+    SEATS,
+    SHEET_ROUTE,
     game_list,
     listed_games,
     open_the_game,
@@ -35,14 +37,13 @@ from tests.e2e.support.series import (
     standing_place,
     standing_rows,
     standing_total,
+    three_putters,
 )
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 from tests.e2e.support.tables import NEW_SERIES, chair_of, expect_the_table_shown, sit_in
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from playwright.sync_api import Route
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
@@ -51,8 +52,6 @@ pytestmark = pytest.mark.e2e
 
 TRICKS_IN_A_GAME = 10
 PLAYS_IN_A_TRICK = 3
-SEATS = 3
-PUT_AWAY_PER_SEAT = 2
 SHEET_BACK = text(SOURCE_LANGUAGE, "table.sheetBack")
 SHEET_SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
 SERIES_ENDED = text(SOURCE_LANGUAGE, "table.seriesEnded")
@@ -266,17 +265,7 @@ def test_a_game_with_three_putters_names_every_putter_beside_the_skat(
     table.play_out()
     person = table.pages[1]
 
-    def three_putters(route: Route) -> None:
-        sheet = route.fetch().json()
-        dealt = [dealt["card"] for hand in sheet["cards"]["hands"] for dealt in hand["cards"]]
-        sheet["cards"]["put_away"] = [
-            {"seat": seat, "card": dealt[PUT_AWAY_PER_SEAT * (seat - 1) + each]}
-            for seat in range(1, SEATS + 1)
-            for each in range(PUT_AWAY_PER_SEAT)
-        ]
-        route.fulfill(json=sheet)
-
-    person.route(f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}/*", three_putters)
+    person.route(SHEET_ROUTE, three_putters)
     sheet = open_the_game(person)
 
     expect(sheet.get_by_text(SHEET_SKAT, exact=True)).to_be_visible()
@@ -489,7 +478,7 @@ def test_a_list_the_server_cannot_read_says_so_and_a_tap_beside_the_panel_closes
     # The browser logs the refused read as a console error; that refusal is the point of this test.
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE, console=False)
     first = table.pages[1]
-    first.route(f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}", refuse)
+    first.route(LIST_ROUTE, refuse)
 
     series_count(first).click()
 

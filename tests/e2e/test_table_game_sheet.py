@@ -4,9 +4,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
-from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import PlayingTable
@@ -14,9 +12,12 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.ramsch_stage import deal
 from tests.e2e.support.series import (
+    LIST_ROUTE,
+    SHEET_ROUTE,
     game_list,
     open_the_game,
     series_count,
+    server_error,
     sheet_failure,
     sheet_skat_pairs,
     sheet_taker_dots,
@@ -32,11 +33,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 GRAND = text(SOURCE_LANGUAGE, "game.grand")
-SHEET_ROUTE = f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}/*"
-LIST_ROUTE = f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}"
 PUT_AWAY_FROM_THE_HAND = 2
 DEALT_CARDS = 30
-SERVER_ERROR = 500
 TRICK_POINTS = text(SOURCE_LANGUAGE, "result.trickPoints")
 FIRST_TRICK = text(SOURCE_LANGUAGE, "table.sheetTrick", number="1")
 CARD_PUT_AWAY = text(SOURCE_LANGUAGE, "table.sheetCardPutAway")
@@ -63,10 +61,6 @@ def as_the_list_names_it(fields: dict[str, object]) -> Callable[[Route], None]:
         route.fulfill(json=answer)
 
     return named
-
-
-def broken(route: Route) -> None:
-    route.fulfill(status=SERVER_ERROR, content_type="application/json", body=json.dumps({}))
 
 
 def a_declared_game_with_two_hand_cards_put_away(
@@ -192,7 +186,7 @@ def test_a_game_the_server_cannot_read_says_so(
     table.pass_all()
     table.play_out()
     person = table.pages[1]
-    person.route(SHEET_ROUTE, broken)
+    person.route(SHEET_ROUTE, server_error)
 
     sheet = open_the_game(person)
 

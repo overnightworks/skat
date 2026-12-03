@@ -3,6 +3,8 @@
 from functools import partial
 from typing import TYPE_CHECKING
 
+from skat.web.game_list import TABLE_LIST_SUFFIX
+from skat.web.tables import TABLES_PATH
 from tests.e2e.support import old_surface
 from tests.e2e.support.hands import read
 from tests.e2e.support.looks import (
@@ -23,9 +25,15 @@ from tests.e2e.support.looks import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from playwright.sync_api import Locator, Page
+    from playwright.sync_api import Locator, Page, Route
 
     from tests.e2e.support.looks import Scope
+
+LIST_ROUTE = f"**{TABLES_PATH}/*{TABLE_LIST_SUFFIX}"
+SHEET_ROUTE = f"{LIST_ROUTE}/*"
+SEATS = 3
+PUT_AWAY_PER_SEAT = 2
+SERVER_ERROR = 500
 
 series_count: Callable[[Scope], Locator] = partial(read, reader=COUNT_KEY)
 bock_chip: Callable[[Scope], Locator] = partial(read, reader=BOCK_CHIP)
@@ -36,6 +44,23 @@ sheet_skat_pairs: Callable[[Locator], Locator] = partial(read, reader=SKAT_PAIRS
 sheet_taker_dots: Callable[[Locator], Locator] = partial(read, reader=TAKER_DOTS)
 sheet_trick_count: Callable[[Locator], Locator] = partial(read, reader=TRICK_COUNT)
 sheet_failure: Callable[[Locator], Locator] = partial(read, reader=SHEET_FAILURE)
+
+
+def server_error(route: Route) -> None:
+    """Answers the read with a server error and no content."""
+    route.fulfill(status=SERVER_ERROR, content_type="application/json", body="{}")
+
+
+def three_putters(route: Route) -> None:
+    """Answers the sheet with every seat having put two of its dealt cards away."""
+    sheet = route.fetch().json()
+    dealt = [dealt["card"] for hand in sheet["cards"]["hands"] for dealt in hand["cards"]]
+    sheet["cards"]["put_away"] = [
+        {"seat": seat, "card": dealt[PUT_AWAY_PER_SEAT * (seat - 1) + each]}
+        for seat in range(1, SEATS + 1)
+        for each in range(PUT_AWAY_PER_SEAT)
+    ]
+    route.fulfill(json=sheet)
 
 
 def open_the_game(person: Page, number: int = 1) -> Locator:
