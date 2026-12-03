@@ -37,16 +37,18 @@
                       ...chairTalk,
                       waiting: lobbyWaiting.count,
                   },
-                  playTalk,
-                  { ...resultMoment, sentFrom: stepSent.fromVersion },
                   {
-                      stage: currentStage(),
-                      mode: currentSettings().lastTrick,
-                      motion: motionInForce(),
-                      looking: lookingAt() !== null,
+                      played: playTalk,
+                      result: { ...resultMoment, sentFrom: stepSent.fromVersion },
+                      trick: {
+                          stage: currentStage(),
+                          mode: currentSettings().lastTrick,
+                          motion: motionInForce(),
+                          looking: lookingAt() !== null,
+                      },
+                      status: connection.sentence,
+                      auctionWon: auctionWon.now,
                   },
-                  connection.sentence,
-                  auctionWon.now,
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count),
     );

@@ -371,9 +371,8 @@ describe("surfaceScene", () => {
     });
 
     it("carries the motion set in force through to the scene, none while no motion is in force", () => {
-        const moving = surfaceScene(BETWEEN_HANDS, {}, SAID, undefined, undefined, {
-            ...NO_TRICK_INPUT,
-            motion: "verspielt",
+        const moving = surfaceScene(BETWEEN_HANDS, {}, SAID, {
+            trick: { ...NO_TRICK_INPUT, motion: "verspielt" },
         });
 
         expect(moving.motion).toBe("verspielt");
@@ -443,15 +442,7 @@ describe("surfaceScene", () => {
     });
 
     it("carries the status of a lost line and never says it aloud", () => {
-        const lost = surfaceScene(
-            BETWEEN_HANDS,
-            {},
-            SAID,
-            undefined,
-            undefined,
-            undefined,
-            words["table.reconnecting"],
-        );
+        const lost = surfaceScene(BETWEEN_HANDS, {}, SAID, { status: words["table.reconnecting"] });
 
         expect([lost.status, told(lost)]).toEqual([words["table.reconnecting"], null]);
     });
@@ -470,8 +461,8 @@ describe("surfaceScene", () => {
 
     it("says the result's sentence while it stands and no sentence of the chairs, once", () => {
         const input = { counted: 3, still: null, said: 3, sentFrom: null };
-        const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, undefined, input);
-        const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, undefined, { ...input, said: null });
+        const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: input });
+        const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: { ...input, said: null } });
 
         expect(told(appeared)).toBe(appeared.result?.sentence);
         expect(told(later)).toBeNull();
@@ -483,8 +474,7 @@ describe("surfaceScene", () => {
             withResult(3, {}),
             {},
             { ...SAID, notice: "Anna sitzt", note: "Nein" },
-            undefined,
-            input,
+            { result: input },
         );
 
         expect(told(both)).toBe(`${both.result?.sentence ?? ""}. Nein`);

@@ -206,16 +206,27 @@ export interface Played {
 
 const NOTHING_PLAYED: Played = { lifted: null, sentAtVersion: null };
 
+/** What the page holds besides the table and what was said: the viewer's hand, the result, the trick, the connection and the auction. */
+export interface Happenings {
+    readonly played?: Played;
+    readonly result?: ResultInput;
+    readonly trick?: TrickInput;
+    readonly status?: string | null;
+    readonly auctionWon?: boolean;
+}
+
 /** The scene of a running table as the page shows it. */
 export function surfaceScene(
     table: Table,
     taps: TableScene["taps"],
     said: Said,
-    played: Played = NOTHING_PLAYED,
-    result: ResultInput = NO_RESULT_INPUT,
-    trick: TrickInput = NO_TRICK_INPUT,
-    status: string | null = null,
-    auctionWon = false,
+    {
+        played = NOTHING_PLAYED,
+        result = NO_RESULT_INPUT,
+        trick = NO_TRICK_INPUT,
+        status = null,
+        auctionWon = false,
+    }: Happenings = {},
 ): TableSurfaceScene {
     return {
         page: null,

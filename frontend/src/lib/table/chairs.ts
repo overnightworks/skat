@@ -69,16 +69,7 @@ function readyFact(ready: boolean | null): string | null {
 }
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
-function nameOf(
-    sitter: Sitter,
-    who: string,
-    hand: ChairHand | null,
-    role: ChairRole | null,
-    auction: ChairAuction,
-    mine: boolean,
-    onTurn: boolean,
-    ready: boolean | null,
-): string {
+function nameOf({ sitter, who, hand, role, auction, mine, onTurn, ready }: Omit<ChairScene, "name">): string {
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
@@ -123,7 +114,7 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
         const auction = chairAuction(table, chair.seat, auctionWon);
         const role = roleOf(table, chair.seat);
         const ready = resultStands && sitter.kind !== "free" ? chair.ready : null;
-        return {
+        const unnamed: Omit<ChairScene, "name"> = {
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
             sitter,
@@ -136,7 +127,7 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
             auction,
             word: wordOf(table, chair.seat),
             free: freeChairAt(table, chair.seat),
-            name: nameOf(sitter, who, hand, role, auction, chair.is_mine, onTurn, ready),
         };
+        return { ...unnamed, name: nameOf(unnamed) };
     });
 }
