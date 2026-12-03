@@ -301,24 +301,25 @@ const SHORTENING_BUTTONS: Record<GiveUpAnswer, AskButton<GiveUpAnswer>> = {
 // An offer's decline key names the level a refusal demands, so only a viewer without that key reads it on the line.
 export function giveUpAsk(view: GiveUpView): AskView<GiveUpAnswer> {
     const buttons = view.line === "wants-to-shorten" ? SHORTENING_BUTTONS : GIVE_UP_BUTTONS;
-    const refuseKey = view.refusalDemands !== null && view.answers.includes("decline");
+    const refuseWord =
+        view.refusalDemands !== null && view.answers.includes("decline")
+            ? words["table.refuseDemands"]({ level: view.refusalDemands })
+            : null;
     return {
         text: view.text,
         faces: view.faces,
         waits: view.line === "waits",
-        demand: demandLineOf(view, refuseKey),
+        demand: demandLineOf(view, refuseWord),
         waitsFor: view.waitsFor,
         buttons: view.answers.map((answer) =>
-            refuseKey && answer === "decline"
-                ? { ...buttons[answer], word: words["table.refuseDemands"]({ level: view.refusalDemands as string }) }
-                : buttons[answer],
+            refuseWord !== null && answer === "decline" ? { ...buttons[answer], word: refuseWord } : buttons[answer],
         ),
     };
 }
 
-function demandLineOf(view: GiveUpView, refuseKey: boolean): AskView<GiveUpAnswer>["demand"] {
+function demandLineOf(view: GiveUpView, refuseWord: string | null): AskView<GiveUpAnswer>["demand"] {
     if (view.demand !== null) return words["table.demands"]({ level: view.demand });
-    if (view.refusalDemands !== null && !refuseKey)
+    if (view.refusalDemands !== null && refuseWord === null)
         return words["table.refusalDemands"]({ level: view.refusalDemands });
     return null;
 }
