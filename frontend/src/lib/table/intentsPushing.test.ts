@@ -11,24 +11,10 @@ import type { Card } from "../../routes/(start)/tables.ts";
 import { resetDeclareTalk } from "./declareTalk.svelte.ts";
 import { surfaceIntents } from "./intents.ts";
 import { resetStepSent } from "./stepSent.svelte.ts";
-import { answerWith } from "./tableAnswer.fixtures.ts";
+import { afterSending, answerWith, requests } from "./tableAnswer.fixtures.ts";
 
 const ACE: Card = { suit: "herz", rank: "ace" };
 const TEN: Card = { suit: "pik", rank: "ten" };
-
-// The path and the JSON body of each request the page sent.
-function requests(): { path: string; body: Record<string, unknown> }[] {
-    return vi.mocked(fetch).mock.calls.map(([path, init]) => ({
-        path: path as string,
-        body: JSON.parse((init as { body: string }).body) as Record<string, unknown>,
-    }));
-}
-
-async function afterSending(): Promise<void> {
-    await vi.waitFor(() => {
-        expect(fetch).toHaveBeenCalled();
-    });
-}
 
 describe("the pushing steps through the intents", () => {
     const dealt = table(4, [10, 10, 10]);
