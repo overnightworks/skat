@@ -24,7 +24,7 @@ from skat.web.sign_in import SignInConfigurationError, build_sign_in_configs
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits, single_pod
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.skat_issuer import SkatIssuer
 from tests.support.skat_process import LOOPBACK, free_port
@@ -141,7 +141,7 @@ def make_deployment(sign_in_settings: Callable[..., SignInSettings]) -> Callable
         issuer = SkatIssuer(sign_in)
         app = create_app(
             sign_in.settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             issuer_calls=issuer.calls,
@@ -225,7 +225,7 @@ class TestARedisThatCannotAnswer:
         sign_in = sign_in_settings()
         return create_app(
             sign_in.settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             issuer_calls=SkatIssuer(sign_in).calls,

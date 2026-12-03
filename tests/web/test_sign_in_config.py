@@ -10,7 +10,7 @@ from skat.web.sign_in import SignInConfigurationError, build_sign_in_configs
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits, single_pod
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY
 
 SECRET_FILE_SETTINGS = ["oidc_client_secret_file", "session_secret_file"]
 SESSION_LENGTH_SECONDS = 12 * 60 * 60
@@ -143,7 +143,7 @@ class TestBuiltConfigs:
         web_auth = installed_web_auth_config(
             create_app(
                 sign_in_settings().settings,
-                page_build=fixture_page_build(),
+                page_build=FIXTURE_DIRECTORY,
                 tables=in_memory_tables(),
                 rule_sets=in_memory_rule_sets(),
                 stores=in_memory_stores(),
@@ -160,7 +160,7 @@ class TestBuiltConfigs:
         web_auth = installed_web_auth_config(
             create_app(
                 settings,
-                page_build=fixture_page_build(),
+                page_build=FIXTURE_DIRECTORY,
                 tables=in_memory_tables(),
                 rule_sets=in_memory_rule_sets(),
                 stores=in_memory_stores(),

@@ -15,7 +15,6 @@ from skat.web.constants import (
     AUTH_START_PATH,
     CALL_MODE,
     CALL_SIGN_IN_PATH,
-    IMMUTABLE_ASSET_DIRECTORY,
     LOGIN_PATH,
     MODE_QUERY_NAME,
     RETURN_PATH_QUERY_NAME,
@@ -23,7 +22,14 @@ from skat.web.constants import (
 )
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.browser import LEGAL_LINKS, LEGAL_ORIGIN, abort_request, record_page_errors, sign_in_at_issuer
+from tests.e2e.support.browser import (
+    LEGAL_LINKS,
+    LEGAL_ORIGIN,
+    abort_request,
+    go_to_the_issuer,
+    record_page_errors,
+    sign_in_at_issuer,
+)
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     CALL_PORT,
@@ -71,8 +77,9 @@ RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
 FRAMED_STYLE = "position:fixed;inset:0;width:100%;height:100%;border:0"
 # The sandboxed frame that cannot open a window.
 WINDOW_BLOCKED = "window.open = () => null;"
-# The build's module files, which a test withholds so that a page loads without its script.
-MODULE_FILES = f"**{APP_ASSET_PATH}/{IMMUTABLE_ASSET_DIRECTORY}/**"
+# SvelteKit's directory of the build's module files, which a test withholds so that a page loads without its script.
+IMMUTABLE_DIRECTORY = "immutable"
+MODULE_FILES = f"**{APP_ASSET_PATH}/{IMMUTABLE_DIRECTORY}/**"
 MODULE_FETCH_FAILED = "Failed to fetch dynamically imported module: "
 # Virtual time well past any interval at which the page asks again whether the person signed in.
 LONGER_THAN_ANY_RE_CHECK_MILLISECONDS = 60_000
@@ -87,10 +94,18 @@ class FramedTable:
     session_cookie: str
     requests: list[str]
     release_script: Callable[[], None]
+    routed_starts: list[list[str]]
+
+    def route_sign_in(self, server: RunningServer, *, username: str, groups: list[str] | None = None) -> None:
+        """Answers the sign-in starts like `sign_in_at_issuer`; `sign_in_starts` counts what it answers."""
+        self.routed_starts.append(sign_in_at_issuer(self.visitor, server, username=username, groups=groups))
 
     @property
     def sign_in_starts(self) -> list[str]:
-        return [url for url in self.requests if AUTH_START_PATH in url]
+        """The starts the page requested itself, which a stepped hop never raises, and the ones the routing answered,
+        a window the page opened included."""
+        requested = [url for url in self.requests if AUTH_START_PATH in url]
+        return requested + [url for starts in self.routed_starts for url in starts]
 
     @property
     def frame(self) -> FrameLocator:
@@ -157,9 +172,7 @@ def frame_a_table(
             if clock:
                 visitor.clock.install()
             if script_withheld:
-                expected_request_failures.append(
-                    f"{signing_server.base_url}{APP_ASSET_PATH}/{IMMUTABLE_ASSET_DIRECTORY}/"
-                )
+                expected_request_failures.append(f"{signing_server.base_url}{APP_ASSET_PATH}/{IMMUTABLE_DIRECTORY}/")
                 visitor.context.route(MODULE_FILES, abort_request)
             visitor.goto(f"{CALL_ORIGIN}/")
             framed = FramedTable(
@@ -168,6 +181,7 @@ def frame_a_table(
                 signing_server.config.session_cookie_name,
                 requests,
                 lambda: visitor.context.unroute(MODULE_FILES, abort_request),
+                routed_starts=[],
             )
             if username is not None:
                 expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS)
@@ -189,7 +203,7 @@ def test_a_signed_out_frame_signs_in_in_a_separate_window_that_closes_and_the_fr
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(**form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="anna")
+    framed.route_sign_in(signing_server, username="anna")
     expect(framed.log_in).to_be_visible()
     expect(framed.frame.locator(CHAIR)).to_have_count(0)
     held_callbacks: list[Route] = []
@@ -289,7 +303,7 @@ def test_an_account_outside_the_group_sees_no_access_without_a_log_out_and_the_c
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(**form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="ben", groups=NOT_ADMITTED)
+    framed.route_sign_in(signing_server, username="ben", groups=NOT_ADMITTED)
 
     window = start_sign_in(framed)
 
@@ -317,15 +331,13 @@ def test_a_blocked_window_leaves_a_plain_link_whose_tab_signs_in_and_brings_the_
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(init_script=WINDOW_BLOCKED, **form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="cora")
+    framed.route_sign_in(signing_server, username="cora")
     framed.log_in.click()
     expect(framed.frame.get_by_role("heading", name=BLOCKED)).to_be_visible()
 
     with framed.visitor.expect_popup() as opened:
         framed.frame.get_by_role("link", name=OPEN_IN_TAB).click()
-    tab = opened.value
-    expect(tab).to_have_url(re.compile(rf"{re.escape(LOGIN_PATH)}\?"))
-    tab.get_by_role("link", name=LOG_IN, exact=True).click()
+    expect(opened.value).to_have_url(f"{signing_server.base_url}{framed.path}")
 
     expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert framed.frame_address == table_url(signing_server, framed.path)
@@ -457,7 +469,7 @@ def test_a_framed_table_whose_session_ended_shows_the_sign_in_face_and_one_tap_b
     form_factor: dict[str, Any],
 ) -> None:
     framed = frame_a_table(username="gina", console=False, **form_factor)
-    sign_in_at_issuer(framed.visitor, signing_server, username="gina")
+    framed.route_sign_in(signing_server, username="gina")
 
     lose_the_session(framed, open_person, signing_server, "gina")
 
@@ -468,7 +480,7 @@ def test_a_framed_table_whose_session_ended_shows_the_sign_in_face_and_one_tap_b
     assert window.is_closed()
     assert framed.frame_address == table_url(signing_server, framed.path)
     assert framed.has_session()
-    assert framed.sign_in_starts == []
+    assert [urlsplit(url).path for url in framed.sign_in_starts] == [AUTH_START_PATH]
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -489,12 +501,12 @@ def test_a_framed_table_whose_issuer_session_ended_too_signs_in_again_in_the_win
 
     expect(framed.frame.get_by_text(UNFINISHED_NOTICE)).to_be_visible(timeout=WAIT_MILLISECONDS)
     assert not holds_a_session(signing_server, "hugo")
-    sign_in_at_issuer(framed.visitor, signing_server, username="hugo")
+    framed.route_sign_in(signing_server, username="hugo")
     start_sign_in(framed)
 
     expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert framed.frame_address == table_url(signing_server, framed.path)
-    assert framed.sign_in_starts == []
+    assert [urlsplit(url).path for url in framed.sign_in_starts] == [AUTH_START_PATH]
 
 
 def test_the_face_of_a_framed_table_whose_session_ended_fits_the_frame_of_the_smallest_phone(
@@ -581,9 +593,7 @@ def test_a_top_level_call_mode_table_whose_session_ended_signs_in_again_through_
 ) -> None:
     path = open_new_table(open_person(username="jana", **form_factor), e2e_server)
     ben = record_page_errors(open_person(username="ben", **form_factor), page_errors, console=False)
-    sign_in_at_issuer(ben, e2e_server, username="ben")
-    sign_in_starts: list[str] = []
-    ben.on("request", lambda request: sign_in_starts.append(request.url) if AUTH_START_PATH in request.url else None)
+    sign_in_starts = sign_in_at_issuer(ben, e2e_server, username="ben")
     ben.goto(table_url(e2e_server, path))
     expect(ben.locator(CHAIR)).to_have_count(THREE_CHAIRS)
     ben.evaluate("window.sameDocument = true")
@@ -598,6 +608,32 @@ def test_a_top_level_call_mode_table_whose_session_ended_signs_in_again_through_
     return_path = f"{path}?{SIGNED_IN_AGAIN_QUERY_NAME}=1"
     assert parse_qs(urlsplit(sign_in_starts[0]).query) == {RETURN_PATH_QUERY_NAME: [return_path]}
     assert CALL_SIGN_IN_PATH not in ben.url
+
+
+def test_a_signed_out_top_level_call_mode_table_goes_through_the_start_route_and_never_to_the_call_sign_in_page(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    expected_request_failures: list[str],
+) -> None:
+    expected_request_failures.append(TEST_ISSUER)
+    path = open_new_table(open_person(username="jana"), e2e_server)
+    address = table_url(e2e_server, path)
+    visitor = record_page_errors(open_person(signed_in=False), page_errors, console=False)
+    call_mode_return_path = {RETURN_PATH_QUERY_NAME: [f"{path}?{MODE_QUERY_NAME}={CALL_MODE}"]}
+
+    asked, login, start, issuer = go_to_the_issuer(visitor, address)
+
+    assert [urlsplit(url).path for url in (asked, login, start)] == [path, LOGIN_PATH, AUTH_START_PATH]
+    assert parse_qs(urlsplit(start).query) == call_mode_return_path
+    assert issuer.startswith(TEST_ISSUER)
+
+    sign_in_starts = sign_in_at_issuer(visitor, e2e_server, username="ben")
+    visitor.goto(address)
+
+    expect(visitor).to_have_url(address)
+    expect(visitor.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    assert [parse_qs(urlsplit(url).query) for url in sign_in_starts] == [call_mode_return_path]
 
 
 def test_a_framed_table_whose_stream_ends_without_a_refusal_says_so_and_comes_back_without_reload_or_sign_in(

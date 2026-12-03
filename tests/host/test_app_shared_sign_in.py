@@ -18,7 +18,7 @@ from skat.web.sign_in import LoggingAuditSink
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import single_pod
-from tests.support.page_build import fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.skat_issuer import SkatIssuer
 from tests.web.support.skat import mcp_message
@@ -73,7 +73,7 @@ def apps(sign_in_settings, database_url):
     def app_on_the_database():
         app = create_app(
             sign_in.settings,
-            page_build=fixture_page_build(),
+            page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),

@@ -12,6 +12,8 @@ from webauth.languages import AppLanguages, resolve_language
 from skat.web.words import LANGUAGES, SOURCE_LANGUAGE
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from starlette.requests import HTTPConnection
     from webauth.config import WebAuthConfig
     from webauth.ports import SessionRecordStore
@@ -19,8 +21,6 @@ if TYPE_CHECKING:
     from skat.web.words import Language
 
 APP_LANGUAGES = AppLanguages(offered=LANGUAGES, default=SOURCE_LANGUAGE)
-# The request headers the resolver reads; the cookie carries the session with the account's language.
-LANGUAGE_VARY = "Accept-Language, Cookie"
 
 
 def language_of_request(connection: HTTPConnection, *, sessions: SessionRecordStore, config: WebAuthConfig) -> Language:
@@ -30,3 +30,7 @@ def language_of_request(connection: HTTPConnection, *, sessions: SessionRecordSt
         accept_language=connection.headers.get("accept-language"),
     )
     return next(language for language in LANGUAGES if language == tag)
+
+
+def language_decider(sessions: SessionRecordStore, config: WebAuthConfig) -> Callable[[HTTPConnection], Language]:
+    return lambda connection: language_of_request(connection, sessions=sessions, config=config)

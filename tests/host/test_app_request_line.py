@@ -15,7 +15,7 @@ from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.log_lines import logged
-from tests.support.page_build import IMMUTABLE_FILE, fixture_page_build
+from tests.support.page_build import FIXTURE_DIRECTORY, IMMUTABLE_FILE
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, seed_member
 
@@ -34,7 +34,7 @@ def stores():
 def app(sign_in_settings, stores):
     return create_app(
         sign_in_settings(trusted_proxies=PROXY_ADDRESS).settings,
-        page_build=fixture_page_build(),
+        page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),
         stores=stores,

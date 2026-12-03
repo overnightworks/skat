@@ -7,7 +7,7 @@ const event = (path: string) => ({ url: new URL(path, "https://skat.example"), f
 
 describe("reroute", () => {
     it("leads the call sign-in address to the route of the page's language", () => {
-        expect(reroute(event(`${CALL_SIGN_IN_PATH}?next=%2Ft%2Fabc`))).toBe(`/${language}${CALL_SIGN_IN_PATH}`);
+        expect(reroute(event(`${CALL_SIGN_IN_PATH}?next=%2Ft%2Fabc`))).toBe(`/${language}/login/framed`);
     });
 
     it.each(["/", "/login", LOGOUT_PATH, `${CALL_SIGN_IN_PATH}/more`, `/de${CALL_SIGN_IN_PATH}`])(

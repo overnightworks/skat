@@ -20,6 +20,7 @@ import {
     type STOP_OUTCOME_TOKENS,
     type TableAnswer,
     AUTH_START_PATH,
+    LOGIN_PATH,
     REFUSAL_TOKENS,
     type ANNOUNCEMENT_TOKENS,
     type LEVEL_TOKENS,
@@ -333,12 +334,17 @@ export function readTable(id: string): Promise<Outcome> {
 }
 
 // The page that the sign-in returns to carries a marker in its address, so nothing is kept on the device.
-// The reload of a table address is answered with the sign-in page while the session stays ended.
-// A framed call-mode page reloads too: the issuer refuses to be framed, and the gate leads the frame to the
-// call sign-in page, where one tap signs in through a separate window.
+// A framed call-mode page reloads: the issuer refuses to be framed, and the gate leads the frame to the call
+// sign-in page, where one tap signs in through a separate window.
+// A refusal right after a sign-in shows the signed-out page instead of going to the issuer again, which would
+// loop while the session stays ended.
 function signInAgain(id: string, reachedBySigningIn: boolean): void {
-    if (isFramedInCallMode() || (reachedBySigningIn && performance.now() < RESIGN_IN_WINDOW_MILLISECONDS)) {
+    if (isFramedInCallMode()) {
         location.reload();
+        return;
+    }
+    if (reachedBySigningIn && performance.now() < RESIGN_IN_WINDOW_MILLISECONDS) {
+        location.assign(LOGIN_PATH);
         return;
     }
     const returnPath = `${tablePath(id)}?${SIGNED_IN_AGAIN_QUERY_NAME}=1`;
