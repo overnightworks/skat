@@ -46,6 +46,19 @@
     stroke-linejoin: round;
 }
 
+/* A phone's header holds the key's mark alone, as the picture draws it, so the menu stays within the screen; the count is
+   still there for a screen reader, and the desktop's header writes it. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .list-key span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 [data-look="lampe"] .bock-chip {
     padding: 0 calc(10 * var(--u));
     color: var(--ink-2);
