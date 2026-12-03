@@ -46,11 +46,14 @@ class TestFromATableAtRevisionSeventy:
             text("INSERT INTO tables (id, version, style) VALUES ('first', 1, 'klassik'), ('second', 2, 'strandbar')"),
         )
 
-    def test_the_tables_that_exist_keep_their_style(self, migrated):
-        with migrated.connect() as connection:
-            rows = connection.execute(text("SELECT id, style FROM tables ORDER BY id")).all()
+    @pytest.mark.parametrize(
+        ("table_id", "style"),
+        [pytest.param("first", "klassik", id="the-default-style"), pytest.param("second", "strandbar", id="the-other")],
+    )
+    def test_a_table_that_exists_keeps_the_style_it_had(self, migrated, table_id, style):
+        row = only_row(migrated, text("SELECT style FROM tables WHERE id = :id").bindparams(id=table_id))
 
-        assert [tuple(row) for row in rows] == [("first", "klassik"), ("second", "strandbar")]
+        assert row == (style,)
 
     def test_a_table_inserted_without_a_style_reads_the_default(self, migrated):
         run_in_transaction(migrated, text("INSERT INTO tables (id, version) VALUES ('third', 1)"))
