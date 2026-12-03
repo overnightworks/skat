@@ -3,6 +3,7 @@
     import AskPlaque from "#lib/table/AskPlaque.svelte";
     import BidControl from "#lib/table/BidControl.svelte";
     import DeclareControl from "#lib/table/DeclareControl.svelte";
+    import PushControl from "#lib/table/PushControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
     import SoundButton from "#lib/table/SoundButton.svelte";
@@ -150,6 +151,9 @@
         <BidControl part={scene.auction.bid} auction={intents.auction} />
         {#if scene.declaring !== null}
             <DeclareControl part={scene.declaring} declaring={intents.declaring} />
+        {/if}
+        {#if scene.pushing !== null}
+            <PushControl part={scene.pushing} pushing={intents.pushing} />
         {/if}
         {#if scene.question !== null}
             {@const asked = scene.question}

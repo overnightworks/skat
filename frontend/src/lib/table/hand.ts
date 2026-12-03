@@ -1,5 +1,6 @@
 import { declinableWord, keyWord, wordLabel } from "#lib/kontra.ts";
 import { cardsToPlay } from "#lib/playView.ts";
+import { mayPick, pushStage } from "#lib/pushView.ts";
 import { words } from "#lib/words.ts";
 import {
     cardName,
@@ -24,8 +25,10 @@ export interface HandCard {
     readonly playable: boolean;
     /** The viewer tapped it once; a second tap plays it. */
     readonly lifted: boolean;
-    /** The declarer picked it for the skat; none while she does not pick. */
+    /** The declarer or the Ramsch's seat picked it for the skat; none while neither picks. */
     readonly picked: boolean | null;
+    /** The rules let it go back as the skat; false for a card a Ramsch's put-back keeps in the hand. */
+    readonly mayPick: boolean;
 }
 
 /** The words the viewer may say now: the key's label, and while the first card waits on her, the label that gives it up. */
@@ -49,7 +52,7 @@ export interface HandScene {
     readonly kontra: KontraKeys | null;
     /** The cards cannot be played while a request or the first card's wait holds them. */
     readonly held: boolean;
-    /** The declarer picks two cards for the skat, so every card is a toggle key; none while she does not. */
+    /** The declarer or a Ramsch's seat picks two cards for the skat, so every card is a toggle key; none while neither does. */
     readonly picking: { readonly disabled: boolean } | null;
 }
 
@@ -80,7 +83,9 @@ export function handScene(
     if (own.length === 0) return null;
     const game = declaring.game ?? gamePlayed(table);
     const legal = cardsToPlay(table) ?? [];
-    const picking = declarerStage(table) === "discarding";
+    const pushPicking = pushStage(table) === "discarding";
+    const picking = pushPicking || declarerStage(table) === "discarding";
+    const allowed = pushPicking ? table.hand?.pushing?.put_back_cards : undefined;
     return {
         name: words["play.handName"],
         cards: inHandOrder(own, game).map((card) => ({
@@ -90,6 +95,7 @@ export function handScene(
             playable: includesCard(legal, card),
             lifted: lifted !== null && includesCard([lifted], card),
             picked: picking ? includesCard(declaring.picked, card) : null,
+            mayPick: mayPick({ allowed }, card),
         })),
         kontra: kontraKeys(table, sentFrom),
         held: cardsHeld(table, table.chairs.find((chair) => chair.is_mine)?.seat),

@@ -1,3 +1,4 @@
+import { pushStage } from "#lib/pushView.ts";
 import { declarerStage, togglePicked, type Card, type Game, type Table } from "../../routes/(start)/tables.ts";
 import { afterTap, NOTHING_DECLARED, type DeclareTalk, type GameLevel } from "./declaring.ts";
 
@@ -34,11 +35,13 @@ export function pick(card: Card): void {
 
 /**
  * What the declarer chose belongs to its stage and does not outlive it, as a reload does not either: the picked
- * cards to the put-back, Hand to the choice, the game and its levels to the declaration.
+ * cards to the put-back, whether the declarer's or a Ramsch's, Hand to the choice, the game and its levels to the
+ * declaration.
  */
 export function settleDeclaring(table: Table): void {
     const stage = declarerStage(table);
-    if (stage !== "discarding" && declareTalk.picked.length > 0) declareTalk.picked = [];
+    const putsBack = stage === "discarding" || pushStage(table) === "discarding";
+    if (!putsBack && declareTalk.picked.length > 0) declareTalk.picked = [];
     if (stage !== "choosing" && declareTalk.hand) declareTalk.hand = false;
     const declaring = stage === "picked" || (stage === "choosing" && declareTalk.hand);
     if (!declaring && declareTalk.game !== null) {

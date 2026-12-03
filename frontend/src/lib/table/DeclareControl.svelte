@@ -1,10 +1,11 @@
 <script lang="ts">
     import { words } from "#lib/words.ts";
-    import { isSuitGame, SKAT_SIZE } from "../../routes/(start)/tables.ts";
+    import { isSuitGame } from "../../routes/(start)/tables.ts";
     import type { DeclareScene } from "./declaring.ts";
     import { CHECK, UP } from "./icons.ts";
     import type { DeclareIntents } from "./intents.ts";
     import PathIcon from "./PathIcon.svelte";
+    import PutBack from "./PutBack.svelte";
     import StepKey from "./StepKey.svelte";
 
     // The declarer's tray, which every look composes: the choice between the skat and Hand, the two cards put back,
@@ -13,7 +14,6 @@
     // `StepKey`, as in the bid control.
     const { part, declaring }: { part: DeclareScene; declaring: DeclareIntents } = $props();
 
-    const DOWN = "M12 5v14M6 13l6 6 6-6";
     // A sign stands above the name of a game that is no suit.
     const SIGNS = { grand: "G", null: "0" };
 </script>
@@ -35,17 +35,7 @@
             {@render stageKey(UP, words["declare.takeTheSkat"], !part.busy, declaring.take)}
         </div>
     {:else if part.stage === "discarding"}
-        <p class="declare-head">
-            <b>{words["declare.pickTwo"]}</b>
-            <span class="dots" aria-hidden="true">
-                {#each { length: SKAT_SIZE }, place (place)}
-                    <i class:on={place < part.picked}></i>
-                {/each}
-            </span>
-        </p>
-        <div class="declare-keys">
-            {@render stageKey(DOWN, words["declare.putBack"], part.mayPutBack, declaring.putBack)}
-        </div>
+        <PutBack picked={part.picked} mayPutBack={part.mayPutBack} onputback={declaring.putBack} />
     {:else}
         <div class="games">
             {#each part.games as key (key.game)}
