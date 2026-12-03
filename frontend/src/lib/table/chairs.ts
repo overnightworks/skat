@@ -72,7 +72,10 @@ function readyFact(ready: boolean | null): string | null {
     return ANSWER_MARK_WORDS[ready ? "ready" : "unready"];
 }
 
-type ChairFacts = Pick<ChairScene, "sitter" | "who" | "hand" | "role" | "auction" | "mine" | "marks" | "onTurn" | "ready">;
+type ChairFacts = Pick<
+    ChairScene,
+    "sitter" | "who" | "hand" | "role" | "auction" | "mine" | "marks" | "onTurn" | "ready"
+>;
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
 function nameOf(chair: ChairFacts): string {

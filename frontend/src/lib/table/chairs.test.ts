@@ -211,7 +211,7 @@ describe("chairScenes", () => {
 
         expect(declined).toMatchObject({
             marks: ["declined"],
-            name: `player 1, Vorhand, 10 Karten, ${words["table.saidNo"]}`,
+            name: `player 1, Vorhand, ${words["table.defends"]}, 10 Karten, ${words["table.saidNo"]}`,
         });
         expect(owing).toMatchObject({ marks: [], onTurn: true });
     });
