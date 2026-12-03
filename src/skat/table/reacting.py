@@ -1,9 +1,9 @@
 """A person at the table throws a reaction that every page at the table shows and plays: who may throw, and how often.
 
-A reaction changes nothing stored and moves no table version. The closed set is `Reaction`: the emotes of the tray and
-the table's objects a tap sets off. Anyone who sits at the table or watches it may throw; each person may throw
-`REACTIONS_PER_WINDOW` within any `REACTION_WINDOW_SECONDS`, over all tables together. Time is passed in, so nothing
-here reads a clock.
+A reaction changes nothing stored and moves no table version. `Reaction` is the emotes of the tray; the objects a tap
+sets off are the ones the page build's looks announce, which the adapter admits beside them. Anyone who sits at the
+table or watches it may throw; each person may throw `REACTIONS_PER_WINDOW` within any `REACTION_WINDOW_SECONDS`, over
+all tables together. Time is passed in, so nothing here reads a clock.
 """
 
 from enum import StrEnum
@@ -30,7 +30,7 @@ REACTION_WINDOW_SECONDS: Final = 10.0
 
 
 class Reaction(StrEnum):
-    """What a person may throw at the table; the value is the token clients read and send."""
+    """The emotes a person may throw at the table; the value is the token clients read and send."""
 
     CLAP = "clap"
     LAUGH = "laugh"
@@ -38,10 +38,6 @@ class Reaction(StrEnum):
     FIRE = "fire"
     CHEERS = "cheers"
     KNOCK = "knock"
-    COCKTAIL = "cocktail"
-    SHELL = "shell"
-    COASTER = "coaster"
-    LAMP = "lamp"
 
 
 class ReactionRefusal(StrEnum):
