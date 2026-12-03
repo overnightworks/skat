@@ -1,9 +1,18 @@
-import { awayOnTurn, chairMarks, duelOf, passedInScene, standingSaidBy, type Bubble } from "#lib/auctionMarks.ts";
+import {
+    awayOnTurn,
+    chairMarks,
+    decidingMarks,
+    decidingPlaque,
+    duelOf,
+    passedInScene,
+    standingSaidBy,
+    type Bubble,
+} from "#lib/auctionMarks.ts";
 import { bidBar, passedLimit, type BidBar, type BidLimit } from "#lib/bidBar.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { resultOnStage } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
-import type { Chair, Table } from "../../routes/(start)/tables.ts";
+import { bidLineWhileDeclaring, type Chair, type Table } from "../../routes/(start)/tables.ts";
 
 /** What a chair says of the auction: its last word, whether it is out, whether it waits for the viewer, whether it gives next. */
 export interface ChairAuction {
@@ -49,6 +58,13 @@ export interface AuctionScene {
     readonly bid: BidPart;
 }
 
+/** What the badge says while the declarer decides: the line that tells who decides, and the bid it is played at. */
+export interface DeclaringPlaque {
+    /** None for the declarer's own page, which reads the bid alone. */
+    readonly line: string | null;
+    readonly bid: string | null;
+}
+
 const QUIET: ChairAuction = { word: null, out: false, waits: false, gives: false };
 
 function wordOf(bubble: Bubble | null): string | null {
@@ -62,12 +78,16 @@ export function bidPartOf(table: Table): BidPart {
     return { bar: bidBar(table), passed: passedLimit(table), version: table.version };
 }
 
-/** What the chair at `seat` says of the auction: nothing once the auction is over, and every chair is out when the hand passed in. */
-export function chairAuction(table: Table, seat: number): ChairAuction {
+/**
+ * What the chair at `seat` says of the auction: nothing once the auction is over, but that the two others are out at the
+ * moment it ended (`auctionWon`), and every chair is out when the hand passed in.
+ */
+export function chairAuction(table: Table, seat: number, auctionWon = false): ChairAuction {
     const passedIn = passedInScene(table.passed_in, table.chairs);
     if (passedIn !== null) return { word: null, out: true, waits: false, gives: passedIn.dealerSeat === seat };
     const { hand } = table;
-    if (hand?.declaring) return QUIET;
+    if (hand?.declaring)
+        return { ...QUIET, out: decidingMarks(hand.declaring, seat, auctionWon, handWaits(hand)).passed };
     const viewer = table.chairs.find((chair) => chair.is_mine)?.seat;
     const marks = chairMarks(hand?.auction, seat, viewer, handWaits(hand));
     return { word: wordOf(marks.bubble), out: marks.passed, waits: marks.waits, gives: false };
@@ -120,4 +140,14 @@ export function auctionOf(table: Table): AuctionScene {
         plaque,
         bid,
     };
+}
+
+/** What the badge says while the declarer decides, as today's plaque does; none once the game is declared, in a Ramsch and between hands. */
+export function declaringPlaqueOf(table: Table, auctionWon: boolean): DeclaringPlaque | null {
+    const deciding = decidingPlaque(table, auctionWon);
+    if (deciding === null) {
+        const bid = bidLineWhileDeclaring(table);
+        return bid === null ? null : { line: null, bid };
+    }
+    return deciding.kind === "won" ? { line: deciding.text, bid: null } : { line: deciding.line, bid: deciding.bid };
 }

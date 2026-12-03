@@ -4,6 +4,8 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, TypedDict
 
+from playwright.sync_api import expect
+
 from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import TableId
@@ -19,6 +21,7 @@ from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.raw_http import RawSession, TableViews
 from tests.e2e.support.tables import (
+    chair_of,
     expect_every_page_to_show_the_turn_at,
     expect_the_table_shown,
     open_new_table,
@@ -41,6 +44,23 @@ if TYPE_CHECKING:
     from tests.support.signed_in import SeededMember
 
 TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeSkat")
+PUT_BACK = text(SOURCE_LANGUAGE, "declare.putBack")
+ANNOUNCE = text(SOURCE_LANGUAGE, "declare.announceGame")
+HAND = text(SOURCE_LANGUAGE, "declare.hand")
+SCHNEIDER = text(SOURCE_LANGUAGE, "declare.levelSchneider")
+SCHWARZ = text(SOURCE_LANGUAGE, "declare.levelSchwarz")
+OUVERT_RUNG = text(SOURCE_LANGUAGE, "declare.levelOuvert")
+NULL_GAME = text(SOURCE_LANGUAGE, "game.null")
+NULL_OUVERT = text(SOURCE_LANGUAGE, "game.ouvertName", game=NULL_GAME)
+GAME_NAMES = [
+    *(text(SOURCE_LANGUAGE, key) for key in ("game.karo", "game.herz", "game.pik", "game.kreuz", "game.grand")),
+    NULL_GAME,
+    NULL_OUVERT,
+]
+CONTROL_NAMES = [TAKE_SKAT, HAND, PUT_BACK, ANNOUNCE, SCHNEIDER, SCHWARZ, OUVERT_RUNG, *GAME_NAMES]
+PLAYS = text(SOURCE_LANGUAGE, "table.plays")
+CARDS_IN_A_HAND = 10
+CARDS_AFTER_THE_TAKE = 12
 command_numbers = itertools.count(1)
 # The seat that opens a dealt table and the two seats that join it unless a test names them: every helper shares them.
 DEFAULT_OPENER = "anna"
@@ -83,6 +103,29 @@ def passes(position: str) -> AuctionCall:
 
 def button_of(person: Page, name: str) -> Locator:
     return person.get_by_role("button", name=name, exact=True)
+
+
+def expect_no_controls(person: Page) -> None:
+    for name in CONTROL_NAMES:
+        expect(button_of(person, name)).to_have_count(0)
+
+
+def expect_the_declarer_mark_at(person: Page, seat: int) -> None:
+    """One chair on the page carries „spielt“, and it is the chair of `seat`."""
+    expect(person.get_by_text(PLAYS, exact=True)).to_have_count(1)
+    expect(chair_of(person, seat).get_by_text(PLAYS, exact=True)).to_have_count(1)
+
+
+def bid_value(value: int) -> str:
+    return text(SOURCE_LANGUAGE, "table.bidValue", value=str(value))
+
+
+def chooses(name: str) -> str:
+    return text(SOURCE_LANGUAGE, "table.chooses", name=name)
+
+
+def discards(name: str) -> str:
+    return text(SOURCE_LANGUAGE, "table.discards", name=name)
 
 
 def own_card_keys(person: Page) -> Locator:

@@ -23,7 +23,7 @@ from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.bock import BockTable
-from tests.e2e.support.declaring import button_of, reload_and_wait
+from tests.e2e.support.declaring import CARDS_IN_A_HAND, PLAYS, button_of, reload_and_wait
 from tests.e2e.support.hands import (
     PlayingTable,
     deal_playing_table,
@@ -45,11 +45,13 @@ from tests.e2e.support.lampe import (
     RECORD_THE_ANNOUNCEMENT,
     announced,
     announcement,
+    chair,
     expect_the_header_and_the_own_chair_in_the_viewport,
     expect_the_own_chair_in_view,
     game_sign,
     header_plaque,
     last_trick_key,
+    role_marks,
     trick_for_you,
 )
 from tests.e2e.support.page_states import status_line
@@ -72,7 +74,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-CARDS_IN_A_HAND = 10
+DEFENDS = text(SOURCE_LANGUAGE, "table.defends")
 CARDS_IN_A_TRICK = 3
 FOLLOW = re.compile(
     "^("
@@ -151,6 +153,50 @@ def test_every_viewer_reads_the_game_with_its_levels_and_who_plays_it_at_which_b
             expect(plaque).not_to_contain_text(text(SOURCE_LANGUAGE, "game.announcedSchneider"))
         else:
             expect(plaque).to_contain_text(announcement)
+    assert page_errors == []
+
+
+def expect_every_chair_to_name_its_role(people: list[Page], declarer_seat: int) -> None:
+    """The declarer's chair names „spielt“ and the two others „Gegenspiel“ on every page, each with its mark."""
+    for person in people:
+        for seat in (1, 2, 3):
+            word = PLAYS if seat == declarer_seat else DEFENDS
+            expect(chair(person, seat)).to_have_accessible_name(re.compile(f", {re.escape(word)}(,|$)"))
+            expect(role_marks(chair(person, seat))).to_have_text(word)
+
+
+def test_every_chair_names_who_plays_and_who_defends_from_the_auctions_end_through_the_result(
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str]
+) -> None:
+    declaring = deal_a_declaring_table(PHONE)
+    everyone = [*declaring.people.values(), declaring.watcher]
+    expect_every_chair_to_name_its_role(everyone, declaring.declarer_seat)
+
+    table = PlayingTable(declaring, "kreuz")
+    expect_every_chair_to_name_its_role(table.everyone, table.declarer_seat)
+
+    table.play_out(CARDS_IN_A_GAME)
+    for person in table.everyone:
+        expect(result_card(person)).to_be_visible()
+    expect_every_chair_to_name_its_role(table.everyone, table.declarer_seat)
+    assert page_errors == []
+
+
+def test_no_chair_names_a_role_in_a_ramsch(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = deal(open_person, e2e_server, member_of, page_errors, PHONE)
+
+    for person in table.everyone:
+        expect(role_marks(person)).to_have_count(0)
+
+    table.play_the_first_card_after_two_pushes()
+
+    for person in table.everyone:
+        expect(role_marks(person)).to_have_count(0)
     assert page_errors == []
 
 
