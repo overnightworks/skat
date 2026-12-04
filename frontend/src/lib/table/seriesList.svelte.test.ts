@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { table as withResult } from "#lib/result.fixtures.ts";
+import { ramschResult, table as withResult } from "#lib/result.fixtures.ts";
 import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY, seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import { TABLE_LIST_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
@@ -356,6 +356,16 @@ describe("the result's course", () => {
 
     it("reads the sheet of the game the result shows", async () => {
         shown = resultAt(4);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        expect(reads(GAME_PATH(4))).toBe(1);
+    });
+
+    it("reads the sheet of a Ramsch result, which declares no game", async () => {
+        shown = { ...resultAt(4), result: ramschResult([0, 0, 0], [0, 0, 0], {}) };
         flushSync();
 
         await vi.waitFor(() => {

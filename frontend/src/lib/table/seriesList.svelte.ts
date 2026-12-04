@@ -1,6 +1,5 @@
 import { untrack } from "svelte";
 import { gameSheetView, type GameSheetView } from "#lib/gameSheet.ts";
-import { declaredResult } from "#lib/result.ts";
 import { readSeriesList, type SeriesEntry } from "../../routes/(start)/seriesList.ts";
 import { seriesCountText } from "#lib/series.ts";
 import { readGameSheet, type Game, type Table } from "../../routes/(start)/tables.ts";
@@ -123,13 +122,17 @@ export function readResultCourse(table: () => Table | null): void {
         const shown = table();
         return shown === null || shown.result === null ? null : (shown.series?.game_number ?? null);
     });
+    const declaredGame = $derived.by(() => {
+        const result = table()?.result;
+        return result?.kind === "declared" ? result.game : null;
+    });
     $effect(() => {
         if (id === null || number === null) return undefined;
-        const game = untrack(() => {
-            const shown = table();
-            return shown === null ? null : (declaredResult(shown)?.game ?? null);
-        });
-        const stop = resultCourse.read(id, number, game);
+        const stop = resultCourse.read(
+            id,
+            number,
+            untrack(() => declaredGame),
+        );
         return () => {
             stop();
             resultCourse.clear();
