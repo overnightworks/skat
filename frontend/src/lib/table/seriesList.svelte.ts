@@ -81,6 +81,11 @@ export class GameSheetLoad {
         this.failed = false;
     }
 
+    /** Reads the sheet of a listed game, which shows its course only when the list holds the declared game. */
+    readEntry(id: string, entry: SeriesEntry): () => void {
+        return this.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
+    }
+
     /** Starts the read and returns what ends it, so a sheet that arrives after a newer read or a close is dropped. */
     read(id: string, number: number, game: Game | null): () => void {
         this.clear();
@@ -105,7 +110,7 @@ export function readOpenedSheet(id: string): (() => void) | undefined {
     // The games listed again do not read the sheet again.
     const entry = untrack(() => seriesList.entries)?.find((each) => each.number === number);
     if (entry === undefined) return undefined;
-    return openedSheet.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
+    return openedSheet.readEntry(id, entry);
 }
 
 /** The sheet of the game the result shows. */
@@ -135,7 +140,7 @@ export function readResultCourse(table: () => Table | null): void {
                 resultCourse.failed = true;
                 return;
             }
-            stopSheet = resultCourse.read(id, newest.number, newest.kind === "declared" ? newest.game : null);
+            stopSheet = resultCourse.readEntry(id, newest);
         });
         return () => {
             current = false;
