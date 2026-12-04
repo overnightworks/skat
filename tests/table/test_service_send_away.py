@@ -155,7 +155,9 @@ class TestWhileTheChairIsOpen:
     def test_an_agent_accepting_its_invitation_takes_the_lowest_free_chair_of_the_running_hand(self):
         scene = Scene()
         scene.send_away()
-        offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
+        offer = scene.service.invite_agent(
+            TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id), streaming()
+        )
 
         result = scene.service.accept_invitation(
             BACH,
@@ -242,7 +244,9 @@ class TestTheOwnersRight:
 class TestTheBook:
     def test_an_open_invitation_is_cleared_and_the_epoch_raised(self):
         scene = Scene(agent_seated=False)
-        offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(MOZART.account_id, ANNA.account_id))
+        offer = scene.service.invite_agent(
+            TableId(scene.table_id), call_facts(MOZART.account_id, ANNA.account_id), streaming()
+        )
         scene.sit(MOZART, MOZARTS_SEAT)
 
         scene.send_away()
@@ -252,7 +256,9 @@ class TestTheBook:
 
     def test_an_accept_with_the_old_epoch_is_stale_and_the_standing_lists_no_table(self):
         scene = Scene(agent_seated=False)
-        offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(MOZART.account_id, ANNA.account_id))
+        offer = scene.service.invite_agent(
+            TableId(scene.table_id), call_facts(MOZART.account_id, ANNA.account_id), streaming()
+        )
         scene.sit(MOZART, MOZARTS_SEAT)
         scene.send_away()
 

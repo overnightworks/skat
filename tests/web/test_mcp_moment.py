@@ -48,6 +48,7 @@ from skat.web.member_place import (
     DECLINE_INVITATION_DECLARATION,
     SET_TURN_STATE_DECLARATION,
 )
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.web.support.agent import Agent, agent_account_id, person_passes, person_steps, view_uri_of, window_uri_of
 from tests.web.support.calling import a_person
@@ -262,6 +263,7 @@ class TestTheNoticeComesBeforeTheTellingsOfTheSameChange:
             skat.tables.invite_agent,
             TableId(table_id),
             call_facts(agent.subject, owner[1].id, owner[1].id),
+            streaming(),
         )
 
         with (

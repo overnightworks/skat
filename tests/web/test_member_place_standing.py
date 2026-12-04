@@ -8,7 +8,7 @@ import pytest
 from agents.member import STANDING_URI
 
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.web.support.agent import Agent, write_invitation
+from tests.web.support.agent import Agent, owners_agent, write_invitation
 from tests.web.support.playing import FOREHAND
 from tests.web.support.skat import running_skat, streams_of
 
@@ -26,20 +26,7 @@ def skat(hold, issuer, time, leases):
     yield from running_skat(hold, issuer, time, pod={"stream_leases": leases})
 
 
-@pytest.fixture
-def owner(skat):
-    """The person the agents work for: their headers and account."""
-    return skat.member()
-
-
-@pytest.fixture
-def agent(skat, issuer, owner):
-    return Agent(skat, issuer, agent_owner=owner[1].id)
-
-
-@pytest.fixture
-def other_person(skat):
-    return skat.member()
+agent = pytest.fixture(name="agent")(owners_agent)
 
 
 @pytest.fixture
