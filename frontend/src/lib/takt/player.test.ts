@@ -14,9 +14,24 @@ const numbersOf = (transform: Keyframe[string]): number[] =>
 
 // A part that keeps what it was asked to play instead of playing it.
 function recordingPart() {
-    const played: { frames: Keyframe[]; milliseconds: number; after: FillMode; pseudoElement?: string | null }[] = [];
-    const animate = (frames: Keyframe[], { duration, fill, pseudoElement }: KeyframeAnimationOptions): Animation => {
-        played.push({ frames, milliseconds: duration as number, after: fill as FillMode, pseudoElement });
+    const played: {
+        frames: Keyframe[];
+        milliseconds: number;
+        waitsMilliseconds: number;
+        after: FillMode;
+        pseudoElement?: string | null;
+    }[] = [];
+    const animate = (
+        frames: Keyframe[],
+        { duration, delay, fill, pseudoElement }: KeyframeAnimationOptions,
+    ): Animation => {
+        played.push({
+            frames,
+            milliseconds: duration as number,
+            waitsMilliseconds: delay as number,
+            after: fill as FillMode,
+            pseudoElement,
+        });
         return {} as Animation;
     };
     return { played, part: { animate } };
@@ -106,6 +121,49 @@ describe("a played part", () => {
 
         expect(ended).toEqual(["face", "shade"]);
         expect(asked).toEqual([{ subtree: true }]);
+    });
+});
+
+describe("a part that starts later in its track", () => {
+    // The track's look is the instant it is asked for, so a frame tells which instant drew it.
+    const instant = (seconds: number): number => seconds;
+
+    it("waits as its track draws it at its start, then is played from there to the end", () => {
+        const { played, part } = recordingPart();
+
+        fade(part, instant, 3, { startsAfter: 2.5 });
+
+        const [{ frames, milliseconds, waitsMilliseconds, after }] = played as [(typeof played)[number]];
+        expect(frames[0]?.opacity).toBe(2.5);
+        expect(frames.at(-1)?.opacity).toBe(3);
+        expect(waitsMilliseconds).toBe(2500);
+        expect(milliseconds).toBe(500);
+        expect(after).toBe("backwards");
+    });
+
+    it("is drawn a frame at most between two looks, for the time it moves alone", () => {
+        const { played, part } = recordingPart();
+
+        move(part, () => POSE, 3, { startsAfter: 2.5 });
+
+        expect((played[0]?.frames.length as number) - 1).toBe(Math.ceil(0.5 / FRAME_SECONDS));
+    });
+
+    it("waits at its start and stays as its track ends when it is held", () => {
+        const { played, part } = recordingPart();
+
+        fade(part, instant, 3, { startsAfter: 2.5, stays: true });
+
+        expect(played[0]?.after).toBe("both");
+    });
+
+    it("waits no time when it starts with its track", () => {
+        const { played, part } = recordingPart();
+
+        fade(part, instant, 3);
+
+        expect(played[0]?.waitsMilliseconds).toBe(0);
+        expect(played[0]?.frames[0]?.opacity).toBe(0);
     });
 });
 
