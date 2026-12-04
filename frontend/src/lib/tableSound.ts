@@ -23,7 +23,7 @@ const GRUMBLE_AFTER_THE_RING_SECONDS = 0.5;
 const ARMING_EVENTS = ["pointerup", "keydown"] as const;
 const MILLISECONDS = 1000;
 /** One short buzz, for a device that can vibrate. */
-const TURN_VIBRATION_MILLISECONDS: readonly number[] = [40];
+const BUZZ_MILLISECONDS: readonly number[] = [40];
 
 export interface TableSoundParts {
     readonly port: AudioPort;
@@ -60,6 +60,8 @@ export interface TableSound {
     forGlide(): void;
     /** Sounds and vibrates „Du bist dran“ for the viewer once the table shows it, after the moves of `cues` have landed. */
     forTurn(cues: readonly Cue[]): void;
+    /** Vibrates the device once for a word of Kontra said now, at the instant its sound plays, while the player switched vibration on. */
+    buzzForWord(): void;
     /** Sounds the chosen set's played card once, as the player's own card, for the player to hear what the choice sounds like. */
     preview(): Promise<void>;
     /** Fetches the recordings while the voice is on, so a word is said the moment its cue comes. */
@@ -241,7 +243,16 @@ export function createTableSound(parts: TableSoundParts): TableSound {
             const moving = motion();
             const lands = Math.max(0, ...cues.map((cue) => landsAfter(cue, moving)));
             sound.play(shifted(soundSet().voices["turn-came"](1), lands), { whenHidden: parts.turnInBackground() });
-            if (parts.vibrationOn()) parts.vibrate(TURN_VIBRATION_MILLISECONDS);
+            if (parts.vibrationOn()) parts.vibrate(BUZZ_MILLISECONDS);
+        },
+        buzzForWord() {
+            if (!parts.vibrationOn()) return;
+            const moving = motion();
+            const buzz = (): void => {
+                parts.vibrate(BUZZ_MILLISECONDS);
+            };
+            if (moving === undefined) buzz();
+            else setTimeout(buzz, LANDS_AFTER["word-said"](moving) * MILLISECONDS);
         },
         async preview() {
             await sound.resume();
@@ -307,6 +318,11 @@ export function soundForGlide(): void {
 /** Sounds and vibrates the viewer's turn, which the stage shows after the moves of `cues` have landed. */
 export function soundForTurn(cues: readonly Cue[]): void {
     pageSound().forTurn(cues);
+}
+
+/** Vibrates the device for a word of Kontra this page saw said, at the instant the word's sound plays. */
+export function buzzForWord(): void {
+    pageSound().buzzForWord();
 }
 
 /** Lets the player hear the sound set they just chose. */
