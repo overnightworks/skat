@@ -1,0 +1,8 @@
+claim_id = "1199dd10a0df4dffac5d7a3395eb89e5"
+agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+role = "builder"
+base = "72224c118a5564029bcdcf800e894bd2ef457174"
+branch = "claude/issue-1137-agent-thinking-at-the-chair"
+scope = ["frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/chairs.ts", "frontend/src/lib/table/thinking.svelte.test.ts", "frontend/src/lib/table/thinking.svelte.ts", "tests/e2e"]
+opened_commit = "29c668a78c964836523222a88a75e11b2609b049"
+whole_reason = "The chair's reading of the statement, the mark's end on the server's seconds and the eyes that show it are one sign at one chair; tests/e2e is lane-shared and holds the new module and its region map."
