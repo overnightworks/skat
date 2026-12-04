@@ -175,8 +175,9 @@ export interface ChairScene {
     /** What the viewer may do with the chair while nobody sits on it: a viewer who sits may invite to it; none for an occupied chair. */
     readonly free: FreeChair | null;
     /**
-     * The chair's accessible name, which tells every fact above but the two an agent's runner states: `thinkingName`
-     * tells its thinking, and the kit's part says its stopped outcome inside the chair's group.
+     * The chair's accessible name, which tells the chair's own facts. The parts that speak for themselves are left out:
+     * `thinkingName` tells the thinking, the kit's part says the stopped outcome, and the word, the held cards, the
+     * open hand and a free chair's keys each carry their own name.
      */
     readonly name: string;
     /**

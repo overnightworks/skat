@@ -43,6 +43,8 @@ AGENT_NAME = "Nova"
 SAYS_IT_THINKS = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.thinks")))
 BUDGET_SPENT = kit_text("turnState.budgetSpent")
 INVITATION_WITHIN_SECONDS = 15
+# Whether the line reaches past the box it stands in, so that its words are cut.
+WORDS_REACH_PAST_THEIR_PLATE = "box => box.scrollWidth > box.clientWidth"
 # The chair the third person takes; the owner sits on the first and the agent takes the one left.
 THIRD_PERSONS_SEAT = 2
 MILLISECONDS_PER_SECOND = 1000
@@ -121,6 +123,7 @@ def test_what_an_agent_states_about_its_turns_shows_at_its_chair_for_every_viewe
     for person in seated.viewers:
         expect(stopped_line(person, seated.seat)).to_be_visible()
         expect(stopped_line(person, seated.seat)).to_have_text(BUDGET_SPENT)
+        assert not stopped_line(person, seated.seat).evaluate(WORDS_REACH_PAST_THEIR_PLATE)
         expect(thinking_eyes(person, seated.seat)).to_have_count(0)
         expect(chair_of(person, seated.seat)).not_to_have_accessible_name(SAYS_IT_THINKS)
 
