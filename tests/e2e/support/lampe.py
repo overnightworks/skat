@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from playwright.sync_api import Locator, expect
 
+from skat.engine.bidding import VALID_BIDS
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
     AGENTS_PANEL,
@@ -73,6 +74,7 @@ if TYPE_CHECKING:
 
     from playwright.sync_api import Page
 
+    from skat.table.records import PlanMode
     from tests.e2e.support.looks import Scope
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
@@ -260,6 +262,112 @@ def bid_bar(scope: Scope) -> Locator:
 
 def bid_scale(scope: Scope) -> Locator:
     return scope.locator(".scale")
+
+
+# The bid panel's readers: the same names as in `old_surface`, read from the picture's scale, badge and three keys.
+_STEP_KEY = ".bid-keys .button-stage"
+_LIMIT_KEY = ".bid-keys .button-brass"
+_LIMIT_BADGE = ".limit-badge"
+
+
+def expect_the_reach(scope: Scope, values: list[int]) -> None:
+    """The scale holds one value per valid bid, his cards' reach lies on green up to the highest of their values, a flag
+    stands on each value a game reaches, and no chip and no key for the scale exist."""
+    scale = bid_scale(scope)
+    expect(scale.get_by_role("button")).to_have_count(len(VALID_BIDS))
+    expect(scale.locator(".v.reach b")).to_have_text([str(value) for value in VALID_BIDS if value <= max(values)])
+    expect(scale.locator(".v:has(.suit) b")).to_have_text([str(value) for value in sorted(set(values))])
+    expect(scope.locator(".bid-chip, .bid-chips")).to_have_count(0)
+
+
+def open_the_scale(scope: Scope, *, by_keyboard: bool = False) -> None:
+    """The scale stands without a tap."""
+    expect(bid_scale(scope)).to_be_visible()
+
+
+def close_the_scale(scope: Scope) -> None:
+    """The scale cannot be closed."""
+    expect(bid_scale(scope)).to_be_visible()
+
+
+def _value_on_the_scale(scope: Scope, value: int) -> Locator:
+    return bid_scale(scope).get_by_role("button", name=str(value), exact=True)
+
+
+def set_the_limit_at(scope: Scope, value: int, *, dispatched: bool = False) -> None:
+    """A pick of the value on the scale and a tap on „bis“; `dispatched` sends the click events themselves."""
+    for key in (_value_on_the_scale(scope, value), scope.locator(_LIMIT_KEY)):
+        if dispatched:
+            key.dispatch_event("click")
+        else:
+            key.click()
+
+
+def limit_take_backs(scope: Scope, value: int) -> list[Locator]:
+    """The key that takes the limit at `value` back: „bis“ while it says the limit."""
+    return [scope.locator(_LIMIT_KEY).filter(has_text=str(value))]
+
+
+def expect_the_limit_at(scope: Scope, value: int, *, lit: bool = True) -> None:
+    mark = re.compile(r"\bmine\b")
+    if lit:
+        expect(_value_on_the_scale(scope, value)).to_have_class(mark)
+    else:
+        expect(_value_on_the_scale(scope, value)).not_to_have_class(mark)
+
+
+def expect_the_value_gone(scope: Scope, value: int) -> None:
+    expect(_value_on_the_scale(scope, value)).to_be_disabled()
+
+
+def expect_a_limit_shown(scope: Scope) -> None:
+    expect(scope.locator(_LIMIT_BADGE)).to_be_visible()
+
+
+def expect_no_limit_shown(scope: Scope) -> None:
+    expect(scope.locator(_LIMIT_BADGE)).to_have_count(0)
+
+
+def expect_the_limit_value(scope: Scope, value: int) -> None:
+    expect(scope.locator(_LIMIT_BADGE)).to_contain_text(re.compile(rf"\b{value}\b"))
+
+
+def expect_the_limit_mode(scope: Scope, mode: PlanMode) -> None:
+    expect(scope.locator(_LIMIT_BADGE)).to_have_attribute("data-mode", mode.value)
+
+
+def set_the_limit_mode(scope: Scope, mode: PlanMode) -> None:
+    """The badge flips the limit between asking and passing above it, so a tap sets the other mode."""
+    badge = scope.locator(_LIMIT_BADGE)
+    expect(badge).not_to_have_attribute("data-mode", mode.value)
+    badge.click()
+
+
+def expect_the_limit_asked_at(scope: Scope, value: int) -> None:
+    """The table asks him above his limit, which the badge says it has reached."""
+    expect(scope.locator(f"{_LIMIT_BADGE}.reached")).to_contain_text(re.compile(rf"\b{value}\b"))
+
+
+def expect_no_limit_key(scope: Scope) -> None:
+    """Before a pick the „bis“ key stays in its place, disabled and without a value."""
+    key = scope.locator(_LIMIT_KEY)
+    expect(key).to_be_disabled()
+    expect(key).to_have_text(text(SOURCE_LANGUAGE, "bid.upTo"))
+
+
+def step_key_says(scope: Scope) -> Locator:
+    """The key's own word or number, apart from the small word beside it."""
+    return scope.locator(f"{_STEP_KEY} .says")
+
+
+def expect_nothing_above_the_standing_enabled(scope: Scope) -> None:
+    expect(bid_scale(scope).locator(".v.at ~ .v:enabled")).to_have_count(0)
+
+
+def expect_no_keys_of_the_bar(scope: Scope) -> None:
+    """After his fixed limit passed, the badge stands alone: no „Weg“, no scale, no key."""
+    expect(scope.get_by_role("button", name=text(SOURCE_LANGUAGE, "bid.pass"), exact=True)).to_have_count(0)
+    expect(bid_scale(scope)).to_have_count(0)
 
 
 # The part of the page every change of the auction happens in.

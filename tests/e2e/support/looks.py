@@ -207,11 +207,6 @@ def on_its_look[Side](scope: Scope | Locator, region: Family, readers: Mapping[L
     return readers[look]
 
 
-def bid_chip_row(scope: Scope) -> Locator:
-    """The row of bid chips, which both looks draw under one class."""
-    return scope.locator(".bid-chips")
-
-
 def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
     """The suit and rank each face in `scope` shows, in the order the page draws them; both looks draw `CardFace`."""
     drawn = scope.locator(".card-face").evaluate_all(

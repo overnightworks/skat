@@ -54,6 +54,7 @@ export type { AbortAnswer, Card } from "../../routes/(start)/tables.ts";
 export type { AnswerMark, AskFace, AskView, GiveUpAnswer } from "#lib/giveUp.ts";
 export type { GameRows, RequestScene } from "./request.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
+export { BidChoice, HOLD_MILLISECONDS } from "./bidChoice.svelte.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
 export { ThinkingMark } from "./thinking.svelte.ts";
 export type { HandCard, HandScene, KontraKeys } from "./hand.ts";

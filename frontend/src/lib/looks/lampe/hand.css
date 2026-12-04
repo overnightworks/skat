@@ -347,10 +347,18 @@
    between the felt and the hand below the hand's layer, so a card carried into the hand passes over them. */
 [data-look="lampe"]:has(.holding) :is(.bid, .declare) {
     bottom: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
+}
+
+[data-look="lampe"]:has(.holding) .declare {
     z-index: 5;
 }
 
-/* On a desktop the panel stands lower, so the skat at the felt's centre lies clear above it. */
+/* The bid panel lies over the skat on the felt, as the picture draws it, and under a card carried into the hand. */
+[data-look="lampe"]:has(.holding) .bid {
+    z-index: 9;
+}
+
+/* On a desktop the panel stands lower. */
 @media (min-width: 960px) {
     [data-look="lampe"]:has(.holding) :is(.bid, .declare) {
         bottom: calc(var(--peek) + var(--lift) + 20 * var(--u) + env(safe-area-inset-bottom));
