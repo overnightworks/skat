@@ -113,28 +113,33 @@ export const resultCourse = new GameSheetLoad();
 
 /**
  * Reads the sheet of the game the result shows, once for each game: a page calls it while it builds, and a newer table
- * at the same game does not read again. The course goes with the result, so the next result never draws a game's
- * course for an instant before its own arrives. A table without a result or without a series has no course.
+ * at the same game does not read again. The sheet is asked for by the list's number of the newest game, which the server
+ * lists before the result goes: the series' deal count includes passed-in hands, which the list never holds. The course
+ * goes with the result, so the next result never draws a game's course for an instant before its own arrives. A table
+ * without a result or without a series has no course.
  */
 export function readResultCourse(table: () => Table | null): void {
     const id = $derived(table()?.id ?? null);
-    const number = $derived.by(() => {
+    const deal = $derived.by(() => {
         const shown = table();
         return shown === null || shown.result === null ? null : (shown.series?.game_number ?? null);
     });
-    const declaredGame = $derived.by(() => {
-        const result = table()?.result;
-        return result?.kind === "declared" ? result.game : null;
-    });
     $effect(() => {
-        if (id === null || number === null) return undefined;
-        const stop = resultCourse.read(
-            id,
-            number,
-            untrack(() => declaredGame),
-        );
+        if (id === null || deal === null) return undefined;
+        let current = true;
+        let stopSheet = (): void => undefined;
+        void readSeriesList(id).then((entries) => {
+            if (!current) return;
+            const newest = entries?.at(-1);
+            if (newest === undefined) {
+                resultCourse.failed = true;
+                return;
+            }
+            stopSheet = resultCourse.read(id, newest.number, newest.kind === "declared" ? newest.game : null);
+        });
         return () => {
-            stop();
+            current = false;
+            stopSheet();
             resultCourse.clear();
         };
     });

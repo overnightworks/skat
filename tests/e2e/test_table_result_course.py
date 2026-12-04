@@ -12,6 +12,7 @@ from playwright.sync_api import Page, expect
 
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.bock import BockTable
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.lampe import course_tricks, result_course, sheet_failure, weiter_key
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -60,6 +61,20 @@ def test_every_seat_and_the_watcher_read_a_declared_games_course_in_the_result_a
         expect(skat).to_contain_text(text(SOURCE_LANGUAGE, "result.eyes", points=str(table.skat_points)))
     for person in table.pages.values():
         expect(weiter_key(person)).to_be_in_viewport()
+    assert page_errors == []
+
+
+def test_a_game_after_a_passed_in_hand_holds_its_course_in_the_result(
+    deal_a_game: Callable[..., PlayingTable],
+    page_errors: list[str],
+) -> None:
+    table = deal_a_game(PHONE, declaring=BockTable)
+    table.play_out(CARDS)
+
+    names = list(table.names.values())
+    for person in table.everyone:
+        expect_the_course_to_hold_every_trick(person, names)
+        expect(sheet_failure(result_course(person))).to_have_count(0)
     assert page_errors == []
 
 
