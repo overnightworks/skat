@@ -19,19 +19,15 @@ from tests.e2e.support.audio import (
     wait_for_recordings_started,
 )
 from tests.e2e.support.bidding import (
-    CHIPS,
-    LIMIT_VALUE,
-    MORE,
     PASS,
-    PASS_KEY,
     STEP_KEY,
     STEP_SUFFIXES,
     BiddingTable,
     answer_of,
     assert_no_controls,
     bid_bar_of,
+    bid_readers,
     bubble_of,
-    chip,
     dealt_table,
     expect_the_pass_said,
     first_bid_above,
@@ -64,12 +60,8 @@ pytestmark = pytest.mark.e2e
 
 BIDDING = text(SOURCE_LANGUAGE, "table.bidding")
 HOLD = text(SOURCE_LANGUAGE, "bid.hold")
-ASK = text(SOURCE_LANGUAGE, "bid.ask")
-FIXED = text(SOURCE_LANGUAGE, "bid.fixed")
-ASKED = text(SOURCE_LANGUAGE, "bid.asked")
 PASS_AHEAD = text(SOURCE_LANGUAGE, "bid.passAhead")
 TAKEN_BACK = text(SOURCE_LANGUAGE, "bid.takenBack")
-CLEAR_LIMIT = text(SOURCE_LANGUAGE, "bid.clearLimit")
 LIMIT_CLEARED = text(SOURCE_LANGUAGE, "bid.limitCleared")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 WAITING_FOR_PLAYERS = text(SOURCE_LANGUAGE, "table.waitingForPlayers")
@@ -108,10 +100,9 @@ class Scene:
         return chairs
 
 
-def assert_the_chips(person: Page, table: BiddingTable) -> None:
+def assert_the_reach(person: Page, table: BiddingTable) -> None:
     expect(pass_key(person)).to_be_visible()
-    expect(person.locator(CHIPS)).to_have_text([str(value) for value in own_values(person, table)])
-    expect(person.locator(MORE)).to_be_visible()
+    bid_readers(person).expect_the_reach(person, own_values(person, table))
 
 
 def said_back(person: Page, word: str) -> Locator:
@@ -120,8 +111,8 @@ def said_back(person: Page, word: str) -> Locator:
 
 
 def assert_the_opening_bar(person: Page, table: BiddingTable) -> None:
-    expect(person.locator(STEP_KEY)).to_have_text(str(LOWEST_BID))
-    assert_the_chips(person, table)
+    expect(bid_readers(person).step_key_says(person)).to_have_text(str(LOWEST_BID))
+    assert_the_reach(person, table)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -136,22 +127,22 @@ def test_the_middlehand_opens_and_only_the_one_whose_turn_it_is_gets_the_key_tha
     expect_the_turn_at(middlehand, on_turn)
     for other in (table.forehand, table.rearhand):
         expect(counter_word_of(other)).to_have_text(BIDDING)
-        assert_the_chips(other, table)
+        assert_the_reach(other, table)
         expect(other.locator(STEP_KEY)).to_have_count(0)
         expect_the_turn_at(other, on_turn)
     expect(counter_word_of(table.watcher)).to_have_text(BIDDING)
     assert_no_controls(table.watcher)
 
-    chip(table.rearhand, own_values(table.rearhand, table)[-1]).click()
+    bid_readers(table.rearhand).set_the_limit_at(table.rearhand, own_values(table.rearhand, table)[-1])
 
-    expect(table.rearhand.get_by_role("button", name=CLEAR_LIMIT)).to_be_visible()
+    bid_readers(table.rearhand).expect_a_limit_shown(table.rearhand)
 
     middlehand.reload()
     assert_the_opening_bar(middlehand, table)
 
     middlehand.locator(STEP_KEY).click()
 
-    expect(table.forehand.locator(STEP_KEY)).to_have_text(HOLD)
+    expect(bid_readers(table.forehand).step_key_says(table.forehand)).to_have_text(HOLD)
     expect(middlehand.locator(STEP_KEY)).to_have_count(0)
     assert own_word(middlehand, table) == (AuctionAction.BID.value, LOWEST_BID)
 
@@ -164,15 +155,15 @@ def test_the_forehand_answers_a_bid_and_the_bidder_climbs_on(
     step(table.middlehand, table, AuctionAction.BID, SECOND_BID)
     forehand = table.forehand
 
-    expect(forehand.locator(STEP_KEY)).to_have_text(HOLD)
-    assert_the_chips(forehand, table)
+    expect(bid_readers(forehand).step_key_says(forehand)).to_have_text(HOLD)
+    assert_the_reach(forehand, table)
 
     forehand.reload()
-    expect(forehand.locator(STEP_KEY)).to_have_text(HOLD)
+    expect(bid_readers(forehand).step_key_says(forehand)).to_have_text(HOLD)
 
     forehand.locator(STEP_KEY).click()
 
-    expect(table.middlehand.locator(STEP_KEY)).to_have_text(str(THIRD_BID))
+    expect(bid_readers(table.middlehand).step_key_says(table.middlehand)).to_have_text(str(THIRD_BID))
     expect(forehand.locator(STEP_KEY)).to_have_count(0)
     assert own_word(forehand, table) == (AuctionAction.HOLD.value, SECOND_BID)
 
@@ -236,7 +227,7 @@ def test_at_the_top_of_the_ladder_no_key_says_a_higher_word(
 
     expect(pass_key(middlehand)).to_be_visible()
     expect(middlehand.locator(STEP_KEY)).to_have_count(0)
-    expect(middlehand.locator(f"{CHIPS}:enabled")).to_have_count(0)
+    bid_readers(middlehand).expect_nothing_above_the_standing_enabled(middlehand)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -257,7 +248,7 @@ def test_a_double_tap_takes_exactly_one_step(
 
     middlehand.locator(STEP_KEY).dblclick()
 
-    expect(table.forehand.locator(STEP_KEY)).to_have_text(HOLD)
+    expect(bid_readers(table.forehand).step_key_says(table.forehand)).to_have_text(HOLD)
     expect(middlehand.locator(STEP_KEY)).to_have_count(0)
     assert len(steps_sent) == 1
     assert own_word(middlehand, table) == (AuctionAction.BID.value, LOWEST_BID)
@@ -307,14 +298,14 @@ def test_a_limit_the_auction_has_passed_shows_the_refusal_and_the_stream_correct
     events = with_a_view_that_stays_as_it_is(rearhand, table)
     step(table.middlehand, table, AuctionAction.BID, first_bid_above(lowest))
 
-    chip(rearhand, lowest).dispatch_event("click")
+    bid_readers(rearhand).set_the_limit_at(rearhand, lowest, dispatched=True)
 
     expect(rearhand.get_by_role("status").filter(has_text=COMMAND_FAILED)).to_be_visible()
     assert own_plan(rearhand, table) is None
 
     rearhand.unroute(events)
 
-    expect(chip(rearhand, lowest)).to_be_disabled()
+    bid_readers(rearhand).expect_the_value_gone(rearhand, lowest)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -324,25 +315,26 @@ def test_a_limit_holds_for_its_owner_and_above_it_the_table_asks_him(
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     forehand, middlehand = table.forehand, table.middlehand
     limit = own_values(forehand, table)[-1]
+    bar = bid_readers(forehand)
 
-    chip(forehand, limit).click()
+    bar.set_the_limit_at(forehand, limit)
 
-    expect(chip(forehand, limit)).to_have_attribute("aria-pressed", "true")
-    expect(forehand.locator(LIMIT_VALUE)).to_have_text(str(limit))
-    expect(forehand.get_by_role("button", name=ASK, exact=True)).to_have_attribute("aria-pressed", "true")
+    bar.expect_the_limit_at(forehand, limit)
+    bar.expect_the_limit_value(forehand, limit)
+    bar.expect_the_limit_mode(forehand, PlanMode.ASK)
     assert own_plan(forehand, table) == limit_at(limit, PlanMode.ASK)
 
     middlehand.locator(STEP_KEY).click()
 
-    expect(middlehand.locator(STEP_KEY)).to_have_text(str(SECOND_BID))
+    expect(bid_readers(middlehand).step_key_says(middlehand)).to_have_text(str(SECOND_BID))
     assert_scene(table, Scene(HOLDER, replace(BIDDER, turn=True), SILENT, waits=("middlehand", "forehand")))
     assert own_word(forehand, table) == (AuctionAction.HOLD.value, LOWEST_BID)
 
     above = first_bid_above(limit)
     step(middlehand, table, AuctionAction.BID, above)
 
-    expect(forehand.get_by_text(ASKED)).to_contain_text(str(limit))
-    expect(forehand.locator(STEP_KEY)).to_have_text(HOLD)
+    bar.expect_the_limit_asked_at(forehand, limit)
+    expect(bid_readers(forehand).step_key_says(forehand)).to_have_text(HOLD)
     assert own_word(forehand, table) == (AuctionAction.HOLD.value, LOWEST_BID)
 
     forehand.locator(STEP_KEY).click()
@@ -352,26 +344,25 @@ def test_a_limit_holds_for_its_owner_and_above_it_the_table_asks_him(
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_limit_moved_to_another_chip_stays_fixed_and_above_it_the_table_passes_and_leaves_it_shown_without_keys(
+def test_a_limit_moved_to_another_value_stays_fixed_and_above_it_the_table_passes_and_leaves_it_shown_without_keys(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     forehand = table.forehand
     lowest, *_, highest = own_values(forehand, table)
-    chip(forehand, highest).click()
+    bar = bid_readers(forehand)
+    bar.set_the_limit_at(forehand, highest)
 
-    fixed = forehand.get_by_role("button", name=FIXED, exact=True)
+    bar.set_the_limit_mode(forehand, PlanMode.FIXED)
 
-    fixed.click()
-
-    expect(fixed).to_have_attribute("aria-pressed", "true")
+    bar.expect_the_limit_mode(forehand, PlanMode.FIXED)
     assert own_plan(forehand, table) == limit_at(highest, PlanMode.FIXED)
 
-    chip(forehand, lowest).click()
+    bar.set_the_limit_at(forehand, lowest)
 
-    expect(forehand.locator(LIMIT_VALUE)).to_have_text(str(lowest))
-    expect(fixed).to_have_attribute("aria-pressed", "true")
-    expect(chip(forehand, highest)).to_have_attribute("aria-pressed", "false")
+    bar.expect_the_limit_value(forehand, lowest)
+    bar.expect_the_limit_mode(forehand, PlanMode.FIXED)
+    bar.expect_the_limit_at(forehand, highest, lit=False)
     assert own_plan(forehand, table) == limit_at(lowest, PlanMode.FIXED)
 
     above = first_bid_above(lowest)
@@ -379,31 +370,31 @@ def test_a_limit_moved_to_another_chip_stays_fixed_and_above_it_the_table_passes
 
     assert_scene(table, Scene(JUST_PASSED, Marks(bubble=str(above)), ON_TURN, waits=("rearhand", "middlehand")))
     assert own_word(forehand, table) == (AuctionAction.PASS.value, None)
-    expect(forehand.locator(LIMIT_VALUE)).to_have_text(str(lowest))
-    expect(fixed).to_have_attribute("aria-pressed", "true")
+    bar.expect_the_limit_value(forehand, lowest)
+    bar.expect_the_limit_mode(forehand, PlanMode.FIXED)
     expect(bid_bar_of(forehand).get_by_role("button", disabled=False)).to_have_count(0)
-    expect(forehand.locator(f"{PASS_KEY}, {CHIPS}, {MORE}")).to_have_count(0)
+    bar.expect_no_keys_of_the_bar(forehand)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_second_tap_on_the_lit_chip_or_a_tap_on_the_cross_takes_the_limit_back_and_says_so_for_a_moment(
+def test_a_second_tap_on_the_limit_or_a_tap_on_the_cross_takes_it_back_and_says_so_for_a_moment(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     forehand = table.forehand
     limit = own_values(forehand, table)[0]
-    lit, said = chip(forehand, limit), said_back(forehand, LIMIT_CLEARED)
+    bar, said = bid_readers(forehand), said_back(forehand, LIMIT_CLEARED)
 
-    for take_back in (lit, forehand.get_by_role("button", name=CLEAR_LIMIT)):
-        lit.click()
-        expect(lit).to_have_attribute("aria-pressed", "true")
+    for take_back in bar.limit_take_backs(forehand, limit):
+        bar.set_the_limit_at(forehand, limit)
+        bar.expect_the_limit_at(forehand, limit)
         expect(said).to_have_count(0)
 
         take_back.click()
 
         expect(said).to_have_count(1)
-        expect(lit).to_have_attribute("aria-pressed", "false")
-        expect(forehand.locator(LIMIT_VALUE)).to_have_count(0)
+        bar.expect_the_limit_at(forehand, limit, lit=False)
+        bar.expect_no_limit_shown(forehand)
         assert own_plan(forehand, table) is None
     expect(said).to_have_count(0)
 

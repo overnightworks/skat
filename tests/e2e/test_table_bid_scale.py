@@ -11,13 +11,12 @@ from tests.e2e.support.auction_told import auction_shown, shown, watch_the_aucti
 from tests.e2e.support.audio import RECORDING_COUNT, tap, wait_for_recordings_decoded
 from tests.e2e.support.bidding import (
     LIMIT_KEY,
-    LIMIT_VALUE,
     PASS,
     STEP_KEY,
     UP_TO,
     BiddingTable,
     answer_of,
-    chip,
+    bid_readers,
     dealt_table,
     duel_as_read_by,
     first_bid_above,
@@ -51,11 +50,6 @@ HEARD_WITH_EACH_SHOWN = [0, 0, 0, 0, 0, 1]
 TOLD_WITHIN_MILLISECONDS = 15_000
 
 
-def more_key(person: Page) -> Locator:
-    """The key that opens the scale of all values and closes it again."""
-    return person.get_by_role("button", name=ALL_VALUES, exact=True)
-
-
 def scale(person: Page) -> Locator:
     return person.get_by_role("group", name=ALL_VALUES, exact=True)
 
@@ -79,11 +73,10 @@ def test_the_scale_marks_what_is_bid_and_what_his_cards_reach_and_a_value_picked
     limit = own_values(forehand, table)[-1]
     step(table.middlehand, table, AuctionAction.BID, SECOND_BID)
     expect(hold_key(forehand)).to_be_visible()
-    more = more_key(forehand)
+    bar = bid_readers(forehand)
 
-    more.click()
+    bar.open_the_scale(forehand)
 
-    expect(more).to_have_attribute("aria-expanded", "true")
     expect(on_the_scale(forehand, LOWEST_BID)).to_be_disabled()
     expect(on_the_scale(forehand, SECOND_BID)).to_be_enabled()
     expect(on_the_scale(forehand, first_bid_above(limit))).to_contain_text(PRESS_AND_HOLD)
@@ -98,7 +91,7 @@ def test_the_scale_marks_what_is_bid_and_what_his_cards_reach_and_a_value_picked
 
     # Set on his turn, the limit answers for him at once.
     expect(hold_key(forehand)).to_have_count(0)
-    expect(chip(forehand, limit)).to_have_attribute("aria-pressed", "true")
+    bar.expect_the_limit_at(forehand, limit)
     assert own_plan(forehand, table) == limit_at(limit, PlanMode.ASK)
     assert own_word(forehand, table) == (AuctionAction.HOLD.value, SECOND_BID)
 
@@ -106,9 +99,7 @@ def test_the_scale_marks_what_is_bid_and_what_his_cards_reach_and_a_value_picked
 
     expect(on_the_scale(forehand, SECOND_BID)).to_be_disabled()
 
-    more.click()
-
-    expect(scale(forehand)).to_have_count(0)
+    bar.close_the_scale(forehand)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -118,13 +109,13 @@ def test_a_tap_picks_a_value_his_cards_reach_and_the_bidders_key_says_it_at_once
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     middlehand = table.middlehand
     jump = own_values(middlehand, table)[-1]
-    more_key(middlehand).click()
+    bid_readers(middlehand).open_the_scale(middlehand)
     picked = on_the_scale(middlehand, jump)
 
     picked.click()
 
     expect(picked).to_have_attribute("aria-pressed", "true")
-    expect(middlehand.locator(STEP_KEY)).to_have_text(str(jump))
+    expect(bid_readers(middlehand).step_key_says(middlehand)).to_have_text(str(jump))
     expect(middlehand.locator(LIMIT_KEY)).to_have_text(f"{UP_TO} {jump}")
 
     middlehand.locator(STEP_KEY).click()
@@ -140,26 +131,27 @@ def test_a_tap_above_his_cards_picks_nothing_and_a_hold_picks_the_value_for_a_li
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     middlehand = table.middlehand
     above = first_bid_above(own_values(middlehand, table)[-1])
-    more_key(middlehand).click()
+    bar = bid_readers(middlehand)
+    bar.open_the_scale(middlehand)
     high = on_the_scale(middlehand, above)
 
     high.click()
 
     expect(high).to_have_attribute("aria-pressed", "false")
-    expect(middlehand.locator(LIMIT_KEY)).to_have_count(0)
+    bar.expect_no_limit_key(middlehand)
 
     high.hover()
     middlehand.mouse.down()
     expect(high).to_have_attribute("aria-pressed", "true")
     middlehand.mouse.up()
 
-    expect(middlehand.locator(STEP_KEY)).to_have_text(str(above))
+    expect(bar.step_key_says(middlehand)).to_have_text(str(above))
 
     middlehand.locator(LIMIT_KEY).click()
 
     # Set on his turn, the limit bids for him at once: the next value, not the limit.
     expect(hold_key(table.forehand)).to_be_visible()
-    expect(middlehand.locator(LIMIT_VALUE)).to_have_text(str(above))
+    bar.expect_the_limit_value(middlehand, above)
     assert own_plan(middlehand, table) == limit_at(above, PlanMode.ASK)
     assert own_word(middlehand, table) == (AuctionAction.BID.value, LOWEST_BID)
 
@@ -170,7 +162,7 @@ def test_the_keyboard_walks_the_scale_and_enter_picks_a_value_above_his_cards_at
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     middlehand = table.middlehand
-    more_key(middlehand).press("Enter")
+    bid_readers(middlehand).open_the_scale(middlehand, by_keyboard=True)
     values = scale(middlehand).get_by_role("button")
     expect(values).to_have_count(len(VALID_BIDS))
 
@@ -182,7 +174,7 @@ def test_the_keyboard_walks_the_scale_and_enter_picks_a_value_above_his_cards_at
     middlehand.keyboard.press("Enter")
 
     expect(values.last).to_have_attribute("aria-pressed", "true")
-    expect(middlehand.locator(STEP_KEY)).to_have_text(str(TOP_BID))
+    expect(bid_readers(middlehand).step_key_says(middlehand)).to_have_text(str(TOP_BID))
 
     middlehand.locator(STEP_KEY).press("Enter")
 

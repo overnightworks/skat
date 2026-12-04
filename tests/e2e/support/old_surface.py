@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from playwright.sync_api import expect
 
+from skat.table.records import PlanMode
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
     BOCK_CHIP,
@@ -344,6 +345,108 @@ def bid_bar(scope: Scope) -> Locator:
 
 def bid_scale(scope: Scope) -> Locator:
     return scope.locator(BID_SCALE)
+
+
+# What the bid bar's tests read of the bar, which the new look draws as a scale, a badge and three keys: each function
+# is read once by name, and `lampe` has the same names for the picture's part.
+_ALL_VALUES = text(SOURCE_LANGUAGE, "bid.allValues")
+_CLEAR_LIMIT = text(SOURCE_LANGUAGE, "bid.clearLimit")
+_ASKED = text(SOURCE_LANGUAGE, "bid.asked")
+_UP_TO = text(SOURCE_LANGUAGE, "bid.upTo")
+_MODE_NAMES = {PlanMode.ASK: text(SOURCE_LANGUAGE, "bid.ask"), PlanMode.FIXED: text(SOURCE_LANGUAGE, "bid.fixed")}
+
+
+def bid_chip(scope: Scope, value: int) -> Locator:
+    return scope.locator(".bid-chips").get_by_role("button", name=f"{_UP_TO} {value}", exact=True)
+
+
+def _scale_key(scope: Scope) -> Locator:
+    return scope.get_by_role("button", name=_ALL_VALUES, exact=True)
+
+
+def expect_the_reach(scope: Scope, values: list[int]) -> None:
+    """The bar offers the values his cards reach as chips, and a key that opens the scale."""
+    expect(scope.locator(BID_CHIPS)).to_have_text([str(value) for value in values])
+    expect(scope.locator(BID_MORE_CHIP)).to_be_visible()
+
+
+def open_the_scale(scope: Scope, *, by_keyboard: bool = False) -> None:
+    key = _scale_key(scope)
+    if by_keyboard:
+        key.press("Enter")
+    else:
+        key.click()
+    expect(key).to_have_attribute("aria-expanded", "true")
+
+
+def close_the_scale(scope: Scope) -> None:
+    _scale_key(scope).click()
+    expect(bid_scale(scope)).to_have_count(0)
+
+
+def set_the_limit_at(scope: Scope, value: int, *, dispatched: bool = False) -> None:
+    """One tap on the chip of `value`; `dispatched` sends the click event itself, where pointers are held off."""
+    chip = bid_chip(scope, value)
+    if dispatched:
+        chip.dispatch_event("click")
+    else:
+        chip.click()
+
+
+def limit_take_backs(scope: Scope, value: int) -> list[Locator]:
+    """The keys that take the limit at `value` back: its lit chip and the cross."""
+    return [bid_chip(scope, value), scope.get_by_role("button", name=_CLEAR_LIMIT)]
+
+
+def expect_the_limit_at(scope: Scope, value: int, *, lit: bool = True) -> None:
+    expect(bid_chip(scope, value)).to_have_attribute("aria-pressed", "true" if lit else "false")
+
+
+def expect_the_value_gone(scope: Scope, value: int) -> None:
+    expect(bid_chip(scope, value)).to_be_disabled()
+
+
+def expect_a_limit_shown(scope: Scope) -> None:
+    expect(scope.get_by_role("button", name=_CLEAR_LIMIT)).to_be_visible()
+
+
+def expect_no_limit_shown(scope: Scope) -> None:
+    expect(scope.locator(BID_LIMIT_VALUE)).to_have_count(0)
+
+
+def expect_the_limit_value(scope: Scope, value: int) -> None:
+    expect(scope.locator(BID_LIMIT_VALUE)).to_have_text(str(value))
+
+
+def expect_the_limit_mode(scope: Scope, mode: PlanMode) -> None:
+    expect(scope.get_by_role("button", name=_MODE_NAMES[mode], exact=True)).to_have_attribute("aria-pressed", "true")
+
+
+def set_the_limit_mode(scope: Scope, mode: PlanMode) -> None:
+    scope.get_by_role("button", name=_MODE_NAMES[mode], exact=True).click()
+
+
+def expect_the_limit_asked_at(scope: Scope, value: int) -> None:
+    """The table asks him above his limit, which its sentence names."""
+    expect(scope.get_by_text(_ASKED)).to_contain_text(str(value))
+
+
+def expect_no_limit_key(scope: Scope) -> None:
+    expect(scope.locator(BID_LIMIT_KEY)).to_have_count(0)
+
+
+def step_key_says(scope: Scope) -> Locator:
+    """The part of the step key that holds its word or number."""
+    return scope.locator(BID_STEP_KEY)
+
+
+def expect_nothing_above_the_standing_enabled(scope: Scope) -> None:
+    expect(scope.locator(f"{BID_CHIPS}:enabled")).to_have_count(0)
+
+
+def expect_no_keys_of_the_bar(scope: Scope) -> None:
+    """After his fixed limit passed, only the limit stands: no „Weg“, no chip, no key for the scale."""
+    expect(scope.locator(f"{BID_PASS_KEY}, {BID_CHIPS}, {BID_MORE_CHIP}")).to_have_count(0)
 
 
 def counter_word(scope: Scope) -> Locator:
