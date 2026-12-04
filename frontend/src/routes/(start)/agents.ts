@@ -20,7 +20,7 @@ type AgentsAnswer = { kind: "control"; control: AgentsControl } | { kind: "missi
 type CallAnswer = AgentsAnswer | { kind: "refused"; reason: AgentControlRefusal };
 
 // The kit has no words yet for a call that ended, or was refused, because someone at the table has not said yes to
-// agents (overnightworks/design#359). Until it has, the row reads busy and the refusal reads agent-unavailable.
+// agents. Until it has, the row reads busy and the refusal reads agent-unavailable.
 function kitOutcome(outcome: EndedAgentRowAnswer["outcome"]): AgentControlOutcome {
     return outcome === "not-everyone-agreed" ? "busy" : outcome;
 }

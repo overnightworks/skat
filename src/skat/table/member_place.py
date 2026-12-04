@@ -463,8 +463,8 @@ def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str,
 def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:
     """What a call to one agent comes to now, with how long the invitation of an inviting row stands, in whole seconds
     on the same clock, and how the caller's last call ended. The outcome is told wherever the person could call the
-    agent again and where only the room or the owner stands in the way, which are the two reasons an accept ends a call
-    with.
+    agent again and where only the room, the owner or a person at the table who has not said yes to agents stands in the
+    way, which are the three reasons an accept ends a call with.
     """
     return _call_offer(_offer_of(facts, table, entry, now), entry, facts.viewer_account, now)
 

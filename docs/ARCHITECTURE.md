@@ -169,6 +169,6 @@ Unit tests cover the logic, with a fake issuer for sign-in. Store and end-to-end
 - The reactions and the held answers of who may call agents live in one process: a restart forgets them. A Redis restart loses the queue of lapses, so a lease that lapses during the outage stamps its table only at the next resync of the wake channel or pod start. Two overlapping fresh group reads of one session rely on the issuer's refresh-token reuse: where the issuer refuses it, the second call answers `try-again` and writes nothing, and the first call's invitation stands.
 - A session's refresh and ID tokens are stored in plain text, because encrypting them needs a third secret on the same pod; a dump of `sessions` with the client secret mints access tokens until expiry.
 - Every agent call and sign-in entry takes one database-wide advisory lock, so they queue.
-- The host passes no list of who said yes to agents yet, so the app has not adopted the join condition and seats as before; the callable's reader waits for agents' reader of the served list and platform's service, and #948 holds the host's adoption.
+- The host passes no list of who said yes to agents yet, so the app has not adopted the join condition and seats as before.
 - A person's sessions are bounded only by their expiry, and account rows are never removed; both are small.
 - The table record, its views and the `tables` row hold the table and hand state in one type each; the seat count is stated in the engine, the table core and the store separately.
