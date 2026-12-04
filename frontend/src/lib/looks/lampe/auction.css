@@ -540,7 +540,7 @@
     display: flex;
     align-items: flex-end;
     gap: calc(4 * var(--u));
-    padding: calc(44 * var(--u)) calc(4 * var(--u)) calc(22 * var(--u));
+    padding: calc(26 * var(--u)) calc(4 * var(--u)) calc(20 * var(--u));
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -599,14 +599,13 @@
         0 0 calc(16 * var(--u)) rgba(255, 200, 110, 0.55);
 }
 
-/* The flag of the game his cards reach at this value and the pin of his limit stand above it. */
+/* The flag of the game his cards reach at this value and the pin of his limit stand side by side above it. */
 [data-look="lampe"] .bid .scale .v .marks {
     position: absolute;
     bottom: calc(100% + 2 * var(--u));
     left: 50%;
     translate: -50% 0;
     display: flex;
-    flex-direction: column;
     align-items: center;
     gap: calc(2 * var(--u));
     color: var(--brass-hi);
