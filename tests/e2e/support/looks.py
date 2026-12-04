@@ -47,7 +47,8 @@ class Family(StrEnum):
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
     `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
-    the standings, the series' end and the next series' sheet.
+    the standings, the series' end and the next series' sheet. `NEWEST_FIRST` is today's list, which puts the newest
+    game on top; lampe's block writes the games in the order played.
     """
 
     CHAIRS = "chairs"
@@ -70,6 +71,7 @@ class Family(StrEnum):
     RESULT = "result"
     SERIES = "series"
     SERIES_END = "series end"
+    NEWEST_FIRST = "the list of games names the newest game first"
     REACTIONS = "reactions"
     CALL = "call"
     FRAME = "frame"
@@ -149,6 +151,18 @@ SKAT_PAIRS = Reader(Family.SERIES, "the skat lines of a game's sheet")
 TAKER_DOTS = Reader(Family.SERIES, "the marks of who took the skat")
 TRICK_COUNT = Reader(Family.SERIES, "a sheet trick's count")
 SHEET_FAILURE = Reader(Family.SERIES, "the sentence of a sheet that could not be read")
+STANDING_ROWS = Reader(Family.SERIES_END, "the standings' rank rows")
+STANDING_PLACE = Reader(Family.SERIES_END, "a rank's place")
+STANDING_NAME = Reader(Family.SERIES_END, "a rank's name")
+STANDING_NOTE = Reader(Family.SERIES_END, "a note under a rank's name")
+STANDING_TOTAL = Reader(Family.SERIES_END, "a rank's total")
+STANDING_AI_MARK = Reader(Family.SERIES_END, "a rank's mark that an agent held the seat")
+SERIES_END_KEYS = Reader(Family.SERIES_END, "the keys that go on at the series' end")
+NEXT_SERIES_LINE = Reader(Family.SERIES_END, "the line that tells what the next series begins with")
+CLOSED_RANKS = Reader(Family.SERIES_END, "the ranks of an ended table")
+CLOSED_GAMES = Reader(Family.SERIES_END, "the keys of an ended table's games")
+NEWEST_CLOSED_GAME = Reader(Family.SERIES_END, "the key of an ended table's newest game")
+LIST_FAILURE = Reader(Family.SERIES, "the sentence of a list of games that could not be read")
 
 
 class RegionNotDrawnError(AssertionError):
@@ -200,6 +214,8 @@ def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
 
 
 SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")
+# Both looks draw the next series' sheet as one component under one class, so no reader tells them apart.
+NEXT_SERIES_SHEET = ".sheet.next-series"
 
 
 def game_list(scope: Scope) -> Locator:
@@ -227,3 +243,8 @@ def sheet_taker_dots(lines: Locator) -> Locator:
 def sheet_trick_count(trick: Locator) -> Locator:
     """The count a trick of the sheet carries; its row's text cannot say it, as an index letter can be a digit."""
     return trick.locator(".pts")
+
+
+def next_series_sheet(scope: Scope) -> Locator:
+    """The sheet that changes the next series' length and rules, which both looks draw as one component."""
+    return scope.locator(NEXT_SERIES_SHEET)

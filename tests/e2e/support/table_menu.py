@@ -34,9 +34,7 @@ TODAY_BESIDE_THE_MENU = (4, 4)
 
 def _until_the_menu_has_read(person: Page | FrameLocator) -> AbstractContextManager[None]:
     """Today's menu reads the agents when it opens; the new look's menu has no row that needs them."""
-    if isinstance(person, Page) and look_of(person) is Look.TODAY:
-        return until_the_agents_are_read(person)
-    return nullcontext()
+    return until_the_agents_are_read(person) if isinstance(person, Page) else nullcontext()
 
 
 def menu_key(person: Page | FrameLocator) -> Locator:

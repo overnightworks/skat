@@ -46,6 +46,16 @@ describe("the result's scene", () => {
         expect(resultScene({ ...table(1, {}), series: seriesAt({ end_proposal: proposal }) }, input())).toBeNull();
     });
 
+    it("returns with „Weiter“ once the proposal to end the series was refused", () => {
+        const refused = { ...table(1, {}), series: seriesAt({ end_refused_seats: [2] }) };
+
+        expect(resultScene(refused, input())?.weiter).toEqual({
+            kind: "tap",
+            word: words["table.weiter"],
+            pressable: true,
+        });
+    });
+
     it("carries the declared card for the viewer, named as a region", () => {
         const scene = resultScene(table(2, {}), input());
 

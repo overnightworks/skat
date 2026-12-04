@@ -5,21 +5,29 @@ from typing import TYPE_CHECKING
 
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.tables import TABLES_PATH
-from tests.e2e.support import old_surface
 from tests.e2e.support.hands import read
 from tests.e2e.support.looks import (
     BOCK_CHIP,
+    CLOSED_GAMES,
+    CLOSED_RANKS,
     COUNT_KEY,
     GAME_LIST,
     GAME_SHEET,
+    LIST_FAILURE,
     LISTED_GAMES,
+    NEWEST_CLOSED_GAME,
+    NEXT_SERIES_LINE,
+    SERIES_END_KEYS,
     SHEET_FAILURE,
     SKAT_PAIRS,
+    STANDING_AI_MARK,
+    STANDING_NAME,
+    STANDING_NOTE,
+    STANDING_PLACE,
+    STANDING_ROWS,
+    STANDING_TOTAL,
     TAKER_DOTS,
     TRICK_COUNT,
-    Family,
-    Look,
-    on_its_look,
 )
 
 if TYPE_CHECKING:
@@ -70,21 +78,15 @@ def open_the_game(person: Page, number: int = 1) -> Locator:
     return game_sheet(person, number)
 
 
-def standing_rows(person: Page) -> Locator:
-    return on_its_look(person, Family.SERIES_END, {Look.TODAY: old_surface.standing_rows})(person)
-
-
-def standing_place(row: Locator) -> Locator:
-    return on_its_look(row, Family.SERIES_END, {Look.TODAY: old_surface.standing_place})(row)
-
-
-def standing_name(row: Locator) -> Locator:
-    return on_its_look(row, Family.SERIES_END, {Look.TODAY: old_surface.standing_name})(row)
-
-
-def standing_note(row: Locator) -> Locator:
-    return on_its_look(row, Family.SERIES_END, {Look.TODAY: old_surface.standing_note})(row)
-
-
-def standing_total(row: Locator) -> Locator:
-    return on_its_look(row, Family.SERIES_END, {Look.TODAY: old_surface.standing_total})(row)
+standing_rows: Callable[[Scope], Locator] = partial(read, reader=STANDING_ROWS)
+standing_place: Callable[[Locator], Locator] = partial(read, reader=STANDING_PLACE)
+standing_name: Callable[[Locator], Locator] = partial(read, reader=STANDING_NAME)
+standing_note: Callable[[Locator], Locator] = partial(read, reader=STANDING_NOTE)
+standing_total: Callable[[Locator], Locator] = partial(read, reader=STANDING_TOTAL)
+standing_ai_mark: Callable[[Locator], Locator] = partial(read, reader=STANDING_AI_MARK)
+series_end_keys: Callable[[Scope], Locator] = partial(read, reader=SERIES_END_KEYS)
+next_line: Callable[[Scope], Locator] = partial(read, reader=NEXT_SERIES_LINE)
+closed_ranks: Callable[[Scope], Locator] = partial(read, reader=CLOSED_RANKS)
+closed_games: Callable[[Scope], Locator] = partial(read, reader=CLOSED_GAMES)
+newest_closed_game: Callable[[Scope], Locator] = partial(read, reader=NEWEST_CLOSED_GAME)
+list_failure: Callable[[Scope | Locator], Locator] = partial(read, reader=LIST_FAILURE)

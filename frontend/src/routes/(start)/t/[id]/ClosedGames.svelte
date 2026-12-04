@@ -1,31 +1,21 @@
 <script lang="ts">
     import { page } from "$app/state";
     import { gameRows, type GameRow } from "#lib/series.ts";
+    import { readClosedList, seriesList } from "#lib/table/seriesList.svelte.ts";
     import GameRowFace from "#lib/ui/GameRowFace.svelte";
     import GameSheet from "#lib/ui/GameSheet.svelte";
     import { words } from "#lib/words.ts";
-    import { readSeriesList } from "../../seriesList.ts";
 
     // The games of the ended table's last series, newest first; a tap on a row opens its sheet as the live list does.
     // The route has an [id] segment, so the parameter is always present.
     const id = $derived(page.params.id as string);
 
     let sheet: HTMLDialogElement | undefined = $state();
-    let rows = $state<GameRow[] | null>(null);
-    let failed = $state(false);
+    const rows = $derived(seriesList.entries === null ? null : gameRows(seriesList.entries));
+    const failed = $derived(seriesList.failed);
     let opened = $state<GameRow | null>(null);
 
-    $effect(() => {
-        let current = true;
-        void readSeriesList(id).then((entries) => {
-            if (!current) return;
-            failed = entries === null;
-            rows = entries === null ? null : gameRows(entries);
-        });
-        return () => {
-            current = false;
-        };
-    });
+    $effect(() => readClosedList(id));
 </script>
 
 <div class="gamesbox">

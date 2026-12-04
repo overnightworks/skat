@@ -1,5 +1,6 @@
 """The new look's list of the series, the Skatblock: the keys that close it and return from a game's sheet, its
-sentences for an empty or an unread list, the Bock mark of a game and the putters beside the skat.
+sentences for an empty or an unread list, the order of its games, the Bock mark of a game and the putters beside
+the skat.
 
 What both looks share of the list and the sheet is in `test_table_game_sheet` and `test_table_series`.
 """
@@ -12,12 +13,14 @@ from playwright.sync_api import Page, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bock import BockRamschTable
 from tests.e2e.support.lampe import block_close_key, bock_marks, sheet_back_key
+from tests.e2e.support.passed_in_series import game_count
 from tests.e2e.support.people import PHONE
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.series import (
     LIST_ROUTE,
     SHEET_ROUTE,
     game_list,
+    game_sheet,
     listed_games,
     open_the_game,
     series_count,
@@ -136,4 +139,26 @@ def test_only_a_game_played_in_a_bock_round_carries_the_bock_mark(
 
     expect(listed_games(person)).to_have_count(2)
     expect(bock_marks(person)).to_have_count(1)
+    assert page_errors == []
+
+
+def test_the_block_writes_the_games_in_the_order_played_and_the_count_follows(
+    played_out_table: RamschTable,
+    page_errors: list[str],
+) -> None:
+    table = played_out_table
+    table.ready_all()
+    table.pass_all()
+    table.play_out()
+    person = table.pages[1]
+
+    expect(series_count(person)).to_have_text(game_count(2))
+    series_count(person).click()
+
+    expect(listed_games(person)).to_have_count(2)
+    listed_games(person).first.click()
+    expect(game_sheet(person, 1)).to_be_visible()
+    sheet_back_key(person).click()
+    listed_games(person).last.click()
+    expect(game_sheet(person, 2)).to_be_visible()
     assert page_errors == []

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 from sqlalchemy import select, update
 
 from skat.store.game_list import append_game_list
@@ -17,11 +17,18 @@ from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.hands import own_cards
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.series import game_list
+from tests.e2e.support.series import (
+    closed_games,
+    closed_ranks,
+    game_list,
+    list_failure,
+    newest_closed_game,
+    standing_ai_mark,
+)
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
 from tests.e2e.support.tables import (
     assert_never_reloaded,
@@ -64,15 +71,6 @@ pytestmark = [
 ]
 
 
-def standings_of(person: Page) -> Locator:
-    """The rows of the standings, one per seat; a row of the games is a button."""
-    return person.get_by_role("listitem").filter(has_not=person.get_by_role("button"))
-
-
-def games_of(person: Page) -> Locator:
-    return person.get_by_role("listitem").get_by_role("button")
-
-
 def played_longer_ago_than_the_days(server: RunningServer, table_id: str) -> None:
     last_play = datetime.now(UTC) - timedelta(days=UNPLAYED_DAYS + 1)
     with server.engine.begin() as connection:
@@ -99,7 +97,7 @@ def test_a_dealt_table_nobody_played_at_for_the_days_shows_its_end_to_every_open
         watch_until_the_agents_are_read(person, e2e_server, path)
         sit_in(person, seat)
     watch_until_the_agents_are_read(dora, e2e_server, path)
-    expect(old_surface.card_faces(anna).first).to_be_visible()
+    expect(own_cards(anna).first).to_be_visible()
     open_pages = (anna, ben, cleo, dora)
     # A page asks for the table's agents when its stream brings its first table; the table ends only after all have.
     for person in open_pages:
@@ -242,15 +240,15 @@ def test_the_old_link_of_a_closed_table_with_games_shows_the_standings_and_the_g
     person.goto(f"{server.base_url}{path}")
 
     expect(person.get_by_role("heading", name=text(SOURCE_LANGUAGE, "closed.seriesEnded"))).to_be_visible()
-    expect(person.get_by_text(text(SOURCE_LANGUAGE, "table.seriesGames", count=len(GAME_SEATS)))).to_be_visible()
-    expect(standings_of(person)).to_have_count(len(SEAT_NAMES))
+    expect(
+        person.get_by_text(text(SOURCE_LANGUAGE, "table.seriesGames", count=len(GAME_SEATS)), exact=True)
+    ).to_be_visible()
+    expect(closed_ranks(person)).to_have_count(len(SEAT_NAMES))
     for name in SEAT_NAMES:
-        rank = standings_of(person).filter(has_text=name)
+        rank = closed_ranks(person).filter(has_text=name)
         expect(rank).to_have_count(1)
-        # The mark's text belongs to the design library's AiMark, which no catalog key names, so the test finds the
-        # component instead of its words.
-        expect(rank.locator(".ai-mark")).to_have_count(1 if name == AGENT_NAME else 0)
-    expect(games_of(person)).to_have_count(len(GAME_SEATS))
+        expect(standing_ai_mark(rank)).to_have_count(1 if name == AGENT_NAME else 0)
+    expect(closed_games(person)).to_have_count(len(GAME_SEATS))
     expect(person.get_by_text(closer)).to_have_count(0)
     expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
 
@@ -262,7 +260,7 @@ def test_a_game_of_the_closed_link_opens_its_sheet(
     person = record_page_errors(open_person(username="anna", server=server, **PHONE), page_errors)
     person.goto(f"{server.base_url}{path}")
 
-    games_of(person).first.click()
+    newest_closed_game(person).click()
 
     expect(person.get_by_role("group", name=text(SOURCE_LANGUAGE, "table.sheetTitle", number="3"))).to_be_visible()
 
@@ -273,7 +271,7 @@ def test_the_sheet_of_a_game_of_the_closed_link_closes_by_its_way_back_by_escape
     server, path, _ = closed_with_games
     person = record_page_errors(open_person(username="anna", server=server, **PHONE), page_errors)
     person.goto(f"{server.base_url}{path}")
-    first_game = games_of(person).first
+    first_game = newest_closed_game(person)
     sheet = game_list(person)
 
     first_game.click()
@@ -305,8 +303,8 @@ def test_a_list_of_the_closed_link_the_server_cannot_read_says_so(
 
     person.goto(f"{server.base_url}{path}")
 
-    expect(person.get_by_role("alert")).to_have_text(text(SOURCE_LANGUAGE, "table.seriesListFailed"))
-    expect(games_of(person)).to_have_count(0)
+    expect(list_failure(person)).to_have_text(text(SOURCE_LANGUAGE, "table.seriesListFailed"))
+    expect(closed_games(person)).to_have_count(0)
     assert page_errors == []
 
 
@@ -316,7 +314,7 @@ def test_a_new_table_opens_from_the_closed_link_with_games(
     server, path, _ = closed_with_games
     person = record_page_errors(open_person(username="anna", server=server, **PHONE), page_errors)
     person.goto(f"{server.base_url}{path}")
-    expect(games_of(person)).to_have_count(len(GAME_SEATS))
+    expect(closed_games(person)).to_have_count(len(GAME_SEATS))
 
     click_new_table(person)
 

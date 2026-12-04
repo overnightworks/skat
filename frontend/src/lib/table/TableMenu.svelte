@@ -11,6 +11,7 @@
         onplayopen: () => void;
         ongiveup: () => void;
         onabort: () => void;
+        onendseries: () => void;
     }
 </script>
 
@@ -119,7 +120,7 @@
                     <span class="label">{words["rules.title"]}</span>
                 </button>
             {/if}
-            {#if table !== null && (table.game.shorten || table.game.playOpen || table.game.giveUp || table.game.abort)}
+            {#if table !== null && (table.game.shorten || table.game.playOpen || table.game.giveUp || table.game.abort || table.game.endSeries)}
                 {@const game = table.game}
                 <h3 class="menu-section">{words["table.menuGame"]}</h3>
                 {#if game.shorten}
@@ -161,6 +162,19 @@
                         />
                     {/if}
                 {/key}
+                {#if game.endSeries}
+                    <TwoTapKey
+                        class="row end-series"
+                        idle={words["table.endSeries"]}
+                        armedWord={words["table.endSeriesSure"]}
+                        disarmOnOtherTap={false}
+                        disabled={game.busy}
+                        onconfirm={() => {
+                            open = false;
+                            table.onendseries();
+                        }}
+                    />
+                {/if}
                 {#if game.abort}
                     <TwoTapKey
                         class="row abort danger"

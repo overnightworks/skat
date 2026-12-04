@@ -4,7 +4,7 @@ import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
 import { openCardsOf } from "#lib/playView.ts";
 import { ramschMarks } from "#lib/ramschView.ts";
 import { declaredResult } from "#lib/result.ts";
-import { resultOnStage, seriesEndOnStage } from "#lib/series.ts";
+import { resultOnStage, seriesEndProposed } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { drawingOrder, positionWord, type Card, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
@@ -128,7 +128,7 @@ export interface Moments {
 /** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
 export function chairScenes(table: Table, { trickMoving = false, auctionWon = false }: Moments = {}): ChairScene[] {
     const turn = trickMoving ? [] : seatsOnTurn(table);
-    const resultStands = resultOnStage(table) && !seriesEndOnStage(table);
+    const resultStands = resultOnStage(table) && !seriesEndProposed(table);
     return drawingOrder(table.chairs).map((chair, index) => {
         const sitter = sitterOf(chair);
         const who = nameIn(chair);

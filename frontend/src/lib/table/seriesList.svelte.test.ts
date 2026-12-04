@@ -10,6 +10,7 @@ import {
     openedSheet,
     openGame,
     openList,
+    readClosedList,
     readOpenedSheet,
     rereadWhileOpen,
     seriesList,
@@ -266,5 +267,57 @@ describe("the series' list", () => {
         settleList(tableBetweenGames(0, seriesAt({ game_number: 3, over: true })));
 
         expect(seriesList.open).toBe(false);
+    });
+});
+
+describe("the games of an ended table", () => {
+    afterEach(() => {
+        closeList();
+        vi.unstubAllGlobals();
+    });
+
+    it("reads the games once and holds the list open while the page shows the table", async () => {
+        listed = [FIRST, SECOND];
+        sheetFailed = false;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((path: string) => Promise.resolve(answer(path))),
+        );
+
+        const stop = readClosedList(ID);
+
+        await vi.waitFor(() => {
+            expect(seriesList.entries).toEqual([FIRST, SECOND]);
+        });
+        expect([seriesList.open, seriesList.failed, reads(LIST_PATH)]).toEqual([true, false, 1]);
+        stop();
+        expect(seriesList.open).toBe(false);
+    });
+
+    it("says a read failed and shows no games", async () => {
+        listed = null;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((path: string) => Promise.resolve(answer(path))),
+        );
+
+        const stop = readClosedList(ID);
+
+        await vi.waitFor(() => {
+            expect(seriesList.failed).toBe(true);
+        });
+        expect(seriesList.entries).toBeNull();
+        stop();
+    });
+
+    it("drops a read that answers after the page left the table", async () => {
+        listed = [FIRST];
+        const answers = holdReads(LIST_PATH);
+
+        readClosedList(ID)();
+        answers[0]?.();
+        await settled();
+
+        expect(seriesList.entries).toBeNull();
     });
 });
