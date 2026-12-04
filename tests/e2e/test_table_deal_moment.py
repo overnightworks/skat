@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.server import RunningServer
 
+pytestmark = pytest.mark.e2e
+
 # Whether the bid control waits is no matter of the width, so its proof runs at one.
 ONE_WIDTH = [pytest.param(PHONE, id="390")]
 MOVES = "no-preference"
