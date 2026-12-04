@@ -105,19 +105,21 @@ def seated(
         agent.close()
 
 
+@pytest.mark.parametrize("seated", WIDTHS, indirect=True)
 def test_what_an_agent_states_about_its_turns_shows_at_its_chair_for_every_viewer_until_its_next_statement(
     seated: SeatedAgent, page_errors: list[str]
 ) -> None:
     seated.state(thinking=True)
 
     for person in seated.viewers:
-        expect(thinking_eyes(person, seated.seat)).to_have_count(1)
+        expect(thinking_eyes(person, seated.seat)).to_be_visible()
         expect(chair_of(person, seated.seat)).to_have_accessible_name(SAYS_IT_THINKS)
         expect(stopped_line(person, seated.seat)).to_have_count(0)
 
     seated.state(stopped=StopOutcome.BUDGET_SPENT)
 
     for person in seated.viewers:
+        expect(stopped_line(person, seated.seat)).to_be_visible()
         expect(stopped_line(person, seated.seat)).to_have_text(BUDGET_SPENT)
         expect(thinking_eyes(person, seated.seat)).to_have_count(0)
         expect(chair_of(person, seated.seat)).not_to_have_accessible_name(SAYS_IT_THINKS)
