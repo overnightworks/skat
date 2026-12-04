@@ -84,11 +84,12 @@ function measured(thrown: Thrown): Measured {
 // set nothing plays.
 function play(thrown: Thrown, spec: AnimationSpec, set: MotionSet | undefined, seed: string): Ending[] {
     const { timeline, jolts } = timelineOf(spec, measured(thrown), set, drawsOf(seed, thrown, "toss"));
-    const shaken: Record<Shaken, Anchor | null> = { thrower: chairOf(thrown), table: TABLE };
+    const shaken: Partial<Record<Shaken, Anchor | null>> = { thrower: chairOf(thrown), table: TABLE };
     const flown =
         timeline.seconds > 0 ? [playAt(drawingOf(thrown), timeline.tracks, timeline.seconds, { stays: true })] : [];
     const shakes = jolts.map(({ on, track, seconds, startsAfter }) => {
-        // A jolt on the thrower's chair is compiled only where the chair is marked, which a watcher has none.
+        // A jolt is compiled only on a place a throw measures: the table, and the thrower's chair where it is marked,
+        // which a watcher has none.
         const place = shaken[on] as Anchor;
         return playAt(place, track, seconds, { startsAfter, composite: "add" });
     });

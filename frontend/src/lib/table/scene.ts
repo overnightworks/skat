@@ -6,7 +6,7 @@ import { sitQuestionLine } from "#lib/openChair.ts";
 import type { AnswerMark } from "#lib/giveUp.ts";
 import { seriesRefusalNotice } from "#lib/series.ts";
 import { auctionOf, declaringPlaqueOf, type AuctionScene, type ChairAuction, type DeclaringPlaque } from "./auction.ts";
-import { chairScenes } from "./chairs.ts";
+import { chairScenes, type Nudging } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
 import { declareScene, NOTHING_DECLARED, type DeclareScene, type DeclareTalk } from "./declaring.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
@@ -143,6 +143,14 @@ export interface ChairWord {
 /** Whether a chair plays the game or defends against it. */
 export type ChairRole = "declarer" | "defender";
 
+/** The coaster at a chair, which carries its sitter's running total. */
+export interface ChairCoaster {
+    /** The total as the coaster shows it, a negative one with its minus sign. */
+    readonly text: string;
+    /** The coaster's accessible name, which tells the total. */
+    readonly name: string;
+}
+
 /** One chair of the table. A look draws it as a group that carries `name`, so every look tells a chair the same way. */
 export interface ChairScene {
     readonly seat: number;
@@ -165,6 +173,12 @@ export interface ChairScene {
     readonly pushed: boolean;
     /** The last Kontra or Re word the chair said in the running hand; none before one. */
     readonly word: ChairWord | null;
+    /** The coaster with the sitter's running total; none for a free chair and, in a table's first series, before its first result. */
+    readonly coaster: ChairCoaster | null;
+    /** The name of the key that nudges the sitter, while this page offers it; none otherwise. */
+    readonly bell: string | null;
+    /** The line the sitter grumbles while the cowbell rings over the chair; none while it does not ring. */
+    readonly grumble: string | null;
     /** The marks the chair carries beyond the auction: its answer to a question to the table, then the first card's cross. */
     readonly marks: readonly AnswerMark[];
     /** The cards the chair holds open to every viewer, in a hand's order; none while it holds none. */
@@ -180,8 +194,8 @@ export interface ChairScene {
     readonly free: FreeChair | null;
     /**
      * The chair's accessible name, which tells the chair's own facts. The parts that speak for themselves are left out:
-     * `thinkingName` tells the thinking, the kit's part says the stopped outcome, and the word, the held cards, the
-     * open hand and a free chair's keys each carry their own name.
+     * `thinkingName` tells the thinking, the kit's part says the stopped outcome, and the word, the coaster, the bell,
+     * the cowbell with its line, the held cards, the open hand and a free chair's keys each carry their own name.
      */
     readonly name: string;
     /**
@@ -371,6 +385,8 @@ export interface Happenings {
     /** The next series' sheet the viewer opened. */
     readonly nextSeries?: NextSeriesChange | null;
     readonly agents?: AgentsTalk;
+    /** What the page holds of the nudge: the chairs it offers the bell at, and the line each grumbles while its cowbell rings. */
+    readonly nudging?: Nudging;
 }
 
 /** The sentences about the chairs the surface shows: what could not be sent or the refused proposal's notice, who got a taken chair, the note, and a plan taken back. */
@@ -409,9 +425,10 @@ export function surfaceScene(
         nextSeries = null,
         reactions = NOTHING_THROWN,
         agents = NOTHING_AGENTS,
+        nudging,
     }: Happenings = {},
 ): TableSurfaceScene {
-    const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon });
+    const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon, nudging });
     return {
         page: null,
         status,
