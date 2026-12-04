@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
-from skat.table.records import CreateTable, SitDown, StandUp, Visibility
+from skat.table.records import CreateTable, OccupantKind, SitDown, StandUp, Visibility
 from skat.table.rules import CHAIRS_PER_TABLE, STAND_UP
 from skat.table.series_end import END_ANSWER_SECONDS
 from skat.table.service import CommandIdReusedError
@@ -67,7 +67,7 @@ def stand_up(table_id: TableIdInPath, body: CommandRequest) -> StandUp:
     return StandUp(command_id=body.command_id, table_id=table_id)
 
 
-def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeList) -> APIRouter:
+def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeList, choice_url: str) -> APIRouter:
     router = APIRouter()
 
     @router.post(
@@ -83,7 +83,12 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
         the first hand; where a hand waits for a sitter, the sit takes that seat over as it stands.
         """
         command = SitDown(command_id=body.command_id, table_id=table_id, seat=body.seat)
-        answer = await command_answer(partial(tables.sit, actor_of(request), command), presence, table_id, response)
+        actor = actor_of(request)
+        # The link is the person's own: an agent refused a seat cannot say yes for anyone.
+        link = choice_url if actor.kind is OccupantKind.PERSON else None
+        answer = await command_answer(
+            partial(tables.sit, actor, command), presence, table_id, response, choice_url=link
+        )
         # A sit while a result is pending marks the sitter ready, which may complete the marks.
         if isinstance(answer, TableAnswer):
             presence.chair_taken(table_id)
@@ -99,8 +104,10 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
     return router
 
 
-def create_seating_router(tables: TableService, presence: Presence, wakes: WakeList) -> APIRouter:
-    """The routes that open a table and take or leave its chairs."""
+def create_seating_router(tables: TableService, presence: Presence, wakes: WakeList, choice_url: str) -> APIRouter:
+    """The routes that open a table and take or leave its chairs; `choice_url` is where a person refused a chair for
+    not having said yes to agents is told to say it.
+    """
     router = APIRouter()
 
     @router.post(
@@ -139,5 +146,5 @@ def create_seating_router(tables: TableService, presence: Presence, wakes: WakeL
         assert view is not None  # noqa: S101 - narrows the type; a created or replayed table is never deleted
         return answer_of(view)
 
-    router.include_router(_create_chairs_router(tables, presence, wakes))
+    router.include_router(_create_chairs_router(tables, presence, wakes, choice_url))
     return router

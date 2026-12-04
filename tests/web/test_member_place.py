@@ -183,7 +183,7 @@ class TestAnInvitationIsAcceptedAtOnce:
         with at_the_table(skat, table_id, owner):
             answer = agent.accept(table_id, offer, keep_days=days)
 
-        assert answer.is_error
+        assert (answer.is_error, answer.text.startswith(ARGUMENTS_REFUSED_TEXT)) == (True, True)
         assert "keep_days" in answer.text
         assert keep_days_of(skat, table_id) == [None, None, None]
         assert [standing["state"] for standing in standing_of(agent)] == ["invited"]

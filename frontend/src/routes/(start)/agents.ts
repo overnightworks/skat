@@ -1,4 +1,4 @@
-import type { AgentControlRefusal } from "overnightworks-design";
+import type { AgentControlOutcome, AgentControlRefusal } from "overnightworks-design";
 import {
     CALL_REFUSAL_TOKENS,
     TABLE_AGENT_CALL_SUFFIX,
@@ -7,14 +7,34 @@ import {
     TABLES_PATH,
     type AgentControlAnswer,
     type CallRefusalAnswer,
+    type EndedAgentRowAnswer,
 } from "#lib/wire.ts";
 import { CONFLICT_STATUS, fetchOrNull, fetchSigningInAgain, isRefusal, NOT_FOUND_STATUS } from "./tables.ts";
 
-// The control that calls agents and one of its rows, as the server sends them; the kit's rows take the same shape.
-export type AgentsControl = AgentControlAnswer;
-export type AgentRow = AgentsControl["rows"][number];
+// The control that calls agents and one of its rows, as the server sends them with the kit's words for an ended row.
+type WireRow = AgentControlAnswer["rows"][number];
+export type AgentRow =
+    Exclude<WireRow, EndedAgentRowAnswer> | (Omit<EndedAgentRowAnswer, "outcome"> & { outcome: AgentControlOutcome });
+export type AgentsControl = Omit<AgentControlAnswer, "rows"> & { rows: AgentRow[] };
 type AgentsAnswer = { kind: "control"; control: AgentsControl } | { kind: "missing" } | { kind: "failed" };
-type CallAnswer = AgentsAnswer | { kind: "refused"; reason: CallRefusalAnswer["reason"] };
+type CallAnswer = AgentsAnswer | { kind: "refused"; reason: AgentControlRefusal };
+
+// The kit has no words yet for a call that ended, or was refused, because someone at the table has not said yes to
+// agents (overnightworks/design#359). Until it has, the row reads busy and the refusal reads agent-unavailable.
+function kitOutcome(outcome: EndedAgentRowAnswer["outcome"]): AgentControlOutcome {
+    return outcome === "not-everyone-agreed" ? "busy" : outcome;
+}
+
+function kitRefusal(reason: CallRefusalAnswer["reason"]): AgentControlRefusal {
+    return reason === "not-everyone-agreed" ? "agent-unavailable" : reason;
+}
+
+function kitControl(control: AgentControlAnswer): AgentsControl {
+    return {
+        ...control,
+        rows: control.rows.map((row) => (row.state === "ended" ? { ...row, outcome: kitOutcome(row.outcome) } : row)),
+    };
+}
 
 // The next read of an `inviting` row is at least this long after the last, so a clock that runs ahead asks once more
 // and never in a tight loop; a read that failed is asked again after the retry wait while a row is `inviting`.
@@ -33,7 +53,7 @@ async function answerOfAgents(answer: Response | null): Promise<AgentsAnswer> {
     if (answer.status === NOT_FOUND_STATUS) return { kind: "missing" };
     if (!answer.ok) return { kind: "failed" };
     try {
-        return { kind: "control", control: (await answer.json()) as AgentsControl };
+        return { kind: "control", control: kitControl((await answer.json()) as AgentControlAnswer) };
     } catch {
         // A body that could not be read or decoded is a failed answer, so the follower asks again.
         return { kind: "failed" };
@@ -52,7 +72,7 @@ async function actOnAgent(id: string, key: string, suffix: string, init: Request
     try {
         const body: unknown = await answer.json();
         return isRefusal<CallRefusalAnswer>(body, CALL_REFUSAL_TOKENS)
-            ? { kind: "refused", reason: body.reason }
+            ? { kind: "refused", reason: kitRefusal(body.reason) }
             : { kind: "failed" };
     } catch {
         return { kind: "failed" };

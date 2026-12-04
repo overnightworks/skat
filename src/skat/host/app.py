@@ -27,6 +27,7 @@ from webauth.policies import (
 from webauth.session_groups import SessionGroups
 
 from skat.table.records import TableId
+from skat.table.sharing import Sharing
 from skat.web.abort import create_abort_router
 from skat.web.account import create_account_router
 from skat.web.auction import create_auction_router
@@ -68,7 +69,7 @@ from skat.web.sign_in import (
 from skat.web.stopping import create_stopping_router
 from skat.web.streams import StreamSlots, StreamSource, create_streams_router
 from skat.web.style import create_style_router
-from skat.web.tables import create_tables_router
+from skat.web.tables import create_tables_router, sharing_choice_url
 from skat.web.wakes import SharedWakes, WakeList
 
 if TYPE_CHECKING:
@@ -77,6 +78,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agents.mcp_server import MemberLeases
+    from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
@@ -362,8 +364,9 @@ def _include_table_routers(
     pages: BuiltPages,
     presence: Presence,
     wakes: WakeList,
+    issuer: str,
 ) -> None:
-    app.include_router(create_seating_router(tables, presence, wakes))
+    app.include_router(create_seating_router(tables, presence, wakes, sharing_choice_url(issuer)))
     app.include_router(create_stopping_router(tables, presence))
     app.include_router(create_tables_router(tables, pages.shell, presence))
 
@@ -608,6 +611,7 @@ def create_app(
     rounds: ServerRounds = STANDARD_ROUNDS,
     resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
+    sharing_list: Callable[[], SharingList | None] | None = None,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
     pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
@@ -619,6 +623,8 @@ def create_app(
     changes = resource_changes(pods.place_store)
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _telling_agents(tables, changes, relying_party.issuer)
+    if sharing_list is not None:
+        tables = tables.with_sharing(Sharing(sharing_list, relying_party.issuer))
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
     scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
@@ -640,7 +646,7 @@ def create_app(
         )
     )
     _include_edge_routers(app, settings, tables, pages, database_ready)
-    _include_table_routers(app, tables, pages, presence, wakes)
+    _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))

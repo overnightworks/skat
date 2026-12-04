@@ -36,12 +36,13 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
     from datetime import datetime
 
+    from agents.sharing import Admission
+
     from skat.table.records import Actor, NewHand
     from skat.table.transactions import TableTransactions
 
 __all__ = [
     "ENDED_CALL_KEPT",
-    "MOST_KEEP_DAYS",
     "TABLE_PLACE_KIND",
     "AcceptDecision",
     "AcceptResult",
@@ -84,9 +85,6 @@ __all__ = [
 ENDED_CALL_KEPT: Final = timedelta(seconds=30)
 
 TABLE_PLACE_KIND: Final = "table"
-
-# The most days a chair keeps for its agent: the largest value of the store's integer column.
-MOST_KEEP_DAYS: Final = 2**31 - 1
 
 # The answers of a row whose caller may tell the outcome of the last call.
 _CALLABLE_AGAIN: Final = frozenset(
@@ -573,6 +571,7 @@ def decide_accept(
     acceptance: Acceptance,
     *,
     owner_present: bool,
+    present_admission: Admission | None,
     now: datetime,
     new_hand: NewHand | None,
 ) -> AcceptDecision:
@@ -581,8 +580,10 @@ def decide_accept(
 
     Stale changes nothing, a token that names no owner included. Without the owner at the table the accept is
     `sponsor_away`, and with no free chair for the agent (the chair it held in the running hand being taken
-    included) `busy`; both end the invitation as of now and keep it for its caller to be told how it ended. Skat
-    checks no lease at an accept.
+    included) `busy`; both end the invitation as of now and keep it for its caller to be told how it ended. Where
+    `present_admission` says someone at the table is not known yes the accept is `not_everyone_agreed`, which ends the
+    invitation as well, and under no valid list `no_sharing_list`, which leaves it standing. Skat checks no lease at
+    an accept.
     """
     stale = AcceptDecision(table, entry, AcceptInvitationRefusal.STALE_INVITATION)
     if owner_account is None:
@@ -598,6 +599,7 @@ def decide_accept(
             owner_at=core.OwnerAt.AT_BINDING if owner_present else core.OwnerAt.ABSENT,
             agent_seated=seat_of(table, agent.account_id) is not None,
             seat_free=seat is not None,
+            present_admission=present_admission,
         ),
         now=now,
     )
