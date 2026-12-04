@@ -64,6 +64,7 @@ from tests.e2e.support.looks import (
     sheet_taker_dots,
     sheet_trick_count,
 )
+from tests.e2e.support.standing_row import standing_ai_mark, standing_place, standing_total
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -485,11 +486,6 @@ def series_end_keys(scope: Scope) -> Locator:
     return scope.locator(ACTIONS).get_by_role("button")
 
 
-def standing_ai_mark(row: Locator) -> Locator:
-    """The mark of an agent's seat in a rank's name: the design library's component, which no catalog key names."""
-    return row.locator(".ai-mark")
-
-
 def closed_ranks(scope: Scope) -> Locator:
     """The rows of an ended table's standings, one per seat; a row of the games is a button."""
     return scope.get_by_role("listitem").filter(has_not=scope.get_by_role("button"))
@@ -515,20 +511,12 @@ def standing_rows(scope: Scope) -> Locator:
     return scope.locator(f"{STANDING} .rank")
 
 
-def standing_place(row: Locator) -> Locator:
-    return row.locator(".place")
-
-
 def standing_name(row: Locator) -> Locator:
     return row.locator("b")
 
 
 def standing_note(row: Locator) -> Locator:
     return row.locator("small")
-
-
-def standing_total(row: Locator) -> Locator:
-    return row.locator(".sum")
 
 
 def sheet_failure(sheet: Locator) -> Locator:
