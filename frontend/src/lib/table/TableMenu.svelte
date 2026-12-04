@@ -38,8 +38,9 @@
 
     // The shell of the table's menu on a look that draws the whole surface: its key, and the panel with the rows every
     // table has: standing, while the viewer sits, the switch back to today's surface, the table's link and rules, the
-    // agents row while the server shows the agents control, the game group while the table offers one of its rows, and at its foot the account with the legal links. A page
-    // without a running table has no table's rows. The class names are the look's hooks.
+    // agents row while the server shows the agents control, the game group while the table offers one of its rows, and at
+    // its foot the account with the legal links. A page without a running table has no table's rows. The class names are
+    // the look's hooks.
     const { table, kitWords }: { table: TableRows | null; kitWords: KitWords } = $props();
 
     let open = $state(false);
