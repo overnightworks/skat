@@ -124,7 +124,7 @@ FAMILY_OF_MODULE = {
         {Family.SEATS, Family.HAND, Family.SERIES, Family.SERIES_END, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_table_closed_face": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
-    "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.REACTIONS}),
+    "test_table_coasters": frozenset({Family.SEATS, Family.FRAME, Family.RESULT, Family.SERIES, Family.REACTIONS}),
     "test_table_deal_marks": frozenset({Family.SEATS, Family.AUCTION, Family.DEAL, Family.FRAME}),
     "test_table_deal_moment": frozenset({Family.CHAIRS, Family.AUCTION, Family.DEAL, Family.HAND}),
     "test_table_decision": frozenset({Family.DEAL, Family.AUCTION, Family.DECISION, Family.HAND}),
@@ -181,7 +181,10 @@ FAMILY_OF_MODULE = {
     "test_table_rules": frozenset({Family.FRAME, Family.RULE_CHIPS}),
     "test_table_running_points": frozenset({Family.HAND, Family.TRICK}),
     "test_table_seats": frozenset({Family.SEATS}),
-    "test_table_series": frozenset({Family.SEATS, Family.RESULT, Family.SERIES, Family.SERIES_END, Family.FRAME}),
+    "test_table_series": frozenset(
+        {Family.SEATS, Family.RESULT, Family.SERIES, Family.SERIES_END, Family.EARLY_END, Family.FRAME}
+    ),
+    "test_table_series_newest_first": frozenset({Family.SERIES, Family.NEWEST_FIRST}),
     "test_table_series_settings": frozenset({Family.RESULT, Family.SERIES, Family.SERIES_END}),
     "test_table_shorten": frozenset(
         {Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT, Family.FRAME, Family.PAGE_STATES}
@@ -219,6 +222,7 @@ FAMILIES_ON = {
             Family.GAME_ROW,
             Family.RESULT,
             Family.SERIES,
+            Family.SERIES_END,
             Family.PAGE_STATES,
             Family.KONTRA,
             Family.EARLY_END,

@@ -9,6 +9,7 @@ import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
+import { NOTHING_SERIES_TALK } from "./seriesScene.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 import { gameRows } from "./request.ts";
 import { NO_TRICK_INPUT } from "./trick.ts";
@@ -410,6 +411,14 @@ describe("chairScenes", () => {
 
         expect(chairScenes(asking).map((each) => each.ready)).toEqual([null, null, null]);
     });
+
+    it("tells the taps again once the proposal is refused, as the result card returns", () => {
+        const refused = { ...withResult(3, {}, { 1: { ready: true } }), series: seriesAt({ end_refused_seats: [2] }) };
+
+        const taps = new Map(chairScenes(refused).map((each) => [each.seat, each.ready]));
+
+        expect([taps.get(1), taps.get(2)]).toEqual([true, false]);
+    });
 });
 
 describe("surfaceScene", () => {
@@ -450,6 +459,7 @@ describe("surfaceScene", () => {
             game: gameRows(BETWEEN_HANDS, null),
             declaring: null,
             series: null,
+            seriesEnd: null,
             pushing: null,
         });
     });
@@ -592,6 +602,16 @@ describe("pageScene", () => {
             lobby: { name: words["table.lobbyWaiting"](2), mark: "2" },
         });
         expect(told(scene)).toBe(words["closed.notFound"]);
+    });
+
+    it("holds the ended table's games for a closed page alone", () => {
+        const closed = { kind: "closed", tableId: "t", heading: "Serie beendet", sub: "", rows: [] } as const;
+
+        const scenes = [closed, { kind: "loading" } as const].map(
+            (page) => pageScene(page, null, 0, NOTHING_SERIES_TALK).games,
+        );
+
+        expect([scenes[0]?.name, scenes[1]]).toEqual([words["table.seriesList"], null]);
     });
 
     it("says nothing while the page loads", () => {

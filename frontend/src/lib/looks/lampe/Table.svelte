@@ -24,6 +24,7 @@
     import ListKey from "./ListKey.svelte";
     import LobbyKey from "./LobbyKey.svelte";
     import Plaque from "./Plaque.svelte";
+    import SeriesEnd from "./SeriesEnd.svelte";
     import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
     import Trick from "./Trick.svelte";
@@ -107,6 +108,7 @@
                         onplayopen: intents.earlyEnd.playOpen,
                         ongiveup: intents.earlyEnd.giveUp,
                         onabort: intents.earlyEnd.abort,
+                        onendseries: intents.seriesEnd.propose,
                     }}
                     {kitWords}
                 />
@@ -115,6 +117,8 @@
         <div class="plaque-row">
             {#if scene.request === null}
                 <Auction auction={scene.auction} />
+            {:else if scene.request.kind === "series-end"}
+                <AskPlaque view={scene.request.ask} disabled={scene.request.busy} onanswer={intents.seriesEnd.answer} />
             {:else if scene.request.kind === "abort"}
                 <AskPlaque
                     view={scene.request.ask}
@@ -153,6 +157,9 @@
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />
         {/if}
+        {#if scene.seriesEnd !== null}
+            <SeriesEnd end={scene.seriesEnd} {intents} />
+        {/if}
         <LastTrick lastTrick={scene.lastTrick} {intents} />
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
@@ -175,7 +182,7 @@
             />
         {/if}
         {#if scene.series !== null}
-            <List series={scene.series} {intents} />
+            <List name={scene.series.name} panel={scene.series.panel} {intents} />
         {/if}
     </div>
 </main>

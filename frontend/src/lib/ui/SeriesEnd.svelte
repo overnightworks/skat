@@ -6,12 +6,19 @@
         takenBackLine,
         type StandingsView,
     } from "#lib/series.ts";
+    import {
+        cancelNextSeries,
+        nextSeries,
+        openNextSeries,
+        reopenFromNewerSettings,
+        saveNextSeries,
+    } from "#lib/table/nextSeries.svelte.ts";
+    import NextSeriesLine from "#lib/table/NextSeriesLine.svelte";
+    import NextSeriesSheet from "#lib/table/NextSeriesSheet.svelte";
     import AnswerClock from "#lib/ui/AnswerClock.svelte";
-    import NextSeriesLine from "#lib/ui/NextSeriesLine.svelte";
-    import NextSeriesSheet from "#lib/ui/NextSeriesSheet.svelte";
     import Standings from "#lib/ui/Standings.svelte";
-    import { changeNextSettings, seriesNumberOf } from "../../routes/(start)/seriesCommands.ts";
-    import type { NextSettings, OptionsRequest, Outcome, Table } from "../../routes/(start)/tables.ts";
+    import { seriesNumberOf } from "../../routes/(start)/seriesCommands.ts";
+    import type { OptionsRequest, Outcome, Table } from "../../routes/(start)/tables.ts";
 
     // The series' end: the standings with the next series' settings under them, which a seated member opens to change
     // in a sheet whose save `seat` sends for the series it was opened at, and on a pill of its own below them the minute
@@ -26,24 +33,14 @@
     const nextLine = $derived(nextSeriesLine(table));
     const answerBy = $derived(seriesEndAnswerBy(table));
     const changeable = $derived(changeableSettingsOf(table));
-    // The settings the open sheet started from and the series whose end it was opened at; null while it is closed. It
-    // stays closed once that series is dealt, so the next series' end never opens it again. `changed` says that another
-    // seat saved settings while the sheet was open, which then starts anew from the saved ones.
-    let changing = $state<{ series: number; initial: NextSettings; changed: boolean } | null>(null);
-
-    // True from the save's sending until its answer: the revision the save itself makes arrives on the stream, and
-    // reads as another seat's save only when the save was refused or sent by another.
-    let saving = $state(false);
-
-    function open(initial: NextSettings): void {
-        changing = { series: seriesNumberOf(table), initial, changed: false };
-    }
+    const changing = $derived(nextSeries.changing);
 
     $effect(() => {
-        if (!saving && changing !== null && changeable !== null && changeable.revision !== changing.initial.revision) {
-            changing = { series: changing.series, initial: changeable, changed: true };
-        }
+        reopenFromNewerSettings(table);
     });
+
+    // The sheet is closed with the standings, so the next series' end never opens it again.
+    $effect(() => cancelNextSeries);
 </script>
 
 <Standings {view}>
@@ -53,7 +50,7 @@
             onchange={changeable === null
                 ? undefined
                 : () => {
-                      open(changeable);
+                      openNextSeries(table, changeable);
                   }}
         />
     {/if}
@@ -62,28 +59,16 @@
     <div class="plaque ask timer"><AnswerClock until={answerBy} ends /></div>
 {/if}
 {#if changing !== null && changing.series === seriesNumberOf(table) && changeable !== null}
-    {@const { series, initial, changed } = changing}
+    {@const { initial, changed } = changing}
     {#key initial.revision}
         <NextSeriesSheet
             {initial}
             settingsChanged={changed}
             {answerBy}
             takenBack={takenBackLine(table)}
-            save={async (commandId: string, length: number, options: OptionsRequest | undefined) => {
-                saving = true;
-                try {
-                    const saved = await seat(
-                        changeNextSettings(id, commandId, series, initial.revision, length, options),
-                    );
-                    if (saved.kind === "table") changing = null;
-                    return saved;
-                } finally {
-                    saving = false;
-                }
-            }}
-            oncancel={() => {
-                changing = null;
-            }}
+            save={(commandId: string, length: number, options: OptionsRequest | undefined) =>
+                saveNextSeries(id, seat, commandId, length, options)}
+            oncancel={cancelNextSeries}
         />
     {/key}
 {/if}

@@ -5,6 +5,8 @@ import { words } from "#lib/words.ts";
 import { throwReaction, type Reaction } from "../../routes/(start)/reaction.ts";
 import {
     answerAbort,
+    answerSeriesEnd,
+    stopPlaying,
     sayKontra,
     sayNoWord,
     setAuctionPlan,
@@ -19,7 +21,9 @@ import {
     type PlanChoice,
     type PlanKind,
     type PushingStep,
+    type OptionsRequest,
     type Outcome,
+    type SeriesEndAnswer,
     type Table,
     type Word,
 } from "../../routes/(start)/tables.ts";
@@ -28,6 +32,7 @@ import {
     chairTalk,
     copyLinkAndSay,
     dropQuestion,
+    sendSeatCommand,
     standFromTable,
     tapFreeChair,
 } from "./chairTalk.svelte.ts";
@@ -37,7 +42,9 @@ import { endDealing, lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
 import { markAhead, sendCard, tapCard } from "./playTalk.svelte.ts";
 import { back, closeList, openGame, openList } from "./seriesList.svelte.ts";
 import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
+import { changeableSettingsOf } from "#lib/series.ts";
 import { weiter } from "../../routes/(start)/seriesCommands.ts";
+import { cancelNextSeries, openNextSeries, saveNextSeries } from "./nextSeries.svelte.ts";
 
 /** What a person may do at the table through a look. */
 export interface TableIntents {
@@ -107,6 +114,25 @@ export interface SeriesIntents {
     back: () => void;
 }
 
+/** What a seated person does with the next series' sheet: opens it from the line, closes it, and saves its settings. */
+export interface NextSeriesIntents {
+    open: () => void;
+    cancel: () => void;
+    /** Saves the settings for the series the sheet was opened at; the table's outcome, which a refusal makes a failure. */
+    save: (commandId: string, length: number, options: OptionsRequest | undefined) => Promise<Outcome>;
+}
+
+/** What a person does about a series' end: proposes it between games, answers the proposal, stops at its end, and sets the next series. */
+export interface SeriesEndIntents {
+    /** The viewer proposes to end the series; nothing while a step is under way. A refusal writes the table's note. */
+    propose: () => void;
+    /** The viewer answers the proposal. */
+    answer: (answer: SeriesEndAnswer) => void;
+    /** „Aufhören“: the table ends for everyone. */
+    stop: () => void;
+    next: NextSeriesIntents;
+}
+
 /** What the seat on turn does before a Ramsch: the steps the table takes from it; the cards it picks go through `declaring.pick`. */
 export interface PushIntents {
     /** Takes the skat; nothing while a step is under way. A refusal writes the table's note. */
@@ -154,7 +180,20 @@ export interface SurfaceIntents extends TableIntents {
     hideLastTrick: () => void;
     /** The list of the series' games and each game's sheet. */
     series: SeriesIntents;
+    /** Ending the series, the answers to its proposal, and the next series. */
+    seriesEnd: SeriesEndIntents;
 }
+
+/** What a person does with the dialog of a series' games: opens a game of the block, goes back from it, and closes the list. */
+export interface ListIntents {
+    series: Pick<SeriesIntents, "openGame" | "close" | "back">;
+}
+
+/** What a person may do on a page that shows no running table: open a game of an ended table's block, which lies on the page, and close it again. */
+export type PageIntents = ListIntents;
+
+/** The intents of a page without a running table: the way back from an opened game closes it, since the block already lies on the page. */
+export const pageIntents: PageIntents = { series: { openGame, close: back, back } };
 
 // A refused play says so in the table's note, which the announcement reads.
 export function tellOnTheNote(note: string): void {
@@ -285,6 +324,28 @@ function pushIntents(table: Table): PushIntents {
     };
 }
 
+function seriesEndIntents(table: Table): SeriesEndIntents {
+    return {
+        propose: () => {
+            sendOnce(table, () => answerSeriesEnd(table.id, crypto.randomUUID(), "agree"));
+        },
+        answer: (answer) => {
+            sendOnce(table, () => answerSeriesEnd(table.id, crypto.randomUUID(), answer));
+        },
+        stop: () => {
+            sendOnce(table, () => stopPlaying(table.id, crypto.randomUUID()));
+        },
+        next: {
+            open: () => {
+                const changeable = changeableSettingsOf(table);
+                if (changeable !== null) openNextSeries(table, changeable);
+            },
+            cancel: cancelNextSeries,
+            save: (commandId, length, options) => saveNextSeries(table.id, sendSeatCommand, commandId, length, options),
+        },
+    };
+}
+
 /** The intents of a table's whole surface, which act on the table as the look draws it. */
 export function surfaceIntents(table: Table): SurfaceIntents {
     return {
@@ -318,5 +379,6 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         showLastTrick: lookAtLastTrick,
         hideLastTrick: stopLooking,
         series: { open: openList, close: closeList, openGame, back },
+        seriesEnd: seriesEndIntents(table),
     };
 }

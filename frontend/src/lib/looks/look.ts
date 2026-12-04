@@ -1,7 +1,7 @@
 import type { KitWords } from "overnightworks-design";
 import type { Component } from "svelte";
 import type { PageScene, Reaction, TableScene, TableSurfaceScene } from "#lib/table/scene.ts";
-import type { SurfaceIntents, TableIntents } from "#lib/table/intents.ts";
+import type { PageIntents, SurfaceIntents, TableIntents } from "#lib/table/intents.ts";
 import type { Key } from "#lib/words.ts";
 
 /** A piece of furniture a look draws on the felt: the object of the table it is, and the component that draws it. */
@@ -33,6 +33,7 @@ export type SurfaceRenderer = Component<{
 export type PageRenderer = Component<{
     look: SurfaceLook;
     scene: PageScene;
+    intents: PageIntents;
     /** The kit's words, which its account menu in the table's menu speaks. */
     kitWords: KitWords;
 }>;

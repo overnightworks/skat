@@ -12,6 +12,7 @@ import "./result.css";
 import "./trick.css";
 import "./pages.css";
 import "./list.css";
+import "./end.css";
 import "./sound.css";
 import Page from "./Page.svelte";
 import Table from "./Table.svelte";
