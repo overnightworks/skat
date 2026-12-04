@@ -35,7 +35,8 @@ SERVE = (
     "import sys; from pathlib import Path; from skat.host.main import main; "
     "main(['serve'], build_directory=Path(sys.argv[1]))"
 )
-# The same with the presence's timers a test names; the release it runs must take them.
+# SERVE with the presence's timers a test names. It stays a separate text because a pod of another
+# release does not accept `presence_timers` and must keep running SERVE; this one's release must.
 SERVE_WITH_TIMERS = (
     "import datetime, sys; from pathlib import Path; from skat.host.main import main; "
     "from skat.web.presence import PresenceTimers; "
