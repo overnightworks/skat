@@ -12,3 +12,8 @@ reason = "TurnState and a chair's turn_state are read by no page code until #581
 path = "frontend/src/routes/(start)/lobby.ts"
 item = "#581"
 reason = "A lobby chair's turn_state is read by no page code until #581's page slice draws it."
+
+[[code]]
+path = "src/skat/table/sharing.py"
+item = "#948"
+reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #948 adopts it."
