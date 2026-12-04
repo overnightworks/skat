@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { RuleRow } from "#lib/tableRules.ts";
-    import RuleMark from "#lib/ui/RuleMark.svelte";
+    import RuleMark from "#lib/table/RuleMark.svelte";
     import { words } from "#lib/words.ts";
 
     // The table's rules as a modal sheet: the title, the lock badge with its info, one row per rule and the key that

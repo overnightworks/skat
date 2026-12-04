@@ -104,6 +104,38 @@ describe("the chips", () => {
         expect(chipWords(withGiveUp)).toEqual(["Aufgeben"]);
         expect(tableRules(withGiveUp, null).rows.map((row) => row.name)).toEqual(rowNames);
     });
+
+    it("gives that refusing costs Schneider its own Ablehnen chip and a row with two settings", () => {
+        const refusing: Options = { ...NOTHING, give_up: { ...NOTHING.give_up, refusing_costs_schneider: true } };
+
+        expect(chipWords(refusing)).toEqual(["Ablehnen"]);
+        expect(tableRules(refusing, null).rows.map((row) => [row.id, row.name, row.settings])).toEqual([
+            [
+                "giveUpRefusal",
+                "Schenken ablehnen heißt Schneider",
+                [
+                    "Lehnt der Alleinspieler ein Aufgeben ab, muss er Schneider erreichen",
+                    "Ein zweites Ablehnen fordert Schwarz",
+                ],
+            ],
+        ]);
+    });
+
+    it("places the refusal's chip and row right after Bock, before the give-up rules", () => {
+        const both: Options = { ...EVERYTHING, give_up: { ...EVERYTHING.give_up, refusing_costs_schneider: true } };
+
+        expect(chipWords(both)).toEqual(["Augen", "Kontra", "Ramsch", "Bock", "Ablehnen", "Aufgeben"]);
+        expect(tableRules(both, null).rows.map((row) => row.id)).toEqual([
+            "points",
+            "kontra",
+            "ramsch",
+            "pushing",
+            "bock",
+            "giveUpRefusal",
+            "giveUpPartner",
+            "giveUpAnyTime",
+        ]);
+    });
 });
 
 describe("the Bock chip", () => {

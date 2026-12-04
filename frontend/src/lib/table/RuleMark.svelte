@@ -33,6 +33,12 @@
             <path d="M5 21V3.5" />
             <path d="M5 4.5c4-2 7 2 11.5 0v8.5c-4.5 2-7.5-2-11.5 0z" fill="currentColor" />
         </g>
+    {:else if id === "refusal" || id === "giveUpRefusal"}
+        <g stroke-width="1.8">
+            <path d="M5 21V3.5" />
+            <path d="M5 4.5c4-2 7 2 11.5 0v8.5c-4.5 2-7.5-2-11.5 0z" />
+            <path d="M3 3l18 18" />
+        </g>
     {:else if id === "bock"}
         <g stroke-width="1.8">
             <rect x="4" y="4" width="16" height="16" rx="4" />

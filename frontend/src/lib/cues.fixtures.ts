@@ -1,4 +1,5 @@
 import type {
+    Announcement,
     Auction,
     AuctionWord,
     Chair,
@@ -112,6 +113,8 @@ export function table(
         openHands?: OpenHand[];
         spoken?: AuctionWord[];
         kontra?: Kontra | null;
+        demanded?: Announcement;
+        answerers?: number[];
     } = {},
 ): Table {
     const hasPlaying = changes.current !== undefined || changes.last !== undefined || changes.kontra !== undefined;
@@ -144,6 +147,8 @@ export function table(
                       open_play_seat: changes.openPlayBy ?? null,
                       open_hands: changes.openHands ?? [],
                       kontra: changes.kontra ?? null,
+                      demanded: changes.demanded ?? "none",
+                      answerer_seats: changes.answerers ?? [],
                   })
                 : null,
         },

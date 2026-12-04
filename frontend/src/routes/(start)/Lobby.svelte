@@ -5,7 +5,7 @@
     import { onMount, type Snippet } from "svelte";
     import AgentSparkle from "#lib/ui/AgentSparkle.svelte";
     import LockIcon from "#lib/ui/LockIcon.svelte";
-    import RuleMark from "#lib/ui/RuleMark.svelte";
+    import RuleMark from "#lib/table/RuleMark.svelte";
     import { words } from "#lib/words.ts";
     import EmptyTable from "./EmptyTable.svelte";
     import {

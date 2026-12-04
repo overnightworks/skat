@@ -41,6 +41,7 @@ describe("a give-up request on the table", () => {
             answers: ["agree", "decline"],
             marks: new Map(),
             demand: null,
+            refusalDemands: null,
             waitsFor: null,
             cardsHeld: false,
         });
@@ -202,13 +203,70 @@ describe("the give-up row in the table menu", () => {
     });
 });
 
+const OFFER: GiveUp = { asking_seat: FIRST_OPPONENT, declined_seat: null, refusal_demands: "schneider" };
+
+describe("an opponents' give-up that is an offer", () => {
+    const askFor = (viewer: number, request: GiveUp = OFFER) =>
+        giveUpAsk(giveUpView(tableWith(viewer, request)) as NonNullable<ReturnType<typeof giveUpView>>);
+
+    it("gives the declarer a decline key that names the level and no line, and keeps his accept key", () => {
+        const ask = askFor(DECLARER);
+
+        expect(ask.buttons).toEqual([
+            { answer: "agree", word: words["table.accept"], icon: "check", primary: true },
+            {
+                answer: "decline",
+                word: words["table.refuseDemands"]({ level: "Schneider" }),
+                icon: "play",
+                primary: false,
+            },
+        ]);
+        expect(ask.demand).toBeNull();
+    });
+
+    it.each([
+        { viewer: SECOND_OPPONENT, name: "the partner" },
+        { viewer: FIRST_OPPONENT, name: "the asker" },
+        { viewer: WATCHER, name: "a watcher" },
+    ])("tells $name the level on the line and gives no key", ({ viewer }) => {
+        const ask = askFor(viewer);
+
+        expect(ask.buttons).toEqual([]);
+        expect(ask.demand).toEqual(words["table.refusalDemands"]({ level: "Schneider" }));
+    });
+
+    it("reads the level of a second refusal from the offer", () => {
+        const ask = askFor(DECLARER, { ...OFFER, refusal_demands: "schwarz" });
+
+        expect(ask.buttons.map((button) => button.word)).toContain(words["table.refuseDemands"]({ level: "Schwarz" }));
+    });
+
+    it("draws a give-up without an offer as today, with Weiterspielen and no line", () => {
+        const ask = askFor(SECOND_OPPONENT, OPPONENT_ASKS);
+
+        expect(ask.buttons.map((button) => button.word)).toEqual([words["table.accept"], words["table.playOn"]]);
+        expect(ask.demand).toBeNull();
+    });
+});
+
 describe("the notice that the opponents play on", () => {
     it("names both opponents once, in one sentence, and draws both faces", () => {
-        const cues: Cue[] = [{ kind: "give-up-refused", seats: [FIRST_OPPONENT, SECOND_OPPONENT] }];
+        const cues: Cue[] = [{ kind: "give-up-refused", seats: [FIRST_OPPONENT, SECOND_OPPONENT], demands: "none" }];
 
         expect(requestEndedNotice(cues, tableWith(DECLARER, null).chairs)).toEqual({
             text: words["table.playingOn"]({ names: "player 1 und player 3" }),
             initials: ["p", "p"],
+            seat: null,
+            occupied: false,
+        });
+    });
+
+    it("names the declarer who refused an offer and the level he must now reach", () => {
+        const cues: Cue[] = [{ kind: "give-up-refused", seats: [DECLARER], demands: "schneider" }];
+
+        expect(requestEndedNotice(cues, tableWith(FIRST_OPPONENT, null).chairs)).toEqual({
+            text: words["table.refusedDemands"]({ name: "player 2", level: "Schneider" }),
+            initials: ["p"],
             seat: null,
             occupied: false,
         });

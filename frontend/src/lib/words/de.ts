@@ -82,6 +82,8 @@ export type Words = {
     readonly "table.playOn": string;
     readonly "table.wantsToShorten": (gaps: { readonly name: string }) => string;
     readonly "table.demands": (gaps: { readonly level: string }) => readonly (string | { readonly marker: "level"; readonly text: string })[];
+    readonly "table.refuseDemands": (gaps: { readonly level: string }) => string;
+    readonly "table.refusalDemands": (gaps: { readonly level: string }) => readonly (string | { readonly marker: "level"; readonly text: string })[];
     readonly "table.shorten": string;
     readonly "table.playOpen": string;
     readonly "table.playOpenSure": string;
@@ -193,6 +195,8 @@ export type Words = {
     readonly "result.share": (gaps: { readonly gain: string; readonly opponents: string }) => string;
     readonly "result.announcedSchneider": string;
     readonly "result.announcedSchwarz": string;
+    readonly "result.demandedSchneider": string;
+    readonly "result.demandedSchwarz": string;
     readonly "result.sideThem": string;
     readonly "result.trickPoints": string;
     readonly "result.sideYou": string;
@@ -209,11 +213,14 @@ export type Words = {
     readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => string;
     readonly "result.missedSchneider": string;
     readonly "result.missedSchwarz": string;
+    readonly "result.missedDemandedSchneider": string;
+    readonly "result.missedDemandedSchwarz": string;
     readonly "result.raise": (gaps: { readonly bid: string; readonly settled: string; readonly value: string }) => string;
     readonly "bock.factor": (gaps: { readonly factor: string }) => string;
     readonly "bock.plaque": (gaps: { readonly factor: string }) => readonly (string | { readonly marker: "factor"; readonly text: string })[];
     readonly "rules.chipBock": string;
     readonly "rules.chipGiveUp": string;
+    readonly "rules.chipRefusal": string;
     readonly "rules.bockLeft": (gaps: { readonly count: number }) => string;
     readonly "result.sidePoints": (gaps: { readonly points: string; readonly side: string }) => readonly (string | { readonly marker: "side" | "tally"; readonly text: string })[];
     readonly "result.eyes": (gaps: { readonly points: string }) => string;
@@ -434,6 +441,7 @@ export type Words = {
     readonly "table.chairLocked": string;
     readonly "table.playsOn": (gaps: { readonly name: string }) => string;
     readonly "table.playingOn": (gaps: { readonly names: string }) => string;
+    readonly "table.refusedDemands": (gaps: { readonly level: string; readonly name: string }) => string;
     readonly "table.sitQuestion": string;
     readonly "table.sitQuestionCancel": string;
     readonly "table.takeOverNamed": (gaps: { readonly name: string }) => string;
@@ -463,6 +471,8 @@ export type Words = {
     readonly "start.ruleGiveUpPartnerLine": string;
     readonly "start.ruleGiveUpAnyTime": string;
     readonly "start.ruleGiveUpAnyTimeLine": string;
+    readonly "start.ruleGiveUpRefusal": string;
+    readonly "start.ruleGiveUpRefusalLine": string;
     readonly "start.askKontraSayer": string;
     readonly "start.pillAnyOpponent": string;
     readonly "start.pillBiddersOnly": string;
@@ -521,6 +531,7 @@ export type Words = {
     readonly "rules.nameBock": string;
     readonly "rules.nameGiveUpPartner": string;
     readonly "rules.nameGiveUpAnyTime": string;
+    readonly "rules.nameGiveUpRefusal": string;
     readonly "rules.pointsFromTricks": string;
     readonly "rules.kontraSayerAnyOpponent": string;
     readonly "rules.kontraSayerBiddersOnly": string;
@@ -555,6 +566,8 @@ export type Words = {
     readonly "rules.bockOverlapIgnore": string;
     readonly "rules.giveUpPartnerAgrees": string;
     readonly "rules.giveUpAnyTime": string;
+    readonly "rules.giveUpRefusal": string;
+    readonly "rules.giveUpRefusalAgain": string;
     readonly "table.style": string;
     readonly "table.styleName": string;
     readonly "table.styleKlassik": string;
@@ -729,6 +742,8 @@ export const words: Words = {
     "table.playOn": "Weiterspielen",
     "table.wantsToShorten": (gaps: { readonly name: string }) => gaps.name + " will abkürzen",
     "table.demands": (gaps: { readonly level: string }): readonly (string | { readonly marker: "level"; readonly text: string })[] => ["Fordert ", { marker: "level", text: gaps.level }],
+    "table.refuseDemands": (gaps: { readonly level: string }) => "Ablehnen: " + gaps.level,
+    "table.refusalDemands": (gaps: { readonly level: string }): readonly (string | { readonly marker: "level"; readonly text: string })[] => ["Ablehnen fordert ", { marker: "level", text: gaps.level }],
     "table.shorten": "Abkürzen",
     "table.playOpen": "Offen spielen",
     "table.playOpenSure": "Wirklich offen spielen?",
@@ -868,6 +883,8 @@ export const words: Words = {
     "result.share": (gaps: { readonly gain: string; readonly opponents: string }) => "· " + gaps.opponents + " je " + gaps.gain,
     "result.announcedSchneider": "Schneider angesagt",
     "result.announcedSchwarz": "Schwarz angesagt",
+    "result.demandedSchneider": "Schneider Pflicht",
+    "result.demandedSchwarz": "Schwarz Pflicht",
     "result.sideThem": "Gegner",
     "result.trickPoints": "Augen",
     "result.sideYou": "Du",
@@ -884,11 +901,14 @@ export const words: Words = {
     "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,
     "result.missedSchneider": "Schneider angesagt, nicht erreicht",
     "result.missedSchwarz": "Schwarz angesagt, nicht erreicht",
+    "result.missedDemandedSchneider": "Schneider Pflicht, nicht erreicht",
+    "result.missedDemandedSchwarz": "Schwarz Pflicht, nicht erreicht",
     "result.raise": (gaps: { readonly bid: string; readonly settled: string; readonly value: string }) => "Wert " + gaps.value + " < Reizwert " + gaps.bid + " → " + gaps.settled,
     "bock.factor": (gaps: { readonly factor: string }) => "Bock ×" + gaps.factor,
     "bock.plaque": (gaps: { readonly factor: string }): readonly (string | { readonly marker: "factor"; readonly text: string })[] => ["Bock ", { marker: "factor", text: "×" + gaps.factor }],
     "rules.chipBock": "Bock",
     "rules.chipGiveUp": "Aufgeben",
+    "rules.chipRefusal": "Ablehnen",
     "rules.bockLeft": (gaps: { readonly count: number }) => "noch " + numberFormat.format(gaps.count),
     "result.sidePoints": (gaps: { readonly points: string; readonly side: string }): readonly (string | { readonly marker: "side" | "tally"; readonly text: string })[] => [{ marker: "side", text: gaps.side }, " ", { marker: "tally", text: gaps.points }],
     "result.eyes": (gaps: { readonly points: string }) => gaps.points + " Augen",
@@ -1130,6 +1150,7 @@ export const words: Words = {
     "table.chairLocked": "Gesperrt",
     "table.playsOn": (gaps: { readonly name: string }) => gaps.name + " spielt weiter",
     "table.playingOn": (gaps: { readonly names: string }) => gaps.names + " spielen weiter",
+    "table.refusedDemands": (gaps: { readonly level: string; readonly name: string }) => gaps.name + " lehnt ab: " + gaps.level + " Pflicht",
     "table.sitQuestion": "Mitten ins Spiel setzen?",
     "table.sitQuestionCancel": "Abbrechen",
     "table.takeOverNamed": (gaps: { readonly name: string }) => "Du übernimmst " + gaps.name + "s Karten.",
@@ -1159,6 +1180,8 @@ export const words: Words = {
     "start.ruleGiveUpPartnerLine": "Ein Gegner gibt nur mit Ja des Partners auf",
     "start.ruleGiveUpAnyTime": "Aufgeben immer",
     "start.ruleGiveUpAnyTimeLine": "Der Alleinspieler gibt jederzeit auf",
+    "start.ruleGiveUpRefusal": "Schenken ablehnen heißt Schneider",
+    "start.ruleGiveUpRefusalLine": "Der Alleinspieler darf ein Aufgeben ablehnen",
     "start.askKontraSayer": "Wer darf Kontra sagen?",
     "start.pillAnyOpponent": "Jeder Gegner",
     "start.pillBiddersOnly": "Nur wer gereizt hat",
@@ -1217,6 +1240,7 @@ export const words: Words = {
     "rules.nameBock": "Bockrunden",
     "rules.nameGiveUpPartner": "Partner muss zustimmen",
     "rules.nameGiveUpAnyTime": "Aufgeben immer",
+    "rules.nameGiveUpRefusal": "Schenken ablehnen heißt Schneider",
     "rules.pointsFromTricks": "Aus fertigen Stichen, nie in einer Null",
     "rules.kontraSayerAnyOpponent": "Jeder Gegner",
     "rules.kontraSayerBiddersOnly": "Nur wer gereizt hat",
@@ -1251,6 +1275,8 @@ export const words: Words = {
     "rules.bockOverlapIgnore": "neue Runden zählen nicht",
     "rules.giveUpPartnerAgrees": "Ein Gegner gibt nur mit Ja seines Partners auf",
     "rules.giveUpAnyTime": "Der Alleinspieler gibt jederzeit ohne Ja auf",
+    "rules.giveUpRefusal": "Lehnt der Alleinspieler ein Aufgeben ab, muss er Schneider erreichen",
+    "rules.giveUpRefusalAgain": "Ein zweites Ablehnen fordert Schwarz",
     "table.style": "Stil",
     "table.styleName": "Stil des Tisches",
     "table.styleKlassik": "Klassik",

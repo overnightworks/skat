@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from "svelte";
     import { RULE_SET_NAME_MAX, SERIES_LENGTH_MAX, SERIES_LENGTH_MIN, SERIES_LENGTH_STEP } from "#lib/wire.ts";
-    import RuleMark from "#lib/ui/RuleMark.svelte";
+    import RuleMark from "#lib/table/RuleMark.svelte";
     import { words } from "#lib/words.ts";
     import { differs, isOn, OFFICIAL, requestOf, suggestedName } from "./openingRules.ts";
     import RuleUnit from "./RuleUnit.svelte";
@@ -40,9 +40,18 @@
     const setName = $derived(typeof picked === "object" ? picked.name : words["start.setOfficial"]);
     const name = $derived(typedName ?? suggestedName(setName, sheet, picked === "none" ? OFFICIAL : pickedOptions));
     const rows = $derived(
-        (["points", "kontra", "ramsch", "pushing", "bock", "giveUpPartner", "giveUpAnyTime"] as const).filter(
-            (row) => row !== "pushing" || isOn(sheet, "ramsch"),
-        ),
+        (
+            [
+                "points",
+                "kontra",
+                "ramsch",
+                "pushing",
+                "bock",
+                "giveUpRefusal",
+                "giveUpPartner",
+                "giveUpAnyTime",
+            ] as const
+        ).filter((row) => row !== "pushing" || isOn(sheet, "ramsch")),
     );
 
     // A save that finishes after the sheet closed leaves what a later sheet shows alone.

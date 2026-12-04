@@ -1,7 +1,7 @@
 <script lang="ts">
     import RulesSheet from "#lib/table/RulesSheet.svelte";
     import { tableRules } from "#lib/tableRules.ts";
-    import RuleMark from "#lib/ui/RuleMark.svelte";
+    import RuleMark from "#lib/table/RuleMark.svelte";
     import { words } from "#lib/words.ts";
 
     import type { Bock, Options } from "../../routes/(start)/tables.ts";

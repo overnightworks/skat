@@ -343,6 +343,14 @@ msgctxt "table.demands"
 msgid "Fordert {#level}{level}{/level}"
 msgstr "Demands {#level}{level}{/level}"
 
+msgctxt "table.refuseDemands"
+msgid "Ablehnen: {level}"
+msgstr "Refuse: {level}"
+
+msgctxt "table.refusalDemands"
+msgid "Ablehnen fordert {#level}{level}{/level}"
+msgstr "Refusing demands {#level}{level}{/level}"
+
 msgctxt "table.shorten"
 msgid "Abkürzen"
 msgstr "Shorten"
@@ -803,6 +811,14 @@ msgctxt "result.announcedSchwarz"
 msgid "Schwarz angesagt"
 msgstr "Schwarz declared"
 
+msgctxt "result.demandedSchneider"
+msgid "Schneider Pflicht"
+msgstr "Schneider required"
+
+msgctxt "result.demandedSchwarz"
+msgid "Schwarz Pflicht"
+msgstr "Schwarz required"
+
 msgctxt "result.sideThem"
 msgid "Gegner"
 msgstr "Opponents"
@@ -867,6 +883,14 @@ msgctxt "result.missedSchwarz"
 msgid "Schwarz angesagt, nicht erreicht"
 msgstr "Schwarz declared, not reached"
 
+msgctxt "result.missedDemandedSchneider"
+msgid "Schneider Pflicht, nicht erreicht"
+msgstr "Schneider required, not reached"
+
+msgctxt "result.missedDemandedSchwarz"
+msgid "Schwarz Pflicht, nicht erreicht"
+msgstr "Schwarz required, not reached"
+
 msgctxt "result.raise"
 msgid "Wert {value} < Reizwert {bid} → {settled}"
 msgstr "Value {value} < bid {bid} → {settled}"
@@ -886,6 +910,10 @@ msgstr "Bock"
 msgctxt "rules.chipGiveUp"
 msgid "Aufgeben"
 msgstr "Giving up"
+
+msgctxt "rules.chipRefusal"
+msgid "Ablehnen"
+msgstr "Refusing"
 
 msgctxt "rules.bockLeft"
 msgid "noch {count}"
@@ -1781,6 +1809,10 @@ msgctxt "table.playingOn"
 msgid "{names} spielen weiter"
 msgstr "{names} play on"
 
+msgctxt "table.refusedDemands"
+msgid "{name} lehnt ab: {level} Pflicht"
+msgstr "{name} refuses: {level} required"
+
 msgctxt "table.sitQuestion"
 msgid "Mitten ins Spiel setzen?"
 msgstr "Sit down in the middle of a game?"
@@ -1896,6 +1928,14 @@ msgstr "Give up any time"
 msgctxt "start.ruleGiveUpAnyTimeLine"
 msgid "Der Alleinspieler gibt jederzeit auf"
 msgstr "The declarer gives up at any time"
+
+msgctxt "start.ruleGiveUpRefusal"
+msgid "Schenken ablehnen heißt Schneider"
+msgstr "Refusing a give-up means Schneider"
+
+msgctxt "start.ruleGiveUpRefusalLine"
+msgid "Der Alleinspieler darf ein Aufgeben ablehnen"
+msgstr "The declarer may refuse a give-up"
 
 msgctxt "start.askKontraSayer"
 msgid "Wer darf Kontra sagen?"
@@ -2129,6 +2169,10 @@ msgctxt "rules.nameGiveUpAnyTime"
 msgid "Aufgeben immer"
 msgstr "Give up any time"
 
+msgctxt "rules.nameGiveUpRefusal"
+msgid "Schenken ablehnen heißt Schneider"
+msgstr "Refusing a give-up means Schneider"
+
 msgctxt "rules.pointsFromTricks"
 msgid "Aus fertigen Stichen, nie in einer Null"
 msgstr "From finished tricks, never in a Null"
@@ -2264,6 +2308,14 @@ msgstr "a defender gives up only with his partner's yes"
 msgctxt "rules.giveUpAnyTime"
 msgid "Der Alleinspieler gibt jederzeit ohne Ja auf"
 msgstr "the declarer gives up at any time without a yes"
+
+msgctxt "rules.giveUpRefusal"
+msgid "Lehnt der Alleinspieler ein Aufgeben ab, muss er Schneider erreichen"
+msgstr "If the declarer refuses a give-up, he must reach Schneider"
+
+msgctxt "rules.giveUpRefusalAgain"
+msgid "Ein zweites Ablehnen fordert Schwarz"
+msgstr "A second refusal demands Schwarz"
 
 msgctxt "table.style"
 msgid "Stil"

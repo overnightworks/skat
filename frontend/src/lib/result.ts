@@ -105,6 +105,19 @@ export const LEVEL_WORDS: Record<Level, string> = {
     ouvert: words["result.levelOuvert"],
 };
 
+// The announced level that only a demand reached reads as the demand: the declarer made no such announcement. A level the
+// declaration's own announcement reaches, and every other level, reads as it always did.
+export function levelWord(
+    level: Level,
+    { announcement, demanded }: { announcement: Announcement; demanded: Announcement },
+): string {
+    if (level === "schneider_announced" && announcement === "none" && demanded !== "none")
+        return words["result.demandedSchneider"];
+    if (level === "schwarz_announced" && demanded === "schwarz" && announcement !== "schwarz")
+        return words["result.demandedSchwarz"];
+    return LEVEL_WORDS[level];
+}
+
 export function withMinus(number: number): string {
     return number < 0 ? `${MINUS}${String(-number)}` : String(number);
 }
@@ -151,6 +164,13 @@ const MISSED_WORDS: Record<Announcement, string | null> = {
     schwarz: words["result.missedSchwarz"],
 };
 
+// The miss of a demanded level as its own sentence; a game without a demand has none.
+const MISSED_DEMAND_WORDS: Record<Announcement, string | null> = {
+    none: null,
+    schneider: words["result.missedDemandedSchneider"],
+    schwarz: words["result.missedDemandedSchwarz"],
+};
+
 // A Bock game's factor is one held chip; a game outside Bock has no such step.
 function bockWordOf(factor: number): string[] {
     return factor > 1 ? [words["bock.factor"]({ factor: String(factor) })] : [];
@@ -182,7 +202,7 @@ function chipsOf(result: Result): Chip[] {
     const matadors = mit ? words["result.matadorsWith"](count) : words["result.matadorsWithout"](count);
     return [
         { word: matadors, ticked: false },
-        ...result.levels.map((level) => ({ word: LEVEL_WORDS[level], ticked: true })),
+        ...result.levels.map((level) => ({ word: levelWord(level, result), ticked: true })),
         ...factor,
     ];
 }
@@ -294,7 +314,9 @@ export function resultView(table: Table): ResultView {
             own !== undefined && !isDeclarer
                 ? words["result.opponentGameLine"]({ declarer: declarerName, game: name })
                 : name,
-        missed: result.announcement_missed ? MISSED_WORDS[result.announcement] : null,
+        missed: result.announcement_missed
+            ? (MISSED_DEMAND_WORDS[result.demanded] ?? MISSED_WORDS[result.announcement])
+            : null,
         chips: chipsOf(result),
         doublings: doublingsOf(result),
         equation: equationOf(result),

@@ -18,7 +18,16 @@ import type { Options } from "./tables.ts";
 
 type Ramsch = NonNullable<Options["ramsch"]>;
 
-const ROWS: readonly RuleRow[] = ["points", "kontra", "ramsch", "pushing", "bock", "giveUpPartner", "giveUpAnyTime"];
+const ROWS: readonly RuleRow[] = [
+    "points",
+    "kontra",
+    "ramsch",
+    "pushing",
+    "bock",
+    "giveUpRefusal",
+    "giveUpPartner",
+    "giveUpAnyTime",
+];
 
 // Every rule on with values that differ from the start values in each variant.
 const OTHER_PUSHING = { rule: "no-doubling", grand_hand: "allowed" } as const;
@@ -33,7 +42,7 @@ const OTHER: Options = {
         pushing: OTHER_PUSHING,
     },
     bock: { triggers: ["re", "schneider", "schwarz"], overlap: "multiply" },
-    give_up: { partner_agrees: true, any_time: true, refusing_costs_schneider: false },
+    give_up: { partner_agrees: true, any_time: true, refusing_costs_schneider: true },
 };
 const RAMSCH_ALONE: Options = { ...OFFICIAL, ramsch: { ...(OTHER.ramsch as Ramsch), pushing: null } };
 const POINTS_ONLY: Options = { ...OFFICIAL, show_running_points: true };
@@ -44,7 +53,7 @@ const PARTNER_AGREES_ONLY: Options = {
 };
 const REFUSING_ONLY: Options = { ...OFFICIAL, give_up: { ...OFFICIAL.give_up, refusing_costs_schneider: true } };
 const NONE_ON = { points: false, kontra: false, ramsch: false, pushing: false, bock: false };
-const GIVE_UP_OFF = { giveUpPartner: false, giveUpAnyTime: false };
+const GIVE_UP_OFF = { giveUpPartner: false, giveUpAnyTime: false, giveUpRefusal: false };
 
 // The sheet of a set holds its rules and the variants as the set answers them.
 const SETS: [string, Options, Record<RuleRow, boolean>][] = [
@@ -58,6 +67,11 @@ const SETS: [string, Options, Record<RuleRow, boolean>][] = [
         { ...NONE_ON, ...GIVE_UP_OFF, giveUpPartner: true },
     ],
     [
+        "a set holding only that refusing costs Schneider",
+        REFUSING_ONLY,
+        { ...NONE_ON, ...GIVE_UP_OFF, giveUpRefusal: true },
+    ],
+    [
         "a set holding every rule",
         OTHER,
         {
@@ -68,6 +82,7 @@ const SETS: [string, Options, Record<RuleRow, boolean>][] = [
             bock: true,
             giveUpPartner: true,
             giveUpAnyTime: true,
+            giveUpRefusal: true,
         },
     ],
 ];
@@ -103,7 +118,11 @@ describe("a set picked and left unchanged", () => {
             REFUSING_ONLY,
             { give_up: { refusing_costs_schneider: true } },
         ],
-        ["a set holding every rule", OTHER, { ...OTHER, give_up: { partner_agrees: true, any_time: true } }],
+        [
+            "a set holding every rule",
+            OTHER,
+            { ...OTHER, give_up: { partner_agrees: true, any_time: true, refusing_costs_schneider: true } },
+        ],
     ])("opens with the options of %s as it answers them", (_name, options, request) => {
         expect(requestOf(options)).toEqual(request);
     });
@@ -124,6 +143,7 @@ describe("switching a rule on", () => {
         pushing: (sheet) => sheet.ramsch?.pushing,
         giveUpPartner: (sheet) => sheet.give_up.partner_agrees,
         giveUpAnyTime: (sheet) => sheet.give_up.any_time,
+        giveUpRefusal: (sheet) => sheet.give_up.refusing_costs_schneider,
     };
     const started: Record<RuleRow, unknown> = {
         points: true,
@@ -133,6 +153,7 @@ describe("switching a rule on", () => {
         pushing: START.ramsch.pushing,
         giveUpPartner: true,
         giveUpAnyTime: true,
+        giveUpRefusal: true,
     };
     // A set holding every rule but this one.
     const without = (row: RuleRow): Options => {
@@ -140,6 +161,8 @@ describe("switching a rule on", () => {
         if (row === "pushing") return RAMSCH_ALONE;
         if (row === "giveUpPartner") return { ...OTHER, give_up: { ...OTHER.give_up, partner_agrees: false } };
         if (row === "giveUpAnyTime") return { ...OTHER, give_up: { ...OTHER.give_up, any_time: false } };
+        if (row === "giveUpRefusal")
+            return { ...OTHER, give_up: { ...OTHER.give_up, refusing_costs_schneider: false } };
         return { ...OTHER, [row]: null };
     };
     // The sheet this rule is switched on in: Schieberamsch needs a Ramsch beneath it.
@@ -191,7 +214,10 @@ describe("switching a rule off", () => {
     });
 
     it("leaves the give-up rules out of the request once both are off", () => {
-        const sheet = switchRule(switchRule(OTHER, "giveUpPartner", false, OTHER), "giveUpAnyTime", false, OTHER);
+        const sheet = (["giveUpPartner", "giveUpAnyTime", "giveUpRefusal"] as const).reduce(
+            (sheet, row) => switchRule(sheet, row, false, OTHER),
+            OTHER,
+        );
 
         expect(requestOf(sheet)).not.toHaveProperty("give_up");
     });
@@ -199,7 +225,7 @@ describe("switching a rule off", () => {
     it("keeps the other give-up rule when one goes", () => {
         const sheet = switchRule(OTHER, "giveUpPartner", false, OTHER);
 
-        expect(requestOf(sheet)?.give_up).toEqual({ any_time: true });
+        expect(requestOf(sheet)?.give_up).toEqual({ any_time: true, refusing_costs_schneider: true });
     });
 
     it("takes Schieberamsch with Ramsch", () => {
@@ -400,6 +426,14 @@ describe("the name suggested for a sheet", () => {
             OTHER,
             { ...OTHER, ramsch: { ...(OTHER.ramsch as Ramsch), pushing: { ...OTHER_PUSHING, grand_hand: "off" } } },
             "Felix, mit Ramsch",
+        ],
+        ["only the refusal switched on", "Felix", OFFICIAL, REFUSING_ONLY, "Felix, mit Ablehnen"],
+        [
+            "the refusal switched on beside a give-up rule that stays",
+            "Felix",
+            PARTNER_AGREES_ONLY,
+            { ...PARTNER_AGREES_ONLY, give_up: { ...PARTNER_AGREES_ONLY.give_up, refusing_costs_schneider: true } },
+            "Felix, mit Ablehnen",
         ],
         ["only rules switched off", "Felix", OTHER, KONTRA_ONLY, "Felix, angepasst"],
         ["a rule switched on and another off", "Felix", KONTRA_ONLY, POINTS_ONLY, "Felix, mit Augen"],
