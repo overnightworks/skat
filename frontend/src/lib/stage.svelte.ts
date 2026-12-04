@@ -178,10 +178,10 @@ function startDealing(): void {
 
 /**
  * The page starts to move the deal's cards now: the deal lasts its whole length from here, so a page that was slow to
- * draw the new hand holds the bid keys until its last card has landed. Nothing while none deals.
+ * draw the new hand holds the bid keys until its last card has landed. The deal's moment calls it as it plays a deal.
  */
 export function dealLeavesTheDeck(): void {
-    if (dealing) startDealing();
+    startDealing();
 }
 
 function motionSetInForce(): MotionSet | undefined {

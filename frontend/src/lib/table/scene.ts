@@ -278,6 +278,12 @@ export interface Happenings {
     readonly series?: SeriesTalk;
 }
 
+// The dealer's side of the felt, where the deck lies while the page deals; none while it deals nothing or nobody gives.
+function deckSide(chairs: readonly ChairScene[], dealing: boolean): ChairPlace | null {
+    const dealer = dealing ? chairs.find((chair) => chair.hand?.dealer) : undefined;
+    return dealer?.place ?? null;
+}
+
 /** The scene of a running table as the page shows it. */
 export function surfaceScene(
     table: Table,
@@ -295,7 +301,6 @@ export function surfaceScene(
     }: Happenings = {},
 ): TableSurfaceScene {
     const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon });
-    const dealer = chairs.find((chair) => chair.hand?.dealer);
     return {
         page: null,
         status,
@@ -311,7 +316,7 @@ export function surfaceScene(
         note: said.note === "" ? null : said.note,
         hand: handScene(table, played.lifted, result.sentFrom, declaring, played.ahead),
         skat: skatScene(table),
-        deck: dealing && dealer !== undefined ? dealer.place : null,
+        deck: deckSide(chairs, dealing),
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),
         summary: summaryScene(table),

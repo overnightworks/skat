@@ -463,28 +463,17 @@ describe.each(Object.values(MOTION_SETS))("the deal on the page's stage in $id",
     const IN_THE_SET = { ...MOVING, motionSet: set.id };
     const DEAL_MILLISECONDS = dealSeconds(set) * 1000;
 
-    it("is on for a new deal and over once the set's deal has been dealt", async () => {
+    it("is on and holds the bid keys for a new deal, and is over once the set's deal has been dealt", async () => {
         const { stage } = await stageOnAPage(IN_THE_SET);
-        expect(stage.isDealing()).toBe(false);
+        const onAndHolding = (): boolean[] => [stage.isDealing(), stage.dealHoldsTheKeys()];
+        expect(onAndHolding()).toEqual([false, false]);
 
         stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
         vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
-        expect(stage.isDealing()).toBe(true);
+        expect(onAndHolding()).toEqual([true, true]);
 
         vi.advanceTimersByTime(1);
-        expect(stage.isDealing()).toBe(false);
-    });
-
-    it("holds the bid keys for as long as it is on", async () => {
-        const { stage } = await stageOnAPage(IN_THE_SET);
-        expect(stage.dealHoldsTheKeys()).toBe(false);
-
-        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
-        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
-        expect(stage.dealHoldsTheKeys()).toBe(true);
-
-        vi.advanceTimersByTime(1);
-        expect(stage.dealHoldsTheKeys()).toBe(false);
+        expect(onAndHolding()).toEqual([false, false]);
     });
 });
 
@@ -506,14 +495,6 @@ describe("the deal on the page's stage", () => {
         expect(stage.isDealing()).toBe(true);
 
         vi.advanceTimersByTime(1);
-        expect(stage.isDealing()).toBe(false);
-    });
-
-    it("deals nothing for cards that leave a deck while it deals none", async () => {
-        const { stage } = await stageOnAPage(MOVING);
-
-        stage.dealLeavesTheDeck();
-
         expect(stage.isDealing()).toBe(false);
     });
 
@@ -543,8 +524,11 @@ describe("the deal on the page's stage", () => {
         expect(stage.isDealing()).toBe(false);
     });
 
-    it("is not on, and holds no key, on a page no motion set is in force on", async () => {
-        const { stage } = await stageOnAPage({});
+    it.each([
+        { page: "on a page no motion set is in force on", open: () => stageOnAPage({}) },
+        { page: "for a deal that arrives in a hidden window", open: () => stageOnAPage(MOVING, { hidden: true }) },
+    ])("is not on, and holds no key, $page", async ({ open }) => {
+        const { stage } = await open();
 
         stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
 
@@ -552,33 +536,16 @@ describe("the deal on the page's stage", () => {
         expect(stage.dealHoldsTheKeys()).toBe(false);
     });
 
-    it("is not on, and holds no key, for a deal that arrives in a hidden window", async () => {
-        const { stage } = await stageOnAPage(MOVING, { hidden: true });
-
-        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
-
-        expect(stage.isDealing()).toBe(false);
-        expect(stage.dealHoldsTheKeys()).toBe(false);
-    });
-
-    it("is over at once when it is ended, and stays over when its time has passed", async () => {
+    it.each([
+        { when: "it is ended", by: "endDealing" },
+        { when: "the window turns hidden", by: "jumpStage" },
+    ] as const)("is over at once and holds no key when $when", async ({ by }) => {
         const stage = await dealing();
 
-        stage.endDealing();
+        stage[by]();
+
         expect(stage.isDealing()).toBe(false);
         expect(stage.dealHoldsTheKeys()).toBe(false);
-
-        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
-        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
-        expect(stage.isDealing()).toBe(true);
-    });
-
-    it("is over at once when the window turns hidden", async () => {
-        const stage = await dealing();
-
-        stage.jumpStage();
-
-        expect(stage.isDealing()).toBe(false);
     });
 
     it("holds no key once the player turns the motion off, though the deal's time has not passed", async () => {
