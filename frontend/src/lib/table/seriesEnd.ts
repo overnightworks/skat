@@ -71,7 +71,7 @@ export function endCardSentence(card: EndCard): string {
 
 /** The sheet the viewer opened for this series, while the table still holds the settings it changes. */
 function sheetOf(table: Table, changing: NextSeriesChange | null): NextSheet | null {
-    if (changing === null || changing.series !== seriesNumberOf(table) || changeableSettingsOf(table) === null) {
+    if (changing?.series !== seriesNumberOf(table) || changeableSettingsOf(table) === null) {
         return null;
     }
     return { initial: changing.initial, changed: changing.changed, takenBack: takenBackLine(table) };
