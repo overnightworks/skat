@@ -118,9 +118,13 @@ function stripOf(auction: Auction, chairs: readonly Chair[]): BidStrip {
     };
 }
 
+function standingSayer(auction: Auction, chairs: readonly Chair[]): Chair {
+    return chairs.find((chair) => chair.seat === standingSaidBy(auction)) as Chair;
+}
+
 function standingMarkOf(auction: Auction, chairs: readonly Chair[]): string | null {
     if (auction.standing === null) return null;
-    const said = chairs.find((chair) => chair.seat === standingSaidBy(auction)) as Chair;
+    const said = standingSayer(auction, chairs);
     return said.is_mine ? words["table.sideYou"] : positionWord((said.hand as ChairHand).position).slice(0, 1);
 }
 
@@ -162,7 +166,7 @@ export function nameIn(chair: Chair): string {
 function standingOf(table: Table): Standing | null {
     const auction = table.hand?.auction;
     if (auction?.standing == null) return null;
-    const said = table.chairs.find((chair) => chair.seat === standingSaidBy(auction)) as Chair;
+    const said = standingSayer(auction, table.chairs);
     const by = said.is_mine ? words["table.standingByYou"] : words["table.standingBy"]({ name: nameIn(said) });
     return { value: auction.standing, by };
 }
