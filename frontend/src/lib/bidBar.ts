@@ -38,6 +38,8 @@ export type BidBar = {
     passAhead: boolean;
     // His ask limit while the table awaits him above it.
     asked: BidLimit | null;
+    // His limit lies at or below the value that stands.
+    limitReached: boolean;
     scale: ScaleValue[];
 };
 
@@ -92,6 +94,7 @@ export function bidBar(table: Table): BidBar | null {
         limit,
         passAhead: plan?.kind === "pass",
         asked: onTurn && awaiting !== "play" ? limit : null,
+        limitReached: limit !== null && standing !== null && limit.value <= standing,
         scale: VALID_BIDS.map((value) => ({
             value,
             game: gameAt(auction, value),
@@ -122,6 +125,11 @@ export function chipTap(bar: BidBar, value: number): PlanChoice {
     return bar.limit?.value === value ? null : limitAt(bar, value);
 }
 
+// The limit's other mode: a limit that asks above itself passes there, and one that passes asks.
+export function limitFlipped({ value, mode }: BidLimit): PlanChoice {
+    return { kind: "limit", value, mode: mode === "ask" ? "fixed" : "ask" };
+}
+
 // „Weg“ off his turn says it ahead, and a second tap takes it back.
 export function passAheadTap(bar: BidBar): PlanChoice {
     return bar.passAhead ? null : { kind: "pass" };
@@ -143,4 +151,11 @@ export function stepWith(bar: BidBar, pick: number | null): BidStep | null {
     const { step } = bar;
     if (pick === null || step?.action !== "bid" || step.value === undefined || pick < step.value) return step;
     return { action: "bid", value: pick, says: pick };
+}
+
+// What the „bis“ key says and does: the value he picked, else his limit; none while he has neither. A tap on it sets the
+// limit at that value, or takes it back when it already is the limit (`chipTap`).
+export function limitKey(bar: BidBar, pick: number | null): { value: number; limit: boolean } | null {
+    const value = pick ?? bar.limit?.value ?? null;
+    return value === null ? null : { value, limit: bar.limit?.value === value };
 }

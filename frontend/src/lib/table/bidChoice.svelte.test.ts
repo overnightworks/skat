@@ -43,14 +43,16 @@ function seatedBar(): BidBar {
 }
 
 describe("the bid control's choice", () => {
-    const watched = $state<{ part: BidPart }>({ part: { bar: null, passed: null, version: 1 } });
+    const watched = $state<{ part: BidPart }>({
+        part: { bar: null, passed: null, version: 1, strip: null, standingMark: null },
+    });
     let sending: { step: boolean; plan: PlanSet | null };
     let stopped: () => void;
     let choice: BidChoice;
 
     beforeEach(() => {
         vi.useFakeTimers();
-        watched.part = { bar: seatedBar(), passed: null, version: 1 };
+        watched.part = { bar: seatedBar(), passed: null, version: 1, strip: null, standingMark: null };
         sending = { step: true, plan: { takenBack: null, version: 1 } };
         const send: AuctionIntents = {
             step: () => Promise.resolve(sending.step),
