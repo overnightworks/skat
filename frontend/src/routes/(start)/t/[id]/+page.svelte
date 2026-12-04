@@ -345,7 +345,7 @@
 {/snippet}
 
 {#if currentSettings().newLook && face !== null}
-    <Surface {face} kitWords={data.kitWords} />
+    <Surface {face} kitWords={data.kitWords} {streamedVersion} {seatedAgents} />
 {:else}
     <div
         class="room"

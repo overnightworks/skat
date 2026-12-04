@@ -3,13 +3,14 @@
     import AnswerMarks from "#lib/table/AnswerMarks.svelte";
     import OpenTag from "#lib/table/OpenTag.svelte";
     import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
+    import AgentsMark from "#lib/ui/AgentsMark.svelte";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
     // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for a
     // chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one key
-    // over the whole chair; one she may not take says so. What the chair says in the auction, or that it pushed, stands
+    // over the whole chair; one she may not take says so; a viewer who sits has two keys on it, one to invite to the table and one, while the server shows the agents control, to call an agent. What the chair says in the auction, or that it pushed, stands
     // in a bubble, and an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one
     // back each, and the one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands
     // as a stamp at the portrait until the hand ends. From the auction's end through the result the chair names its
@@ -18,7 +19,21 @@
     // lie open. The places are marked that the moments which move a card need: where a card leaves the cards the chair
     // holds hidden, each of their backs, which is the piece a moment carries too, each card it holds open, and the top
     // card a trick becomes as it arrives on the pile.
-    const { chair, pile, onsit }: { chair: ChairScene; pile: Pile | null; onsit: () => void } = $props();
+    const {
+        chair,
+        pile,
+        agentsCallable,
+        onsit,
+        oninvite,
+        oncallagent,
+    }: {
+        chair: ChairScene;
+        pile: Pile | null;
+        agentsCallable: boolean;
+        onsit: () => void;
+        oninvite: () => void;
+        oncallagent: () => void;
+    } = $props();
 
     const sitter = $derived(chair.sitter);
     const away = $derived(sitter.kind !== "free" && sitter.away);
@@ -87,6 +102,30 @@
                 </span>
             {/if}
         </span>
+        {#if chair.free === "invite"}
+            <span class="free-acts">
+                <button type="button" class="free-act invite" onclick={oninvite}>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
+                        <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+                    </svg>
+                    {words["table.invite"]}
+                </button>
+                {#if agentsCallable}
+                    <button type="button" class="free-act call-agent" onclick={oncallagent}>
+                        <AgentsMark />
+                        {words["table.callAgent"]}
+                    </button>
+                {/if}
+            </span>
+        {/if}
         {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null || chair.marks.length > 0 || ownOpen}
             <span class="tags" aria-hidden="true">
                 {#if chair.role !== null}
@@ -132,7 +171,7 @@
     {/if}
     {#if chair.free === "locked"}
         <span class="locked" role="img" aria-label={words["table.chairLocked"]}></span>
-    {:else if chair.free !== null}
+    {:else if chair.free === "take" || chair.free === "return"}
         <button type="button" class="take" aria-label={words["table.sitDown"]} onclick={onsit}></button>
     {/if}
     {#if pile !== null && (pile.tricks > 0 || pile.landing)}

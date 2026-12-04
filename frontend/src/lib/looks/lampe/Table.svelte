@@ -101,6 +101,7 @@
                         handRuns: scene.handRuns,
                         rules: scene.rules,
                         game: scene.game,
+                        agents: scene.agents,
                         onstand: intents.stand,
                         oncopy: intents.copyLink,
                         onshorten: intents.earlyEnd.shorten,
@@ -142,9 +143,12 @@
             <Chair
                 {chair}
                 pile={scene.trick?.piles.get(chair.seat) ?? null}
+                agentsCallable={scene.agents.shown}
                 onsit={() => {
                     intents.sit(chair.seat);
                 }}
+                oninvite={intents.invite}
+                oncallagent={intents.callAgent}
             />
         {/each}
         {#if scene.skat !== null}

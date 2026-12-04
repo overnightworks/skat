@@ -14,6 +14,7 @@
     } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
+    import { agentsPanel } from "./agentsPanel.svelte.ts";
     import Announcement from "./Announcement.svelte";
     import { auctionWon } from "./auctionWon.svelte.ts";
     import { bidSentence } from "./bidChoice.svelte.ts";
@@ -48,7 +49,14 @@
     // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
     // move what a look draws are started here too, on the places the look marks: the trick's and the hands', and before
     // them the memory of where the held cards and the skat's stood, which measures a drawing before the look draws the next.
-    const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
+    // `streamedVersion` and `seatedAgents` are what the page's stream brought, which the agents list follows; the page
+    // stays the stream's one owner.
+    const {
+        face,
+        kitWords,
+        streamedVersion,
+        seatedAgents,
+    }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
 
     const look = lookUnderConstruction;
     const scene = $derived(
@@ -76,6 +84,7 @@
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
                       nextSeries: nextSeries.changing,
+                      agents: { streamedVersion, seatedAgents, shown: agentsPanel.shown },
                   },
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count, { list: seriesList, sheet: openedSheet }),

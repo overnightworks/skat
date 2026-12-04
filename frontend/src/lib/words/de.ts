@@ -58,6 +58,8 @@ export type Words = {
     readonly "table.copyLink": string;
     readonly "table.linkCopied": string;
     readonly "table.linkCopyFailed": string;
+    readonly "table.invite": string;
+    readonly "table.callAgent": string;
     readonly "table.loadFailed": string;
     readonly "table.loadFailedHint": string;
     readonly "table.watchers": string;
@@ -711,6 +713,8 @@ export const words: Words = {
     "table.copyLink": "Link kopieren",
     "table.linkCopied": "Link kopiert",
     "table.linkCopyFailed": "Der Link ließ sich nicht kopieren",
+    "table.invite": "Einladen",
+    "table.callAgent": "Agent rufen",
     "table.loadFailed": "Der Tisch lässt sich gerade nicht laden",
     "table.loadFailedHint": "Lade die Seite neu, um es noch einmal zu versuchen.",
     "table.watchers": "Zuschauer",

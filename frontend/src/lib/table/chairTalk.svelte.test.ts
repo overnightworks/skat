@@ -137,4 +137,44 @@ describe("sitting and standing through the intents", () => {
 
         expect(chairTalk.note).toBe(note);
     });
+
+    it.each([
+        {
+            case: "shares the link where the browser offers a share sheet",
+            share: vi.fn().mockResolvedValue(undefined),
+            copied: 0,
+            note: "",
+        },
+        {
+            case: "copies the link and says so in a browser without a share sheet",
+            share: undefined,
+            copied: 1,
+            note: words["table.linkCopied"],
+        },
+        {
+            case: "copies the link when the share sheet refuses it",
+            share: vi.fn().mockRejectedValue(new DOMException("refused", "NotAllowedError")),
+            copied: 1,
+            note: words["table.linkCopied"],
+        },
+        {
+            case: "says nothing after a share the person cancels",
+            share: vi.fn().mockRejectedValue(new DOMException("cancelled", "AbortError")),
+            copied: 0,
+            note: "",
+        },
+    ])("invites by link and $case", async ({ share, copied, note }) => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal("navigator", { clipboard: { writeText }, ...(share === undefined ? {} : { share }) });
+        vi.stubGlobal("location", { origin: "https://skat.test" });
+        chairTalk.note = "an earlier note";
+        const table = openChairTable(false);
+
+        surfaceIntents(table).invite();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect([writeText.mock.calls.length, chairTalk.note]).toEqual([copied, note]);
+        if (share !== undefined)
+            expect(share).toHaveBeenCalledWith({ url: expect.stringContaining(table.id) as string });
+    });
 });

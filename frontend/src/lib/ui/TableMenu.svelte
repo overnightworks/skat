@@ -4,7 +4,7 @@
     import { giveUpOffered, playOpenKey, shortenKey } from "#lib/giveUp.ts";
     import { words } from "#lib/words.ts";
     import AbortKey from "./AbortKey.svelte";
-    import AgentsList from "./AgentsList.svelte";
+    import AgentsList from "#lib/table/AgentsList.svelte";
     import AgentsMark from "./AgentsMark.svelte";
     import AnchoredPanel from "#lib/table/AnchoredPanel.svelte";
     import CopyLinkKey from "./CopyLinkKey.svelte";

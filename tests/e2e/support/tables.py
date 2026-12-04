@@ -16,7 +16,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SU
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, serving
-from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, look_of, on_its_look
+from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, on_its_look
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
@@ -112,13 +112,9 @@ def open_table_with_options(
 
 @contextmanager
 def until_the_agents_are_read(person: Page) -> Iterator[None]:
-    """Waits, once the block has run, for today's page's first read of the agents, which the page makes once its stream
+    """Waits, once the block has run, for the page's first read of the agents, which the page makes once its stream
     brings the first table; a read still on its way when the table ends is answered 404 and the browser logs that.
-    The new look has no control that needs the agents, so its page makes no read to wait for.
     """
-    if look_of(person) is not Look.TODAY:
-        yield
-        return
     with person.expect_response(lambda response: urlsplit(response.url).path.endswith(TABLE_AGENTS_SUFFIX)):
         yield
 
@@ -185,6 +181,7 @@ _OWN_CHAIR_OFF_TURN = {
 _POSITION_MARKS = {Look.TODAY: old_surface.position_marks, Look.LAMPE: lampe.position_marks}
 _WATCHERS = {Look.TODAY: old_surface.watchers, Look.LAMPE: lampe.watchers}
 _PLATE = {Look.TODAY: old_surface.plate, Look.LAMPE: lampe.plate}
+_AGENT_MARK = {Look.TODAY: old_surface.agent_mark, Look.LAMPE: lampe.agent_mark}
 _CHAIR = {Look.TODAY: old_surface.chair, Look.LAMPE: lampe.chair}
 
 
@@ -266,6 +263,11 @@ def watchers_of(person: Page) -> Locator:
 
 def plate_of(person: Scope, seat: int) -> Locator:
     return on_its_look(person, Family.CHAIRS, _PLATE)(person, seat)
+
+
+def agent_mark_of(person: Scope, seat: int) -> Locator:
+    """The mark on the plate of the chair at `seat` that tells an agent holds it."""
+    return on_its_look(person, Family.CHAIRS, _AGENT_MARK)(person, seat)
 
 
 def sit_in(person: Scope, seat: int) -> None:

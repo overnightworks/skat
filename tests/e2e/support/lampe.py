@@ -12,6 +12,7 @@ from playwright.sync_api import Locator, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
+    AGENTS_PANEL,
     BOCK_CHIP,
     CARD_FACES,
     CARD_IN_HAND,
@@ -77,6 +78,7 @@ TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
+AGENTS = text(SOURCE_LANGUAGE, "table.agents")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
@@ -104,6 +106,11 @@ def chair(scope: Scope, seat: int) -> Locator:
 def plate(scope: Scope, seat: int) -> Locator:
     """The chair's plate, whose text says who sits there."""
     return chair(scope, seat).locator(".plate")
+
+
+def agent_mark(scope: Scope, seat: int) -> Locator:
+    """The mark on the plate of the chair at `seat` that tells an agent holds it."""
+    return plate(scope, seat).locator(".ki")
 
 
 def own_chair(scope: Scope) -> Locator:
@@ -195,6 +202,10 @@ def table_menu(scope: Scope) -> Locator:
 
 def account_panel(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=ACCOUNT)
+
+
+def agents_panel(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=AGENTS)
 
 
 def chairs_out(scope: Scope) -> Locator:
@@ -576,4 +587,5 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     CLOSED_GAMES: closed_games,
     NEWEST_CLOSED_GAME: newest_closed_game,
     LIST_FAILURE: list_failure,
+    AGENTS_PANEL: agents_panel,
 }

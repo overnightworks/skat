@@ -11,20 +11,21 @@ from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENTS_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import call_label, sits_note
+from tests.e2e.support.early_end import seat_notice
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.server import server_of_its_own
 from tests.e2e.support.table_menu import (
     AGENTS,
-    AGENTS_PANEL,
     MENU,
+    agents_panel,
     close_table_menu,
     menu_button,
     open_agents_panel,
     open_table_menu,
 )
-from tests.e2e.support.tables import expect_a_hand_dealt, open_new_table, plate_of, sit_in, watch
+from tests.e2e.support.tables import agent_mark_of, expect_a_hand_dealt, open_new_table, plate_of, sit_in, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,7 +45,6 @@ SERVICE_UNAVAILABLE = 503
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 # A point of the page outside the menu.
 BESIDE_THE_LIST = (4, 4)
-AI_MARK = "AI"
 INVITATION_WITHIN_SECONDS = 15
 # The kit shows an outcome for a few seconds, after which a row whose agent may not be called again leaves the list.
 OUTCOME_LAPSES_MS = 15_000
@@ -122,8 +122,8 @@ def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
         agent.accept(agent.invitation_within(felix, INVITATION_WITHIN_SECONDS))
         for person in (felix, anna):
             expect(plate_of(person, 2)).to_contain_text("Leonardo")
-            expect(plate_of(person, 2)).to_contain_text(AI_MARK)
-        expect(felix.get_by_text(sits_note("Leonardo"))).to_be_visible()
+            expect(agent_mark_of(person, 2)).to_be_visible()
+        expect(seat_notice(felix)).to_contain_text(sits_note("Leonardo"))
         expect(menu_button(anna, AGENTS)).to_have_count(0)
     finally:
         agent.close()
@@ -209,7 +209,7 @@ def test_the_menu_names_the_agents_in_one_row_that_opens_their_list_in_a_panel_o
         menu.get_by_role("button", name=AGENTS, exact=True).click()
 
         expect(caller.locator(MENU)).to_be_hidden()
-        expect(caller.locator(AGENTS_PANEL).get_by_role("button", name=call_label("Donatello"))).to_be_visible()
+        expect(agents_panel(caller).get_by_role("button", name=call_label("Donatello"))).to_be_visible()
     finally:
         agent.close()
 
@@ -248,7 +248,7 @@ def test_two_agents_of_one_owner_are_called_one_after_the_other_and_both_sit(
             invited = agent.invitation_within(caller, INVITATION_WITHIN_SECONDS)
             agent.accept(invited)
             expect(plate_of(caller, seat)).to_contain_text(name)
-            expect(plate_of(caller, seat)).to_contain_text(AI_MARK)
+            expect(agent_mark_of(caller, seat)).to_be_visible()
             close_table_menu(caller)
         for agent in (mozart, leonardo):
             seated = next(standing for standing in agent.standings() if standing.place == invited.place)

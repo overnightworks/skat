@@ -2,8 +2,19 @@
 import { flushSync, mount, unmount } from "svelte";
 import type { KitWords } from "overnightworks-design";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { agentsPanel, resetAgentsPanel } from "#lib/table/agentsPanel.svelte.ts";
 import TableMenu from "#lib/table/TableMenu.svelte";
 import { words } from "#lib/words.ts";
+
+const TABLE_ID = "b".repeat(32);
+const NO_AGENTS = { tableId: TABLE_ID, streamedVersion: null, seatedAgents: "", watchers: 0, shown: false };
+
+// The server's answer to the agents' read: the control shown to the viewer or not.
+function controlShown(shown: boolean): void {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ shown, full: false, rows: [] })));
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("the menu of the lamp look", () => {
     let mounted: ReturnType<typeof mount> | undefined;
@@ -11,6 +22,7 @@ describe("the menu of the lamp look", () => {
     let copied = 0;
 
     beforeEach(() => {
+        controlShown(false);
         stood = 0;
         copied = 0;
         // jsdom draws no modal dialog: the sheet only has to be told to open.
@@ -33,6 +45,7 @@ describe("the menu of the lamp look", () => {
                         busy: false,
                         version: 1,
                     },
+                    agents: NO_AGENTS,
                     onstand: () => {
                         stood += 1;
                     },
@@ -129,6 +142,7 @@ describe("the menu of a page without a running table", () => {
 
 describe("the menu's row that proposes to end the series", () => {
     it("proposes the end and closes the panel on the second tap, and not on the first", () => {
+        controlShown(false);
         let proposed = 0;
         const mounted = mount(TableMenu, {
             target: document.body,
@@ -146,6 +160,7 @@ describe("the menu's row that proposes to end the series", () => {
                         busy: false,
                         version: 1,
                     },
+                    agents: NO_AGENTS,
                     onstand: () => undefined,
                     oncopy: () => undefined,
                     onshorten: () => undefined,
@@ -174,5 +189,75 @@ describe("the menu's row that proposes to end the series", () => {
 
         void unmount(mounted);
         document.body.replaceChildren();
+    });
+});
+
+describe("the menu's agents row", () => {
+    let mounted: ReturnType<typeof mount> | undefined;
+
+    const rows = {
+        seated: true,
+        handRuns: false,
+        rules: [],
+        game: {
+            shorten: false,
+            playOpen: false,
+            giveUp: false,
+            abort: false,
+            endSeries: false,
+            busy: false,
+            version: 1,
+        },
+        agents: { ...NO_AGENTS, streamedVersion: 1 },
+        onstand: () => undefined,
+        oncopy: () => undefined,
+        onshorten: () => undefined,
+        onplayopen: () => undefined,
+        ongiveup: () => undefined,
+        onabort: () => undefined,
+        onendseries: () => undefined,
+    };
+
+    // jsdom draws no popover: the panel only has to be told to show.
+    beforeEach(() => {
+        HTMLElement.prototype.showPopover = () => undefined;
+    });
+
+    async function openMenuWhenTheServerAnswers(shown: boolean): Promise<void> {
+        controlShown(shown);
+        mounted = mount(TableMenu, { target: document.body, props: { table: rows, kitWords: {} as KitWords } });
+        await settle();
+        (document.querySelector("button.menu-key") as HTMLButtonElement).click();
+        flushSync();
+    }
+
+    afterEach(async () => {
+        vi.unstubAllGlobals();
+        Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+        if (mounted !== undefined) await unmount(mounted);
+        mounted = undefined;
+        document.body.replaceChildren();
+        resetAgentsPanel();
+    });
+
+    it("stands while the server shows the control to the viewer", async () => {
+        await openMenuWhenTheServerAnswers(true);
+
+        expect(document.querySelector(".menu-panel .row.agents")?.textContent).toContain(words["table.agents"]);
+    });
+
+    it("stands no row while the server does not show the control", async () => {
+        await openMenuWhenTheServerAnswers(false);
+
+        expect(document.querySelector(".menu-panel .row.agents")).toBeNull();
+    });
+
+    it("opens the agents panel on the tap of the row and closes the menu", async () => {
+        await openMenuWhenTheServerAnswers(true);
+
+        (document.querySelector(".row.agents") as HTMLButtonElement).click();
+        flushSync();
+
+        expect([agentsPanel.open, document.querySelector(".menu-panel")]).toEqual([true, null]);
     });
 });

@@ -96,6 +96,48 @@
     background: rgba(255, 226, 160, 0.06);
 }
 
+/* A free chair a seated viewer meets offers two ways in under its word: a link to share, or one of her agents to call. */
+[data-look="lampe"] .free-acts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(6 * var(--u));
+    margin-top: calc(6 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="right"] .free-acts {
+    align-items: flex-end;
+}
+
+[data-look="lampe"] .free-act {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    min-height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(10 * var(--u));
+    border: 0;
+    border-radius: calc(12 * var(--u));
+    font: inherit;
+    font-size: calc(13 * var(--u));
+    font-weight: 800;
+    white-space: nowrap;
+    color: var(--ink);
+    background: rgba(255, 240, 210, 0.06);
+    box-shadow: inset 0 0 0 calc(1.5 * var(--u)) rgba(255, 226, 160, 0.55);
+    cursor: pointer;
+}
+
+[data-look="lampe"] .free-act svg {
+    flex: none;
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+}
+
+[data-look="lampe"] .free-act:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(3 * var(--u));
+}
+
 /* An agent has a face of its own shape, so it never reads as a person. */
 [data-look="lampe"] .agent {
     display: block;
