@@ -25,7 +25,7 @@ from tests.support.postgres import created_database, migrated_template
 
 if TYPE_CHECKING:
     import socket
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     import pytest
@@ -37,8 +37,15 @@ THREAD_STOP_SECONDS: Final = 10
 START_SECONDS: Final = 10
 
 
-async def _relay(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, idle_seconds: float | None) -> bool:
-    """Copies bytes until the reader ends; true when `idle_seconds` passed with nothing read, which cuts the copy."""
+async def _relay(
+    reader: asyncio.StreamReader,
+    writer: asyncio.StreamWriter,
+    idle_seconds: float | None,
+    on_chunk: Callable[[], None] = lambda: None,
+) -> bool:
+    """Copies bytes until the reader ends, telling `on_chunk` of each piece; true when `idle_seconds` passed with
+    nothing read, which cuts the copy.
+    """
     with suppress(OSError):
         while True:
             try:
@@ -49,6 +56,7 @@ async def _relay(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, idl
                 return False
             writer.write(chunk)
             await writer.drain()
+            on_chunk()
     return False
 
 
@@ -70,6 +78,7 @@ class Edge:
         self.port = listener_port(listener)
         self._listener = listener
         self.idle_cuts = 0
+        self.chunks_relayed_to_clients = 0
         self.bad_gateways = 0
         self._backend_port = backend_port
         self._idle_cut_seconds = idle_cut_seconds
@@ -107,6 +116,9 @@ class Edge:
         await self._stop.wait()
         server.close()
 
+    def _count_chunk_to_client(self) -> None:
+        self.chunks_relayed_to_clients += 1
+
     async def _handle(self, client_reader: asyncio.StreamReader, client_writer: asyncio.StreamWriter) -> None:
         try:
             backend_reader, backend_writer = await asyncio.open_connection(
@@ -117,7 +129,9 @@ class Edge:
             await _answer_bad_gateway(client_reader, client_writer)
             return
         to_backend = asyncio.ensure_future(_relay(client_reader, backend_writer, None))
-        to_client = asyncio.ensure_future(_relay(backend_reader, client_writer, self._idle_cut_seconds))
+        to_client = asyncio.ensure_future(
+            _relay(backend_reader, client_writer, self._idle_cut_seconds, self._count_chunk_to_client)
+        )
         done, pending = await asyncio.wait({to_backend, to_client}, return_when=asyncio.FIRST_COMPLETED)
         if to_client in done and to_client.result():
             self.idle_cuts += 1

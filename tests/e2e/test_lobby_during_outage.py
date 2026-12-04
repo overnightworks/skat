@@ -6,7 +6,7 @@ from playwright.sync_api import Page, expect
 from skat.web.constants import VERSION_FILE_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.browser import NEW_TABLE_BUTTON
+from tests.e2e.support.browser import NEW_TABLE_BUTTON, wait_until_sent_requests_are_reported
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import open_new_table, watch
 
@@ -95,8 +95,8 @@ def test_a_start_page_that_fails_though_the_edge_answers_ends_in_its_status_and_
     expect(person.get_by_text(PAGE_FAILED)).to_be_visible()
     expect(notice(person)).to_have_count(0)
     probes_when_it_stopped = len(probes)
-    person.clock.fast_forward(A_MINUTE_AND_MORE_MILLISECONDS)
-    person.wait_for_timeout(1000)
+    person.clock.run_for(A_MINUTE_AND_MORE_MILLISECONDS)
+    wait_until_sent_requests_are_reported(person)
     assert len(probes) == probes_when_it_stopped
 
 

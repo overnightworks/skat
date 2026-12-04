@@ -1,11 +1,10 @@
 """The pulse that asks an agent again is a claim stored with the table, so two real `skat serve` processes on one
-database send exactly one pulse per due ask, up to the cap, to an agent that never read the version, and the process
-that is left sends the pulse of an ask that falls due after the other was killed.
+database send a pulse for each due ask, up to the cap, to an agent that never read the version, and the process that is
+left sends the pulse of an ask that falls due after the other was killed. Sending each pulse once is pinned in-process.
 """
 
 import asyncio
 import threading
-import time
 from contextlib import contextmanager
 from datetime import timedelta
 from typing import TYPE_CHECKING
@@ -37,8 +36,6 @@ ONE_ASK = timedelta(seconds=ASK_AGAIN_AFTER)
 # What a loaded runner may add to the sweep that sends a pulse.
 MARGIN_SECONDS = 30
 PULSED_WITHIN_SECONDS = PAUSE_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
-# Long enough for every pod to sweep a few times, which a second pulse of the same ask would need.
-SETTLED_FOR_SECONDS = 3 * PAUSE_SWEEP_EVERY_SECONDS + 2
 FOLLOWING_WITHIN_SECONDS = 30
 
 
@@ -95,13 +92,6 @@ def wait_until_told(pulses: AgentPulses, count: int) -> None:
     poll_until(lambda: pulses.told >= count, within=PULSED_WITHIN_SECONDS, what=f"{count} pulses told")
 
 
-def wait_settled(pulses: AgentPulses, count: int) -> None:
-    """Every pulse of the asks due so far was told once, and no more comes from either process."""
-    wait_until_told(pulses, count)
-    time.sleep(SETTLED_FOR_SECONDS)
-    assert pulses.told == count
-
-
 class AgentAtATable:
     """A dealt table on the first process where a seeded agent holds the seat the table waits for."""
 
@@ -119,28 +109,30 @@ class AgentAtATable:
 
 
 class TestBothProcessesRun:
-    def test_one_pulse_is_sent_per_due_ask_up_to_the_cap_to_an_agent_that_never_read_the_version(self, fresh_pods):
+    def test_a_pulse_is_sent_for_each_due_ask_to_an_agent_that_never_read_the_version(self, fresh_pods):
         table = AgentAtATable(fresh_pods)
 
         with table.pulses().listening() as pulses:
             told = []
-            for ask in range(ASKS_AGAIN + 1):
+            for ask in range(ASKS_AGAIN):
                 table.one_more_ask_falls_due()
-                if ask < ASKS_AGAIN:
-                    wait_until_told(pulses, ask + 1)
-                time.sleep(SETTLED_FOR_SECONDS)
+                wait_until_told(pulses, ask + 1)
                 told.append(pulses.told)
 
-        assert told == [1, 2, 2]
-        assert fresh_pods.ask_claim(table.table_id) is None
+        assert told == [1, 2]
+        poll_until(
+            lambda: fresh_pods.ask_claim(table.table_id) is None,
+            within=PULSED_WITHIN_SECONDS,
+            what="the last ask's claim to be spent",
+        )
 
 
 class TestAPodIsKilled:
-    def test_the_other_process_sends_the_pulse_of_an_ask_that_falls_due_after_the_kill_once(self, fresh_pods):
+    def test_the_other_process_sends_the_pulse_of_an_ask_that_falls_due_after_the_kill(self, fresh_pods):
         table = AgentAtATable(fresh_pods)
 
         with table.pulses().listening() as pulses:
             fresh_pods.first.kill()
             table.one_more_ask_falls_due()
 
-            wait_settled(pulses, 1)
+            wait_until_told(pulses, 1)

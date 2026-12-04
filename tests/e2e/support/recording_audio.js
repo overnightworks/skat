@@ -1,6 +1,8 @@
 // Stands in for Web Audio in every browser context: nothing sounds, the clock stays at 0, and every voice
 // the page starts is appended to window.voicesStarted as { kind, start, gain } for the test to read. A recording the
 // page decodes and plays is appended to window.recordingsStarted as { url, start }, and window.recordingsDecoded counts the recordings the page decoded.
+// The one-sample silent buffer a page plays when it wakes the output is no voice either: window.unlocks counts it, which is
+// when a tap's work on the audio is done.
 // The sea is no voice: window.seaStarts counts the looped sources the page started, and window.seaLevels lists the levels it faded the sea to.
 (() => {
     const voicesStarted = [];
@@ -8,6 +10,7 @@
     const recordingsStarted = [];
     window.recordingsStarted = recordingsStarted;
     window.recordingsDecoded = 0;
+    window.unlocks = 0;
     window.seaStarts = 0;
     window.seaLevels = [];
 
@@ -80,6 +83,7 @@
             if (this.loop) window.seaStarts += 1;
             else if (this.buffer.url !== undefined) recordingsStarted.push({ url: this.buffer.url, start: at });
             else if (this.buffer.length > 1) voicesStarted.push({ kind: "noise", start: at, gain: this.level() });
+            else window.unlocks += 1;
         }
     }
 
