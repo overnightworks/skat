@@ -3,7 +3,6 @@
     import AnswerMarks from "#lib/table/AnswerMarks.svelte";
     import OpenTag from "#lib/table/OpenTag.svelte";
     import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
-    import AgentsMark from "#lib/ui/AgentsMark.svelte";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
 
@@ -102,30 +101,6 @@
                 </span>
             {/if}
         </span>
-        {#if chair.free === "invite"}
-            <span class="free-acts">
-                <button type="button" class="free-act invite" onclick={oninvite}>
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
-                        <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
-                    </svg>
-                    {words["table.invite"]}
-                </button>
-                {#if agentsCallable}
-                    <button type="button" class="free-act call-agent" onclick={oncallagent}>
-                        <AgentsMark />
-                        {words["table.callAgent"]}
-                    </button>
-                {/if}
-            </span>
-        {/if}
         {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null || chair.marks.length > 0 || ownOpen}
             <span class="tags" aria-hidden="true">
                 {#if chair.role !== null}
@@ -164,6 +139,18 @@
             </span>
         {/if}
     </span>
+    {#if chair.free === "invite"}
+        <span class="free-acts">
+            <button type="button" class="free-act invite" onclick={oninvite}>
+                {words["table.invite"]}
+            </button>
+            {#if agentsCallable}
+                <button type="button" class="free-act call-agent" onclick={oncallagent}>
+                    {words["table.callAgent"]}
+                </button>
+            {/if}
+        </span>
+    {/if}
     {#if chair.word !== null}
         <span class="seat-stamp" role="img" aria-label={chair.word.label} data-word={chair.word.kind}>
             {chair.word.text}

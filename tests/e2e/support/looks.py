@@ -127,6 +127,9 @@ OWN_HAND = Reader(Family.HAND, "own hand")
 OWN_CARDS = Reader(Family.HAND, "own cards")
 STRIP_POINT = Reader(Family.HAND, "the point inside a card's visible strip")
 PLAYABLE_CARDS = Reader(Family.HAND, "playable cards")
+CARDS_TO_PLAY_NOW = Reader(
+    Family.HAND, "the cards the table lets the person play now, none while she waits or chooses ahead"
+)
 CARD_IN_HAND = Reader(Family.HAND, "a card of the own hand by suit and rank")
 CARDS_DRAWN = Reader(Family.HAND, "the suit and rank of each face drawn")
 CARD_FACES = Reader(Family.HAND, "card faces")

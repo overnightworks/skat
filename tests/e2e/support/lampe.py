@@ -17,6 +17,7 @@ from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    CARDS_TO_PLAY_NOW,
     CLOSED_GAMES,
     CLOSED_RANKS,
     COUNT_KEY,
@@ -292,6 +293,11 @@ def playable_cards(scope: Scope) -> Locator:
     return own_hand(scope).get_by_role("button")
 
 
+def cards_to_play_now(scope: Scope) -> Locator:
+    """The cards the table lets the person play now: a card kept off turn is one chosen ahead, which plays no step."""
+    return own_hand(scope).locator("li.playable")
+
+
 def result_card(scope: Scope) -> Locator:
     """The result sheet, a region named by the scene."""
     return scope.get_by_role("main", name=TABLE).get_by_role("region", name=RESULT)
@@ -551,6 +557,7 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     OWN_CARDS: own_cards,
     STRIP_POINT: strip_point,
     PLAYABLE_CARDS: playable_cards,
+    CARDS_TO_PLAY_NOW: cards_to_play_now,
     CARD_IN_HAND: card_in_hand,
     CARDS_DRAWN: cards_drawn,
     CARD_FACES: card_faces,

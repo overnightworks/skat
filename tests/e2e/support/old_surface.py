@@ -18,6 +18,7 @@ from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    CARDS_TO_PLAY_NOW,
     CLOSED_GAMES,
     CLOSED_RANKS,
     COUNT_KEY,
@@ -252,6 +253,10 @@ def own_cards(scope: Scope) -> Locator:
 
 
 def playable_cards(scope: Scope) -> Locator:
+    return scope.locator(".own-hand .card.ok")
+
+
+def cards_to_play_now(scope: Scope) -> Locator:
     return scope.locator(".own-hand .card.ok")
 
 
@@ -619,6 +624,7 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     OWN_CARDS: own_cards,
     STRIP_POINT: strip_point,
     PLAYABLE_CARDS: playable_cards,
+    CARDS_TO_PLAY_NOW: cards_to_play_now,
     CARD_IN_HAND: card_in_hand,
     CARDS_DRAWN: cards_drawn,
     CARD_FACES: card_faces,

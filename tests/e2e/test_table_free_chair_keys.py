@@ -65,7 +65,9 @@ def expect_the_keys_inside_the_room(person: Page, names: tuple[str, ...]) -> Non
         assert box["y"] + box["height"] <= room["height"]
     first, *others = boxes
     for other in others:
-        assert first["y"] + first["height"] <= other["y"] or other["y"] + other["height"] <= first["y"]
+        apart_across = first["x"] + first["width"] <= other["x"] or other["x"] + other["width"] <= first["x"]
+        apart_down = first["y"] + first["height"] <= other["y"] or other["y"] + other["height"] <= first["y"]
+        assert apart_across or apart_down
 
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
