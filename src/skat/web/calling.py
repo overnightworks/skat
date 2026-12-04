@@ -100,7 +100,8 @@ class HereAgentRowAnswer(BaseModel):
 
 class EndedAgentRowAnswer(BaseModel):
     """The person's own call that ended without a seat, with how it ended and whether the agent may be called again
-    once the outcome has been read: the room or the owner may stand in the way.
+    once the outcome has been read: the room, the owner or a person at the table who has not said yes to agents may
+    stand in the way.
     """
 
     key: str
