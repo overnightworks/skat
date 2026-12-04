@@ -27,8 +27,9 @@ from webauth.policies import (
 from webauth.session_groups import SessionGroups
 
 from skat.table.records import TableId
+from skat.table.sharing import Sharing
 from skat.web.abort import create_abort_router
-from skat.web.account import create_account_router
+from skat.web.account import create_account_router, issuer_account_page
 from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
 from skat.web.calling import AgentRoster, CallerMembership, create_calling_router
@@ -77,6 +78,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agents.mcp_server import MemberLeases
+    from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
@@ -145,7 +147,8 @@ class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
     with its name and owner, the leases that count who watches which table, and how a pod stops itself when the wake
-    channel cannot be heard.
+    channel cannot be heard. `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None
+    while it has no valid list); no source means the app has not adopted the admission.
     """
 
     rate_limits: RateLimitBackend
@@ -153,6 +156,7 @@ class PodLinks:
     place_store: AgentPlaceStore
     stream_leases: StreamLeases
     end_process: Callable[[], None] = end_with_sigterm
+    sharing_list: Callable[[], SharingList | None] | None = None
 
 
 def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
@@ -248,6 +252,15 @@ def _telling_agents(tables: TableService, changes: ResourceChanges, issuer: str)
         .with_view_signal(view_signal(changes, issuer))
         .with_tools_signal(tools_signal(changes, issuer))
     )
+
+
+def _admitting(
+    tables: TableService, sharing_list: Callable[[], SharingList | None] | None, issuer: str
+) -> TableService:
+    """`tables` where an agent and a person not known yes to agents never share a table, once the host holds the list
+    source; without one the app has not adopted the admission.
+    """
+    return tables if sharing_list is None else tables.with_sharing(Sharing(sharing_list, issuer))
 
 
 def _next_deal(tables: TableService) -> NextDeal:
@@ -362,8 +375,9 @@ def _include_table_routers(
     pages: BuiltPages,
     presence: Presence,
     wakes: WakeList,
+    issuer: str,
 ) -> None:
-    app.include_router(create_seating_router(tables, presence, wakes))
+    app.include_router(create_seating_router(tables, presence, wakes, issuer_account_page(issuer)))
     app.include_router(create_stopping_router(tables, presence))
     app.include_router(create_tables_router(tables, pages.shell, presence))
 
@@ -618,7 +632,7 @@ def create_app(
 
     changes = resource_changes(pods.place_store)
     # Wrapped first, so the timers' commands capture the service that tells agents.
-    tables = _telling_agents(tables, changes, relying_party.issuer)
+    tables = _admitting(_telling_agents(tables, changes, relying_party.issuer), pods.sharing_list, relying_party.issuer)
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
     scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
@@ -640,7 +654,7 @@ def create_app(
         )
     )
     _include_edge_routers(app, settings, tables, pages, database_ready)
-    _include_table_routers(app, tables, pages, presence, wakes)
+    _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))

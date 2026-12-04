@@ -16,6 +16,7 @@ from skat.web.calling import (
     TABLE_AGENTS_SUFFIX,
 )
 from skat.web.tables import TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import new_account
 from tests.web.support.agent import Agent
@@ -128,7 +129,7 @@ class CallingTable:
 
 
 async def inviting(skat, table_id, facts):
-    return await run_in_threadpool(skat.tables.invite_agent, TableId(table_id), facts)
+    return await run_in_threadpool(skat.tables.invite_agent, TableId(table_id), facts, streaming())
 
 
 def a_person(skat, issuer):

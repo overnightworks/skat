@@ -7,7 +7,7 @@ requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.16",
     "fastapi>=0.123.7",
-    "overnightworks-agents[mcp-server,mcp-client] @ git+https://github.com/overnightworks/agents@v0.87.0",
+    "overnightworks-agents[mcp-server,mcp-client] @ git+https://github.com/overnightworks/agents@v0.88.0",
     "overnightworks-logline @ git+https://github.com/overnightworks/logline@v1.16.0",
     "overnightworks-tandem @ git+https://github.com/overnightworks/tandem@v0.17.0",
     "overnightworks-webauth[redis,postgres] @ git+https://github.com/overnightworks/webauth@v0.53.0",
@@ -201,8 +201,14 @@ name = "The table core imports no framework, driver or adapter"
 type = "forbidden"
 source_modules = ["skat.table", "skat.engine"]
 # agents.calling and agents.member are agents' pure modules (pydantic and agents' own pure modules only) that decide
-# calling for every app on the facts it supplies; the table core is their one caller here.
-ignore_imports = ["skat.table.** -> agents.calling", "skat.table.** -> agents.member"]
+# calling for every app on the facts it supplies; the table core is their one caller here. agents.sharing and
+# agents.turn's principal are the pure decision over the list of who said yes to agents and its subject.
+ignore_imports = [
+    "skat.table.** -> agents.calling",
+    "skat.table.** -> agents.member",
+    "skat.table.** -> agents.sharing",
+    "skat.table.** -> agents.turn",
+]
 forbidden_modules = [
     "sqlalchemy",
     "alembic",
