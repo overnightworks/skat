@@ -12,9 +12,8 @@ from typing import TYPE_CHECKING, Final
 from agents.sharing import Admission, shares_with_agents
 from agents.turn import Principal
 
-from skat.table.member_place import agents_seated_at
+from skat.table.member_place import agents_seated_at, at_the_table
 from skat.table.records import OccupantKind, Refusal
-from skat.table.rules import seated_people
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -56,7 +55,7 @@ def agent_admission(
     """
     if sharing is None:
         return None
-    people = (attendance.streams | seated_people(table)) - agents_seated_at(table) - attendance.agents
+    people = at_the_table(table, attendance.streams) - agents_seated_at(table) - attendance.agents
     return sharing.admission(people, now)
 
 
