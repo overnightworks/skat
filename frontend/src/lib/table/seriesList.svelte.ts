@@ -127,7 +127,7 @@ export function readResultCourse(table: () => Table | null): void {
     const id = $derived(table()?.id ?? null);
     const deal = $derived.by(() => {
         const shown = table();
-        return shown === null || shown.result === null ? null : (shown.series?.game_number ?? null);
+        return shown?.result ? (shown.series?.game_number ?? null) : null;
     });
     $effect(() => {
         if (id === null || deal === null) return undefined;
