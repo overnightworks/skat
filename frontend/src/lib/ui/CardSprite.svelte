@@ -1,3 +1,34 @@
+<script module lang="ts">
+    import type { Rank } from "../../routes/(start)/tables.ts";
+    import { SUIT_TOKENS } from "#lib/wire.ts";
+
+    type NumeralRank = Exclude<Rank, "ace" | "jack" | "queen" | "king">;
+    type CourtRank = "jack" | "queen" | "king";
+
+    const NUMERAL_RANKS: readonly NumeralRank[] = ["seven", "eight", "nine", "ten"];
+    const COURT_RANKS: readonly CourtRank[] = ["jack", "queen", "king"];
+    const COURT_GOLD = "#b8893a";
+
+    const LEFT = 34;
+    const CENTRE = 50;
+    const RIGHT = 66;
+    const MIDDLE_ROW = 70;
+    const THREE_ROWS = [28, MIDDLE_ROW, 112];
+    const FOUR_ROWS = [28, 56, 84, 112];
+
+    function onBothSides(rows: number[]): [number, number][] {
+        return [...rows.map((y): [number, number] => [LEFT, y]), ...rows.map((y): [number, number] => [RIGHT, y])];
+    }
+
+    const PIPS: Record<NumeralRank, [number, number][]> = {
+        seven: [...onBothSides(THREE_ROWS), [CENTRE, 49]],
+        eight: [...onBothSides(THREE_ROWS), [CENTRE, 49], [CENTRE, 91]],
+        nine: [...onBothSides(FOUR_ROWS), [CENTRE, MIDDLE_ROW]],
+        ten: [...onBothSides(FOUR_ROWS), [CENTRE, 42], [CENTRE, 98]],
+    };
+    const PIP_RADIUS = 9;
+</script>
+
 <!-- Kept out of layout with zero size: display:none would break the gradient references in Chrome. -->
 <svg class="sprite" width="0" height="0" aria-hidden="true">
     <defs>
@@ -48,5 +79,47 @@
             <stop offset="0" stop-color="#fbf3df" />
             <stop offset="1" stop-color="#f1e4c4" />
         </linearGradient>
+        {#each NUMERAL_RANKS as rank (rank)}
+            {#each SUIT_TOKENS as suit (suit)}
+                <symbol id="pips-{suit}-{rank}" viewBox="0 0 100 140">
+                    {#each PIPS[rank] as [x, y], pip (pip)}
+                        <use
+                            href="#suit-{suit}"
+                            x={x - PIP_RADIUS}
+                            y={y - PIP_RADIUS}
+                            width={PIP_RADIUS * 2}
+                            height={PIP_RADIUS * 2}
+                            transform={y > MIDDLE_ROW ? `rotate(180 ${String(x)} ${String(y)})` : undefined}
+                        />
+                    {/each}
+                </symbol>
+            {/each}
+        {/each}
+        {#each COURT_RANKS as rank (rank)}
+            <symbol id="court-frame-{rank}" viewBox="0 0 100 140">
+                <rect
+                    x="22"
+                    y="18"
+                    width="56"
+                    height="104"
+                    rx="5"
+                    fill="url(#court-fill)"
+                    stroke={COURT_GOLD}
+                    stroke-width="1.3"
+                />
+                <rect
+                    x="25.5"
+                    y="21.5"
+                    width="49"
+                    height="97"
+                    rx="3"
+                    fill="none"
+                    stroke={COURT_GOLD}
+                    stroke-opacity=".5"
+                    stroke-width=".8"
+                />
+                <use href="#court-{rank}" x="32" y="28" width="36" height="25" fill={COURT_GOLD} />
+            </symbol>
+        {/each}
     </defs>
 </svg>
