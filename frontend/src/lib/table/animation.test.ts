@@ -83,6 +83,12 @@ describe.each(SETS)("a spec compiled in a motion set", ({ set }) => {
         expect(tracks(seconds).opacity).toBeCloseTo(0);
     });
 
+    it("stays shown to its end when it holds no fade", () => {
+        const { seconds, tracks } = timelineOf(spec([TOSS, LANDS]), MEASURED, set, draws()).timeline;
+
+        expect(tracks(seconds).opacity).toBe(1);
+    });
+
     it("lets a throw whose start is not marked lie at its landing with no flight", () => {
         const { timeline, jolts } = timelineOf(COASTER, { ...MEASURED, start: undefined }, set, draws());
 

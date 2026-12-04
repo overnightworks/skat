@@ -86,9 +86,10 @@ function play(thrown: Thrown, spec: AnimationSpec, set: MotionSet | undefined, s
     const shaken: Record<Shaken, Anchor | null> = { thrower: chairOf(thrown), table: TABLE };
     const flown =
         timeline.seconds > 0 ? [playAt(drawingOf(thrown), timeline.tracks, timeline.seconds, { stays: true })] : [];
-    const shakes = jolts.flatMap(({ on, track, seconds, startsAfter }) => {
-        const place = shaken[on];
-        return place === null ? [] : [playAt(place, track, seconds, { startsAfter, composite: "add" })];
+    const shakes = jolts.map(({ on, track, seconds, startsAfter }) => {
+        // A jolt on the thrower's chair is compiled only where the chair is marked, which a watcher has none.
+        const place = shaken[on] as Anchor;
+        return playAt(place, track, seconds, { startsAfter, composite: "add" });
     });
     return [...flown, ...shakes];
 }

@@ -180,6 +180,17 @@ describe("a knock", () => {
     });
 });
 
+describe("a throw of a reaction this page has no spec for", () => {
+    it("is neither listed nor played", () => {
+        const { talk, throwing, table } = stage();
+
+        throwing({ ...fire(9), reaction: "unheard" });
+
+        expect(talk.thrown).toEqual([]);
+        expect(table.playing).toEqual([]);
+    });
+});
+
 describe("a watcher's throw", () => {
     it("flies from the felt's near edge and shakes no chair", () => {
         const { throwing, draw, drawings, chair } = stage();
@@ -191,6 +202,15 @@ describe("a watcher's throw", () => {
         const [across, down] = startsOff(drawings.get(5) as Drawn);
         expect((lies?.left ?? 0) + 33 + (across ?? 0)).toBeCloseTo(200, 0);
         expect((lies?.top ?? 0) + 33 + (down ?? 0)).toBeCloseTo(580, 0);
+        expect(chair.playing).toEqual([]);
+    });
+
+    it("knocks the table alone, having no chair to shake", () => {
+        const { throwing, table, chair } = stage();
+
+        throwing({ ...knock(6), by_seat: null, by_name: null });
+
+        expect(table.playing).toMatchObject([{ adds: true }]);
         expect(chair.playing).toEqual([]);
     });
 });
