@@ -123,11 +123,13 @@ def test_a_seated_person_shares_or_copies_the_link_from_a_free_chair_and_calls_a
         agent.close()
 
 
+@pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_seated_person_without_agents_to_call_finds_only_the_invite_on_the_free_chair(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
 ) -> None:
-    ben = record_page_errors(open_person(username="ben-invites", **DESKTOP), page_errors)
+    ben = record_page_errors(open_person(username="ben-invites", **form_factor), page_errors)
     open_new_table(ben, e2e_server)
 
     expect(key_of(ben, INVITE)).to_be_visible()
+    expect_the_keys_inside_the_room(ben, (INVITE,))
     expect(key_of(ben, CALL_AGENT)).to_have_count(0)
