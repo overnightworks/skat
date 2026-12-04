@@ -94,7 +94,7 @@ jobs:
           SKAT_SHARDS: ${{ strategy.job-total }}
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
           SKAT_TEST_REDIS_URL: redis://localhost:6379/0
-        run: coverage run -m pytest -n auto -m "not e2e"
+        run: coverage run -m pytest -n auto --durations=20 -m "not e2e"
 
       - name: Upload the unit coverage data
         if: ${{ !cancelled() }}

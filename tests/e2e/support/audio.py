@@ -45,6 +45,11 @@ def wait_for_voices_started(
     )
 
 
+def wait_for_the_audio_unlocked(page: Page) -> None:
+    """Waits until a tap has woken the page's audio, after which a cue the page plays starts voices at once."""
+    page.wait_for_function("window.unlocks > 0")
+
+
 def sea_starts(page: Page) -> int:
     """How often the page started its looped ambience, the sea."""
     return page.evaluate("window.seaStarts")
