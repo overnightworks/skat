@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.series import series_count
 
@@ -12,12 +11,10 @@ if TYPE_CHECKING:
 
 SERIES_LENGTH = 3
 REFUSED = 409
-NEXT_LINE = old_surface.NEXT_SERIES_LINE
 CHANGE = text(SOURCE_LANGUAGE, "table.nextSeriesChange")
 SAVE = text(SOURCE_LANGUAGE, "table.nextSeriesSave")
 COMMAND_FAILED = text(SOURCE_LANGUAGE, "table.commandFailed")
 MORE_GAMES = text(SOURCE_LANGUAGE, "start.seriesMore")
-NEXT_SHEET = old_surface.NEXT_SERIES_SHEET
 
 
 def refuse(route: Route) -> None:

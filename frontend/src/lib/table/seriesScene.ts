@@ -125,7 +125,8 @@ export interface ClosedGames {
 
 /** The ended table's games from what the page holds of its list; nobody holds a chair, so the block has a column for each player of its games alone. */
 export function closedGamesScene(talk: SeriesTalk): ClosedGames {
-    const block = blockPanel(new Map(), talk.list);
+    // The card above the block already says how many games the series had.
+    const block = { ...blockPanel(new Map(), talk.list), title: null };
     const opened = openedSheet(talk);
     const failed = opened?.failed === true ? opened : block.failed ? block : null;
     return { name: words["table.seriesList"], block, opened, said: failed?.note ?? null };

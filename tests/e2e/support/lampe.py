@@ -16,6 +16,8 @@ from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    CLOSED_GAMES,
+    CLOSED_RANKS,
     COUNT_KEY,
     FAN_SPOTS,
     FELT_CARDS,
@@ -24,7 +26,10 @@ from tests.e2e.support.looks import (
     GAME_SHEET,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
+    LIST_FAILURE,
     LISTED_GAMES,
+    NEWEST_CLOSED_GAME,
+    NEXT_SERIES_LINE,
     OPEN_HAND_CARDS,
     OPEN_HANDS,
     OWN_CARDS,
@@ -37,9 +42,16 @@ from tests.e2e.support.looks import (
     ROOM_IN_MOTION,
     SEAT_ATTRIBUTE,
     SEAT_NOTICE,
+    SERIES_END_KEYS,
     SERIES_LIST,
     SHEET_FAILURE,
     SKAT_PAIRS,
+    STANDING_AI_MARK,
+    STANDING_NAME,
+    STANDING_NOTE,
+    STANDING_PLACE,
+    STANDING_ROWS,
+    STANDING_TOTAL,
     STRIP_POINT,
     TAKER_DOTS,
     TRICK_COUNT,
@@ -476,6 +488,63 @@ def sheet_failure(sheet: Locator) -> Locator:
     return sheet.get_by_text(text(SOURCE_LANGUAGE, "table.sheetFailed"), exact=True)
 
 
+def standing_rows(scope: Scope) -> Locator:
+    """The rank rows of the closing page's standings."""
+    return scope.get_by_role("main", name=TABLE).locator(".series-end .rank")
+
+
+def standing_place(row: Locator) -> Locator:
+    return row.locator(".place")
+
+
+def standing_name(row: Locator) -> Locator:
+    return row.locator(".name")
+
+
+def standing_note(row: Locator) -> Locator:
+    """The note under a rank's name, which the paper has none of: a player who left says so beside the name."""
+    return row.locator("small")
+
+
+def standing_total(row: Locator) -> Locator:
+    return row.locator(".sum")
+
+
+def standing_ai_mark(row: Locator) -> Locator:
+    """The mark of an agent's seat in a rank's name: the design library's component, which no catalog key names."""
+    return row.locator(".ai-mark")
+
+
+def series_end_keys(scope: Scope) -> Locator:
+    """The keys of the closing page: „Neue Serie“ or the wait, and „Aufhören“."""
+    return scope.get_by_role("main", name=TABLE).locator(".end-keys").get_by_role("button")
+
+
+def next_series_line(scope: Scope) -> Locator:
+    """The line on the closing page's paper that tells what the next series begins with."""
+    return scope.get_by_role("main", name=TABLE).locator(".series-end .nextline")
+
+
+def closed_ranks(scope: Scope) -> Locator:
+    """The ranks of the ended table's plate, one per seat."""
+    return scope.get_by_role("main", name=TABLE).locator(".end-card .rank")
+
+
+def closed_games(scope: Scope) -> Locator:
+    """The key of each game on the ended table's block, in the order played."""
+    return scope.get_by_role("main", name=TABLE).get_by_role("table").get_by_role("button")
+
+
+def newest_closed_game(scope: Scope) -> Locator:
+    """The key of the newest game, which the block writes last."""
+    return closed_games(scope).last
+
+
+def list_failure(scope: Scope | Locator) -> Locator:
+    """The sentence under a block's head that says its games could not be read; the page says it aloud once."""
+    return scope.locator(".block-note")
+
+
 # Where each part of the own hand, of the trick, of the early ends and of the series stands in the look.
 READERS: Mapping[Reader, Callable[..., Any]] = {
     PLAQUE: plaque,
@@ -507,4 +576,16 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     TAKER_DOTS: sheet_taker_dots,
     TRICK_COUNT: sheet_trick_count,
     SHEET_FAILURE: sheet_failure,
+    STANDING_ROWS: standing_rows,
+    STANDING_PLACE: standing_place,
+    STANDING_NAME: standing_name,
+    STANDING_NOTE: standing_note,
+    STANDING_TOTAL: standing_total,
+    STANDING_AI_MARK: standing_ai_mark,
+    SERIES_END_KEYS: series_end_keys,
+    NEXT_SERIES_LINE: next_series_line,
+    CLOSED_RANKS: closed_ranks,
+    CLOSED_GAMES: closed_games,
+    NEWEST_CLOSED_GAME: newest_closed_game,
+    LIST_FAILURE: list_failure,
 }

@@ -7,10 +7,13 @@ from playwright.sync_api import Locator, Page, expect
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
-from tests.e2e.support.people import WIDTHS
+from tests.e2e.support.passed_in_series import game_count
+from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.result_card import CARD as RESULT_CARD
+from tests.e2e.support.series import series_count
 from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import chair_of, sit_in
+from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -118,4 +121,27 @@ def test_a_freed_chair_has_no_coaster_and_a_newcomer_on_it_reads_zero(
     sit_in(table.watcher, leaver)
 
     expect(coasters(chair_of(table.watcher, leaver))).to_have_text("0")
+    assert page_errors == []
+
+
+def test_a_new_series_starts_every_coaster_at_zero(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    page_errors: list[str],
+) -> None:
+    table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
+    table.pass_all()
+    table.play_out()
+    table.end_the_series()
+    assert any(chair["total"] for chair in table.view(1)["chairs"])
+
+    for person in table.pages.values():
+        person.get_by_role("button", name=NEW_SERIES, exact=True).click()
+
+    for person in table.everyone:
+        expect(series_count(person)).to_have_text(game_count(1))
+        expect(coasters(person)).to_have_count(len(table.names))
+        for seat in table.names:
+            expect(coasters(chair_of(person, seat))).to_have_text("0")
     assert page_errors == []

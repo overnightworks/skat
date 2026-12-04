@@ -158,11 +158,11 @@ describe("the series for a look", () => {
 });
 
 describe("the games of an ended table", () => {
-    it("writes the block of the games in the order played, with a column for each player of its games", () => {
+    it("writes the block of the games in the order played without a title of its own", () => {
         const second = { ...RAMSCH_ENTRY, number: 2 };
         const scene = closedGamesScene(talking({ entries: [{ ...DECLARED_ENTRY, number: 1 }, second] }));
 
-        expect(scene.block).toMatchObject({ kind: "block", title: words["series.blockHead"](2) });
+        expect(scene.block).toMatchObject({ kind: "block", title: null });
         expect(scene.block.block?.rows.map((row) => row.game.number)).toEqual([1, 2]);
         expect([scene.opened, scene.said]).toEqual([null, null]);
     });

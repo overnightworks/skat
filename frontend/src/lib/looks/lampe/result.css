@@ -34,6 +34,11 @@
     padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u));
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* A brass glow at the foot says more follows below, and goes once the report has scrolled to its end. */
+    background:
+        linear-gradient(rgba(29, 19, 12, 0), rgb(29, 19, 12) 50%) 0 100% / 100% calc(18 * var(--u)) no-repeat local,
+        radial-gradient(farthest-side at 50% 100%, rgba(255, 226, 160, 0.4), rgba(255, 226, 160, 0)) 0 100% / 100%
+            calc(9 * var(--u)) no-repeat scroll;
 }
 
 [data-look="lampe"] .result :is(p, ul) {
@@ -334,6 +339,24 @@
     width: calc(2 * var(--u));
     border-radius: 1px;
     background: var(--ink);
+}
+
+[data-look="lampe"] .eyes .mark {
+    position: absolute;
+    top: calc(1 * var(--u));
+    bottom: calc(1 * var(--u));
+    width: calc(1 * var(--u));
+    background: var(--ink);
+    opacity: 0.55;
+}
+
+/* 31 and 90 of the 120 card points: where the loser's Schneider and the winner's begin. */
+[data-look="lampe"] .eyes .mark.m31 {
+    left: 25.8%;
+}
+
+[data-look="lampe"] .eyes .mark.m90 {
+    left: 75%;
 }
 
 /* The reckoning, quiet: what the value is made of and what the game added step by step. */
