@@ -3,7 +3,7 @@ import { grumbleOf } from "./voice.ts";
 import { words } from "./words.ts";
 
 /** The cowbell swings in, rings and settles well within this long, and the grumble stays as long. */
-const RINGING_MILLISECONDS = 3000;
+export const RINGING_MILLISECONDS = 3000;
 
 interface Ringing {
     readonly seat: number;
