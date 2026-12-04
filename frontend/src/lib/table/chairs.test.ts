@@ -133,11 +133,12 @@ describe("chairScenes", () => {
                 held: false,
                 free: null,
                 name: "Anna",
+                thinkingName: null,
             },
             {
                 seat: MIDDLEHAND,
                 place: "right",
-                sitter: { kind: "agent", name: "Karl", away: false, keepDays: null },
+                sitter: { kind: "agent", name: "Karl", away: false, keepDays: null, stopped: null, thinking: null },
                 who: "Karl",
                 mine: false,
                 hand: null,
@@ -153,6 +154,7 @@ describe("chairScenes", () => {
                 held: false,
                 free: null,
                 name: "Karl, KI",
+                thinkingName: null,
             },
             {
                 seat: REARHAND,
@@ -173,6 +175,7 @@ describe("chairScenes", () => {
                 held: false,
                 free: "take",
                 name: "Freier Platz",
+                thinkingName: null,
             },
         ]);
     });
@@ -208,6 +211,52 @@ describe("chairScenes", () => {
         const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
 
         expect(chair).toMatchObject({ sitter: { kind: "agent", keepDays: days }, name });
+    });
+
+    it.each([
+        {
+            case: "a stopped outcome",
+            stated: { stopped: "budget_spent", thinking_seconds_left: null },
+            sitter: { stopped: "budget_spent", thinking: null },
+            thinkingName: null,
+        },
+        {
+            case: "a running turn",
+            stated: { stopped: null, thinking_seconds_left: 87 },
+            sitter: { stopped: null, thinking: { thinking_seconds_left: 87 } },
+            thinkingName: "Karl, KI, denkt",
+        },
+        { case: "nothing", stated: null, sitter: { stopped: null, thinking: null }, thinkingName: null },
+    ] as const)(
+        "tells what an agent's runner stated in its sitter, and its thinking in a name of its own: $case",
+        ({ stated, sitter, thinkingName }) => {
+            const seats = withChair(BETWEEN_HANDS, MIDDLEHAND, {
+                occupant_name: "Karl",
+                occupant_kind: "agent",
+                turn_state: stated,
+            });
+
+            const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
+
+            expect(chair).toMatchObject({ sitter, name: "Karl, KI", thinkingName });
+        },
+    );
+
+    it("hands on the statement of a running turn itself, however often the chairs are drawn from one answer", () => {
+        const stated = { stopped: null, thinking_seconds_left: 120 };
+        const seats = withChair(BETWEEN_HANDS, MIDDLEHAND, {
+            occupant_name: "Karl",
+            occupant_kind: "agent",
+            turn_state: stated,
+        });
+
+        const thinking = [chairScenes(seats), chairScenes(seats)].map((chairs) => {
+            const sitter = chairs.find((each) => each.seat === MIDDLEHAND)?.sitter;
+            return sitter?.kind === "agent" ? sitter.thinking : undefined;
+        });
+
+        expect(thinking[0]).toBe(stated);
+        expect(thinking[1]).toBe(stated);
     });
 
     it("tells that a chair pushed the skat on, at every viewer's page and in the chair's name", () => {
