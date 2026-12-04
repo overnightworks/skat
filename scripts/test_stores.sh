@@ -40,7 +40,8 @@ wait_for_low_load
 
 postgres_container="skat-test-postgres-$$"
 redis_container="skat-test-redis-$$"
-trap 'docker rm --force "${postgres_container}" "${redis_container}" >/dev/null 2>&1 || true' EXIT TERM
+# Both images declare a VOLUME; without --volumes every run leaks two anonymous volumes.
+trap 'docker rm --force --volumes "${postgres_container}" "${redis_container}" >/dev/null 2>&1 || true' EXIT TERM
 docker run --quiet --detach --name "${postgres_container}" \
     --env POSTGRES_HOST_AUTH_METHOD=trust \
     --publish 127.0.0.1::5432 \
