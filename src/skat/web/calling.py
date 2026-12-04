@@ -357,7 +357,7 @@ class _Calling:
         viewer = actor_of(request).account_id
         attendance = await self.presence.attendance(table_id.value)
         streams = attendance.streams
-        viewer_present = viewer in await self._at_the_table(table_id)
+        viewer_present = viewer in await run_in_threadpool(self.tables.accounts_at_the_table, table_id, attendance)
         listening = await self.roster.entries()
         calls = {
             account: _facts_of(
