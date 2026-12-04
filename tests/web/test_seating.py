@@ -6,16 +6,23 @@ import json
 
 import pytest
 from agents.calling import ControlRefusal, InviteRefusal
+from agents.member import AcceptInvitationRefusal, AcceptInvitationRefused
 
 from skat.table.records import Refusal
 from tests.support.sign_in_settings import TEST_ISSUER
 from tests.web.support.agent import owners_agent, owners_table, write_invitation
-from tests.web.support.calling import CallingTable, call, invitations_of, listening, only_row, person, read_control
+from tests.web.support.calling import (
+    CallingTable,
+    call,
+    invitations_of,
+    listening,
+    offer_of,
+    only_row,
+    person,
+    read_control,
+)
 from tests.web.support.sharing import ServedList
 from tests.web.support.skat import running_skat, streams_of
-
-NOT_EVERYONE_AGREED = {"refused": "not_everyone_agreed"}
-NO_SHARING_LIST = {"refused": "no_sharing_list"}
 
 
 @pytest.fixture
@@ -38,6 +45,10 @@ def owner(skat, served):
 
 agent = pytest.fixture(name="agent")(owners_agent)
 table_id = pytest.fixture(name="table_id")(owners_table)
+
+
+def refused_with(reason):
+    return AcceptInvitationRefused(refused=reason).model_dump(mode="json")
 
 
 def occupants(skat, table_id):
@@ -134,7 +145,7 @@ class TestAnAgentRefusedWhereAPersonSits:
             refused = agent.accept(table_id, offer)
             standings = json.loads(agent.standing())["standings"]
 
-        assert (refused.is_error, refused.json()) == (True, NOT_EVERYONE_AGREED)
+        assert (refused.is_error, refused.json()) == (True, refused_with(AcceptInvitationRefusal.NOT_EVERYONE_AGREED))
         assert (occupants(skat, table_id), standings) == (["person", "person", None], [])
 
     def test_by_an_accept_that_leaves_the_invitation_standing_while_no_list_is_valid(
@@ -148,7 +159,7 @@ class TestAnAgentRefusedWhereAPersonSits:
             refused = agent.accept(table_id, offer)
             standings = json.loads(agent.standing())["standings"]
 
-        assert (refused.is_error, refused.json()) == (True, NO_SHARING_LIST)
+        assert (refused.is_error, refused.json()) == (True, refused_with(AcceptInvitationRefusal.NO_SHARING_LIST))
         assert [standing["state"] for standing in standings] == ["invited"]
 
 
