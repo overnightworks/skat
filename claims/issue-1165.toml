@@ -1,8 +1,0 @@
-claim_id = "086e7b74360a4c1bbc5156f6460963a5"
-agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
-role = "builder"
-base = "282730b5bd2cb7c0e84aaf4579a775d656e834bc"
-branch = "claude/issue-1165-design-v0-44-1-turnstate"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/table/scene.ts"]
-opened_commit = "8dfe869f87eda7c167854448bd19a43a8d68f46b"
-whole_reason = "The pin, its lockfile and the override it makes redundant move together; the scene.ts docstring is a follow-up on the same chair line."
