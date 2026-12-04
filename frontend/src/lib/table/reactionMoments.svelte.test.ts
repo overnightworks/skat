@@ -113,7 +113,7 @@ afterEach(() => {
 });
 
 describe("a throw this page saw arrive", () => {
-    it("is listed with its word and where it lies", () => {
+    it("is listed with its number, its emote and its word", () => {
         const { talk, throwing } = stage();
 
         throwing(fire(7));

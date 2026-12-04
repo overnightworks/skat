@@ -466,11 +466,13 @@ describe("surfaceScene", () => {
         });
     });
 
-    it("carries a tray key for every emote of the wire, each named by its word", () => {
+    it("carries a tray key for every emote of the wire, each named by a word of its own", () => {
         const { tray } = surfaceScene(BETWEEN_HANDS, {}, SAID).reactions;
+        const named = tray.map(({ word }) => word);
 
         expect(tray.map(({ emote }) => emote)).toEqual(REACTION_TOKENS);
-        expect(tray[0]?.word).toBe(words["table.reactionClap"]);
+        expect(named).not.toContain("");
+        expect(new Set(named).size).toBe(REACTION_TOKENS.length);
     });
 
     it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {

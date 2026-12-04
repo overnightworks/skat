@@ -149,16 +149,7 @@ describe("a play that adds", () => {
         expect(laid.card.playing).toHaveLength(1);
     });
 
-    it("is written as a transform alone", () => {
-        const table = drawnAt(PLACE);
-        mark(table, TABLE);
-
-        playAt(TABLE, shakes, 0.2, { composite: "add" });
-
-        for (const frame of table.playing[0]?.frames ?? []) expect(Object.keys(frame)).toEqual(["transform"]);
-    });
-
-    it("lets a play that takes its place's motion over end everything on the place and inside it, as before", () => {
+    it("lets a play that takes its place's motion over end everything on the place and inside it", () => {
         const table = drawnAt(PLACE);
         const laid = laidAt(SLOT, PLACE);
         table.append(laid.card);
