@@ -11,7 +11,14 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.raw_http import RawSession
-from tests.e2e.support.tables import OPEN_TABLE, TABLE_URL, open_new_table_sheet, save_rule_set, table_id_of
+from tests.e2e.support.tables import (
+    OPEN_TABLE,
+    TABLE_URL,
+    open_new_table_sheet,
+    save_rule_set,
+    table_answer,
+    table_id_of,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -85,8 +92,7 @@ def word(key: str) -> str:
 
 def opened_options(person: Page, server: RunningServer) -> dict[str, Any]:
     expect(person).to_have_url(TABLE_URL)
-    answer = person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id_of(urlsplit(person.url).path)}")
-    return answer.json()["options"]
+    return table_answer(person, server, table_id_of(urlsplit(person.url).path))["options"]
 
 
 @pytest.fixture

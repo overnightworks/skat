@@ -8,7 +8,6 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.mcp import SIT_DOWN_TOOL
-from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.browser import record_page_errors
@@ -22,6 +21,7 @@ from tests.e2e.support.tables import (
     plate_of,
     sit_in,
     sit_through_the_api,
+    table_answer,
     table_id_of,
 )
 
@@ -88,7 +88,7 @@ def test_each_chair_tells_whether_the_viewer_a_person_an_agent_or_nobody_sits_th
     agent.request("tools/list")
     sat_failed, _ = agent.call(SIT_DOWN_TOOL, table_id=table_id_of(path), seat=AGENT_SEAT, command_id="chairs-sit-0001")
     assert not sat_failed
-    chairs = anna.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}").json()["chairs"]
+    chairs = table_answer(anna, e2e_server, table_id_of(path))["chairs"]
     agent_name = chairs[AGENT_SEAT - 1]["occupant_name"]
 
     watcher = open_at(open_person, page_errors, anna.url, "dora")
