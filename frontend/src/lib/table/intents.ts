@@ -2,6 +2,7 @@ import { takenBack } from "#lib/bidBar.ts";
 import { answerGiveUp, giveUp, playOpen, shorten, type GiveUpAnswer } from "#lib/giveUp.ts";
 import { keyWord } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
+import { nudgeSeat, type Nudge } from "../../routes/(start)/nudge.ts";
 import { throwReaction, type Reaction } from "../../routes/(start)/reaction.ts";
 import {
     answerAbort,
@@ -152,6 +153,8 @@ export interface SurfaceIntents extends TableIntents {
     auction: AuctionIntents;
     /** A tap on a free chair: the person sits, or is asked first while a hand runs. */
     sit: (seat: number) => void;
+    /** A tap on a chair's bell: the person nudges who sits there. */
+    nudge: (seat: number) => void;
     /** The yes to the question the tap asked. */
     answer: (seat: number) => void;
     /** The no to the question. */
@@ -359,6 +362,11 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         auction: auctionIntents(table),
         sit: (seat) => {
             tapFreeChair(table, seat);
+        },
+        nudge: (seat) => {
+            // The bell stands only at a chair the table lets the viewer nudge, so its chair states a nudge.
+            const { nudges } = table.chairs.find((chair) => chair.seat === seat)?.nudge as Nudge;
+            void nudgeSeat(table.id, table.version, seat, nudges);
         },
         answer: (seat) => {
             answerQuestion(table, seat);

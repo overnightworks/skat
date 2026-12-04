@@ -1,6 +1,6 @@
 import type { KitWords } from "overnightworks-design";
 import type { Component } from "svelte";
-import type { AnimationSpec } from "#lib/table/animation.ts";
+import type { AnimationSpec, ChairMomentSpecs } from "#lib/table/animation.ts";
 import type { Emote, PageScene, Reaction, TableScene, TableSurfaceScene } from "#lib/table/scene.ts";
 import type { PageIntents, SurfaceIntents, TableIntents } from "#lib/table/intents.ts";
 import type { Key } from "#lib/words.ts";
@@ -41,11 +41,12 @@ export type PageRenderer = Component<{
 
 /**
  * A look that draws the whole surface: its name, its renderer of a running table, its renderer of the page without one,
- * and its built-in animation of each emote, as data.
+ * and, as data, its built-in animation of each emote and the moments that play on what it marks at its chairs.
  */
 export interface SurfaceLook {
     readonly name: Key;
     readonly renderer: SurfaceRenderer;
     readonly pages: PageRenderer;
     readonly reactions: Readonly<Record<Emote, AnimationSpec>>;
+    readonly chairMoments: Readonly<ChairMomentSpecs>;
 }

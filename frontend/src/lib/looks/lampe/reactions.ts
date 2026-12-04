@@ -1,4 +1,4 @@
-import type { AnimationSpec, Beat, Shape } from "#lib/table/animation.ts";
+import type { AnimationSpec, Beat, ChairMomentSpecs, Shape } from "#lib/table/animation.ts";
 import type { Emote } from "#lib/table/scene.ts";
 
 // The six beer coasters people throw, as data of the animation format: a cardboard disc with a nibbled edge, a ring in
@@ -319,4 +319,28 @@ export const reactions: Record<Emote, AnimationSpec> = {
     fire: { pace: "throw", from: "thrower", to: "felt", shapes: [...DISC, ...FLAME, WORD], beats: FLIES },
     cheers: { pace: "throw", from: "thrower", to: "felt", shapes: [...DISC, ...MUGS, WORD], beats: FLIES },
     knock: { pace: "throw", from: "thrower", to: "felt", shapes: [...DISC, ...FIST, WORD], beats: KNOCKS },
+};
+
+/**
+ * Lampe's moments at a chair, which play on the parts the chair marks. A word's rubber stamp comes down from well
+ * above, turning in to how it stands, gives way as it hits, and the table jolts. A nudge's cowbell drops in over the
+ * chair from the left, swings through and rings out, and the chair shakes as it rings. A tapped coaster makes every
+ * coaster hop up once.
+ */
+export const chairMoments: ChairMomentSpecs = {
+    slam: {
+        pace: "stamp",
+        beats: [
+            { law: "slam", on: "stamp", fromSize: 2.4, fromTurn: -14, give: 0.1 },
+            { law: "jolt", on: "table", strikes: 1, reach: 0.008, sway: 0.4 },
+        ],
+    },
+    swing: {
+        pace: "bell",
+        beats: [
+            { law: "swing", on: "cowbell", fromTurn: -32, drop: 0.7 },
+            { law: "jolt", on: "seat", strikes: 1, reach: 0.09, sway: 0.5 },
+        ],
+    },
+    hop: { pace: "tap", beats: [{ law: "jolt", on: "coasters", strikes: 1, reach: -0.3, sway: 0 }] },
 };

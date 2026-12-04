@@ -13,6 +13,17 @@ export interface NudgeSight extends Pick<Table, "version"> {
 const sightOf = (version: number, { nudge }: Pick<Chair, "nudge">): string =>
     `${String(version)}:${String(nudge?.nudges)}`;
 
+// Every chair of the table as the minute sees it; none on a page that shows no table.
+const sightsOf = (table: NudgeSight | null): { readonly seat: number; readonly sight: string }[] =>
+    table === null ? [] : table.chairs.map((chair) => ({ seat: chair.seat, sight: sightOf(table.version, chair) }));
+
+// The minute that runs for a chair, with the sight it started at.
+interface Minute {
+    readonly seat: number;
+    readonly sight: string;
+    readonly timer: ReturnType<typeof setTimeout>;
+}
+
 /**
  * The bell this page offers at a chair, asked by the chair's seat. It is offered ASK_AGAIN_AFTER after the page first
  * saw the chair at a version with a number of nudges, and the chair's minute starts anew whenever either changes; a
@@ -23,30 +34,37 @@ const sightOf = (version: number, { nudge }: Pick<Chair, "nudge">): string =>
 export function nudgeOffer(seen: () => NudgeSight | null): (seat: number) => boolean {
     // The sight each chair's minute has passed for.
     const passedFor = new SvelteMap<number, string>();
-    // The minute that runs for each chair, with the sight it started at.
-    const running = new Map<number, { readonly sight: string; readonly timer: ReturnType<typeof setTimeout> }>();
+    // Kept apart from the state, so the effect that starts the minutes reads nothing it writes.
+    let running: readonly Minute[] = [];
 
-    const stop = (seat: number): void => {
-        clearTimeout(running.get(seat)?.timer);
-        running.delete(seat);
-        passedFor.delete(seat);
+    const stop = (ended: readonly Minute[]): void => {
+        for (const { seat, timer } of ended) {
+            clearTimeout(timer);
+            passedFor.delete(seat);
+        }
     };
 
     $effect(() => {
-        const table = seen();
-        const sights = new Map(table?.chairs.map((chair) => [chair.seat, sightOf(table.version, chair)]));
-        for (const [seat, { sight }] of running) if (sights.get(seat) !== sight) stop(seat);
-        for (const [seat, sight] of sights) {
-            if (running.has(seat)) continue;
-            const timer = setTimeout(() => {
-                passedFor.set(seat, sight);
-            }, ASK_AGAIN_AFTER * MILLISECONDS_PER_SECOND);
-            running.set(seat, { sight, timer });
-        }
+        const sights = sightsOf(seen());
+        const stands = ({ seat, sight }: Minute): boolean =>
+            sights.some((each) => each.seat === seat && each.sight === sight);
+        stop(running.filter((minute) => !stands(minute)));
+        const kept = running.filter(stands);
+        const started = sights
+            .filter(({ seat }) => !kept.some((minute) => minute.seat === seat))
+            .map(({ seat, sight }) => ({
+                seat,
+                sight,
+                timer: setTimeout(() => {
+                    passedFor.set(seat, sight);
+                }, ASK_AGAIN_AFTER * MILLISECONDS_PER_SECOND),
+            }));
+        running = [...kept, ...started];
     });
 
     $effect(() => () => {
-        for (const seat of [...running.keys()]) stop(seat);
+        stop(running);
+        running = [];
     });
 
     return (seat) => {
