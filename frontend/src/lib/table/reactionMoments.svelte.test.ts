@@ -3,7 +3,7 @@ import { flushSync } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
 import type { Thrown } from "../../routes/(start)/reaction.ts";
-import { drawnAt, mark, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
+import { drawnAt, mark, startsOff, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
 import type { AnimationSpec, Beat } from "./animation.ts";
 import { reactionMoments, type ReactionReadings, type ReactionTalk } from "./reactionMoments.svelte.ts";
 
@@ -188,8 +188,7 @@ describe("a watcher's throw", () => {
         draw();
 
         const lies = drawings.get(5)?.getBoundingClientRect();
-        const start = String(drawings.get(5)?.playing[0]?.frames[0]?.transform);
-        const [across, down] = [...start.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
+        const [across, down] = startsOff(drawings.get(5) as Drawn);
         expect((lies?.left ?? 0) + 33 + (across ?? 0)).toBeCloseTo(200, 0);
         expect((lies?.top ?? 0) + 33 + (down ?? 0)).toBeCloseTo(580, 0);
         expect(chair.playing).toEqual([]);
