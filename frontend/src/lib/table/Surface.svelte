@@ -5,6 +5,8 @@
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
     import {
         currentStage,
+        dealHoldsTheKeys,
+        endDealing,
         jumpStageWhenHidden,
         lookingAt,
         motionOnStage,
@@ -19,11 +21,12 @@
     import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
+    import { dealMoments } from "./dealMoments.svelte.ts";
     import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
     import { handMoments } from "./handMoments.svelte.ts";
     import { gameDealtAt, heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
-    import { surfaceIntents, tellOnTheNote } from "./intents.ts";
+    import { endDeal, surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
     import { pageScene, surfaceScene, told } from "./scene.ts";
     import { playedThisHand } from "./playedThisHand.svelte.ts";
@@ -44,11 +47,14 @@
 
     // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
     // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
-    // move what a look draws are started here too, on the places the look marks: the trick's and the hands', and before
-    // them the memory of where the held cards and the skat's stood, which measures a drawing before the look draws the next.
+    // move what a look draws are started here too, on the places the look marks: the trick's, the hands' and the deal's,
+    // and before them the memory of where the held cards and the skat's stood, which measures a drawing before the look
+    // draws the next. While the deal holds the bid keys, any tap on the page and any key press ends it: the page listens
+    // for them here, since a tap lands on whatever lies under it and a key press belongs to no element of a look.
     const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
 
     const look = lookUnderConstruction;
+    const dealing = $derived(dealHoldsTheKeys());
     const scene = $derived(
         face.kind === "table"
             ? surfaceScene(
@@ -71,6 +77,7 @@
                       },
                       status: connection.sentence,
                       auctionWon: auctionWon.now,
+                      dealing,
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
                   },
@@ -113,6 +120,16 @@
         motion: motionOnStage,
     });
 
+    dealMoments({
+        dealing: () => dealing,
+        motion: motionOnStage,
+        game: () => game,
+        chairs: () => tableScene?.chairs ?? [],
+        own: () => ownCards,
+        skat: () => skatCount,
+        end: endDealing,
+    });
+
     $effect(() => {
         if (face.kind === "table") settleLift(face.table);
     });
@@ -140,6 +157,8 @@
     $effect(() => resetPlayTalk);
     $effect(() => resetDeclareTalk);
 </script>
+
+<svelte:window onpointerdowncapture={dealing ? endDeal : undefined} onkeydowncapture={dealing ? endDeal : undefined} />
 
 <CardSprite />
 {#if scene.page === null && face.kind === "table"}
