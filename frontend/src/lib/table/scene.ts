@@ -1,4 +1,5 @@
 import { spokenName, type Reaction } from "../../routes/(start)/reaction.ts";
+import type { TurnOutcome } from "overnightworks-design";
 import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -35,6 +36,7 @@ import {
 } from "./trick.ts";
 import { tableRules, type RuleRow } from "../tableRules.ts";
 import type { MotionSetId } from "../motionSets.ts";
+import type { TurnStateAnswer } from "#lib/wire.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
@@ -49,6 +51,7 @@ export type { AnswerMark, AskFace, AskView, GiveUpAnswer } from "#lib/giveUp.ts"
 export type { GameRows, RequestScene } from "./request.ts";
 export { ALL_POINTS } from "#lib/wire.ts";
 export { cardDrag, type CardActions } from "./cardDrag.svelte.ts";
+export { ThinkingMark } from "./thinking.svelte.ts";
 export type { HandCard, HandScene, KontraKeys } from "./hand.ts";
 export type {
     ChoosingScene,
@@ -90,13 +93,27 @@ export interface TableScene {
 }
 
 /**
+ * A running turn as one answer states it: its runner's statement, with the whole seconds the thinking is shown for.
+ * Every answer brings a statement of its own, so a count of the seconds starts with the answer that brought them.
+ */
+export type Thinking = TurnStateAnswer & { readonly thinking_seconds_left: number };
+
+/**
  * Who sits on a chair: nobody, or a person or an agent under the name the table knows. An agent's `keepDays` are the
- * days its runner keeps what it remembers of its stay, none when its accept named none.
+ * days its runner keeps what it remembers of its stay, none when its accept named none. `stopped` is why its turns do
+ * not answer and `thinking` the turn its model works on, each as its runner stated it and none with nothing stated.
  */
 export type Sitter =
     | { readonly kind: "free" }
     | { readonly kind: "person"; readonly name: string; readonly away: boolean }
-    | { readonly kind: "agent"; readonly name: string; readonly away: boolean; readonly keepDays: number | null };
+    | {
+          readonly kind: "agent";
+          readonly name: string;
+          readonly away: boolean;
+          readonly keepDays: number | null;
+          readonly stopped: TurnOutcome | null;
+          readonly thinking: Thinking | null;
+      };
 
 /** What a chair holds of the running hand. */
 export interface ChairHand {
@@ -158,6 +175,11 @@ export interface ChairScene {
     readonly free: FreeChair | null;
     /** The chair's accessible name, which tells every fact above. */
     readonly name: string;
+    /**
+     * The name while a look shows the mark of the sitter's thinking, which tells that too; none while no running turn
+     * is stated.
+     */
+    readonly thinkingName: string | null;
 }
 
 /** The question a tap on a free chair asks while a hand runs: whose cards the sitter takes over, for the chair at `seat`. */

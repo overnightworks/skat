@@ -10,7 +10,16 @@ import { drawingOrder, positionWord, type Card, type Chair, type Table } from ".
 import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
 import { cardsHeld, chairMarks } from "./request.ts";
-import type { ChairAuction, ChairHand, ChairPlace, ChairRole, ChairScene, ChairWord, Sitter } from "./scene.ts";
+import type {
+    ChairAuction,
+    ChairHand,
+    ChairPlace,
+    ChairRole,
+    ChairScene,
+    ChairWord,
+    Sitter,
+    Thinking,
+} from "./scene.ts";
 import { gamePlayed, inHandOrder } from "./trumps.ts";
 
 // Where the chairs of the drawing order stand: the two others in playing order, then the viewer's own.
@@ -28,10 +37,22 @@ export function seatsOnTurn(table: Table): readonly number[] {
     return seat === undefined || seat === null ? [] : [seat];
 }
 
+function statesThinking(stated: NonNullable<Chair["turn_state"]>): stated is Thinking {
+    return stated.thinking_seconds_left !== null;
+}
+
 function sitterOf(chair: Chair): Sitter {
     if (chair.occupant_name === null) return { kind: "free" };
     if (chair.occupant_kind === "agent") {
-        return { kind: "agent", name: chair.occupant_name, away: chair.is_away, keepDays: chair.keep_days };
+        const stated = chair.turn_state;
+        return {
+            kind: "agent",
+            name: chair.occupant_name,
+            away: chair.is_away,
+            keepDays: chair.keep_days,
+            stopped: stated?.stopped ?? null,
+            thinking: stated !== null && statesThinking(stated) ? stated : null,
+        };
     }
     return { kind: "person", name: chair.occupant_name, away: chair.is_away };
 }
@@ -78,12 +99,14 @@ type ChairFacts = Pick<
     "sitter" | "who" | "hand" | "role" | "auction" | "mine" | "marks" | "onTurn" | "ready" | "pushed"
 >;
 
-// The name leads with who sits there, then tells each further fact that holds, in the order a look draws them.
-function nameOf(chair: ChairFacts): string {
+// The name leads with who sits there, then tells each further fact that holds, in the order a look draws them; with
+// `thinks` it tells that the agent's model works on a turn, which a look says only while the mark of it shows.
+function nameOf(chair: ChairFacts, thinks = false): string {
     const { sitter, who, hand, role, auction, mine, marks, onTurn, ready, pushed } = chair;
     const facts = [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
+        thinks ? words["table.thinks"] : null,
         sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
         sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
         hand === null ? null : positionWord(hand.position),
@@ -162,6 +185,7 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
             held: cardsHeld(table, chair.seat),
             free: freeChairAt(table, chair.seat),
             name: nameOf(facts),
+            thinkingName: sitter.kind === "agent" && sitter.thinking !== null ? nameOf(facts, true) : null,
         };
     });
 }
