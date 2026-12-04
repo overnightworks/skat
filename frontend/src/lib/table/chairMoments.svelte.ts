@@ -69,20 +69,10 @@ const ringingSeats = (readings: ChairMomentReadings): number[] =>
         .filter(({ grumble }) => grumble !== null)
         .map(({ seat }) => seat);
 
-/**
- * The moments at the chairs of a look that marks their parts, each played once on a page that saw it arrive, in the
- * set the stage moves in: a word said slams its stamp down at the sayer's chair and jolts the table, a ring swings the
- * cowbell in over its chair and shakes the chair, and a tap on a coaster hops every coaster. They move what the look
- * draws and draw nothing: the stamp, the cowbell and the coasters stand as the scene holds them.
- *
- * A word buzzes the device as it arrives, with a set or without. What was there when the moments were started, as
- * after a reload, a late join or a look switch, plays nothing and buzzes nothing. A stamp and a cowbell are played as
- * the look marks them; on a stage that does not move then, which a hidden window is, each part stands still at once and
- * nothing plays late. When the stage stops moving, what still plays rests.
- */
-export function chairMoments(readings: ChairMomentReadings): void {
-    const seats = (): number[] => untrack(readings.chairs).map(({ seat }) => seat);
+const seatsOf = (readings: ChairMomentReadings): number[] => untrack(readings.chairs).map(({ seat }) => seat);
 
+// A word said slams its stamp down at the sayer's chair, jolts the table and buzzes the device.
+function wordMoments(readings: ChairMomentReadings): void {
     // The table the page showed last, and the seat whose word waits for the look to mark its stamp.
     let shown: Table | undefined;
     let slamsAt: number | null = null;
@@ -107,9 +97,12 @@ export function chairMoments(readings: ChairMomentReadings): void {
         if (slamsAt === null || partAt(chairAt(slamsAt), "stamp") === undefined) return;
         const sayer = slamsAt;
         slamsAt = null;
-        slams.push(...untrack(() => play(readings.specs.slam, set, sayer, seats())));
+        slams.push(...untrack(() => play(readings.specs.slam, set, sayer, seatsOf(readings))));
     });
+}
 
+// A ring swings the cowbell in over its chair and shakes the chair.
+function ringMoments(readings: ChairMomentReadings): void {
     // The chairs whose ring is over for this page while it lasts: it rang when the moments were started, or it was
     // played or stood still since. A ring's swing plays until the ring ends.
     let rung: readonly number[] = untrack(() => ringingSeats(readings));
@@ -127,10 +120,13 @@ export function chairMoments(readings: ChairMomentReadings): void {
             if (set !== undefined && partAt(chairAt(seat), "cowbell") === undefined) continue;
             rung = [...rung, seat];
             if (set !== undefined)
-                swings.push({ seat, endings: untrack(() => play(readings.specs.swing, set, seat, seats())) });
+                swings.push({ seat, endings: untrack(() => play(readings.specs.swing, set, seat, seatsOf(readings))) });
         }
     });
+}
 
+// A tap on a coaster hops every coaster.
+function tapMoments(readings: ChairMomentReadings): void {
     let taps = untrack(readings.coasterTaps);
     // A hop is over a moment after its tap, so only the latest tap's is kept to be let rest.
     let hops: Ending[] = [];
@@ -141,6 +137,23 @@ export function chairMoments(readings: ChairMomentReadings): void {
         const tapped = count > taps;
         taps = count;
         if (set === undefined) rest(hops);
-        else if (tapped) hops = untrack(() => play(readings.specs.hop, set, null, seats()));
+        else if (tapped) hops = untrack(() => play(readings.specs.hop, set, null, seatsOf(readings)));
     });
+}
+
+/**
+ * The moments at the chairs of a look that marks their parts, each played once on a page that saw it arrive, in the
+ * set the stage moves in: a word said slams its stamp down at the sayer's chair and jolts the table, a ring swings the
+ * cowbell in over its chair and shakes the chair, and a tap on a coaster hops every coaster. They move what the look
+ * draws and draw nothing: the stamp, the cowbell and the coasters stand as the scene holds them.
+ *
+ * A word buzzes the device as it arrives, with a set or without. What was there when the moments were started, as
+ * after a reload, a late join or a look switch, plays nothing and buzzes nothing. A stamp and a cowbell are played as
+ * the look marks them; on a stage that does not move then, which a hidden window is, each part stands still at once and
+ * nothing plays late. When the stage stops moving, what still plays rests.
+ */
+export function chairMoments(readings: ChairMomentReadings): void {
+    wordMoments(readings);
+    ringMoments(readings);
+    tapMoments(readings);
 }

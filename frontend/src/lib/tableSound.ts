@@ -201,6 +201,15 @@ function wakeOnTouch(
     };
 }
 
+// A word's buzz comes at the instant its sound plays in the set the table moves in, and at once while it does not move.
+function buzzAtTheWord({ vibrate }: Pick<TableSoundParts, "vibrate">, moving: MotionSet | undefined): void {
+    const buzz = (): void => {
+        vibrate(BUZZ_MILLISECONDS);
+    };
+    if (moving === undefined) buzz();
+    else setTimeout(buzz, LANDS_AFTER["word-said"](moving) * MILLISECONDS);
+}
+
 export function createTableSound(parts: TableSoundParts): TableSound {
     const { motion, soundSet, recording, now, voiceOn } = parts;
     const sound = createSound(parts.port, parts.settings);
@@ -246,13 +255,7 @@ export function createTableSound(parts: TableSoundParts): TableSound {
             if (parts.vibrationOn()) parts.vibrate(BUZZ_MILLISECONDS);
         },
         buzzForWord() {
-            if (!parts.vibrationOn()) return;
-            const moving = motion();
-            const buzz = (): void => {
-                parts.vibrate(BUZZ_MILLISECONDS);
-            };
-            if (moving === undefined) buzz();
-            else setTimeout(buzz, LANDS_AFTER["word-said"](moving) * MILLISECONDS);
+            if (parts.vibrationOn()) buzzAtTheWord(parts, motion());
         },
         async preview() {
             await sound.resume();

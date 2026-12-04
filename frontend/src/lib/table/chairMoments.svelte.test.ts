@@ -62,29 +62,18 @@ interface Stage {
 
 let stop: (() => void) | undefined;
 
-function stage({
-    shown = saidAt(1),
-    ringing = [],
-    taps = 0,
-    moves = true,
-    coasterless = [],
-}: {
-    shown?: Table | null;
-    ringing?: readonly number[];
-    taps?: number;
-    moves?: boolean;
-    coasterless?: readonly number[];
-} = {}): Stage {
-    const state = $state<{ shown: Table | null; ringing: readonly number[]; taps: number; set: MotionSet | undefined }>(
-        {
-            shown,
-            ringing,
-            taps,
-            set: moves ? MOVING : undefined,
-        },
-    );
-    const drawn = drawnAt({ x: 200, y: 400, width: 400, turn: 0 });
-    mark(drawn, { role: "table" });
+// What the page holds: the table shown, the chairs that ring, the coaster taps counted and the set the stage moves in.
+interface Held {
+    shown: Table | null;
+    ringing: readonly number[];
+    taps: number;
+    set: MotionSet | undefined;
+}
+
+// The places a look marks before any moment: the table, each chair's portrait and each coaster but the `coasterless`.
+function markedPlaces(coasterless: readonly number[]): Pick<Stage, "table" | "chairs" | "coasters"> {
+    const table = drawnAt({ x: 200, y: 400, width: 400, turn: 0 });
+    mark(table, { role: "table" });
     const chairs = new Map(SEATS.map((seat) => [seat, drawnAt({ x: 60 * seat, y: 120, width: 50, turn: 0 })]));
     for (const [seat, chair] of chairs) mark(chair, { role: "chair", seat });
     const coasters = new Map(
@@ -94,63 +83,68 @@ function stage({
         ]),
     );
     for (const [seat, coaster] of coasters) mark(coaster, { role: "chair", seat }, "coaster");
+    return { table, chairs, coasters };
+}
+
+// Marks, as a look does, the stamp of each word said and the cowbell of each ring the page holds.
+function drawParts(held: Held, stamps: Map<number, Drawn>, cowbells: Map<number, Drawn>): void {
+    for (const { seat } of held.shown?.hand?.playing?.kontra?.said ?? []) {
+        if (stamps.has(seat)) continue;
+        stamps.set(seat, drawnAt({ x: 60 * seat, y: 140, width: 40, turn: -12 }));
+        mark(stamps.get(seat) as Drawn, { role: "chair", seat }, "stamp");
+    }
+    for (const seat of held.ringing) {
+        if (cowbells.has(seat)) continue;
+        cowbells.set(seat, drawnAt({ x: 60 * seat, y: 90, width: 80, turn: 0 }));
+        mark(cowbells.get(seat) as Drawn, { role: "chair", seat }, "cowbell");
+    }
+    flushSync();
+}
+
+function stage({ coasterless = [], ...first }: Partial<Held> & { coasterless?: readonly number[] } = {}): Stage {
+    const held = $state<Held>({ shown: saidAt(1), ringing: [], taps: 0, set: MOVING, ...first });
+    const places = markedPlaces(coasterless);
     const stamps = new Map<number, Drawn>();
     const cowbells = new Map<number, Drawn>();
     const buzz = vi.fn();
     const draw = (): void => {
-        const said = state.shown?.hand?.playing?.kontra?.said ?? [];
-        for (const { seat } of said) {
-            if (stamps.has(seat)) continue;
-            stamps.set(seat, drawnAt({ x: 60 * seat, y: 140, width: 40, turn: -12 }));
-            mark(stamps.get(seat) as Drawn, { role: "chair", seat }, "stamp");
-        }
-        for (const seat of state.ringing) {
-            if (cowbells.has(seat)) continue;
-            cowbells.set(seat, drawnAt({ x: 60 * seat, y: 90, width: 80, turn: 0 }));
-            mark(cowbells.get(seat) as Drawn, { role: "chair", seat }, "cowbell");
-        }
-        flushSync();
+        drawParts(held, stamps, cowbells);
     };
     draw();
     stop = $effect.root(() => {
         chairMoments({
             specs: SPECS,
-            table: () => state.shown,
-            chairs: () => SEATS.map((seat) => ({ seat, grumble: state.ringing.includes(seat) ? "Hetz nicht!" : null })),
-            coasterTaps: () => state.taps,
-            motion: () => state.set,
+            table: () => held.shown,
+            chairs: () => SEATS.map((seat) => ({ seat, grumble: held.ringing.includes(seat) ? "Hetz nicht!" : null })),
+            coasterTaps: () => held.taps,
+            motion: () => held.set,
             buzz,
         });
     });
     flushSync();
-    const shows = ({ draws }: { draws: boolean }): void => {
+    const hold = (change: Partial<Held>, look = { draws: true }): void => {
+        Object.assign(held, change);
         flushSync();
-        if (draws) draw();
+        if (look.draws) draw();
     };
     return {
-        table: drawn,
-        chairs,
-        coasters,
+        ...places,
         stamps,
         cowbells,
         buzz,
-        showing: (next, look = { draws: true }) => {
-            state.shown = next;
-            shows(look);
+        draw,
+        showing: (shown, look) => {
+            hold({ shown }, look);
         },
-        ringing: (seats, look = { draws: true }) => {
-            state.ringing = seats;
-            shows(look);
+        ringing: (ringing, look) => {
+            hold({ ringing }, look);
         },
-        tapping: (count) => {
-            state.taps = count;
-            flushSync();
+        tapping: (taps) => {
+            hold({ taps });
         },
         moving: (set) => {
-            state.set = set;
-            flushSync();
+            hold({ set });
         },
-        draw,
     };
 }
 
@@ -199,7 +193,7 @@ describe("a word this page saw arrive", () => {
     });
 
     it("is simply there on a stage that does not move, buzzes all the same, and never slams late", () => {
-        const { showing, moving, stamps, table: felt, buzz } = stage({ moves: false });
+        const { showing, moving, stamps, table: felt, buzz } = stage({ set: undefined });
 
         showing(saidAt(2, KONTRA));
         moving(MOVING);
@@ -279,7 +273,7 @@ describe("a ring this page saw arrive", () => {
     });
 
     it("hangs still on a stage that does not move and never swings late", () => {
-        const { ringing, moving, cowbells, chairs } = stage({ moves: false });
+        const { ringing, moving, cowbells, chairs } = stage({ set: undefined });
 
         ringing([MIDDLEHAND]);
         moving(MOVING);
@@ -349,7 +343,7 @@ describe("a coaster tap this page saw arrive", () => {
     });
 
     it("hops nothing on a stage that does not move, and nothing late", () => {
-        const { tapping, moving, coasters } = stage({ moves: false });
+        const { tapping, moving, coasters } = stage({ set: undefined });
 
         tapping(1);
         moving(MOVING);
