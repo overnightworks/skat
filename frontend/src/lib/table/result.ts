@@ -8,7 +8,7 @@ import {
     type RamschView,
     type ResultView,
 } from "#lib/result.ts";
-import { seriesOver, standingsView } from "#lib/series.ts";
+import { seriesEndProposed, seriesOver, standingsView } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { cardName, type Card, type Table } from "../../routes/(start)/tables.ts";
 
@@ -118,7 +118,7 @@ export function weiterKeyOf(table: Table, sentFrom: number | null): WeiterKey | 
  * series asks the table. After a refusal the card returns with „Weiter“, where today's page hides it.
  */
 export function resultScene(table: Table, input: ResultInput): ResultScene | null {
-    if (table.result === null || standingsView(table) !== null || table.series?.end_proposal != null) return null;
+    if (table.result === null || standingsView(table) !== null || seriesEndProposed(table)) return null;
     const card = cardOf(table);
     const ordinal = table.result.ordinal;
     return {

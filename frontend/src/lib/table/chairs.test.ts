@@ -410,6 +410,14 @@ describe("chairScenes", () => {
 
         expect(chairScenes(asking).map((each) => each.ready)).toEqual([null, null, null]);
     });
+
+    it("tells the taps again once the proposal is refused, as the result card returns", () => {
+        const refused = { ...withResult(3, {}, { 1: { ready: true } }), series: seriesAt({ end_refused_seats: [2] }) };
+
+        const taps = new Map(chairScenes(refused).map((each) => [each.seat, each.ready]));
+
+        expect([taps.get(1), taps.get(2)]).toEqual([true, false]);
+    });
 });
 
 describe("surfaceScene", () => {

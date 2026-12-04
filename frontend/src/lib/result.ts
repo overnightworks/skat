@@ -1,6 +1,6 @@
 import { listFormat, words } from "#lib/words.ts";
 import { sideNames, type SideNames } from "#lib/playView.ts";
-import { hasLeft, seatedNames } from "#lib/series.ts";
+import { hasLeft, seatedNames, seriesEndProposed } from "#lib/series.ts";
 import {
     gameLabel,
     gameWord,
@@ -435,7 +435,7 @@ export function awaitedNames(chairs: readonly Chair[]): string[] {
 export function weiterBar(table: Table): WeiterBar | null {
     const own = table.chairs.find((chair) => chair.is_mine);
     if (own === undefined || (table.result === null && table.series?.over !== true)) return null;
-    if (table.series?.end_proposal) return null;
+    if (seriesEndProposed(table)) return null;
     const awaited = awaitedNames(table.chairs);
     if (!own.ready) return { kind: "tap", again: false };
     if (awaited.length === 0) {
