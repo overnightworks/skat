@@ -3,6 +3,7 @@ import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import type { AnswerMark } from "#lib/giveUp.ts";
+import { seriesRefusalNotice } from "#lib/series.ts";
 import { auctionOf, declaringPlaqueOf, type AuctionScene, type ChairAuction, type DeclaringPlaque } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
@@ -13,7 +14,15 @@ import { pageSentence, type PageState } from "./pageState.ts";
 import { pushScene, type PushScene } from "./pushing.ts";
 import { gameRows, requestScene, type GameRows, type RequestScene } from "./request.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
-import { NOTHING_SERIES_TALK, seriesScene, type SeriesScene, type SeriesTalk } from "./seriesScene.ts";
+import { seriesEndScene, type NextSeriesChange, type SeriesEndScene } from "./seriesEnd.ts";
+import {
+    closedGamesScene,
+    NOTHING_SERIES_TALK,
+    seriesScene,
+    type ClosedGames,
+    type SeriesScene,
+    type SeriesTalk,
+} from "./seriesScene.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput, type ResultScene } from "./result.ts";
 import { summaryScene, type SummaryScene } from "./summary.ts";
 import {
@@ -70,7 +79,9 @@ export type {
     SheetTrick,
 } from "#lib/gameSheet.ts";
 export type { GameRow } from "#lib/series.ts";
-export type { BlockPanel, BockChip, SeriesScene, SheetPanel } from "./seriesScene.ts";
+export type { BlockPanel, BockChip, ClosedGames, SeriesScene, SheetPanel } from "./seriesScene.ts";
+export type { EndCard, NextSeriesChange, NextSeriesPart, NextSheet, SeriesEndScene, StopKey } from "./seriesEnd.ts";
+export type { StandingRow } from "#lib/series.ts";
 export type { Skatblock, SkatblockColumn, SkatblockFoot, SkatblockRow, SkatblockTotal } from "./skatblock.ts";
 
 /** What lies on the table for a look to draw: how often each object of the table was tapped at this table. */
@@ -214,7 +225,7 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly trick: TrickScene | null;
     /** The key that shows the last trick again; every running table carries it, so it stands through the auction and between hands. */
     readonly lastTrick: LastTrickScene;
-    /** The card of the game's end with the „Weiter“ key; none while the standings or the series' end stand. */
+    /** The card of the game's end with the „Weiter“ key; none while the standings stand or a proposal to end the series asks the table, and after its refusal the card returns. */
     readonly result: ResultScene | null;
     /** The motion set in force; none while the app or the device asks for no motion, so no movement of a look runs. */
     readonly motion: MotionSetId | undefined;
@@ -234,6 +245,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly declaring: DeclareScene | null;
     /** The series' count, its Bock chip and the list of its games while it is open; none before the first deal and once the series is over. */
     readonly series: SeriesScene | null;
+    /** The series' end: the standings with the next series and the keys that go on; none while no standings stand. */
+    readonly seriesEnd: SeriesEndScene | null;
     /** The tray of the seat on turn before a Ramsch: take or push the skat, then the two cards put back; none for everyone else and once the stage is over. */
     readonly pushing: PushScene | null;
 }
@@ -241,6 +254,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
 /** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
 export interface PageScene extends RoomScene {
     readonly page: PageState;
+    /** The games of an ended table that finished some: its block, and the game opened from it; none for every other state. */
+    readonly games: ClosedGames | null;
 }
 
 /** What a look that draws the whole surface draws: a running table, or the page's state without one. */
@@ -269,6 +284,8 @@ export interface Happenings {
     readonly auctionWon?: boolean;
     readonly declaring?: DeclareTalk;
     readonly series?: SeriesTalk;
+    /** The next series' sheet the viewer opened. */
+    readonly nextSeries?: NextSeriesChange | null;
 }
 
 /** The scene of a running table as the page shows it. */
@@ -284,6 +301,7 @@ export function surfaceScene(
         auctionWon = false,
         declaring = NOTHING_DECLARED,
         series = NOTHING_SERIES_TALK,
+        nextSeries = null,
     }: Happenings = {},
 ): TableSurfaceScene {
     return {
@@ -296,7 +314,7 @@ export function surfaceScene(
         seated: table.chairs.some((chair) => chair.is_mine),
         handRuns: table.hand !== null,
         question: questionOf(table, said.asking),
-        notice: said.notice,
+        notice: said.notice ?? seriesRefusalNotice(table)?.text ?? null,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
         note: said.note === "" ? null : said.note,
         hand: handScene(table, played.lifted, result.sentFrom, declaring, played.ahead),
@@ -317,13 +335,25 @@ export function surfaceScene(
         game: gameRows(table, result.sentFrom),
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
         series: seriesScene(table, series),
+        seriesEnd: seriesEndScene(table, result.sentFrom, nextSeries),
         pushing: pushScene(table, declaring.picked.length, result.sentFrom === table.version),
     };
 }
 
 /** The scene of a page that shows no running table. */
-export function pageScene(page: PageState, status: string | null, waiting: number): PageScene {
-    return { name: words["table.landmark"], page, status, lobby: lobbyKey(waiting) };
+export function pageScene(
+    page: PageState,
+    status: string | null,
+    waiting: number,
+    series: SeriesTalk = NOTHING_SERIES_TALK,
+): PageScene {
+    return {
+        name: words["table.landmark"],
+        page,
+        status,
+        lobby: lobbyKey(waiting),
+        games: page.kind === "closed" ? closedGamesScene(series) : null,
+    };
 }
 
 /** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
@@ -331,14 +361,18 @@ export function seatSentence(scene: TableSurfaceScene): string | null {
     return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
 }
 
-/** What the surface says aloud: a page state's sentence, or the table's: the result's sentence while it stands, then the sentence about the chairs, then the series' list's failure. */
+/** What the surface says aloud: a page state's sentence with the failure of its games' read, or the table's: the result's sentence while it stands, the series' end, then the sentence about the chairs, then the series' list's failure. */
 export function told(scene: SurfaceScene): string | null {
-    if (scene.page !== null) return pageSentence(scene.page);
-    const sentences = [
-        scene.result?.said === true ? scene.result.sentence : null,
-        seatSentence(scene),
-        scene.series?.said ?? null,
-    ].filter((sentence) => sentence !== null);
+    const sentences = (
+        scene.page === null
+            ? [
+                  scene.result?.said === true ? scene.result.sentence : null,
+                  scene.seriesEnd?.sentence ?? null,
+                  seatSentence(scene),
+                  scene.series?.said ?? null,
+              ]
+            : [pageSentence(scene.page), scene.games?.said ?? null]
+    ).filter((sentence) => sentence !== null);
     return sentences.length === 0 ? null : sentences.join(". ");
 }
 

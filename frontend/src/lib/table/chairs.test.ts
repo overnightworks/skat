@@ -449,6 +449,7 @@ describe("surfaceScene", () => {
             game: gameRows(BETWEEN_HANDS, null),
             declaring: null,
             series: null,
+            seriesEnd: null,
             pushing: null,
         });
     });

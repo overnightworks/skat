@@ -2,21 +2,31 @@
     import type { KitWords } from "overnightworks-design";
     import NewTable from "#lib/table/NewTable.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
+    import type { PageIntents } from "#lib/table/intents.ts";
     import type { PageScene } from "#lib/table/scene.ts";
     import { words } from "#lib/words.ts";
     import type { SurfaceLook } from "../look.ts";
     import Backdrop from "./Backdrop.svelte";
     import Badge from "./Badge.svelte";
+    import Block from "./Block.svelte";
+    import EndCard from "./EndCard.svelte";
     import Felt from "./Felt.svelte";
     import Lamp from "./Lamp.svelte";
+    import List from "./List.svelte";
     import LobbyKey from "./LobbyKey.svelte";
 
     // The room while the page shows no running table: the lamp over an empty felt, with the lobby key in reach and,
     // once the page knows there is no table to play at, the menu. A menu that opened while the table loads would close
     // as the table arrives, so the loading room has none. A table that is missing or ended says so on a plate over
     // the felt and offers another; a load that failed says so and what to do. What the page says aloud is said by
-    // lib/table/, so the plate only draws it.
-    const { look, scene, kitWords }: { look: SurfaceLook; scene: PageScene; kitWords: KitWords } = $props();
+    // lib/table/, so the plate only draws it. An ended table that finished games shows its standings and its games as the
+    // Skatblock on the plate, and a game opens its sheet in a dialog.
+    const {
+        look,
+        scene,
+        intents,
+        kitWords,
+    }: { look: SurfaceLook; scene: PageScene; intents: PageIntents; kitWords: KitWords } = $props();
 
     const page = $derived(scene.page);
 </script>
@@ -35,7 +45,15 @@
                 </div>
             {/if}
         </header>
-        {#if page.kind !== "loading"}
+        {#if page.kind === "closed" && scene.games !== null}
+            {@const games = scene.games}
+            <section class="page-plate closed-plate" data-page="closed" aria-label={page.heading}>
+                <EndCard card={page} heading="h1" />
+                <Block panel={games.block} onopengame={intents.series.openGame} />
+                <NewTable />
+            </section>
+            <List name={games.name} panel={games.opened} {intents} />
+        {:else if page.kind !== "loading"}
             <section class="page-plate" data-page={page.kind}>
                 <span class="page-glyph" aria-hidden="true">
                     <svg viewBox="0 0 24 24" focusable="false">

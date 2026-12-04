@@ -23,7 +23,8 @@
     import { handMoments } from "./handMoments.svelte.ts";
     import { gameDealtAt, heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
-    import { surfaceIntents, tellOnTheNote } from "./intents.ts";
+    import { cancelNextSeries, nextSeries, reopenFromNewerSettings } from "./nextSeries.svelte.ts";
+    import { pageIntents, surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
     import { pageScene, surfaceScene, told } from "./scene.ts";
     import { playedThisHand } from "./playedThisHand.svelte.ts";
@@ -33,6 +34,7 @@
     import {
         closeList,
         openedSheet,
+        readClosedList,
         readOpenedSheet,
         rereadWhileOpen,
         seriesList,
@@ -73,9 +75,10 @@
                       auctionWon: auctionWon.now,
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
+                      nextSeries: nextSeries.changing,
                   },
               )
-            : pageScene(face.state, connection.sentence, lobbyWaiting.count),
+            : pageScene(face.state, connection.sentence, lobbyWaiting.count, { list: seriesList, sheet: openedSheet }),
     );
 
     const tableScene = $derived(scene.page === null ? scene : null);
@@ -133,10 +136,19 @@
         if (face.kind === "table") return rereadWhileOpen(face.table);
     });
 
-    const tableId = $derived(face.kind === "table" ? face.table.id : null);
+    $effect(() => {
+        if (face.kind === "table") reopenFromNewerSettings(face.table);
+    });
+
+    // The sheet of the game opened from the list is read for the table the page shows, running or ended.
+    const closedId = $derived(face.kind === "page" && face.state.kind === "closed" ? face.state.tableId : null);
+    $effect(() => (closedId === null ? undefined : readClosedList(closedId)));
+
+    const tableId = $derived(face.kind === "table" ? face.table.id : closedId);
     $effect(() => (tableId === null ? undefined : readOpenedSheet(tableId)));
 
     $effect(() => closeList);
+    $effect(() => cancelNextSeries);
     $effect(() => resetPlayTalk);
     $effect(() => resetDeclareTalk);
 </script>
@@ -145,7 +157,7 @@
 {#if scene.page === null && face.kind === "table"}
     <look.renderer {look} {scene} intents={surfaceIntents(face.table)} {kitWords} />
 {:else if scene.page !== null}
-    <look.pages {look} {scene} {kitWords} />
+    <look.pages {look} {scene} intents={pageIntents} {kitWords} />
 {/if}
 <StatusLine text={scene.status} />
 <Announcement text={told(scene)} />

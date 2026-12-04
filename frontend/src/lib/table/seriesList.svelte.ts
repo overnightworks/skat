@@ -53,6 +53,24 @@ export function rereadWhileOpen(table: { readonly id: string }): (() => void) | 
     };
 }
 
+/**
+ * Reads the games of an ended table once, which a page calls from an effect that reads its id. The list stands open for
+ * as long as the page shows the ended table, and a read that fails says so.
+ */
+export function readClosedList(id: string): () => void {
+    openList();
+    let current = true;
+    void readSeriesList(id).then((entries) => {
+        if (!current) return;
+        seriesList.failed = entries === null;
+        seriesList.entries = entries;
+    });
+    return () => {
+        current = false;
+        closeList();
+    };
+}
+
 /** One game's sheet as the server lists it, read once for the game `read` names; the newest read wins. */
 export class GameSheetLoad {
     view = $state<GameSheetView | null>(null);

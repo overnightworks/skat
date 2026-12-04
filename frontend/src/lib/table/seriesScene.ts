@@ -92,21 +92,43 @@ function blockNote(list: SeriesTalk["list"]): string | null {
     return list.entries?.length === 0 ? words["table.seriesListEmpty"] : null;
 }
 
-function blockPanel(table: Table, list: SeriesTalk["list"]): BlockPanel {
+function blockPanel(seated: ReadonlyMap<string, number>, list: SeriesTalk["list"]): BlockPanel {
     const entries = list.entries;
     return {
         kind: "block",
         title: entries === null ? null : words["series.blockHead"](entries.length),
-        block: entries === null ? null : skatblock(entries, seatedNames(table.chairs)),
+        block: entries === null ? null : skatblock(entries, seated),
         note: blockNote(list),
         failed: list.failed,
     };
 }
 
+function openedSheet(talk: SeriesTalk): SheetPanel | null {
+    const game = gameRows(talk.list.entries ?? []).find((row) => row.number === talk.list.opened);
+    return game === undefined ? null : sheetPanel(game, talk.sheet);
+}
+
 function panelOf(table: Table, talk: SeriesTalk): SeriesScene["panel"] {
     if (!talk.list.open) return null;
-    const game = gameRows(talk.list.entries ?? []).find((row) => row.number === talk.list.opened);
-    return game === undefined ? blockPanel(table, talk.list) : sheetPanel(game, talk.sheet);
+    return openedSheet(talk) ?? blockPanel(seatedNames(table.chairs), talk.list);
+}
+
+/** The games of an ended table: its block in the order played, which lies on the page, and the game opened from it. */
+export interface ClosedGames {
+    /** The accessible name of the dialog the opened game lies in. */
+    readonly name: string;
+    readonly block: BlockPanel;
+    readonly opened: SheetPanel | null;
+    /** The sentence the page says aloud while a read failed. */
+    readonly said: string | null;
+}
+
+/** The ended table's games from what the page holds of its list; nobody holds a chair, so the block has a column for each player of its games alone. */
+export function closedGamesScene(talk: SeriesTalk): ClosedGames {
+    const block = blockPanel(new Map(), talk.list);
+    const opened = openedSheet(talk);
+    const failed = opened?.failed === true ? opened : block.failed ? block : null;
+    return { name: words["table.seriesList"], block, opened, said: failed?.note ?? null };
 }
 
 /** The series for a look; none before the first deal and once the standings take the count's place. */

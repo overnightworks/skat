@@ -24,7 +24,15 @@ describe("the menu of the lamp look", () => {
                     seated: true,
                     handRuns: false,
                     rules: [{ id: "points", name: "Laufende Punkte", settings: ["aus den Stichen"] }],
-                    game: { shorten: false, playOpen: false, giveUp: false, abort: false, busy: false, version: 1 },
+                    game: {
+                        shorten: false,
+                        playOpen: false,
+                        giveUp: false,
+                        abort: false,
+                        endSeries: false,
+                        busy: false,
+                        version: 1,
+                    },
                     onstand: () => {
                         stood += 1;
                     },
@@ -35,6 +43,7 @@ describe("the menu of the lamp look", () => {
                     onplayopen: () => undefined,
                     ongiveup: () => undefined,
                     onabort: () => undefined,
+                    onendseries: () => undefined,
                 },
                 kitWords: {} as KitWords,
             },
@@ -112,6 +121,56 @@ describe("the menu of a page without a running table", () => {
         expect(
             [...document.querySelectorAll(".menu-panel .row")].map((row) => row.className.replace("row ", "")),
         ).toEqual(["look-switch", "account"]);
+
+        void unmount(mounted);
+        document.body.replaceChildren();
+    });
+});
+
+describe("the menu's row that proposes to end the series", () => {
+    it("proposes the end and closes the panel on the second tap, and not on the first", () => {
+        let proposed = 0;
+        const mounted = mount(TableMenu, {
+            target: document.body,
+            props: {
+                table: {
+                    seated: true,
+                    handRuns: false,
+                    rules: [],
+                    game: {
+                        shorten: false,
+                        playOpen: false,
+                        giveUp: false,
+                        abort: false,
+                        endSeries: true,
+                        busy: false,
+                        version: 1,
+                    },
+                    onstand: () => undefined,
+                    oncopy: () => undefined,
+                    onshorten: () => undefined,
+                    onplayopen: () => undefined,
+                    ongiveup: () => undefined,
+                    onabort: () => undefined,
+                    onendseries: () => {
+                        proposed += 1;
+                    },
+                },
+                kitWords: {} as KitWords,
+            },
+        });
+        flushSync();
+        (document.querySelector("button.menu-key") as HTMLButtonElement).click();
+        flushSync();
+        const row = document.querySelector(".row.end-series") as HTMLButtonElement;
+
+        row.click();
+        flushSync();
+        const afterFirstTap = [proposed, row.textContent.includes(words["table.endSeriesSure"])];
+        row.click();
+        flushSync();
+
+        expect([afterFirstTap, proposed, document.querySelector(".menu-panel")]).toEqual([[0, true], 1, null]);
 
         void unmount(mounted);
         document.body.replaceChildren();

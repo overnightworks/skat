@@ -44,9 +44,20 @@ describe("the state of a page that shows no running table", () => {
         expect(pageStateOf(outcome)).toEqual({ kind: "ended", heading: closedWords(NO_GAME) });
     });
 
+    it("gives an ended table that finished a game its standings and the id its games are read for", () => {
+        const outcome: Outcome = { kind: "table", table: { ...table(1, null), ended: PLAYED } };
+
+        expect(pageStateOf(outcome)).toEqual({
+            kind: "closed",
+            tableId: RUNNING_TABLE.id,
+            heading: words["closed.seriesEnded"],
+            sub: words["table.seriesGames"](36),
+            rows: [expect.objectContaining({ place: 1, name: "Anna", total: "502", winner: true })],
+        });
+    });
+
     it.each<[string, Outcome]>([
         ["a running table", RUNNING],
-        ["an ended table that finished a game", { kind: "table", table: { ...table(1, null), ended: PLAYED } }],
         ["a chair another person took", { kind: "taken", holder: "Anna" }],
     ])("is none for %s", (_name, outcome) => {
         expect(pageStateOf(outcome)).toBeNull();
@@ -63,18 +74,13 @@ describe("the face a look draws", () => {
         ["an unknown id", { kind: "missing" }],
         ["a failed load", { kind: "failed" }],
         ["an ended table without games", { kind: "table", table: { ...table(1, null), ended: NO_GAME } }],
+        ["an ended table with games", { kind: "table", table: { ...table(1, null), ended: PLAYED } }],
     ])("is the page's state for %s", (_name, outcome) => {
         expect(faceOf(outcome)).toEqual({ kind: "page", state: pageStateOf(outcome) });
     });
 
-    it.each<[string, Outcome]>([
-        [
-            "an ended table with standings, which stays on today's surface",
-            { kind: "table", table: { ...table(1, null), ended: PLAYED } },
-        ],
-        ["a chair another person took", { kind: "taken", holder: "Anna" }],
-    ])("is none for %s", (_name, outcome) => {
-        expect(faceOf(outcome)).toBeNull();
+    it("is none for a chair another person took, which stays on today's surface", () => {
+        expect(faceOf({ kind: "taken", holder: "Anna" })).toBeNull();
     });
 });
 
@@ -91,6 +97,11 @@ describe("what the page says aloud of its state", () => {
             "the reason an ended table closed",
             { kind: "table", table: { ...table(1, null), ended: NO_GAME } },
             closedWords(NO_GAME),
+        ],
+        [
+            "the heading and the games' count of an ended table that finished games",
+            { kind: "table", table: { ...table(1, null), ended: PLAYED } },
+            `${words["closed.seriesEnded"]}. ${words["table.seriesGames"](36)}`,
         ],
     ])("is %s", (_name, outcome, sentence) => {
         const state = pageStateOf(outcome);

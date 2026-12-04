@@ -3,7 +3,7 @@ import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY, seriesAt, tableBetweenGam
 import { gameSheetView } from "#lib/gameSheet.ts";
 import { words } from "#lib/words.ts";
 import type { Options, Table } from "../../routes/(start)/tables.ts";
-import { NOTHING_SERIES_TALK, seriesScene, type SeriesTalk } from "./seriesScene.ts";
+import { closedGamesScene, NOTHING_SERIES_TALK, seriesScene, type SeriesTalk } from "./seriesScene.ts";
 
 const WATCHER = 0;
 const WITH_BOCK: Options = {
@@ -154,5 +154,44 @@ describe("the series for a look", () => {
 
             expect(seriesScene(atGame(5), closed)?.panel).toBeNull();
         });
+    });
+});
+
+describe("the games of an ended table", () => {
+    it("writes the block of the games in the order played, with a column for each player of its games", () => {
+        const second = { ...RAMSCH_ENTRY, number: 2 };
+        const scene = closedGamesScene(talking({ entries: [{ ...DECLARED_ENTRY, number: 1 }, second] }));
+
+        expect(scene.block).toMatchObject({ kind: "block", title: words["series.blockHead"](2) });
+        expect(scene.block.block?.rows.map((row) => row.game.number)).toEqual([1, 2]);
+        expect([scene.opened, scene.said]).toEqual([null, null]);
+    });
+
+    it("opens the sheet of a game from the block, and none while the game is not among those listed", () => {
+        const view = gameSheetView(GIVEN_UP_SHEET, "grand");
+        const opened = closedGamesScene(
+            talking({ entries: [DECLARED_ENTRY], opened: DECLARED_ENTRY.number }, { view }),
+        );
+        const unknown = closedGamesScene(talking({ entries: [DECLARED_ENTRY], opened: 99 }));
+
+        expect([opened.opened?.game.number, opened.opened?.view]).toEqual([DECLARED_ENTRY.number, view]);
+        expect(unknown.opened).toBeNull();
+    });
+
+    it("says a list that could not be read, aloud too", () => {
+        const scene = closedGamesScene(talking({ failed: true }));
+
+        expect([scene.block.note, scene.said]).toEqual([
+            words["table.seriesListFailed"],
+            words["table.seriesListFailed"],
+        ]);
+    });
+
+    it("says a sheet that could not be read, aloud too", () => {
+        const scene = closedGamesScene(
+            talking({ entries: [DECLARED_ENTRY], opened: DECLARED_ENTRY.number }, { failed: true }),
+        );
+
+        expect(scene.said).toBe(words["table.sheetFailed"]);
     });
 });
