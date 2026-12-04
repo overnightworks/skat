@@ -591,8 +591,8 @@ describe("pageScene", () => {
     it("holds the ended table's games for a closed page alone", () => {
         const closed = { kind: "closed", tableId: "t", heading: "Serie beendet", sub: "", rows: [] } as const;
 
-        const scenes = [closed, { kind: "loading" } as const].map((page) =>
-            pageScene(page, null, 0, NOTHING_SERIES_TALK).games,
+        const scenes = [closed, { kind: "loading" } as const].map(
+            (page) => pageScene(page, null, 0, NOTHING_SERIES_TALK).games,
         );
 
         expect([scenes[0]?.name, scenes[1]]).toEqual([words["table.seriesList"], null]);

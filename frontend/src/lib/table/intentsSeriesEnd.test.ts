@@ -91,11 +91,11 @@ describe("the series' end through the intents", () => {
 
         const outcome = await next.save("command-1", 48, undefined);
 
-        expect([outcome.kind, requests().map(({ path }) => path.endsWith(TABLE_NEXT_SETTINGS_SUFFIX)), nextSeries.changing]).toEqual([
-            "table",
-            [true],
-            null,
-        ]);
+        expect([
+            outcome.kind,
+            requests().map(({ path }) => path.endsWith(TABLE_NEXT_SETTINGS_SUFFIX)),
+            nextSeries.changing,
+        ]).toEqual(["table", [true], null]);
     });
 
     it("opens no sheet for a watcher, who may only read the next series", () => {
