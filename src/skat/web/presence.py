@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 
 CHAIR_RELEASE_RETRY_SECONDS: Final = 15
+# A pod that dies loses its people from every read once this has passed since their last renewal.
+STREAM_LEASE_LASTS: Final = timedelta(seconds=30)
 # An open stream renews its lease this often and the pods sweep lapsed leases this often; the leases last longer than
 # a renewal, so a pod that dies loses its people within the lease plus one sweep.
 STREAM_RENEWAL_EVERY: Final = timedelta(seconds=10)
@@ -56,6 +58,22 @@ HOLD_SWEEP_EVERY_SECONDS: Final = 5
 PAUSE_SWEEP_EVERY_SECONDS: Final = 1
 
 log = structlog.get_logger()
+
+
+@dataclass(frozen=True, kw_only=True)
+class PresenceTimers:
+    """How long a stream's lease lasts and how often the pods renew it and sweep what is due: the composition root
+    passes them in, production runs the defaults, and a test's pods run short ones so that their waits are short.
+    A renewal comes more often than the lease lasts.
+    """
+
+    stream_lease_lasts: timedelta = STREAM_LEASE_LASTS
+    stream_renewal_every: timedelta = STREAM_RENEWAL_EVERY
+    lapse_sweep_every: timedelta = LAPSE_SWEEP_EVERY
+    hold_sweep_every_seconds: float = HOLD_SWEEP_EVERY_SECONDS
+
+
+PRODUCTION_TIMERS: Final = PresenceTimers()
 
 
 @dataclass(frozen=True, eq=False)
@@ -171,7 +189,9 @@ class Presence:
         stream_leases: StreamLeases,
         end_answers: EndAnswers,
         standing_signal: StandingSignal,
+        timers: PresenceTimers = PRODUCTION_TIMERS,
     ) -> None:
+        self._timers = timers
         self._agents = agents
         self._leases = MemberLeases(agents.record, lease_ended=self._agent_lease_ended)
         self._seen_generations = SeenGenerations(hold.clock)
@@ -202,41 +222,48 @@ class Presence:
         self._writing: set[asyncio.Event] = set()
         self._reads: set[Future[Present]] = set()
 
-    def _sweeps_by_cadence(self) -> dict[int, tuple[Sweep, ...]]:
-        return {
-            PAUSE_SWEEP_EVERY_SECONDS: (
-                Sweep(
-                    PresenceTimer.PAUSE_SWEEP,
-                    PresenceTimer.NEXT_DEAL,
-                    partial(table_subjects, self._next_deal.due),
-                    self._deal_after_pause,
-                    self.wake_table,
-                ),
-                Sweep(
-                    PresenceTimer.ASK_SWEEP,
-                    PresenceTimer.ASK_PULSE,
-                    partial(table_subjects, self._ask_pulse.due),
-                    lambda subject: self._ask_pulse.pulse(subject[0]),
-                    self.wake_table,
-                ),
-            ),
-            HOLD_SWEEP_EVERY_SECONDS: (
-                Sweep(
-                    PresenceTimer.HOLD_SWEEP,
-                    PresenceTimer.CHAIR_RELEASE,
-                    self._hold.due,
-                    self._free_chair,
-                    self.wake_table,
-                ),
-                Sweep(
-                    PresenceTimer.EMPTY_SWEEP,
-                    PresenceTimer.EMPTY_TABLE_END,
-                    partial(table_subjects, self._empty_table.due),
-                    self._end_empty,
-                    self.table_ended,
+    def _sweeps_by_cadence(self) -> tuple[tuple[float, tuple[Sweep, ...]], ...]:
+        # Pairs, not a mapping by cadence: two kinds may run at the same cadence.
+        return (
+            (
+                PAUSE_SWEEP_EVERY_SECONDS,
+                (
+                    Sweep(
+                        PresenceTimer.PAUSE_SWEEP,
+                        PresenceTimer.NEXT_DEAL,
+                        partial(table_subjects, self._next_deal.due),
+                        self._deal_after_pause,
+                        self.wake_table,
+                    ),
+                    Sweep(
+                        PresenceTimer.ASK_SWEEP,
+                        PresenceTimer.ASK_PULSE,
+                        partial(table_subjects, self._ask_pulse.due),
+                        lambda subject: self._ask_pulse.pulse(subject[0]),
+                        self.wake_table,
+                    ),
                 ),
             ),
-        }
+            (
+                self._timers.hold_sweep_every_seconds,
+                (
+                    Sweep(
+                        PresenceTimer.HOLD_SWEEP,
+                        PresenceTimer.CHAIR_RELEASE,
+                        self._hold.due,
+                        self._free_chair,
+                        self.wake_table,
+                    ),
+                    Sweep(
+                        PresenceTimer.EMPTY_SWEEP,
+                        PresenceTimer.EMPTY_TABLE_END,
+                        partial(table_subjects, self._empty_table.due),
+                        self._end_empty,
+                        self.table_ended,
+                    ),
+                ),
+            ),
+        )
 
     @property
     def stopped(self) -> bool:
@@ -283,7 +310,7 @@ class Presence:
         """Store the leave of a stream that lapsed on a pod that did not end it and wake its table, on every pod,
         until cancelled. Every pod serves them; each lapse is claimed by one.
         """
-        await self._stream_leases.serve_lapses(self._leave_lapsed, every=LAPSE_SWEEP_EVERY)
+        await self._stream_leases.serve_lapses(self._leave_lapsed, every=self._timers.lapse_sweep_every)
 
     async def _leave_lapsed(self, lapse: Lapse) -> None:
         """Store the leave only where no hold exists, since tandem queues a lapse for every lease that ends, a close's
@@ -390,7 +417,9 @@ class Presence:
         try:
             already_connected = account_id in (await self._attendance_or_nobody(table_id)).streams
             holder = StreamHolder(table_id, account_id, uuid.uuid4().hex)
-            await lease.enter_async_context(self._stream_leases.kept(holder.encoded(), every=STREAM_RENEWAL_EVERY))
+            await lease.enter_async_context(
+                self._stream_leases.kept(holder.encoded(), every=self._timers.stream_renewal_every)
+            )
         except BaseException:
             self._wakes.unregister(registration)
             raise
@@ -507,16 +536,16 @@ class Presence:
         the asks' pulses every `PAUSE_SWEEP_EVERY_SECONDS`, the holds and the empty waits every
         `HOLD_SWEEP_EVERY_SECONDS`.
         """
-        for every in self._sweeps:
-            self._hold.scheduler.schedule(every, partial(self._sweep_every, every))
+        for every, sweeps in self._sweeps:
+            self._hold.scheduler.schedule(every, partial(self._sweep_every, every, sweeps))
 
-    async def _sweep_every(self, every: int) -> None:
+    async def _sweep_every(self, every: float, sweeps: tuple[Sweep, ...]) -> None:
         try:
-            for sweep in self._sweeps[every]:
+            for sweep in sweeps:
                 await self._sweep(sweep)
         finally:
             if not self._stopped:
-                self._hold.scheduler.schedule(every, partial(self._sweep_every, every))
+                self._hold.scheduler.schedule(every, partial(self._sweep_every, every, sweeps))
 
     async def _sweep(self, sweep: Sweep) -> None:
         """Decide each due subject; an unreadable roster ends the sweep, an unsettled one skips just that subject."""

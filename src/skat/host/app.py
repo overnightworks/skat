@@ -46,7 +46,7 @@ from skat.web.member_place import member_front, standing_signal, tools_signal, v
 from skat.web.nudging import create_nudging_router
 from skat.web.paused import create_paused_router
 from skat.web.playing import create_playing_router
-from skat.web.presence import Presence, StandingSignal
+from skat.web.presence import PRODUCTION_TIMERS, Presence, PresenceTimers, StandingSignal
 from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler, Scheduler
 from skat.web.pushing import create_pushing_router
@@ -342,6 +342,7 @@ def _presence(
     pods: PodLinks,
     changes: ResourceChanges,
     issuer: str,
+    timers: PresenceTimers,
 ) -> Presence:
     return Presence(
         _chair_hold(settings, tables, clock, scheduler),
@@ -353,6 +354,7 @@ def _presence(
         pods.stream_leases,
         _end_answers(tables),
         _standing_signal(tables),
+        timers,
     )
 
 
@@ -622,6 +624,7 @@ def create_app(
     rounds: ServerRounds = STANDARD_ROUNDS,
     resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
+    presence_timers: PresenceTimers = PRODUCTION_TIMERS,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
     pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
@@ -638,7 +641,9 @@ def create_app(
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
-    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
+    presence = _presence(
+        settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer, presence_timers
+    )
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     app = _new_app(

@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from skat.store.redis_clients import shared_stream_leases
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
+from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, STREAM_LEASE_LASTS
 from tests.support.redis import settle_lease_epochs
 from tests.web.support.presence import TABLE
 
@@ -24,7 +24,7 @@ def leases(redis_url, run):
     """The shared leases on a Redis whose restart grace is over: a roster without a person then means they are gone."""
 
     run(settle_lease_epochs(redis_url))
-    return shared_stream_leases(redis_url)
+    return shared_stream_leases(redis_url, lasts=STREAM_LEASE_LASTS)
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ import asyncio
 import pytest
 
 from skat.store.redis_clients import shared_stream_leases
+from skat.web.presence import STREAM_LEASE_LASTS
 from skat.web.wakes import TableTopic
 from tests.support.idle_presence import idle_presence, idle_wakes
 
@@ -18,8 +19,8 @@ WOKEN_WITHIN_SECONDS = 15
 
 def pods_on(redis_url, wakes=None):
     return (
-        idle_presence(leases=shared_stream_leases(redis_url)),
-        idle_presence(wakes=wakes, leases=shared_stream_leases(redis_url)),
+        idle_presence(leases=shared_stream_leases(redis_url, lasts=STREAM_LEASE_LASTS)),
+        idle_presence(wakes=wakes, leases=shared_stream_leases(redis_url, lasts=STREAM_LEASE_LASTS)),
     )
 
 

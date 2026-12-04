@@ -151,7 +151,6 @@ class TestARestartOfBoth:
         pods = waiting.pods
         with waiting.awaited_connected(pods.first):
             took = waiting.nudge(pods.first, waiting.nudgers[0], nudges=0)
-        pods.settle_leases()
         pods.stop_both()
         pods.start_both()
 

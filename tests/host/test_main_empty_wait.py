@@ -11,10 +11,8 @@ from typing import TYPE_CHECKING
 import httpx2
 import pytest
 
-from skat.store.redis_clients import STREAM_LEASE_LASTS
 from skat.table.records import EndReason
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, LAPSE_SWEEP_EVERY
-from tests.support.pods import Pods, running_pods
+from tests.support.pods import POD_TIMERS, Pods, running_pods
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
@@ -22,11 +20,13 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
-EMPTY_TABLE_SECONDS = 6
+EMPTY_TABLE_SECONDS = 3
 # What a loaded runner may add to the wait, the sweep and a lease's lapse.
 MARGIN_SECONDS = 30
-ENDED_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
-LAPSED_WITHIN_SECONDS = STREAM_LEASE_LASTS.total_seconds() + LAPSE_SWEEP_EVERY.total_seconds() + MARGIN_SECONDS
+ENDED_WITHIN_SECONDS = EMPTY_TABLE_SECONDS + POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS
+LAPSED_WITHIN_SECONDS = (
+    POD_TIMERS.stream_lease_lasts.total_seconds() + POD_TIMERS.lapse_sweep_every.total_seconds() + MARGIN_SECONDS
+)
 WAIT = timedelta(seconds=EMPTY_TABLE_SECONDS)
 
 
@@ -56,7 +56,9 @@ def wait_until_stamped(pods: Pods, table_id: str, within: float = LAPSED_WITHIN_
     return poll_until(lambda: pods.table_row(table_id).empty_since, within=within, what="nobody-was-there's storing")
 
 
-def wait_until_cleared(pods: Pods, table_id: str, within: float = HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS) -> None:
+def wait_until_cleared(
+    pods: Pods, table_id: str, within: float = POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS
+) -> None:
     poll_until(lambda: pods.table_row(table_id).empty_since is None, within=within, what="the stamp's clearing")
 
 
@@ -73,7 +75,7 @@ def test_a_table_nobody_is_at_ends_after_its_wait_counted_from_the_last_leave(po
     ended = wait_until_ended(pods, table_id)
 
     assert_ended_for_its_wait(stamp, ended)
-    assert ended.ended_at <= stamp + WAIT + timedelta(seconds=HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS)
+    assert ended.ended_at <= stamp + WAIT + timedelta(seconds=POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS)
 
 
 def test_a_pod_killed_during_the_wait_leaves_the_end_to_the_other_pod(pods):
@@ -89,16 +91,15 @@ def test_a_pod_killed_during_the_wait_leaves_the_end_to_the_other_pod(pods):
 def test_both_pods_restarted_during_the_wait_end_the_table_at_the_old_stamp_plus_the_wait(pods):
     table_id = a_table_somebody_visited(pods, pods.member()[0])
     stamp = wait_until_stamped(pods, table_id)
-    pods.settle_leases()
     pods.stop_both()
     poll_until(lambda: pods.database_now() >= stamp + WAIT, within=ENDED_WITHIN_SECONDS, what="the wait's passing")
     pods.start_both()
     restarted = time.monotonic()
 
-    ended = wait_until_ended(pods, table_id, HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS)
+    ended = wait_until_ended(pods, table_id, POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS)
 
     assert pods.table_row(table_id).empty_since == stamp
-    assert time.monotonic() - restarted < EMPTY_TABLE_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
+    assert time.monotonic() - restarted < EMPTY_TABLE_SECONDS + POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS
     assert_ended_for_its_wait(stamp, ended)
 
 
@@ -151,7 +152,6 @@ def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_after_the_le
 def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_and_ends_it(pods):
     table_id = pods.table_opened_by(pods.first, pods.member()[0])
     pods.set_empty_since(table_id, None)
-    pods.settle_leases()
     pods.stop_both()
     pods.start_both()
 
