@@ -81,6 +81,7 @@ def test_a_thrown_emote_is_drawn_on_every_page_and_flies_on_a_page_that_moves(
     table = deal_a_game(DESKTOP)
     thrower = table.pages[table.seat_at["forehand"]]
     moving = let_it_move(table.watcher)
+    ready_to_hear(table)
 
     throwing_tray(thrower)
     thrower.get_by_role("button", name=FIRE).click()
