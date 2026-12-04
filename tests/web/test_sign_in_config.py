@@ -2,11 +2,11 @@ import secrets
 import traceback
 
 import pytest
-from webauth.config import installed_web_auth_config
+from webauth.config import WebAuthSettingError, installed_web_auth_config
 
 from skat.host.app import create_app
 from skat.web.secret_files import StartRefusedError
-from skat.web.sign_in import SignInConfigurationError, build_sign_in_configs
+from skat.web.sign_in import SignInConfigurationError, build_sign_in_configs, setting_refusal
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits, single_pod
@@ -108,16 +108,43 @@ class TestSecretFiles:
             assert hidden not in representations
 
 
-class TestRefusedUrls:
-    @pytest.mark.parametrize(
-        ("setting", "value"),
-        [("oidc_issuer", "http://issuer.test.invalid/realms/test")],
-    )
-    def test_an_http_url_stops_the_start_naming_the_settings_and_not_the_value(self, sign_in_settings, setting, value):
-        settings = sign_in_settings(**{setting: value}).settings
-        with pytest.raises(SignInConfigurationError, match="oidc_issuer and public_origin") as refusal:
+class TestRefusedSettings:
+    def test_an_http_issuer_stops_the_start_naming_only_its_setting_and_not_the_value(self, sign_in_settings):
+        issuer = "http://issuer.test.invalid/realms/test"
+        settings = sign_in_settings(oidc_issuer=issuer).settings
+        with pytest.raises(SignInConfigurationError) as refusal:
             build_sign_in_configs(settings, in_process_rate_limits())
-        assert value not in str(refusal.value)
+        message = str(refusal.value)
+        assert message.startswith("oidc_issuer is refused: ")
+        assert "https" in message
+        assert issuer not in message
+
+    def test_a_secret_webauth_refuses_stops_the_start_naming_the_secret_file_setting(self, sign_in_settings):
+        settings = sign_in_settings().settings
+        settings.session_secret_file.write_text("short")
+        with pytest.raises(SignInConfigurationError) as refusal:
+            build_sign_in_configs(settings, in_process_rate_limits())
+        assert str(refusal.value).startswith("session_secret_file is refused: session_secret ")
+
+    @pytest.mark.parametrize(
+        ("field", "refused_setting"),
+        [
+            pytest.param("issuer", "oidc_issuer", id="issuer"),
+            pytest.param("authorization_endpoint", "oidc_issuer", id="authorization endpoint"),
+            pytest.param("token_endpoint", "oidc_issuer", id="token endpoint"),
+            pytest.param("jwks_url", "oidc_issuer", id="jwks url"),
+            pytest.param("end_session_endpoint", "oidc_issuer", id="endpoint"),
+            pytest.param("redirect_uri", "public_origin", id="redirect uri"),
+            pytest.param("post_logout_redirect_uri", "public_origin", id="post logout redirect uri"),
+            pytest.param("allowed_hosts_exact", "public_origin", id="allowed hosts"),
+            pytest.param("session_secret", "session_secret_file", id="session secret"),
+            pytest.param("client_id", "OidcClientConfig", id="field no setting owns names the call"),
+        ],
+    )
+    def test_a_refused_field_names_the_setting_it_comes_from_or_else_the_call(self, field, refused_setting):
+        refusal = WebAuthSettingError(field, "breaks a rule")
+        error = setting_refusal("OidcClientConfig", refusal)
+        assert str(error) == f"{refused_setting} is refused: {field} breaks a rule"
 
 
 class TestBuiltConfigs:

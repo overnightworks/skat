@@ -11,7 +11,7 @@ import structlog
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from logline import StepTimer
-from webauth.config import SessionLifetime, WebAuthConfig
+from webauth.config import SessionLifetime, WebAuthConfig, WebAuthSettingError
 from webauth.oidc import OidcClientConfig, TokenRequestPost
 from webauth.policies import CsrfPolicy
 from webauth.ports import SessionRecordStore
@@ -111,6 +111,18 @@ class IssuerRefusal(StrEnum):
 
 ISSUER_OVER_HTTPS = IssuerCalls()
 
+SETTING_OF_REFUSED_FIELD = {
+    "issuer": "oidc_issuer",
+    "authorization_endpoint": "oidc_issuer",
+    "token_endpoint": "oidc_issuer",
+    "jwks_url": "oidc_issuer",
+    "end_session_endpoint": "oidc_issuer",
+    "redirect_uri": "public_origin",
+    "post_logout_redirect_uri": "public_origin",
+    "allowed_hosts_exact": "public_origin",
+    "session_secret": "session_secret_file",
+}
+
 
 def build_sign_in_configs(
     settings: ServerSettings, rate_limits: RateLimitBackend, wall_clock: WallClock = time.time
@@ -119,19 +131,25 @@ def build_sign_in_configs(
     session_secret = read_secret_file(settings.session_secret_file, "session_secret_file")
     try:
         oidc_client = _build_oidc_client(settings, client_secret)
-    except ValueError as refusal:
-        raise SignInConfigurationError(f"oidc_issuer and public_origin are refused: {refusal}") from None
+    except WebAuthSettingError as refusal:
+        raise setting_refusal(OidcClientConfig.__name__, refusal) from None
     trusted_proxies = _parse_trusted_proxies(settings.trusted_proxies)
     try:
         web_auth = _build_web_auth_config(settings, session_secret, rate_limits, wall_clock)
-    except ValueError as refusal:
-        raise SignInConfigurationError(f"session_secret_file is refused: {refusal}") from None
+    except WebAuthSettingError as refusal:
+        raise setting_refusal(WebAuthConfig.__name__, refusal) from None
     return SignInConfigs(
         oidc_client=oidc_client,
         web_auth=web_auth,
         trusted_proxies=trusted_proxies,
         login_group=settings.realm.login_group,
     )
+
+
+def setting_refusal(call: str, refusal: WebAuthSettingError) -> SignInConfigurationError:
+    """Names the Skat setting webauth's refused field comes from, or the call when no setting owns the field."""
+    setting = SETTING_OF_REFUSED_FIELD.get(refusal.field, call)
+    return SignInConfigurationError(f"{setting} is refused: {refusal}")
 
 
 def _parse_trusted_proxies(raw: str) -> TrustedProxies:
