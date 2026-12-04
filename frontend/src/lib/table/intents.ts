@@ -27,11 +27,13 @@ import {
     type Table,
     type Word,
 } from "../../routes/(start)/tables.ts";
+import { openAgentsPanel } from "./agentsPanel.svelte.ts";
 import {
     answerQuestion,
     chairTalk,
     copyLinkAndSay,
     dropQuestion,
+    inviteAndSay,
     sendSeatCommand,
     standFromTable,
     tapFreeChair,
@@ -174,6 +176,10 @@ export interface SurfaceIntents extends TableIntents {
     weiter: () => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
     copyLink: () => void;
+    /** The table's link goes to the device's share sheet where the browser offers one, else to the clipboard, and the table says so. */
+    invite: () => void;
+    /** The agents' panel opens; the server keeps choosing the chair an agent sits on. */
+    callAgent: () => void;
     /** The last trick lies open, face up, as the pile of the seat that took it holds it. */
     showLastTrick: (takerSeat: number) => void;
     /** The last trick goes back to its pile. */
@@ -376,6 +382,10 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         copyLink: () => {
             void copyLinkAndSay(table.id);
         },
+        invite: () => {
+            void inviteAndSay(table.id);
+        },
+        callAgent: openAgentsPanel,
         showLastTrick: lookAtLastTrick,
         hideLastTrick: stopLooking,
         series: { open: openList, close: closeList, openGame, back },

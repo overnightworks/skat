@@ -13,10 +13,12 @@ from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
+    AGENTS_PANEL,
     BOCK_CHIP,
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    CARDS_TO_PLAY_NOW,
     CLOSED_GAMES,
     CLOSED_RANKS,
     COUNT_KEY,
@@ -105,6 +107,11 @@ def in_chair(scope: Scope, seat: int, selector: str) -> Locator:
 
 def plate(scope: Scope, seat: int) -> Locator:
     return in_chair(scope, seat, ".plate")
+
+
+def agent_mark(scope: Scope, seat: int) -> Locator:
+    """The mark on the plate of the chair at `seat` that tells an agent holds it."""
+    return plate(scope, seat).locator(".ai-mark")
 
 
 def own_chair(scope: Scope) -> Locator:
@@ -246,6 +253,10 @@ def own_cards(scope: Scope) -> Locator:
 
 
 def playable_cards(scope: Scope) -> Locator:
+    return scope.locator(".own-hand .card.ok")
+
+
+def cards_to_play_now(scope: Scope) -> Locator:
     return scope.locator(".own-hand .card.ok")
 
 
@@ -529,7 +540,7 @@ TABLE_MENU = ".anchored-panel:has(.table-menu)"
 GIVE_UP_ROW = ".row.give-up"
 SHORTEN_ROW = ".row.shorten"
 PLAY_OPEN_ROW = ".row.play-open"
-AGENTS_PANEL = ".anchored-panel:has(.agents-list)"
+AGENTS_PANEL_SELECTOR = ".anchored-panel:has(.agents-list)"
 ACCOUNT_PANEL = ".anchored-panel:has(nav.legal)"
 
 
@@ -542,7 +553,7 @@ def table_menu(scope: Scope) -> Locator:
 
 
 def agents_panel(scope: Scope) -> Locator:
-    return scope.locator(AGENTS_PANEL)
+    return scope.locator(AGENTS_PANEL_SELECTOR)
 
 
 def account_panel(scope: Scope) -> Locator:
@@ -613,6 +624,7 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     OWN_CARDS: own_cards,
     STRIP_POINT: strip_point,
     PLAYABLE_CARDS: playable_cards,
+    CARDS_TO_PLAY_NOW: cards_to_play_now,
     CARD_IN_HAND: card_in_hand,
     CARDS_DRAWN: cards_drawn,
     CARD_FACES: card_faces,
@@ -649,4 +661,5 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     CLOSED_GAMES: closed_games,
     NEWEST_CLOSED_GAME: newest_closed_game,
     LIST_FAILURE: list_failure,
+    AGENTS_PANEL: agents_panel,
 }

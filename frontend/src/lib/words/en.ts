@@ -107,6 +107,8 @@ const translated = {
     "table.copyLink": "Copy link",
     "table.linkCopied": "Link copied",
     "table.linkCopyFailed": "The link could not be copied",
+    "table.invite": "Invite",
+    "table.callAgent": "Call an agent",
     "table.loadFailed": "The table cannot be loaded right now",
     "table.loadFailedHint": "Reload the page to try again.",
     "table.watchers": "Spectators",

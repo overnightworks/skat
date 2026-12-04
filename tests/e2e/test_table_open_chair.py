@@ -14,7 +14,8 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import assert_no_controls
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DeclaringTable, button_of
-from tests.e2e.support.hands import TURN_CHAIR, deal_playing_table, playable_cards
+from tests.e2e.support.early_end import seat_notice
+from tests.e2e.support.hands import TURN_CHAIR, cards_to_play_now, deal_playing_table
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
@@ -86,8 +87,8 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
 
     for person in (*others, watcher):
         expect_the_wait(person, KREUZ)
-        expect(playable_cards(person)).to_have_count(0)
-        expect(person.get_by_text(left_notice(leaver_name))).to_have_count(0)
+        expect(cards_to_play_now(person)).to_have_count(0)
+        expect(seat_notice(person).filter(has_text=left_notice(leaver_name))).to_have_count(0)
     sit_in(watcher, leaver_seat)
     question = watcher.get_by_role("dialog", name=SIT_QUESTION)
     expect(question).to_contain_text(line_of(leaver_name))
@@ -103,9 +104,9 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
     expect(plate_of(watcher, leaver_seat)).to_have_text(YOU)
     sitter_name = table.view(others_seat)["chairs"][leaver_seat - 1]["occupant_name"]
     for person in others:
-        expect(person.get_by_text(plays_on_notice(sitter_name))).to_be_visible()
+        expect(seat_notice(person).get_by_text(plays_on_notice(sitter_name))).to_be_visible()
         expect(person.get_by_text(WAITING)).to_have_count(0)
-    expect(watcher.get_by_text(plays_on_notice(sitter_name))).to_have_count(0)
+    expect(seat_notice(watcher).filter(has_text=plays_on_notice(sitter_name))).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -150,6 +151,6 @@ def test_an_agent_sent_away_during_the_auction_leaves_the_phase_over_the_wait_an
         for person in (felix, ben):
             expect_the_wait(person, BIDDING)
             assert_no_controls(person)
-            expect(person.get_by_text(left_notice("Nova"))).to_be_visible()
+            expect(seat_notice(person).get_by_text(left_notice("Nova"))).to_be_visible()
     finally:
         agent.close()

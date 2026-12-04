@@ -458,11 +458,26 @@ describe("surfaceScene", () => {
             planTakenBack: null,
             request: null,
             game: gameRows(BETWEEN_HANDS, null),
+            agents: {
+                tableId: BETWEEN_HANDS.id,
+                streamedVersion: null,
+                seatedAgents: "",
+                watchers: BETWEEN_HANDS.watchers,
+                shown: false,
+            },
             declaring: null,
             series: null,
             seriesEnd: null,
             pushing: null,
         });
+    });
+
+    it("carries what the page's stream brought of the agents, with the table's id and its watchers", () => {
+        const agents = { streamedVersion: 7, seatedAgents: "Nova", shown: true };
+
+        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { agents });
+
+        expect(scene.agents).toEqual({ ...agents, tableId: BETWEEN_HANDS.id, watchers: BETWEEN_HANDS.watchers });
     });
 
     it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {

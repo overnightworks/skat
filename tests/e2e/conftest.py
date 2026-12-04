@@ -136,6 +136,8 @@ FAMILY_OF_MODULE = {
     ),
     "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_end": frozenset({Family.PAGE_STATES}),
+    # Chairs make the module lampe-only: today's surface has no keys on a free chair for a seated person.
+    "test_table_free_chair_keys": frozenset({Family.CHAIRS, Family.SEATS, Family.AGENTS}),
     "test_table_game_row": frozenset(
         {Family.DEAL, Family.AUCTION, Family.DECISION, Family.GAME_ROW, Family.HAND, Family.RESULT}
     ),
@@ -211,6 +213,7 @@ FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD},
     Look.LAMPE: frozenset(
         {
+            Family.AGENTS,
             Family.CHAIRS,
             Family.SEATS,
             Family.HAND,

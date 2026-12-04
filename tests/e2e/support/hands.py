@@ -18,6 +18,7 @@ from tests.e2e.support.looks import (
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    CARDS_TO_PLAY_NOW,
     FELT_CARDS,
     FELT_FACES,
     LAST_TRICK_KEY,
@@ -271,6 +272,7 @@ plaque_of: Callable[[Scope], Locator] = partial(read, reader=PLAQUE)
 own_hand: Callable[[Scope], Locator] = partial(read, reader=OWN_HAND)
 own_cards: Callable[[Scope], Locator] = partial(read, reader=OWN_CARDS)
 playable_cards: Callable[[Scope], Locator] = partial(read, reader=PLAYABLE_CARDS)
+cards_to_play_now: Callable[[Scope], Locator] = partial(read, reader=CARDS_TO_PLAY_NOW)
 card_in_hand: Callable[[Page, WireCard], Locator] = partial(read, reader=CARD_IN_HAND)
 drawn_cards_of: Callable[[Scope | Locator], list[WireCard]] = partial(read, reader=CARDS_DRAWN)
 card_faces_of: Callable[[Scope | Locator], Locator] = partial(read, reader=CARD_FACES)

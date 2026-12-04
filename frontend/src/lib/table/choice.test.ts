@@ -31,7 +31,7 @@ function tableWith(options: {
 describe("a free chair as the viewer meets it", () => {
     it.each([
         { case: "a watcher may take it", options: { watching: true }, seat: OPEN, free: "take" },
-        { case: "a sitter finds none to take", options: {}, seat: OPEN, free: null },
+        { case: "a sitter may invite to it", options: {}, seat: OPEN, free: "invite" },
         { case: "an occupied chair is no free chair", options: { watching: true }, seat: 1, free: null },
         {
             case: "the chair she left is hers to return to",
