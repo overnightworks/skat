@@ -52,7 +52,6 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
     "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS}),
-    "test_zz_probe_1137": frozenset({Family.CHAIRS, Family.SEATS}),
     "test_call_frame": frozenset(
         {
             Family.SEATS,

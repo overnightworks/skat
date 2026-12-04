@@ -118,11 +118,15 @@
     fill: #bff7ff;
 }
 
-/* An agent whose model works on a turn looks aside. While the page runs a motion set its eyes wander: a glance to one
-   side, a rest, across to the other, a rest, and back through the middle without a stop. Without a set they stand
-   aside, the same sign held still. */
-[data-look="lampe"] .agent-eyes[data-thinking="true"] {
-    transform: translateX(-4px);
+/* An agent whose model works on a turn looks aside, far enough that the glance still reads on a phone's small face.
+   While the page runs a motion set its eyes wander: a glance to one side, a rest, across to the other, a rest, and back
+   through the middle without a stop. Without a set they stand aside, the same sign held still. */
+[data-look="lampe"] .agent-eyes {
+    --aside: -6px;
+}
+
+[data-look="lampe"]:not([data-motion]) .agent-eyes[data-thinking="true"] {
+    transform: translateX(var(--aside));
 }
 
 [data-look="lampe"][data-motion] .agent-eyes[data-thinking="true"] {
@@ -137,16 +141,16 @@
 
     15%,
     35% {
-        transform: translateX(-4px);
+        transform: translateX(var(--aside));
         animation-timing-function: ease-in-out;
     }
 
     65% {
-        transform: translateX(4px);
+        transform: translateX(calc(-1 * var(--aside)));
     }
 
     85% {
-        transform: translateX(4px);
+        transform: translateX(calc(-1 * var(--aside)));
         animation-timing-function: ease-in;
     }
 
@@ -266,29 +270,26 @@
     box-shadow: inset 0 0 0 1px rgba(88, 212, 228, 0.5);
 }
 
-/* Why an agent's turns do not answer stands under its name as the kit draws it, in the room's ink and unit; on a narrow
-   plate its words wrap instead of reaching past the plate. */
+/* Why an agent's turns do not answer stands under its name as the kit draws it, in the room's ink and unit. Its mark and
+   its words run on as one text, so on a narrow plate the words wrap under the mark instead of reaching past the plate.
+   The rules name the chair to outweigh the kit's own, whichever of the two sheets a page loads last. */
 [data-look="lampe"] .stopped {
     --text-muted: var(--ink-2);
-    display: flex;
+    display: block;
     margin-top: calc(3 * var(--u));
 }
 
-[data-look="lampe"] .stopped > * {
-    flex: 0 1 auto;
-    min-width: 0;
-    gap: calc(5 * var(--u));
+[data-look="lampe"] .chair .stopped > * {
+    display: inline;
     font-size: calc(12 * var(--u));
     white-space: normal;
 }
 
-[data-look="lampe"] .stopped svg {
+[data-look="lampe"] .chair .stopped svg {
     width: calc(14 * var(--u));
     height: calc(14 * var(--u));
-}
-
-[data-look="lampe"] .chair[data-place="right"] .stopped {
-    justify-content: flex-end;
+    margin-right: calc(4 * var(--u));
+    vertical-align: calc(-3 * var(--u));
 }
 
 /* The declarer's role stands filled in gold, the defenders' outlined in blue. */
@@ -612,6 +613,15 @@
     top: calc(-14 * var(--u));
 }
 
+/* A watcher sees the cards of the chair at the near side too. On a phone they lie in a row of their own under the name,
+   so the plate keeps the width of the bar for its words. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .chair[data-place="near"]:has(> :is(.backs, .open-hand)) {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas: "portrait plate plate" "backs backs pile";
+    }
+}
+
 @media (min-width: 960px) {
     [data-look="lampe"] .chair[data-place="left"],
     [data-look="lampe"] .chair[data-place="right"] {
@@ -664,11 +674,7 @@
         display: inline;
     }
 
-    [data-look="lampe"] .chair:not([data-place="near"]) .stopped {
-        justify-content: center;
-    }
-
-    [data-look="lampe"] .stopped > * {
+    [data-look="lampe"] .chair .stopped > * {
         font-size: calc(13 * var(--u));
     }
 

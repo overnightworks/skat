@@ -20,7 +20,7 @@ from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.lampe import stopped_line, thinking_eyes
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, WIDTHS
-from tests.e2e.support.tables import call_through_the_api, chair_of, open_new_table, table_id_of, watch
+from tests.e2e.support.tables import call_through_the_api, chair_of, open_new_table, sit_in, table_id_of, watch
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
@@ -37,6 +37,8 @@ AGENT_NAME = "Nova"
 SAYS_IT_THINKS = re.compile(re.escape(text(SOURCE_LANGUAGE, "table.thinks")))
 BUDGET_SPENT = kit_text("turnState.budgetSpent")
 INVITATION_WITHIN_SECONDS = 15
+# The chair the third person takes; the owner sits on the first and the agent takes the one left.
+THIRD_PERSONS_SEAT = 2
 MILLISECONDS_PER_SECOND = 1000
 # Whether the eyes play a movement that never ends by itself.
 WANDERING = "(eyes) => eyes.getAnimations().some((played) => played.effect.getComputedTiming().iterations === Infinity)"
@@ -51,7 +53,7 @@ owner_numbers = itertools.count(1)
 
 @dataclass(frozen=True)
 class SeatedAgent:
-    """An agent on a chair of the table its owner opened, with the owner's page and a watcher's."""
+    """An agent on a chair of the table its owner opened, in a hand that runs, with the owner's page and a watcher's."""
 
     owner: Page
     watcher: Page
@@ -76,13 +78,18 @@ def seated(
     page_errors: list[str],
     realm_reusing_refresh_tokens: None,
 ) -> Iterator[SeatedAgent]:
-    """The agent called to the table and seated, on pages of the form a test names, a desktop's when it names none."""
+    """The agent called to the table and seated as its third sitter, so every chair holds the cards of a hand, on pages
+    of the form a test names, a desktop's when it names none.
+    """
     form = getattr(request, "param", DESKTOP)
     number = next(owner_numbers)
     owner = record_page_errors(
         open_person(username=f"owner-of-nova-{number}", groups=(AGENT_ADDERS_GROUP,), **form), page_errors
     )
     path = open_new_table(owner, e2e_server)
+    third = record_page_errors(open_person(username="ben", **form), page_errors)
+    watch(third, e2e_server, path)
+    sit_in(third, THIRD_PERSONS_SEAT)
     watcher = record_page_errors(open_person(username="dora", **form), page_errors)
     watch(watcher, e2e_server, path)
     subject = f"agent-subject-nova-states-its-turns-{number}"
