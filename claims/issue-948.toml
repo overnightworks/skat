@@ -1,8 +1,0 @@
-claim_id = "9918c54c84794b9b8a7902e58fc0bc50"
-agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
-role = "builder"
-base = "ae220c93dac26ab3fafe7306464b274c41dd5960"
-branch = "claude/issue-948-agents-sharing-admission"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "src/skat/table/member_place.py", "src/skat/web/member_place.py", "src/skat/web/presence.py", "src/skat/web/seating.py", "src/skat/web/tables.py", "tests/web/test_member_place.py", "tests/web/test_seating.py", "uv.lock"]
-opened_commit = "7054f10d420d8d80054e7b306b1ec3400c8a3802"
-whole_reason = "The two refusals are one rule read from one guard, the pin move that brings the guard has no caller without them, and the same pin move retires #1000's keep-period stopgap, which either alone would leave dead or unbounded."
