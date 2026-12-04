@@ -92,13 +92,13 @@ export function move(part: Part, track: Track<Pose>, seconds: number, playing: P
 
 /**
  * Lets a part appear or fade along its track for `seconds`, wherever the stylesheet draws it, and answers what it
- * started. Its playing names no `composite`: an added opacity would sum with the part's own.
+ * started. Its playing never adds: an added opacity would sum with the part's own.
  */
 export function fade(
     part: Part,
     track: Track<number>,
     seconds: number,
-    playing: Omit<Playing, "composite"> = {},
+    playing: Omit<Playing, "composite"> & { readonly composite?: "replace" } = {},
 ): Animation {
     return play(part, { track, frame: (opacity) => ({ opacity }) }, seconds, playing);
 }

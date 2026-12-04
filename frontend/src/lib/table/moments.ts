@@ -18,10 +18,13 @@ export type Ending = () => void;
 
 // Plays `track` on what a look marked for it and answers how to end it: nothing while no look marks it, and nothing for
 // a part the timeline has no track for. A play that is added to what else moves its place ends alone, so every other
-// motion on the place and inside it plays on; any other lets the place and everything in it rest.
+// motion on the place and inside it plays on; any other lets the place and everything in it rest. Only a movement is
+// added: how much of a part shows takes its place in every play, since an added opacity would sum with the part's own.
 function play(marked: Element | undefined, track: AnyTrack | undefined, seconds: number, playing?: Playing): Ending[] {
     if (marked === undefined || track === undefined) return [];
-    const started = shows(track) ? fade(marked, track, seconds, playing) : move(marked, track, seconds, playing);
+    const started = shows(track)
+        ? fade(marked, track, seconds, { ...playing, composite: "replace" })
+        : move(marked, track, seconds, playing);
     if (playing?.composite === "add")
         return [
             () => {
