@@ -8,6 +8,7 @@ import {
     type DealtCard,
     type DealtFlight,
 } from "#lib/takt/deal.ts";
+import { drawnAt } from "#lib/takt/timeline.fixtures.ts";
 import type { Place, Pose } from "#lib/takt/timeline.ts";
 import type { Position } from "../../routes/(start)/tables.ts";
 
@@ -54,14 +55,6 @@ function seen(dealt: Dealt): DealtCard {
 const sixPlaces = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
 
 const whose = (dealt: Dealt): string => (dealt.to === "skat" ? "skat" : dealt.position);
-
-// Where a pose draws a card on the page that rests at `rests`, for a place that stands straight.
-const drawnAt = (rests: Place, pose: Pose): { x: number; y: number; turn: number; width: number } => ({
-    x: rests.x + pose.x,
-    y: rests.y + pose.y,
-    turn: rests.turn + pose.turn,
-    width: rests.width * pose.tall,
-});
 
 describe.each(SETS)("a deal in $id", (set) => {
     const flightOf = (dealt: Dealt, seed = SEED): DealtFlight => dealtTimeline(set, seed, seen(dealt));

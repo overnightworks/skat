@@ -10,6 +10,7 @@ import {
     type Sides,
     type Slide,
 } from "#lib/takt/handling.ts";
+import { drawnAt } from "#lib/takt/timeline.fixtures.ts";
 import { sampled, type Place, type Pose, type Timeline, type Track } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 
@@ -40,14 +41,6 @@ const framesOf = <Look>({ seconds, tracks }: Timeline<{ card: Track<Look> }>): L
 const rearOf = (hand: HandSet, carry: Carry): number[] => {
     const { seconds, tracks } = carryTimeline(hand, SEED, carry);
     return sampled(tracks.rear, seconds, FRAME_SECONDS);
-};
-// Where a pose draws a card on the page that rests at `rests`, for a place that stands as straight as its neighbours.
-const drawnAt = (rests: Place, pose: Pose): { x: number; y: number } => {
-    const frame = (rests.turn * Math.PI) / 180;
-    return {
-        x: rests.x + pose.x * Math.cos(frame) - pose.y * Math.sin(frame),
-        y: rests.y + pose.x * Math.sin(frame) + pose.y * Math.cos(frame),
-    };
 };
 
 describe.each(SETS)("a card carried by hand in $id", ({ hand }) => {
