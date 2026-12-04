@@ -73,7 +73,7 @@ FAMILY_OF_MODULE = {
             Family.TRICK,
             Family.LAST_TRICK,
             Family.RESULT,
-            Family.REACTIONS,
+            Family.THROWN,
             Family.CALL,
             Family.FRAME,
             Family.PAGE_STATES,
@@ -158,6 +158,7 @@ FAMILY_OF_MODULE = {
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
     "test_table_nudge": frozenset({Family.REACTIONS}),
+    "test_table_objects": frozenset({Family.STYLE, Family.FRAME, Family.SETTINGS}),
     "test_table_open_chair": frozenset(
         {Family.SEATS, Family.AUCTION, Family.DECLARING, Family.HAND, Family.FRAME, Family.AGENTS}
     ),
@@ -170,7 +171,7 @@ FAMILY_OF_MODULE = {
     "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
     "test_table_ramsch_stage": frozenset({Family.AUCTION, Family.PUSH, Family.TRICK, Family.FRAME}),
     "test_table_ramsch_thinks": frozenset({Family.AUCTION, Family.PUSH, Family.FRAME, Family.THINKS_CHIP}),
-    "test_table_reactions": frozenset({Family.REACTIONS, Family.FRAME, Family.SETTINGS}),
+    "test_table_reactions": frozenset({Family.THROWN, Family.FRAME, Family.SETTINGS}),
     "test_table_reckoning": frozenset({Family.RESULT}),
     "test_table_resign_in": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_table_restart": frozenset({Family.HAND, Family.TRICK, Family.PAGE_STATES}),
@@ -229,6 +230,7 @@ FAMILIES_ON = {
             Family.CARD_AHEAD,
             Family.PUSH,
             Family.SETTINGS,
+            Family.THROWN,
         }
     ),
 }

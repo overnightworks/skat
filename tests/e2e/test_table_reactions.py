@@ -1,29 +1,17 @@
-"""The people at the table throw emotes from the tray and tap the objects of the table, and every page at the table,
-a watcher's too, tells and plays each within a second; Klassik has an ambience of its own that sounds only after a tap.
+"""The people at the table throw emotes from the tray, and every page at the table, a watcher's too, tells, draws and
+plays each within a second; a page that moves shows the throw fly.
 """
 
-import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
-from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.audio import (
-    RECORDING_COUNT,
-    sea_levels,
-    sea_starts,
-    tap,
-    voices_started,
-    wait_for_recordings_decoded,
-    wait_for_the_sea_to_fall_silent,
-    wait_for_the_sea_to_start,
-    wait_for_voices_started,
-)
+from tests.e2e.support.audio import SHOWN_WITHIN_MILLISECONDS, expect_played_by_every_page, ready_to_hear
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
-from tests.e2e.support.style import expect_the_style, give_the_table_its_style
+from tests.e2e.support.thrown import FLIES, drawn_throws, told
+from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -32,8 +20,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-# A reaction reaches every page and is played within this many milliseconds of the throw.
-SHOWN_WITHIN_MILLISECONDS = 1000
 TRAY_KEY = text(SOURCE_LANGUAGE, "table.reactions")
 TRAY = text(SOURCE_LANGUAGE, "table.reactionTray")
 CHEERS = text(SOURCE_LANGUAGE, "table.reactionCheers")
@@ -41,16 +27,6 @@ FIRE = text(SOURCE_LANGUAGE, "table.reactionFire")
 KNOCK = text(SOURCE_LANGUAGE, "table.reactionKnock")
 # Every emote but a knock flies onto the felt; the page draws a knock on a way of its own, so each is a case.
 EMOTES = [pytest.param(FIRE, id="flying"), pytest.param(KNOCK, id="knock")]
-SOUND_PANEL = text(SOURCE_LANGUAGE, "sound.panelName")
-TONE = text(SOURCE_LANGUAGE, "sound.tone")
-# A coaster is a key named by its word and the total it shows.
-COASTER = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.objectCoaster'))} ")
-OBJECTS = [
-    pytest.param("strandbar", "table.objectCocktail", id="cocktail"),
-    pytest.param("strandbar", "table.objectShell", id="shell"),
-    pytest.param(DEFAULT_TABLE_STYLE, "table.objectLamp", id="lamp"),
-]
-POLLING_MILLISECONDS = 100
 
 
 def throwing_tray(person: Page) -> bool:
@@ -61,26 +37,6 @@ def throwing_tray(person: Page) -> bool:
         person.get_by_role("button", name=TRAY_KEY, exact=True).click()
     expect(tray).to_be_visible()
     return opened_from_its_key
-
-
-def ready_to_hear(table: PlayingTable) -> dict[Page, int]:
-    """A tap wakes the sound of every page; the voices each has started by now.
-
-    The tap also fetches the voice's recordings, which a device that never chose the voice has on, so each page has
-    decoded them before a reaction is timed against its second.
-    """
-    for person in table.everyone:
-        tap(person)
-    for person in table.everyone:
-        wait_for_recordings_decoded(person, RECORDING_COUNT)
-    return {person: len(voices_started(person)) for person in table.everyone}
-
-
-def expect_played_by_every_page(heard_before: dict[Page, int]) -> None:
-    for person, count in heard_before.items():
-        wait_for_voices_started(
-            person, count + 1, within_milliseconds=SHOWN_WITHIN_MILLISECONDS, polling=POLLING_MILLISECONDS
-        )
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -96,9 +52,9 @@ def test_an_emote_from_the_tray_is_told_with_its_throwers_name_on_every_page_and
     opened_from_its_key = throwing_tray(thrower)
     thrower.get_by_role("button", name=emote).click()
 
-    told = f"{table.names[thrower_seat]} {emote}"
+    sentence = f"{table.names[thrower_seat]} {emote}"
     for person in table.everyone:
-        expect(person.get_by_text(told, exact=True)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
+        expect(told(person, sentence)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
     expect_played_by_every_page(heard_before)
     if opened_from_its_key:
         expect(thrower.get_by_role("group", name=TRAY)).to_be_hidden()
@@ -115,51 +71,20 @@ def test_a_watchers_emote_is_told_on_every_page_without_a_name(
     table.watcher.get_by_role("button", name=CHEERS).click()
 
     for person in table.everyone:
-        expect(person.get_by_text(CHEERS, exact=True)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
+        expect(told(person, CHEERS)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
     expect_played_by_every_page(heard_before)
 
 
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-@pytest.mark.parametrize(("style", "object_word"), OBJECTS)
-def test_a_tap_on_an_object_of_the_table_sounds_on_every_page(
-    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any], style: str, object_word: str
-) -> None:
-    table = deal_a_game(form_factor)
-    give_the_table_its_style(table.pages[table.seat_at["forehand"]], table.everyone, style)
-    heard_before = ready_to_hear(table)
-
-    table.watcher.get_by_role("button", name=text(SOURCE_LANGUAGE, object_word), exact=True).click()
-
-    expect_played_by_every_page(heard_before)
-
-
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_a_tap_on_a_coaster_sounds_on_every_page(
-    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any]
-) -> None:
-    table = deal_a_game(form_factor)
-    table.play_out(CARDS_IN_A_GAME)
-    for person in table.everyone:
-        expect(person.get_by_role("button", name=COASTER)).to_have_count(len(table.names))
-    heard_before = ready_to_hear(table)
-
-    table.watcher.get_by_role("button", name=COASTER).first.click()
-
-    expect_played_by_every_page(heard_before)
-
-
-def test_klassiks_ambience_starts_only_after_a_tap_and_follows_the_mute(
+def test_a_thrown_emote_is_drawn_on_every_page_and_flies_on_a_page_that_moves(
     deal_a_game: Callable[..., PlayingTable],
 ) -> None:
     table = deal_a_game(DESKTOP)
-    watcher = table.watcher
-    expect_the_style(watcher, DEFAULT_TABLE_STYLE)
-    assert sea_starts(watcher) == 0
+    thrower = table.pages[table.seat_at["forehand"]]
+    moving = let_it_move(table.watcher)
 
-    tap(watcher)
+    throwing_tray(thrower)
+    thrower.get_by_role("button", name=FIRE).click()
 
-    wait_for_the_sea_to_start(watcher)
-    assert sea_levels(watcher)[-1] > 0
-    watcher.get_by_role("button", name=SOUND_PANEL).click()
-    watcher.get_by_role("switch", name=TONE).set_checked(False)
-    wait_for_the_sea_to_fall_silent(watcher)
+    for person in table.everyone:
+        expect(drawn_throws(person)).to_have_count(1, timeout=SHOWN_WITHIN_MILLISECONDS)
+    moving.wait_for_function(FLIES, arg=drawn_throws(moving).element_handle())
