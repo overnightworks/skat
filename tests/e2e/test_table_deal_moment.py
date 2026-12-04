@@ -6,14 +6,13 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.web.tables import TABLES_PATH
 from tests.e2e.support.bidding import bid_bar_of
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.deal import count_tags_of, skat_cards_of
 from tests.e2e.support.hands import own_cards
 from tests.e2e.support.motion import hold_the_clock, run_until
 from tests.e2e.support.people import PHONE
-from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_id_of, watch
+from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_answer, table_id_of, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -57,7 +56,7 @@ def page_that_sees_the_deal(
     sit_through_the_api(seen, server, path, 2)
     # The sit that fills the third chair deals.
     sit_through_the_api(person("cleo"), server, path, 3)
-    expect_every_card(seen, seen.request.get(f"{server.base_url}{TABLES_PATH}/{table_id_of(path)}").json())
+    expect_every_card(seen, table_answer(seen, server, table_id_of(path)))
     return seen
 
 

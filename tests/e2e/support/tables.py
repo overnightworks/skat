@@ -2,7 +2,7 @@ import json
 import re
 import uuid
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Locator, expect
@@ -130,6 +130,11 @@ def save_rule_set(session: RawSession, name: str, options: dict[str, object]) ->
 
 def table_id_of(path: str) -> str:
     return path.removeprefix(TABLE_PAGE_PREFIX)
+
+
+def table_answer(person: Page, server: RunningServer, table_id: str) -> dict[str, Any]:
+    """What the server answers `person` for the table: the chairs and the hand as that person may see them."""
+    return person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}", max_retries=RESET_RETRIES).json()
 
 
 def watch(person: Page, server: RunningServer, path: str) -> None:

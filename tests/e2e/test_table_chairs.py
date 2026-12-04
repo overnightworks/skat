@@ -10,7 +10,7 @@ from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.mcp import SIT_DOWN_TOOL
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import answer_of, dealt_table
+from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
@@ -137,9 +137,7 @@ def test_in_the_auction_each_chair_tells_its_position_the_dealer_the_cards_left_
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, DESKTOP)
-    names = {
-        seated["hand"]["position"]: seated["occupant_name"] for seated in answer_of(table.watcher, table)["chairs"]
-    }
+    names = {seated["hand"]["position"]: seated["occupant_name"] for seated in table.answer_to(table.watcher)["chairs"]}
 
     expect(chair(table.watcher, names["forehand"], FOREHAND, cards(10))).to_be_visible()
     expect(chair(table.watcher, names["middlehand"], MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()

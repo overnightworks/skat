@@ -32,7 +32,7 @@ from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import SMALL_PHONE
 from tests.e2e.support.table_menu import menu_button, open_agents_panel
-from tests.e2e.support.tables import open_new_table, table_id_of
+from tests.e2e.support.tables import open_new_table, table_answer, table_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -76,10 +76,6 @@ def unframed_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPath
 
 
 CALL_PAGE_WITHOUT_FRAME = "<!doctype html><title>call</title>"
-
-
-def table_answer(person: Page, server: RunningServer, path: str) -> dict[str, object]:
-    return person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id_of(path)}").json()
 
 
 def seating_of(answer: dict[str, object]) -> tuple[object, list[dict[str, object]]]:
@@ -150,7 +146,7 @@ def test_a_request_the_call_page_sends_to_skat_is_refused_and_takes_no_chair(
 ) -> None:
     path = new_table(open_person, framing_server)
     visitor = open_person(server=framing_server)
-    before = seating_of(table_answer(visitor, framing_server, path))
+    before = seating_of(table_answer(visitor, framing_server, table_id_of(path)))
     sit_address = f"{framing_server.base_url}{TABLES_PATH}/{table_id_of(path)}{TABLE_SIT_SUFFIX}"
 
     with served_from(call_origin, visitor, browser_coverage, CALL_PAGE_WITHOUT_FRAME):
@@ -159,7 +155,7 @@ def test_a_request_the_call_page_sends_to_skat_is_refused_and_takes_no_chair(
             visitor.evaluate(SIMPLE_POST, [sit_address, '{"command_id": "call-sit-0001", "seat": 1}'])
 
     assert sit.value.status == HTTP_FORBIDDEN
-    assert seating_of(table_answer(visitor, framing_server, path)) == before
+    assert seating_of(table_answer(visitor, framing_server, table_id_of(path))) == before
 
 
 @contextmanager
