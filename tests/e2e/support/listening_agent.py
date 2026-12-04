@@ -14,6 +14,7 @@ from agents.member import (
     AcceptInvitationRefusal,
     PlaceView,
     PlaceWindow,
+    SetTurnStateArguments,
     Standing,
     StandingState,
 )
@@ -127,6 +128,13 @@ class ListeningAgent:
         refusal = self._run(self._session.accept(self._acceptance_of(standing)))
         assert refusal is not None, "the server accepted the invitation"
         return refusal
+
+    def state_turn(self, standing: Standing, **stated: Any) -> None:
+        """States what a runner states about the agent's turns at the place of `standing`: `thinking` for a turn its
+        model works on, `stopped` for why its turns do not answer, and nothing for turns that answer.
+        """
+        refusal = self._run(self._session.set_turn_state(SetTurnStateArguments(place=standing.place, **stated)))
+        assert refusal is None, refusal
 
     @staticmethod
     def _acceptance_of(standing: Standing, **named: Any) -> AcceptInvitationArguments:

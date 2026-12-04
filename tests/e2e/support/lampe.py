@@ -106,6 +106,16 @@ def plate(scope: Scope, seat: int) -> Locator:
     return chair(scope, seat).locator(".plate")
 
 
+def thinking_eyes(scope: Scope, seat: int) -> Locator:
+    """The eyes of the agent at `seat` while they show that it thinks; the page hides them from a screen reader."""
+    return chair(scope, seat).locator(".agent-eyes[data-thinking='true']")
+
+
+def stopped_line(scope: Scope, seat: int) -> Locator:
+    """The line under the name of the agent at `seat` that says why its turns do not answer."""
+    return chair(scope, seat).locator(".stopped")
+
+
 def own_chair(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("group", name=_OWN)
 

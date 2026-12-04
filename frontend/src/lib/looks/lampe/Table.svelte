@@ -145,6 +145,7 @@
                 onsit={() => {
                     intents.sit(chair.seat);
                 }}
+                {kitWords}
             />
         {/each}
         {#if scene.skat !== null}
