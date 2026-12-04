@@ -17,7 +17,15 @@
         <NextSeries next={end.next} intents={intents.seriesEnd.next} />
     </EndCard>
     <div class="end-keys" role="group" aria-label={words["table.nextSeries"]}>
-        {#if end.weiter?.kind === "tap"}
+        {#if end.watching}
+            <p class="watching">
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{words["table.watchingOnly"]}</span>
+            </p>
+        {:else if end.weiter?.kind === "tap"}
             {@const weiter = end.weiter}
             <button type="button" class="weiter" disabled={!weiter.pressable} onclick={intents.weiter}>
                 <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -28,14 +36,6 @@
             <p class="waiting">
                 <span>{end.weiter.text}</span>
                 <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            </p>
-        {:else}
-            <p class="watching">
-                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-                    <circle cx="12" cy="12" r="3" />
-                </svg>
-                <span>{words["table.watchingOnly"]}</span>
             </p>
         {/if}
         {#if end.stop !== null}
