@@ -445,6 +445,24 @@ describe("the result's course", () => {
         expect(resultCourse.view).toBeNull();
     });
 
+    it("reads no sheet when the result left before the list arrived", async () => {
+        const answers = holdReads(LIST_PATH);
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(answers).toHaveLength(1);
+        });
+        shown = { ...resultAt(4, 2), result: null };
+        flushSync();
+
+        answers[0]?.();
+        await settled();
+
+        expect(reads(GAME_PATH(1))).toBe(0);
+        expect(resultCourse.view).toBeNull();
+        expect(resultCourse.failed).toBe(false);
+    });
+
     it("says the course failed when the list cannot be read", async () => {
         listed = null;
         shown = resultAt(4);
