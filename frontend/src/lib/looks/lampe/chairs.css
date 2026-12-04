@@ -320,12 +320,6 @@
     margin-top: calc(3 * var(--u));
 }
 
-/* The kit keeps its line unbroken; a plate narrower than the word lets the words wrap, centred under the mark. */
-[data-look="lampe"] .stopped .turn-state {
-    white-space: normal;
-    text-align: center;
-}
-
 /* The declarer's role stands filled in gold, the defenders' outlined in blue. */
 [data-look="lampe"] .role[data-role="declarer"] {
     color: var(--ink-dark);

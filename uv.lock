@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 
 [manifest]
@@ -716,8 +716,8 @@ mcp-server = [
 
 [[package]]
 name = "overnightworks-design"
-version = "0.44.1"
-source = { git = "https://github.com/overnightworks/design?rev=v0.44.1#51f6df46d5d2a4492ad4c5528e13f52525cf72bf" }
+version = "0.44.2"
+source = { git = "https://github.com/overnightworks/design?rev=v0.44.2#4bf376235117c8e5101ddadec5e1587f8fc30061" }
 
 [package.optional-dependencies]
 catalogs = [
@@ -794,7 +794,7 @@ dev = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "import-linter", specifier = ">=2.3" },
-    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?rev=v0.44.1" },
+    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?rev=v0.44.2" },
     { name = "overnightworks-webauth-testing", git = "https://github.com/overnightworks/webauth?subdirectory=packages%2Ftesting&rev=v0.53.0" },
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "pyright", specifier = ">=1.1.414" },
