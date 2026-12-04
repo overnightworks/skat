@@ -13,9 +13,6 @@ import { phase, type Place, type Pose, type Timeline, type Track } from "#lib/ta
 /** The colours a shape takes; the look's sheet owns what each is. */
 export type Tone = "paper" | "edge" | "ink" | "ring" | "none";
 
-/** The places of the table a spec names, each resolved by the page that plays it from its own view. */
-export type Role = "thrower" | "felt" | "table";
-
 /** The places a jolt shakes: the thrower's chair or the table. */
 export type Shaken = "thrower" | "table";
 
@@ -53,7 +50,7 @@ export type Shape =
       };
 
 /**
- * One law of motion with its numbers. A `toss` flies the shapes from the spec's `from` to its `to` over the whole
+ * One law of motion with its numbers. A `toss` flies the shapes from the thrower onto the felt over the whole
  * flight and slides them the rest: `slide` is the share of the rest by which the slide has stopped, `lift` the arc's
  * height in the shapes' own widths, `swell` and `squash` shares of their size, `ease` how far the flight slows toward
  * the felt, `startSize` the share of their size they leave with, `spin` the degrees they start turned off their lie and
@@ -78,7 +75,12 @@ export type Beat =
     | { law: "rest"; turn: Span }
     | { law: "fade"; from: number };
 
-export type AnimationSpec = { pace: Pace; from: Role; to: Role; shapes: Shape[]; beats: Beat[] };
+/**
+ * An animation: its shapes and the laws that move them. `from` and `to` name the places of the table a toss flies
+ * between, which the page that plays it resolves from its own view: the thrower's chair, or the felt's near edge for a
+ * thrower who has none, and where the shapes lie on the felt. A toss resolves no other place.
+ */
+export type AnimationSpec = { pace: Pace; from: "thrower"; to: "felt"; shapes: Shape[]; beats: Beat[] };
 
 const numbers = (...written: number[]): string => written.join(" ");
 
