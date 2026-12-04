@@ -109,6 +109,11 @@ interface Seen {
     readonly seed: string;
 }
 
+// The numbers of the given throws, to ask whether a throw is among them.
+function numbersOf(throws: readonly Thrown[]): ReadonlySet<number> {
+    return new Set(throws.map(({ number }) => number));
+}
+
 /**
  * The reactions on a look that draws thrown things: every throw this page saw arrive is drawn where it lands, flies
  * there from its thrower's chair in the set the stage moves in, and shakes the places its spec names. It lists what
@@ -120,14 +125,14 @@ interface Seen {
  * at once for the rest of its stay and never flies late. When the stage stops moving, what still plays rests.
  */
 export function reactionMoments(readings: ReactionReadings): ReactionTalk {
-    const before = untrack(readings.flying).map(({ number }) => number);
+    const before = numbersOf(untrack(readings.flying));
     const gameSeed = $derived.by(() => {
         const table = readings.table();
         return table === null ? null : seedOf(table);
     });
     const seen = $derived.by((): readonly Seen[] => {
         if (gameSeed === null) return [];
-        const arrived = readings.flying().filter(({ number }) => !before.includes(number));
+        const arrived = readings.flying().filter(({ number }) => !before.has(number));
         return arrived.map((thrown) => ({ thrown, seed: gameSeed }));
     });
     const specOf = (thrown: Thrown): AnimationSpec | undefined =>
