@@ -1,0 +1,8 @@
+claim_id = "d244b4b6975142f2a27fea14b6eee1cf"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+role = "builder"
+base = "591d4ea76f2101b1b6850b83ab38b9f55d51ae44"
+branch = "claude/issue-1150-store-admits-jump"
+scope = [".aco/ahead-of-caller.toml", "frontend/src/lib/table/bidChoice.svelte.ts", "frontend/src/lib/wire.ts", "src/skat/engine/bidding.py", "src/skat/store/auction.py", "src/skat/store/migrations/versions", "src/skat/table/auction_plans.py", "src/skat/table/records.py", "src/skat/web/tables.py", "tests/engine/test_bidding.py", "tests/store/test_tables_auction_plans.py", "tests/table/test_auction_plans.py"]
+opened_commit = "f7838190b9d9c587ef75c8577ff0408f3808b04b"
+whole_reason = "the admit must carry the whole server side of a plan kind (store, domain, runner, answer, generated wire) so a mixed fleet steps it alike; only the route and the page wait for #908"
