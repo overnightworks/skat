@@ -11,7 +11,12 @@ from sqlalchemy import delete
 from skat.store.schema import metadata, tables
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.browser import LEGAL_LINKS, NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.browser import (
+    LEGAL_LINKS,
+    NEW_TABLE_BUTTON,
+    record_page_errors,
+    wait_until_sent_requests_are_reported,
+)
 from tests.e2e.support.page_states import not_found_heading
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS
@@ -33,8 +38,8 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-# The wait of a browser's stream before it asks again, with room to spare.
-RECONNECT_WINDOW_MILLISECONDS = 6_000
+# Longer than the wait of a page's stream before it asks again, which never exceeds half a minute.
+RECONNECT_WINDOW_MILLISECONDS = 31_000
 CLOSED_HEADING = text(SOURCE_LANGUAGE, "closed.emptySeconds", count=EMPTY_TABLE_SECONDS)
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
@@ -89,6 +94,7 @@ def test_a_page_whose_stream_arrives_after_the_wait_shows_the_closed_face_and_as
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
     person = record_page_errors(open_person(username="anna", **PHONE), page_errors)
+    person.clock.install()
     held: list[Route] = []
     wait_is_up: list[bool] = []
 
@@ -110,7 +116,8 @@ def test_a_page_whose_stream_arrives_after_the_wait_shows_the_closed_face_and_as
 
     expect(person.get_by_role("heading", name=CLOSED_HEADING)).to_be_visible()
     expect(person.get_by_text(text(SOURCE_LANGUAGE, "table.reconnecting"))).to_be_hidden()
-    person.wait_for_timeout(RECONNECT_WINDOW_MILLISECONDS)
+    person.clock.run_for(RECONNECT_WINDOW_MILLISECONDS)
+    wait_until_sent_requests_are_reported(person)
     assert len(requests) == 1
 
 

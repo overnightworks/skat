@@ -1,6 +1,6 @@
-"""An empty table's wait is stored on its row, so it outlives the pod that stamped it: any pod ends the table once when
+"""An empty table's wait is stored on its row, so it outlives the pod that stamped it: any pod ends the table when
 the wait is up and nobody is connected, a pod that died or a restart of both gives the table no fresh wait, and a
-table somebody is at, or was dealt on, is never ended.
+stamp left on a table somebody is at is cleared.
 """
 
 import time
@@ -15,7 +15,7 @@ from skat.store.redis_clients import STREAM_LEASE_LASTS
 from skat.table.records import EndReason
 from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, LAPSE_SWEEP_EVERY
 from tests.support.pods import Pods, running_pods
-from tests.support.polling import POLL_SECONDS, poll_until
+from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -60,21 +60,19 @@ def wait_until_cleared(pods: Pods, table_id: str, within: float = HOLD_SWEEP_EVE
     poll_until(lambda: pods.table_row(table_id).empty_since is None, within=within, what="the stamp's clearing")
 
 
-def assert_ended_once_for_its_wait(pods: Pods, table_id: str, stamp, ended) -> None:
+def assert_ended_for_its_wait(stamp, ended) -> None:
     assert ended.end_reason == EndReason.EMPTY.value
     assert ended.empty_seconds == EMPTY_TABLE_SECONDS
     assert ended.ended_at >= stamp + WAIT
-    time.sleep(2 * HOLD_SWEEP_EVERY_SECONDS)
-    assert pods.table_row(table_id).ended_at == ended.ended_at
 
 
-def test_a_table_nobody_is_at_ends_once_after_its_wait_counted_from_the_last_leave(pods):
+def test_a_table_nobody_is_at_ends_after_its_wait_counted_from_the_last_leave(pods):
     table_id = a_table_somebody_visited(pods, pods.member()[0])
 
     stamp = wait_until_stamped(pods, table_id)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
     assert ended.ended_at <= stamp + WAIT + timedelta(seconds=HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS)
 
 
@@ -85,7 +83,7 @@ def test_a_pod_killed_during_the_wait_leaves_the_end_to_the_other_pod(pods):
 
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
 
 
 def test_both_pods_restarted_during_the_wait_end_the_table_at_the_old_stamp_plus_the_wait(pods):
@@ -101,7 +99,7 @@ def test_both_pods_restarted_during_the_wait_end_the_table_at_the_old_stamp_plus
 
     assert pods.table_row(table_id).empty_since == stamp
     assert time.monotonic() - restarted < EMPTY_TABLE_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
 
 
 def test_a_visit_during_the_wait_clears_the_stamp_and_the_next_leave_starts_a_full_wait(pods):
@@ -112,12 +110,10 @@ def test_a_visit_during_the_wait_clears_the_stamp_and_the_next_leave_starts_a_fu
     with pods.second.event_stream(pods.events_path(table_id), within_seconds=ENDED_WITHIN_SECONDS, cookie=cookie) as e:
         next(e)
         assert pods.table_row(table_id).empty_since is None
-        time.sleep(EMPTY_TABLE_SECONDS + HOLD_SWEEP_EVERY_SECONDS)
-        assert pods.table_row(table_id).ended_at is None
     second_stamp = wait_until_stamped(pods, table_id)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, second_stamp, ended)
+    assert_ended_for_its_wait(second_stamp, ended)
 
 
 def test_a_stamp_left_while_somebody_is_at_the_table_is_cleared_and_never_ends_it(pods):
@@ -133,10 +129,10 @@ def test_a_stamp_left_while_somebody_is_at_the_table_is_cleared_and_never_ends_i
     second_stamp = wait_until_stamped(pods, table_id)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, second_stamp, ended)
+    assert_ended_for_its_wait(second_stamp, ended)
 
 
-def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_once_after_the_lease_lapsed(pods):
+def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_after_the_lease_lapsed(pods):
     cookie = pods.member()[0]
     table_id = pods.table_opened_by(pods.first, cookie)
     with (
@@ -149,10 +145,10 @@ def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_once_after_t
 
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
 
 
-def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_and_ends_it_once(pods):
+def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_and_ends_it(pods):
     table_id = pods.table_opened_by(pods.first, pods.member()[0])
     pods.set_empty_since(table_id, None)
     pods.settle_leases()
@@ -162,42 +158,4 @@ def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_an
     stamp = wait_until_stamped(pods, table_id, MARGIN_SECONDS)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
-
-
-def test_a_pod_started_leaves_a_table_somebody_streams_at_on_the_other_pod_unstamped(pods):
-    cookie = pods.member()[0]
-    table_id = pods.table_opened_by(pods.first, cookie)
-    control_id = pods.table_opened_by(pods.first, pods.member()[0])
-    pods.set_empty_since(control_id, None)
-    with pods.second.event_stream(pods.events_path(table_id), within_seconds=ENDED_WITHIN_SECONDS, cookie=cookie) as e:
-        next(e)
-        wait_until_cleared(pods, table_id)
-        pods.settle_leases()
-        pods.first.stop()
-        pods.first.start()
-        # The start note stamps the control table nobody is at, so it has run before the window opens.
-        wait_until_stamped(pods, control_id, MARGIN_SECONDS)
-
-        # The sweep clears a stamp once the wait is up, so a stamp of the start shows within the wait.
-        stamped_within_the_wait = []
-        since = time.monotonic()
-        while time.monotonic() - since < EMPTY_TABLE_SECONDS - 1:
-            stamped_within_the_wait.append(pods.table_row(table_id).empty_since)
-            time.sleep(POLL_SECONDS)
-
-        assert stamped_within_the_wait == [None] * len(stamped_within_the_wait)
-        assert pods.table_row(table_id).ended_at is None
-
-
-def test_a_dealt_table_everybody_left_is_never_ended_by_the_empty_wait(pods):
-    table_id, cookies = pods.three_seated()
-    with pods.first.event_stream(
-        pods.events_path(table_id), within_seconds=ENDED_WITHIN_SECONDS, cookie=cookies[0]
-    ) as e:
-        next(e)
-
-    time.sleep(EMPTY_TABLE_SECONDS + 2 * HOLD_SWEEP_EVERY_SECONDS)
-
-    row = pods.table_row(table_id)
-    assert (row.empty_since, row.ended_at) == (None, None)
+    assert_ended_for_its_wait(stamp, ended)

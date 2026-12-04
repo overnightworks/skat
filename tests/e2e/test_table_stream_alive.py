@@ -17,9 +17,12 @@ if TYPE_CHECKING:
     from tests.e2e.support.edge import BehindEdge
 
 RECONNECTING = text(SOURCE_LANGUAGE, "table.reconnecting")
-HEARTBEAT_SECONDS = 1.0
-IDLE_CUT_SECONDS = 3.0
-IDLE_CUT_PERIODS = 10
+HEARTBEAT_SECONDS = 0.5
+IDLE_CUT_SECONDS = 2.0
+# Both open streams of the test have beaten through the edge for three cut periods once it relayed this many pieces.
+OPEN_STREAMS = 2
+BEATS_RELAYED = OPEN_STREAMS * 3 * int(IDLE_CUT_SECONDS / HEARTBEAT_SECONDS)
+BEATS_WITHIN_SECONDS = 60
 # The edge answers 502 while Skat is down; the page's own retries reach Skat again within this wait.
 EDGE_ANSWERED_SECONDS = 30
 BACK_SECONDS = 30_000
@@ -43,7 +46,7 @@ WATCH_FOR_RECONNECTING = f"""() => {{
 }}"""
 
 
-# Skat beating its stream every second behind an edge that cuts a silence of three seconds.
+# Skat beating its stream twice a second behind an edge that cuts a silence of two seconds.
 pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skat_server(edge=True, heartbeat_seconds=HEARTBEAT_SECONDS, idle_cut_seconds=IDLE_CUT_SECONDS),
@@ -75,7 +78,13 @@ def test_an_idle_table_never_shows_reconnecting_though_the_edge_cuts_silent_stre
     watch(watcher, server, path)
     watcher.evaluate(WATCH_FOR_RECONNECTING)
 
-    watcher.wait_for_timeout(IDLE_CUT_PERIODS * IDLE_CUT_SECONDS * 1000)
+    relayed_before = behind_edge.edge.chunks_relayed_to_clients
+    poll_until(
+        lambda: behind_edge.edge.chunks_relayed_to_clients - relayed_before >= BEATS_RELAYED,
+        within=BEATS_WITHIN_SECONDS,
+        pause=serving(watcher),
+        what="the beats of both streams through the edge",
+    )
 
     assert watcher.evaluate("window.reconnectingSeen") is False
     assert len(stream_opens) == 1

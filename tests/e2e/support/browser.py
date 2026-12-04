@@ -42,6 +42,7 @@ MAX_REDIRECT_HOPS = 10
 CHROMIUM_ERROR_PAGE_URL = "chrome-error://chromewebdata/"
 # A tap target is at least this many CSS pixels on each side.
 TAP_TARGET_PIXELS = 44
+REPORTING_QUERY = "?reported"
 
 
 def serving(page: Page) -> Callable[[float], object]:
@@ -49,6 +50,16 @@ def serving(page: Page) -> Callable[[float], object]:
     requests of the app a poll waits for, only while the page's own thread waits.
     """
     return lambda seconds: page.wait_for_timeout(seconds * 1000)
+
+
+def wait_until_sent_requests_are_reported(page: Page) -> None:
+    """Waits until every request the page sent so far has reached the test's `request` listeners.
+
+    The browser reports its requests in the order it sends them, so the report of one more request sent now means
+    the report of every earlier one: a test that proves a page sends no request again reads its list after this.
+    """
+    with page.expect_request(lambda request: request.url.endswith(REPORTING_QUERY)):
+        page.evaluate("query => fetch(`/${query}`, { cache: 'no-store' })", REPORTING_QUERY)
 
 
 def hide_the_tab(page: Page, *, hidden: bool) -> None:
