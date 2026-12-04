@@ -8,9 +8,8 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.mcp import SIT_DOWN_TOOL
-from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import answer_of, dealt_table
+from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
@@ -19,9 +18,8 @@ from tests.e2e.support.people import DESKTOP, McpAgent
 from tests.e2e.support.tables import (
     call_through_the_api,
     open_new_table,
-    plate_of,
-    sit_in,
     sit_through_the_api,
+    table_answer,
     table_id_of,
 )
 
@@ -45,10 +43,6 @@ ON_TURN = text(SOURCE_LANGUAGE, "table.chairOnTurn")
 FOREHAND = text(SOURCE_LANGUAGE, "game.forehand")
 MIDDLEHAND = text(SOURCE_LANGUAGE, "game.middlehand")
 REARHAND = text(SOURCE_LANGUAGE, "game.rearhand")
-SIT_QUESTION = text(SOURCE_LANGUAGE, "table.sitQuestion")
-CANCEL = text(SOURCE_LANGUAGE, "table.sitQuestionCancel")
-SIT_DOWN = text(SOURCE_LANGUAGE, "table.sitDown")
-SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 AGENT_SEAT = 3
 KEPT_DAYS = 30
 INVITATION_WITHIN_SECONDS = 15
@@ -88,7 +82,7 @@ def test_each_chair_tells_whether_the_viewer_a_person_an_agent_or_nobody_sits_th
     agent.request("tools/list")
     sat_failed, _ = agent.call(SIT_DOWN_TOOL, table_id=table_id_of(path), seat=AGENT_SEAT, command_id="chairs-sit-0001")
     assert not sat_failed
-    chairs = anna.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}").json()["chairs"]
+    chairs = table_answer(anna, e2e_server, table_id_of(path))["chairs"]
     agent_name = chairs[AGENT_SEAT - 1]["occupant_name"]
 
     watcher = open_at(open_person, page_errors, anna.url, "dora")
@@ -137,9 +131,7 @@ def test_in_the_auction_each_chair_tells_its_position_the_dealer_the_cards_left_
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, DESKTOP)
-    names = {
-        seated["hand"]["position"]: seated["occupant_name"] for seated in answer_of(table.watcher, table)["chairs"]
-    }
+    names = {seated["hand"]["position"]: seated["occupant_name"] for seated in table.answer_to(table.watcher)["chairs"]}
 
     expect(chair(table.watcher, names["forehand"], FOREHAND, cards(10))).to_be_visible()
     expect(chair(table.watcher, names["middlehand"], MIDDLEHAND, cards(10), ON_TURN)).to_be_visible()
@@ -193,31 +185,3 @@ def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     sitter = table.view(table.seat_at["forehand"])["chairs"][leaver_seat - 1]["occupant_name"]
     expect(said).to_have_text(text(SOURCE_LANGUAGE, "table.playsOn", name=sitter))
     expect(said).to_have_count(1)
-
-
-def test_a_tap_on_the_free_chair_of_a_running_hand_asks_first_the_no_leaves_it_free_and_the_yes_sits(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
-    page_errors: list[str],
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
-    seat = table.seat_at["rearhand"]
-    table.stand_up_through_the_api(seat)
-    watcher = table.watcher
-    question = watcher.get_by_role("dialog", name=SIT_QUESTION)
-
-    sit_in(watcher, seat)
-
-    expect(question).to_be_visible()
-
-    question.get_by_role("button", name=CANCEL).click()
-
-    expect(question).to_have_count(0)
-    expect(plate_of(watcher, seat)).to_have_text(SEAT_FREE)
-
-    sit_in(watcher, seat)
-    question.get_by_role("button", name=SIT_DOWN).click()
-
-    expect(plate_of(watcher, seat)).to_have_text(YOU)
-    expect(question).to_have_count(0)

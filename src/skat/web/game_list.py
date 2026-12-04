@@ -122,6 +122,7 @@ class SheetCardsAnswer(BaseModel):
     put_away: list[SeatedCardAnswer]
     tricks: list[SheetTrickAnswer]
     skat_takers: list[int]
+    skat_points: int
 
 
 class DeclaredCountAnswer(BaseModel):
@@ -176,6 +177,7 @@ def _cards_answer_of(cards: SheetCards) -> SheetCardsAnswer:
         put_away=[_seated_answer_of(put) for put in cards.put_away],
         tricks=[_sheet_trick_answer_of(trick) for trick in cards.tricks],
         skat_takers=list(cards.skat_takers),
+        skat_points=cards.skat_points,
     )
 
 
@@ -236,11 +238,12 @@ def create_game_list_router(tables: TableService) -> APIRouter:
         were kept), what it `count`ed (the declarer's and the opponents' card points and how it `ended`, or each
         seat's points in a Ramsch) and its `cards`, or null for a game finished before games kept their cards. The
         cards are every seat's `hands` as dealt with what became of each card (`played`, `put-away` or `unplayed`),
-        the `skat` as dealt, the cards `put_away` with the seat that put each away, and the `tricks` in the order
-        played, each with its cards from the lead on, its `taker_seat` and its card `points`, both null for a trick an
-        early end interrupted. A Ramsch names the seats its skat counted for in `skat_takers`, and the skat as it lay
-        when a Schieberamsch's take changed it in `laid_skat`, else empty. A 404 means no table has this id or its
-        list has no game of this number; a table that has ended shows its last series that has games.
+        the `skat` as dealt with its card points in `skat_points`, summed by the server, the cards `put_away` with the
+        seat that put each away, and the `tricks` in the order played, each with its cards from the lead on, its
+        `taker_seat` and its card `points`, both null for a trick an early end interrupted. A Ramsch names the seats
+        its skat counted for in `skat_takers`, and the skat as it lay when a Schieberamsch's take changed it in
+        `laid_skat`, else empty. A 404 means no table has this id or its list has no game of this number; a table that
+        has ended shows its last series that has games.
         """
 
         response.headers["Cache-Control"] = "no-store"

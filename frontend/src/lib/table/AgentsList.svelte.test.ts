@@ -2,7 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { loadKitWords, type KitWords } from "overnightworks-design/words";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentsList from "#lib/ui/AgentsList.svelte";
+import AgentsList from "#lib/table/AgentsList.svelte";
 import { TABLE_AGENT_CALL_SUFFIX, TABLE_AGENT_SEND_AWAY_SUFFIX, TABLE_AGENTS_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import { language, words } from "#lib/words.ts";
 

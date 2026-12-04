@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ramschResult, table as withResult } from "#lib/result.fixtures.ts";
 import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY, seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import { TABLE_LIST_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
 import {
     back,
     closeList,
@@ -12,7 +14,9 @@ import {
     openList,
     readClosedList,
     readOpenedSheet,
+    readResultCourse,
     rereadWhileOpen,
+    resultCourse,
     seriesList,
     settleList,
 } from "./seriesList.svelte.ts";
@@ -319,5 +323,165 @@ describe("the games of an ended table", () => {
         await settled();
 
         expect(seriesList.entries).toBeNull();
+    });
+});
+
+describe("the result's course", () => {
+    const GAME_PATH = (number: number): string => `${LIST_PATH}/${String(number)}`;
+    const resultAt = (number: number | null, version = 1): Table => ({
+        ...withResult(1, {}),
+        version,
+        series: number === null ? null : seriesAt({ game_number: number }),
+    });
+    let shown = $state.raw<Table | null>(null);
+    let stop: () => void;
+
+    beforeEach(() => {
+        listed = [FIRST];
+        sheetFailed = false;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((path: string) => Promise.resolve(answer(path))),
+        );
+        shown = null;
+        stop = $effect.root(() => {
+            readResultCourse(() => shown);
+        });
+        flushSync();
+    });
+
+    afterEach(() => {
+        stop();
+        vi.unstubAllGlobals();
+    });
+
+    it("reads the sheet by the list's number of the game, not by the deals made, which count a passed-in hand", async () => {
+        shown = resultAt(4);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        expect(reads(GAME_PATH(1))).toBe(1);
+        expect(reads(GAME_PATH(4))).toBe(0);
+    });
+
+    it("reads the sheet of a Ramsch result, which declares no game", async () => {
+        listed = [{ ...RAMSCH_ENTRY, number: 1 }];
+        shown = { ...resultAt(4), result: ramschResult([0, 0, 0], [0, 0, 0], {}) };
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        expect(reads(GAME_PATH(1))).toBe(1);
+    });
+
+    it.each([
+        ["no table", null],
+        ["no result", { ...resultAt(4), result: null }],
+        ["no series", resultAt(null)],
+    ])("reads nothing with %s", async (_name, table) => {
+        shown = table;
+        flushSync();
+        await settled();
+
+        expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    });
+
+    it("reads once for the game, however many newer tables it shows", async () => {
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+
+        shown = resultAt(4, 2);
+        flushSync();
+        await settled();
+
+        expect(reads(GAME_PATH(1))).toBe(1);
+        expect(resultCourse.view).not.toBeNull();
+    });
+
+    it("reads again for the next game and shows none of the last one meanwhile", async () => {
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        listed = [FIRST, SECOND];
+        const answers = holdReads(GAME_PATH(2));
+
+        shown = { ...resultAt(4, 2), result: null };
+        flushSync();
+        shown = resultAt(5, 3);
+        flushSync();
+
+        expect(resultCourse.view).toBeNull();
+        await vi.waitFor(() => {
+            expect(answers).toHaveLength(1);
+        });
+        answers[0]?.();
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        expect(reads(GAME_PATH(2))).toBe(1);
+    });
+
+    it("drops a sheet that arrives after the result left", async () => {
+        const answers = holdReads(GAME_PATH(1));
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(answers).toHaveLength(1);
+        });
+        shown = { ...resultAt(4, 2), result: null };
+        flushSync();
+
+        answers[0]?.();
+        await settled();
+
+        expect(resultCourse.view).toBeNull();
+    });
+
+    it("reads no sheet when the result left before the list arrived", async () => {
+        const answers = holdReads(LIST_PATH);
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(answers).toHaveLength(1);
+        });
+        shown = { ...resultAt(4, 2), result: null };
+        flushSync();
+
+        answers[0]?.();
+        await settled();
+
+        expect(reads(GAME_PATH(1))).toBe(0);
+        expect(resultCourse.view).toBeNull();
+        expect(resultCourse.failed).toBe(false);
+    });
+
+    it("says the course failed when the list cannot be read", async () => {
+        listed = null;
+        shown = resultAt(4);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.failed).toBe(true);
+        });
+        expect(resultCourse.view).toBeNull();
+    });
+
+    it("says a sheet that could not be read", async () => {
+        sheetFailed = true;
+        shown = resultAt(4);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.failed).toBe(true);
+        });
+        expect(resultCourse.view).toBeNull();
     });
 });

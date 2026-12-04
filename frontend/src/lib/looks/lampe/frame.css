@@ -59,7 +59,7 @@
 }
 
 /* The rows that lead out of the table carry their mark before the word. */
-[data-look="lampe"] .menu-panel .row:is(.link, .rules, .account) {
+[data-look="lampe"] .menu-panel .row:is(.link, .agents, .rules, .account) {
     justify-content: flex-start;
 }
 

@@ -6,7 +6,6 @@ from playwright.sync_api import Page, expect
 from sqlalchemy import delete, update
 
 from skat.store.schema import hand_cards, tables
-from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.deal import count_tags_of, dealer_marks_of, skat_cards_of
@@ -19,6 +18,7 @@ from tests.e2e.support.tables import (
     plate_of,
     position_marks_of,
     sit_in,
+    table_answer,
     table_id_of,
     watch,
 )
@@ -93,10 +93,6 @@ def dealt_table(
     return players
 
 
-def answer_of(person: Page, server: RunningServer, table_id: str) -> dict[str, Any]:
-    return person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}").json()
-
-
 def expect_the_hand_as_answered(person: Page, answer: dict[str, Any]) -> None:
     """The page shows the skat and, at each chair, what the server's answer tells the viewer that answer belongs to."""
     expect(skat_cards_of(person)).to_have_count(answer["hand"]["skat_count"])
@@ -143,7 +139,7 @@ def test_every_viewer_sees_the_hand_as_the_server_answers_and_again_after_a_relo
     players = dealt_table(open_person, e2e_server, page_errors, form_factor)
 
     for person, other_chairs in ((players.anna, 2), (players.watcher, 3)):
-        answer = answer_of(person, e2e_server, players.table_id)
+        answer = table_answer(person, e2e_server, players.table_id)
         expect_the_hand_as_answered(person, answer)
         expect(count_tags_of(person)).to_have_text([str(CARDS_IN_A_HAND)] * other_chairs)
         expect_nobody_away(person)
@@ -152,7 +148,7 @@ def test_every_viewer_sees_the_hand_as_the_server_answers_and_again_after_a_relo
         wait_for_the_hand(person)
 
         expect_the_hand_as_answered(person, answer)
-    assert answer_of(players.watcher, e2e_server, players.table_id)["hand"]["own_cards"] == []
+    assert table_answer(players.watcher, e2e_server, players.table_id)["hand"]["own_cards"] == []
 
 
 def test_the_dealer_and_the_positions_follow_the_server_for_each_dealer(
@@ -165,7 +161,7 @@ def test_the_dealer_and_the_positions_follow_the_server_for_each_dealer(
         players.watcher.reload()
         wait_for_the_hand(players.watcher)
 
-        answer = answer_of(players.watcher, e2e_server, players.table_id)
+        answer = table_answer(players.watcher, e2e_server, players.table_id)
         assert answer["hand"]["dealer_seat"] == dealer
         expect_the_hand_as_answered(players.watcher, answer)
 
@@ -204,4 +200,4 @@ def test_a_player_whose_stream_ends_shows_away_and_keeps_chair_and_cards(
 
     expect(cleo_plate).to_contain_text("cleo")
     expect(cleo_plate).to_contain_text(SEAT_AWAY)
-    expect_the_hand_as_answered(players.anna, answer_of(players.anna, e2e_server, players.table_id))
+    expect_the_hand_as_answered(players.anna, table_answer(players.anna, e2e_server, players.table_id))

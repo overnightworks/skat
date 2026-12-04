@@ -8,7 +8,11 @@ import type { AuctionIntents } from "./intents.ts";
 // A value above his cards is picked by a hold of this length, so a slip of the finger sets nothing high.
 export const HOLD_MILLISECONDS = 600;
 export const TAKEN_BACK_MILLISECONDS = 2000;
-const TAKEN_BACK: Record<PlanKind, string> = { limit: words["bid.limitCleared"], pass: words["bid.takenBack"] };
+const TAKEN_BACK: Record<PlanKind, string> = {
+    limit: words["bid.limitCleared"],
+    pass: words["bid.takenBack"],
+    jump: words["bid.takenBack"],
+};
 
 let spoken = $state("");
 

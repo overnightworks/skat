@@ -17,6 +17,7 @@
     } from "#lib/stage.svelte.ts";
     import { tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
+    import { agentsPanel } from "./agentsPanel.svelte.ts";
     import Announcement from "./Announcement.svelte";
     import { auctionWon } from "./auctionWon.svelte.ts";
     import { bidSentence } from "./bidChoice.svelte.ts";
@@ -40,7 +41,9 @@
         openedSheet,
         readClosedList,
         readOpenedSheet,
+        readResultCourse,
         rereadWhileOpen,
+        resultCourse,
         seriesList,
         settleList,
     } from "./seriesList.svelte.ts";
@@ -54,7 +57,14 @@
     // and before them the memory of where the held cards and the skat's stood, which measures a drawing before the look
     // draws the next. While the deal holds the bid keys, any tap on the page and any key press ends it: the page listens
     // for them here, since a tap lands on whatever lies under it and a key press belongs to no element of a look.
-    const { face, kitWords }: { face: Face; kitWords: KitWords } = $props();
+    // `streamedVersion` and `seatedAgents` are what the page's stream brought, which the agents list follows; the page
+    // stays the stream's one owner.
+    const {
+        face,
+        kitWords,
+        streamedVersion,
+        seatedAgents,
+    }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
 
     const look = lookUnderConstruction;
     const dealing = $derived(dealHoldsTheKeys());
@@ -71,7 +81,7 @@
                   },
                   {
                       played: playTalk,
-                      result: { ...resultMoment, sentFrom: stepSent.fromVersion },
+                      result: { ...resultMoment, sentFrom: stepSent.fromVersion, course: resultCourse },
                       trick: {
                           stage: currentStage(),
                           mode: currentSettings().lastTrick,
@@ -84,6 +94,7 @@
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
                       nextSeries: nextSeries.changing,
+                      agents: { streamedVersion, seatedAgents, shown: agentsPanel.shown },
                   },
               )
             : pageScene(face.state, connection.sentence, lobbyWaiting.count, { list: seriesList, sheet: openedSheet }),
@@ -162,6 +173,8 @@
 
     const tableId = $derived(face.kind === "table" ? face.table.id : closedId);
     $effect(() => (tableId === null ? undefined : readOpenedSheet(tableId)));
+
+    readResultCourse(() => (face.kind === "table" ? face.table : null));
 
     $effect(() => closeList);
     $effect(() => cancelNextSeries);

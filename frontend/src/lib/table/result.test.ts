@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DecidingTrick } from "#lib/closingHand.ts";
 import { awaitedNames, weiterBar } from "#lib/result.ts";
 import { LOST_GAME, NOBODY, ramschResult, table, WON_GAME } from "#lib/result.fixtures.ts";
-import { seriesAt } from "#lib/series.fixtures.ts";
+import { GIVEN_UP_SHEET, seriesAt } from "#lib/series.fixtures.ts";
+import { gameSheetView } from "#lib/gameSheet.ts";
 import { words } from "#lib/words.ts";
 import { cardName, type Table } from "../../routes/(start)/tables.ts";
 import { NO_RESULT_INPUT, resultScene, type ResultInput } from "./result.ts";
@@ -28,6 +29,34 @@ const DECIDING: DecidingTrick = {
         side: "opponents",
     },
 };
+
+describe("the result's course", () => {
+    const inSeries = (changes: Partial<Table> = {}): Table => ({ ...table(2, {}), series: seriesAt(), ...changes });
+
+    it("holds the game's sheet under the heading that names it, with no eyes bar beside the card's own", () => {
+        const read = { view: gameSheetView(GIVEN_UP_SHEET, "grand"), failed: false };
+
+        const scene = resultScene(inSeries(), input({ course: read }));
+
+        expect(scene?.course).toMatchObject({ name: words["result.course"], course: { view: read.view, eyes: false } });
+    });
+
+    it("says a sheet that could not be read in the course's place", () => {
+        const scene = resultScene(inSeries(), input({ course: { view: null, failed: true } }));
+
+        expect(scene?.course?.course).toMatchObject({ view: null, note: words["table.sheetFailed"], failed: true });
+    });
+
+    it("is none where no series lists the game", () => {
+        expect(resultScene(table(2, {}), input())?.course).toBeNull();
+    });
+
+    it("holds the sheet of a Ramsch too", () => {
+        const ramsch = { ...inSeries(), result: ramschResult([40, 40, 40], [-40, 0, 0], {}) } as Table;
+
+        expect(resultScene(ramsch, input())?.course?.name).toBe(words["result.course"]);
+    });
+});
 
 describe("the result's scene", () => {
     it("is none while no result stands", () => {

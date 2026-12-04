@@ -174,6 +174,7 @@ export const GIVEN_UP_SHEET: GameSheet = {
             },
         ],
         skat_takers: [],
+        skat_points: 10,
     },
 };
 
@@ -204,6 +205,7 @@ export const RAMSCH_SHEET: GameSheet = {
             },
         ],
         skat_takers: [1],
+        skat_points: 10,
     },
 };
 

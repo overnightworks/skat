@@ -9,6 +9,7 @@ import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
+import { NO_RESULT_INPUT } from "./result.ts";
 import { NOTHING_SERIES_TALK } from "./seriesScene.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 import { gameRows } from "./request.ts";
@@ -457,11 +458,26 @@ describe("surfaceScene", () => {
             planTakenBack: null,
             request: null,
             game: gameRows(BETWEEN_HANDS, null),
+            agents: {
+                tableId: BETWEEN_HANDS.id,
+                streamedVersion: null,
+                seatedAgents: "",
+                watchers: BETWEEN_HANDS.watchers,
+                shown: false,
+            },
             declaring: null,
             series: null,
             seriesEnd: null,
             pushing: null,
         });
+    });
+
+    it("carries what the page's stream brought of the agents, with the table's id and its watchers", () => {
+        const agents = { streamedVersion: 7, seatedAgents: "Nova", shown: true };
+
+        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { agents });
+
+        expect(scene.agents).toEqual({ ...agents, tableId: BETWEEN_HANDS.id, watchers: BETWEEN_HANDS.watchers });
     });
 
     it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {
@@ -569,7 +585,7 @@ describe("surfaceScene", () => {
     });
 
     it("says the result's sentence while it stands and no sentence of the chairs, once", () => {
-        const input = { counted: 3, still: null, said: 3, sentFrom: null };
+        const input = { ...NO_RESULT_INPUT, counted: 3, said: 3 };
         const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: input });
         const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: { ...input, said: null } });
 
@@ -578,7 +594,7 @@ describe("surfaceScene", () => {
     });
 
     it("says both the result's sentence and the chairs' sentence, the chairs' picked by their order", () => {
-        const input = { counted: 3, still: null, said: 3, sentFrom: null };
+        const input = { ...NO_RESULT_INPUT, counted: 3, said: 3 };
         const both = surfaceScene(
             withResult(3, {}),
             {},

@@ -23,7 +23,6 @@ from tests.e2e.support.bidding import (
     STEP_KEY,
     STEP_SUFFIXES,
     BiddingTable,
-    answer_of,
     assert_no_controls,
     bid_bar_of,
     bid_readers,
@@ -193,8 +192,8 @@ def test_a_tap_on_weg_counts_at_once_at_any_own_turn(
 
     assert_no_controls(tapper)
     if awaiting == "play":
-        assert answer_of(tapper, table)["hand"] is None
-        assert answer_of(tapper, table)["passed_in"] is not None
+        assert table.answer_to(tapper)["hand"] is None
+        assert table.answer_to(tapper)["passed_in"] is not None
     else:
         assert own_word(tapper, table) == (AuctionAction.PASS.value, None)
 
@@ -256,7 +255,7 @@ def test_a_double_tap_takes_exactly_one_step(
 
 def with_a_view_that_stays_as_it_is(person: Page, table: BiddingTable) -> str:
     """`person`'s page stops hearing the table: its stream replays the view of now; the pattern ends the replay."""
-    stale_view = json.dumps(answer_of(person, table))
+    stale_view = json.dumps(table.answer_to(person))
 
     def replay_the_view(route: Route) -> None:
         route.fulfill(status=200, content_type="text/event-stream", body=f"data: {stale_view}\n\n")
@@ -466,7 +465,7 @@ def test_no_controls_and_no_auction_word_before_a_hand(
 
 
 def seats_by_position(table: BiddingTable) -> dict[str, int]:
-    answer = answer_of(table.watcher, table)
+    answer = table.answer_to(table.watcher)
     return {chair["hand"]["position"]: chair["seat"] for chair in answer["chairs"]}
 
 
@@ -564,7 +563,7 @@ def test_the_plaque_waits_for_the_player_on_turn_while_they_are_away(
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     middlehand = table.middlehand
-    name = next(chair["occupant_name"] for chair in answer_of(middlehand, table)["chairs"] if chair["is_mine"])
+    name = next(chair["occupant_name"] for chair in table.answer_to(middlehand)["chairs"] if chair["is_mine"])
     others = (table.forehand, table.rearhand, table.watcher)
 
     returning = record_page_errors(middlehand.context.new_page(), page_errors)
@@ -583,7 +582,7 @@ def assert_the_hand_is_passed_in(person: Page, table: BiddingTable, dealer: tupl
     expect(person.get_by_text(PASSED_IN, exact=True)).to_be_visible()
     expect(pass_marks_of(person)).to_have_count(3)
     if dealer is None:
-        for chair in answer_of(table.watcher, table)["chairs"]:
+        for chair in table.answer_to(table.watcher)["chairs"]:
             expect(person.get_by_text(gives(chair["occupant_name"]), exact=True)).to_have_count(0)
         expect(dealer_marks_of(person)).to_have_count(0)
     else:
@@ -624,7 +623,7 @@ def test_while_a_member_is_away_eingepasst_stays_without_a_dealer_until_they_ret
     step(table.middlehand, table, AuctionAction.PASS)
     step(table.rearhand, table, AuctionAction.PASS)
     returning = record_page_errors(table.rearhand.context.new_page(), page_errors)
-    away_seat = next(chair["seat"] for chair in answer_of(table.rearhand, table)["chairs"] if chair["is_mine"])
+    away_seat = next(chair["seat"] for chair in table.answer_to(table.rearhand)["chairs"] if chair["is_mine"])
     table.rearhand.close()
     present = (table.forehand, table.middlehand, table.watcher)
     for person in present:

@@ -243,6 +243,14 @@ msgctxt "table.linkCopyFailed"
 msgid "Der Link ließ sich nicht kopieren"
 msgstr ""
 
+msgctxt "table.invite"
+msgid "Einladen"
+msgstr ""
+
+msgctxt "table.callAgent"
+msgid "Agent rufen"
+msgstr ""
+
 msgctxt "table.loadFailed"
 msgid "Der Tisch lässt sich gerade nicht laden"
 msgstr ""
@@ -861,6 +869,10 @@ msgstr ""
 
 msgctxt "result.cardName"
 msgid "Ergebnis"
+msgstr ""
+
+msgctxt "result.course"
+msgid "Spielverlauf"
 msgstr ""
 
 msgctxt "result.declarerWins"

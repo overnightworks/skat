@@ -15,7 +15,6 @@ from tests.e2e.support.bidding import (
     STEP_KEY,
     UP_TO,
     BiddingTable,
-    answer_of,
     bid_readers,
     dealt_table,
     duel_as_read_by,
@@ -194,7 +193,7 @@ def test_two_plans_words_show_one_by_one_alike_on_two_seats_the_voice_never_slow
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     moving, still = (table.forehand, table.rearhand), table.watcher
     hearing = table.rearhand
-    chairs = answer_of(still, table)["chairs"]
+    chairs = table.answer_to(still)["chairs"]
     fore, middle, rear = (
         next(chair["seat"] for chair in chairs if chair["hand"]["position"] == position)
         for position in ("forehand", "middlehand", "rearhand")
