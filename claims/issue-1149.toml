@@ -1,8 +1,0 @@
-claim_id = "dd61c96f9ad74d7ab4abc9da6293d188"
-agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
-role = "builder"
-base = "591d4ea76f2101b1b6850b83ab38b9f55d51ae44"
-branch = "claude/issue-1149-bid-control-as-the-picture"
-scope = ["frontend/src/lib/bidBar.test.ts", "frontend/src/lib/bidBar.ts", "frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/looks/lampe/BidPanel.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/auction.css", "frontend/src/lib/looks/lampe/hand.css", "frontend/src/lib/table/BidControl.svelte", "frontend/src/lib/table/ModeMark.svelte", "frontend/src/lib/table/SuitMark.svelte", "frontend/src/lib/table/auction.test.ts", "frontend/src/lib/table/auction.ts", "frontend/src/lib/table/bidChoice.svelte.test.ts", "frontend/src/lib/table/icons.ts", "frontend/src/lib/table/scaleKeys.svelte.test.ts", "frontend/src/lib/table/scaleKeys.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/words", "src/skat/web/words.py", "tests/e2e/support/bidding.py", "tests/e2e/support/lampe.py", "tests/e2e/support/looks.py", "tests/e2e/support/old_surface.py", "tests/e2e/test_table_bid_scale.py", "tests/e2e/test_table_bidding.py"]
-opened_commit = "1338e49118c7d2ceaa5ed35cf6c2d940fb506bb0"
-whole_reason = "the scale, its marks, the title strip and the three keys replace the chips and the more key as one control, so a part alone would leave the new look with chips beside its scale, the overload the operator named."
