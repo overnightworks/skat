@@ -99,16 +99,23 @@ type ChairFacts = Pick<
     "sitter" | "who" | "hand" | "role" | "auction" | "mine" | "marks" | "onTurn" | "ready" | "pushed"
 >;
 
-// The name leads with who sits there, then tells each further fact that holds, in the order a look draws them; with
-// `thinks` it tells that the agent's model works on a turn, which a look says only while the mark of it shows.
-function nameOf(chair: ChairFacts, thinks = false): string {
-    const { sitter, who, hand, role, auction, mine, marks, onTurn, ready, pushed } = chair;
-    const facts = [
+// Who sits there, then what holds of the sitter alone; with `thinks` it tells that the agent's model works on a turn.
+function sitterFacts(sitter: Sitter, who: string, thinks: boolean): readonly (string | null)[] {
+    return [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
         thinks ? words["table.thinks"] : null,
         sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
         sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
+    ];
+}
+
+// The name leads with who sits there, then tells each further fact that holds, in the order a look draws them; a look
+// says the name with `thinks` only while the mark of the agent's thinking shows.
+function nameOf(chair: ChairFacts, thinks = false): string {
+    const { sitter, who, hand, role, auction, mine, marks, onTurn, ready, pushed } = chair;
+    const facts = [
+        ...sitterFacts(sitter, who, thinks),
         hand === null ? null : positionWord(hand.position),
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         role === null ? null : roleWord(role),
