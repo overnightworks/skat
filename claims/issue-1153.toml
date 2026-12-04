@@ -1,0 +1,7 @@
+claim_id = "908975953de24718ad9ae9078b373a8a"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+role = "builder"
+base = "591d4ea76f2101b1b6850b83ab38b9f55d51ae44"
+branch = "claude/issue-1153-quality-v0-31-0"
+scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml"]
+opened_commit = "bc5d7423433de8071775d532935964a11200bbce"
