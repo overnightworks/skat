@@ -8,7 +8,7 @@ import {
     type RamschView,
     type ResultView,
 } from "#lib/result.ts";
-import { seriesEndOnStage, seriesOver, standingsView } from "#lib/series.ts";
+import { seriesEndProposed, seriesOver, standingsView } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { cardName, type Card, type Table } from "../../routes/(start)/tables.ts";
 
@@ -102,7 +102,8 @@ function sentenceOf(card: ResultCard): string {
     return [word, game, score].join(", ");
 }
 
-function weiterKeyOf(table: Table, sentFrom: number | null): WeiterKey | null {
+/** The key under the card or the closing page: „Weiter“, „Neue Serie“ after the series' last game, or who the table waits for; none for a watcher. */
+export function weiterKeyOf(table: Table, sentFrom: number | null): WeiterKey | null {
     const bar = weiterBar(table);
     if (bar === null || bar.kind === "wait") return bar;
     return {
@@ -112,9 +113,12 @@ function weiterKeyOf(table: Table, sentFrom: number | null): WeiterKey | null {
     };
 }
 
-/** The result's scene; none while no result stands, and while the standings or the series' end take its place. */
+/**
+ * The result's scene; none while no result stands, while the standings take its place and while a proposal to end the
+ * series asks the table. After a refusal the card returns with „Weiter“, where today's page hides it.
+ */
 export function resultScene(table: Table, input: ResultInput): ResultScene | null {
-    if (table.result === null || standingsView(table) !== null || seriesEndOnStage(table)) return null;
+    if (table.result === null || standingsView(table) !== null || seriesEndProposed(table)) return null;
     const card = cardOf(table);
     const ordinal = table.result.ordinal;
     return {

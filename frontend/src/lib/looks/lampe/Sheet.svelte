@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { SurfaceIntents } from "#lib/table/intents.ts";
+    import type { ListIntents } from "#lib/table/intents.ts";
     import type { Card, SheetPanel, SheetSeat } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
@@ -7,7 +7,7 @@
 
     // One game of the list opened in the list's own panel: its row and the way back above, then the skat, the count and
     // every seat's cards, then its tricks, which are all that scrolls.
-    const { sheet, intents }: { sheet: SheetPanel; intents: SurfaceIntents } = $props();
+    const { sheet, intents }: { sheet: SheetPanel; intents: ListIntents } = $props();
     const game = $derived(sheet.game);
 </script>
 

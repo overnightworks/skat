@@ -146,8 +146,8 @@
     background: rgba(8, 5, 3, 0.7);
 }
 
-/* The Skatblock. */
-[data-look="lampe"] .series-list .block {
+/* The Skatblock, and the closing page of a series, which is a page of the same block. */
+[data-look="lampe"] :is(.block, .end-card) {
     --paper: #fbf8ee;
     --rule: #b9cbe0;
     --pencil: #233f8a;
@@ -179,7 +179,7 @@
         0 calc(2 * var(--u)) 0 #e4dccb;
 }
 
-[data-look="lampe"] .series-list .block-head {
+[data-look="lampe"] .block-head {
     display: grid;
     flex: none;
     grid-template-columns: 1fr auto;
@@ -188,7 +188,7 @@
     padding-left: calc(18 * var(--u));
 }
 
-[data-look="lampe"] .series-list .block-head b {
+[data-look="lampe"] .block-head b {
     grid-column: 1;
     min-width: 0;
     font-family: var(--font-hand);
@@ -197,7 +197,7 @@
     line-height: 1.1;
 }
 
-[data-look="lampe"] .series-list .block-head span {
+[data-look="lampe"] .block-head span {
     grid-column: 1;
     grid-row: 2;
     font-size: calc(14 * var(--u));
@@ -205,7 +205,7 @@
     color: var(--graphite-soft);
 }
 
-[data-look="lampe"] .series-list .block-close {
+[data-look="lampe"] .block-close {
     display: grid;
     grid-column: 2;
     grid-row: 1 / span 2;
@@ -220,7 +220,7 @@
     cursor: pointer;
 }
 
-[data-look="lampe"] .series-list .block-close svg {
+[data-look="lampe"] .block-close svg {
     width: calc(22 * var(--u));
     height: calc(22 * var(--u));
     fill: none;
@@ -229,13 +229,14 @@
     stroke-linecap: round;
 }
 
-[data-look="lampe"] .series-list :is(.block-close, .gm button, .sheet-back):focus-visible {
+[data-look="lampe"] :is(.block-close, .gm button):focus-visible,
+[data-look="lampe"] .series-list .sheet-back:focus-visible {
     outline: calc(3 * var(--u)) solid var(--red-pencil, var(--brass-hi));
     outline-offset: calc(2 * var(--u));
 }
 
 /* More names than the paper is wide scroll sideways inside it. */
-[data-look="lampe"] .series-list .block-paper {
+[data-look="lampe"] .block-paper {
     min-height: 0;
     margin-top: calc(6 * var(--u));
     padding: 0 calc(4 * var(--u)) calc(6 * var(--u));
@@ -243,13 +244,13 @@
     overscroll-behavior: contain;
 }
 
-[data-look="lampe"] .series-list table {
+[data-look="lampe"] .block table {
     width: 100%;
     border-collapse: collapse;
     font-family: var(--font-hand);
 }
 
-[data-look="lampe"] .series-list th {
+[data-look="lampe"] .block th {
     height: calc(32 * var(--u));
     padding: calc(4 * var(--u)) calc(6 * var(--u));
     font-family: var(--font-body);
@@ -260,11 +261,11 @@
     color: var(--graphite-soft);
 }
 
-[data-look="lampe"] .series-list th:nth-child(2) {
+[data-look="lampe"] .block th:nth-child(2) {
     text-align: left;
 }
 
-[data-look="lampe"] .series-list td {
+[data-look="lampe"] .block td {
     height: calc(32 * var(--u));
     padding: 0 calc(6 * var(--u));
     font-size: calc(25 * var(--u));
@@ -273,11 +274,11 @@
     color: var(--pencil);
 }
 
-[data-look="lampe"] .series-list tbody tr {
+[data-look="lampe"] .block tbody tr {
     position: relative;
 }
 
-[data-look="lampe"] .series-list td.nr {
+[data-look="lampe"] .block td.nr {
     width: calc(34 * var(--u));
     font-size: calc(18 * var(--u));
     text-align: center;
@@ -285,20 +286,20 @@
     color: #8b89a8;
 }
 
-[data-look="lampe"] .series-list td.nr .bockmark {
+[data-look="lampe"] .block td.nr .bockmark {
     margin-right: calc(2 * var(--u));
 }
 
-[data-look="lampe"] .series-list td.gm {
+[data-look="lampe"] .block td.gm {
     text-align: left;
 }
 
-[data-look="lampe"] .series-list td.total {
+[data-look="lampe"] .block td.total {
     white-space: nowrap;
 }
 
 /* The whole row is the key of its game: the button's own area stretches over the row. */
-[data-look="lampe"] .series-list td.gm button {
+[data-look="lampe"] .block td.gm button {
     margin: 0;
     padding: 0;
     border: 0;
@@ -310,47 +311,47 @@
     cursor: pointer;
 }
 
-[data-look="lampe"] .series-list td.gm button::after {
+[data-look="lampe"] .block td.gm button::after {
     content: "";
     position: absolute;
     inset: 0;
 }
 
-[data-look="lampe"] .series-list td.gm button:hover::after {
+[data-look="lampe"] .block td.gm button:hover::after {
     background: rgba(35, 63, 138, 0.06);
 }
 
-[data-look="lampe"] .series-list td.gm small {
+[data-look="lampe"] .block td.gm small {
     margin-left: calc(6 * var(--u));
     font-size: calc(17 * var(--u));
     color: #7a7898;
 }
 
-[data-look="lampe"] .series-list tr.ramsch td.gm button {
+[data-look="lampe"] .block tr.ramsch td.gm button {
     color: #6d4bb0;
 }
 
-[data-look="lampe"] .series-list td.neg {
+[data-look="lampe"] .block td.neg {
     color: var(--red-pencil);
 }
 
-[data-look="lampe"] .series-list tfoot td,
-[data-look="lampe"] .series-list tfoot th {
+[data-look="lampe"] .block tfoot td,
+[data-look="lampe"] .block tfoot th {
     border-top: calc(2 * var(--u)) solid var(--graphite);
 }
 
-[data-look="lampe"] .series-list tfoot td {
+[data-look="lampe"] .block tfoot td {
     position: relative;
     font-size: calc(28 * var(--u));
     color: var(--graphite);
 }
 
-[data-look="lampe"] .series-list tfoot td.neg {
+[data-look="lampe"] .block tfoot td.neg {
     color: var(--red-pencil);
 }
 
 /* The leader's total is circled in red pencil, a little askew. */
-[data-look="lampe"] .series-list tfoot td.lead::before {
+[data-look="lampe"] .block tfoot td.lead::before {
     content: "";
     position: absolute;
     top: 50%;
@@ -363,7 +364,7 @@
     transform: translateY(-50%) rotate(-4deg);
 }
 
-[data-look="lampe"] .series-list .block-note {
+[data-look="lampe"] .block-note {
     margin: calc(10 * var(--u)) 0 0;
     padding-left: calc(18 * var(--u));
     font-family: var(--font-body);

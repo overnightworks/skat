@@ -7,6 +7,7 @@ from skat.table.records import SERIES_LENGTH_MIN, RamschOccasion
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.ready import TABLE_READY_SUFFIX
+from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import AddressedSession
@@ -108,6 +109,11 @@ class RamschTable(TableViews):
                 "series": view["series"]["number"],
             }
             session.post(f"{self.api_path}{TABLE_READY_SUFFIX}", body)
+
+    def end_the_series(self) -> None:
+        """The first seat proposes the end of the series, the other two agree, and the standings stand."""
+        for session in self.sessions.values():
+            session.post(f"{self.api_path}{TABLE_SERIES_END_AGREE_SUFFIX}", {"command_id": self._command_id()})
 
     def play_out(self) -> None:
         """Each seat on turn plays its first legal card until the last card of the tenth trick ends the Ramsch."""

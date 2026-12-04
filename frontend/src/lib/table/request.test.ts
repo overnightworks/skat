@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DECLARER, FIRST_OPPONENT, SECOND_OPPONENT, WATCHER, tableWith } from "#lib/giveUp.fixtures.ts";
+import { seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import type { GiveUp, Hand, Table } from "../../routes/(start)/tables.ts";
 import { cardsHeld, chairMarks, gameRows, requestScene } from "./request.ts";
 
@@ -35,6 +36,33 @@ describe("requestScene", () => {
         const voting: Table = { ...table, hand: { ...(table.hand as Hand), abort: [SECOND_OPPONENT] } };
 
         expect(requestScene(voting, null)).toMatchObject({ kind: "abort" });
+    });
+});
+
+describe("the proposal to end the series", () => {
+    const PROPOSAL = { proposer_seat: 1, agreed_seats: [1], answer_by: "2026-11-19T12:01:00Z" };
+    const proposed = (viewer: number) => tableBetweenGames(viewer, seriesAt({ end_proposal: PROPOSAL }));
+
+    it("asks the other two as a request, busy once a step was sent from this version", () => {
+        const table = proposed(2);
+
+        expect(requestScene(table, null)).toMatchObject({ kind: "series-end", busy: false });
+        expect(requestScene(table, table.version)).toMatchObject({ kind: "series-end", busy: true });
+    });
+
+    it("waits for the others by name at the proposer's page", () => {
+        expect(requestScene(proposed(1), null)).toMatchObject({ kind: "series-end", ask: { waits: true } });
+    });
+
+    it("marks every chair with its answer, and the refuser with its cross after a no", () => {
+        expect([2, 3].map((seat) => chairMarks(proposed(2), seat))).toEqual([["unanswered"], ["unanswered"]]);
+        expect(chairMarks(tableBetweenGames(1, seriesAt({ end_refused_seats: [2] })), 2)).toEqual(["declined"]);
+    });
+
+    it("offers the row between two games and to no watcher", () => {
+        const between = (viewer: number) => gameRows(tableBetweenGames(viewer, seriesAt()), null).endSeries;
+
+        expect([between(1), between(WATCHER)]).toEqual([true, false]);
     });
 });
 

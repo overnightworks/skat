@@ -87,10 +87,14 @@ export function seriesRefusalNotice(table: Table): SeatNotice | null {
     };
 }
 
+// A proposal to end the series stands and asks the table, which takes the last game's result off the stage.
+export function seriesEndProposed(table: Table): boolean {
+    return table.series?.end_proposal != null;
+}
+
 // A proposal stands or has just been refused: the table shows that question in place of the last game's result.
 export function seriesEndOnStage(table: Table): boolean {
-    const series = table.series;
-    return series !== null && (series.end_proposal !== null || series.end_refused_seats.length > 0);
+    return seriesEndProposed(table) || (table.series?.end_refused_seats.length ?? 0) > 0;
 }
 
 export type SeriesEndView = {

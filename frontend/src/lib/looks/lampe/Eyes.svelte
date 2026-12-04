@@ -4,7 +4,8 @@
     import { words } from "#lib/words.ts";
 
     // The card points of both sides, each under the name the viewer knows its side by, on one track with the line at
-    // 61 where the game is decided. The result counts them at the end and the summary while the game runs.
+    // 61 where the game is decided and the marks at 31 and 90 that say Schneider at a glance. The result counts them at
+    // the end and the summary while the game runs.
     const { sides, points }: { sides: SideNames; points: Sides } = $props();
 </script>
 
@@ -31,6 +32,8 @@
             <rect class="declarer" width={points.declarer} height="1" />
             <rect class="opponents" x={ALL_POINTS - points.opponents} width={points.opponents} height="1" />
         </svg>
+        <i class="mark m31"></i>
         <i class="win-line"></i>
+        <i class="mark m90"></i>
     </span>
 </div>
