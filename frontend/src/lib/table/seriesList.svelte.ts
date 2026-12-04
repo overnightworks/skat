@@ -1,5 +1,6 @@
 import { untrack } from "svelte";
 import { gameSheetView, type GameSheetView } from "#lib/gameSheet.ts";
+import { declaredResult } from "#lib/result.ts";
 import { readSeriesList, type SeriesEntry } from "../../routes/(start)/seriesList.ts";
 import { seriesCountText } from "#lib/series.ts";
 import { readGameSheet, type Game, type Table } from "../../routes/(start)/tables.ts";
@@ -106,6 +107,34 @@ export function readOpenedSheet(id: string): (() => void) | undefined {
     const entry = untrack(() => seriesList.entries)?.find((each) => each.number === number);
     if (entry === undefined) return undefined;
     return openedSheet.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
+}
+
+/** The sheet of the game the result shows. */
+export const resultCourse = new GameSheetLoad();
+
+/**
+ * Reads the sheet of the game the result shows, once for each game: a page calls it while it builds, and a newer table
+ * at the same game does not read again. The course goes with the result, so the next result never draws a game's
+ * course for an instant before its own arrives. A table without a result or without a series has no course.
+ */
+export function readResultCourse(table: () => Table | null): void {
+    const id = $derived(table()?.id ?? null);
+    const number = $derived.by(() => {
+        const shown = table();
+        return shown === null || shown.result === null ? null : (shown.series?.game_number ?? null);
+    });
+    $effect(() => {
+        if (id === null || number === null) return undefined;
+        const game = untrack(() => {
+            const shown = table();
+            return shown === null ? null : (declaredResult(shown)?.game ?? null);
+        });
+        const stop = resultCourse.read(id, number, game);
+        return () => {
+            stop();
+            resultCourse.clear();
+        };
+    });
 }
 
 /** A table that shows no count has no list: it closes when the series ends or the page leaves the table. */

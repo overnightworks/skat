@@ -79,7 +79,7 @@ export type {
     SheetTrick,
 } from "#lib/gameSheet.ts";
 export type { GameRow } from "#lib/series.ts";
-export type { BlockPanel, BockChip, ClosedGames, SeriesScene, SheetPanel } from "./seriesScene.ts";
+export type { BlockPanel, BockChip, ClosedGames, GameCourse, SeriesScene, SheetPanel } from "./seriesScene.ts";
 export type { EndCard, NextSeriesChange, NextSeriesPart, NextSheet, SeriesEndScene, StopKey } from "./seriesEnd.ts";
 export type { StandingRow } from "#lib/series.ts";
 export type { Skatblock, SkatblockColumn, SkatblockFoot, SkatblockRow, SkatblockTotal } from "./skatblock.ts";

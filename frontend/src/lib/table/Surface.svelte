@@ -36,7 +36,9 @@
         openedSheet,
         readClosedList,
         readOpenedSheet,
+        readResultCourse,
         rereadWhileOpen,
+        resultCourse,
         seriesList,
         settleList,
     } from "./seriesList.svelte.ts";
@@ -64,7 +66,7 @@
                   },
                   {
                       played: playTalk,
-                      result: { ...resultMoment, sentFrom: stepSent.fromVersion },
+                      result: { ...resultMoment, sentFrom: stepSent.fromVersion, course: resultCourse },
                       trick: {
                           stage: currentStage(),
                           mode: currentSettings().lastTrick,
@@ -146,6 +148,8 @@
 
     const tableId = $derived(face.kind === "table" ? face.table.id : closedId);
     $effect(() => (tableId === null ? undefined : readOpenedSheet(tableId)));
+
+    readResultCourse(() => (face.kind === "table" ? face.table : null));
 
     $effect(() => closeList);
     $effect(() => cancelNextSeries);

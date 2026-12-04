@@ -458,14 +458,25 @@
     color: #ff9b8a;
 }
 
-[data-look="lampe"] .series-list .sheet-note {
+/* A game's course, wherever it is drawn: the list's sheet under its head, and the result under its reckoning. */
+[data-look="lampe"] .course {
+    display: flex;
+    flex-direction: column;
+    gap: calc(10 * var(--u));
+}
+
+[data-look="lampe"] .course > * {
+    flex: none;
+}
+
+[data-look="lampe"] .course .sheet-note {
     margin: 0;
     font-size: calc(15 * var(--u));
     text-align: center;
     color: var(--ink-2);
 }
 
-[data-look="lampe"] .series-list .nr {
+[data-look="lampe"] :is(.series-list, .course) .nr {
     font-size: calc(13 * var(--u));
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -473,7 +484,7 @@
 }
 
 /* Each seat keeps its colour wherever it is read. */
-[data-look="lampe"] .series-list .dot {
+[data-look="lampe"] :is(.series-list, .course) .dot {
     --hue: 32;
     display: grid;
     flex: none;
@@ -488,46 +499,46 @@
     background: hsl(var(--hue) 52% 40%);
 }
 
-[data-look="lampe"] .series-list .dot[data-seat="1"] {
+[data-look="lampe"] :is(.series-list, .course) .dot[data-seat="1"] {
     --hue: 340;
 }
 
-[data-look="lampe"] .series-list .dot[data-seat="2"] {
+[data-look="lampe"] :is(.series-list, .course) .dot[data-seat="2"] {
     --hue: 208;
 }
 
-[data-look="lampe"] .series-list .skatline {
+[data-look="lampe"] .course .skatline {
     display: flex;
     flex-wrap: wrap;
     gap: calc(6 * var(--u)) calc(22 * var(--u));
     justify-content: center;
 }
 
-[data-look="lampe"] .series-list .pair {
+[data-look="lampe"] .course .pair {
     display: flex;
     gap: calc(8 * var(--u));
     align-items: center;
 }
 
-[data-look="lampe"] .series-list .puts {
+[data-look="lampe"] .course .puts {
     display: flex;
     flex-direction: column;
     gap: calc(6 * var(--u));
     align-items: flex-start;
 }
 
-[data-look="lampe"] .series-list .pair small {
+[data-look="lampe"] .course .pair small {
     font-size: calc(12 * var(--u));
     font-weight: 600;
     color: var(--ink-3);
 }
 
-[data-look="lampe"] .series-list .minis {
+[data-look="lampe"] .course .minis {
     display: flex;
     gap: calc(3 * var(--u));
 }
 
-[data-look="lampe"] .series-list .mini {
+[data-look="lampe"] .course .mini {
     display: block;
     flex: none;
     width: calc(34 * var(--u));
@@ -536,13 +547,13 @@
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
 }
 
-[data-look="lampe"] .series-list .seat-eyes {
+[data-look="lampe"] .course .seat-eyes {
     display: flex;
     gap: calc(10 * var(--u));
     justify-content: center;
 }
 
-[data-look="lampe"] .series-list .seat-eyes > span {
+[data-look="lampe"] .course .seat-eyes > span {
     display: flex;
     gap: calc(6 * var(--u));
     align-items: center;
@@ -555,47 +566,47 @@
     background: rgba(255, 240, 210, 0.07);
 }
 
-[data-look="lampe"] .series-list .seat-eyes .most {
+[data-look="lampe"] .course .seat-eyes .most {
     color: var(--ink);
     box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--kontra);
 }
 
-[data-look="lampe"] .series-list .seat-hands {
+[data-look="lampe"] .course .seat-hands {
     display: flex;
     flex-direction: column;
     gap: calc(4 * var(--u));
     align-items: center;
 }
 
-[data-look="lampe"] .series-list .seat-hand {
+[data-look="lampe"] .course .seat-hand {
     display: flex;
     gap: calc(8 * var(--u));
     align-items: center;
 }
 
-[data-look="lampe"] .series-list .seat-hand .minis {
+[data-look="lampe"] .course .seat-hand .minis {
     gap: calc(2 * var(--u));
 }
 
-[data-look="lampe"] .series-list .seat-hand .mini {
+[data-look="lampe"] .course .seat-hand .mini {
     width: calc(24 * var(--u));
 }
 
-[data-look="lampe"] .series-list .hc {
+[data-look="lampe"] .course .hc {
     display: block;
     border-radius: calc(4 * var(--u));
 }
 
-[data-look="lampe"] .series-list .hc.put-away {
+[data-look="lampe"] .course .hc.put-away {
     opacity: 0.4;
 }
 
-[data-look="lampe"] .series-list .hc.unplayed {
+[data-look="lampe"] .course .hc.unplayed {
     box-shadow: 0 0 0 calc(2 * var(--u)) var(--kontra);
     transform: translateY(calc(-3 * var(--u)));
 }
 
-[data-look="lampe"] .series-list .tricks {
+[data-look="lampe"] .course .tricks {
     display: flex;
     flex-direction: column;
     gap: calc(5 * var(--u));
@@ -604,7 +615,7 @@
     list-style: none;
 }
 
-[data-look="lampe"] .series-list .trick-row {
+[data-look="lampe"] .course .trick-row {
     display: grid;
     grid-template-columns: calc(22 * var(--u)) auto 1fr calc(26 * var(--u)) calc(30 * var(--u));
     gap: calc(8 * var(--u));
@@ -615,17 +626,17 @@
     background: rgba(255, 240, 210, 0.07);
 }
 
-[data-look="lampe"] .series-list .trick-row .minis {
+[data-look="lampe"] .course .trick-row .minis {
     grid-column: 2;
 }
 
-[data-look="lampe"] .series-list .trick-row .trick-card {
+[data-look="lampe"] .course .trick-row .trick-card {
     display: grid;
     gap: calc(2 * var(--u));
     justify-items: center;
 }
 
-[data-look="lampe"] .series-list .trick-row .by {
+[data-look="lampe"] .course .trick-row .by {
     font-size: calc(11 * var(--u));
     font-weight: 700;
     line-height: 1;
@@ -633,32 +644,32 @@
     color: var(--ink-3);
 }
 
-[data-look="lampe"] .series-list .trick-row .dot {
+[data-look="lampe"] .course .trick-row .dot {
     grid-column: 4;
 }
 
-[data-look="lampe"] .series-list .trick-row .pts {
+[data-look="lampe"] .course .trick-row .pts {
     font-size: calc(15 * var(--u));
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
 
-[data-look="lampe"] .series-list .trick-row.declarer {
+[data-look="lampe"] .course .trick-row.declarer {
     background: rgba(226, 183, 92, 0.13);
     box-shadow: inset calc(3 * var(--u)) 0 0 var(--brass);
 }
 
-[data-look="lampe"] .series-list .trick-row.declarer .pts {
+[data-look="lampe"] .course .trick-row.declarer .pts {
     color: var(--brass-hi);
 }
 
-[data-look="lampe"] .series-list .trick-row.opponents {
+[data-look="lampe"] .course .trick-row.opponents {
     background: rgba(63, 114, 216, 0.14);
     box-shadow: inset calc(3 * var(--u)) 0 0 var(--re);
 }
 
-[data-look="lampe"] .series-list .trick-row.ended b {
+[data-look="lampe"] .course .trick-row.ended b {
     grid-column: 2 / 4;
     font-size: calc(14 * var(--u));
     font-weight: 600;

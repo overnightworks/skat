@@ -3,7 +3,7 @@ import { gameRows, seatedNames, seriesCountText, type GameRow } from "#lib/serie
 import { tableRules } from "#lib/tableRules.ts";
 import { words } from "#lib/words.ts";
 import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
-import type { Table } from "../../routes/(start)/tables.ts";
+import type { Game, Table } from "../../routes/(start)/tables.ts";
 import { skatblock, type Skatblock } from "./skatblock.ts";
 
 /** What this page holds of the series' list and of the game opened from it, as `seriesList.svelte.ts` keeps it. */
@@ -40,12 +40,8 @@ export interface BlockPanel {
     readonly failed: boolean;
 }
 
-/** One game opened from the block: its row, its sheet once read, and a sentence when it could not be read. */
-export interface SheetPanel {
-    readonly kind: "sheet";
-    /** The sheet's accessible name. */
-    readonly name: string;
-    readonly game: GameRow;
+/** What a look draws of a game's course once its sheet is read, or the sentence that says it could not be. */
+export interface GameCourse {
     readonly view: GameSheetView | null;
     /** The sheet has an eleventh row, the end line after ten tricks. */
     readonly long: boolean;
@@ -54,6 +50,14 @@ export interface SheetPanel {
     readonly note: string | null;
     /** The note says the read failed. */
     readonly failed: boolean;
+}
+
+/** One game opened from the block: its row and its course. */
+export interface SheetPanel extends GameCourse {
+    readonly kind: "sheet";
+    /** The sheet's accessible name. */
+    readonly name: string;
+    readonly game: GameRow;
 }
 
 /** What the table says of its series: the count on the list key, the Bock chip and, while the list is open, its panel. */
@@ -74,16 +78,23 @@ function bockChipOf(table: Table): BockChip | null {
     return chip?.count == null ? null : { word: chip.word, number: chip.count.number, label: chip.count.label };
 }
 
+/** A game's course from the read of its sheet, which the list's sheet and the result both draw; `game` is the declared game, none for a Ramsch. */
+export function gameCourse(talk: SeriesTalk["sheet"], game: Game | null): GameCourse {
+    return {
+        view: talk.view,
+        long: talk.view !== null && hasEleventhRow(talk.view),
+        eyes: talk.view?.count.kind === "declared" && game !== "null",
+        note: talk.failed ? words["table.sheetFailed"] : null,
+        failed: talk.failed,
+    };
+}
+
 function sheetPanel(game: GameRow, talk: SeriesTalk["sheet"]): SheetPanel {
     return {
         kind: "sheet",
         name: words["table.sheetTitle"]({ number: String(game.number) }),
         game,
-        view: talk.view,
-        long: talk.view !== null && hasEleventhRow(talk.view),
-        eyes: talk.view?.count.kind === "declared" && game.game !== "null",
-        note: talk.failed ? words["table.sheetFailed"] : null,
-        failed: talk.failed,
+        ...gameCourse(talk, game.game),
     };
 }
 

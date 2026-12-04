@@ -9,6 +9,7 @@ import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
+import { NO_RESULT_INPUT } from "./result.ts";
 import { NOTHING_SERIES_TALK } from "./seriesScene.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 import { gameRows } from "./request.ts";
@@ -553,7 +554,7 @@ describe("surfaceScene", () => {
     });
 
     it("says the result's sentence while it stands and no sentence of the chairs, once", () => {
-        const input = { counted: 3, still: null, said: 3, sentFrom: null };
+        const input = { ...NO_RESULT_INPUT, counted: 3, said: 3 };
         const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: input });
         const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: { ...input, said: null } });
 
@@ -562,7 +563,7 @@ describe("surfaceScene", () => {
     });
 
     it("says both the result's sentence and the chairs' sentence, the chairs' picked by their order", () => {
-        const input = { counted: 3, still: null, said: 3, sentFrom: null };
+        const input = { ...NO_RESULT_INPUT, counted: 3, said: 3 };
         const both = surfaceScene(
             withResult(3, {}),
             {},

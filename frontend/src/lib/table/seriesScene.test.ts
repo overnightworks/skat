@@ -3,7 +3,7 @@ import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY, seriesAt, tableBetweenGam
 import { gameSheetView } from "#lib/gameSheet.ts";
 import { words } from "#lib/words.ts";
 import type { Options, Table } from "../../routes/(start)/tables.ts";
-import { closedGamesScene, NOTHING_SERIES_TALK, seriesScene, type SeriesTalk } from "./seriesScene.ts";
+import { closedGamesScene, gameCourse, NOTHING_SERIES_TALK, seriesScene, type SeriesTalk } from "./seriesScene.ts";
 
 const WATCHER = 0;
 const WITH_BOCK: Options = {
@@ -115,6 +115,17 @@ describe("the series for a look", () => {
                 eyes: true,
                 note: null,
             });
+        });
+
+        it("shapes the game's course as the result does, from the same read", () => {
+            const sheet = { view: gameSheetView(GIVEN_UP_SHEET, DECLARED_ENTRY.game), failed: false };
+            const scene = seriesScene(
+                atGame(5),
+                talking({ entries: [DECLARED_ENTRY], opened: DECLARED_ENTRY.number }, sheet),
+            );
+            const { view, long, eyes, note, failed } = gameCourse(sheet, DECLARED_ENTRY.game);
+
+            expect(scene?.panel).toMatchObject({ kind: "sheet", view, long, eyes, note, failed });
         });
 
         it("draws no card points for a Null game", () => {

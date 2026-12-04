@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { table as withResult } from "#lib/result.fixtures.ts";
 import { DECLARED_ENTRY, GIVEN_UP_SHEET, RAMSCH_ENTRY, seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import { TABLE_LIST_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
 import {
     back,
     closeList,
@@ -12,7 +14,9 @@ import {
     openList,
     readClosedList,
     readOpenedSheet,
+    readResultCourse,
     rereadWhileOpen,
+    resultCourse,
     seriesList,
     settleList,
 } from "./seriesList.svelte.ts";
@@ -319,5 +323,116 @@ describe("the games of an ended table", () => {
         await settled();
 
         expect(seriesList.entries).toBeNull();
+    });
+});
+
+describe("the result's course", () => {
+    const GAME_PATH = (number: number): string => `${LIST_PATH}/${String(number)}`;
+    const resultAt = (number: number | null, version = 1): Table => ({
+        ...withResult(1, {}),
+        version,
+        series: number === null ? null : seriesAt({ game_number: number }),
+    });
+    let shown = $state.raw<Table | null>(null);
+    let stop: () => void;
+
+    beforeEach(() => {
+        sheetFailed = false;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((path: string) => Promise.resolve(answer(path))),
+        );
+        shown = null;
+        stop = $effect.root(() => {
+            readResultCourse(() => shown);
+        });
+        flushSync();
+    });
+
+    afterEach(() => {
+        stop();
+        vi.unstubAllGlobals();
+    });
+
+    it("reads the sheet of the game the result shows", async () => {
+        shown = resultAt(4);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        expect(reads(GAME_PATH(4))).toBe(1);
+    });
+
+    it.each([
+        ["no table", null],
+        ["no result", { ...resultAt(4), result: null }],
+        ["no series", resultAt(null)],
+    ])("reads nothing with %s", async (_name, table) => {
+        shown = table;
+        flushSync();
+        await settled();
+
+        expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    });
+
+    it("reads once for the game, however many newer tables it shows", async () => {
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+
+        shown = resultAt(4, 2);
+        flushSync();
+        await settled();
+
+        expect(reads(GAME_PATH(4))).toBe(1);
+        expect(resultCourse.view).not.toBeNull();
+    });
+
+    it("reads again for the next game and shows none of the last one meanwhile", async () => {
+        shown = resultAt(4);
+        flushSync();
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        const answers = holdReads(GAME_PATH(5));
+
+        shown = { ...resultAt(4, 2), result: null };
+        flushSync();
+        shown = resultAt(5, 3);
+        flushSync();
+
+        expect(resultCourse.view).toBeNull();
+        answers[0]?.();
+        await vi.waitFor(() => {
+            expect(resultCourse.view).not.toBeNull();
+        });
+        expect(reads(GAME_PATH(5))).toBe(1);
+    });
+
+    it("drops a sheet that arrives after the result left", async () => {
+        const answers = holdReads(GAME_PATH(4));
+        shown = resultAt(4);
+        flushSync();
+        shown = { ...resultAt(4, 2), result: null };
+        flushSync();
+
+        answers[0]?.();
+        await settled();
+
+        expect(resultCourse.view).toBeNull();
+    });
+
+    it("says a sheet that could not be read", async () => {
+        sheetFailed = true;
+        shown = resultAt(4);
+        flushSync();
+
+        await vi.waitFor(() => {
+            expect(resultCourse.failed).toBe(true);
+        });
+        expect(resultCourse.view).toBeNull();
     });
 });

@@ -863,6 +863,10 @@ msgctxt "result.cardName"
 msgid "Ergebnis"
 msgstr "Result"
 
+msgctxt "result.course"
+msgid "Spielverlauf"
+msgstr "Course of the game"
+
 msgctxt "result.declarerWins"
 msgid "{name} gewinnt"
 msgstr "{name} wins"
