@@ -1,7 +1,7 @@
-import { closedWords } from "#lib/closed.ts";
+import { closedStandings, closedWords } from "#lib/closed.ts";
 import { words } from "#lib/words.ts";
 import type { Outcome, Table } from "../../routes/(start)/tables.ts";
-import { closedSeriesScene, type EndCard } from "./seriesEnd.ts";
+import { endCardSentence, type EndCard } from "./seriesEnd.ts";
 
 /** What a page that shows no running table says: it is loading, or says why there is no table to play at. */
 export type PageState =
@@ -24,7 +24,7 @@ export function pageStateOf(outcome: Outcome | null): PageState | null {
         case "table": {
             const { ended } = outcome.table;
             if (ended === null) return null;
-            const card = closedSeriesScene(ended);
+            const card = closedStandings(ended);
             return card === null
                 ? { kind: "ended", heading: closedWords(ended) }
                 : { kind: "closed", tableId: outcome.table.id, ...card };
@@ -57,6 +57,6 @@ export function pageSentence(state: PageState): string | null {
         case "ended":
             return state.heading;
         case "closed":
-            return `${state.heading}. ${state.sub}`;
+            return endCardSentence(state);
     }
 }

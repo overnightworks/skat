@@ -1,4 +1,3 @@
-import { closedStandings } from "#lib/closed.ts";
 import {
     changeableSettingsOf,
     nextSeriesLine,
@@ -10,7 +9,7 @@ import {
     type StandingRow,
 } from "#lib/series.ts";
 import { seriesNumberOf } from "../../routes/(start)/seriesCommands.ts";
-import type { Ended, NextSettings, Table } from "../../routes/(start)/tables.ts";
+import type { NextSettings, Table } from "../../routes/(start)/tables.ts";
 import { weiterKeyOf, type WeiterKey } from "./result.ts";
 
 /** The next series' sheet a seated person opened: the series it was opened at, the settings it started from, and whether others saved meanwhile. */
@@ -65,6 +64,11 @@ export interface SeriesEndScene extends EndCard {
     readonly sentence: string;
 }
 
+/** What the table says aloud of a standings card: its heading, then its sub line. */
+export function endCardSentence(card: EndCard): string {
+    return `${card.heading}. ${card.sub}`;
+}
+
 /** The sheet the viewer opened for this series, while the table still holds the settings it changes. */
 function sheetOf(table: Table, changing: NextSeriesChange | null): NextSheet | null {
     if (changing === null || changing.series !== seriesNumberOf(table) || changeableSettingsOf(table) === null) {
@@ -95,11 +99,6 @@ export function seriesEndScene(
         weiter,
         watching: weiter === null,
         stop: stopOffered(table) ? { pressable: sentFrom !== table.version } : null,
-        sentence: `${standings.heading}. ${standings.sub}`,
+        sentence: endCardSentence(standings),
     };
-}
-
-/** The ended table's card; none for a table that finished no game. */
-export function closedSeriesScene(ended: Ended): EndCard | null {
-    return closedStandings(ended);
 }

@@ -502,8 +502,8 @@ def standing_name(row: Locator) -> Locator:
 
 
 def standing_note(row: Locator) -> Locator:
-    """The note under a rank's name, which the paper has none of: a player who left says so beside the name."""
-    return row.locator("small")
+    """The note beside a rank's name; the paper draws one only for a player who left."""
+    return row.locator("em")
 
 
 def standing_total(row: Locator) -> Locator:

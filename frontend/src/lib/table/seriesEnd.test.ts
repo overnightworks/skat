@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import { words } from "#lib/words.ts";
-import type { Ended, NextSettings, Options, Standing, Table } from "../../routes/(start)/tables.ts";
-import { closedSeriesScene, seriesEndScene, type NextSeriesChange } from "./seriesEnd.ts";
+import type { NextSettings, Options, Standing, Table } from "../../routes/(start)/tables.ts";
+import { seriesEndScene, type NextSeriesChange } from "./seriesEnd.ts";
 
 const STANDINGS: Standing[] = [
     { display_name: "player 1", seat: 1, kind: "person", total: 502, won: 10, lost: 4, place: 1 },
@@ -129,31 +129,5 @@ describe("the series' end", () => {
         ])("shows no sheet %s", (_name, changing, viewer) => {
             expect(seriesEndScene(ended(viewer), null, changing)?.next.sheet).toBeNull();
         });
-    });
-});
-
-describe("the ended table's card", () => {
-    const ENDED: Ended = {
-        reason: "empty",
-        empty_seconds: 300,
-        unplayed_days: null,
-        closed_by_name: null,
-        standings: STANDINGS,
-        game_count: 12,
-    };
-
-    it("is the standings of the last series whatever the reason, ranked as the series' end ranks them", () => {
-        const card = closedSeriesScene(ENDED);
-
-        expect(card).toMatchObject({ heading: words["closed.seriesEnded"], sub: words["table.seriesGames"](12) });
-        expect(card?.rows.map((row) => [row.place, row.name])).toEqual([
-            [1, "player 1"],
-            [2, "player 2"],
-            [3, "player 9"],
-        ]);
-    });
-
-    it("is none for a table that finished no game", () => {
-        expect(closedSeriesScene({ ...ENDED, standings: null, game_count: null })).toBeNull();
     });
 });
