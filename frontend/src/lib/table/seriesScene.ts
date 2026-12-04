@@ -78,7 +78,10 @@ function bockChipOf(table: Table): BockChip | null {
     return chip?.count == null ? null : { word: chip.word, number: chip.count.number, label: chip.count.label };
 }
 
-/** A game's course from the read of its sheet, which the list's sheet and the result both draw; `game` is the declared game, none for a Ramsch. */
+/**
+ * A game's course from the read of its sheet, which the list's sheet and the result both draw; `game` is the declared
+ * game, none for a Ramsch.
+ */
 export function gameCourse(talk: SeriesTalk["sheet"], game: Game | null): GameCourse {
     return {
         view: talk.view,
