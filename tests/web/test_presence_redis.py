@@ -30,11 +30,11 @@ class TestOneAccountAsTwoHolders:
         async def scenario():
             here = await first.subscribe(TABLE, "anna", lambda: None)
             there = await second.subscribe(TABLE, "anna", lambda: None)
-            both = await first.connected(TABLE), await second.connected(TABLE)
+            both = (await first.attendance(TABLE)).streams, (await second.attendance(TABLE)).streams
             await first.close(here)
-            remaining = await second.connected(TABLE)
+            remaining = (await second.attendance(TABLE)).streams
             await second.close(there)
-            return both, remaining, await first.connected(TABLE)
+            return both, remaining, (await first.attendance(TABLE)).streams
 
         both, remaining, after = asyncio.run(scenario())
 

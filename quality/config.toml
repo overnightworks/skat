@@ -27,13 +27,13 @@ reason = "the operator ruled agents.calling and agents.member into app cores (ag
 what = 'import contract "The table core imports no framework, driver or adapter" ignores skat.table.** -> agents.sharing'
 item = "overnightworks/skat#948"
 date = 2026-12-04
-reason = "the operator ruled that a person not known yes and an agent never share a place (personas#387 line 1 A), and the table core decides it through agents.sharing and agents.turn's principal"
+reason = "the operator ruled that a person not known yes and an agent never share a place (personas#387 line 1 A, admitted into the table core by skat#948 line 1 A of 2026-12-04), and the table core decides it through agents.sharing and agents.turn's principal"
 
 [[gate.loosened]]
 what = 'import contract "The table core imports no framework, driver or adapter" ignores skat.table.** -> agents.turn'
 item = "overnightworks/skat#948"
 date = 2026-12-04
-reason = "the operator ruled that a person not known yes and an agent never share a place (personas#387 line 1 A), and the table core decides it through agents.sharing and agents.turn's principal"
+reason = "the operator ruled that a person not known yes and an agent never share a place (personas#387 line 1 A, admitted into the table core by skat#948 line 1 A of 2026-12-04), and the table core decides it through agents.sharing and agents.turn's principal"
 
 [[size.generated]]
 path = "frontend/src/lib/words/de.ts"
