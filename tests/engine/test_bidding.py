@@ -16,6 +16,7 @@ from skat.engine.bidding import (
     auction_after,
     auction_step,
     bid,
+    bids_ahead,
     hold,
     pass_,
     play,
@@ -239,3 +240,41 @@ def test_a_log_the_rules_refuse_raises_and_names_the_step_and_the_reason() -> No
 
     with pytest.raises(ValueError, match="step 2 refused: not-your-turn"):
         auction_after(corrupt)
+
+
+@pytest.mark.parametrize(
+    ("steps", "ahead"),
+    [
+        pytest.param((), {MID: True, REAR: True, FORE: False}, id="at-the-start-middlehand-bids-and-rearhand-follows"),
+        pytest.param(
+            ((bid, MID, 18),), {MID: True, REAR: True, FORE: False}, id="at-an-answer-the-bidder-still-has-his-turn"
+        ),
+        pytest.param(
+            ((pass_, MID),), {MID: False, REAR: True, FORE: False}, id="a-seat-that-passed-has-none-and-rearhand-bids"
+        ),
+        pytest.param(
+            ((bid, MID, 18), (pass_, FORE)),
+            {MID: False, REAR: True, FORE: False},
+            id="the-responder-of-the-second-pair-has-none",
+        ),
+        pytest.param(
+            ((bid, MID, 18), (pass_, FORE), (bid, REAR, 20), (hold, MID)),
+            {MID: False, REAR: True, FORE: False},
+            id="rearhand-bids-on-in-the-second-pair",
+        ),
+        pytest.param(
+            ((pass_, MID), (pass_, REAR)),
+            {MID: False, REAR: False, FORE: False},
+            id="forehands-choice-has-no-bid-ahead",
+        ),
+        pytest.param(
+            ((bid, MID, 18), (pass_, FORE), (pass_, REAR)),
+            {MID: False, REAR: False, FORE: False},
+            id="a-declared-auction-has-none",
+        ),
+    ],
+)
+def test_a_turn_to_bid_lies_ahead_of_the_bidder_now_and_of_rearhand_in_the_first_pair(steps, ahead) -> None:
+    auction = run(*steps).auction
+
+    assert {position: bids_ahead(auction, position) for position in (MID, REAR, FORE)} == ahead

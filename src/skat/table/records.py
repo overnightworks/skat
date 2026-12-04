@@ -410,7 +410,16 @@ class PassAhead:
     """A seat's private „Weg“ said ahead: at its turn in the auction it passes."""
 
 
-type AuctionPlan = BidLimit | PassAhead
+@dataclass(frozen=True)
+class JumpTo:
+    """A seat's private jump said ahead: at its next turn to bid it names `value` at once, when that is above the
+    standing bid, and the plan is spent.
+    """
+
+    value: int
+
+
+type AuctionPlan = BidLimit | PassAhead | JumpTo
 
 
 @dataclass(frozen=True)
@@ -464,6 +473,10 @@ class HandProgress:
     def plan_of(self, seat: int) -> AuctionPlan | None:
         """The plan the player in the chair `seat` made for the auction; None when it has none."""
         return next((each.plan for each in self.plans if each.seat == seat), None)
+
+    def plans_without(self, seat: int) -> frozenset[SeatPlan]:
+        """The plans of the chairs but `seat`."""
+        return frozenset(each for each in self.plans if each.seat != seat)
 
     def former_holder_name(self, seat: int) -> str | None:
         """The name of whoever left the chair `seat` in this hand, or None when no one is on record for it."""

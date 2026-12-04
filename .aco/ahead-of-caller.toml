@@ -14,6 +14,31 @@ item = "#581"
 reason = "A lobby chair's turn_state is read by no page code until #581's page slice draws it."
 
 [[code]]
+path = "src/skat/engine/bidding.py"
+item = "#908"
+reason = "bids_ahead is reached only by the refusal of a jump plan, which no route can set until #908's route."
+
+[[code]]
+path = "src/skat/table/auction_plans.py"
+item = "#908"
+reason = "The runner's jump branch and a jump's refusals are reached only by a table holding a JumpTo, which no route can build until #908's route."
+
+[[code]]
+path = "src/skat/table/records.py"
+item = "#908"
+reason = "JumpTo is built by no route until #908's route."
+
+[[code]]
+path = "src/skat/store/auction.py"
+item = "#908"
+reason = "The jump row's reading and writing are reached only by a table holding a JumpTo, which no route can build until #908's route, and the hold-back keeps the row out."
+
+[[code]]
+path = "src/skat/web/tables.py"
+item = "#908"
+reason = "The jump answer is reached only by a viewer's own JumpTo plan, which no route can build until #908's route."
+
+[[code]]
 path = "src/skat/table/sharing.py"
 item = "#948"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #948 adopts it."

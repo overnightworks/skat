@@ -20,6 +20,7 @@ from skat.table.records import (
     AuctionPlan,
     BidLimit,
     CommandRefusal,
+    JumpTo,
     OccupantKind,
     PlanMode,
     Refusal,
@@ -148,10 +149,13 @@ class AuctionDeclaredAnswer(BaseModel):
 class PlanKind(StrEnum):
     LIMIT = "limit"
     PASS = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
+    JUMP = "jump"
 
 
 class AuctionPlanAnswer(BaseModel):
-    """The viewer's own plan for the auction, `value` and `mode` only for a limit; no other viewer is told it."""
+    """The viewer's own plan for the auction, `value` for a limit and a jump, `mode` only for a limit; no other viewer
+    is told it.
+    """
 
     kind: PlanKind
     value: int | None
@@ -440,6 +444,8 @@ def auction_plan_answer_of(plan: AuctionPlan | None) -> AuctionPlanAnswer | None
         return None
     if isinstance(plan, BidLimit):
         return AuctionPlanAnswer(kind=PlanKind.LIMIT, value=plan.value, mode=plan.mode)
+    if isinstance(plan, JumpTo):
+        return AuctionPlanAnswer(kind=PlanKind.JUMP, value=plan.value, mode=None)
     return AuctionPlanAnswer(kind=PlanKind.PASS, value=None, mode=None)
 
 
