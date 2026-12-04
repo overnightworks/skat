@@ -88,7 +88,7 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
     for person in (*others, watcher):
         expect_the_wait(person, KREUZ)
         expect(cards_to_play_now(person)).to_have_count(0)
-        expect(seat_notice(person)).not_to_contain_text(left_notice(leaver_name))
+        expect(seat_notice(person).filter(has_text=left_notice(leaver_name))).to_have_count(0)
     sit_in(watcher, leaver_seat)
     question = watcher.get_by_role("dialog", name=SIT_QUESTION)
     expect(question).to_contain_text(line_of(leaver_name))
@@ -106,7 +106,7 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
     for person in others:
         expect(seat_notice(person)).to_contain_text(plays_on_notice(sitter_name))
         expect(person.get_by_text(WAITING)).to_have_count(0)
-    expect(seat_notice(watcher)).not_to_contain_text(plays_on_notice(sitter_name))
+    expect(seat_notice(watcher).filter(has_text=plays_on_notice(sitter_name))).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
