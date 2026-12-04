@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
     import AskPlaque from "#lib/table/AskPlaque.svelte";
-    import BidControl from "#lib/table/BidControl.svelte";
     import DeclareControl from "#lib/table/DeclareControl.svelte";
     import PushControl from "#lib/table/PushControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
@@ -15,6 +14,7 @@
     import Auction from "./Auction.svelte";
     import Backdrop from "./Backdrop.svelte";
     import Badge from "./Badge.svelte";
+    import BidPanel from "./BidPanel.svelte";
     import Chair from "./Chair.svelte";
     import Felt from "./Felt.svelte";
     import Hand from "./Hand.svelte";
@@ -164,7 +164,7 @@
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
         {/if}
-        <BidControl part={scene.auction.bid} auction={intents.auction} />
+        <BidPanel part={scene.auction.bid} auction={intents.auction} />
         {#if scene.declaring !== null}
             <DeclareControl part={scene.declaring} declaring={intents.declaring} />
         {/if}

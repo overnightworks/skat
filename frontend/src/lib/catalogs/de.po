@@ -1227,6 +1227,46 @@ msgctxt "bid.pressAndHold"
 msgid "halten"
 msgstr ""
 
+msgctxt "bid.says"
+msgid "{name} sagt"
+msgstr ""
+
+msgctxt "bid.saysYou"
+msgid "{name} sagst"
+msgstr ""
+
+msgctxt "bid.hears"
+msgid "{name} hört"
+msgstr ""
+
+msgctxt "bid.hearsYou"
+msgid "{name} hörst"
+msgstr ""
+
+msgctxt "bid.waits"
+msgid "{name} wartet"
+msgstr ""
+
+msgctxt "bid.waitsYou"
+msgid "{name} wartest"
+msgstr ""
+
+msgctxt "bid.handReaches"
+msgid "dein Blatt reicht"
+msgstr ""
+
+msgctxt "bid.limit"
+msgid "Grenze {value}"
+msgstr ""
+
+msgctxt "bid.limitReached"
+msgid "Grenze {value} erreicht"
+msgstr ""
+
+msgctxt "bid.jump"
+msgid "Sprung"
+msgstr ""
+
 msgctxt "voice.pass"
 msgid "Weg"
 msgstr ""

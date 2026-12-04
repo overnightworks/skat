@@ -296,6 +296,16 @@ export type Words = {
     readonly "bid.takenBack": string;
     readonly "bid.allValues": string;
     readonly "bid.pressAndHold": string;
+    readonly "bid.says": (gaps: { readonly name: string }) => string;
+    readonly "bid.saysYou": (gaps: { readonly name: string }) => string;
+    readonly "bid.hears": (gaps: { readonly name: string }) => string;
+    readonly "bid.hearsYou": (gaps: { readonly name: string }) => string;
+    readonly "bid.waits": (gaps: { readonly name: string }) => string;
+    readonly "bid.waitsYou": (gaps: { readonly name: string }) => string;
+    readonly "bid.handReaches": string;
+    readonly "bid.limit": (gaps: { readonly value: string }) => string;
+    readonly "bid.limitReached": (gaps: { readonly value: string }) => string;
+    readonly "bid.jump": string;
     readonly "voice.pass": string;
     readonly "voice.kontra": string;
     readonly "voice.re": string;
@@ -1005,6 +1015,16 @@ export const words: Words = {
     "bid.takenBack": "Zurückgenommen",
     "bid.allValues": "Alle Werte",
     "bid.pressAndHold": "halten",
+    "bid.says": (gaps: { readonly name: string }) => gaps.name + " sagt",
+    "bid.saysYou": (gaps: { readonly name: string }) => gaps.name + " sagst",
+    "bid.hears": (gaps: { readonly name: string }) => gaps.name + " hört",
+    "bid.hearsYou": (gaps: { readonly name: string }) => gaps.name + " hörst",
+    "bid.waits": (gaps: { readonly name: string }) => gaps.name + " wartet",
+    "bid.waitsYou": (gaps: { readonly name: string }) => gaps.name + " wartest",
+    "bid.handReaches": "dein Blatt reicht",
+    "bid.limit": (gaps: { readonly value: string }) => "Grenze " + gaps.value,
+    "bid.limitReached": (gaps: { readonly value: string }) => "Grenze " + gaps.value + " erreicht",
+    "bid.jump": "Sprung",
     "voice.pass": "Weg",
     "voice.kontra": "Kontra",
     "voice.re": "Re",
