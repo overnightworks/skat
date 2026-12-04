@@ -754,7 +754,7 @@ class TestLogs:
             response = harness.sign_in_through(harness.browser())
         assert_refused(harness, response)
         assert [(log["reason"], log["idp_error"]) for log in lines_of(lines, "sign_in.refused")] == [
-            ("token-request-refused", "invalid_client")
+            ("token-request-refused", "unauthorized_client")
         ]
 
     def test_no_secret_reaches_a_log_or_a_response_body(self, harness):
