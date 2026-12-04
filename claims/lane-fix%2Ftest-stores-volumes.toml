@@ -1,0 +1,7 @@
+claim_id = "a4351b4cfd0442cdacc7fb39ed1612fb"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+role = "builder"
+base = "591d4ea76f2101b1b6850b83ab38b9f55d51ae44"
+branch = "fix/test-stores-volumes"
+scope = ["scripts/test_stores.sh"]
+opened_commit = "ba4b4ab8a10b2c6dff46cf37b368704807db3f04"
