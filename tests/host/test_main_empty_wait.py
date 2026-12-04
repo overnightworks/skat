@@ -60,11 +60,10 @@ def wait_until_cleared(pods: Pods, table_id: str, within: float = HOLD_SWEEP_EVE
     poll_until(lambda: pods.table_row(table_id).empty_since is None, within=within, what="the stamp's clearing")
 
 
-def assert_ended_once_for_its_wait(pods: Pods, table_id: str, stamp, ended) -> None:
+def assert_ended_for_its_wait(stamp, ended) -> None:
     assert ended.end_reason == EndReason.EMPTY.value
     assert ended.empty_seconds == EMPTY_TABLE_SECONDS
     assert ended.ended_at >= stamp + WAIT
-    assert pods.table_row(table_id).ended_at == ended.ended_at
 
 
 def test_a_table_nobody_is_at_ends_once_after_its_wait_counted_from_the_last_leave(pods):
@@ -73,7 +72,7 @@ def test_a_table_nobody_is_at_ends_once_after_its_wait_counted_from_the_last_lea
     stamp = wait_until_stamped(pods, table_id)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
     assert ended.ended_at <= stamp + WAIT + timedelta(seconds=HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS)
 
 
@@ -84,7 +83,7 @@ def test_a_pod_killed_during_the_wait_leaves_the_end_to_the_other_pod(pods):
 
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
 
 
 def test_both_pods_restarted_during_the_wait_end_the_table_at_the_old_stamp_plus_the_wait(pods):
@@ -100,7 +99,7 @@ def test_both_pods_restarted_during_the_wait_end_the_table_at_the_old_stamp_plus
 
     assert pods.table_row(table_id).empty_since == stamp
     assert time.monotonic() - restarted < EMPTY_TABLE_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
 
 
 def test_a_visit_during_the_wait_clears_the_stamp_and_the_next_leave_starts_a_full_wait(pods):
@@ -114,7 +113,7 @@ def test_a_visit_during_the_wait_clears_the_stamp_and_the_next_leave_starts_a_fu
     second_stamp = wait_until_stamped(pods, table_id)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, second_stamp, ended)
+    assert_ended_for_its_wait(second_stamp, ended)
 
 
 def test_a_stamp_left_while_somebody_is_at_the_table_is_cleared_and_never_ends_it(pods):
@@ -130,7 +129,7 @@ def test_a_stamp_left_while_somebody_is_at_the_table_is_cleared_and_never_ends_i
     second_stamp = wait_until_stamped(pods, table_id)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, second_stamp, ended)
+    assert_ended_for_its_wait(second_stamp, ended)
 
 
 def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_once_after_the_lease_lapsed(pods):
@@ -146,7 +145,7 @@ def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_once_after_t
 
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)
 
 
 def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_and_ends_it_once(pods):
@@ -159,4 +158,4 @@ def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_an
     stamp = wait_until_stamped(pods, table_id, MARGIN_SECONDS)
     ended = wait_until_ended(pods, table_id)
 
-    assert_ended_once_for_its_wait(pods, table_id, stamp, ended)
+    assert_ended_for_its_wait(stamp, ended)

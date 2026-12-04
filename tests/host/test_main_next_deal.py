@@ -57,7 +57,7 @@ def wait_until_dealt(pods: Pods, table_id: str, version: int) -> float:
     return time.monotonic() - since
 
 
-def assert_dealt_once_and_the_pause_spent(pods: Pods, table_id: str, version: int) -> None:
+def assert_dealt_and_the_pause_spent(pods: Pods, table_id: str, version: int) -> None:
     assert pods.table_row(table_id).version == version + 1
     assert pods.next_deal_due_at(table_id) is None
 
@@ -72,7 +72,7 @@ def test_a_passed_in_table_is_dealt_once_between_the_pause_and_the_sweep_after_i
         wait_until_dealt(pods, table_id, version)
 
         assert time.monotonic() - passed >= NEXT_DEAL_PAUSE_SECONDS - 1
-        assert_dealt_once_and_the_pause_spent(pods, table_id, version)
+        assert_dealt_and_the_pause_spent(pods, table_id, version)
 
 
 def test_a_stream_opening_during_the_pause_neither_moves_it_nor_stretches_it(pods):
@@ -86,7 +86,7 @@ def test_a_stream_opening_during_the_pause_neither_moves_it_nor_stretches_it(pod
             assert pods.next_deal_due_at(table_id) == due_at
             wait_until_dealt(pods, table_id, version)
 
-        assert_dealt_once_and_the_pause_spent(pods, table_id, version)
+        assert_dealt_and_the_pause_spent(pods, table_id, version)
 
 
 def test_a_player_away_at_the_due_time_loses_the_pause_and_the_return_starts_a_new_one(pods):
@@ -105,7 +105,7 @@ def test_a_player_away_at_the_due_time_loses_the_pause_and_the_return_starts_a_n
         with streaming(pods, pods.second, table_id, cookies[2:]):
             wait_until_dealt(pods, table_id, version)
 
-    assert_dealt_once_and_the_pause_spent(pods, table_id, version)
+    assert_dealt_and_the_pause_spent(pods, table_id, version)
 
 
 def test_a_pod_killed_during_the_pause_leaves_the_deal_to_the_other_pod_once(pods):
@@ -119,7 +119,7 @@ def test_a_pod_killed_during_the_pause_leaves_the_deal_to_the_other_pod_once(pod
             wait_until_dealt(pods, table_id, version)
 
     assert due_at is not None
-    assert_dealt_once_and_the_pause_spent(pods, table_id, version)
+    assert_dealt_and_the_pause_spent(pods, table_id, version)
 
 
 def test_both_pods_restarted_during_the_pause_keep_its_deadline_and_deal_once(pods):
@@ -137,4 +137,4 @@ def test_both_pods_restarted_during_the_pause_keep_its_deadline_and_deal_once(po
             release()
             wait_until_dealt(pods, table_id, version)
 
-    assert_dealt_once_and_the_pause_spent(pods, table_id, version)
+    assert_dealt_and_the_pause_spent(pods, table_id, version)

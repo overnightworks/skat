@@ -1,6 +1,6 @@
 """The pulse that asks an agent again is a claim stored with the table, so two real `skat serve` processes on one
-database send exactly one pulse per due ask, up to the cap, to an agent that never read the version, and the process
-that is left sends the pulse of an ask that falls due after the other was killed.
+database send a pulse for each due ask, up to the cap, to an agent that never read the version, and the process that is
+left sends the pulse of an ask that falls due after the other was killed. Sending each pulse once is pinned in-process.
 """
 
 import asyncio
@@ -92,12 +92,6 @@ def wait_until_told(pulses: AgentPulses, count: int) -> None:
     poll_until(lambda: pulses.told >= count, within=PULSED_WITHIN_SECONDS, what=f"{count} pulses told")
 
 
-def wait_told_once(pulses: AgentPulses, count: int) -> None:
-    """Every pulse of the asks due so far was told, and no more than one for each."""
-    wait_until_told(pulses, count)
-    assert pulses.told == count
-
-
 class AgentAtATable:
     """A dealt table on the first process where a seeded agent holds the seat the table waits for."""
 
@@ -134,11 +128,11 @@ class TestBothProcessesRun:
 
 
 class TestAPodIsKilled:
-    def test_the_other_process_sends_the_pulse_of_an_ask_that_falls_due_after_the_kill_once(self, fresh_pods):
+    def test_the_other_process_sends_the_pulse_of_an_ask_that_falls_due_after_the_kill(self, fresh_pods):
         table = AgentAtATable(fresh_pods)
 
         with table.pulses().listening() as pulses:
             fresh_pods.first.kill()
             table.one_more_ask_falls_due()
 
-            wait_told_once(pulses, 1)
+            wait_until_told(pulses, 1)
