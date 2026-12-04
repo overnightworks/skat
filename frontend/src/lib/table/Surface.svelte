@@ -92,7 +92,8 @@
 
     const game = $derived(face.kind === "table" ? gameDealtAt(face.table) : null);
     const ownCards = $derived((tableScene?.hand?.cards ?? []).map(({ card }) => card));
-    const others = $derived((tableScene?.chairs ?? []).filter((chair) => !chair.mine));
+    const chairs = $derived(tableScene?.chairs ?? []);
+    const others = $derived(chairs.filter((chair) => !chair.mine));
     const openCards = $derived(others.flatMap((chair) => chair.open ?? []));
     const skatCount = $derived(tableScene?.skat?.count ?? 0);
 
@@ -112,11 +113,7 @@
     handMoments({
         held: () => held,
         hidden: () =>
-            new Map(
-                (tableScene?.chairs ?? []).flatMap((chair) =>
-                    chair.faceDown === null ? [] : [[chair.seat, chair.faceDown]],
-                ),
-            ),
+            new Map(chairs.flatMap((chair) => (chair.faceDown === null ? [] : [[chair.seat, chair.faceDown]]))),
         placesBefore,
         motion: motionOnStage,
     });
@@ -125,7 +122,7 @@
         dealing: () => dealing,
         motion: motionOnStage,
         game: () => game,
-        chairs: () => tableScene?.chairs ?? [],
+        chairs: () => chairs,
         own: () => ownCards,
         skat: () => skatCount,
         end: endDealing,
