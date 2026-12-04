@@ -20,7 +20,7 @@ from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.looks import Family, Look, bid_chip_row, on_its_look
+from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.style import give_the_table_its_style
 from tests.e2e.support.tables import (
     RESET_RETRIES,
@@ -34,6 +34,7 @@ from tests.e2e.support.tables import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from types import ModuleType
 
     from skat.table.records import PlanMode
     from tests.e2e.support.looks import Scope
@@ -46,11 +47,6 @@ SKAT_CARD = old_surface.SKAT_CARD
 BAR = old_surface.BID_BAR
 STEP_KEY = old_surface.BID_STEP_KEY
 LIMIT_KEY = old_surface.BID_LIMIT_KEY
-PASS_KEY = old_surface.BID_PASS_KEY
-CHIPS = old_surface.BID_CHIPS
-MORE = old_surface.BID_MORE_CHIP
-SCALE = old_surface.BID_SCALE
-LIMIT_VALUE = old_surface.BID_LIMIT_VALUE
 
 
 @dataclass(frozen=True)
@@ -179,8 +175,10 @@ def first_bid_above(value: int) -> int:
     return next(bid for bid in VALID_BIDS if bid > value)
 
 
-def chip(person: Page, value: int) -> Locator:
-    return bid_chip_row(person).get_by_role("button", name=f"{UP_TO} {value}", exact=True)
+def bid_readers(person: Scope) -> ModuleType:
+    """The module whose readers tell the bid control of `person`'s look: today's chips and limit line, or the new look's
+    scale, badge and three keys. Both have the same names."""
+    return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface, Look.LAMPE: lampe})
 
 
 def on_the_scale(person: Page, value: int) -> Locator:
