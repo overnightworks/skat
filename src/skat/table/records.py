@@ -238,6 +238,8 @@ class Refusal(StrEnum):
     ANSWER_TIME_OVER = "answer-time-over"
     NOT_ALLOWED = "not-allowed"
     HAND_NOT_OPEN = "hand-not-open"
+    NOT_EVERYONE_AGREED = "not-everyone-agreed"
+    NO_SHARING_LIST = "no-sharing-list"
 
 
 type CommandRefusal = Refusal | BidRefusal | DeclarationRefusal | PlayRefusal | KontraRefusal | PushRefusal

@@ -47,21 +47,21 @@ def presence():
 
 class TestConnectedAccounts:
     def test_nobody_is_connected_to_a_table_nobody_opened(self, presence):
-        assert run(presence.connected(TABLE)) == frozenset()
+        assert run(presence.attendance(TABLE)).streams == frozenset()
 
     def test_an_account_in_two_tabs_is_connected_once_until_its_last_tab_closes(self, presence, wakes):
         first = connect(presence, TABLE, "anna", wakes.callback("first"))
         second = connect(presence, TABLE, "anna", wakes.callback("second"))
 
         run(presence.close(first))
-        assert run(presence.connected(TABLE)) == {"anna"}
+        assert run(presence.attendance(TABLE)).streams == {"anna"}
         run(presence.close(second))
-        assert run(presence.connected(TABLE)) == frozenset()
+        assert run(presence.attendance(TABLE)).streams == frozenset()
 
     def test_each_table_keeps_its_own_connections(self, presence, wakes):
         connect(presence, TABLE, "anna", wakes.callback("anna"))
 
-        assert run(presence.connected(OTHER_TABLE)) == frozenset()
+        assert run(presence.attendance(OTHER_TABLE)).streams == frozenset()
 
     def test_the_lobby_reads_every_table_from_one_read_of_the_roster(self, leases):
         presence = idle_presence(leases=leases)
@@ -82,7 +82,7 @@ class TestConnectedAccounts:
         run(presence.close(subscription))
         run(presence.close(subscription))
 
-        assert run(presence.connected(TABLE)) == {"ben"}
+        assert run(presence.attendance(TABLE)).streams == {"ben"}
 
 
 class TestPublishing:

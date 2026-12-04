@@ -19,7 +19,7 @@ from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.log_lines import lines_of, logged
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import MCP_GROUP
-from tests.web.support.agent import UPDATED, Agent, write_invitation
+from tests.web.support.agent import UPDATED, Agent, owners_agent, owners_table, write_invitation
 from tests.web.support.calling import a_person
 from tests.web.support.playing import HERZ_GAME
 from tests.web.support.presence import HOLD_SECONDS
@@ -42,21 +42,8 @@ def time():
 skat = pytest.fixture(name="skat")(running_skat)
 
 
-@pytest.fixture
-def owner(skat):
-    """The person the agent works for: their headers and account."""
-    return skat.member()
-
-
-@pytest.fixture
-def agent(skat, issuer, owner):
-    return Agent(skat, issuer, agent_owner=owner[1].id)
-
-
-@pytest.fixture
-def table_id(skat, owner):
-    """A table the owner opened and sits at, with no stream open."""
-    return skat.opened_table(owner[0])
+agent = pytest.fixture(name="agent")(owners_agent)
+table_id = pytest.fixture(name="table_id")(owners_table)
 
 
 @pytest.fixture
@@ -183,7 +170,7 @@ class TestAnInvitationIsAcceptedAtOnce:
         with at_the_table(skat, table_id, owner):
             answer = agent.accept(table_id, offer, keep_days=days)
 
-        assert answer.is_error
+        assert (answer.is_error, answer.text.startswith(ARGUMENTS_REFUSED_TEXT)) == (True, True)
         assert "keep_days" in answer.text
         assert keep_days_of(skat, table_id) == [None, None, None]
         assert [standing["state"] for standing in standing_of(agent)] == ["invited"]

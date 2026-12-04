@@ -36,7 +36,7 @@ class TestWhoIsConnected:
     def test_a_stream_on_one_pod_counts_on_the_other(self, run, connect, holding, elsewhere):
         connect(elsewhere, TABLE, "anna", lambda: None)
 
-        assert run(holding.connected(TABLE)) == {"anna"}
+        assert run(holding.attendance(TABLE)).streams == {"anna"}
 
 
 class TestTheHoldOfAChair:

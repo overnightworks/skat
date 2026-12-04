@@ -12,6 +12,11 @@ class AccountName(BaseModel):
     name: str
 
 
+def issuer_account_page(oidc_issuer: str) -> str:
+    """The person's own page at the issuer, where her account and her choices stand."""
+    return f"{oidc_issuer}/account"
+
+
 def create_account_router(oidc_issuer: str) -> APIRouter:
     router = APIRouter()
 
@@ -29,6 +34,6 @@ def create_account_router(oidc_issuer: str) -> APIRouter:
     # The target comes from configuration, never from the request, so the redirect cannot be steered elsewhere.
     @router.api_route(ACCOUNT_CONSOLE_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def account_console() -> RedirectResponse:
-        return RedirectResponse(f"{oidc_issuer}/account", status_code=303)
+        return RedirectResponse(issuer_account_page(oidc_issuer), status_code=303)
 
     return router

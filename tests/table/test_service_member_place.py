@@ -144,7 +144,7 @@ class TestOffersAtATable:
     def offers(self, scene, *agents, table_id=None, **facts):
         calls = [call_facts(agent.account_id, OWNER, **facts) for agent in agents]
         viewer = viewer_of(call_facts(OWNER, OWNER, **facts))
-        return scene.service.offers_at(TableId(table_id or scene.table_id), calls, **viewer)
+        return scene.service.offers_at(TableId(table_id or scene.table_id), calls, streaming(), **viewer)
 
     def test_each_agent_has_its_own_offer_from_one_read(self, scene):
         scene.invite(MOZART)
@@ -199,7 +199,9 @@ class TestOffersAtATable:
 class TestTheControlOfATable:
     def offers(self, scene, *agents):
         calls = [call_facts(agent.account_id, OWNER) for agent in agents]
-        return scene.service.offers_at(TableId(scene.table_id), calls, **viewer_of(call_facts(OWNER, OWNER)))
+        return scene.service.offers_at(
+            TableId(scene.table_id), calls, streaming(), **viewer_of(call_facts(OWNER, OWNER))
+        )
 
     @pytest.mark.parametrize("agents", [(), (MOZART,), (MOZART, BACH)], ids=["no-call", "one-call", "two-calls"])
     def test_is_full_exactly_when_no_chair_is_free_whoever_is_offered(self, scene, agents):
