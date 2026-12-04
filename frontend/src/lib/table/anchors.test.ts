@@ -109,3 +109,29 @@ describe("a place a look marks", () => {
         expect(marks(SLOT)).not.toBe(marks({ role: "trick-slot", seat: 2 }));
     });
 });
+
+describe("a drawn piece of the fixtures", () => {
+    const play = (piece: ReturnType<typeof drawnAt>): Animation => piece.animate([], { duration: 1 });
+
+    it("answers what plays on it alone, and on what is drawn in it when asked with its subtree", () => {
+        const [outer, inner] = [drawnAt(PLACE), drawnAt(PLACE)];
+        outer.append(inner);
+        play(outer);
+        play(inner);
+
+        expect(outer.getAnimations()).toHaveLength(1);
+        expect(outer.getAnimations({ subtree: false })).toHaveLength(1);
+        expect(outer.getAnimations({ subtree: true })).toHaveLength(2);
+    });
+
+    it("stops what it plays once, however often it is cancelled", () => {
+        const piece = drawnAt(PLACE);
+        const played = play(piece);
+        play(piece);
+
+        played.cancel();
+        played.cancel();
+
+        expect(piece.playing).toHaveLength(1);
+    });
+});

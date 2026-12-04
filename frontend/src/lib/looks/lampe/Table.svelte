@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
+    import AnimationLayer from "#lib/table/AnimationLayer.svelte";
     import AskPlaque from "#lib/table/AskPlaque.svelte";
     import DeclareControl from "#lib/table/DeclareControl.svelte";
     import PushControl from "#lib/table/PushControl.svelte";
@@ -27,6 +28,7 @@
     import SeriesEnd from "./SeriesEnd.svelte";
     import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
+    import Tray from "./Tray.svelte";
     import Trick from "./Trick.svelte";
 
     // Unter der Lampe: a pub table at night seen from a little above, under a hanging lamp. Only the felt is tilted;
@@ -55,6 +57,7 @@
     <div class="stage">
         <Lamp />
         <Felt />
+        <AnimationLayer reactions={scene.reactions} specs={look.reactions} />
         <header class="top">
             <LobbyKey lobby={scene.lobby} />
             <Badge mark={plaque === null}>
@@ -166,6 +169,7 @@
             <SeriesEnd end={scene.seriesEnd} {intents} />
         {/if}
         <LastTrick lastTrick={scene.lastTrick} {intents} />
+        <Tray tray={scene.reactions.tray} specs={look.reactions} {intents} />
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
         {/if}

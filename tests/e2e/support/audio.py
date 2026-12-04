@@ -109,3 +109,28 @@ def wait_for_recordings_decoded(page: Page, count: int) -> None:
 
 def wait_for_recordings_started(page: Page, count: int) -> None:
     page.wait_for_function("count => window.recordingsStarted.length >= count", arg=count)
+
+
+# A reaction reaches every page and is played within this many milliseconds of the throw.
+SHOWN_WITHIN_MILLISECONDS = 1000
+_POLLING_MILLISECONDS = 100
+
+
+def ready_to_hear(table: PlayingTable) -> dict[Page, int]:
+    """A tap wakes the sound of every page; the voices each has started by now.
+
+    The tap also fetches the voice's recordings, which a device that never chose the voice has on, so each page has
+    decoded them before a reaction is timed against its second.
+    """
+    for person in table.everyone:
+        tap(person)
+    for person in table.everyone:
+        wait_for_recordings_decoded(person, RECORDING_COUNT)
+    return {person: len(voices_started(person)) for person in table.everyone}
+
+
+def expect_played_by_every_page(heard_before: dict[Page, int]) -> None:
+    for person, count in heard_before.items():
+        wait_for_voices_started(
+            person, count + 1, within_milliseconds=SHOWN_WITHIN_MILLISECONDS, polling=_POLLING_MILLISECONDS
+        )

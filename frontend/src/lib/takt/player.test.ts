@@ -20,10 +20,12 @@ function recordingPart() {
         waitsMilliseconds: number;
         after: FillMode;
         pseudoElement?: string | null;
+        composite?: CompositeOperation;
     }[] = [];
+    const started: Animation[] = [];
     const animate = (
         frames: Keyframe[],
-        { duration, delay, fill, pseudoElement }: KeyframeAnimationOptions,
+        { duration, delay, fill, pseudoElement, composite }: KeyframeAnimationOptions,
     ): Animation => {
         played.push({
             frames,
@@ -31,10 +33,12 @@ function recordingPart() {
             waitsMilliseconds: delay as number,
             after: fill as FillMode,
             pseudoElement,
+            composite,
         });
-        return {} as Animation;
+        started.push({} as Animation);
+        return started.at(-1) as Animation;
     };
-    return { played, part: { animate } };
+    return { played, started, part: { animate } };
 }
 
 describe("a moved part", () => {
@@ -121,6 +125,35 @@ describe("a played part", () => {
 
         expect(ended).toEqual(["face", "shade"]);
         expect(asked).toEqual([{ subtree: true }]);
+    });
+});
+
+describe("a part played to add", () => {
+    it("is composed with what already plays on it, where any other play takes its place", () => {
+        const { played, part } = recordingPart();
+
+        move(part, () => POSE, 0.2);
+        move(part, () => POSE, 0.2, { composite: "add" });
+
+        expect(played.map(({ composite }) => composite)).toEqual(["replace", "add"]);
+    });
+
+    it("is written as a transform alone, so a dimmed part stays dimmed while it moves", () => {
+        const { played, part } = recordingPart();
+
+        move(part, () => POSE, 0.2, { composite: "add" });
+
+        for (const frame of played[0]?.frames ?? []) expect(Object.keys(frame)).toEqual(["transform"]);
+    });
+
+    it("answers the animation it started, as a faded part does", () => {
+        const { started, part } = recordingPart();
+
+        const moved = move(part, () => POSE, 0.2, { composite: "add" });
+        const faded = fade(part, () => 0.5, 0.2);
+
+        expect([moved, faded]).toEqual(started);
+        expect(moved).toBe(started[0]);
     });
 });
 

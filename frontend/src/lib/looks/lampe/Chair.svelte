@@ -19,10 +19,10 @@
     // to a question to the table as marks, and the cards it holds open lie face up in place of its backs; the viewer's
     // own chair says only that they lie open. The places are marked that the moments which move a card need: where a
     // card leaves the cards the chair holds hidden, each of their backs, which is the piece a moment carries too, each
-    // card it holds open, and the top card a trick becomes as it arrives on the pile. An agent whose runner states that
-    // its model works on a turn looks from side to side, for as long as the statement's seconds last, and the chair's
-    // name says so for as long; why an agent's turns do not answer stands under its name as the kit's part, in the
-    // kit's words.
+    // card it holds open, and the top card a trick becomes as it arrives on the pile; the portrait is the chair itself,
+    // which a throw leaves from. An agent whose runner states that its model works on a turn looks from side to side,
+    // for as long as the statement's seconds last, and the chair's name says so for as long; why an agent's turns do
+    // not answer stands under its name as the kit's part, in the kit's words.
     const {
         chair,
         pile,
@@ -74,7 +74,7 @@
     data-out={chair.auction.out}
     data-held={chair.held}
 >
-    <span class="portrait" aria-hidden="true">
+    <span class="portrait" aria-hidden="true" {@attach marks({ role: "chair", seat: chair.seat })}>
         {#if sitter.kind === "free"}
             <span class="free">
                 {#if chair.free === "locked"}

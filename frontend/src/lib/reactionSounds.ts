@@ -9,7 +9,8 @@ export interface Timbre {
 
 /** The reactions sound softer than the cues, which a game waits for. */
 const REACTION_LEVEL = 0.5;
-const KNOCK_GAP_SECONDS = 0.13;
+/** The seconds between the two knocks of a knock, which a look's jolt strikes on too. */
+export const KNOCK_GAP_SECONDS = 0.13;
 
 function burst(at: number, hertz: number, seconds: number, gain: number, quality = 0.8): Voice {
     return { kind: "noise", at, seconds, frequency: hertz, quality, gain };

@@ -6,9 +6,10 @@ from playwright.sync_api import Locator, Page, expect
 
 from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.audio import expect_played_by_every_page, ready_to_hear
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.passed_in_series import game_count
-from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.people import FORM_FACTORS, PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.result_card import CARD as RESULT_CARD
 from tests.e2e.support.series import series_count
@@ -145,3 +146,18 @@ def test_a_new_series_starts_every_coaster_at_zero(
         for seat in table.names:
             expect(coasters(chair_of(person, seat))).to_have_text("0")
     assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
+def test_a_tap_on_a_coaster_sounds_on_every_page(
+    deal_a_game: Callable[..., PlayingTable], form_factor: dict[str, Any]
+) -> None:
+    table = deal_a_game(form_factor)
+    table.play_out(CARDS_IN_A_GAME)
+    for person in table.everyone:
+        expect(coasters(person)).to_have_count(len(table.names))
+    heard_before = ready_to_hear(table)
+
+    coasters(table.watcher).first.click()
+
+    expect_played_by_every_page(heard_before)

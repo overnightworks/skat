@@ -15,7 +15,7 @@
         takingCard,
         trickIsMoving,
     } from "#lib/stage.svelte.ts";
-    import { tapCounts } from "#lib/tableReactions.svelte.ts";
+    import { flyingEmotes, tapCounts } from "#lib/tableReactions.svelte.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import { agentsPanel } from "./agentsPanel.svelte.ts";
     import Announcement from "./Announcement.svelte";
@@ -33,6 +33,7 @@
     import type { Face } from "./pageState.ts";
     import { pageScene, surfaceScene, told } from "./scene.ts";
     import { playedThisHand } from "./playedThisHand.svelte.ts";
+    import { reactionMoments } from "./reactionMoments.svelte.ts";
     import { fallAhead, playTalk, resetPlayTalk, settleLift } from "./playTalk.svelte.ts";
     import { resultMoment } from "./resultMoment.svelte.ts";
     import { seatNote } from "./seatNote.svelte.ts";
@@ -53,8 +54,8 @@
 
     // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
     // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
-    // move what a look draws are started here too, on the places the look marks: the trick's, the hands' and the deal's,
-    // and before them the memory of where the held cards and the skat's stood, which measures a drawing before the look
+    // move what a look draws are started here too, on the places the look marks: the trick's, the hands', the deal's and
+    // the reactions', and before them the memory of where the held cards and the skat's stood, which measures a drawing before the look
     // draws the next. While the deal holds the bid keys, any tap on the page and any key press ends it: the page listens
     // for them here, since a tap lands on whatever lies under it and a key press belongs to no element of a look.
     // `streamedVersion` and `seatedAgents` are what the page's stream brought, which the agents list follows; the page
@@ -67,6 +68,13 @@
     }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
 
     const look = lookUnderConstruction;
+    const shown = $derived(face.kind === "table" ? face.table : null);
+    const thrown = reactionMoments({
+        flying: flyingEmotes,
+        specs: look.reactions,
+        table: () => shown,
+        motion: motionOnStage,
+    });
     const dealing = $derived(dealHoldsTheKeys());
     const scene = $derived(
         face.kind === "table"
@@ -94,6 +102,7 @@
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
                       nextSeries: nextSeries.changing,
+                      reactions: thrown,
                       agents: { streamedVersion, seatedAgents, shown: agentsPanel.shown },
                   },
               )
@@ -174,7 +183,7 @@
     const tableId = $derived(face.kind === "table" ? face.table.id : closedId);
     $effect(() => (tableId === null ? undefined : readOpenedSheet(tableId)));
 
-    readResultCourse(() => (face.kind === "table" ? face.table : null));
+    readResultCourse(() => shown);
 
     $effect(() => closeList);
     $effect(() => cancelNextSeries);

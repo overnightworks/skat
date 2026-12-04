@@ -42,7 +42,9 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
-    `STYLE` is the table's style chooser, which only today's surface draws until the new look has variants.
+    `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
+    today's surface draws them until the new look has variants.
+    `THROWN` is the tray of emotes and a throw from it: drawn on the felt, told and played on every page.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
@@ -73,6 +75,7 @@ class Family(StrEnum):
     SERIES_END = "series end"
     NEWEST_FIRST = "the list of games names the newest game first"
     REACTIONS = "reactions"
+    THROWN = "thrown emotes"
     CALL = "call"
     FRAME = "frame"
     SETTINGS = "settings"

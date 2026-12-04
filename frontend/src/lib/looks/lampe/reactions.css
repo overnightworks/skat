@@ -1,0 +1,165 @@
+/* The beer coasters: the key in the near row, the tray it opens, and the coasters thrown onto the felt. A coaster is
+   drawn from its spec's shapes; this sheet owns its size and what each of its tones is. */
+[data-look="lampe"] {
+    --coaster: calc(66 * var(--u));
+    --coaster-paper: #efe2c4;
+    --coaster-edge: #c9b48a;
+    --coaster-ink: #3b2618;
+}
+
+/* The key stands left of the last trick's, level with it, and rises with it over a hand held up. */
+[data-look="lampe"] .tray-key {
+    position: absolute;
+    right: calc(var(--last-key-room) + 6 * var(--u));
+    bottom: calc(16 * var(--u) + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    width: max(44px, calc(44 * var(--u)));
+    height: max(44px, calc(44 * var(--u)));
+    padding: 0;
+    border: 0;
+    border-radius: calc(12 * var(--u));
+    color: var(--ink);
+    background: rgba(30, 20, 13, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.18);
+    cursor: pointer;
+}
+
+[data-look="lampe"]:has(.holding) .tray-key {
+    bottom: calc(var(--peek) + var(--lift) + 8 * var(--u) + env(safe-area-inset-bottom));
+}
+
+[data-look="lampe"] .tray-key svg {
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+}
+
+[data-look="lampe"] .tray {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(8 * var(--u));
+    padding: calc(12 * var(--u));
+    border-radius: calc(20 * var(--u));
+    background: rgba(22, 14, 9, 0.95);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 160, 0.18);
+}
+
+[data-look="lampe"] .tray button {
+    display: block;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+[data-look="lampe"] .tray button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* What is thrown lies upright over the felt and under the trick, the chairs, the hand and every key. */
+[data-look="lampe"] .thrown-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+[data-look="lampe"] .thrown {
+    position: absolute;
+    left: calc(var(--x) * 1px);
+    top: calc(var(--y) * 1px);
+    width: var(--coaster);
+    height: var(--coaster);
+    translate: -50% -50%;
+}
+
+[data-look="lampe"] .thrown svg {
+    rotate: calc(var(--turn) * 1deg);
+}
+
+[data-look="lampe"] [data-reaction] svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-look="lampe"] [data-reaction] text {
+    font-family: var(--font-hand);
+    font-weight: 700;
+}
+
+[data-look="lampe"] [data-reaction="clap"] {
+    --coaster-ring: #2c6fb8;
+}
+
+[data-look="lampe"] [data-reaction="laugh"] {
+    --coaster-ring: #c2405e;
+}
+
+[data-look="lampe"] [data-reaction="gasp"] {
+    --coaster-ring: #7a3db0;
+}
+
+[data-look="lampe"] [data-reaction="fire"] {
+    --coaster-ring: #c9571a;
+}
+
+[data-look="lampe"] [data-reaction="cheers"] {
+    --coaster-ring: #c58a12;
+}
+
+[data-look="lampe"] [data-reaction="knock"] {
+    --coaster-ring: #b5402a;
+}
+
+[data-look="lampe"] [data-reaction] .fill-paper {
+    fill: var(--coaster-paper);
+}
+
+[data-look="lampe"] [data-reaction] .fill-edge {
+    fill: var(--coaster-edge);
+}
+
+[data-look="lampe"] [data-reaction] .fill-ink {
+    fill: var(--coaster-ink);
+}
+
+[data-look="lampe"] [data-reaction] .fill-ring {
+    fill: var(--coaster-ring);
+}
+
+[data-look="lampe"] [data-reaction] .fill-none {
+    fill: none;
+}
+
+[data-look="lampe"] [data-reaction] .stroke-paper {
+    stroke: var(--coaster-paper);
+}
+
+[data-look="lampe"] [data-reaction] .stroke-edge {
+    stroke: var(--coaster-edge);
+}
+
+[data-look="lampe"] [data-reaction] .stroke-ink {
+    stroke: var(--coaster-ink);
+}
+
+[data-look="lampe"] [data-reaction] .stroke-ring {
+    stroke: var(--coaster-ring);
+}
+
+[data-look="lampe"] [data-reaction] .stroke-none {
+    stroke: none;
+}

@@ -14,9 +14,11 @@ import "./pages.css";
 import "./list.css";
 import "./end.css";
 import "./sound.css";
+import "./reactions.css";
 import Page from "./Page.svelte";
+import { reactions } from "./reactions.ts";
 import Table from "./Table.svelte";
 
-const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table, pages: Page };
+const lampe: SurfaceLook = { name: "look.lampeName", renderer: Table, pages: Page, reactions };
 
 export default lampe;
