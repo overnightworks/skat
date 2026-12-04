@@ -6,7 +6,7 @@ from playwright.sync_api import Page, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
-from tests.e2e.support.result_card import CARD, WON
+from tests.e2e.support.result_card import WON, result_heading
 from tests.e2e.support.series import open_the_game
 from tests.e2e.support.server import AlwaysTheSameDeal
 
@@ -36,9 +36,9 @@ def test_the_player_who_takes_every_trick_reads_won_and_the_others_read_durchmar
     table.play_out()
 
     assert table.result()["durchmarsch_seat"] == SWEEPER_SEAT
-    expect(table.pages[SWEEPER_SEAT].locator(CARD).get_by_role("heading")).to_have_text(WON)
+    expect(result_heading(table.pages[SWEEPER_SEAT])).to_have_text(WON)
     for person in (table.pages[2], table.pages[3], table.watcher):
-        expect(person.locator(CARD).get_by_role("heading")).to_have_text(DURCHMARSCH)
+        expect(result_heading(person)).to_have_text(DURCHMARSCH)
     assert page_errors == []
 
 
