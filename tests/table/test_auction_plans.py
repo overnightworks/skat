@@ -218,11 +218,6 @@ class TestTheDeciderStepsForAPlan:
         assert steps_of(seated) == steps
         assert awaited_position(seated) == awaited
 
-    def test_a_jump_set_on_the_bidders_turn_bids_at_once(self, seated: Seated) -> None:
-        plan_as(seated, MIDDLEHAND, JumpTo(23))
-
-        assert steps_of(seated) == (Bid(MIDDLEHAND, 23),)
-
     @pytest.mark.parametrize(
         ("script", "spent"),
         [
@@ -285,10 +280,17 @@ class TestTheDeciderStepsForAPlan:
         assert awaited_position(seated) == REARHAND
         assert result.view.version == seated.table().version
 
-    def test_a_pass_ahead_set_on_the_owners_turn_passes_at_once(self, seated: Seated) -> None:
-        plan_as(seated, MIDDLEHAND, PassAhead())
+    @pytest.mark.parametrize(
+        ("plan", "step"),
+        [
+            pytest.param(PassAhead(), Pass(MIDDLEHAND), id="a-pass-ahead-passes"),
+            pytest.param(JumpTo(23), Bid(MIDDLEHAND, 23), id="a-jump-bids-its-value"),
+        ],
+    )
+    def test_a_plan_set_on_the_owners_turn_takes_its_step_at_once(self, seated: Seated, plan, step) -> None:
+        plan_as(seated, MIDDLEHAND, plan)
 
-        assert steps_of(seated) == (Pass(MIDDLEHAND),)
+        assert steps_of(seated) == (step,)
 
     def test_a_limit_set_at_forehands_choice_takes_no_step_and_a_pass_ahead_passes_the_hand_in(
         self, seated: Seated
