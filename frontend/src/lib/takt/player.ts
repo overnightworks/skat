@@ -38,6 +38,11 @@ export interface Playing {
      */
     readonly startsAfter?: number;
     readonly pseudoElement?: "::after";
+    /**
+     * How the part's motion meets what else moves it: it takes its place, or with `add` it is added to it, so several
+     * motions of one part sum. What is added is a movement alone.
+     */
+    readonly composite?: "replace" | "add";
 }
 
 /** Ends what still plays on an element and on everything in it, so each part rests where the stylesheet puts it. */
@@ -55,30 +60,37 @@ function play<Look>(
     part: Part,
     drawn: { readonly track: Track<Look>; readonly frame: (look: Look) => Keyframe },
     seconds: number,
-    { stays = false, startsAfter = 0, pseudoElement }: Playing,
-): void {
+    { stays = false, startsAfter = 0, pseudoElement, composite = "replace" }: Playing,
+): Animation {
     const lasts = seconds - startsAfter;
     const frames = sampled((since) => drawn.track(startsAfter + since), lasts, FRAME_SECONDS).map(drawn.frame);
-    part.animate(frames, {
+    return part.animate(frames, {
         duration: lasts * MILLISECONDS,
         delay: startsAfter * MILLISECONDS,
         fill: fillOf(stays, startsAfter > 0),
         pseudoElement,
+        composite,
     });
 }
 
 // The player writes transform and opacity alone, so the browser composes a moment without laying out or painting again.
 
-/** Moves a part along its track for `seconds`. */
-export function move(part: Part, track: Track<Pose>, seconds: number, playing: Playing = {}): void {
-    const frame = ({ x, y, turn, wide, tall, opacity }: Pose): Keyframe => ({
-        transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${wide.toFixed(3)}, ${tall.toFixed(3)})`,
-        opacity,
-    });
-    play(part, { track, frame }, seconds, playing);
+const movedTo = ({ x, y, turn, wide, tall }: Pose): string =>
+    `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${wide.toFixed(3)}, ${tall.toFixed(3)})`;
+
+/**
+ * Moves a part along its track for `seconds` and answers what it started. A movement that is added is written as a
+ * transform alone: an added opacity would sum with the part's own and show a dimmed part whole while it moves.
+ */
+export function move(part: Part, track: Track<Pose>, seconds: number, playing: Playing = {}): Animation {
+    const frame =
+        playing.composite === "add"
+            ? (pose: Pose): Keyframe => ({ transform: movedTo(pose) })
+            : (pose: Pose): Keyframe => ({ transform: movedTo(pose), opacity: pose.opacity });
+    return play(part, { track, frame }, seconds, playing);
 }
 
-/** Lets a part appear or fade along its track for `seconds`, wherever the stylesheet draws it. */
-export function fade(part: Part, track: Track<number>, seconds: number, playing: Playing = {}): void {
-    play(part, { track, frame: (opacity) => ({ opacity }) }, seconds, playing);
+/** Lets a part appear or fade along its track for `seconds`, wherever the stylesheet draws it, and answers what it started. */
+export function fade(part: Part, track: Track<number>, seconds: number, playing: Playing = {}): Animation {
+    return play(part, { track, frame: (opacity) => ({ opacity }) }, seconds, playing);
 }

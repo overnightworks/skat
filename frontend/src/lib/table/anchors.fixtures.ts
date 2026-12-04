@@ -1,11 +1,12 @@
 import type { Place } from "#lib/takt/timeline.ts";
 import { marks, PARTS, type Anchor, type Part } from "./anchors.ts";
 
-/** What a drawn thing was asked to play: its frames, its length, and whether it stays as its track ends. */
+/** What a drawn thing was asked to play: its frames, its length, whether it stays as its track ends, and whether it is added to what else plays. */
 export interface Played {
     readonly frames: Keyframe[];
     readonly milliseconds: number;
     readonly stays: boolean;
+    readonly adds: boolean;
 }
 
 /** An element a look could have drawn. It keeps what it is asked to play, instead of playing it, until it is let rest. */
@@ -24,14 +25,27 @@ export function drawnAt({ x, y, width, turn }: Place): Drawn {
     element.getBoundingClientRect = () =>
         ({ left: x - width / 2, top: y - width / 2, width, height: width }) as DOMRect;
     const ending = (played: Played): Animation =>
-        ({ cancel: () => playing.splice(playing.indexOf(played), 1) }) as unknown as Animation;
+        ({
+            cancel: () => {
+                if (playing.includes(played)) playing.splice(playing.indexOf(played), 1);
+            },
+        }) as unknown as Animation;
     element.animate = (frames, timing) => {
-        const { duration, fill } = timing as KeyframeAnimationOptions;
-        const played = { frames: frames as Keyframe[], milliseconds: duration as number, stays: fill === "forwards" };
+        const { duration, fill, composite } = timing as KeyframeAnimationOptions;
+        const played = {
+            frames: frames as Keyframe[],
+            milliseconds: duration as number,
+            stays: fill === "forwards",
+            adds: composite === "add",
+        };
         playing.push(played);
         return ending(played);
     };
-    element.getAnimations = () => playing.map(ending);
+    // As a browser does, an element asked with its subtree answers what plays on everything drawn inside it too.
+    element.getAnimations = (options) => [
+        ...playing.map(ending),
+        ...(options?.subtree === true ? [...element.children].flatMap((inside) => inside.getAnimations(options)) : []),
+    ];
     return element;
 }
 

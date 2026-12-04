@@ -2,7 +2,17 @@ import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnFrom, type Aloft } from "./aloft.ts";
 import { gripStoppingWithin, thrownAt, type Throw } from "./land.ts";
 import { cardFork } from "./seed.ts";
-import { mix, phase, shorterTurn, smooth, type Place, type Pose, type Timeline, type Track } from "./timeline.ts";
+import {
+    mix,
+    phase,
+    shorterTurn,
+    smooth,
+    spring,
+    type Place,
+    type Pose,
+    type Timeline,
+    type Track,
+} from "./timeline.ts";
 
 /** How a motion set rests, lifts and gathers a finished trick. */
 export interface GatherSet {
@@ -113,15 +123,6 @@ const FLASH_STANDS_SECONDS = 0.15;
 const FLASH_FADES_SECONDS = { springs: 0.9, glides: 0.3 };
 const HOP_SECONDS = 0.3;
 const HOP_PIXELS = 5;
-
-// A damped spring from 0 to 1 that starts at rest; a damping below 1 lets it swing past 1.
-function spring(seconds: number, { hertz, damping }: { hertz: number; damping: number }): number {
-    if (seconds <= 0) return 0;
-    const speed = 2 * Math.PI * hertz;
-    const swing = speed * Math.sqrt(1 - damping * damping);
-    const left = Math.cos(swing * seconds) + ((damping * speed) / swing) * Math.sin(swing * seconds);
-    return 1 - Math.exp(-damping * speed * seconds) * left;
-}
 
 function between(from: Aloft, to: Aloft, share: number): Aloft {
     return {

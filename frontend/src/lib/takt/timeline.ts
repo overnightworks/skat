@@ -43,6 +43,15 @@ export const shorterTurn = (from: number, to: number): number => ((to - from + 5
 export const phase = (seconds: number, start: number, length: number): number =>
     Math.min(1, Math.max(0, (seconds - start) / length));
 
+/** A damped spring from 0 to 1 that starts at rest; a damping below 1 lets it swing past 1. */
+export function spring(seconds: number, { hertz, damping }: { hertz: number; damping: number }): number {
+    if (seconds <= 0) return 0;
+    const speed = 2 * Math.PI * hertz;
+    const swing = speed * Math.sqrt(1 - damping * damping);
+    const left = Math.cos(swing * seconds) + ((damping * speed) / swing) * Math.sin(swing * seconds);
+    return 1 - Math.exp(-damping * speed * seconds) * left;
+}
+
 /** A track's looks at evenly spaced instants no further apart than a frame, from the cue to the end, both included. */
 export function sampled<Look>(track: Track<Look>, seconds: number, frameSeconds: number): Look[] {
     const frames = Math.ceil(seconds / frameSeconds);

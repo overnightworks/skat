@@ -16,19 +16,29 @@ const shows = (track: AnyTrack): track is Track<number> => typeof track(0) === "
  */
 export type Ending = () => void;
 
-// Plays `track` on what a look marked for it and answers what it played on: nothing while no look marks it, and nothing
-// for a part the timeline has no track for.
-function play(marked: Element | undefined, track: AnyTrack | undefined, seconds: number, playing?: Playing): Element[] {
+// Plays `track` on what a look marked for it and answers how to end it: nothing while no look marks it, and nothing for
+// a part the timeline has no track for. A play that is added to what else moves its place ends alone, so every other
+// motion on the place and inside it plays on; any other lets the place and everything in it rest.
+function play(marked: Element | undefined, track: AnyTrack | undefined, seconds: number, playing?: Playing): Ending[] {
     if (marked === undefined || track === undefined) return [];
-    if (shows(track)) fade(marked, track, seconds, playing);
-    else move(marked, track, seconds, playing);
-    return [marked];
+    const started = shows(track) ? fade(marked, track, seconds, playing) : move(marked, track, seconds, playing);
+    if (playing?.composite === "add")
+        return [
+            () => {
+                started.cancel();
+            },
+        ];
+    return [
+        () => {
+            letRest(marked);
+        },
+    ];
 }
 
 const endingOn =
-    (played: readonly Element[]): Ending =>
+    (endings: readonly Ending[]): Ending =>
     () => {
-        played.forEach(letRest);
+        for (const end of endings) end();
     };
 
 /** Plays `track` for `seconds` on what a look marked for `anchor` itself; nothing while no look marks it. */

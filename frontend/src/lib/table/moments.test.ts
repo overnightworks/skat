@@ -116,6 +116,63 @@ describe("the ending of what was played", () => {
     });
 });
 
+describe("a play that adds", () => {
+    const TABLE: Anchor = { role: "table" };
+    const shakes = (): Pose => ({ ...POSE, x: 0, y: 3 });
+
+    it("leaves another play on the same place playing, and each adds to what plays there", () => {
+        const table = drawnAt(PLACE);
+        mark(table, TABLE);
+
+        playAt(TABLE, shakes, 0.2, { composite: "add" });
+        playAt(TABLE, shakes, 0.2, { composite: "add", startsAfter: 0.1 });
+
+        expect(table.playing.map(({ adds }) => adds)).toEqual([true, true]);
+    });
+
+    it("ends only the animations it started, never another on its place nor one inside it", () => {
+        const table = drawnAt(PLACE);
+        const laid = laidAt(SLOT, PLACE);
+        table.append(laid.card);
+        mark(table, TABLE);
+        playPartsAt(SLOT, { card: moves }, 0.5);
+        const other = playAt(TABLE, shakes, 0.2, { composite: "add" });
+        const first = table.playing[0];
+
+        const end = playAt(TABLE, shakes, 0.2, { composite: "add" });
+        end();
+
+        expect(table.playing).toEqual([first]);
+        expect(laid.card.playing).toHaveLength(1);
+        other();
+        expect(table.playing).toEqual([]);
+        expect(laid.card.playing).toHaveLength(1);
+    });
+
+    it("is written as a transform alone", () => {
+        const table = drawnAt(PLACE);
+        mark(table, TABLE);
+
+        playAt(TABLE, shakes, 0.2, { composite: "add" });
+
+        for (const frame of table.playing[0]?.frames ?? []) expect(Object.keys(frame)).toEqual(["transform"]);
+    });
+
+    it("lets a play that takes its place's motion over end everything on the place and inside it, as before", () => {
+        const table = drawnAt(PLACE);
+        const laid = laidAt(SLOT, PLACE);
+        table.append(laid.card);
+        mark(table, TABLE);
+        playPartsAt(SLOT, { card: moves }, 0.5);
+
+        const end = playAt(TABLE, shakes, 0.2);
+        end();
+
+        expect(table.playing).toEqual([]);
+        expect(laid.card.playing).toEqual([]);
+    });
+});
+
 describe("what is marked at an anchor", () => {
     it("is one thing while its element stays, another for another element and nothing while unmarked", () => {
         const unmark = mark(drawnAt(PLACE), SLOT);
