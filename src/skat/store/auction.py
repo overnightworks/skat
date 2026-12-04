@@ -4,7 +4,7 @@ from sqlalchemy import CheckConstraint, Column, ForeignKeyConstraint, Integer, S
 from sqlalchemy.dialects.postgresql import insert as upsert
 
 from skat.engine.bidding import VALID_BIDS
-from skat.store.schema import chairs, held_back, metadata, one_of
+from skat.store.schema import chairs, metadata, one_of
 from skat.table.records import AuctionPlan, BidLimit, JumpTo, PassAhead, PlanMode, SeatPlan
 
 if TYPE_CHECKING:
@@ -29,7 +29,6 @@ auction_plans = Table(
     Column("mode", Text),
     ForeignKeyConstraint(["table_id", "seat"], [chairs.c.table_id, chairs.c.seat], ondelete="CASCADE"),
     one_of("kind", (LIMIT_KIND, PASS_KIND, JUMP_KIND), "auction_plans_kind_is_a_kind"),
-    held_back("kind", [JUMP_KIND]),
     one_of("mode", (mode.value for mode in PlanMode), "auction_plans_mode_is_a_mode"),
     CheckConstraint(
         f"(kind = '{LIMIT_KIND}') = (value IS NOT NULL AND mode IS NOT NULL)",

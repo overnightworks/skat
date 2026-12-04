@@ -422,6 +422,7 @@ class TestAuctionOnTheWire:
         }
 
         own = {name: auction.pop("hand_values") for name, auction in auctions.items()}
+        bids_ahead = {name: auction.pop("bids_ahead") for name, auction in auctions.items()}
         assert auctions["middlehand"] == {
             "turn_seat": seat_of_middlehand,
             "facing_seat": seat_of_forehand,
@@ -435,6 +436,7 @@ class TestAuctionOnTheWire:
         }
         for name in ("forehand", "rearhand", "watcher"):
             assert auctions[name] == {**auctions["middlehand"], "values": []}
+        assert bids_ahead == {"forehand": False, "middlehand": True, "rearhand": True, "watcher": False}
         # The known deal gives the forehand the jack of clubs alone and the middlehand the jack of spades alone: with
         # one or without one, game two. The rearhand holds the two red jacks: without two, game three.
         assert own == {
