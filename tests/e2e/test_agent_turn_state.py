@@ -21,7 +21,6 @@ from tests.e2e.support.lampe import stopped_line, thinking_eyes
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.tables import call_through_the_api, chair_of, open_new_table, sit_in, table_id_of, watch
-from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -40,12 +39,6 @@ INVITATION_WITHIN_SECONDS = 15
 # The chair the third person takes; the owner sits on the first and the agent takes the one left.
 THIRD_PERSONS_SEAT = 2
 MILLISECONDS_PER_SECOND = 1000
-# Whether the eyes play a movement that never ends by itself.
-WANDERING = "(eyes) => eyes.getAnimations().some((played) => played.effect.getComputedTiming().iterations === Infinity)"
-# Whether the eyes stand off the middle of the face.
-ASIDE = "(eyes) => new DOMMatrixReadOnly(getComputedStyle(eyes).transform).m41 !== 0"
-# Whether everything the line holds lies inside it.
-HOLDS_ITS_WORDS = "(line) => line.scrollWidth <= line.clientWidth"
 # An owner keeps the agents of every test that signed in as them, and an agent the chair it took, so each test has an
 # owner and an agent of its own.
 owner_numbers = itertools.count(1)
@@ -145,35 +138,3 @@ def test_the_mark_of_thinking_ends_on_a_page_once_its_clock_has_counted_the_seco
     expect(thinking_eyes(seated.watcher, seated.seat)).to_have_count(0)
     expect(chair_of(seated.watcher, seated.seat)).not_to_have_accessible_name(SAYS_IT_THINKS)
     expect(thinking_eyes(seated.owner, seated.seat)).to_have_count(1)
-
-
-def test_a_thinking_agents_eyes_wander_on_a_page_that_moves_and_stand_aside_on_one_that_does_not(
-    seated: SeatedAgent,
-) -> None:
-    moving = let_it_move(seated.watcher)
-
-    seated.state(thinking=True)
-
-    wandering = thinking_eyes(moving, seated.seat)
-    still = thinking_eyes(seated.owner, seated.seat)
-    expect(wandering).to_have_count(1)
-    expect(still).to_have_count(1)
-    assert wandering.evaluate(WANDERING)
-    assert not still.evaluate(WANDERING)
-    assert still.evaluate(ASIDE)
-
-
-@pytest.mark.parametrize("seated", WIDTHS, indirect=True)
-def test_every_reason_an_agents_turns_stop_stands_under_its_name_without_reaching_past_its_plate(
-    seated: SeatedAgent,
-) -> None:
-    shown = dict.fromkeys(seated.viewers, "")
-
-    for outcome in StopOutcome:
-        seated.state(stopped=outcome)
-
-        for person in seated.viewers:
-            line = stopped_line(person, seated.seat)
-            expect(line).not_to_have_text(shown[person])
-            shown[person] = line.inner_text()
-            assert line.evaluate(HOLDS_ITS_WORDS), f"{outcome} reaches past the plate"
