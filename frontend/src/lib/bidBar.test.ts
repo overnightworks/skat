@@ -3,12 +3,15 @@ import {
     bidBar,
     chipTap,
     limitAt,
+    limitFlipped,
+    limitKey,
     livePick,
     passAheadTap,
     passedLimit,
     stepWith,
     takenBack,
     type BidBar,
+    type BidLimit,
     type BidStep,
 } from "#lib/bidBar.ts";
 import { EVERY_HAND_DEALT, FOREHAND, MIDDLEHAND, REARHAND, table as dealtTable } from "#lib/cues.fixtures.ts";
@@ -164,6 +167,55 @@ describe("his plan on the bar", () => {
         { name: "takes „Weg“ back", plan: PASS_AHEAD, sent: null },
     ])("a tap on „Weg“ off his turn $name", ({ plan, sent }) => {
         expect(passAheadTap(barOf({ plan }))).toEqual(sent);
+    });
+});
+
+describe("his limit against the value that stands", () => {
+    it.each([
+        { name: "is reached at the value that stands", standing: 36, reached: true },
+        { name: "is reached below the value that stands", standing: 40, reached: true },
+        { name: "is not reached above the value that stands", standing: 33, reached: false },
+        { name: "is not reached before the first bid", standing: null, reached: false },
+    ])("a limit at 36 $name", ({ standing, reached }) => {
+        expect(barOf({ standing, plan: ASK_36 }).limitReached).toBe(reached);
+    });
+
+    it("is not reached without a limit", () => {
+        expect(barOf({ standing: 40 }).limitReached).toBe(false);
+    });
+
+    it.each([
+        { name: "asks above itself to pass there", limit: ASK_36, mode: "fixed" },
+        { name: "passing above itself asks", limit: FIXED_36, mode: "ask" },
+    ] as const)("a limit that $name when flipped", ({ limit, mode }) => {
+        expect(limitFlipped(barOf({ plan: limit }).limit as BidLimit)).toEqual({ kind: "limit", value: 36, mode });
+    });
+});
+
+describe("the „bis“ key", () => {
+    it.each([
+        {
+            name: "says the picked value, which it sets as the limit",
+            plan: null,
+            pick: 33,
+            key: { value: 33, limit: false },
+        },
+        {
+            name: "says the picked value in place of the limit",
+            plan: ASK_36,
+            pick: 33,
+            key: { value: 33, limit: false },
+        },
+        {
+            name: "says the limit without a pick, which a tap takes back",
+            plan: ASK_36,
+            pick: null,
+            key: { value: 36, limit: true },
+        },
+        { name: "is the limit when the pick is the limit", plan: ASK_36, pick: 36, key: { value: 36, limit: true } },
+        { name: "is none with neither a pick nor a limit", plan: null, pick: null, key: null },
+    ])("$name", ({ plan, pick, key }) => {
+        expect(limitKey(barOf({ plan }), pick)).toEqual(key);
     });
 });
 

@@ -3,7 +3,7 @@ import { declaringAt, FOREHAND, MIDDLEHAND, REARHAND, table } from "#lib/cues.fi
 import { auctionWith } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
 import type { Auction, AuctionWord, Declaring, Hand, Table } from "../../routes/(start)/tables.ts";
-import { auctionOf, chairAuction, declaringPlaqueOf } from "./auction.ts";
+import { auctionOf, chairAuction, declaringPlaqueOf, type BidStrip } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import type { ChairScene } from "./scene.ts";
 
@@ -224,6 +224,75 @@ describe("the auction of the table", () => {
         const over = inAuction({ awaiting: null, turn_seat: null, facing_seat: null });
 
         expect(auctionOf(over)).toMatchObject({ running: false, standing: null, duel: null, plaque: null });
+    });
+});
+
+describe("what the bid panel tells of the others", () => {
+    const YOU = words["table.sideYou"];
+    const BID_TURN = { awaiting: "bid", turn_seat: MIDDLEHAND, facing_seat: FOREHAND } as const;
+    type Case = { name: string; viewer: number; auction: Partial<Auction>; strip: BidStrip };
+
+    it.each<Case>([
+        {
+            name: "names who hears and who waits on his bid turn, the standing value not yet said",
+            viewer: MIDDLEHAND,
+            auction: BID_TURN,
+            strip: {
+                says: words["bid.saysYou"]({ name: YOU }),
+                hears: words["bid.hears"]({ name: "player 1" }),
+                waits: words["bid.waits"]({ name: "player 3" }),
+            },
+        },
+        {
+            name: "names the bidder with the value said and who waits on his answer",
+            viewer: FOREHAND,
+            auction: STANDING_18,
+            strip: {
+                says: `${words["bid.says"]({ name: "player 2" })} 18`,
+                hears: words["bid.hearsYou"]({ name: YOU }),
+                waits: words["bid.waits"]({ name: "player 3" }),
+            },
+        },
+        {
+            name: "names himself as the one who waits off his turn",
+            viewer: REARHAND,
+            auction: STANDING_18,
+            strip: {
+                says: `${words["bid.says"]({ name: "player 2" })} 18`,
+                hears: words["bid.hears"]({ name: "player 1" }),
+                waits: words["bid.waitsYou"]({ name: YOU }),
+            },
+        },
+        {
+            name: "names nobody who waits once only two are left",
+            viewer: MIDDLEHAND,
+            auction: { ...BID_TURN, steps: [PASS_OF(REARHAND)] },
+            strip: {
+                says: words["bid.saysYou"]({ name: YOU }),
+                hears: words["bid.hears"]({ name: "player 1" }),
+                waits: null,
+            },
+        },
+        {
+            name: "says only that he opens, after two passes",
+            viewer: FOREHAND,
+            auction: { awaiting: "play", turn_seat: FOREHAND, facing_seat: null },
+            strip: { says: words["bid.saysYou"]({ name: YOU }), hears: null, waits: null },
+        },
+    ])("$name", ({ viewer, auction, strip }) => {
+        expect(auctionOf(inAuction(auction, viewer)).bid.strip).toEqual(strip);
+    });
+
+    it.each([
+        { name: "none before the first bid", viewer: MIDDLEHAND, auction: BID_TURN, mark: null },
+        { name: "„Du“ on a value he said", viewer: MIDDLEHAND, auction: STANDING_18, mark: YOU },
+        { name: "the first letter of the sayer's position", viewer: FOREHAND, auction: STANDING_18, mark: "M" },
+    ] as const)("marks the standing value with who said it: $name", ({ viewer, auction, mark }) => {
+        expect(auctionOf(inAuction(auction, viewer)).bid.standingMark).toBe(mark);
+    });
+
+    it("tells nothing to a viewer without a bar", () => {
+        expect(auctionOf(inAuction(STANDING_18)).bid).toMatchObject({ strip: null, standingMark: null });
     });
 });
 

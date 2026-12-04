@@ -1,44 +1,30 @@
 <script lang="ts">
-    import type { Snippet } from "svelte";
     import { chipTap, limitAt, livePick, passAheadTap, stepWith, type BidLimit } from "#lib/bidBar.ts";
-    import LockIcon from "#lib/ui/LockIcon.svelte";
     import { words } from "#lib/words.ts";
-    import type { Game, PlanMode } from "../../routes/(start)/tables.ts";
+    import type { PlanMode } from "../../routes/(start)/tables.ts";
     import type { BidPart } from "./auction.ts";
-    import { BidChoice, HOLD_MILLISECONDS } from "./bidChoice.svelte.ts";
+    import { BidChoice } from "./bidChoice.svelte.ts";
     import { CHECK, UP } from "./icons.ts";
     import type { AuctionIntents } from "./intents.ts";
+    import ModeMark from "./ModeMark.svelte";
     import PathIcon from "./PathIcon.svelte";
+    import { fillsWhileHeld, scaleKeyHandlers } from "./scaleKeys.ts";
     import StepKey from "./StepKey.svelte";
+    import SuitMark from "./SuitMark.svelte";
 
-    // The viewer's bid control, which every look composes: the step key, the limit key for a picked value, „Weg“, the
-    // chips, the key that opens the scale, the scale and the limit line. It holds no live region, since the word of a
-    // plan taken back is said where the table says its words. The class names are the look's hooks: blue is what he
-    // says now and brass what the table does for him.
+    // The viewer's bid control on today's surface: the step key, the limit key for a picked value, „Weg“, the chips, the
+    // key that opens the scale, the scale and the limit line. The new look draws its own panel from the same decisions.
+    // It holds no live region, since the word of a plan taken back is said where the table says its words. The class
+    // names are the look's hooks: blue is what he says now and brass what the table does for him.
     const { part, auction }: { part: BidPart; auction: AuctionIntents } = $props();
 
     const CROSS = "M6 6l12 12M18 6L6 18";
-    const QUESTION = "M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.7.3-1.2.9-1.2 1.6v.8M12 18h.01";
     const DOTS = "M5.5 12h.01M12 12h.01M18.5 12h.01";
 
     const bid = new BidChoice(
         () => part,
         () => auction,
     );
-    // Svelte wraps a handler written as a member in a function of its own; the bound arrow goes in as it stands.
-    const { release } = bid;
-
-    // The ring fills in the time the hold takes.
-    function fillsWhileHeld(ring: HTMLElement): void {
-        ring.style.setProperty("--hold-time", `${String(HOLD_MILLISECONDS)}ms`);
-    }
-
-    // The keyboard's value moves to the middle, clear of the fades; a pointer's press stays under the finger.
-    function centresForTheKeyboard({ currentTarget }: FocusEvent & { currentTarget: HTMLElement }): void {
-        if (currentTarget.matches(":focus-visible"))
-            currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
-    }
-
     // The scale opens where the auction stands, with the values just bid still in sight.
     function openAtStanding(view: HTMLElement): void {
         const first = view.querySelector(".v:not(.gone)") as HTMLElement;
@@ -48,24 +34,12 @@
 
 {#snippet word(text: string | number)}{text}{/snippet}
 
-{#snippet suit(game: Game | null)}
-    {#if game !== null}
-        <span class={["suit", game]} aria-hidden="true">
-            <svg viewBox="0 0 100 100"><use href={`#suit-${game}`} /></svg>
-        </span>
-    {/if}
-{/snippet}
-
 {#snippet upTo(limit: BidLimit)}
-    <span class="bis">{@render word(words["bid.upTo"])}{@render suit(limit.game)}<b>{limit.value}</b></span>
+    <span class="bis">{@render word(words["bid.upTo"])}<SuitMark game={limit.game} /><b>{limit.value}</b></span>
 {/snippet}
-
-{#snippet question()}<PathIcon path={QUESTION} width={2.2} />{/snippet}
-
-{#snippet lock()}<LockIcon />{/snippet}
 
 <!-- Without a bar the table has said „Weg“ for him, and the keys only show what he chose. -->
-{#snippet modeKey(limit: BidLimit, mode: PlanMode, label: string, mark: Snippet)}
+{#snippet modeKey(limit: BidLimit, mode: PlanMode, label: string)}
     <button
         type="button"
         class:on={limit.mode === mode}
@@ -75,14 +49,14 @@
             void bid.plan({ kind: "limit", value: limit.value, mode });
         }}
     >
-        {@render mark()}{@render word(label)}
+        <ModeMark {mode} />{@render word(label)}
     </button>
 {/snippet}
 
 {#snippet modes(limit: BidLimit)}
     <span class="mode" role="group" aria-label={words["bid.aboveLimit"]}>
-        {@render modeKey(limit, "ask", words["bid.ask"], question)}
-        {@render modeKey(limit, "fixed", words["bid.fixed"], lock)}
+        {@render modeKey(limit, "ask", words["bid.ask"])}
+        {@render modeKey(limit, "fixed", words["bid.fixed"])}
     </span>
 {/snippet}
 
@@ -132,18 +106,9 @@
                             class:pick={each.value === pick}
                             aria-pressed={each.value === pick}
                             disabled={each.gone}
-                            onfocus={centresForTheKeyboard}
-                            onpointerdown={() => {
-                                bid.press(each);
-                            }}
-                            onpointerup={release}
-                            onpointerleave={release}
-                            onpointercancel={release}
-                            onclick={(event) => {
-                                bid.tap(each, event.detail);
-                            }}
+                            {...scaleKeyHandlers(bid, each)}
                         >
-                            {@render suit(each.game)}<b>{each.value}</b>
+                            <SuitMark game={each.game} /><b>{each.value}</b>
                             {#if each.holdHint}
                                 <span class="hint" aria-hidden="true">{@render word(words["bid.pressAndHold"])}</span>
                             {/if}
@@ -182,7 +147,7 @@
                         void bid.plan(chipTap(bar, chip.value));
                     }}
                 >
-                    {@render suit(chip.game)}<b>{chip.value}</b>
+                    <SuitMark game={chip.game} /><b>{chip.value}</b>
                 </button>
             {/each}
             <button
