@@ -333,9 +333,11 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
 
 def card_faces(scope: Scope | Locator) -> Locator:
     """The card faces on the table, or inside the part of it `scope` names; a game's end leaves none of them unless
-    its deciding trick is drawn.
+    its deciding trick is drawn. The minis of a game's course are the sheet's record, not cards on the table.
     """
-    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(".card-face")
+    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(
+        ".card-face:not(.course .card-face)"
+    )
 
 
 def strip_point(card: Locator) -> dict[str, float]:
