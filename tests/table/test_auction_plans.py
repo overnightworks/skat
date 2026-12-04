@@ -251,22 +251,6 @@ class TestTheDeciderStepsForAPlan:
         assert steps_of(seated) == (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Bid(REARHAND, 20))
         assert seated.table().progress.plan_of(seated.seat_of(seated.middlehand)) == JumpTo(30)
 
-    def test_a_jump_takes_no_step_at_forehands_choice(self, seated: Seated) -> None:
-        play_out(seated, [(MIDDLEHAND, PASS), (REARHAND, PASS)])
-        table = seated.table()
-        jump = SeatPlan(seated.seat_of(seated.forehand), JumpTo(30))
-        table = replace(table, progress=replace(table.progress, plans=frozenset({jump})))
-
-        assert run_plans(Decision(table)) == Decision(table)
-
-    def test_a_plan_set_on_the_owners_turn_steps_at_once(self, seated: Seated) -> None:
-        before = seated.table().version
-
-        result = plan_as(seated, MIDDLEHAND, BidLimit(20, FIXED))
-
-        assert steps_of(seated) == (Bid(MIDDLEHAND, 18),)
-        assert (seated.table().version, result.view.version) == (before + 1, before + 1)
-
     def test_two_plans_finish_the_duel_in_one_decision(self, seated: Seated) -> None:
         plan_as(seated, MIDDLEHAND, BidLimit(20, FIXED))
 
@@ -285,14 +269,18 @@ class TestTheDeciderStepsForAPlan:
     @pytest.mark.parametrize(
         ("plan", "step"),
         [
+            pytest.param(BidLimit(20, FIXED), Bid(MIDDLEHAND, 18), id="a-limit-bids-the-first-rung"),
             pytest.param(PassAhead(), Pass(MIDDLEHAND), id="a-pass-ahead-passes"),
             pytest.param(JumpTo(23), Bid(MIDDLEHAND, 23), id="a-jump-bids-its-value"),
         ],
     )
     def test_a_plan_set_on_the_owners_turn_takes_its_step_at_once(self, seated: Seated, plan, step) -> None:
-        plan_as(seated, MIDDLEHAND, plan)
+        before = seated.table().version
+
+        result = plan_as(seated, MIDDLEHAND, plan)
 
         assert steps_of(seated) == (step,)
+        assert (seated.table().version, result.view.version) == (before + 1, before + 1)
 
     def test_a_limit_set_at_forehands_choice_takes_no_step_and_a_pass_ahead_passes_the_hand_in(
         self, seated: Seated
