@@ -1,8 +1,9 @@
 <script lang="ts">
+    import { TurnState, type KitWords } from "overnightworks-design";
     import { marks } from "#lib/table/anchors.ts";
     import AnswerMarks from "#lib/table/AnswerMarks.svelte";
     import OpenTag from "#lib/table/OpenTag.svelte";
-    import { positionWord, roleWord, type ChairScene, type Pile } from "#lib/table/scene.ts";
+    import { positionWord, roleWord, ThinkingMark, type ChairScene, type Pile } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import { words } from "#lib/words.ts";
 
@@ -19,7 +20,9 @@
     // own chair says only that they lie open. The places are marked that the moments which move a card need: where a
     // card leaves the cards the chair holds hidden, each of their backs, which is the piece a moment carries too, each
     // card it holds open, and the top card a trick becomes as it arrives on the pile; the portrait is the chair itself,
-    // which a throw leaves from.
+    // which a throw leaves from. An agent whose runner states that its model works on a turn looks from side to side,
+    // for as long as the statement's seconds last, and the chair's name says so for as long; why an agent's turns do
+    // not answer stands under its name as the kit's part, in the kit's words.
     const {
         chair,
         pile,
@@ -27,6 +30,7 @@
         onsit,
         oninvite,
         oncallagent,
+        kitWords,
     }: {
         chair: ChairScene;
         pile: Pile | null;
@@ -34,6 +38,7 @@
         onsit: () => void;
         oninvite: () => void;
         oncallagent: () => void;
+        kitWords: KitWords;
     } = $props();
 
     const sitter = $derived(chair.sitter);
@@ -45,12 +50,23 @@
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
     const backs = $derived(Array.from({ length: chair.faceDown ?? 0 }, (_, index) => index));
     const ownOpen = $derived(chair.mine && chair.open !== null);
+    const stopped = $derived(sitter.kind === "agent" ? sitter.stopped : null);
+    const thinking = new ThinkingMark();
+    const name = $derived((thinking.shows ? chair.thinkingName : null) ?? chair.name);
+
+    $effect(() => {
+        thinking.take(sitter.kind === "agent" ? sitter.thinking : null);
+    });
+
+    $effect(() => () => {
+        thinking.stop();
+    });
 </script>
 
 <div
     class="chair"
     role="group"
-    aria-label={chair.name}
+    aria-label={name}
     data-place={chair.place}
     data-seat={chair.seat}
     data-turn={chair.onTurn}
@@ -74,8 +90,10 @@
             <svg class="agent" viewBox="0 0 100 100" focusable="false">
                 <path class="agent-body" d="M50 6L88 28V72L50 94L12 72V28Z" />
                 <rect class="agent-visor" x="24" y="38" width="52" height="24" rx="12" />
-                <rect class="agent-eye" x="35" y="45" width="9" height="10" rx="4.5" />
-                <rect class="agent-eye" x="56" y="45" width="9" height="10" rx="4.5" />
+                <g class="agent-eyes" data-thinking={thinking.shows}>
+                    <rect class="agent-eye" x="35" y="45" width="9" height="10" rx="4.5" />
+                    <rect class="agent-eye" x="56" y="45" width="9" height="10" rx="4.5" />
+                </g>
             </svg>
         {:else}
             <span class="avatar">{sitter.name.slice(0, 1)}</span>
@@ -103,6 +121,9 @@
                 </span>
             {/if}
         </span>
+        {#if stopped !== null}
+            <span class="stopped"><TurnState outcome={stopped} words={kitWords} /></span>
+        {/if}
         {#if chair.role !== null || keep !== null || gives || chair.onTurn || chair.auction.waits || chair.auction.out || chair.ready !== null || chair.marks.length > 0 || ownOpen}
             <span class="tags" aria-hidden="true">
                 {#if chair.role !== null}

@@ -51,6 +51,7 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 # at a seat, which every look serves. A new module names its regions here, or its collection fails.
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
+    "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS}),
     "test_call_frame": frozenset(
         {
             Family.SEATS,

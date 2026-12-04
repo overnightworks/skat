@@ -153,6 +153,7 @@
                 }}
                 oninvite={intents.invite}
                 oncallagent={intents.callAgent}
+                {kitWords}
             />
         {/each}
         {#if scene.skat !== null}
