@@ -155,7 +155,7 @@ def test_a_table_opens_with_the_chosen_length_in_one_request_even_when_the_butto
     assert len(requests) == 1
     assert '"series_length":30' in requests[0]
     answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
-    series = answer.json()["series"]
+    series = answer["series"]
     assert (series["game_number"], series["game_count"], series["over"]) == (0, 30, False)
     assert table_count(e2e_server) == before + 1
 
@@ -190,7 +190,7 @@ def test_a_table_opens_with_the_running_points_as_switched_in_one_request_even_w
     if running_points:
         assert requests[0]["options"] == {"show_running_points": True}
     answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
-    assert answer.json()["options"]["show_running_points"] is running_points
+    assert answer["options"]["show_running_points"] is running_points
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -447,7 +447,7 @@ def test_a_length_changed_after_a_lost_answer_opens_a_table_at_the_new_length(
     expect(person).to_have_url(TABLE_URL)
     answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
     assert (
-        answer.json()["series"]["game_count"]
+        answer["series"]["game_count"]
         == attempts[1]["series_length"]
         == attempts[0]["series_length"] - SERIES_LENGTH_STEP
     )
@@ -584,4 +584,4 @@ def test_a_switch_flipped_after_a_lost_answer_opens_a_table_at_the_new_choice(
     assert attempts[1]["options"] == {"show_running_points": True}
     assert attempts[1]["command_id"] != attempts[0]["command_id"]
     answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
-    assert answer.json()["options"]["show_running_points"] is True
+    assert answer["options"]["show_running_points"] is True
