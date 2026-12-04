@@ -81,7 +81,7 @@ export class GameSheetLoad {
         this.failed = false;
     }
 
-    /** Reads the sheet of a listed game, which shows its course only when the list holds the declared game. */
+    /** Reads the sheet of a listed game; a declared game orders the hands by its own trumps. */
     readEntry(id: string, entry: SeriesEntry): () => void {
         return this.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
     }
