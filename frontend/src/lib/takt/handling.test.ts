@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { MOTION_SETS } from "#lib/motionSets.ts";
-import { carryTimeline, slideTimeline, type Carry, type HandSet, type Sides, type Slide } from "#lib/takt/handling.ts";
+import {
+    carryTimeline,
+    flightTimeline,
+    slideTimeline,
+    type Carry,
+    type Flight,
+    type HandSet,
+    type Sides,
+    type Slide,
+} from "#lib/takt/handling.ts";
+import { drawnAt } from "#lib/takt/timeline.fixtures.ts";
 import { sampled, type Place, type Pose, type Timeline, type Track } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 
@@ -31,14 +41,6 @@ const framesOf = <Look>({ seconds, tracks }: Timeline<{ card: Track<Look> }>): L
 const rearOf = (hand: HandSet, carry: Carry): number[] => {
     const { seconds, tracks } = carryTimeline(hand, SEED, carry);
     return sampled(tracks.rear, seconds, FRAME_SECONDS);
-};
-// Where a pose draws a card on the page that rests at `rests`, for a place that stands as straight as its neighbours.
-const drawnAt = (rests: Place, pose: Pose): { x: number; y: number } => {
-    const frame = (rests.turn * Math.PI) / 180;
-    return {
-        x: rests.x + pose.x * Math.cos(frame) - pose.y * Math.sin(frame),
-        y: rests.y + pose.x * Math.sin(frame) + pose.y * Math.cos(frame),
-    };
 };
 
 describe.each(SETS)("a card carried by hand in $id", ({ hand }) => {
@@ -88,6 +90,36 @@ describe.each(SETS)("a card carried by hand in $id", ({ hand }) => {
         expect(carryTimeline(ARCHING, "table/1/9", carried("back")).tracks.card(0.2)).not.toEqual(
             carryTimeline(ARCHING, SEED, carried("back")).tracks.card(0.2),
         );
+    });
+});
+
+describe.each(SETS)("a flight between two places in $id", ({ hand }) => {
+    const FLOWN: Flight = { from: ON_THE_FELT, to: IN_THE_HAND, sides: "back", label: "a card" };
+
+    it("leaves at once and lasts as long as the set carries a card", () => {
+        const { seconds, tracks } = flightTimeline(hand, SEED, FLOWN);
+
+        expect(seconds).toBe(hand.carrySeconds);
+        expect(tracks.card(FRAME_SECONDS)).not.toEqual(tracks.card(0));
+        expect(tracks.card(seconds)).toEqual(RESTING);
+    });
+
+    it("is the same flight under the same label in the same game", () => {
+        const midway = (): Pose => flightTimeline(hand, SEED, FLOWN).tracks.card(hand.carrySeconds / 2);
+
+        expect(midway()).toEqual(midway());
+    });
+});
+
+describe("a flight in a set that carries a card in a bow", () => {
+    const midway = (label: string, seed = SEED): Pose =>
+        flightTimeline(ARCHING, seed, { from: ON_THE_FELT, to: IN_THE_HAND, sides: "back", label }).tracks.card(
+            ARCHING.carrySeconds / 2,
+        );
+
+    it("is another under another label and in another game", () => {
+        expect(midway("another card")).not.toEqual(midway("a card"));
+        expect(midway("a card", "table/1/9")).not.toEqual(midway("a card"));
     });
 });
 

@@ -9,7 +9,7 @@ const SETS = Object.values(MOTION_SETS).map((set) => ({ id: set.id, bids: set.bi
 const SWINGING = MOTION_SETS.verspielt.bids;
 const STRAIGHT = MOTION_SETS.dezent.bids;
 const BID: ToldWord = { step: 2, action: "bid" };
-// No key waits on motion longer than this.
+// No key but the deal's bid keys waits on motion longer than this.
 const A_KEY_WAITS_AT_MOST_SECONDS = 1.6;
 const LONG_RUN = 21;
 const DRUM_HEIGHT = 60;

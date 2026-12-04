@@ -122,10 +122,15 @@ function plaqueOf(table: Table, away: string | null): AuctionPlaque | null {
     return null;
 }
 
-/** The auction of `table`: what runs, what stands in its place, and the viewer's bid control. */
-export function auctionOf(table: Table): AuctionScene {
+/**
+ * The auction of `table`: what runs, what stands in its place, and the viewer's bid control. While the page deals the
+ * hand (`dealing`), the viewer's part carries no bar, so his keys come with the last card; every word of the auction
+ * stands at once all the same.
+ */
+export function auctionOf(table: Table, dealing = false): AuctionScene {
     const { hand } = table;
-    const bid = bidPartOf(table);
+    const part = bidPartOf(table);
+    const bid = dealing ? { ...part, bar: null } : part;
     const over = resultOnStage(table) || (table.aborted !== null && hand !== null) || Boolean(hand?.declaring);
     if (over || (hand !== null && hand.auction.awaiting === null)) {
         return { running: false, standing: null, duel: null, plaque: null, bid };

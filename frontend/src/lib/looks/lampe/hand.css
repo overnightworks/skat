@@ -159,19 +159,23 @@
 }
 
 [data-look="lampe"][data-motion] .held {
-    transition:
-        top 0.14s ease-out,
-        filter 0.14s;
+    transition: top 0.14s ease-out;
 }
 
-/* A card that may not go lies dimmed; while a request or the first card's wait holds the hand, further. */
+[data-look="lampe"][data-motion] .face-key {
+    transition: filter 0.14s;
+}
+
+/* A card that may not go lies dimmed; while a request or the first card's wait holds the hand, further. The dimming is
+   the face's alone: the card's back flies as bright as every other back, and what a moment moves lies in nothing that
+   is filtered, so the browser composes the move without painting the card again. */
 [data-look="lampe"] .holding[data-held="true"] .held {
-    filter: brightness(0.45) saturate(0.5);
+    --dimmed: brightness(0.45) saturate(0.5);
 }
 
 /* A card that may not go lies dimmed. */
 [data-look="lampe"] .held:not(.playable) {
-    filter: brightness(0.62) saturate(0.7);
+    --dimmed: brightness(0.62) saturate(0.7);
 }
 
 [data-look="lampe"] .held.playable {
@@ -187,7 +191,7 @@
 /* While the declarer picks two cards for the skat, every card is a key; a picked card stands raised and marked. */
 [data-look="lampe"] .held.pickable {
     --rise: calc(12 * var(--u));
-    filter: none;
+    --dimmed: initial;
 }
 
 [data-look="lampe"] .held.picked {
@@ -202,7 +206,7 @@
    carries its tag. */
 [data-look="lampe"] .held.markable {
     --rise: calc(12 * var(--u));
-    filter: none;
+    --dimmed: initial;
 }
 
 [data-look="lampe"] .held.markable.ahead {
@@ -255,7 +259,8 @@
     color: inherit;
     cursor: pointer;
     touch-action: none;
-    filter: drop-shadow(0 calc(3 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5));
+    filter: var(--dimmed, brightness(1) saturate(1))
+        drop-shadow(0 calc(3 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5));
 }
 
 [data-look="lampe"] span.face-key {
