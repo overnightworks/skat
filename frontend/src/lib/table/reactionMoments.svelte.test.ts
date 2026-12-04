@@ -48,7 +48,7 @@ const fire = (number: number, seat: number | null = SEAT): Thrown => ({
     by_seat: seat,
     by_name: seat === null ? null : "Anna",
 });
-const knock = (number: number): Thrown => ({ ...fire(number), reaction: "knock" });
+const knock = (number: number, seat: number | null = SEAT): Thrown => ({ ...fire(number, seat), reaction: "knock" });
 
 // A page as a look marks it: the table, the felt and the thrower's chair, showing a table between two games unless the
 // test shows another or none. A throw's drawing is marked as it is listed, as the layer does, unless the test draws
@@ -228,7 +228,7 @@ describe("a watcher's throw", () => {
     it("knocks the table alone, having no chair to shake", () => {
         const { throwing, table, chair } = stage();
 
-        throwing({ ...knock(6), by_seat: null, by_name: null });
+        throwing(knock(6, null));
 
         expect(table.playing).toMatchObject([{ adds: true }]);
         expect(chair.playing).toEqual([]);
