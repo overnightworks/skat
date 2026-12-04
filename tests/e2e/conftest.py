@@ -154,8 +154,9 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_first": frozenset({Family.DEAL, Family.HAND, Family.KONTRA}),
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
-    # The stamp that leaves the felt is today's moment; the reactions' region, which L7's stamps bring, ends it.
     "test_table_kontra_stamp": frozenset({Family.HAND, Family.KONTRA, Family.REACTIONS}),
+    # The stamp that leaves the felt is today's moment, so the module goes with today's surface.
+    "test_table_kontra_stamp_leaves": frozenset({Family.HAND, Family.KONTRA, Family.STAMP_LEAVES}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.LAST_TRICK, Family.RESULT}),
@@ -179,8 +180,18 @@ FAMILY_OF_MODULE = {
     "test_table_reckoning": frozenset({Family.RESULT}),
     "test_table_resign_in": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_table_restart": frozenset({Family.HAND, Family.TRICK, Family.PAGE_STATES}),
+    # Its reads of today's result card keep the module on today's surface until they are routed or go with it.
     "test_table_result": frozenset(
-        {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
+        {
+            Family.SEATS,
+            Family.HAND,
+            Family.TRICK,
+            Family.RESULT,
+            Family.REACTIONS,
+            Family.TODAYS_RESULT_CARD,
+            Family.FRAME,
+            Family.AGENTS,
+        }
     ),
     "test_table_result_count": frozenset({Family.RESULT}),
     # Chairs make the module lampe-only: the course in the result card is the new look's.
@@ -211,7 +222,8 @@ FAMILY_OF_MODULE = {
 }
 
 # The regions each look draws. Today's surface gives a chair no name and chooses no card ahead, which ends when it goes,
-# and no look draws a module off the table.
+# and no look draws a module off the table. Lampe's reactions are the chairs' coasters, the nudge's bell and cowbell and
+# the slam of the Kontra and Re stamp.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD},
     Look.LAMPE: frozenset(
@@ -238,6 +250,7 @@ FAMILIES_ON = {
             Family.PUSH,
             Family.SETTINGS,
             Family.THROWN,
+            Family.REACTIONS,
         }
     ),
 }

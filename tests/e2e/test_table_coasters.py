@@ -11,7 +11,7 @@ from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.passed_in_series import game_count
 from tests.e2e.support.people import FORM_FACTORS, PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
-from tests.e2e.support.result_card import CARD as RESULT_CARD
+from tests.e2e.support.result_card import result_card
 from tests.e2e.support.series import series_count
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
@@ -72,7 +72,7 @@ def start_the_next_hand(table: PlayingTable) -> None:
     for seat in table.names:
         table.ready_through_the_api(seat)
     for person in table.everyone:
-        expect(person.locator(RESULT_CARD)).to_have_count(0)
+        expect(result_card(person)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
