@@ -1,5 +1,5 @@
 claim_id = "9918c54c84794b9b8a7902e58fc0bc50"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
 role = "builder"
 base = "ae220c93dac26ab3fafe7306464b274c41dd5960"
 branch = "claude/issue-948-agents-sharing-admission"
