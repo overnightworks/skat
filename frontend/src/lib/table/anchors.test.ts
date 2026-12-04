@@ -32,12 +32,22 @@ describe("a place a look marks", () => {
         { other: "a card held face up", anchor: SEVEN },
         { other: "a back of its seat's hidden cards", anchor: { role: "back", seat: 1, index: 0 } },
         { other: "a card of the skat", anchor: { role: "skat", index: 1 } },
+        { other: "the dealer's deck", anchor: { role: "deck" } },
     ])("answers nothing for $other, which no look marked", ({ anchor }) => {
         mark(drawnAt(PLACE), SLOT);
 
         expect(placeAt(anchor)).toBeUndefined();
         expect(partAt(anchor)).toBeUndefined();
         expect(partAt(SLOT, "card")).toBeUndefined();
+    });
+
+    it("answers where the dealer's deck lies, of which a table has one", () => {
+        const deck = drawnAt(PLACE);
+        mark(deck, { role: "deck" });
+
+        expect(placeAt({ role: "deck" })).toEqual(PLACE);
+        expect(partAt({ role: "deck" })).toBe(deck);
+        expect(partAt(SLOT)).toBeUndefined();
     });
 
     it("tells one held card from another by its suit and rank", () => {

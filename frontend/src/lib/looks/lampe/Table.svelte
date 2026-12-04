@@ -7,6 +7,7 @@
     import TableMenu from "#lib/table/TableMenu.svelte";
     import SitQuestion from "#lib/table/SitQuestion.svelte";
     import SoundButton from "#lib/table/SoundButton.svelte";
+    import { marks } from "#lib/table/anchors.ts";
     import { seatSentence, type TableSurfaceScene } from "#lib/table/scene.ts";
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import { words } from "#lib/words.ts";
@@ -153,6 +154,9 @@
         {/each}
         {#if scene.skat !== null}
             <Skat skat={scene.skat} />
+        {/if}
+        {#if scene.deck !== null}
+            <i class="deck" data-side={scene.deck} aria-hidden="true" {@attach marks({ role: "deck" })}></i>
         {/if}
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />

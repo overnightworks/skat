@@ -5,6 +5,9 @@
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
     import {
         currentStage,
+        dealHoldsTheKeys,
+        dealLeavesTheDeck,
+        endDealing,
         jumpStageWhenHidden,
         lookingAt,
         motionOnStage,
@@ -20,12 +23,13 @@
     import { bidSentence } from "./bidChoice.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
+    import { dealMoments } from "./dealMoments.svelte.ts";
     import { declareTalk, resetDeclareTalk, settleDeclaring } from "./declareTalk.svelte.ts";
     import { handMoments } from "./handMoments.svelte.ts";
     import { gameDealtAt, heldPlaces } from "./heldPlaces.svelte.ts";
     import { lobbyWaiting } from "./lobbyKey.svelte.ts";
     import { cancelNextSeries, nextSeries, reopenFromNewerSettings } from "./nextSeries.svelte.ts";
-    import { pageIntents, surfaceIntents, tellOnTheNote } from "./intents.ts";
+    import { endDeal, pageIntents, surfaceIntents, tellOnTheNote } from "./intents.ts";
     import type { Face } from "./pageState.ts";
     import { pageScene, surfaceScene, told } from "./scene.ts";
     import { playedThisHand } from "./playedThisHand.svelte.ts";
@@ -47,8 +51,10 @@
 
     // The page on a look that draws the whole surface, from its load on: the scene comes from the page's face, the look
     // draws it, and what the page says aloud is said here by its two live regions, never by a look. The moments that
-    // move what a look draws are started here too, on the places the look marks: the trick's and the hands', and before
-    // them the memory of where the held cards and the skat's stood, which measures a drawing before the look draws the next.
+    // move what a look draws are started here too, on the places the look marks: the trick's, the hands' and the deal's,
+    // and before them the memory of where the held cards and the skat's stood, which measures a drawing before the look
+    // draws the next. While the deal holds the bid keys, any tap on the page and any key press ends it: the page listens
+    // for them here, since a tap lands on whatever lies under it and a key press belongs to no element of a look.
     // `streamedVersion` and `seatedAgents` are what the page's stream brought, which the agents list follows; the page
     // stays the stream's one owner.
     const {
@@ -59,6 +65,7 @@
     }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
 
     const look = lookUnderConstruction;
+    const dealing = $derived(dealHoldsTheKeys());
     const scene = $derived(
         face.kind === "table"
             ? surfaceScene(
@@ -81,6 +88,7 @@
                       },
                       status: connection.sentence,
                       auctionWon: auctionWon.now,
+                      dealing,
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
                       nextSeries: nextSeries.changing,
@@ -96,7 +104,8 @@
 
     const game = $derived(face.kind === "table" ? gameDealtAt(face.table) : null);
     const ownCards = $derived((tableScene?.hand?.cards ?? []).map(({ card }) => card));
-    const others = $derived((tableScene?.chairs ?? []).filter((chair) => !chair.mine));
+    const chairs = $derived(tableScene?.chairs ?? []);
+    const others = $derived(chairs.filter((chair) => !chair.mine));
     const openCards = $derived(others.flatMap((chair) => chair.open ?? []));
     const skatCount = $derived(tableScene?.skat?.count ?? 0);
 
@@ -116,13 +125,20 @@
     handMoments({
         held: () => held,
         hidden: () =>
-            new Map(
-                (tableScene?.chairs ?? []).flatMap((chair) =>
-                    chair.faceDown === null ? [] : [[chair.seat, chair.faceDown]],
-                ),
-            ),
+            new Map(chairs.flatMap((chair) => (chair.faceDown === null ? [] : [[chair.seat, chair.faceDown]]))),
         placesBefore,
         motion: motionOnStage,
+    });
+
+    dealMoments({
+        dealing: () => dealing,
+        motion: motionOnStage,
+        game: () => game,
+        chairs: () => chairs,
+        own: () => ownCards,
+        skat: () => skatCount,
+        end: endDealing,
+        leaves: dealLeavesTheDeck,
     });
 
     $effect(() => {
@@ -161,6 +177,8 @@
     $effect(() => resetPlayTalk);
     $effect(() => resetDeclareTalk);
 </script>
+
+<svelte:window onpointerdowncapture={dealing ? endDeal : undefined} onkeydowncapture={dealing ? endDeal : undefined} />
 
 <CardSprite />
 {#if scene.page === null && face.kind === "table"}

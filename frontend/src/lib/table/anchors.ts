@@ -9,13 +9,15 @@ import type { Card } from "../../routes/(start)/tables.ts";
  * wide: the card a seat laid to the trick, one back of the cards a chair holds hidden, the top card arriving on a seat's
  * pile, and each card held face up, which is one of the viewer's own hand or of a hand that lies open. Each card that
  * shows its back is a place too: every back of the cards a chair holds hidden, counted along its fan, and every card of
- * the skat on the felt.
+ * the skat on the felt. The dealer's deck is the one place a deal's cards leave from, which lies on the felt only while
+ * the table deals.
  */
 export type Anchor =
     | { readonly role: "trick-slot" | "backs" | "pile"; readonly seat: number }
     | { readonly role: "held"; readonly card: Card }
     | { readonly role: "back"; readonly seat: number; readonly index: number }
-    | { readonly role: "skat"; readonly index: number };
+    | { readonly role: "skat"; readonly index: number }
+    | { readonly role: "deck" };
 
 /** What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's name. */
 export const PARTS = ["card", "shade", "rear", "name"] as const;
@@ -23,6 +25,7 @@ export type Part = (typeof PARTS)[number];
 
 // A game holds each card once, so a held card is told by its suit and rank alone, whoever holds it.
 function whoseOf(anchor: Anchor): string | number {
+    if (anchor.role === "deck") return "";
     if (anchor.role === "held") return `${anchor.card.suit}-${anchor.card.rank}`;
     if (anchor.role === "skat") return anchor.index;
     return anchor.role === "back" ? `${String(anchor.seat)}-${String(anchor.index)}` : anchor.seat;
