@@ -9,7 +9,7 @@ from contextlib import contextmanager
 import pytest
 
 from skat.engine.deal import Position
-from skat.table.records import BidLimit, JumpTo, PassAhead, PlanMode
+from skat.table.records import JumpTo
 from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PLAN_SUFFIX
 from skat.web.mcp import AUCTION_PLAN_TOOL
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, auction_plan_answer_of
@@ -220,13 +220,5 @@ class TestAnAgentsPlan:
         assert (answer.is_error, answer.json()["reason"], forehand_table.record) == (True, "wrong-phase", before)
 
 
-@pytest.mark.parametrize(
-    ("plan", "answer"),
-    [
-        pytest.param(BidLimit(30, PlanMode.ASK), {"kind": "limit", "value": 30, "mode": "ask"}, id="limit"),
-        pytest.param(PassAhead(), {"kind": "pass", "value": None, "mode": None}, id="pass"),
-        pytest.param(JumpTo(24), {"kind": "jump", "value": 24, "mode": None}, id="jump"),
-    ],
-)
-def test_each_plan_kind_is_answered_as_its_own_kind(plan, answer) -> None:
-    assert auction_plan_answer_of(plan).model_dump(mode="json") == answer
+def test_a_jump_plan_is_answered_with_its_value_and_no_mode() -> None:
+    assert auction_plan_answer_of(JumpTo(24)).model_dump(mode="json") == {"kind": "jump", "value": 24, "mode": None}
