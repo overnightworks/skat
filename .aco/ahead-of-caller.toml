@@ -38,6 +38,7 @@ path = "src/skat/web/tables.py"
 item = "#908"
 reason = "The jump answer is reached only by a viewer's own JumpTo plan, which no route can build until #908's route."
 
+[[code]]
 path = "src/skat/table/sharing.py"
 item = "#948"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #948 adopts it."
