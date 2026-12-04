@@ -5,7 +5,7 @@ sits, an agent's sit, accept and call are refused where she sits, and a person k
 import json
 
 import pytest
-from agents.calling import ControlRefusal
+from agents.calling import ControlRefusal, InviteRefusal
 
 from skat.table.records import Refusal
 from tests.support.sign_in_settings import TEST_ISSUER
@@ -119,6 +119,11 @@ class TestAnAgentRefusedWhereAPersonSits:
         refused = agent.sit_down(table_id, 2)
 
         assert (refused.is_error, refused.json()["reason"]) == (True, Refusal.NO_SHARING_LIST)
+
+    def test_by_an_invitation_written_while_she_sits(self, skat, agent, owner, table_id, stranger):
+        written = write_invitation(skat, agent, table_id, owner)
+
+        assert (written, invitations_of(agent)) == (InviteRefusal.NOT_EVERYONE_AGREED, [])
 
     def test_by_an_accept_that_ends_the_invitation(self, skat, agent, owner, table_id):
         offer = write_invitation(skat, agent, table_id, owner)
