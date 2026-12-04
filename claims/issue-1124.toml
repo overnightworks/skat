@@ -1,8 +1,0 @@
-claim_id = "4ad568ee96da4f62aa741f7fb81a707d"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "2d2a01b0ea8b6329b9c2eda84bb2add4f1999963"
-branch = "claude/issue-1124-refuse-give-up-on-todays-page"
-scope = ["frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/cues.fixtures.ts", "frontend/src/lib/cues.refusal.test.ts", "frontend/src/lib/cues.test.ts", "frontend/src/lib/cues.ts", "frontend/src/lib/giveUp.fixtures.ts", "frontend/src/lib/giveUp.test.ts", "frontend/src/lib/giveUp.ts", "frontend/src/lib/result.fixtures.ts", "frontend/src/lib/result.test.ts", "frontend/src/lib/result.ts", "frontend/src/lib/series.test.ts", "frontend/src/lib/series.ts", "frontend/src/lib/table/RuleMark.svelte", "frontend/src/lib/table/RulesSheet.svelte", "frontend/src/lib/tableRules.test.ts", "frontend/src/lib/tableRules.ts", "frontend/src/lib/tableSound.test.ts", "frontend/src/lib/ui/NextSeriesLine.svelte", "frontend/src/lib/ui/RuleMark.svelte", "frontend/src/lib/ui/TableRules.svelte", "frontend/src/lib/voice.test.ts", "frontend/src/lib/words", "frontend/src/routes/(start)/Lobby.svelte", "frontend/src/routes/(start)/RuleUnit.svelte", "frontend/src/routes/(start)/SettingsBody.svelte", "frontend/src/routes/(start)/openingRules.test.ts", "frontend/src/routes/(start)/openingRules.ts", "src/skat/web/words.py"]
-opened_commit = "54edd6ef55a86e1421813b2eae42036bce49a92b"
-whole_reason = "The refuse key, the notice, the card and the list are what the row's done-when needs together, a new rule id forces the start sheet's exhaustive maps, and the rule's sign needs RuleMark moved out of the frozen lib/ui, so any part alone leaves today's page reading Schneider angesagt or a house rule marked as official."
