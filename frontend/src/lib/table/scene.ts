@@ -1,4 +1,4 @@
-import { spokenName, type Reaction } from "../../routes/(start)/reaction.ts";
+import { EMOTES, spokenName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -12,6 +12,7 @@ import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
 import { pageSentence, type PageState } from "./pageState.ts";
 import { pushScene, type PushScene } from "./pushing.ts";
+import type { LyingThrow, ReactionTalk } from "./reactionMoments.svelte.ts";
 import { gameRows, requestScene, type GameRows, type RequestScene } from "./request.ts";
 import { skatScene, type SkatScene } from "./skat.ts";
 import { seriesEndScene, type NextSeriesChange, type SeriesEndScene } from "./seriesEnd.ts";
@@ -38,6 +39,9 @@ import type { MotionSetId } from "../motionSets.ts";
 
 // A look reads the table through this contract and never the routes or the wire, so the names it needs pass through here.
 export type { Reaction } from "../../routes/(start)/reaction.ts";
+export type { LyingThrow } from "./reactionMoments.svelte.ts";
+/** An emote of the tray: one of the wire's reaction tokens. */
+export type Emote = (typeof EMOTES)[number];
 export type { Position, Sides } from "../../routes/(start)/tables.ts";
 export { DEFAULT_TABLE_STYLE } from "#lib/wire.ts";
 export { positionWord } from "../../routes/(start)/tables.ts";
@@ -191,6 +195,23 @@ interface RoomScene {
     readonly status: string | null;
 }
 
+/** One key of the tray: the emote it throws and the word that names it. */
+export interface TrayKey {
+    readonly emote: Emote;
+    readonly word: string;
+}
+
+/** The reactions a look draws: the tray's keys, and the throws that lie on the felt as this page saw them arrive. */
+export interface ReactionsScene {
+    readonly tray: readonly TrayKey[];
+    readonly thrown: readonly LyingThrow[];
+    /** Who threw the latest of them and what, while it stays; none while nothing is thrown. */
+    readonly sentence: string | null;
+}
+
+const TRAY: readonly TrayKey[] = EMOTES.map((emote) => ({ emote, word: spokenName(emote) }));
+const NOTHING_THROWN: ReactionTalk = { thrown: [], sentence: null };
+
 /** The whole table for a look that draws the whole surface. */
 export interface TableSurfaceScene extends TableScene, RoomScene {
     /** None: the page shows a running table. */
@@ -254,6 +275,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly seriesEnd: SeriesEndScene | null;
     /** The tray of the seat on turn before a Ramsch: take or push the skat, then the two cards put back; none for everyone else and once the stage is over. */
     readonly pushing: PushScene | null;
+    /** The tray of emotes and what is thrown onto the felt. */
+    readonly reactions: ReactionsScene;
 }
 
 /** The surface while the page shows no running table: the empty room, which holds no fact of any table. */
@@ -287,6 +310,8 @@ export interface Happenings {
     readonly trick?: TrickInput;
     readonly status?: string | null;
     readonly auctionWon?: boolean;
+    /** What the reactions' moment tells: the throws this page saw arrive, and the latest one's sentence. */
+    readonly reactions?: ReactionTalk;
     /** The page deals the hand it saw dealt: the deck lies on the felt, and the viewer's bid keys wait for the last card. */
     readonly dealing?: boolean;
     readonly declaring?: DeclareTalk;
@@ -329,6 +354,7 @@ export function surfaceScene(
         declaring = NOTHING_DECLARED,
         series = NOTHING_SERIES_TALK,
         nextSeries = null,
+        reactions = NOTHING_THROWN,
     }: Happenings = {},
 ): TableSurfaceScene {
     const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon });
@@ -363,6 +389,7 @@ export function surfaceScene(
         series: seriesScene(table, series),
         seriesEnd: seriesEndScene(table, result.sentFrom, nextSeries),
         pushing: pushScene(table, declaring.picked.length, result.sentFrom === table.version),
+        reactions: { tray: TRAY, thrown: reactions.thrown, sentence: reactions.sentence },
     };
 }
 
@@ -387,7 +414,7 @@ export function seatSentence(scene: TableSurfaceScene): string | null {
     return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
 }
 
-/** What the surface says aloud: a page state's sentence with the failure of its games' read, or the table's: the result's sentence while it stands, the series' end, then the sentence about the chairs, then the series' list's failure. */
+/** What the surface says aloud: a page state's sentence with the failure of its games' read, or the table's: the result's sentence while it stands, the series' end, then the sentence about the chairs, then the series' list's failure, and last who threw what. */
 export function told(scene: SurfaceScene): string | null {
     const sentences = (
         scene.page === null
@@ -396,6 +423,7 @@ export function told(scene: SurfaceScene): string | null {
                   scene.seriesEnd?.sentence ?? null,
                   seatSentence(scene),
                   scene.series?.said ?? null,
+                  scene.reactions.sentence,
               ]
             : [pageSentence(scene.page), scene.games?.said ?? null]
     ).filter((sentence) => sentence !== null);

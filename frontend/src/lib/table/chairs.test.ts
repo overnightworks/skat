@@ -6,6 +6,7 @@ import { auctionOf } from "./auction.ts";
 import { chairScenes, seatsOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
+import { REACTION_TOKENS } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
@@ -461,7 +462,15 @@ describe("surfaceScene", () => {
             series: null,
             seriesEnd: null,
             pushing: null,
+            reactions: { tray: expect.any(Array) as unknown, thrown: [], sentence: null },
         });
+    });
+
+    it("carries a tray key for every emote of the wire, each named by its word", () => {
+        const { tray } = surfaceScene(BETWEEN_HANDS, {}, SAID).reactions;
+
+        expect(tray.map(({ emote }) => emote)).toEqual(REACTION_TOKENS);
+        expect(tray[0]?.word).toBe(words["table.reactionClap"]);
     });
 
     it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {
@@ -548,6 +557,15 @@ describe("surfaceScene", () => {
         expect(told(failed)).toBe("Nein");
         expect(told(seated)).toBe("Anna sitzt");
         expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID))).toBeNull();
+    });
+
+    it("says who threw what last, after what the table says of itself", () => {
+        const reactions = { thrown: [], sentence: "Anna Feuer" };
+
+        expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID, { reactions }))).toBe("Anna Feuer");
+        expect(told(surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt" }, { reactions }))).toBe(
+            "Anna sitzt. Anna Feuer",
+        );
     });
 
     it("carries the status of a lost line and never says it aloud", () => {
