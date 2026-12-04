@@ -112,6 +112,15 @@ def _check_turn(auction: Auction, position: Position, awaiting: set[Awaiting]) -
     return None
 
 
+def bids_ahead(auction: Auction, position: Position) -> bool:
+    """Whether a turn to bid lies ahead of the position: it has not passed, the auction runs and does not await
+    forehand's choice, and it is the bidder now or rearhand, who bids in the second pair.
+    """
+    if auction.result is not None or auction.awaiting is Awaiting.PLAY or position in auction.passed:
+        return False
+    return position in (auction.bidder, Position.REARHAND)
+
+
 def bid(auction: Auction, position: Position, value: int) -> BidOutcome:
     refusal = _check_turn(auction, position, {Awaiting.BID})
     if refusal is None and value not in VALID_BIDS:

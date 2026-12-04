@@ -58,6 +58,8 @@ export type Words = {
     readonly "table.copyLink": string;
     readonly "table.linkCopied": string;
     readonly "table.linkCopyFailed": string;
+    readonly "table.invite": string;
+    readonly "table.callAgent": string;
     readonly "table.loadFailed": string;
     readonly "table.loadFailedHint": string;
     readonly "table.watchers": string;
@@ -208,6 +210,7 @@ export type Words = {
     readonly "result.playedOpen": string;
     readonly "result.decidingTrick": string;
     readonly "result.cardName": string;
+    readonly "result.course": string;
     readonly "result.declarerWins": (gaps: { readonly name: string }) => string;
     readonly "result.declarerLoses": (gaps: { readonly name: string }) => string;
     readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => string;
@@ -711,6 +714,8 @@ export const words: Words = {
     "table.copyLink": "Link kopieren",
     "table.linkCopied": "Link kopiert",
     "table.linkCopyFailed": "Der Link ließ sich nicht kopieren",
+    "table.invite": "Einladen",
+    "table.callAgent": "Agent rufen",
     "table.loadFailed": "Der Tisch lässt sich gerade nicht laden",
     "table.loadFailedHint": "Lade die Seite neu, um es noch einmal zu versuchen.",
     "table.watchers": "Zuschauer",
@@ -896,6 +901,7 @@ export const words: Words = {
     "result.playedOpen": "Offen gespielt",
     "result.decidingTrick": "Entscheidender Stich",
     "result.cardName": "Ergebnis",
+    "result.course": "Spielverlauf",
     "result.declarerWins": (gaps: { readonly name: string }) => gaps.name + " gewinnt",
     "result.declarerLoses": (gaps: { readonly name: string }) => gaps.name + " verliert",
     "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,

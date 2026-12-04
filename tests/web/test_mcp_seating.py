@@ -44,12 +44,6 @@ def person_opens(skat):
     return headers, account, skat.create(headers).json()["id"]
 
 
-def person_sits(skat, headers, table_id, seat, command_id="command-sit"):
-    answer = skat.sit(headers, table_id, seat, command_id=command_id)
-    skat.client.cookies.clear()
-    return answer
-
-
 class TestOpenTable:
     def test_the_agent_sits_in_chair_one_as_an_agent_and_the_other_chairs_are_free(self, agent):
         answer = agent.open_table()
@@ -63,7 +57,7 @@ class TestOpenTable:
         table_id = agent.open_table().json()["id"]
         headers, account = skat.member()
 
-        sat = person_sits(skat, headers, table_id, 2)
+        sat = skat.sat_down(headers, table_id, 2)
 
         assert sat.status_code == 200, sat.text
         assert chairs_of(sat.json()) == [("Mozart", "agent"), (account.username, "person"), (None, None)]
@@ -152,7 +146,7 @@ class TestSitDown:
         table_id = agent.open_table().json()["id"]
         headers, _ = skat.member()
 
-        refused = person_sits(skat, headers, table_id, 1)
+        refused = skat.sat_down(headers, table_id, 1)
 
         assert refused.status_code == 409
         assert refused.json() == {"reason": Refusal.SEAT_TAKEN, "holder_name": "Mozart"}
@@ -171,7 +165,7 @@ class TestSitDown:
         agent.admitted()
         _, _, table_id = person_opens(skat)
         guest, _ = skat.member()
-        person_sits(skat, guest, table_id, 2)
+        skat.sat_down(guest, table_id, 2)
 
         answer = agent.sit_down(table_id, 3)
 
@@ -362,7 +356,7 @@ class TestWhatEveryViewerSees:
         anna, anna_account, table_id = person_opens(skat)
         ben, ben_account = skat.member()
         watcher, watcher_account = skat.member()
-        person_sits(skat, ben, table_id, 2)
+        skat.sat_down(ben, table_id, 2)
         other_agent = Agent(skat, issuer, "other-subject", agent_name="Nova")
         other_agent.admitted()
 

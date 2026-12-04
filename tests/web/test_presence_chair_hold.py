@@ -120,14 +120,14 @@ class TestALeave:
         counted_at_the_leave = []
 
         async def note_who_counts():
-            counted_at_the_leave.append(await holding.connected(TABLE))
+            counted_at_the_leave.append((await holding.attendance(TABLE)).streams)
 
         holds.on_leave = note_who_counts
 
         run(holding.close(subscription))
 
         assert (holds.left, counted_at_the_leave) == ([(TABLE, "anna")], [{"anna"}])
-        assert run(holding.connected(TABLE)) == frozenset()
+        assert run(holding.attendance(TABLE)).streams == frozenset()
 
     def test_a_stream_ending_while_the_server_stops_still_stores_its_leave(self, holding, holds, leases):
         subscription = connect(holding, TABLE, "anna", lambda: None)
@@ -262,7 +262,7 @@ class TestAnArrival:
         counted_at_the_clear = []
 
         async def note_who_counts():
-            counted_at_the_clear.append(await holding.connected(TABLE))
+            counted_at_the_clear.append((await holding.attendance(TABLE)).streams)
 
         holds.on_clear = note_who_counts
 
@@ -274,7 +274,7 @@ class TestAnArrival:
         counted_at_the_signal = []
 
         async def note_who_counts():
-            counted_at_the_signal.append(await holding.connected(TABLE))
+            counted_at_the_signal.append((await holding.attendance(TABLE)).streams)
 
         standing_signals.on_tell = note_who_counts
 
@@ -288,7 +288,7 @@ class TestAnArrival:
         with pytest.raises(ConnectionError):
             connect(holding, TABLE, "anna", lambda: None)
 
-        assert run(holding.connected(TABLE)) == frozenset()
+        assert run(holding.attendance(TABLE)).streams == frozenset()
 
     def test_an_arrival_whose_hold_clear_fails_still_streams_and_logs_the_error_type(self, holding, holds, capsys):
         holds.clear_failures = [UNREACHABLE]
@@ -296,7 +296,7 @@ class TestAnArrival:
         with logged(capsys) as lines:
             connect(holding, TABLE, "anna", lambda: None)
 
-        assert run(holding.connected(TABLE)) == {"anna"}
+        assert run(holding.attendance(TABLE)).streams == {"anna"}
         assert failed_timers(lines) == [(PresenceTimer.HOLD_CLEAR, "warning")]
         assert error_types(lines, PresenceTimer.HOLD_CLEAR) == ["ConnectionError"]
 

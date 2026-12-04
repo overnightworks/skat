@@ -347,6 +347,11 @@ class DeclaringTable(TableViews):
         assert stored is not None
         return wire_cards(stored.skat)
 
+    def skat_points(self) -> int:
+        stored = self.stored().hand
+        assert stored is not None
+        return sum(card.points for card in stored.skat)
+
     def declaring_as_the_declarer_sees_it(self) -> dict[str, Any]:
         return json.loads(self.sessions[self.declarer_seat].get(self.api_path))["hand"]["declaring"]
 

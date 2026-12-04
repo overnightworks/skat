@@ -27,6 +27,7 @@ from tests.e2e.support.tables import (
     expect_every_page_to_show_the_turn_at,
     open_new_table,
     sit_through_the_api,
+    table_answer,
     table_id_of,
     watch,
 )
@@ -65,14 +66,14 @@ class BiddingTable:
     def everyone(self) -> tuple[Page, ...]:
         return (self.forehand, self.middlehand, self.rearhand, self.watcher)
 
-
-def answer_of(person: Page, table: BiddingTable) -> dict[str, Any]:
-    return person.request.get(f"{table.server.base_url}{TABLES_PATH}/{table.id}", max_retries=RESET_RETRIES).json()
+    def answer_to(self, person: Page) -> dict[str, Any]:
+        return table_answer(person, self.server, self.id)
 
 
 def position_of(person: Page, server: RunningServer, table_id: str) -> str:
-    answer = person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}", max_retries=RESET_RETRIES).json()
-    return next(chair["hand"]["position"] for chair in answer["chairs"] if chair["is_mine"])
+    return next(
+        chair["hand"]["position"] for chair in table_answer(person, server, table_id)["chairs"] if chair["is_mine"]
+    )
 
 
 def duel_as_read_by(table: BiddingTable, page: Page, bidder: str, listener: str) -> str:
@@ -80,7 +81,7 @@ def duel_as_read_by(table: BiddingTable, page: Page, bidder: str, listener: str)
     seated = {"forehand": table.forehand, "middlehand": table.middlehand, "rearhand": table.rearhand}
     names = {
         chair["hand"]["position"]: YOU if seated[chair["hand"]["position"]] is page else chair["occupant_name"]
-        for chair in answer_of(page, table)["chairs"]
+        for chair in table.answer_to(page)["chairs"]
     }
     return text(SOURCE_LANGUAGE, "table.duel", bidder=names[bidder], listener=names[listener])
 
@@ -106,7 +107,7 @@ def dealt_table(
     sit_through_the_api(ben, server, path, 2)
     sit_through_the_api(cleo, server, path, 3)
     table_id = table_id_of(path)
-    auction = anna.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}", max_retries=RESET_RETRIES).json()
+    auction = table_answer(anna, server, table_id)
     expect_every_page_to_show_the_turn_at((anna, ben, cleo, dora), auction["hand"]["auction"]["turn_seat"])
     by_position = {position_of(player, server, table_id): player for player in (anna, ben, cleo)}
     give_the_table_its_style(anna, (anna, ben, cleo, dora), style)
@@ -135,7 +136,7 @@ def send(person: Page, table: BiddingTable, suffix: str, payload: dict[str, Any]
 
 def step(person: Page, table: BiddingTable, action: AuctionAction, value: int | None = None) -> None:
     """A step taken behind the page, as the player's other device would."""
-    payload: dict[str, Any] = {"version": answer_of(person, table)["version"]}
+    payload: dict[str, Any] = {"version": table.answer_to(person)["version"]}
     if value is not None:
         payload["value"] = value
     send(person, table, STEP_SUFFIXES[action], payload)
@@ -153,12 +154,12 @@ def plan_ahead(person: Page, table: BiddingTable, plan: dict[str, Any]) -> None:
 
 def auction_of(person: Page, table: BiddingTable) -> dict[str, Any]:
     """The auction as `person`'s own answer tells it."""
-    return answer_of(person, table)["hand"]["auction"]
+    return table.answer_to(person)["hand"]["auction"]
 
 
 def own_word(person: Page, table: BiddingTable) -> tuple[str, int | None]:
     """`person`'s last word in the auction, from their own answer."""
-    answer = answer_of(person, table)
+    answer = table.answer_to(person)
     seat = next(chair["seat"] for chair in answer["chairs"] if chair["is_mine"])
     word = next(word for word in answer["hand"]["auction"]["words"] if word["seat"] == seat)
     return word["action"], word["value"]
@@ -242,7 +243,7 @@ def passed_in_table(
 
 
 def next_dealer(table: BiddingTable) -> tuple[int, str]:
-    answer = answer_of(table.watcher, table)
+    answer = table.answer_to(table.watcher)
     seat = answer["passed_in"]["next_dealer_seat"]
     return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
 

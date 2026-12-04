@@ -86,6 +86,7 @@ FAMILY_OF_MODULE = {
     "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.AGENTS}),
     "test_chair_hold": frozenset({Family.SEATS}),
     "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
+    "test_collection": frozenset(),
     "test_failure_record": frozenset({Family.SEATS}),
     "test_lobby": frozenset({Family.SEATS, Family.FRAME}),
     "test_lobby_during_outage": frozenset({Family.FRAME, Family.PAGE_STATES}),
@@ -136,6 +137,8 @@ FAMILY_OF_MODULE = {
     ),
     "test_table_durchmarsch": frozenset({Family.RESULT, Family.SERIES}),
     "test_table_end": frozenset({Family.PAGE_STATES}),
+    # Chairs make the module lampe-only: today's surface has no keys on a free chair for a seated person.
+    "test_table_free_chair_keys": frozenset({Family.CHAIRS, Family.SEATS, Family.AGENTS}),
     "test_table_game_row": frozenset(
         {Family.DEAL, Family.AUCTION, Family.DECISION, Family.GAME_ROW, Family.HAND, Family.RESULT}
     ),
@@ -179,6 +182,8 @@ FAMILY_OF_MODULE = {
         {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
     "test_table_result_count": frozenset({Family.RESULT}),
+    # Chairs make the module lampe-only: the course in the result card is the new look's.
+    "test_table_result_course": frozenset({Family.CHAIRS, Family.RESULT, Family.SERIES}),
     "test_table_rules": frozenset({Family.FRAME, Family.RULE_CHIPS}),
     "test_table_running_points": frozenset({Family.HAND, Family.TRICK}),
     "test_table_seats": frozenset({Family.SEATS}),
@@ -210,6 +215,7 @@ FAMILIES_ON = {
     Look.TODAY: frozenset(Family) - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD},
     Look.LAMPE: frozenset(
         {
+            Family.AGENTS,
             Family.CHAIRS,
             Family.SEATS,
             Family.HAND,
@@ -270,6 +276,13 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     looks = [look for look in Look if FAMILY_OF_MODULE[module] <= FAMILIES_ON[look]]
     if looks and "look" in metafunc.fixturenames:
         metafunc.parametrize("look", looks, ids=[look.value for look in looks])
+
+
+def pytest_itemcollected(item: pytest.Item) -> None:
+    """A test of this directory carries the `e2e` mark, which selects the browser tests."""
+    if item.get_closest_marker("e2e") is None:
+        message = f"{item.path.name} has no e2e mark: set `pytestmark = pytest.mark.e2e` in it"
+        raise pytest.UsageError(message)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

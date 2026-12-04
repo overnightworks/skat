@@ -34,6 +34,7 @@ from tests.e2e.support.tables import (
     open_new_table_sheet,
     own_chair_of,
     plate_of,
+    table_answer,
     table_id_of,
 )
 from tests.support.sign_in_settings import TEST_ISSUER
@@ -153,8 +154,8 @@ def test_a_table_opens_with_the_chosen_length_in_one_request_even_when_the_butto
     expect(person).to_have_url(TABLE_URL)
     assert len(requests) == 1
     assert '"series_length":30' in requests[0]
-    answer = person.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(urlsplit(person.url).path)}")
-    series = answer.json()["series"]
+    answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
+    series = answer["series"]
     assert (series["game_number"], series["game_count"], series["over"]) == (0, 30, False)
     assert table_count(e2e_server) == before + 1
 
@@ -188,8 +189,8 @@ def test_a_table_opens_with_the_running_points_as_switched_in_one_request_even_w
     assert ("options" in requests[0]) == running_points
     if running_points:
         assert requests[0]["options"] == {"show_running_points": True}
-    answer = person.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(urlsplit(person.url).path)}")
-    assert answer.json()["options"]["show_running_points"] is running_points
+    answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
+    assert answer["options"]["show_running_points"] is running_points
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -444,9 +445,9 @@ def test_a_length_changed_after_a_lost_answer_opens_a_table_at_the_new_length(
     person.get_by_role("button", name=OPEN_TABLE).click()
 
     expect(person).to_have_url(TABLE_URL)
-    answer = person.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(urlsplit(person.url).path)}")
+    answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
     assert (
-        answer.json()["series"]["game_count"]
+        answer["series"]["game_count"]
         == attempts[1]["series_length"]
         == attempts[0]["series_length"] - SERIES_LENGTH_STEP
     )
@@ -582,5 +583,5 @@ def test_a_switch_flipped_after_a_lost_answer_opens_a_table_at_the_new_choice(
     assert "options" not in attempts[0]
     assert attempts[1]["options"] == {"show_running_points": True}
     assert attempts[1]["command_id"] != attempts[0]["command_id"]
-    answer = person.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(urlsplit(person.url).path)}")
-    assert answer.json()["options"]["show_running_points"] is True
+    answer = table_answer(person, e2e_server, table_id_of(urlsplit(person.url).path))
+    assert answer["options"]["show_running_points"] is True

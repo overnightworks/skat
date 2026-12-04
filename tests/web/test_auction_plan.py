@@ -9,9 +9,10 @@ from contextlib import contextmanager
 import pytest
 
 from skat.engine.deal import Position
+from skat.table.records import JumpTo
 from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PLAN_SUFFIX
 from skat.web.mcp import AUCTION_PLAN_TOOL
-from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, auction_plan_answer_of
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import person_steps
 from tests.web.support.playing import FOREHAND, Table
@@ -217,3 +218,7 @@ class TestAnAgentsPlan:
         answer = agent.set_auction_plan(forehand_table, LIMIT)
 
         assert (answer.is_error, answer.json()["reason"], forehand_table.record) == (True, "wrong-phase", before)
+
+
+def test_a_jump_plan_is_answered_with_its_value_and_no_mode() -> None:
+    assert auction_plan_answer_of(JumpTo(24)).model_dump(mode="json") == {"kind": "jump", "value": 24, "mode": None}

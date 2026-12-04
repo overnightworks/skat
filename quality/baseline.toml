@@ -167,10 +167,10 @@ play = [["tests/web/test_tables_bock.py", "played_with_words"]]
 "tests/web/support/playing.py" = { helpers = 1 }
 "tests/web/support/presence.py" = { helpers = 1 }
 "tests/web/support/skat.py" = { helpers = 2 }
-"tests/web/test_call_person_keys.py" = { helpers = 2 }
-"tests/web/test_member_place.py" = { helpers = 3 }
+"tests/web/test_call_person_keys.py" = { helpers = 1 }
+"tests/web/test_member_place.py" = { helpers = 1 }
 "tests/web/test_member_place_asking.py" = { helpers = 1 }
-"tests/web/test_member_place_standing.py" = { helpers = 3 }
+"tests/web/test_member_place_standing.py" = { helpers = 1 }
 "tests/web/test_nudging_agent.py" = { helpers = 1 }
 "tests/web/test_playing_early_end.py" = { helpers = 1 }
 "tests/web/test_sign_in_rate_limit.py" = { helpers = 1 }

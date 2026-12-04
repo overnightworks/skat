@@ -60,7 +60,7 @@ class TestAStreamOnAnEndingTable:
             ended = await next_view(stream)
             with pytest.raises(StopAsyncIteration):
                 await next_view(stream)
-            return live, ended, await presence.connected(table_id)
+            return live, ended, (await presence.attendance(table_id)).streams
 
         live, ended, connected = run_on_a_loop_of_its_own(scenario())
 

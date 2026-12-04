@@ -114,7 +114,9 @@ class TestStreamLoop:
                 await next_item(stream)
             return presence
 
-        assert run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).connected(table_id)) == frozenset()
+        assert (
+            run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).attendance(table_id)).streams == frozenset()
+        )
 
     def test_a_source_that_fails_ends_only_its_own_stream(self, service, table_id):
         async def scenario():
@@ -144,7 +146,7 @@ class TestStreamLoop:
         still_watching, presence = run_on_a_loop_of_its_own(scenario())
 
         assert still_watching.watchers == 2
-        assert run_on_a_loop_of_its_own(presence.connected(table_id)) == frozenset()
+        assert run_on_a_loop_of_its_own(presence.attendance(table_id)).streams == frozenset()
 
 
 async def sat_down(service, presence, table_id):

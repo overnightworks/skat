@@ -214,7 +214,7 @@ def with_occupant(table: TableRecord, seat: int, occupant: Occupant | None) -> T
             seats_held=_seats_held_after(table, seat, occupant),
             former_holders=_former_holders_after(table, seat, occupant),
             abort_yes=table.progress.abort_yes - {seat},
-            plans=frozenset(each for each in table.progress.plans if each.seat != seat),
+            plans=table.progress.plans_without(seat),
         ),
         series=series,
     )

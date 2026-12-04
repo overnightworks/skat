@@ -57,6 +57,16 @@ describe("the control that calls agents", () => {
             expect(fetcher).toHaveBeenCalledWith(agentsPath, undefined);
         });
 
+        it("reads a call that ended because someone at the table has not said yes to agents as busy", async () => {
+            const ended = { ...nova("ended"), outcome: "not-everyone-agreed" };
+            answerWith(Response.json({ shown: true, full: false, rows: [ended] }));
+
+            expect(await readAgents(TABLE_ID)).toEqual({
+                kind: "control",
+                control: { shown: true, full: false, rows: [{ ...ended, outcome: "busy" }] },
+            });
+        });
+
         it.each([
             ["a table that is not there", new Response(null, { status: 404 }), "missing"],
             ["any other refusal", new Response(null, { status: 500 }), "failed"],
@@ -104,6 +114,12 @@ describe("the control that calls agents", () => {
                 expect(await callAgent(TABLE_ID, "key-nova")).toEqual({ kind: "refused", reason });
             },
         );
+
+        it("answers the refusal of a table where someone has not said yes to agents as the agent unavailable", async () => {
+            answerWith(Response.json({ reason: "not-everyone-agreed" }, { status: 409 }));
+
+            expect(await callAgent(TABLE_ID, "key-nova")).toEqual({ kind: "refused", reason: "agent-unavailable" });
+        });
 
         it.each([
             ["a reason the kit has no sentence for", Response.json({ reason: "boom" }, { status: 409 })],

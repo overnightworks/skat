@@ -20,8 +20,10 @@ from skat.table.records import (
     AuctionPlan,
     BidLimit,
     CommandRefusal,
+    JumpTo,
     OccupantKind,
     PlanMode,
+    Refusal,
 )
 from skat.table.service import CommandIdReusedError
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
@@ -101,6 +103,14 @@ class RefusalAnswer(BaseModel):
     holder_name: str | None
 
 
+class NotEveryoneAgreedAnswer(RefusalAnswer):
+    """A person's sit refused because an agent sits at the table and she has not said yes to agents; `choice_url` is
+    the page where she says it.
+    """
+
+    choice_url: str
+
+
 TABLE_READ_REFUSED_EVENT: Final = "table_read.refused"
 
 logger = structlog.get_logger()
@@ -139,10 +149,13 @@ class AuctionDeclaredAnswer(BaseModel):
 class PlanKind(StrEnum):
     LIMIT = "limit"
     PASS = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
+    JUMP = "jump"
 
 
 class AuctionPlanAnswer(BaseModel):
-    """The viewer's own plan for the auction, `value` and `mode` only for a limit; no other viewer is told it."""
+    """The viewer's own plan for the auction, `value` for a limit and a jump, `mode` only for a limit; no other viewer
+    is told it.
+    """
 
     kind: PlanKind
     value: int | None
@@ -431,6 +444,8 @@ def auction_plan_answer_of(plan: AuctionPlan | None) -> AuctionPlanAnswer | None
         return None
     if isinstance(plan, BidLimit):
         return AuctionPlanAnswer(kind=PlanKind.LIMIT, value=plan.value, mode=plan.mode)
+    if isinstance(plan, JumpTo):
+        return AuctionPlanAnswer(kind=PlanKind.JUMP, value=plan.value, mode=None)
     return AuctionPlanAnswer(kind=PlanKind.PASS, value=None, mode=None)
 
 
@@ -655,9 +670,16 @@ COMMAND_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 
 
 async def command_answer(
-    command: Callable[[Attendance], CommandResult | None], presence: Presence, table_id: str, response: Response
+    command: Callable[[Attendance], CommandResult | None],
+    presence: Presence,
+    table_id: str,
+    response: Response,
+    *,
+    choice_url: str | None = None,
 ) -> Response | TableAnswer:
-    """Run a table command off the event loop; once it committed, wake the table's streams."""
+    """Run a table command off the event loop; once it committed, wake the table's streams. A refusal because someone
+    at the table is not known yes to agents names `choice_url` when one is given.
+    """
     response.headers["Cache-Control"] = "no-store"
     try:
         result = await run_in_threadpool(command, await presence.attendance(table_id))
@@ -666,7 +688,11 @@ async def command_answer(
     if result is None:
         raise HTTPException(status_code=404, detail="table not found")
     if result.refusal is not None:
-        refusal = RefusalAnswer(reason=result.refusal, holder_name=result.holder)
+        refusal = (
+            NotEveryoneAgreedAnswer(reason=result.refusal, holder_name=result.holder, choice_url=choice_url)
+            if choice_url is not None and result.refusal is Refusal.NOT_EVERYONE_AGREED
+            else RefusalAnswer(reason=result.refusal, holder_name=result.holder)
+        )
         return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
     presence.wake_table(table_id)
     return answer_of(result.view, presence.reactions.shown(table_id))

@@ -539,12 +539,29 @@ export function positionWord(position: Position): string {
     return POSITION_WORDS[position];
 }
 
+function tableLink(id: string): string {
+    return `${location.origin}${tablePath(id)}`;
+}
+
 export async function copyTableLink(id: string): Promise<boolean> {
     try {
-        await navigator.clipboard.writeText(`${location.origin}${tablePath(id)}`);
+        await navigator.clipboard.writeText(tableLink(id));
         return true;
     } catch {
         return false;
+    }
+}
+
+/** What came of offering the table's link to the device's share sheet: it went out, the person cancelled, or the browser has none or refused. */
+export type ShareOutcome = "shared" | "cancelled" | "unavailable";
+
+export async function shareTableLink(id: string): Promise<ShareOutcome> {
+    if (!("share" in navigator)) return "unavailable";
+    try {
+        await navigator.share({ url: tableLink(id) });
+        return "shared";
+    } catch (error) {
+        return error instanceof DOMException && error.name === "AbortError" ? "cancelled" : "unavailable";
     }
 }
 

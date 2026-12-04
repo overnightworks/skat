@@ -18,6 +18,7 @@ from skat.table.records import (
     Actor,
     BidLimit,
     Decision,
+    JumpTo,
     OccupantKind,
     PassAhead,
     PlanMode,
@@ -173,6 +174,38 @@ class TestTheDeciderStepsForAPlan:
                 FOREHAND,
                 id="a-limit-leaves-forehands-choice-to-his-tap",
             ),
+            pytest.param(
+                REARHAND,
+                JumpTo(24),
+                [(MIDDLEHAND, BID, 18), (FOREHAND, PASS)],
+                (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Bid(REARHAND, 24)),
+                MIDDLEHAND,
+                id="a-jump-bids-its-value-at-once-at-the-bidders-turn",
+            ),
+            pytest.param(
+                REARHAND,
+                JumpTo(24),
+                [(MIDDLEHAND, PASS)],
+                (Pass(MIDDLEHAND), Bid(REARHAND, 24)),
+                FOREHAND,
+                id="a-jump-bids-at-rearhands-turn-as-the-first-bidder-of-the-second-pair",
+            ),
+            pytest.param(
+                REARHAND,
+                JumpTo(22),
+                [(MIDDLEHAND, BID, 24), (FOREHAND, PASS)],
+                (Bid(MIDDLEHAND, 24), Pass(FOREHAND)),
+                REARHAND,
+                id="a-jump-not-above-the-standing-bid-takes-no-step",
+            ),
+            pytest.param(
+                REARHAND,
+                JumpTo(22),
+                [(MIDDLEHAND, BID, 22), (FOREHAND, PASS)],
+                (Bid(MIDDLEHAND, 22), Pass(FOREHAND)),
+                REARHAND,
+                id="a-jump-equal-to-the-standing-bid-takes-no-step",
+            ),
         ],
     )
     def test_the_plan_takes_the_ruled_steps_in_the_same_decision_as_the_step_that_made_it_the_owners_turn(
@@ -185,13 +218,38 @@ class TestTheDeciderStepsForAPlan:
         assert steps_of(seated) == steps
         assert awaited_position(seated) == awaited
 
-    def test_a_plan_set_on_the_owners_turn_steps_at_once(self, seated: Seated) -> None:
-        before = seated.table().version
+    @pytest.mark.parametrize(
+        ("script", "spent"),
+        [
+            pytest.param([(MIDDLEHAND, BID, 18), (FOREHAND, PASS)], True, id="a-bid-spends-the-jump"),
+            pytest.param([(MIDDLEHAND, BID, 24), (FOREHAND, PASS)], False, id="no-step-leaves-the-jump-in-place"),
+        ],
+    )
+    def test_a_jump_leaves_the_plans_in_the_decision_of_its_bid_only(self, seated: Seated, script, spent) -> None:
+        plan_as(seated, REARHAND, JumpTo(22))
 
-        result = plan_as(seated, MIDDLEHAND, BidLimit(20, FIXED))
+        play_out(seated, script)
 
-        assert steps_of(seated) == (Bid(MIDDLEHAND, 18),)
-        assert (seated.table().version, result.view.version) == (before + 1, before + 1)
+        assert (seated.table().progress.plan_of(seated.seat_of(seated.rearhand)) is None) is spent
+
+    def test_a_jump_leaves_another_seats_plan_alone(self, seated: Seated) -> None:
+        plan_as(seated, REARHAND, JumpTo(24))
+        plan_as(seated, FOREHAND, BidLimit(30, ASK), command_id="plan-2")
+
+        play_out(seated, [(MIDDLEHAND, PASS)])
+
+        assert seated.table().progress.plans == frozenset(
+            {SeatPlan(seated.seat_of(seated.forehand), BidLimit(30, ASK))}
+        )
+
+    def test_a_jump_waits_at_an_answer_in_the_second_pair(self, seated: Seated) -> None:
+        play_out(seated, [(MIDDLEHAND, BID, 18)])
+        plan_as(seated, MIDDLEHAND, JumpTo(30))
+
+        play_out(seated, [(FOREHAND, PASS), (REARHAND, BID, 20)])
+
+        assert steps_of(seated) == (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Bid(REARHAND, 20))
+        assert seated.table().progress.plan_of(seated.seat_of(seated.middlehand)) == JumpTo(30)
 
     def test_two_plans_finish_the_duel_in_one_decision(self, seated: Seated) -> None:
         plan_as(seated, MIDDLEHAND, BidLimit(20, FIXED))
@@ -208,10 +266,21 @@ class TestTheDeciderStepsForAPlan:
         assert awaited_position(seated) == REARHAND
         assert result.view.version == seated.table().version
 
-    def test_a_pass_ahead_set_on_the_owners_turn_passes_at_once(self, seated: Seated) -> None:
-        plan_as(seated, MIDDLEHAND, PassAhead())
+    @pytest.mark.parametrize(
+        ("plan", "step"),
+        [
+            pytest.param(BidLimit(20, FIXED), Bid(MIDDLEHAND, 18), id="a-limit-bids-the-first-rung"),
+            pytest.param(PassAhead(), Pass(MIDDLEHAND), id="a-pass-ahead-passes"),
+            pytest.param(JumpTo(23), Bid(MIDDLEHAND, 23), id="a-jump-bids-its-value"),
+        ],
+    )
+    def test_a_plan_set_on_the_owners_turn_takes_its_step_at_once(self, seated: Seated, plan, step) -> None:
+        before = seated.table().version
 
-        assert steps_of(seated) == (Pass(MIDDLEHAND),)
+        result = plan_as(seated, MIDDLEHAND, plan)
+
+        assert steps_of(seated) == (step,)
+        assert (seated.table().version, result.view.version) == (before + 1, before + 1)
 
     def test_a_limit_set_at_forehands_choice_takes_no_step_and_a_pass_ahead_passes_the_hand_in(
         self, seated: Seated
@@ -263,7 +332,7 @@ class TestTheSitThatEndsTheWait:
     def test_an_agents_accept_takes_the_planned_step(self, seated: Seated) -> None:
         self.an_open_hand_where_the_forehand_planned_to_hold(seated)
         owner = ANNA.account_id
-        offer = seated.service.invite_agent(TableId(seated.table_id), call_facts(AGENT.account_id, owner))
+        offer = seated.service.invite_agent(TableId(seated.table_id), call_facts(AGENT.account_id, owner), streaming())
 
         accepted = seated.service.accept_invitation(
             AGENT,
@@ -283,6 +352,24 @@ class TestRefusals:
             pytest.param("running", FOREHAND, BidLimit(19, ASK), BidRefusal.INVALID_VALUE, id="off-the-ladder"),
             pytest.param("running", FOREHAND, BidLimit(265, ASK), BidRefusal.INVALID_VALUE, id="above-the-ladder"),
             pytest.param("standing-24", FOREHAND, BidLimit(23, ASK), BidRefusal.INVALID_VALUE, id="below-the-standing"),
+            pytest.param("running", REARHAND, JumpTo(19), BidRefusal.INVALID_VALUE, id="a-jump-off-the-ladder"),
+            pytest.param("running", REARHAND, JumpTo(265), BidRefusal.INVALID_VALUE, id="a-jump-above-the-ladder"),
+            pytest.param(
+                "standing-24", REARHAND, JumpTo(24), BidRefusal.INVALID_VALUE, id="a-jump-to-the-standing-bid"
+            ),
+            pytest.param("standing-24", REARHAND, JumpTo(23), BidRefusal.INVALID_VALUE, id="a-jump-below-the-standing"),
+            pytest.param(
+                "running", FOREHAND, JumpTo(24), BidRefusal.WRONG_ACTION, id="a-jump-of-a-seat-that-never-bids"
+            ),
+            pytest.param(
+                "forehand-passed", MIDDLEHAND, JumpTo(24), BidRefusal.WRONG_ACTION, id="a-jump-of-a-responder-only-seat"
+            ),
+            pytest.param(
+                "forehands-choice", FOREHAND, JumpTo(24), BidRefusal.WRONG_ACTION, id="a-jump-at-forehands-choice"
+            ),
+            pytest.param(
+                "passed", MIDDLEHAND, JumpTo(24), BidRefusal.ALREADY_PASSED, id="a-jump-of-a-seat-that-passed"
+            ),
             pytest.param("running", MIDDLEHAND, None, None, id="a-clear-is-no-value"),
             pytest.param("passed", MIDDLEHAND, PassAhead(), BidRefusal.ALREADY_PASSED, id="a-seat-that-passed"),
             pytest.param("passed", MIDDLEHAND, None, BidRefusal.ALREADY_PASSED, id="a-clear-by-a-seat-that-passed"),
@@ -297,6 +384,10 @@ class TestRefusals:
             play_out(seated, [(MIDDLEHAND, BID, 24)])
         if scene == "passed":
             play_out(seated, [(MIDDLEHAND, PASS)])
+        if scene == "forehand-passed":
+            play_out(seated, [(MIDDLEHAND, BID, 18), (FOREHAND, PASS)])
+        if scene == "forehands-choice":
+            play_out(seated, [(MIDDLEHAND, PASS), (REARHAND, PASS)])
         if scene == "declared":
             play_out(seated, [(MIDDLEHAND, BID, 18), (FOREHAND, PASS), (REARHAND, PASS)])
         if scene == "open-chair":
@@ -374,7 +465,7 @@ class TestTheReceipt:
         with pytest.raises(CommandIdReusedError):
             seated.plan(seated.forehand, BidLimit(22, ASK), command_id="plan-1")
 
-    @pytest.mark.parametrize("plan", [BidLimit(22, FIXED), BidLimit(22, ASK), PassAhead(), None])
+    @pytest.mark.parametrize("plan", [BidLimit(22, FIXED), BidLimit(22, ASK), JumpTo(22), PassAhead(), None])
     def test_the_payload_names_no_limit(self, plan) -> None:
         payload = plan_payload(AuctionPlanCommand("plan-1", "table", plan))
 
@@ -383,7 +474,7 @@ class TestTheReceipt:
         assert not {"22", "fixed", "ask", "limit"} & set(parts)
 
     def test_the_payloads_of_different_plans_differ(self) -> None:
-        plans = [BidLimit(22, FIXED), BidLimit(22, ASK), BidLimit(23, FIXED), PassAhead(), None]
+        plans = [BidLimit(22, FIXED), BidLimit(22, ASK), BidLimit(23, FIXED), JumpTo(22), JumpTo(23), PassAhead(), None]
 
         payloads = {plan_payload(AuctionPlanCommand("plan-1", "table", plan)) for plan in plans}
 

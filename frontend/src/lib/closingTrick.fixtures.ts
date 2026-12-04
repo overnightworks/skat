@@ -30,6 +30,7 @@ export function sheetOfTheLastTrick(
             laid_skat: [],
             put_away: [],
             skat_takers: [],
+            skat_points: 0,
             tricks: [
                 ...takenBefore.flatMap((count, index) =>
                     Array.from({ length: count }, () => ({

@@ -112,6 +112,11 @@ class WiredTableService(TableService):
         self._wired.append(clone)
         return clone
 
+    def with_sharing(self, sharing):
+        clone = super().with_sharing(sharing)
+        self._wired.append(clone)
+        return clone
+
     def with_view_signal(self, signal):
         clone = super().with_view_signal(
             signal if self._view_signal_through is None else self._view_signal_through(signal)
@@ -193,6 +198,12 @@ class Skat:
             json={"command_id": command_id, "seat": seat, **extra},
             headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
         )
+
+    def sat_down(self, headers, table_id, seat, command_id="command-sit"):
+        """A person's sit, with no session left on the client."""
+        answer = self.sit(headers, table_id, seat, command_id=command_id)
+        self.client.cookies.clear()
+        return answer
 
     def stand(self, headers, table_id, command_id="command-stand", **extra):
         return self.client.post(
