@@ -60,7 +60,7 @@ class SheetTrick:
 class SheetCards:
     """Every card of a game: the hands and the skat as dealt, what each seat put away and the tricks; `skat_takers` are
     the seats a Ramsch's skat counted for, none for a declared game, and `laid_skat` the skat they got when it lay
-    otherwise than as dealt, else empty.
+    otherwise than as dealt, else empty. `skat_points` are the card points of the skat as dealt.
     """
 
     hands: tuple[SheetHand, ...]
@@ -69,6 +69,7 @@ class SheetCards:
     put_away: tuple[SeatedCard, ...]
     tricks: tuple[SheetTrick, ...]
     skat_takers: tuple[int, ...]
+    skat_points: int
 
 
 @dataclass(frozen=True)
@@ -200,6 +201,7 @@ def _sheet_cards_of(options: TableOptions, entry: GameEntry, cards: GameCards) -
         put_away=cards.put_away,
         tricks=tricks,
         skat_takers=takers,
+        skat_points=sum(card.points for card in cards.skat),
     )
 
 

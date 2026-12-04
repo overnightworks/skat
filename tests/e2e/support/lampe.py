@@ -286,6 +286,16 @@ def result_card(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("region", name=RESULT)
 
 
+def result_course(scope: Scope) -> Locator:
+    """The game's course inside the result sheet, a region named by the scene."""
+    return result_card(scope).get_by_role("region", name=text(SOURCE_LANGUAGE, "result.course"), exact=True)
+
+
+def course_tricks(scope: Scope) -> Locator:
+    """The tricks of the result's course in the order played, and the end line of a game that stopped early."""
+    return result_course(scope).get_by_role("listitem")
+
+
 # Where each part of the card stands inside it; a row's parts inside the row.
 RESULT_LINES = {
     ResultLine.HEADING: "h2",
@@ -323,9 +333,11 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
 
 def card_faces(scope: Scope | Locator) -> Locator:
     """The card faces on the table, or inside the part of it `scope` names; a game's end leaves none of them unless
-    its deciding trick is drawn.
+    its deciding trick is drawn. The minis of a game's course are the sheet's record, not cards on the table.
     """
-    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(".card-face")
+    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(
+        ".card-face:not(.course .card-face)"
+    )
 
 
 def strip_point(card: Locator) -> dict[str, float]:

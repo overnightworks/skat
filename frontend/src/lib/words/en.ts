@@ -292,6 +292,7 @@ const translated = {
     "result.playedOpen": "Played open",
     "result.decidingTrick": "Deciding trick",
     "result.cardName": "Result",
+    "result.course": "Course of the game",
     "result.declarerWins": (gaps: { readonly name: string }) => gaps.name + " wins",
     "result.declarerLoses": (gaps: { readonly name: string }) => gaps.name + " loses",
     "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,

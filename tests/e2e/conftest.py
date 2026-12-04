@@ -178,6 +178,8 @@ FAMILY_OF_MODULE = {
         {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
     "test_table_result_count": frozenset({Family.RESULT}),
+    # Chairs make the module lampe-only: the course in the result card is the new look's.
+    "test_table_result_course": frozenset({Family.CHAIRS, Family.RESULT, Family.SERIES}),
     "test_table_rules": frozenset({Family.FRAME, Family.RULE_CHIPS}),
     "test_table_running_points": frozenset({Family.HAND, Family.TRICK}),
     "test_table_seats": frozenset({Family.SEATS}),
