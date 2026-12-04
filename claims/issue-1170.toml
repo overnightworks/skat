@@ -1,0 +1,8 @@
+claim_id = "62a158821ce14304a9b56955658a9963"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+role = "builder"
+base = "726fa4d9d101a01ce2b55f6464f4fd445c180b80"
+branch = "claude/issue-1170-agents-row-race"
+scope = ["frontend/src/lib/looks/lampe", "frontend/src/lib/table/AgentsList.svelte", "frontend/src/lib/ui/TableMenu.svelte", "tests/e2e/support/table_menu.py", "tests/e2e/test_calling_agents.py"]
+opened_commit = "f320294c732ff220bc8ac2a8f2b967eac7c71808"
+whole_reason = "The surface race and the helper that reads it are one fix."
