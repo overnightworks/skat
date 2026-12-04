@@ -1,5 +1,5 @@
-"""The new look's result card holds the game's course: the skat with its points and each trick with who played which card, and the end
-line of a game that stopped early, or one line where the server could not give the sheet.
+"""The new look's result card holds the game's course: the skat with its points and each trick with who played which
+card, and the end line of a game that stopped early, or one line where the server could not give the sheet.
 
 The sheet's own reading, from the list, is in `test_table_game_sheet` and `test_table_skatblock`.
 """
