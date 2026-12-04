@@ -29,7 +29,7 @@ from webauth.session_groups import SessionGroups
 from skat.table.records import TableId
 from skat.table.sharing import Sharing
 from skat.web.abort import create_abort_router
-from skat.web.account import create_account_router
+from skat.web.account import create_account_router, issuer_account_page
 from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
 from skat.web.calling import AgentRoster, CallerMembership, create_calling_router
@@ -69,7 +69,7 @@ from skat.web.sign_in import (
 from skat.web.stopping import create_stopping_router
 from skat.web.streams import StreamSlots, StreamSource, create_streams_router
 from skat.web.style import create_style_router
-from skat.web.tables import create_tables_router, sharing_choice_url
+from skat.web.tables import create_tables_router
 from skat.web.wakes import SharedWakes, WakeList
 
 if TYPE_CHECKING:
@@ -377,7 +377,7 @@ def _include_table_routers(
     wakes: WakeList,
     issuer: str,
 ) -> None:
-    app.include_router(create_seating_router(tables, presence, wakes, sharing_choice_url(issuer)))
+    app.include_router(create_seating_router(tables, presence, wakes, issuer_account_page(issuer)))
     app.include_router(create_stopping_router(tables, presence))
     app.include_router(create_tables_router(tables, pages.shell, presence))
 

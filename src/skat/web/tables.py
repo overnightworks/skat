@@ -110,14 +110,6 @@ class NotEveryoneAgreedAnswer(RefusalAnswer):
     choice_url: str
 
 
-# Where a person sets her choice to share places with agents: her page at the issuer, whose realm holds the choice.
-SHARING_CHOICE_PATH: Final = "/account"
-
-
-def sharing_choice_url(issuer: str) -> str:
-    return issuer + SHARING_CHOICE_PATH
-
-
 TABLE_READ_REFUSED_EVENT: Final = "table_read.refused"
 
 logger = structlog.get_logger()
