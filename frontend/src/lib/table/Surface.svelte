@@ -68,10 +68,11 @@
     }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
 
     const look = lookUnderConstruction;
+    const shown = $derived(face.kind === "table" ? face.table : null);
     const thrown = reactionMoments({
         flying: flyingEmotes,
         specs: look.reactions,
-        table: () => (face.kind === "table" ? face.table : null),
+        table: () => shown,
         motion: motionOnStage,
     });
     const dealing = $derived(dealHoldsTheKeys());
@@ -182,7 +183,7 @@
     const tableId = $derived(face.kind === "table" ? face.table.id : closedId);
     $effect(() => (tableId === null ? undefined : readOpenedSheet(tableId)));
 
-    readResultCourse(() => (face.kind === "table" ? face.table : null));
+    readResultCourse(() => shown);
 
     $effect(() => closeList);
     $effect(() => cancelNextSeries);
