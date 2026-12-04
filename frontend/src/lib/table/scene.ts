@@ -288,6 +288,19 @@ export interface Happenings {
     readonly nextSeries?: NextSeriesChange | null;
 }
 
+/** The sentences about the chairs the surface shows: what could not be sent or the refused proposal's notice, who got a taken chair, the note, and a plan taken back. */
+function sentencesAboutChairs(
+    table: Table,
+    said: Said,
+): Pick<TableSurfaceScene, "notice" | "taken" | "note" | "planTakenBack"> {
+    return {
+        notice: said.notice ?? seriesRefusalNotice(table)?.text ?? null,
+        taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
+        note: said.note === "" ? null : said.note,
+        planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
+    };
+}
+
 /** The scene of a running table as the page shows it. */
 export function surfaceScene(
     table: Table,
@@ -314,9 +327,7 @@ export function surfaceScene(
         seated: table.chairs.some((chair) => chair.is_mine),
         handRuns: table.hand !== null,
         question: questionOf(table, said.asking),
-        notice: said.notice ?? seriesRefusalNotice(table)?.text ?? null,
-        taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
-        note: said.note === "" ? null : said.note,
+        ...sentencesAboutChairs(table, said),
         hand: handScene(table, played.lifted, result.sentFrom, declaring, played.ahead),
         skat: skatScene(table),
         cardUnderWay: played.sentAtVersion === table.version,
@@ -330,7 +341,6 @@ export function surfaceScene(
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
         auction: auctionOf(table),
         declaringPlaque: declaringPlaqueOf(table, auctionWon),
-        planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
