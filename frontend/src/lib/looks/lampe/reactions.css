@@ -163,3 +163,129 @@
 [data-look="lampe"] [data-reaction] .stroke-none {
     stroke: none;
 }
+
+/* What stands at a chair of the reactions: the sitter's total on a small beer coaster under the name, a key that knocks
+   it on the table, and beside it the bell a table mate may ring at a chair the table waits for. */
+[data-look="lampe"] .taps {
+    display: flex;
+    gap: calc(12 * var(--u));
+    margin-top: calc(6 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="right"] .taps {
+    justify-content: flex-end;
+}
+
+[data-look="lampe"] .tap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(32 * var(--u));
+    height: calc(32 * var(--u));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font: inherit;
+    font-size: calc(12 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-dark);
+    background: var(--coaster-paper);
+    box-shadow:
+        inset 0 0 0 calc(2 * var(--u)) var(--coaster-edge),
+        0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+
+/* A fingertip finds the small key in the room around it too. */
+[data-look="lampe"] .tap::after {
+    content: "";
+    position: absolute;
+    inset: calc(-6 * var(--u));
+}
+
+[data-look="lampe"] .tap.coaster {
+    rotate: -8deg;
+}
+
+[data-look="lampe"] .tap.bell {
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+[data-look="lampe"] .tap.bell svg {
+    width: 60%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The near chair is a low bar: its coaster lies beside the name, so the bar keeps its height. */
+[data-look="lampe"] .chair[data-place="near"] .card:has(.taps) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: calc(8 * var(--u));
+}
+
+[data-look="lampe"] .chair[data-place="near"] .card > :not(.taps) {
+    grid-column: 1;
+}
+
+[data-look="lampe"] .chair[data-place="near"] .taps {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+}
+
+/* The cowbell a nudge rings hangs from its strap over the portrait, wherever the chair stands, and swings from the top
+   of the strap; what the nudged one grumbles stands over the name. */
+[data-look="lampe"] .rung {
+    grid-area: portrait;
+    z-index: 2;
+    place-self: start center;
+    width: calc(30 * var(--u));
+    translate: 0 -45%;
+    transform-origin: 50% 0;
+    filter: drop-shadow(0 calc(4 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.55));
+    pointer-events: none;
+}
+
+[data-look="lampe"] .rung :is(.cowbell, svg) {
+    display: block;
+    width: 100%;
+}
+
+[data-look="lampe"] .rung .body {
+    fill: var(--brass);
+    stroke: var(--ink-dark);
+}
+
+[data-look="lampe"] .rung .shine {
+    fill: var(--brass-hi);
+    opacity: 0.55;
+}
+
+[data-look="lampe"] .grumble {
+    grid-area: plate;
+    z-index: 2;
+    place-self: start;
+    width: max-content;
+    max-width: calc(150 * var(--u));
+    translate: 0 -75%;
+    padding: calc(3 * var(--u)) calc(9 * var(--u));
+    border-radius: calc(12 * var(--u));
+    font-size: calc(13 * var(--u));
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink-dark);
+    background: var(--ink);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .chair[data-place="right"] .grumble {
+    justify-self: end;
+}

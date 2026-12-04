@@ -607,7 +607,7 @@
 }
 
 /* The word a sitter said stands over the lower part of the portrait as a rubber stamp, red for Kontra and Supra and
-   blue for Re and Hirsch, until the hand ends. */
+   blue for Re and Hirsch, until the hand ends. Its tilt is its own property, so it stays turned while its slam moves it. */
 [data-look="lampe"] .seat-stamp {
     position: absolute;
     z-index: 1;
@@ -616,7 +616,7 @@
     padding: 0 calc(7 * var(--u));
     border: calc(2 * var(--u)) solid currentColor;
     border-radius: calc(6 * var(--u));
-    transform: rotate(-12deg);
+    rotate: -12deg;
     font-family: var(--font-display);
     font-size: calc(13 * var(--u));
     font-weight: 800;
