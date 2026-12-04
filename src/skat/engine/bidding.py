@@ -118,7 +118,7 @@ def bids_ahead(auction: Auction, position: Position) -> bool:
     """
     if auction.result is not None or auction.awaiting is Awaiting.PLAY or position in auction.passed:
         return False
-    return position is auction.bidder or (position is Position.REARHAND and not auction.second_pair)
+    return position in (auction.bidder, Position.REARHAND)
 
 
 def bid(auction: Auction, position: Position, value: int) -> BidOutcome:

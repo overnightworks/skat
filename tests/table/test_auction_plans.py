@@ -242,15 +242,17 @@ class TestTheDeciderStepsForAPlan:
             {SeatPlan(seated.seat_of(seated.forehand), BidLimit(30, ASK))}
         )
 
-    @pytest.mark.parametrize(
-        "script",
-        [
-            pytest.param([(MIDDLEHAND, BID, 18)], id="at-an-answer"),
-            pytest.param([(MIDDLEHAND, PASS), (REARHAND, PASS)], id="at-forehands-choice"),
-        ],
-    )
-    def test_a_jump_takes_no_step_at_an_answer_or_at_forehands_choice(self, seated: Seated, script) -> None:
-        play_out(seated, script)
+    def test_a_jump_waits_at_an_answer_in_the_second_pair(self, seated: Seated) -> None:
+        play_out(seated, [(MIDDLEHAND, BID, 18)])
+        plan_as(seated, MIDDLEHAND, JumpTo(30))
+
+        play_out(seated, [(FOREHAND, PASS), (REARHAND, BID, 20)])
+
+        assert steps_of(seated) == (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Bid(REARHAND, 20))
+        assert seated.table().progress.plan_of(seated.seat_of(seated.middlehand)) == JumpTo(30)
+
+    def test_a_jump_takes_no_step_at_forehands_choice(self, seated: Seated) -> None:
+        play_out(seated, [(MIDDLEHAND, PASS), (REARHAND, PASS)])
         table = seated.table()
         jump = SeatPlan(seated.seat_of(seated.forehand), JumpTo(30))
         table = replace(table, progress=replace(table.progress, plans=frozenset({jump})))

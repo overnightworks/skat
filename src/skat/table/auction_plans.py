@@ -10,7 +10,7 @@ import hashlib
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Hold, Pass, bids_ahead
+from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Hold, Pass, bid, bids_ahead
 from skat.engine.deal import seats_from
 from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, apply_step, auction_payload, decide_step
 from skat.table.hand_state import auction_of
@@ -92,10 +92,8 @@ def _limit_step(limit: BidLimit, auction: Auction) -> AuctionStep | None:
 
 
 def _jump_step(jump: JumpTo, auction: Auction) -> AuctionStep | None:
-    """The bid at the seat's turn to bid when it is above the standing bid; at an answer the jump waits."""
-    if auction.awaiting is Awaiting.BID and (auction.standing is None or jump.value > auction.standing):
-        return Bid(auction.actor, jump.value)
-    return None
+    """The bid at the seat's turn to bid when the engine admits it; at an answer the jump waits."""
+    return Bid(auction.actor, jump.value) if bid(auction, auction.actor, jump.value).refusal is None else None
 
 
 class _PlannedStep(NamedTuple):
@@ -137,7 +135,7 @@ def run_plans(decision: Decision) -> Decision:
     while decision.refusal is None and (planned := _planned_step(decision.table)) is not None:
         spent = isinstance(decision.table.progress.plan_of(planned.seat), JumpTo)
         decision = apply_step(decision.table, planned.step)
-        if spent:
+        if spent and decision.refusal is None:
             progress = decision.table.progress
             decision = Decision(
                 replace(decision.table, progress=replace(progress, plans=progress.plans_without(planned.seat)))
