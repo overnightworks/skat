@@ -88,7 +88,12 @@ TABLE_PLACE_KIND: Final = "table"
 
 # The answers of a row whose caller may tell the outcome of the last call.
 _CALLABLE_AGAIN: Final = frozenset(
-    {core.OfferState.AVAILABLE, core.InviteRefusal.OWNER_ABSENT, core.InviteRefusal.NO_FREE_SEAT}
+    {
+        core.OfferState.AVAILABLE,
+        core.InviteRefusal.OWNER_ABSENT,
+        core.InviteRefusal.NO_FREE_SEAT,
+        core.InviteRefusal.NOT_EVERYONE_AGREED,
+    }
 )
 
 
