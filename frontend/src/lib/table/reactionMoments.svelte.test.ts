@@ -2,7 +2,9 @@
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
+import { seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import type { Thrown } from "../../routes/(start)/reaction.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
 import { drawnAt, mark, startsOff, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
 import type { AnimationSpec, Beat } from "./animation.ts";
 import { reactionMoments, type ReactionReadings, type ReactionTalk } from "./reactionMoments.svelte.ts";
@@ -48,8 +50,9 @@ const fire = (number: number, seat: number | null = SEAT): Thrown => ({
 });
 const knock = (number: number): Thrown => ({ ...fire(number), reaction: "knock" });
 
-// A page as a look marks it: the table, the felt and the thrower's chair. A throw's drawing is marked as it is listed,
-// as the layer does, unless the test draws later.
+// A page as a look marks it: the table, the felt and the thrower's chair, showing a table between two games unless the
+// test shows another or none. A throw's drawing is marked as it is listed, as the layer does, unless the test draws
+// later.
 interface Stage {
     readonly talk: ReactionTalk;
     readonly table: Drawn;
@@ -62,7 +65,11 @@ interface Stage {
 
 let stop: (() => void) | undefined;
 
-function stage({ flying = [] as Thrown[], seed = "table/1/1", moves = true } = {}): Stage {
+function stage({
+    flying = [],
+    shown = tableBetweenGames(SEAT, seriesAt()),
+    moves = true,
+}: { flying?: Thrown[]; shown?: Table | null; moves?: boolean } = {}): Stage {
     const state = $state<{ flying: Thrown[]; set: MotionSet | undefined }>({ flying, set: moves ? MOVING : undefined });
     const table = drawnAt({ x: 200, y: 400, width: 400, turn: 0 });
     const chair = drawnAt({ x: 60, y: 120, width: 50, turn: 0 });
@@ -74,7 +81,7 @@ function stage({ flying = [] as Thrown[], seed = "table/1/1", moves = true } = {
     const readings: ReactionReadings = {
         flying: () => state.flying,
         specs: SPECS,
-        seed: () => seed,
+        table: () => shown,
         motion: () => state.set,
     };
     const draw = (): void => {
@@ -168,6 +175,19 @@ describe("a throw already flying when the moment starts", () => {
     });
 });
 
+describe("a throw that arrives on a page that shows no table", () => {
+    it("is not listed, told or played", () => {
+        const { talk, throwing, draw, table } = stage({ shown: null });
+
+        throwing(fire(3));
+        draw();
+
+        expect(talk.thrown).toEqual([]);
+        expect(talk.sentence).toBeNull();
+        expect(table.playing).toEqual([]);
+    });
+});
+
 describe("a knock", () => {
     it("lies nowhere and shakes its thrower's chair and the table, each as a play that adds", () => {
         const { talk, throwing, table, chair } = stage();
@@ -243,7 +263,8 @@ describe("where a throw lands", () => {
         const lies = one.talk.thrown[0];
         stop?.();
 
-        const other = stage({ seed: "table/1/2" });
+        const next = seriesAt({ game_number: seriesAt().game_number + 1 });
+        const other = stage({ shown: tableBetweenGames(SEAT, next) });
         other.throwing(fire(9));
 
         expect(other.talk.thrown[0]).not.toEqual(lies);

@@ -1,7 +1,8 @@
 import { untrack } from "svelte";
 import type { MotionSet } from "#lib/motionSets.ts";
-import { fork, type Fork } from "#lib/takt/seed.ts";
+import { fork, seedOf, type Fork } from "#lib/takt/seed.ts";
 import { spokenName, spokenOf, type Thrown } from "../../routes/(start)/reaction.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
 import { boxAt, placeAt, type Anchor } from "./anchors.ts";
 import { lieOf, timelineOf, type AnimationSpec, type Measured, type Shaken } from "./animation.ts";
 import { markedAt, playAt, type Ending } from "./moments.ts";
@@ -13,8 +14,8 @@ export interface ReactionReadings {
     readonly flying: () => readonly Thrown[];
     /** The look's built-in spec of each emote. */
     readonly specs: Readonly<Record<Emote, AnimationSpec>>;
-    /** The seed of the game the table plays, which every page reads alike. */
-    readonly seed: () => string;
+    /** The table the page shows, whose game's seed every page reads alike; none on a page that shows no table. */
+    readonly table: () => Table | null;
     /** The motion set the stage moves in; none while it shows every table at once. */
     readonly motion: () => MotionSet | undefined;
 }
@@ -102,10 +103,17 @@ function lyingOf(thrown: Thrown, spec: AnimationSpec | undefined, seed: string):
     return [{ number: thrown.number, emote, word: spokenName(emote), ...landingOf(seed, thrown.number), turn }];
 }
 
+// A throw this page saw arrive, with the seed of the game its table plays.
+interface Seen {
+    readonly thrown: Thrown;
+    readonly seed: string;
+}
+
 /**
  * The reactions on a look that draws thrown things: every throw this page saw arrive is drawn where it lands, flies
  * there from its thrower's chair in the set the stage moves in, and shakes the places its spec names. It lists what
- * the look draws and moves what the look marks; a throw stays exactly as long as it is among the flying ones.
+ * the look draws and moves what the look marks; a throw stays exactly as long as it is among the flying ones. A page
+ * that shows no table sees no throw arrive.
  *
  * A throw already flying when the moment is started, as after a reload or a look switch, is over and is not shown. A
  * throw is played once, as its drawing is marked: on a stage that does not move then, which a hidden window is, it lies
@@ -113,27 +121,35 @@ function lyingOf(thrown: Thrown, spec: AnimationSpec | undefined, seed: string):
  */
 export function reactionMoments(readings: ReactionReadings): ReactionTalk {
     const before = untrack(readings.flying).map(({ number }) => number);
-    const seen = $derived(readings.flying().filter(({ number }) => !before.includes(number)));
+    const gameSeed = $derived.by(() => {
+        const table = readings.table();
+        return table === null ? null : seedOf(table);
+    });
+    const seen = $derived.by((): readonly Seen[] => {
+        if (gameSeed === null) return [];
+        const arrived = readings.flying().filter(({ number }) => !before.includes(number));
+        return arrived.map((thrown) => ({ thrown, seed: gameSeed }));
+    });
     const specOf = (thrown: Thrown): AnimationSpec | undefined =>
         Object.hasOwn(readings.specs, thrown.reaction) ? readings.specs[thrown.reaction as Emote] : undefined;
-    const lying = $derived(seen.flatMap((thrown) => lyingOf(thrown, specOf(thrown), readings.seed())));
-    const sentence = $derived(spokenOf(seen.at(-1)) || null);
+    const lying = $derived(seen.flatMap(({ thrown, seed }) => lyingOf(thrown, specOf(thrown), seed)));
+    const sentence = $derived(spokenOf(seen.at(-1)?.thrown) || null);
 
     // What each throw this page has played still plays; a throw is in here from the instant it is played.
     let playing: { readonly number: number; readonly endings: Ending[] }[] = [];
 
     $effect(() => {
         const set = readings.motion();
-        const stays = (played: number): boolean => seen.some(({ number }) => number === played);
+        const stays = (played: number): boolean => seen.some(({ thrown }) => thrown.number === played);
         for (const { number, endings } of playing)
             if (set === undefined || !stays(number)) for (const end of endings.splice(0)) end();
         playing = playing.filter(({ number }) => stays(number));
-        for (const thrown of seen) {
+        for (const { thrown, seed } of seen) {
             const spec = specOf(thrown);
             if (spec === undefined || playing.some(({ number }) => number === thrown.number)) continue;
             const lies = lying.some(({ number }) => number === thrown.number);
             if (lies && markedAt(drawingOf(thrown)) === undefined) continue;
-            playing.push({ number: thrown.number, endings: untrack(() => play(thrown, spec, set, readings.seed())) });
+            playing.push({ number: thrown.number, endings: untrack(() => play(thrown, spec, set, seed)) });
         }
     });
 

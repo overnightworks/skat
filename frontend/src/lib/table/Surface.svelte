@@ -16,7 +16,6 @@
         trickIsMoving,
     } from "#lib/stage.svelte.ts";
     import { flyingEmotes, tapCounts } from "#lib/tableReactions.svelte.ts";
-    import { seedOf } from "#lib/takt/seed.ts";
     import CardSprite from "#lib/ui/CardSprite.svelte";
     import { agentsPanel } from "./agentsPanel.svelte.ts";
     import Announcement from "./Announcement.svelte";
@@ -72,7 +71,7 @@
     const thrown = reactionMoments({
         flying: flyingEmotes,
         specs: look.reactions,
-        seed: () => (face.kind === "table" ? seedOf(face.table) : ""),
+        table: () => (face.kind === "table" ? face.table : null),
         motion: motionOnStage,
     });
     const dealing = $derived(dealHoldsTheKeys());
