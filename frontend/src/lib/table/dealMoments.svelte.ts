@@ -23,6 +23,8 @@ export interface DealReadings {
     readonly skat: () => number;
     /** Ends the stage's deal at once. */
     readonly end: () => void;
+    /** Tells the stage that the cards leave the deck now, from where its deal lasts its whole length. */
+    readonly leaves: () => void;
 }
 
 // A card of the deal where a look marks it, without the two places the page has yet to measure.
@@ -86,7 +88,9 @@ function deal(readings: DealReadings, set: MotionSet, game: string): Ending[] {
  * nothing, so the composition starts it while it initialises, after the hands' moments, which let a card of the game
  * before rest first.
  *
- * It plays a deal only from its start: once the stage deals a game and the look has drawn the deck. Every card rests
+ * It plays a deal only from its start: once the stage deals a game and the look has drawn the deck. It tells the stage
+ * when the cards leave, so the last card lands as the stage's deal ends, however long the page took to draw the hand.
+ * Every card rests
  * as soon as the stage deals no more, whether the last card has landed, a tap ended the deal or the stage stopped
  * moving. A deal that is already on when the moment is started, as after a look switch, is shown dealt and ended.
  */
@@ -120,5 +124,6 @@ export function dealMoments(readings: DealReadings): void {
         if (!waitsForTheDeck || markedAt(DECK) === undefined) return;
         waitsForTheDeck = false;
         playing.push(...untrack(() => deal(readings, on.set, on.game)));
+        untrack(readings.leaves);
     });
 }

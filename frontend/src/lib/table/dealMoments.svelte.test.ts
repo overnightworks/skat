@@ -44,6 +44,7 @@ describe("the deal's moment", () => {
     let game = $state<string | null>("a game");
     let chairs = $state.raw(CHAIRS);
     let ended = 0;
+    let left = 0;
     let stop: (() => void) | undefined;
 
     function start(): void {
@@ -57,6 +58,9 @@ describe("the deal's moment", () => {
                 skat: () => ON_THE_FELT.length,
                 end: () => {
                     ended += 1;
+                },
+                leaves: () => {
+                    left += 1;
                 },
             });
         });
@@ -81,7 +85,7 @@ describe("the deal's moment", () => {
     const everyPieceOf = ({ own, backs, skat }: ReturnType<typeof drawnDealt>): Pieces[] => [...own, ...backs, ...skat];
 
     beforeEach(() => {
-        [dealing, motion, game, chairs, ended] = [false, MOVING, "a game", CHAIRS, 0];
+        [dealing, motion, game, chairs, ended, left] = [false, MOVING, "a game", CHAIRS, 0, 0];
     });
 
     afterEach(() => {
@@ -123,6 +127,18 @@ describe("the deal's moment", () => {
         mark(drawnAt(DECK), { role: "deck" });
         flushSync();
         expect(playingOn(...everyPieceOf(drawn))).not.toEqual([]);
+    });
+
+    it("tells the stage that the cards leave the deck once it deals them", () => {
+        drawnDealt();
+        start();
+
+        deals();
+        expect(left).toBe(0);
+
+        mark(drawnAt(DECK), { role: "deck" });
+        flushSync();
+        expect(left).toBe(1);
     });
 
     it("lets a card lie at once that no look has drawn when the deal starts", () => {

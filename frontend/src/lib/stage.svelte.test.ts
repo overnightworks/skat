@@ -497,6 +497,26 @@ describe("the deal on the page's stage", () => {
         return stage;
     }
 
+    it("lasts its whole length from the moment its cards leave the deck", async () => {
+        const stage = await dealing();
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
+
+        stage.dealLeavesTheDeck();
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
+        expect(stage.isDealing()).toBe(true);
+
+        vi.advanceTimersByTime(1);
+        expect(stage.isDealing()).toBe(false);
+    });
+
+    it("deals nothing for cards that leave a deck while it deals none", async () => {
+        const { stage } = await stageOnAPage(MOVING);
+
+        stage.dealLeavesTheDeck();
+
+        expect(stage.isDealing()).toBe(false);
+    });
+
     it("starts over with a deal that follows another", async () => {
         const stage = await dealing();
         vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);

@@ -6,6 +6,7 @@
     import {
         currentStage,
         dealHoldsTheKeys,
+        dealLeavesTheDeck,
         endDealing,
         jumpStageWhenHidden,
         lookingAt,
@@ -128,6 +129,7 @@
         own: () => ownCards,
         skat: () => skatCount,
         end: endDealing,
+        leaves: dealLeavesTheDeck,
     });
 
     $effect(() => {
