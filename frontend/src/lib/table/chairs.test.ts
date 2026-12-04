@@ -491,6 +491,7 @@ describe("surfaceScene", () => {
             note: null,
             hand: null,
             skat: null,
+            deck: null,
             cardUnderWay: false,
             follow: null,
             summary: null,
@@ -510,6 +511,21 @@ describe("surfaceScene", () => {
             seriesEnd: null,
             pushing: null,
         });
+    });
+
+    it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {
+        const sitting = withChair(inHand(), FOREHAND, { is_mine: true });
+        const dealerPlace = chairScenes(sitting).find((chair) => chair.hand?.dealer)?.place;
+
+        const dealing = surfaceScene(sitting, {}, SAID, { dealing: true });
+        const dealt = surfaceScene(sitting, {}, SAID);
+
+        expect(dealerPlace).toBeDefined();
+        expect(dealing.deck).toBe(dealerPlace);
+        expect(dealing.auction).toEqual(auctionOf(sitting, true));
+        expect(dealt.deck).toBeNull();
+        expect(dealt.auction).toEqual(auctionOf(sitting));
+        expect(surfaceScene(BETWEEN_HANDS, {}, SAID, { dealing: true }).deck).toBeNull();
     });
 
     it("carries the motion set in force through to the scene, none while no motion is in force", () => {

@@ -36,9 +36,67 @@
     transform: rotate(6deg);
 }
 
+/* The dealer's deck lies on the felt at his side while the table deals: a stack one card wide, a little askew, which
+   every card of the deal leaves from. It lies above the cards that wait on it, so the stack is one picture. */
+[data-look="lampe"] .deck {
+    --deck-card-width: calc(38 * var(--u));
+    --deck-paper: var(--deck-edge);
+    --deck-paper-shade: color-mix(in srgb, var(--deck-edge) 78%, black);
+    position: absolute;
+    z-index: 8;
+    top: calc(236 * var(--u));
+    width: var(--deck-card-width);
+    aspect-ratio: 5 / 7;
+    border-radius: calc(4 * var(--u));
+    background: var(--deck-back);
+    box-shadow:
+        inset 0 0 0 calc(2 * var(--u)) var(--deck-paper),
+        calc(1 * var(--u)) calc(1 * var(--u)) 0 var(--deck-paper-shade),
+        calc(2 * var(--u)) calc(2 * var(--u)) 0 var(--deck-paper),
+        calc(3 * var(--u)) calc(3 * var(--u)) 0 var(--deck-paper-shade),
+        calc(4 * var(--u)) calc(4 * var(--u)) 0 var(--deck-paper),
+        calc(5 * var(--u)) calc(7 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+}
+
+[data-look="lampe"] .deck[data-side="left"] {
+    left: calc(50 * var(--u));
+    transform: rotate(-14deg);
+}
+
+[data-look="lampe"] .deck[data-side="right"] {
+    right: calc(50 * var(--u));
+    transform: rotate(14deg);
+}
+
+/* The viewer deals: the deck lies before him, beside the skat's place and clear of his hand. */
+[data-look="lampe"] .deck[data-side="near"] {
+    top: calc(430 * var(--u));
+    left: calc(50% - 110 * var(--u));
+    transform: rotate(-9deg);
+}
+
 @media (min-width: 960px) {
     [data-look="lampe"] .skat {
         --skat-card-width: calc(48 * var(--u));
         top: calc(370 * var(--u));
+    }
+
+    [data-look="lampe"] .deck {
+        --deck-card-width: calc(40 * var(--u));
+        top: calc(250 * var(--u));
+    }
+
+    [data-look="lampe"] .deck[data-side="left"] {
+        left: calc(300 * var(--u));
+    }
+
+    [data-look="lampe"] .deck[data-side="right"] {
+        right: calc(300 * var(--u));
+    }
+
+    [data-look="lampe"] .deck[data-side="near"] {
+        top: calc(470 * var(--u));
+        left: calc(50% - 190 * var(--u));
     }
 }

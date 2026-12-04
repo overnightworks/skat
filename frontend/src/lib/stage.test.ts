@@ -309,7 +309,7 @@ describe("the result of the hand the last trick ends", () => {
 });
 
 describe("the last trick of a hand in the set „dezent“", () => {
-    // No key waits on motion longer than this, and the result's keys wait for a hand's last trick.
+    // No key but the deal's bid keys waits on motion longer than this, and the result's keys wait for a hand's last trick.
     const A_KEY_WAITS_AT_MOST_MILLISECONDS = 1600;
     const set = MOTION_SETS.dezent;
     const resting = finishing({ closing: true, timing: timingOf(set, false) }).stage;

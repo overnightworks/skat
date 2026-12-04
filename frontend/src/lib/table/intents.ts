@@ -38,7 +38,7 @@ import {
 } from "./chairTalk.svelte.ts";
 import { declareTalk, choose, pick, playHand, tick } from "./declareTalk.svelte.ts";
 import { declarationOf, type GameLevel } from "./declaring.ts";
-import { lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
+import { endDealing, lookAtLastTrick, stopLooking } from "#lib/stage.svelte.ts";
 import { markAhead, sendCard, tapCard } from "./playTalk.svelte.ts";
 import { back, closeList, openGame, openList } from "./seriesList.svelte.ts";
 import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
@@ -198,6 +198,18 @@ export const pageIntents: PageIntents = { series: { openGame, close: back, back 
 // A refused play says so in the table's note, which the announcement reads.
 export function tellOnTheNote(note: string): void {
     chairTalk.note = note;
+}
+
+// A key a person holds on the way to another key, which says nothing pressed alone.
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta"]);
+
+/**
+ * Ends the deal at once for a tap anywhere on the page or a key press, so every card lies and the bid keys are live;
+ * a modifier pressed alone ends nothing. Whatever the tap or the key does besides, it still does. The page listens
+ * for both, never a look, and nothing happens while none deals.
+ */
+export function endDeal(by: PointerEvent | KeyboardEvent): void {
+    if (!("key" in by && MODIFIER_KEYS.has(by.key))) endDealing();
 }
 
 // A refused or failed throw changes nothing, so a tap waits on no answer.

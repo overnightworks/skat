@@ -8,6 +8,7 @@ import {
     type Gathered,
     type Gathering,
 } from "#lib/takt/gather.ts";
+import { drawnAt } from "#lib/takt/timeline.fixtures.ts";
 import { sampled, type Place, type Pose, type Track } from "#lib/takt/timeline.ts";
 import { RANK_TOKENS, SUIT_TOKENS } from "#lib/wire.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
@@ -46,8 +47,6 @@ const SEEN = trickSeenIn([LEFT, RIGHT, NEAR]);
 const SEEN_FROM_THE_NEXT_SEAT = trickSeenIn([NEAR, LEFT, RIGHT]);
 const TAKER = 2;
 
-// Where a pose draws the middle of a part that rests unturned at `lies`, and how it is turned on the page.
-const drawnAt = (lies: Place, pose: Pose) => ({ x: lies.x + pose.x, y: lies.y + pose.y, turn: pose.turn });
 const offTheMiddle = (lies: Place, pose: Pose): number =>
     Math.hypot(drawnAt(lies, pose).x - MIDDLE.x, drawnAt(lies, pose).y - MIDDLE.y) / WIDTH;
 const instantsOf = (seconds: number): number[] => sampled((at) => at, seconds, FRAME_SECONDS);

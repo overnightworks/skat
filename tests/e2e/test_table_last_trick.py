@@ -1,10 +1,9 @@
 import json
-from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Page, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -24,6 +23,7 @@ from tests.e2e.support.hands import (
     room_in_motion,
 )
 from tests.e2e.support.hands import tap as tap_card
+from tests.e2e.support.motion import FAR_PAST_ANY_MOMENT_MILLISECONDS, hold_the_clock, run_until, run_while
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import result_card, result_deciding_cards, weiter_key
 from tests.e2e.support.server import AlwaysTheSameDeal
@@ -39,10 +39,6 @@ if TYPE_CHECKING:
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 CARDS_IN_A_TRICK = 3
-# The page owns how long a trick rests and glides; the clock is stepped this far at a time until a state shows.
-CLOCK_STEP_MILLISECONDS = 50
-# Further than any set rests and glides together, so a trick still on the felt after it is meant to lie there.
-FAR_PAST_ANY_SWEEP_MILLISECONDS = 5000
 # A sweep sounds as one noise burst and one tone in the set „Stammtisch“.
 VOICES_OF_ONE_SWEEP = 2
 # The thirtieth card ends the hand.
@@ -52,8 +48,6 @@ DEAL_WHERE_THE_FOREHANDS_NULL_FALLS_IN_THE_THIRD_TRICK = 12
 CARDS_UNTIL_THE_DECIDING_TRICK_ENDS = 3 * CARDS_IN_A_TRICK
 TRICKS_BEFORE_THE_HANDS_LAST = CARDS_IN_A_HAND // CARDS_IN_A_TRICK - 1
 TRICKS_BEFORE_THE_DECIDING_ONE = CARDS_UNTIL_THE_DECIDING_TRICK_ENDS // CARDS_IN_A_TRICK - 1
-# An installed clock keeps ticking until paused, and pausing only moves time forward, so it stops this far ahead.
-CLOCK_HOLD_LEAD = timedelta(seconds=5)
 # Whether a moment plays is no matter of the width, so its proof runs at one.
 ONE_WIDTH = [pytest.param(PHONE, id="390")]
 # How many of the moments a page plays under its list „Stich“ are still there: all of them, or only those that stay as
@@ -121,12 +115,6 @@ def won_table(
     )
 
 
-def hold_the_clock(page: Page) -> None:
-    """The page's clock stands from here on, so only the test moves it."""
-    page.clock.install()
-    page.clock.pause_at(datetime.now(UTC) + CLOCK_HOLD_LEAD)
-
-
 def open_watcher(
     open_person: Callable[..., Page],
     page_errors: list[str],
@@ -149,21 +137,6 @@ def open_watcher(
     # The first key press wakes the sound.
     tap(watcher)
     return watcher
-
-
-def run_while(page: Page, pending: Callable[[], bool], awaited: str) -> int:
-    """Steps the held clock while `pending` holds, and returns the milliseconds that took."""
-    elapsed = 0
-    while pending():
-        assert elapsed < FAR_PAST_ANY_SWEEP_MILLISECONDS, f"never came: {awaited}"
-        page.clock.run_for(CLOCK_STEP_MILLISECONDS)
-        elapsed += CLOCK_STEP_MILLISECONDS
-    return elapsed
-
-
-def run_until(page: Page, shown: Locator, count: int) -> int:
-    """Steps the held clock until `shown` finds `count` elements, and returns the milliseconds that took."""
-    return run_while(page, lambda: shown.count() != count, f"{count} elements of {shown}")
 
 
 def moments_on_the_trick(page: Page, *, held_only: bool) -> int:
@@ -440,7 +413,7 @@ def test_with_liegen_lassen_the_trick_lies_until_the_next_lead_also_after_a_relo
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
     expect(last_trick_key(watcher)).to_have_count(0)
     expect(pile_of(watcher)).to_have_count(0)
-    watcher.clock.run_for(FAR_PAST_ANY_SWEEP_MILLISECONDS)
+    watcher.clock.run_for(FAR_PAST_ANY_MOMENT_MILLISECONDS)
     expect(felt_cards(watcher)).to_have_count(CARDS_IN_A_TRICK)
 
     reload_and_wait(watcher)

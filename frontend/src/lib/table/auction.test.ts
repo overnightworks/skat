@@ -156,6 +156,16 @@ describe("the auction of the table", () => {
         });
     });
 
+    it("holds the viewer's bar back while the page deals the hand, and nothing else of the auction", () => {
+        const table = inAuction(STANDING_18, REARHAND);
+        const { bid: shown, ...shownBesides } = auctionOf(table);
+        const { bid: held, ...heldBesides } = auctionOf(table, true);
+
+        expect(shown.bar).not.toBeNull();
+        expect(held).toEqual({ ...shown, bar: null });
+        expect(heldBesides).toEqual(shownBesides);
+    });
+
     it("has no value before the first bid", () => {
         expect(auctionOf(inAuction({}))).toMatchObject({ running: true, standing: null });
     });
