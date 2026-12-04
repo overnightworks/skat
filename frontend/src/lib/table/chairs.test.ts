@@ -9,6 +9,7 @@ import { resolve } from "$app/paths";
 import { words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
+import { NOTHING_SERIES_TALK } from "./seriesScene.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 import { gameRows } from "./request.ts";
 import { NO_TRICK_INPUT } from "./trick.ts";
@@ -585,6 +586,16 @@ describe("pageScene", () => {
             lobby: { name: words["table.lobbyWaiting"](2), mark: "2" },
         });
         expect(told(scene)).toBe(words["closed.notFound"]);
+    });
+
+    it("holds the ended table's games for a closed page alone", () => {
+        const closed = { kind: "closed", tableId: "t", heading: "Serie beendet", sub: "", rows: [] } as const;
+
+        const scenes = [closed, { kind: "loading" } as const].map((page) =>
+            pageScene(page, null, 0, NOTHING_SERIES_TALK).games,
+        );
+
+        expect([scenes[0]?.name, scenes[1]]).toEqual([words["table.seriesList"], null]);
     });
 
     it("says nothing while the page loads", () => {

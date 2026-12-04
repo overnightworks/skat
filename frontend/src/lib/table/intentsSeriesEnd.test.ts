@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import {
     TABLE_NEW_SERIES_SUFFIX,
+    TABLE_NEXT_SETTINGS_SUFFIX,
     TABLE_SERIES_END_AGREE_SUFFIX,
     TABLE_SERIES_END_REFUSE_SUFFIX,
     TABLE_STOP_PLAYING_SUFFIX,
@@ -81,6 +82,20 @@ describe("the series' end through the intents", () => {
         next.cancel();
 
         expect([opened?.series, opened?.initial.game_count, nextSeries.changing]).toEqual([1, 36, null]);
+    });
+
+    it("saves the open sheet's settings as a seat command and closes the sheet", async () => {
+        answerWith(ENDED);
+        const { next } = surfaceIntents(ENDED).seriesEnd;
+        next.open();
+
+        const outcome = await next.save("command-1", 48, undefined);
+
+        expect([outcome.kind, requests().map(({ path }) => path.endsWith(TABLE_NEXT_SETTINGS_SUFFIX)), nextSeries.changing]).toEqual([
+            "table",
+            [true],
+            null,
+        ]);
     });
 
     it("opens no sheet for a watcher, who may only read the next series", () => {
