@@ -355,8 +355,8 @@ class _Calling:
         the table.
         """
         viewer = actor_of(request).account_id
-        streams = await self.presence.connected(table_id.value)
         attendance = await self.presence.attendance(table_id.value)
+        streams = attendance.streams
         viewer_present = viewer in await self._at_the_table(table_id)
         listening = await self.roster.entries()
         calls = {
