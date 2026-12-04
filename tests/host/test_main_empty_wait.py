@@ -1,4 +1,4 @@
-"""An empty table's wait is stored on its row, so it outlives the pod that stamped it: any pod ends the table once when
+"""An empty table's wait is stored on its row, so it outlives the pod that stamped it: any pod ends the table when
 the wait is up and nobody is connected, a pod that died or a restart of both gives the table no fresh wait, and a
 stamp left on a table somebody is at is cleared.
 """
@@ -66,7 +66,7 @@ def assert_ended_for_its_wait(stamp, ended) -> None:
     assert ended.ended_at >= stamp + WAIT
 
 
-def test_a_table_nobody_is_at_ends_once_after_its_wait_counted_from_the_last_leave(pods):
+def test_a_table_nobody_is_at_ends_after_its_wait_counted_from_the_last_leave(pods):
     table_id = a_table_somebody_visited(pods, pods.member()[0])
 
     stamp = wait_until_stamped(pods, table_id)
@@ -132,7 +132,7 @@ def test_a_stamp_left_while_somebody_is_at_the_table_is_cleared_and_never_ends_i
     assert_ended_for_its_wait(second_stamp, ended)
 
 
-def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_once_after_the_lease_lapsed(pods):
+def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_after_the_lease_lapsed(pods):
     cookie = pods.member()[0]
     table_id = pods.table_opened_by(pods.first, cookie)
     with (
@@ -148,7 +148,7 @@ def test_a_pod_killed_with_the_only_streams_leaves_the_table_to_end_once_after_t
     assert_ended_for_its_wait(stamp, ended)
 
 
-def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_and_ends_it_once(pods):
+def test_a_pod_started_stamps_an_undealt_table_nobody_is_at_that_has_no_stamp_and_ends_it(pods):
     table_id = pods.table_opened_by(pods.first, pods.member()[0])
     pods.set_empty_since(table_id, None)
     pods.settle_leases()
