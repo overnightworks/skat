@@ -121,7 +121,8 @@ export type PushAction = (typeof PUSH_ACTION_TOKENS)[number];
 export type OccupantKind = (typeof OCCUPANT_KIND_TOKENS)[number];
 export type StopOutcome = (typeof STOP_OUTCOME_TOKENS)[number];
 // A plan as a player sets it; null takes the plan back.
-export type PlanChoice = { kind: "limit"; value: number; mode: PlanMode } | { kind: "pass" } | null;
+export type PlanChoice =
+    { kind: "limit"; value: number; mode: PlanMode } | { kind: "pass" } | { kind: "jump"; value: number } | null;
 export type EndReason = (typeof END_REASON_TOKENS)[number];
 export type Ended = NonNullable<TableAnswer["ended"]>;
 // What an opener sends: a rule that is off is left out, the running points and each give-up rule only when on.

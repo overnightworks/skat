@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
     bidBar,
     chipTap,
+    jumpTap,
+    jumpWith,
     limitAt,
     limitFlipped,
     limitKey,
@@ -30,6 +32,7 @@ const REACHED: Auction["hand_values"] = [
 const ASK_36: AuctionPlan = { kind: "limit", value: 36, mode: "ask" };
 const FIXED_36: AuctionPlan = { kind: "limit", value: 36, mode: "fixed" };
 const PASS_AHEAD: AuctionPlan = { kind: "pass", value: null, mode: null };
+const JUMP_30: AuctionPlan = { kind: "jump", value: 30, mode: null };
 const MY_PASS: Auction["steps"] = [{ seat: ME, action: "pass", value: null }];
 
 // A table in its auction as the viewer in the middlehand's chair is told it; `viewer` seats somebody else or nobody.
@@ -144,7 +147,21 @@ describe("his plan on the bar", () => {
     });
 
     it("is neither without a plan", () => {
-        expect(barOf({})).toMatchObject({ limit: null, passAhead: false, asked: null });
+        expect(barOf({})).toMatchObject({ limit: null, passAhead: false, jump: null, asked: null });
+    });
+
+    it.each([
+        {
+            name: "is pending above the standing bid while a turn to bid lies ahead",
+            auction: { standing: 22 },
+            dropped: false,
+        },
+        { name: "is dropped once the standing bid reached it", auction: { standing: 30 }, dropped: true },
+        { name: "is dropped with no turn to bid ahead", auction: { standing: 22, bids_ahead: false }, dropped: true },
+    ])("his jump $name", ({ auction, dropped }) => {
+        const bar = barOf({ plan: JUMP_30, bids_ahead: true, ...auction });
+
+        expect(bar).toMatchObject({ jump: { value: 30, dropped }, limit: null, passAhead: false, asked: null });
     });
 
     it.each([
@@ -167,6 +184,42 @@ describe("his plan on the bar", () => {
         { name: "takes „Weg“ back", plan: PASS_AHEAD, sent: null },
     ])("a tap on „Weg“ off his turn $name", ({ plan, sent }) => {
         expect(passAheadTap(barOf({ plan }))).toEqual(sent);
+    });
+});
+
+describe("the jump key off his turn", () => {
+    const rearhand = barOf({ turn_seat: FOREHAND, awaiting: "bid", standing: 22, bids_ahead: true });
+
+    it.each([
+        {
+            name: "says a value above the next one with the word for the jump",
+            pick: 40,
+            said: { value: 40, jumps: true },
+        },
+        { name: "says the next value without it", pick: 23, said: { value: 23, jumps: false } },
+    ])("$name", ({ pick, said }) => {
+        expect(jumpWith(rearhand, pick)).toEqual(said);
+    });
+
+    it.each([
+        { name: "without a pick", bar: rearhand, pick: null },
+        { name: "at the standing bid", bar: rearhand, pick: 22 },
+        { name: "below the standing bid", bar: rearhand, pick: 20 },
+        { name: "with no turn to bid ahead", bar: barOf({ standing: 22, bids_ahead: false }), pick: 40 },
+        {
+            name: "on his turn, where the blue key says it",
+            bar: barOf({ turn_seat: ME, awaiting: "bid", bids_ahead: true }),
+            pick: 40,
+        },
+    ])("is missing $name", ({ bar, pick }) => {
+        expect(jumpWith(bar, pick)).toBeNull();
+    });
+
+    it("sets the jump, and a tap on the jump that stands takes it back", () => {
+        expect([jumpTap(rearhand, 40), jumpTap(barOf({ plan: JUMP_30 }), 30)]).toEqual([
+            { kind: "jump", value: 40 },
+            null,
+        ]);
     });
 });
 
@@ -223,6 +276,7 @@ describe("a plan a tap takes back", () => {
     it.each([
         { name: "is his limit after the cross or the lit chip", plan: ASK_36, choice: null, back: "limit" },
         { name: "is his „Weg“ ahead after its second tap", plan: PASS_AHEAD, choice: null, back: "pass" },
+        { name: "is his jump after its second tap", plan: JUMP_30, choice: null, back: "jump" },
         { name: "is none where a tap sets a plan", plan: ASK_36, choice: { kind: "pass" }, back: null },
         { name: "is none without a plan", plan: null, choice: null, back: null },
     ] as const)("$name", ({ plan, choice, back }) => {

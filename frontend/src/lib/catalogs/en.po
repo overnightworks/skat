@@ -1279,6 +1279,10 @@ msgctxt "bid.jump"
 msgid "Sprung"
 msgstr "Jump"
 
+msgctxt "bid.jumpDropped"
+msgid "Sprung {value} entfällt"
+msgstr "Jump {value} no longer holds"
+
 msgctxt "voice.pass"
 msgid "Weg"
 msgstr "Pass"

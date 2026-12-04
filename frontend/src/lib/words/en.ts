@@ -414,6 +414,7 @@ const translated = {
     "bid.limit": (gaps: { readonly value: string }) => "Limit " + gaps.value,
     "bid.limitReached": (gaps: { readonly value: string }) => "Limit " + gaps.value + " reached",
     "bid.jump": "Jump",
+    "bid.jumpDropped": (gaps: { readonly value: string }) => "Jump " + gaps.value + " no longer holds",
     "voice.pass": "Pass",
     "voice.kontra": "Kontra",
     "voice.re": "Re",

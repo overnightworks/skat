@@ -1,5 +1,16 @@
 <script lang="ts">
-    import { chipTap, limitFlipped, limitKey, livePick, passAheadTap, stepWith, type BidLimit } from "#lib/bidBar.ts";
+    import {
+        chipTap,
+        jumpTap,
+        jumpWith,
+        limitFlipped,
+        limitKey,
+        livePick,
+        passAheadTap,
+        stepWith,
+        type BidJump,
+        type BidLimit,
+    } from "#lib/bidBar.ts";
     import type { BidPart } from "#lib/table/auction.ts";
     import { CHECK, UP } from "#lib/table/icons.ts";
     import type { AuctionIntents } from "#lib/table/intents.ts";
@@ -12,8 +23,8 @@
     import { words } from "#lib/words.ts";
 
     // The viewer's bid panel under the lamp: who says, who hears and who waits; one scale of every valid bid with what his
-    // cards reach underlaid in green and flagged with its game; and three keys, „Weg“, „bis“ and the one he says next. It
-    // holds no live region, since the word of a plan taken back is said where the table says its words. Brass is what he
+    // cards reach underlaid in green and flagged with its game; and three keys, „Weg“, „bis“ and the one he says next, which
+    // off his turn says the picked value ahead as his jump. It holds no live region, since the word of a plan taken back is said where the table says its words. Brass is what he
     // says now or what the table does for him.
     const { part, auction }: { part: BidPart; auction: AuctionIntents } = $props();
 
@@ -63,6 +74,22 @@
     </button>
 {/snippet}
 
+<!-- A jump that stands: a tap takes it back, and it lies dimmed once it cannot be said, until he does. -->
+{#snippet jumpBadge(jump: BidJump)}
+    <button
+        type="button"
+        class="limit-badge"
+        class:dropped={jump.dropped}
+        onclick={() => {
+            void bid.plan(null);
+        }}
+    >
+        <PathIcon path={UP} width={2.4} />{jump.value}
+        <small>{words["bid.jump"]}</small>
+        {#if jump.dropped}<span class="reader">{words["bid.jumpDropped"]({ value: String(jump.value) })}</span>{/if}
+    </button>
+{/snippet}
+
 {#snippet clause(text: string)}<span>{text}</span>{/snippet}
 
 {#if part.bar !== null && part.strip !== null}
@@ -70,6 +97,7 @@
     {@const strip = part.strip}
     {@const pick = livePick(bar, bid.picked)}
     {@const step = stepWith(bar, pick)}
+    {@const ahead = jumpWith(bar, pick)}
     {@const key = limitKey(bar, pick)}
     {@const standing = bar.scale.find((each) => each.standing)}
     {@const last = lastClause(part)}
@@ -86,6 +114,8 @@
             </p>
             {#if bar.limit !== null}
                 {@render badge(bar.limit, bar.limitReached, false)}
+            {:else if bar.jump !== null}
+                {@render jumpBadge(bar.jump)}
             {/if}
         </div>
         <div class="scale" role="group" aria-label={words["bid.allValues"]}>
@@ -171,6 +201,16 @@
                             <small aria-hidden="true">{words["bid.jump"]}</small>
                         {/if}
                     {/if}
+                </StepKey>
+            {:else if ahead !== null}
+                <StepKey
+                    on={!bid.disabled}
+                    onclick={() => {
+                        void bid.plan(jumpTap(bar, ahead.value));
+                    }}
+                >
+                    <PathIcon path={UP} width={2.4} /><span class="says">{ahead.value}</span>
+                    {#if ahead.jumps}<small aria-hidden="true">{words["bid.jump"]}</small>{/if}
                 </StepKey>
             {/if}
         </div>

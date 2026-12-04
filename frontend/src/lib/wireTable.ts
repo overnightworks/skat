@@ -14,8 +14,8 @@ type WireSeries = Omit<Series, "end_proposal" | "end_refused_seats" | "new_serie
     new_series_answer_by?: string | null;
     next_settings?: Series["next_settings"];
 };
-// An auction as the release before answers it: it tells no steps, no plan and no hand values.
-type OwnAuctionFields = "steps" | "plan" | "hand_values";
+// An auction as the release before answers it: it tells no steps, no plan, no turn to bid ahead and no hand values.
+type OwnAuctionFields = "steps" | "plan" | "bids_ahead" | "hand_values";
 type WireAuction = Omit<Auction, OwnAuctionFields> & Partial<Pick<Auction, OwnAuctionFields>>;
 type WireHand = Omit<Hand, "auction"> & { auction: WireAuction };
 export type WireTable = Omit<Table, "series" | "hand"> & { series: WireSeries | null; hand: WireHand | null };
@@ -35,6 +35,7 @@ function handOfWire(hand: WireHand | null): Hand | null {
             ...auction,
             steps: auction.steps ?? [],
             plan: auction.plan ?? null,
+            bids_ahead: auction.bids_ahead ?? false,
             hand_values: auction.hand_values ?? [],
         },
     };

@@ -31,9 +31,15 @@ describe("tableOfWire", () => {
         expect(tableOfWire(table)).toEqual(table);
     });
 
-    it("reads an auction of the release before as one that tells no steps, no plan and no hand values", () => {
+    it("reads an auction of the release before as one that tells no steps, no plan, no turn to bid ahead and no hand values", () => {
         const table = dealtTable(1, EVERY_HAND_DEALT);
-        const older = { ...table.hand?.auction, steps: undefined, plan: undefined, hand_values: undefined };
+        const older = {
+            ...table.hand?.auction,
+            steps: undefined,
+            plan: undefined,
+            bids_ahead: undefined,
+            hand_values: undefined,
+        };
         const sent = JSON.parse(JSON.stringify({ ...table, hand: { ...table.hand, auction: older } })) as WireTable;
 
         expect(tableOfWire(sent)).toEqual(table);
