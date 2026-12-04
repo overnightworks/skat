@@ -1,3 +1,4 @@
+import uuid
 from typing import TYPE_CHECKING
 
 import pytest
@@ -51,7 +52,7 @@ def test_a_sheet_left_open_while_the_next_series_is_dealt_stays_shut_at_the_end_
 
     table.sessions[2].post(
         f"{table.api_path}{TABLE_NEW_SERIES_SUFFIX}",
-        {"command_id": "second-new-series-0001", "series": 1, "settings": 0},
+        {"command_id": uuid.uuid4().hex, "series": 1, "settings": 0},
     )
     expect(next_series_sheet(second)).to_have_count(0)
     pass_the_series_in(table)
