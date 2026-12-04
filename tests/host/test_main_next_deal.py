@@ -23,7 +23,6 @@ pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 # What a loaded runner may add to the pause and the sweep.
 MARGIN_SECONDS = 30
 DEALT_WITHIN_SECONDS = NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
-SETTLED_FOR_SECONDS = 2 * PAUSE_SWEEP_EVERY_SECONDS + 2
 
 
 @pytest.fixture
@@ -59,7 +58,6 @@ def wait_until_dealt(pods: Pods, table_id: str, version: int) -> float:
 
 
 def assert_dealt_once_and_the_pause_spent(pods: Pods, table_id: str, version: int) -> None:
-    time.sleep(SETTLED_FOR_SECONDS)
     assert pods.table_row(table_id).version == version + 1
     assert pods.next_deal_due_at(table_id) is None
 

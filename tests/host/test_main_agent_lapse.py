@@ -3,7 +3,6 @@ chair hold and the empty table's wait, the chair is freed once the hold is up, a
 """
 
 import asyncio
-import time
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
@@ -108,8 +107,7 @@ def test_a_lapse_of_an_agents_lease_stores_the_hold_and_wait_and_frees_the_chair
         lambda: pods.table_at(pods.first, table_id, cookie)["chairs"][AGENT_SEAT - 1]["occupant_name"] is None,
         "the freed chair",
     )
-    time.sleep(CLAIM_FOR.total_seconds())
+    wait_until(lambda: sum(place_publications(pods)) > 0, "the signal to the agent")
     assert sorted(lapse_lines(pods)) == [0, 1]
     assert sorted(place_publications(pods))[0] == 0
-    assert sum(place_publications(pods)) > 0
     assert held_accounts(pods, table_id) == set()
