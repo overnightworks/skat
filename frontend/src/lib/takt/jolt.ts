@@ -12,7 +12,7 @@ export interface Jolt {
 const STRIKE_SECONDS = 0.03;
 const SWING = { hertz: 9, damping: 0.35 };
 // A swing has rung out once this share of its reach is left of it.
-const LEFT_AT_REST = 0.02;
+const LEFT_AT_REST = 0.002;
 const RINGS_OUT_SECONDS = STRIKE_SECONDS - Math.log(LEFT_AT_REST) / (SWING.damping * 2 * Math.PI * SWING.hertz);
 
 // The share of its reach a place stands off its rest `since` seconds after a strike that found it at `stood`.

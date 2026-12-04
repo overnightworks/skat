@@ -21,7 +21,9 @@ export type Anchor =
     | { readonly role: "back"; readonly seat: number; readonly index: number }
     | { readonly role: "skat"; readonly index: number }
     | { readonly role: "thrown"; readonly number: number }
-    | { readonly role: "deck" | "felt" | "table" };
+    | { readonly role: "deck" }
+    | { readonly role: "felt" }
+    | { readonly role: "table" };
 
 /** What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's name. */
 export const PARTS = ["card", "shade", "rear", "name"] as const;

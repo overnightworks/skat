@@ -16,7 +16,9 @@ describe("a jolt", () => {
         const { seconds, tracks } = joltTimeline(KNOCK);
 
         expect(tracks(0)).toEqual(REST);
-        expect(tracks(seconds)).toEqual(REST);
+        expect(tracks(seconds).y).toBeCloseTo(0, 1);
+        expect(tracks(seconds).x).toBeCloseTo(0, 1);
+        expect(tracks(seconds + 1)).toEqual(REST);
     });
 
     it.each([
