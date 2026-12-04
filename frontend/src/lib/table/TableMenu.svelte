@@ -113,7 +113,7 @@
                         table.oncopy();
                     }}
                 />
-                {#if agentsPanel.shown}
+                {#if table.agents.shown}
                     <button
                         type="button"
                         class="row agents"

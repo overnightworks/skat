@@ -104,7 +104,7 @@ def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others
     expect(plate_of(watcher, leaver_seat)).to_have_text(YOU)
     sitter_name = table.view(others_seat)["chairs"][leaver_seat - 1]["occupant_name"]
     for person in others:
-        expect(seat_notice(person)).to_contain_text(plays_on_notice(sitter_name))
+        expect(seat_notice(person).get_by_text(plays_on_notice(sitter_name))).to_be_visible()
         expect(person.get_by_text(WAITING)).to_have_count(0)
     expect(seat_notice(watcher).filter(has_text=plays_on_notice(sitter_name))).to_have_count(0)
 
@@ -151,6 +151,6 @@ def test_an_agent_sent_away_during_the_auction_leaves_the_phase_over_the_wait_an
         for person in (felix, ben):
             expect_the_wait(person, BIDDING)
             assert_no_controls(person)
-            expect(seat_notice(person)).to_contain_text(left_notice("Nova"))
+            expect(seat_notice(person).get_by_text(left_notice("Nova"))).to_be_visible()
     finally:
         agent.close()

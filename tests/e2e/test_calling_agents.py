@@ -123,7 +123,7 @@ def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
         for person in (felix, anna):
             expect(plate_of(person, 2)).to_contain_text("Leonardo")
             expect(agent_mark_of(person, 2)).to_be_visible()
-        expect(seat_notice(felix)).to_contain_text(sits_note("Leonardo"))
+        expect(seat_notice(felix).get_by_text(sits_note("Leonardo"))).to_be_visible()
         expect(menu_button(anna, AGENTS)).to_have_count(0)
     finally:
         agent.close()

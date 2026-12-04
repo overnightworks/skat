@@ -225,7 +225,8 @@ describe("the menu's agents row", () => {
 
     async function openMenuWhenTheServerAnswers(shown: boolean): Promise<void> {
         controlShown(shown);
-        mounted = mount(TableMenu, { target: document.body, props: { table: rows, kitWords: {} as KitWords } });
+        const table = { ...rows, agents: { ...rows.agents, shown } };
+        mounted = mount(TableMenu, { target: document.body, props: { table, kitWords: {} as KitWords } });
         await settle();
         (document.querySelector("button.menu-key") as HTMLButtonElement).click();
         flushSync();
