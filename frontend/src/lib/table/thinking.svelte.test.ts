@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// Under jsdom the module compiles as the page loads it, so the mark's state is read as the browser reads it.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThinkingMark } from "./thinking.svelte.ts";
 
