@@ -40,6 +40,7 @@
                 <span class="pair">
                     <small>{words["table.sheetSkat"]}</small>
                     {@render minis(cards.skat)}
+                    <span class="skat-eyes">{words["result.eyes"]({ points: cards.skatPoints })}</span>
                     {#if cards.laidSkat.length === 0}{@render skatTakers(cards.skatTakers)}{/if}
                 </span>
                 {#if cards.putAway.length > 0}

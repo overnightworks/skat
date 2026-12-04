@@ -810,6 +810,7 @@ export type SheetCardsAnswer = {
     put_away: SeatedCardAnswer[];
     tricks: SheetTrickAnswer[];
     skat_takers: number[];
+    skat_points: number;
 };
 export type SheetHandAnswer = {
     seat: number;

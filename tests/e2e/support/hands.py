@@ -86,6 +86,7 @@ class PlayingTable:
         declaring.sessions = {
             seat: AddressedSession(declaring.server, session.member) for seat, session in declaring.sessions.items()
         }
+        self.skat_points = declaring.skat_points()
         if game is not None:
             skat = declaring.skat()
             declaring.declare_through_the_api(action="take")

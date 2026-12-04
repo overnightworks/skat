@@ -533,6 +533,12 @@
     color: var(--ink-3);
 }
 
+[data-look="lampe"] .course .skat-eyes {
+    font-size: calc(12 * var(--u));
+    font-weight: 600;
+    color: var(--ink-3);
+}
+
 [data-look="lampe"] .course .minis {
     display: flex;
     gap: calc(3 * var(--u));

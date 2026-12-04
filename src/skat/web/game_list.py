@@ -122,6 +122,7 @@ class SheetCardsAnswer(BaseModel):
     put_away: list[SeatedCardAnswer]
     tricks: list[SheetTrickAnswer]
     skat_takers: list[int]
+    skat_points: int
 
 
 class DeclaredCountAnswer(BaseModel):
@@ -176,6 +177,7 @@ def _cards_answer_of(cards: SheetCards) -> SheetCardsAnswer:
         put_away=[_seated_answer_of(put) for put in cards.put_away],
         tricks=[_sheet_trick_answer_of(trick) for trick in cards.tricks],
         skat_takers=list(cards.skat_takers),
+        skat_points=cards.skat_points,
     )
 
 

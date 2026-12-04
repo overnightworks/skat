@@ -132,6 +132,15 @@ describe("gameSheetView of a Ramsch", () => {
         expect(counted.kind === "ramsch" && counted.seats.map((each) => each.most)).toEqual(most);
     });
 
+    it("carries the skat's points as the server counted them, whatever the cards shown add up to", () => {
+        const sheet = {
+            ...GIVEN_UP_SHEET,
+            cards: { ...(GIVEN_UP_SHEET.cards as NonNullable<typeof GIVEN_UP_SHEET.cards>), skat_points: 21 },
+        };
+
+        expect(gameSheetView(sheet, null).cards?.skatPoints).toBe("21");
+    });
+
     it("names the seat the skat counted for and draws no side for a trick", () => {
         expect(view.cards?.skatTakers.map((seat) => seat.name)).toEqual(["Anna"]);
         expect(view.cards?.tricks[0]?.side).toBe("none");

@@ -1,9 +1,10 @@
-"""The new look's result card holds the game's course: the skat and each trick with who played which card, and the end
+"""The new look's result card holds the game's course: the skat with its points and each trick with who played which card, and the end
 line of a game that stopped early, or one line where the server could not give the sheet.
 
 The sheet's own reading, from the list, is in `test_table_game_sheet` and `test_table_skatblock`.
 """
 
+import re
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -30,6 +31,7 @@ TRICKS = 10
 CARDS = 30
 CARDS_AFTER_ONE_TRICK = 3
 CARDS_IN_THE_SKAT = 2
+SKAT_EYES = re.compile(re.escape(text(SOURCE_LANGUAGE, "result.eyes", points="9")).replace("9", r"\d+"))
 
 
 def expect_the_course_to_hold_every_trick(person: Page, names: list[str]) -> None:
@@ -53,7 +55,9 @@ def test_every_seat_and_the_watcher_read_a_declared_games_course_in_the_result_a
     names = list(table.names.values())
     for person in table.everyone:
         expect_the_course_to_hold_every_trick(person, names)
-        expect(sheet_skat_pairs(result_course(person)).first.locator(".mini")).to_have_count(CARDS_IN_THE_SKAT)
+        skat = sheet_skat_pairs(result_course(person)).first
+        expect(skat.locator(".mini")).to_have_count(CARDS_IN_THE_SKAT)
+        expect(skat).to_contain_text(text(SOURCE_LANGUAGE, "result.eyes", points=str(table.skat_points)))
     for person in table.pages.values():
         expect(weiter_key(person)).to_be_in_viewport()
     assert page_errors == []
@@ -103,7 +107,7 @@ def test_a_ramsch_result_holds_the_skat_and_every_trick_in_its_course(
 
     names = list(table.names.values())
     for person in table.everyone:
-        expect(sheet_skat_pairs(result_course(person))).not_to_have_count(0)
+        expect(sheet_skat_pairs(result_course(person)).first).to_contain_text(SKAT_EYES)
         expect_the_course_to_hold_every_trick(person, names)
     assert page_errors == []
 
