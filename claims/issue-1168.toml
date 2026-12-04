@@ -3,6 +3,6 @@ agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
 role = "builder"
 base = "282730b5bd2cb7c0e84aaf4579a775d656e834bc"
 branch = "claude/issue-1168-tests-wait-on-events"
-scope = [".github/workflows/ci.yml", "tests/e2e", "tests/host"]
+scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "tests/e2e", "tests/host"]
 opened_commit = "5de6e09cdd31dc0c0ac555ba7776acd3f5647405"
 whole_reason = "One theme, no wall-clock waits in tests, across the two layers that still wait."
