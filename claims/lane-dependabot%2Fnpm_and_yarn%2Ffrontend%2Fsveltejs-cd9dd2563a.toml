@@ -1,7 +1,0 @@
-claim_id = "7df03cab000e4ab7a66f9f681c4229f9"
-agent = "Claude f1073e28-ec15-44b0-8977-df73876dc101"
-role = "builder"
-base = "476fcf1325c9867b5c5dec68170fa5e1fcb0e83e"
-branch = "dependabot/npm_and_yarn/frontend/sveltejs-cd9dd2563a"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
-opened_commit = "e0f88ac7c9ba6023db2ddc29b6e932b30500b5f1"
