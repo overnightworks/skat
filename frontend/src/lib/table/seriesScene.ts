@@ -128,7 +128,7 @@ export function closedGamesScene(talk: SeriesTalk): ClosedGames {
     // The card above the block already says how many games the series had.
     const block = { ...blockPanel(new Map(), talk.list), title: null };
     const opened = openedSheet(talk);
-    const failed = opened?.failed === true ? opened : block.failed ? block : null;
+    const failed = [opened, block].find((part) => part?.failed === true);
     return { name: words["table.seriesList"], block, opened, said: failed?.note ?? null };
 }
 
