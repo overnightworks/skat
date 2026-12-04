@@ -142,11 +142,12 @@ describe("a part that starts later in its track", () => {
     });
 
     it("is drawn a frame at most between two looks, for the time it moves alone", () => {
-        const { played, part } = recordingPart();
+        const [late, atOnce] = [recordingPart(), recordingPart()];
 
-        move(part, () => POSE, 3, { startsAfter: 2.5 });
+        move(late.part, () => POSE, 3, { startsAfter: 2.5 });
+        move(atOnce.part, () => POSE, 0.5);
 
-        expect((played[0]?.frames.length as number) - 1).toBe(Math.ceil(0.5 / FRAME_SECONDS));
+        expect(late.played[0]?.frames).toHaveLength(atOnce.played[0]?.frames.length as number);
     });
 
     it("waits at its start and stays as its track ends when it is held", () => {
