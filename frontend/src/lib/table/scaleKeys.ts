@@ -8,7 +8,7 @@ export function fillsWhileHeld(ring: HTMLElement): void {
 }
 
 /** The keyboard's value moves to the middle, clear of the fades; a pointer's press stays under the finger. */
-export function centresForTheKeyboard({ currentTarget }: FocusEvent & { currentTarget: HTMLElement }): void {
+function centresForTheKeyboard({ currentTarget }: FocusEvent & { currentTarget: HTMLElement }): void {
     if (currentTarget.matches(":focus-visible")) currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
