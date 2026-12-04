@@ -1,13 +1,14 @@
 <script lang="ts">
     import { chipTap, limitFlipped, limitKey, livePick, passAheadTap, stepWith, type BidLimit } from "#lib/bidBar.ts";
     import type { BidPart } from "#lib/table/auction.ts";
-    import { CHECK, QUESTION, UP } from "#lib/table/icons.ts";
+    import { CHECK, UP } from "#lib/table/icons.ts";
     import type { AuctionIntents } from "#lib/table/intents.ts";
+    import ModeMark from "#lib/table/ModeMark.svelte";
     import PathIcon from "#lib/table/PathIcon.svelte";
-    import { BidChoice, HOLD_MILLISECONDS } from "#lib/table/scene.ts";
+    import { BidChoice } from "#lib/table/scene.ts";
+    import { fillsWhileHeld, scaleKeyHandlers } from "#lib/table/scaleKeys.ts";
     import StepKey from "#lib/table/StepKey.svelte";
     import SuitMark from "#lib/table/SuitMark.svelte";
-    import LockIcon from "#lib/ui/LockIcon.svelte";
     import { words } from "#lib/words.ts";
 
     // The viewer's bid panel under the lamp: who says, who hears and who waits; one scale of every valid bid with what his
@@ -20,20 +21,6 @@
         () => part,
         () => auction,
     );
-    // Svelte wraps a handler written as a member in a function of its own; the bound arrow goes in as it stands.
-    const { release } = bid;
-
-    // The ring fills in the time the hold takes.
-    function fillsWhileHeld(ring: HTMLElement): void {
-        ring.style.setProperty("--hold-time", `${String(HOLD_MILLISECONDS)}ms`);
-    }
-
-    // The keyboard's value moves to the middle, clear of the fades; a pointer's press stays under the finger.
-    function centresForTheKeyboard({ currentTarget }: FocusEvent & { currentTarget: HTMLElement }): void {
-        if (currentTarget.matches(":focus-visible"))
-            currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
-    }
-
     // The scale lies where the auction stands, with the values just bid still in sight, and follows it as it moves.
     function atTheStanding(standing: number | null) {
         return (view: HTMLElement): void => {
@@ -56,14 +43,6 @@
     </svg>
 {/snippet}
 
-{#snippet modeMark(limit: BidLimit)}
-    {#if limit.mode === "ask"}
-        <PathIcon path={QUESTION} width={2.2} />
-    {:else}
-        <LockIcon />
-    {/if}
-{/snippet}
-
 <!-- A limit that stands: its key flips ask and fixed; the mode is named for a reader and shown as the mark. -->
 {#snippet badge(limit: BidLimit, reached: boolean, locked: boolean)}
     <button
@@ -79,7 +58,7 @@
         {@render pin()}{reached
             ? words["bid.limitReached"]({ value: String(limit.value) })
             : words["bid.limit"]({ value: String(limit.value) })}
-        {@render modeMark(limit)}
+        <ModeMark mode={limit.mode} />
         <span class="reader">{limit.mode === "ask" ? words["bid.ask"] : words["bid.fixed"]}</span>
     </button>
 {/snippet}
@@ -123,16 +102,7 @@
                         class:pick={each.value === pick}
                         aria-pressed={each.value === pick}
                         disabled={each.gone}
-                        onfocus={centresForTheKeyboard}
-                        onpointerdown={() => {
-                            bid.press(each);
-                        }}
-                        onpointerup={release}
-                        onpointerleave={release}
-                        onpointercancel={release}
-                        onclick={(event) => {
-                            bid.tap(each, event.detail);
-                        }}
+                        {...scaleKeyHandlers(bid, each)}
                     >
                         <b>{each.value}</b>
                         {#if each.game !== null || each.mine}
