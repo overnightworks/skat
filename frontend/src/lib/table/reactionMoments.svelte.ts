@@ -1,6 +1,6 @@
 import { untrack } from "svelte";
 import type { MotionSet } from "#lib/motionSets.ts";
-import { fork } from "#lib/takt/seed.ts";
+import { fork, type Fork } from "#lib/takt/seed.ts";
 import { spokenName, spokenOf, type Thrown } from "../../routes/(start)/reaction.ts";
 import { boxAt, placeAt, type Anchor } from "./anchors.ts";
 import { lieOf, timelineOf, type AnimationSpec, type Measured, type Shaken } from "./animation.ts";
@@ -60,6 +60,47 @@ function landingOf(seed: string, number: number): Pick<LyingThrow, "x" | "y"> {
     return { x: slot.x + draws.between(-JITTER, JITTER), y: slot.y + draws.between(-JITTER, JITTER) };
 }
 
+const drawingOf = ({ number }: Thrown): Anchor => ({ role: "thrown", number });
+const chairOf = ({ by_seat: seat }: Thrown): Anchor | null => (seat === null ? null : { role: "chair", seat });
+const drawsOf = (seed: string, { number }: Thrown, draw: string): Fork =>
+    fork(seed, `reaction/${String(number)}/${draw}`);
+
+// What a throw's roles measure on this page. A watcher has no chair: her throw leaves the felt's near edge, and no
+// chair of hers is shaken.
+function measured(thrown: Thrown): Measured {
+    const felt = boxAt(FELT);
+    const chair = chairOf(thrown);
+    const heights: Partial<Record<Shaken, number>> = { table: boxAt(TABLE)?.height };
+    if (chair !== null) heights.thrower = boxAt(chair)?.height;
+    return {
+        start: chair === null ? felt && { x: felt.left + felt.width / 2, y: felt.top + felt.height } : placeAt(chair),
+        landing: placeAt(drawingOf(thrown)),
+        heights,
+    };
+}
+
+// Plays a throw in `set`: its shapes' timeline on its drawing, and each jolt on its place as a play that adds. With no
+// set nothing plays.
+function play(thrown: Thrown, spec: AnimationSpec, set: MotionSet | undefined, seed: string): Ending[] {
+    const { timeline, jolts } = timelineOf(spec, measured(thrown), set, drawsOf(seed, thrown, "toss"));
+    const shaken: Record<Shaken, Anchor | null> = { thrower: chairOf(thrown), table: TABLE };
+    const flown =
+        timeline.seconds > 0 ? [playAt(drawingOf(thrown), timeline.tracks, timeline.seconds, { stays: true })] : [];
+    const shakes = jolts.flatMap(({ on, track, seconds, startsAfter }) => {
+        const place = shaken[on];
+        return place === null ? [] : [playAt(place, track, seconds, { startsAfter, composite: "add" })];
+    });
+    return [...flown, ...shakes];
+}
+
+// A throw as the look draws it lying; none for a spec whose shapes lie nowhere.
+function lyingOf(thrown: Thrown, spec: AnimationSpec | undefined, seed: string): LyingThrow[] {
+    const turn = spec === undefined ? null : lieOf(spec, drawsOf(seed, thrown, "lie"));
+    if (turn === null) return [];
+    const emote = thrown.reaction as Emote;
+    return [{ number: thrown.number, emote, word: spokenName(emote), ...landingOf(seed, thrown.number), turn }];
+}
+
 /**
  * The reactions on a look that draws thrown things: every throw this page saw arrive is drawn where it lands, flies
  * there from its thrower's chair in the set the stage moves in, and shakes the places its spec names. It lists what
@@ -74,61 +115,8 @@ export function reactionMoments(readings: ReactionReadings): ReactionTalk {
     const seen = $derived(readings.flying().filter(({ number }) => !before.includes(number)));
     const specOf = (thrown: Thrown): AnimationSpec | undefined =>
         Object.hasOwn(readings.specs, thrown.reaction) ? readings.specs[thrown.reaction as Emote] : undefined;
-    const draws = (thrown: Thrown, draw: string) => fork(readings.seed(), `reaction/${String(thrown.number)}/${draw}`);
-
-    const lying = $derived(
-        seen.flatMap((thrown): LyingThrow[] => {
-            const spec = specOf(thrown);
-            const turn = spec === undefined ? null : lieOf(spec, draws(thrown, "lie"));
-            if (turn === null) return [];
-            const emote = thrown.reaction as Emote;
-            return [
-                {
-                    number: thrown.number,
-                    emote,
-                    word: spokenName(emote),
-                    ...landingOf(readings.seed(), thrown.number),
-                    turn,
-                },
-            ];
-        }),
-    );
+    const lying = $derived(seen.flatMap((thrown) => lyingOf(thrown, specOf(thrown), readings.seed())));
     const sentence = $derived(spokenOf(seen.at(-1)) || null);
-
-    // A watcher has no chair: her throw leaves the felt's near edge, and no chair of hers is shaken.
-    const measured = ({ number, by_seat: seat }: Thrown): Measured => {
-        const felt = boxAt(FELT);
-        const chair: Anchor | null = seat === null ? null : { role: "chair", seat };
-        const heights: Partial<Record<Shaken, number>> = { table: boxAt(TABLE)?.height };
-        if (chair !== null) heights.thrower = boxAt(chair)?.height;
-        return {
-            start:
-                chair === null ? felt && { x: felt.left + felt.width / 2, y: felt.top + felt.height } : placeAt(chair),
-            landing: placeAt({ role: "thrown", number }),
-            heights,
-        };
-    };
-
-    const play = (thrown: Thrown, spec: AnimationSpec, set: MotionSet | undefined): Ending[] => {
-        const { timeline, jolts } = timelineOf(spec, measured(thrown), set, draws(thrown, "toss"));
-        const shaken: Record<Shaken, Anchor | null> = {
-            thrower: thrown.by_seat === null ? null : { role: "chair", seat: thrown.by_seat },
-            table: TABLE,
-        };
-        const flown =
-            timeline.seconds > 0
-                ? [
-                      playAt({ role: "thrown", number: thrown.number }, timeline.tracks, timeline.seconds, {
-                          stays: true,
-                      }),
-                  ]
-                : [];
-        const shakes = jolts.flatMap(({ on, track, seconds, startsAfter }) => {
-            const place = shaken[on];
-            return place === null ? [] : [playAt(place, track, seconds, { startsAfter, composite: "add" })];
-        });
-        return [...flown, ...shakes];
-    };
 
     // What each throw this page has played still plays; a throw is in here from the instant it is played.
     let playing: { readonly number: number; readonly endings: Ending[] }[] = [];
@@ -143,8 +131,8 @@ export function reactionMoments(readings: ReactionReadings): ReactionTalk {
             const spec = specOf(thrown);
             if (spec === undefined || playing.some(({ number }) => number === thrown.number)) continue;
             const lies = lying.some(({ number }) => number === thrown.number);
-            if (lies && markedAt({ role: "thrown", number: thrown.number }) === undefined) continue;
-            playing.push({ number: thrown.number, endings: untrack(() => play(thrown, spec, set)) });
+            if (lies && markedAt(drawingOf(thrown)) === undefined) continue;
+            playing.push({ number: thrown.number, endings: untrack(() => play(thrown, spec, set, readings.seed())) });
         }
     });
 
