@@ -1,7 +1,0 @@
-claim_id = "43733df02b1b4ca39876f631ddbcdb04"
-agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
-role = "builder"
-base = "8753c8a5c1ba9366fe7e896e88be65ae0e1eabc8"
-branch = "claude/issue-1144-agents-v0-90-pin"
-scope = ["frontend/src/lib/wire.ts", "pyproject.toml", "uv.lock"]
-opened_commit = "ae085e74f208a7faaa165148d1a8b694f34659af"
