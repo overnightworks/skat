@@ -1,0 +1,8 @@
+claim_id = "6c1cc2d10b144758a929d465e14bb1b8"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+role = "builder"
+base = "591d4ea76f2101b1b6850b83ab38b9f55d51ae44"
+branch = "claude/issue-1140-e2e-mark-and-answer-helper"
+scope = ["tests/e2e/conftest.py", "tests/e2e/support/bidding.py", "tests/e2e/support/tables.py", "tests/e2e/test_call_frame.py", "tests/e2e/test_table_deal_marks.py", "tests/e2e/test_table_deal_moment.py"]
+opened_commit = "2efc207e4fb714150ad2f45324badd424659753d"
+whole_reason = "One check and one helper in the e2e support layer; the four callers move in the same change so no copy stays behind."
