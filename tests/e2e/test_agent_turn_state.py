@@ -13,14 +13,21 @@ from playwright.sync_api import Page, expect
 
 from skat.table.turn_state import THINKING_CAP_SECONDS
 from skat.web.calling import AGENT_ADDERS_GROUP
-from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.lampe import stopped_line, thinking_eyes
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, WIDTHS
-from tests.e2e.support.tables import call_through_the_api, chair_of, open_new_table, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    call_through_the_api,
+    chair_of,
+    open_new_table,
+    sit_in,
+    table_answer,
+    table_id_of,
+    watch,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -91,7 +98,7 @@ def seated(
         call_through_the_api(owner, e2e_server, path, AGENT_NAME, INVITATION_WITHIN_SECONDS)
         place = agent.invitation_within(owner, INVITATION_WITHIN_SECONDS)
         agent.accept(place)
-        chairs = owner.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}").json()["chairs"]
+        chairs = table_answer(owner, e2e_server, table_id_of(path))["chairs"]
         seat = next(chair["seat"] for chair in chairs if chair["occupant_name"] == AGENT_NAME)
         yield SeatedAgent(owner, watcher, agent, place, seat)
     finally:
