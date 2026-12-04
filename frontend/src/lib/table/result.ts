@@ -106,8 +106,7 @@ function decidingOf({ trick, declarerWon }: DecidingTrick): DecidingScene {
 // The card's own bar already draws the declarer's eyes above, so the course draws none.
 function courseOf(table: Table, input: ResultInput): CourseScene | null {
     if (table.series === null) return null;
-    const game = declaredResult(table)?.game ?? null;
-    return { name: words["result.course"], course: { ...gameCourse(input.course, game), eyes: false } };
+    return { name: words["result.course"], course: { ...gameCourse(input.course, null), eyes: false } };
 }
 
 function cardOf(table: Table): ResultCard {
