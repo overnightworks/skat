@@ -195,7 +195,7 @@ class TestTheBookRow:
     ):
         table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
         service.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
-        service.invite_agent(TableId(table_id), call_facts(MOZART.account_id, OPENER.account_id))
+        service.invite_agent(TableId(table_id), call_facts(MOZART.account_id, OPENER.account_id), streaming())
         service.sit(MOZART, SitDown("command-mozart", table_id, MOZARTS_SEAT), streaming())
 
         send_away_by_opener(service, table_id, OPENER, MOZART)

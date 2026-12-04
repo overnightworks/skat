@@ -109,7 +109,7 @@ def _someone_streams(attendance: Attendance) -> bool:
 class Presence:
     """Who is connected to which table on any pod, and when an away member's chair hold runs out.
 
-    Every open stream holds a lease in the roster the pods share, so `connected` reads people across pods and counts
+    Every open stream holds a lease in the roster the pods share, so a read of it sees people across pods and counts
     an account once however many streams it has. The pod's own `_subscriptions` only say which streams to wake and
     when a decision may be due; every decision reads the roster again. The event loop owns every write to the
     subscriptions and makes it under `_state`. Otherwise a worker touches only the write markers and the lease ends,
@@ -262,10 +262,6 @@ class Presence:
     def wake_table(self, table_id: str) -> None:
         """Tell every stream of a table that a committed write changed its view; call it after the commit."""
         self._wakes.wake(TableTopic(table_id))
-
-    async def connected(self, table_id: str) -> frozenset[str]:
-        """Who streams at the table on any pod; it raises when the roster cannot be read."""
-        return (await self.attendance(table_id)).streams
 
     async def attendance(self, table_id: str) -> Attendance:
         """Who is present at the table, the streams on any pod and the agents whose lease runs, from one read; it

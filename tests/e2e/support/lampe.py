@@ -12,10 +12,12 @@ from playwright.sync_api import Locator, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.looks import (
+    AGENTS_PANEL,
     BOCK_CHIP,
     CARD_FACES,
     CARD_IN_HAND,
     CARDS_DRAWN,
+    CARDS_TO_PLAY_NOW,
     CLOSED_GAMES,
     CLOSED_RANKS,
     COUNT_KEY,
@@ -77,6 +79,7 @@ TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
 HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
+AGENTS = text(SOURCE_LANGUAGE, "table.agents")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
@@ -104,6 +107,11 @@ def chair(scope: Scope, seat: int) -> Locator:
 def plate(scope: Scope, seat: int) -> Locator:
     """The chair's plate, whose text says who sits there."""
     return chair(scope, seat).locator(".plate")
+
+
+def agent_mark(scope: Scope, seat: int) -> Locator:
+    """The mark on the plate of the chair at `seat` that tells an agent holds it."""
+    return plate(scope, seat).locator(".ki")
 
 
 def thinking_eyes(scope: Scope, seat: int) -> Locator:
@@ -207,6 +215,10 @@ def account_panel(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=ACCOUNT)
 
 
+def agents_panel(scope: Scope) -> Locator:
+    return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=AGENTS)
+
+
 def chairs_out(scope: Scope) -> Locator:
     """The chairs that are out of the auction."""
     return chairs(scope).and_(scope.locator("[data-out='true']"))
@@ -291,9 +303,24 @@ def playable_cards(scope: Scope) -> Locator:
     return own_hand(scope).get_by_role("button")
 
 
+def cards_to_play_now(scope: Scope) -> Locator:
+    """The cards the table lets the person play now: a card kept off turn is one chosen ahead, which plays no step."""
+    return own_hand(scope).locator("li.playable")
+
+
 def result_card(scope: Scope) -> Locator:
     """The result sheet, a region named by the scene."""
     return scope.get_by_role("main", name=TABLE).get_by_role("region", name=RESULT)
+
+
+def result_course(scope: Scope) -> Locator:
+    """The game's course inside the result sheet, a region named by the scene."""
+    return result_card(scope).get_by_role("region", name=text(SOURCE_LANGUAGE, "result.course"), exact=True)
+
+
+def course_tricks(scope: Scope) -> Locator:
+    """The tricks of the result's course in the order played, and the end line of a game that stopped early."""
+    return result_course(scope).get_by_role("listitem")
 
 
 # Where each part of the card stands inside it; a row's parts inside the row.
@@ -333,9 +360,11 @@ def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
 
 def card_faces(scope: Scope | Locator) -> Locator:
     """The card faces on the table, or inside the part of it `scope` names; a game's end leaves none of them unless
-    its deciding trick is drawn.
+    its deciding trick is drawn. The minis of a game's course are the sheet's record, not cards on the table.
     """
-    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(".card-face")
+    return (scope if isinstance(scope, Locator) else scope.get_by_role("main", name=TABLE)).locator(
+        ".card-face:not(.course .card-face)"
+    )
 
 
 def strip_point(card: Locator) -> dict[str, float]:
@@ -550,6 +579,7 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     OWN_CARDS: own_cards,
     STRIP_POINT: strip_point,
     PLAYABLE_CARDS: playable_cards,
+    CARDS_TO_PLAY_NOW: cards_to_play_now,
     CARD_IN_HAND: card_in_hand,
     CARDS_DRAWN: cards_drawn,
     CARD_FACES: card_faces,
@@ -586,4 +616,5 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     CLOSED_GAMES: closed_games,
     NEWEST_CLOSED_GAME: newest_closed_game,
     LIST_FAILURE: list_failure,
+    AGENTS_PANEL: agents_panel,
 }

@@ -137,6 +137,8 @@ export const REFUSAL_TOKENS = [
     "answer-time-over",
     "not-allowed",
     "hand-not-open",
+    "not-everyone-agreed",
+    "no-sharing-list",
 ] as const;
 export const BID_REFUSAL_TOKENS = [
     "over",
@@ -190,12 +192,13 @@ export const NUDGE_REFUSAL_TOKENS = [
 ] as const;
 export const REACTION_REFUSAL_TOKENS = ["not-at-the-table", "too-fast"] as const;
 export const OFFER_STATE_TOKENS = ["available", "inviting", "here"] as const;
-export const CALL_OUTCOME_TOKENS = ["no-answer", "busy", "owner-absent"] as const;
+export const CALL_OUTCOME_TOKENS = ["no-answer", "busy", "owner-absent", "not-everyone-agreed"] as const;
 export const CALL_REFUSAL_TOKENS = [
     "not-allowed",
     "owner-absent",
     "place-full",
     "agent-unavailable",
+    "not-everyone-agreed",
     "try-again",
 ] as const;
 export const VALID_BIDS = [
@@ -810,6 +813,7 @@ export type SheetCardsAnswer = {
     put_away: SeatedCardAnswer[];
     tricks: SheetTrickAnswer[];
     skat_takers: number[];
+    skat_points: number;
 };
 export type SheetHandAnswer = {
     seat: number;

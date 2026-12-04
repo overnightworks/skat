@@ -263,7 +263,7 @@ class TestTheSitThatEndsTheWait:
     def test_an_agents_accept_takes_the_planned_step(self, seated: Seated) -> None:
         self.an_open_hand_where_the_forehand_planned_to_hold(seated)
         owner = ANNA.account_id
-        offer = seated.service.invite_agent(TableId(seated.table_id), call_facts(AGENT.account_id, owner))
+        offer = seated.service.invite_agent(TableId(seated.table_id), call_facts(AGENT.account_id, owner), streaming())
 
         accepted = seated.service.accept_invitation(
             AGENT,

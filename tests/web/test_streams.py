@@ -71,7 +71,7 @@ class TestTableViews:
         first, joined, left, presence = run_on_a_loop_of_its_own(scenario())
 
         assert [(view.watchers, view.version) for view in (first, joined, left)] == [(0, 1), (1, 1), (0, 1)]
-        assert run_on_a_loop_of_its_own(presence.connected(table_id)) == frozenset()
+        assert run_on_a_loop_of_its_own(presence.attendance(table_id)).streams == frozenset()
 
     def test_a_roster_that_cannot_be_read_ends_the_stream_with_the_failure_and_ends_its_lease(self, service, table_id):
         leases = InMemoryLeases()
@@ -228,7 +228,9 @@ class TestTableViews:
                 await anext(stream)
             return presence
 
-        assert run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).connected(table_id)) == frozenset()
+        assert (
+            run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).attendance(table_id)).streams == frozenset()
+        )
 
 
 class TestLostNotification:
@@ -264,7 +266,7 @@ class TestReadmission:
         views, presence = run_on_a_loop_of_its_own(scenario())
 
         assert views == []
-        assert run_on_a_loop_of_its_own(presence.connected(table_id)) == frozenset()
+        assert run_on_a_loop_of_its_own(presence.attendance(table_id)).streams == frozenset()
 
     def test_a_refusal_at_a_change_ends_the_stream_with_nothing_more_sent(self, service, table_id):
         async def scenario():
@@ -281,7 +283,7 @@ class TestReadmission:
         first, second, presence = run_on_a_loop_of_its_own(scenario())
 
         assert (first.watchers, second.watchers) == (0, 1)
-        assert run_on_a_loop_of_its_own(presence.connected(table_id)) == frozenset()
+        assert run_on_a_loop_of_its_own(presence.attendance(table_id)).streams == frozenset()
 
     def test_an_idle_heartbeat_admits_again_and_sends_no_view(self, service, table_id):
         async def scenario():
@@ -314,7 +316,9 @@ class TestReadmission:
                 await next_view(stream)
             return presence
 
-        assert run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).connected(table_id)) == frozenset()
+        assert (
+            run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).attendance(table_id)).streams == frozenset()
+        )
 
     def test_a_change_that_lands_during_a_heartbeat_sends_exactly_one_view(self, service, table_id):
         async def scenario():
@@ -373,7 +377,9 @@ class TestReadmission:
                 await anext(stream)
             return presence
 
-        assert run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).connected(table_id)) == frozenset()
+        assert (
+            run_on_a_loop_of_its_own(run_on_a_loop_of_its_own(scenario()).attendance(table_id)).streams == frozenset()
+        )
 
     def test_one_refused_session_ends_only_its_own_stream(self, service, table_id):
         async def scenario():
@@ -408,7 +414,7 @@ class TestReadmission:
         views, presence = run_on_a_loop_of_its_own(scenario())
 
         assert views == []
-        assert run_on_a_loop_of_its_own(presence.connected(table_id)) == frozenset()
+        assert run_on_a_loop_of_its_own(presence.attendance(table_id)).streams == frozenset()
 
 
 class TestWatchTableAdmission(EventsRoute):

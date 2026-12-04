@@ -1,5 +1,4 @@
 import re
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -7,6 +6,7 @@ from playwright.sync_api import Page, Route, expect
 
 from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from tests.e2e.support.inner_pytest import run_inner_pytest
 from tests.e2e.support.sessions import end_sessions_of
 from tests.e2e.support.tables import open_new_table, plate_of, sit_in, table_id_of
 from tests.support.signed_in import parsed_set_cookies
@@ -23,7 +23,6 @@ pytestmark = pytest.mark.e2e
 REFUSED = 401
 MISSING = 404
 ANSWERED = 200
-REPOSITORY_ROOT = Path(__file__).parents[2]
 FORBIDDEN_HEADER_NAMES = ("cookie", "x-forwarded-for", "user-agent", "authorization", "origin")
 
 
@@ -196,13 +195,6 @@ def test_it(failure_record):
 def test_a_failed_test_prints_its_timeline_once_whether_the_call_or_the_teardown_failed(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, test_source: str, prints: int
 ) -> None:
-    # The inner run is a probe of the plugin, not a measured process; its cwd is not the repository's, so the
-    # configuration the coverage patch hands down would measure the repository without its omit.
-    monkeypatch.delenv("COVERAGE_PROCESS_CONFIG", raising=False)
-    pytester.makeini(f"[pytest]\npythonpath = {REPOSITORY_ROOT} {REPOSITORY_ROOT / 'src'}\n")
-    pytester.makeconftest(INNER_CONFTEST)
-    pytester.makepyfile(test_source)
-
-    result = pytester.runpytest_subprocess("-p", "no:cacheprovider")
+    result = run_inner_pytest(pytester, monkeypatch, INNER_CONFTEST, test_it=test_source)
 
     assert result.stdout.str().count(TIMELINE) == prints

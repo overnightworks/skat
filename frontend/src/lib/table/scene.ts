@@ -82,7 +82,7 @@ export type {
     SheetTrick,
 } from "#lib/gameSheet.ts";
 export type { GameRow } from "#lib/series.ts";
-export type { BlockPanel, BockChip, ClosedGames, SeriesScene, SheetPanel } from "./seriesScene.ts";
+export type { BlockPanel, BockChip, ClosedGames, GameCourse, SeriesScene, SheetPanel } from "./seriesScene.ts";
 export type { EndCard, NextSeriesChange, NextSeriesPart, NextSheet, SeriesEndScene, StopKey } from "./seriesEnd.ts";
 export type { StandingRow } from "#lib/series.ts";
 export type { Skatblock, SkatblockColumn, SkatblockFoot, SkatblockRow, SkatblockTotal } from "./skatblock.ts";
@@ -171,7 +171,7 @@ export interface ChairScene {
     readonly faceDown: number | null;
     /** The chair's cards cannot be played while a request or the first card's wait holds them. */
     readonly held: boolean;
-    /** What the viewer may do with the chair while nobody sits on it; none for an occupied chair and for a viewer who sits. */
+    /** What the viewer may do with the chair while nobody sits on it: a viewer who sits may invite to it; none for an occupied chair. */
     readonly free: FreeChair | null;
     /** The chair's accessible name, which tells every fact above. */
     readonly name: string;
@@ -211,6 +211,20 @@ interface RoomScene {
     readonly lobby: LobbyKey;
     /** What the lost line says for as long as it is lost; none while it stands. */
     readonly status: string | null;
+}
+
+/** What the agents list follows and what the viewer may do with the agents, for the menu's row and a free chair's key. */
+export interface AgentsScene {
+    /** The table whose agents the list reads. */
+    readonly tableId: string;
+    /** The version of the latest table the page's stream brought; none before the first. */
+    readonly streamedVersion: number | null;
+    /** Which agents sit where, so a change of who sits changes it. */
+    readonly seatedAgents: string;
+    /** How many people watch without a chair. */
+    readonly watchers: number;
+    /** The server shows the agents control to the viewer, so the row and the chair's key stand. */
+    readonly shown: boolean;
 }
 
 /** The whole table for a look that draws the whole surface. */
@@ -268,6 +282,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly request: RequestScene | null;
     /** The rows of the menu's game group. */
     readonly game: GameRows;
+    /** The agents the viewer may call or send away. */
+    readonly agents: AgentsScene;
     /** The declarer's tray: the choice, the two cards put back and the game with its levels; none for everyone else and once the game is declared. */
     readonly declaring: DeclareScene | null;
     /** The series' count, its Bock chip and the list of its games while it is open; none before the first deal and once the series is over. */
@@ -302,6 +318,15 @@ export interface Played {
 
 const NOTHING_PLAYED: Played = { lifted: null, ahead: null, sentAtVersion: null };
 
+/** What the page holds of the agents' control: the stream's newest version and which agents sit, and whether the server shows the control. */
+export interface AgentsTalk {
+    readonly streamedVersion: number | null;
+    readonly seatedAgents: string;
+    readonly shown: boolean;
+}
+
+const NOTHING_AGENTS: AgentsTalk = { streamedVersion: null, seatedAgents: "", shown: false };
+
 /** What the page holds besides the table and what was said: the viewer's hand, the result, the trick, the connection and the auction. */
 export interface Happenings {
     readonly played?: Played;
@@ -315,6 +340,7 @@ export interface Happenings {
     readonly series?: SeriesTalk;
     /** The next series' sheet the viewer opened. */
     readonly nextSeries?: NextSeriesChange | null;
+    readonly agents?: AgentsTalk;
 }
 
 /** The sentences about the chairs the surface shows: what could not be sent or the refused proposal's notice, who got a taken chair, the note, and a plan taken back. */
@@ -351,6 +377,7 @@ export function surfaceScene(
         declaring = NOTHING_DECLARED,
         series = NOTHING_SERIES_TALK,
         nextSeries = null,
+        agents = NOTHING_AGENTS,
     }: Happenings = {},
 ): TableSurfaceScene {
     const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon });
@@ -381,6 +408,7 @@ export function surfaceScene(
         declaringPlaque: declaringPlaqueOf(table, auctionWon),
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
+        agents: { ...agents, tableId: table.id, watchers: table.watchers },
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
         series: seriesScene(table, series),
         seriesEnd: seriesEndScene(table, result.sentFrom, nextSeries),

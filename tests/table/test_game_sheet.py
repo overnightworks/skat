@@ -123,6 +123,11 @@ class TestADeclaredGame:
 
         assert (cards.skat, cards.put_away) == (cards_of().skat, cards_of().put_away)
 
+    def test_counts_the_card_points_of_the_skat_as_dealt_not_of_what_was_put_away(self):
+        cards = sheet_of(a_herz_game(), cards_of(put_away=(SeatedCard(1, KARO_ACE), SeatedCard(1, KREUZ_TEN)))).cards
+
+        assert cards.skat_points == KARO_JACK.points + KREUZ_SEVEN.points
+
 
 class TestARamsch:
     def test_counts_each_seat_s_points_and_names_the_seat_the_skat_went_to(self):
@@ -133,6 +138,13 @@ class TestARamsch:
 
         assert sheet.count == RamschCount(seat_points=(47, 40, 33), loser_seats=(1,), durchmarsch_seat=None)
         assert sheet.cards.skat_takers == (1,)
+
+    def test_counts_the_card_points_of_the_skat(self):
+        options = TableOptions(ramsch=RamschSetting(RamschOccasion.PASSED_IN, RECKONING))
+
+        cards = sheet_of(a_ramsch_entry(), cards_of(put_away=(), skat=(KREUZ_TEN, KARO_ACE)), options).cards
+
+        assert cards.skat_points == KREUZ_TEN.points + KARO_ACE.points
 
     @pytest.mark.parametrize(
         ("scoring", "skat_takers"),

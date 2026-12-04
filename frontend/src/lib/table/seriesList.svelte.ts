@@ -81,6 +81,11 @@ export class GameSheetLoad {
         this.failed = false;
     }
 
+    /** Reads the sheet of a listed game; a declared game orders the hands by its own trumps. */
+    readEntry(id: string, entry: SeriesEntry): () => void {
+        return this.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
+    }
+
     /** Starts the read and returns what ends it, so a sheet that arrives after a newer read or a close is dropped. */
     read(id: string, number: number, game: Game | null): () => void {
         this.clear();
@@ -105,7 +110,44 @@ export function readOpenedSheet(id: string): (() => void) | undefined {
     // The games listed again do not read the sheet again.
     const entry = untrack(() => seriesList.entries)?.find((each) => each.number === number);
     if (entry === undefined) return undefined;
-    return openedSheet.read(id, entry.number, entry.kind === "declared" ? entry.game : null);
+    return openedSheet.readEntry(id, entry);
+}
+
+/** The sheet of the game the result shows. */
+export const resultCourse = new GameSheetLoad();
+
+/**
+ * Reads the sheet of the game the result shows, once for each game: a page calls it while it builds, and a newer table
+ * at the same game does not read again. The sheet is asked for by the list's number of the newest game, which the server
+ * lists before the result goes: the series' deal count includes passed-in hands, which the list never holds. The course
+ * goes with the result, so the next result never draws a game's course for an instant before its own arrives. A table
+ * without a result or without a series has no course.
+ */
+export function readResultCourse(table: () => Table | null): void {
+    const id = $derived(table()?.id ?? null);
+    const deal = $derived.by(() => {
+        const shown = table();
+        return shown?.result ? (shown.series?.game_number ?? null) : null;
+    });
+    $effect(() => {
+        if (id === null || deal === null) return undefined;
+        let current = true;
+        let stopSheet = (): void => undefined;
+        void readSeriesList(id).then((entries) => {
+            if (!current) return;
+            const newest = entries?.at(-1);
+            if (newest === undefined) {
+                resultCourse.failed = true;
+                return;
+            }
+            stopSheet = resultCourse.readEntry(id, newest);
+        });
+        return () => {
+            current = false;
+            stopSheet();
+            resultCourse.clear();
+        };
+    });
 }
 
 /** A table that shows no count has no list: it closes when the series ends or the page leaves the table. */

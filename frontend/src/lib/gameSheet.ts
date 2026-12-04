@@ -27,6 +27,8 @@ export type SheetCards = {
     laidSkat: Card[];
     // A Ramsch's skat counted for these seats.
     skatTakers: SheetSeat[];
+    // The card points of the skat, as the server counted them.
+    skatPoints: string;
     putAway: { by: SheetSeat; cards: Card[] }[];
     hands: SheetHand[];
     tricks: SheetTrick[];
@@ -137,6 +139,7 @@ function cardsView(
         skat: cards.skat,
         laidSkat: cards.laid_skat,
         skatTakers: cards.skat_takers.map(seatOf),
+        skatPoints: String(cards.skat_points),
         putAway: putBy.map((seat) => ({
             by: seatOf(seat),
             cards: cards.put_away.filter((put) => put.seat === seat).map((put) => put.card),

@@ -1,13 +1,14 @@
 import { handWaits, lockedChairs } from "#lib/openChair.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
 
-/** What the viewer may do with a chair nobody sits on: take it, find it locked, or return to the one she left. */
-export type FreeChair = "take" | "locked" | "return";
+/** What the viewer may do with a chair nobody sits on: take it, find it locked, return to the one she left, or, sitting herself, invite to it. */
+export type FreeChair = "take" | "locked" | "return" | "invite";
 
-/** A chair nobody sits on as the viewer meets it; none for an occupied chair and for a viewer who sits herself. */
+/** A chair nobody sits on as the viewer meets it; none for an occupied chair. */
 export function freeChairAt(table: Table, seat: number): FreeChair | null {
     const chair = table.chairs.find((candidate) => candidate.seat === seat);
-    if (chair?.occupant_name !== null || table.chairs.some((other) => other.is_mine)) return null;
+    if (chair?.occupant_name !== null) return null;
+    if (table.chairs.some((other) => other.is_mine)) return "invite";
     if (chair.is_mine_to_return) return "return";
     return lockedChairs(table).has(seat) ? "locked" : "take";
 }

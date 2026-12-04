@@ -7,7 +7,8 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.looks import Family, Look, look_of, on_its_look, show_on
+from tests.e2e.support.hands import read
+from tests.e2e.support.looks import AGENTS_PANEL, Family, Look, look_of, on_its_look, show_on
 from tests.e2e.support.tables import until_the_agents_are_read
 
 if TYPE_CHECKING:
@@ -21,7 +22,6 @@ GIVE_UP_ROW = old_surface.GIVE_UP_ROW
 SHORTEN_ROW = old_surface.SHORTEN_ROW
 PLAY_OPEN_ROW = old_surface.PLAY_OPEN_ROW
 AGENTS = text(SOURCE_LANGUAGE, "table.agents")
-AGENTS_PANEL = old_surface.AGENTS_PANEL
 # The open agents' list keeps this far from either edge of the viewport, in pixels.
 EDGE_MARGIN = 16
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
@@ -33,7 +33,7 @@ TODAY_BESIDE_THE_MENU = (4, 4)
 
 
 def _until_the_menu_has_read(person: Page | FrameLocator) -> AbstractContextManager[None]:
-    """Today's menu reads the agents when it opens; the new look's menu has no row that needs them."""
+    """Both menus read the agents when they open; a frame holds no page of its own to wait on."""
     return until_the_agents_are_read(person) if isinstance(person, Page) else nullcontext()
 
 
@@ -93,9 +93,14 @@ def switch_the_look(person: Page, look: Look) -> None:
     show_on(person.context, look)
 
 
+def agents_panel(person: Page | FrameLocator) -> Locator:
+    """The panel of the agents the viewer may call or send away, which each look draws as a panel of its own."""
+    return read(person, reader=AGENTS_PANEL)
+
+
 def open_agents_panel(person: Page | FrameLocator) -> Locator:
     """The panel of the agents, opened by the menu's „Agenten“ row; an open one stays open."""
-    panel = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.agents_panel})(person)
+    panel = agents_panel(person)
     if not panel.is_visible():
         menu_button(person, AGENTS).click()
     expect(panel).to_be_visible()

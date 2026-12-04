@@ -197,7 +197,7 @@ class TestTheStoredTimeSinceNobodyWasThere:
         with pytest.raises(ConnectionError):
             connect(noting, TABLE, "anna", lambda: None)
 
-        assert run(noting.connected(TABLE)) == frozenset()
+        assert run(noting.attendance(TABLE)).streams == frozenset()
 
     def test_a_reconnect_after_a_failed_arrival_writes_again(self, noting, notes):
         notes.failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]

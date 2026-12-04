@@ -10,23 +10,36 @@
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
     // eye, so beside the name on the plate it is hidden from a screen reader. The plate holds who sits there and, for a
     // chair that is away, the word; the marks of the hand stand beside it. A free chair the viewer may take is one key
-    // over the whole chair; one she may not take says so. What the chair says in the auction, or that it pushed, stands
-    // in a bubble, and an out chair is greyed with a cross. The tricks the sitter has taken lie beside the chair, one
-    // back each, and the one that holds the last trick wears a brass rim. The Kontra or Re word the sitter said stands
-    // as a stamp at the portrait until the hand ends. From the auction's end through the result the chair names its
-    // role, the declarer's in gold and the defenders' outlined. A chair carries its answer to a question to the table as
-    // marks, and the cards it holds open lie face up in place of its backs; the viewer's own chair says only that they
-    // lie open. The places are marked that the moments which move a card need: where a card leaves the cards the chair
-    // holds hidden, each of their backs, which is the piece a moment carries too, each card it holds open, and the top
-    // card a trick becomes as it arrives on the pile. An agent whose runner states that its model works on a turn looks
-    // from side to side, for as long as the statement's seconds last, and the chair's name says so for as long; why an
-    // agent's turns do not answer stands under its name as the kit's part, in the kit's words.
+    // over the whole chair; one she may not take says so; a viewer who sits has two keys on it, one to invite to the
+    // table and one, while the server shows the agents control, to call an agent. What the chair says in the auction,
+    // or that it pushed, stands in a bubble, and an out chair is greyed with a cross. The tricks the sitter has taken
+    // lie beside the chair, one back each, and the one that holds the last trick wears a brass rim. The Kontra or Re
+    // word the sitter said stands as a stamp at the portrait until the hand ends. From the auction's end through the
+    // result the chair names its role, the declarer's in gold and the defenders' outlined. A chair carries its answer
+    // to a question to the table as marks, and the cards it holds open lie face up in place of its backs; the viewer's
+    // own chair says only that they lie open. The places are marked that the moments which move a card need: where a
+    // card leaves the cards the chair holds hidden, each of their backs, which is the piece a moment carries too, each
+    // card it holds open, and the top card a trick becomes as it arrives on the pile. An agent whose runner states that
+    // its model works on a turn looks from side to side, for as long as the statement's seconds last, and the chair's
+    // name says so for as long; why an agent's turns do not answer stands under its name as the kit's part, in the
+    // kit's words.
     const {
         chair,
         pile,
+        agentsCallable,
         onsit,
+        oninvite,
+        oncallagent,
         kitWords,
-    }: { chair: ChairScene; pile: Pile | null; onsit: () => void; kitWords: KitWords } = $props();
+    }: {
+        chair: ChairScene;
+        pile: Pile | null;
+        agentsCallable: boolean;
+        onsit: () => void;
+        oninvite: () => void;
+        oncallagent: () => void;
+        kitWords: KitWords;
+    } = $props();
 
     const sitter = $derived(chair.sitter);
     const away = $derived(sitter.kind !== "free" && sitter.away);
@@ -149,6 +162,18 @@
             </span>
         {/if}
     </span>
+    {#if chair.free === "invite"}
+        <span class="free-acts">
+            <button type="button" class="free-act invite" onclick={oninvite}>
+                {words["table.invite"]}
+            </button>
+            {#if agentsCallable}
+                <button type="button" class="free-act call-agent" onclick={oncallagent}>
+                    {words["table.callAgent"]}
+                </button>
+            {/if}
+        </span>
+    {/if}
     {#if chair.word !== null}
         <span class="seat-stamp" role="img" aria-label={chair.word.label} data-word={chair.word.kind}>
             {chair.word.text}
@@ -156,7 +181,7 @@
     {/if}
     {#if chair.free === "locked"}
         <span class="locked" role="img" aria-label={words["table.chairLocked"]}></span>
-    {:else if chair.free !== null}
+    {:else if chair.free === "take" || chair.free === "return"}
         <button type="button" class="take" aria-label={words["table.sitDown"]} onclick={onsit}></button>
     {/if}
     {#if pile !== null && (pile.tricks > 0 || pile.landing)}

@@ -273,9 +273,9 @@ class TestTheWakes:
         async def scenario():
             stream = scene.stream(ANNA)
             await next_mine(stream)
-            during = await scene.presence.connected(table_id)
+            during = (await scene.presence.attendance(table_id)).streams
             await stream.aclose()
-            return during, await scene.presence.connected(table_id)
+            return during, (await scene.presence.attendance(table_id)).streams
 
         assert run_on_a_loop_of_its_own(scenario()) == (frozenset(), frozenset())
 

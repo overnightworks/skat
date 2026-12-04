@@ -521,7 +521,7 @@ class TestTheSignalOfACommit:
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
         scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
         facts = call_facts(BACH.account_id, ANNA.account_id)
-        offer = scene.service.invite_agent(TableId(scene.table_id), facts)
+        offer = scene.service.invite_agent(TableId(scene.table_id), facts, streaming())
         scene.signals.clear()
 
         scene.service.accept_invitation(
@@ -589,7 +589,9 @@ class TestTheToolsSignal:
         scene.service = scene.service.with_tools_signal(told.append)
         scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
 
-        offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
+        offer = scene.service.invite_agent(
+            TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id), streaming()
+        )
 
         assert isinstance(offer, Invitation)
         assert told == []
@@ -604,7 +606,9 @@ def _a_sit_that_deals(scene):
 def _an_accepted_invitation(scene):
     scene.table_id = scene.service.create(ANNA, CreateTable(command_id="command-open")).id
     scene.service.sit(MOZART, SitDown("command-mozart", scene.table_id, 2), streaming())
-    offer = scene.service.invite_agent(TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id))
+    offer = scene.service.invite_agent(
+        TableId(scene.table_id), call_facts(BACH.account_id, ANNA.account_id), streaming()
+    )
     acceptance = Acceptance(scene.table_id, offer.id, offer.epoch)
     return lambda: scene.service.accept_invitation(
         BACH, ANNA.account_id, acceptance, streaming(frozenset({ANNA.account_id}))

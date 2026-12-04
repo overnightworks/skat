@@ -41,6 +41,29 @@
             calc(9 * var(--u)) no-repeat scroll;
 }
 
+[data-look="lampe"] .result .summary {
+    display: grid;
+    gap: calc(8 * var(--u));
+}
+
+/* The game's course under the reckoning on a phone, beside it on a desktop. */
+[data-look="lampe"] .result .course-part {
+    display: grid;
+    gap: calc(8 * var(--u));
+    padding-top: calc(4 * var(--u));
+}
+
+[data-look="lampe"] .result .course-part h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: calc(17 * var(--u));
+    font-weight: 700;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--brass-hi);
+}
+
 [data-look="lampe"] .result :is(p, ul) {
     margin: 0;
     padding: 0;
@@ -554,7 +577,20 @@
 
     [data-look="lampe"] .result .report {
         padding: calc(22 * var(--u)) calc(24 * var(--u)) calc(10 * var(--u));
+    }
+
+    [data-look="lampe"] .result:has(.course-part) {
+        width: calc(800 * var(--u));
+    }
+
+    [data-look="lampe"] .result .summary {
         gap: calc(12 * var(--u));
+    }
+
+    [data-look="lampe"] .result .report:has(.course-part) {
+        grid-template-columns: calc(310 * var(--u)) minmax(0, 1fr);
+        align-items: start;
+        column-gap: calc(28 * var(--u));
     }
 
     [data-look="lampe"] .result .game-line {

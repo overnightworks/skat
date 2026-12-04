@@ -5,6 +5,7 @@
         handRuns: boolean;
         rules: readonly RuleRow[];
         game: GameRows;
+        agents: AgentsScene;
         onstand: () => void;
         oncopy: () => void;
         onshorten: () => void;
@@ -21,18 +22,25 @@
     import type { RuleRow } from "#lib/tableRules.ts";
     import AccountMark from "#lib/ui/AccountMark.svelte";
     import { readAccount } from "#lib/ui/account.svelte.ts";
+    import AgentsMark from "#lib/ui/AgentsMark.svelte";
     import CopyLinkKey from "#lib/ui/CopyLinkKey.svelte";
+    import { menuPanelWidth } from "#lib/ui/menuWidth.ts";
     import SkatAccountMenu from "#lib/ui/SkatAccountMenu.svelte";
     import { words } from "#lib/words.ts";
+    import AgentsList from "./AgentsList.svelte";
+    import { agentsPanel, openAgentsPanel, resetAgentsPanel } from "./agentsPanel.svelte.ts";
+    import AnchoredPanel from "./AnchoredPanel.svelte";
     import LookSwitch from "./LookSwitch.svelte";
     import type { GameRows } from "./request.ts";
     import RulesSheet from "./RulesSheet.svelte";
+    import type { AgentsScene } from "./scene.ts";
     import TwoTapKey from "./TwoTapKey.svelte";
 
     // The shell of the table's menu on a look that draws the whole surface: its key, and the panel with the rows every
     // table has: standing, while the viewer sits, the switch back to today's surface, the table's link and rules, the
-    // game group while the table offers one of its rows, and at its foot the account with the legal links. A page
-    // without a running table has no table's rows. The class names are the look's hooks.
+    // agents row while the server shows the agents control, the game group while the table offers one of its rows, and at
+    // its foot the account with the legal links. A page without a running table has no table's rows. The class names are
+    // the look's hooks.
     const { table, kitWords }: { table: TableRows | null; kitWords: KitWords } = $props();
 
     let open = $state(false);
@@ -40,9 +48,17 @@
     let accountOpen = $state(false);
     let shell: HTMLDivElement | undefined;
     let key: HTMLButtonElement | undefined = $state();
+    let viewportWidth = $state(0);
+
+    // The agents panel's facts belong to the running table the menu shows: they go with it.
+    const running = $derived(table !== null);
+    $effect(() => {
+        if (running) return resetAgentsPanel;
+    });
 </script>
 
 <svelte:window
+    bind:innerWidth={viewportWidth}
     onpointerdown={(event: PointerEvent) => {
         if (!shell?.contains(event.target as Node)) {
             open = false;
@@ -97,6 +113,19 @@
                         table.oncopy();
                     }}
                 />
+                {#if table.agents.shown}
+                    <button
+                        type="button"
+                        class="row agents"
+                        onclick={() => {
+                            open = false;
+                            openAgentsPanel();
+                        }}
+                    >
+                        <AgentsMark />
+                        <span class="label">{words["table.agents"]}</span>
+                    </button>
+                {/if}
                 <button
                     type="button"
                     class="row rules"
@@ -220,5 +249,29 @@
     {/if}
     {#if table !== null}
         <RulesSheet rows={table.rules} bind:open={rulesOpen} opener={() => key} />
+        <!-- The list stays mounted while its panel is closed: whether the server shows it decides the row and a free chair's key. -->
+        <AnchoredPanel
+            anchor={key}
+            bind:open={agentsPanel.open}
+            side="below"
+            width={menuPanelWidth(viewportWidth)}
+            title={words["table.agents"]}
+        >
+            <div class="sound-head">
+                <AgentsMark />
+                {words["table.agents"]}
+            </div>
+            <div class="sound-body">
+                <AgentsList
+                    tableId={table.agents.tableId}
+                    streamedVersion={table.agents.streamedVersion}
+                    seatedAgents={table.agents.seatedAgents}
+                    watchers={table.agents.watchers}
+                    {kitWords}
+                    open={open || agentsPanel.open}
+                    bind:shown={agentsPanel.shown}
+                />
+            </div>
+        </AnchoredPanel>
     {/if}
 </div>

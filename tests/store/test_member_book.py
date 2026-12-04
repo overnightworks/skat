@@ -45,7 +45,7 @@ def table_id(service):
 
 def invite(service, table_id, agent):
     facts = call_facts(agent.account_id, OPENER.account_id)
-    return service.invite_agent(TableId(table_id), facts)
+    return service.invite_agent(TableId(table_id), facts, streaming())
 
 
 def book_row(engine, agent):
@@ -157,7 +157,7 @@ class TestRetention:
         later = TableService(transactions, now=lambda: LATER + ENDED_CALL_KEPT)
         facts = call_facts("account-mozart", "account-new-owner", "account-new-inviter")
 
-        later.invite_agent(TableId(table_id), facts)
+        later.invite_agent(TableId(table_id), facts, streaming())
 
         assert book_row(engine, MOZART).owner_account == "account-new-owner"
 
@@ -192,7 +192,7 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
     @staticmethod
     def offer_of(service, table_id, agent):
         calls = [call_facts(agent.account_id, OPENER.account_id)]
-        offers = service.offers_at(TableId(table_id), calls, **viewer_of(calls[0]))
+        offers = service.offers_at(TableId(table_id), calls, streaming(), **viewer_of(calls[0]))
         return offers.listed[0]
 
     def test_an_open_invitation_stands_and_is_accepted(self, service, engine, table_id):
