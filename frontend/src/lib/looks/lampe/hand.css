@@ -259,7 +259,8 @@
     color: inherit;
     cursor: pointer;
     touch-action: none;
-    filter: var(--dimmed, brightness(1)) drop-shadow(0 calc(3 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5));
+    filter: var(--dimmed, brightness(1) saturate(1))
+        drop-shadow(0 calc(3 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5));
 }
 
 [data-look="lampe"] span.face-key {

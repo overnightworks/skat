@@ -1,7 +1,7 @@
 import { POSITION_TOKENS } from "#lib/wire.ts";
 import type { Position } from "../../routes/(start)/tables.ts";
-import { flightTimeline, type CarryTracks, type HandSet, type Sides } from "./handling.ts";
-import type { Place, Pose, Timeline, Track } from "./timeline.ts";
+import { lateFlightTimeline, type CarryTracks, type HandSet, type Sides } from "./handling.ts";
+import type { Place, Timeline } from "./timeline.ts";
 
 /** How a motion set deals: the rhythm its packets leave the dealer's deck in. A card's flight is the set's carry. */
 export interface DealSet {
@@ -95,12 +95,7 @@ export function dealtTimeline(set: DealingSet, seed: string, { dealt, from, to, 
     const leaves = leavesAfter(set.deal, dealt);
     const whose = dealt.to === "skat" ? "skat" : String(dealt.seat);
     const label = `deal/${whose}/${String(dealt.index)}`;
-    const { seconds, tracks } = flightTimeline(set.hand, seed, { from, to, sides, label });
-    const card: Track<Pose> = (since) => tracks.card(since - leaves);
-    return {
-        leavesAfter: leaves,
-        seconds: leaves + seconds,
-        // A card that shows its back all the way has no other side to show.
-        tracks: sides === "back" ? { card } : { card, rear: (since) => tracks.rear(since - leaves) },
-    };
+    const { seconds, tracks } = lateFlightTimeline(set.hand, seed, { from, to, sides, label }, leaves);
+    // A card that shows its back all the way has no other side to show.
+    return { leavesAfter: leaves, seconds, tracks: sides === "back" ? { card: tracks.card } : tracks };
 }

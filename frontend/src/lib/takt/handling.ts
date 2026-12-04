@@ -117,6 +117,23 @@ export function flightTimeline(hand: HandSet, seed: string, { from, to, sides, l
     };
 }
 
+/** A flight whose card lies where it starts until it leaves, `leavesAfter` seconds after the cue. */
+export function lateFlightTimeline(
+    hand: HandSet,
+    seed: string,
+    flight: Flight,
+    leavesAfter: number,
+): Timeline<CarryTracks> {
+    const { seconds, tracks } = flightTimeline(hand, seed, flight);
+    return {
+        seconds: leavesAfter + seconds,
+        tracks: {
+            card: (since) => tracks.card(since - leavesAfter),
+            rear: (since) => tracks.rear(since - leavesAfter),
+        },
+    };
+}
+
 /**
  * A card carried by hand from one place to another, as a flight between them: the card of a later `index` leaves a
  * beat later, and no two flights of a game are alike.
@@ -124,14 +141,7 @@ export function flightTimeline(hand: HandSet, seed: string, { from, to, sides, l
 export function carryTimeline(hand: HandSet, seed: string, { index, ...way }: Carry): Timeline<CarryTracks> {
     const label = `carry/${way.sides}/${String(index)}`;
     const waits = hand.staggerSeconds * index * fork(seed, `${label}/waits`).between(STAGGER_AT_LEAST, 1);
-    const { seconds, tracks } = flightTimeline(hand, seed, { ...way, label });
-    return {
-        seconds: waits + seconds,
-        tracks: {
-            card: (since) => tracks.card(since - waits),
-            rear: (since) => tracks.rear(since - waits),
-        },
-    };
+    return lateFlightTimeline(hand, seed, { ...way, label }, waits);
 }
 
 /**
