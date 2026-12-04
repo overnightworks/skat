@@ -86,6 +86,7 @@ FAMILY_OF_MODULE = {
     "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.AGENTS}),
     "test_chair_hold": frozenset({Family.SEATS}),
     "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
+    "test_collection": frozenset(),
     "test_failure_record": frozenset({Family.SEATS}),
     "test_lobby": frozenset({Family.SEATS, Family.FRAME}),
     "test_lobby_during_outage": frozenset({Family.FRAME, Family.PAGE_STATES}),
@@ -273,6 +274,13 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     looks = [look for look in Look if FAMILY_OF_MODULE[module] <= FAMILIES_ON[look]]
     if looks and "look" in metafunc.fixturenames:
         metafunc.parametrize("look", looks, ids=[look.value for look in looks])
+
+
+def pytest_itemcollected(item: pytest.Item) -> None:
+    """A test of this directory carries the `e2e` mark, which selects the browser tests."""
+    if item.get_closest_marker("e2e") is None:
+        message = f"{item.path.name} has no e2e mark: set `pytestmark = pytest.mark.e2e` in it"
+        raise pytest.UsageError(message)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
