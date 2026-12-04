@@ -5,6 +5,7 @@ import { MOTION_SETS } from "#lib/motionSets.ts";
 import { timingOf, type Timing } from "#lib/stage.ts";
 import { BID_EIGHTEEN, FakePort, OWN_SEAT, soundAt, tableSeenFrom } from "#lib/tableSound.fixtures.ts";
 import { runPace } from "#lib/takt/bids.ts";
+import { dealSeconds } from "#lib/takt/deal.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 import type { LastTrick, Playing, Table } from "../routes/(start)/tables.ts";
 
@@ -458,23 +459,47 @@ describe("the viewer's turn on the page's stage", () => {
     });
 });
 
-describe("the deal on the page's stage", () => {
-    const DEAL_MILLISECONDS = 2000;
+describe.each(Object.values(MOTION_SETS))("the deal on the page's stage in $id", (set) => {
+    const IN_THE_SET = { ...MOVING, motionSet: set.id };
+    const DEAL_MILLISECONDS = dealSeconds(set) * 1000;
 
-    it("is on for a new deal and over after the cards have flown in", async () => {
-        const { stage } = await stageOnAPage(MOVING);
-        expect(stage.isDealing()).toBe(false);
+    it("is on and holds the bid keys for a new deal, and is over once the set's deal has been dealt", async () => {
+        const { stage } = await stageOnAPage(IN_THE_SET);
+        const onAndHolding = (): boolean[] => [stage.isDealing(), stage.dealHoldsTheKeys()];
+        expect(onAndHolding()).toEqual([false, false]);
 
         stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
+        expect(onAndHolding()).toEqual([true, true]);
+
+        vi.advanceTimersByTime(1);
+        expect(onAndHolding()).toEqual([false, false]);
+    });
+});
+
+describe("the deal on the page's stage", () => {
+    const DEAL_MILLISECONDS = dealSeconds(MOTION_SETS.verspielt) * 1000;
+
+    async function dealing() {
+        const { stage } = await stageOnAPage(MOVING);
+        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        return stage;
+    }
+
+    it("lasts its whole length from the moment its cards leave the deck", async () => {
+        const stage = await dealing();
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
+
+        stage.dealLeavesTheDeck();
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
         expect(stage.isDealing()).toBe(true);
 
-        vi.advanceTimersByTime(DEAL_MILLISECONDS);
+        vi.advanceTimersByTime(1);
         expect(stage.isDealing()).toBe(false);
     });
 
     it("starts over with a deal that follows another", async () => {
-        const { stage } = await stageOnAPage(MOVING);
-        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        const stage = await dealing();
         vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
 
         stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
@@ -484,8 +509,7 @@ describe("the deal on the page's stage", () => {
     });
 
     it("is not on for the first table of a page, as after a reload or a reconnect", async () => {
-        const { stage } = await stageOnAPage(MOVING);
-        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        const stage = await dealing();
 
         stage.receiveOnStage(undefined, []);
 
@@ -498,6 +522,39 @@ describe("the deal on the page's stage", () => {
         stage.receiveOnStage(TABLE_IN_PLAY, [AUCTION_ENDED]);
 
         expect(stage.isDealing()).toBe(false);
+    });
+
+    it.each([
+        { page: "on a page no motion set is in force on", open: () => stageOnAPage({}) },
+        { page: "for a deal that arrives in a hidden window", open: () => stageOnAPage(MOVING, { hidden: true }) },
+    ])("is not on, and holds no key, $page", async ({ open }) => {
+        const { stage } = await open();
+
+        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+
+        expect(stage.isDealing()).toBe(false);
+        expect(stage.dealHoldsTheKeys()).toBe(false);
+    });
+
+    it.each([
+        { when: "it is ended", by: "endDealing" },
+        { when: "the window turns hidden", by: "jumpStage" },
+    ] as const)("is over at once and holds no key when $when", async ({ by }) => {
+        const stage = await dealing();
+
+        stage[by]();
+
+        expect(stage.isDealing()).toBe(false);
+        expect(stage.dealHoldsTheKeys()).toBe(false);
+    });
+
+    it("holds no key once the player turns the motion off, though the deal's time has not passed", async () => {
+        const stage = await dealing();
+        const { changeSetting } = await import("#lib/settings.svelte.ts");
+
+        changeSetting("replayMotion", false);
+
+        expect(stage.dealHoldsTheKeys()).toBe(false);
     });
 });
 
@@ -518,7 +575,7 @@ describe("a run of words on the page's stage", () => {
     // millisecond.
     const toldAt = (word: number): number => Math.floor((PACE.told[word] as number) * 1000);
     const OVER_AT = Math.floor(PACE.over * 1000);
-    // No key waits on motion longer than this.
+    // No key but the deal's bid keys waits on motion longer than this.
     const A_KEY_WAITS_AT_MOST_MILLISECONDS = 1600;
     const LONG_RUN: BidRun = {
         ...RUN,

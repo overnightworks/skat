@@ -1,7 +1,10 @@
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from collections.abc import Callable
+
+    from playwright.sync_api import Locator, Page
 
 # A laid card's slot as the scenes draw it, turned and in its place. The card itself lies off it by its own lie, so what
 # the layout promises about a card's place is measured on the slot.
@@ -100,6 +103,13 @@ FADES_IN = "fades in"
 FLIES_FACE_UP = "flies face up"
 LIES_AT_ONCE = "lies at once"
 
+# The page owns how long a moment lasts; a held clock is stepped this far at a time until a state shows.
+CLOCK_STEP_MILLISECONDS = 50
+# Further than any moment of any set lasts, so what has not shown by then never comes.
+FAR_PAST_ANY_MOMENT_MILLISECONDS = 5000
+# An installed clock keeps ticking until paused, and pausing only moves time forward, so it stops this far ahead.
+CLOCK_HOLD_LEAD = timedelta(seconds=5)
+
 
 def watch_the_motion(page: Page) -> None:
     """Keeps what `page` plays from now on, also after it loads again."""
@@ -170,3 +180,24 @@ def lies_on_the_felt(page: Page) -> dict[str, dict[str, float]]:
 def names_under_something(page: Page) -> list[str]:
     """The name tags of the trick that something on `page` covers, each with what covers it."""
     return page.evaluate(NAMES_UNDER_SOMETHING)
+
+
+def hold_the_clock(page: Page) -> None:
+    """The page's clock stands from here on, so only the test moves it."""
+    page.clock.install()
+    page.clock.pause_at(datetime.now(UTC) + CLOCK_HOLD_LEAD)
+
+
+def run_while(page: Page, pending: Callable[[], bool], awaited: str) -> int:
+    """Steps the held clock while `pending` holds, and returns the milliseconds that took."""
+    elapsed = 0
+    while pending():
+        assert elapsed < FAR_PAST_ANY_MOMENT_MILLISECONDS, f"never came: {awaited}"
+        page.clock.run_for(CLOCK_STEP_MILLISECONDS)
+        elapsed += CLOCK_STEP_MILLISECONDS
+    return elapsed
+
+
+def run_until(page: Page, shown: Locator, count: int) -> int:
+    """Steps the held clock until `shown` finds `count` elements, and returns the milliseconds that took."""
+    return run_while(page, lambda: shown.count() != count, f"{count} elements of {shown}")

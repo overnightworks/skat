@@ -23,11 +23,17 @@ export interface HandSet {
  */
 export type Sides = "back" | "back-from-edge" | "turns-up";
 
-/** One card carried by hand between two places the page measured. */
-export interface Carry {
+/** One flight of a card between two places the page measured, from the instant it leaves. */
+export interface Flight {
     readonly from: Place;
     readonly to: Place;
     readonly sides: Sides;
+    /** What tells this flight from every other of its game. Every view that shows it names it alike, and it names no card. */
+    readonly label: string;
+}
+
+/** One card carried by hand between two places the page measured. */
+export interface Carry extends Omit<Flight, "label"> {
     /** Which of the cards that are carried together this is, counted from 0; every view counts them alike. */
     readonly index: number;
 }
@@ -66,13 +72,12 @@ const STAGGER_AT_LEAST = 0.6;
 const carried = (share: number): number => smooth(share ** 0.8);
 
 /**
- * A card carried from one place to another without touching the felt between them: it rises along the set's arc, bows
- * a little to one side and tilts as a hand would hold it, and settles into its place. What it shows on its way is the
- * flight's `sides`. The card of a later `index` leaves a beat later, and no two flights of a game are alike.
+ * A card flies from one place to another without touching the felt between them: it rises along the set's arc, bows a
+ * little to one side and tilts as a hand would hold it, and settles into its place. What it shows on its way is the
+ * flight's `sides`. It leaves at once, and no two labels fly alike.
  */
-export function carryTimeline(hand: HandSet, seed: string, { from, to, sides, index }: Carry): Timeline<CarryTracks> {
-    const draws = fork(seed, `carry/${sides}/${String(index)}`);
-    const waits = hand.staggerSeconds * index * draws.between(STAGGER_AT_LEAST, 1);
+export function flightTimeline(hand: HandSet, seed: string, { from, to, sides, label }: Flight): Timeline<CarryTracks> {
+    const draws = fork(seed, label);
     const bow = hand.arc * BOW_REACH * draws.between(-1, 1) * to.width;
     const tilt = hand.arc * TILT_DEGREES * draws.between(-1, 1);
     const away = { x: from.x - to.x, y: from.y - to.y };
@@ -88,7 +93,7 @@ export function carryTimeline(hand: HandSet, seed: string, { from, to, sides, in
     }
 
     function aloft(seconds: number): Aloft {
-        const flown = phase(seconds, waits, hand.carrySeconds);
+        const flown = phase(seconds, 0, hand.carrySeconds);
         const ahead = 1 - carried(flown);
         const air = Math.sin(Math.PI * carried(flown));
         const up = hand.arc * air;
@@ -104,12 +109,39 @@ export function carryTimeline(hand: HandSet, seed: string, { from, to, sides, in
     }
 
     return {
-        seconds: waits + hand.carrySeconds,
+        seconds: hand.carrySeconds,
         tracks: {
             card: (seconds) => drawnFrom(to, aloft(seconds)).card,
             rear: (seconds) => (aloft(seconds).facing <= 0 ? 1 : 0),
         },
     };
+}
+
+/** A flight whose card lies where it starts until it leaves, `leavesAfter` seconds after the cue. */
+export function lateFlightTimeline(
+    hand: HandSet,
+    seed: string,
+    flight: Flight,
+    leavesAfter: number,
+): Timeline<CarryTracks> {
+    const { seconds, tracks } = flightTimeline(hand, seed, flight);
+    return {
+        seconds: leavesAfter + seconds,
+        tracks: {
+            card: (since) => tracks.card(since - leavesAfter),
+            rear: (since) => tracks.rear(since - leavesAfter),
+        },
+    };
+}
+
+/**
+ * A card carried by hand from one place to another, as a flight between them: the card of a later `index` leaves a
+ * beat later, and no two flights of a game are alike.
+ */
+export function carryTimeline(hand: HandSet, seed: string, { index, ...way }: Carry): Timeline<CarryTracks> {
+    const label = `carry/${way.sides}/${String(index)}`;
+    const waits = hand.staggerSeconds * index * fork(seed, `${label}/waits`).between(STAGGER_AT_LEAST, 1);
+    return lateFlightTimeline(hand, seed, { ...way, label }, waits);
 }
 
 /**

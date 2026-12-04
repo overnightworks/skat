@@ -1,6 +1,7 @@
 import { sampled, type Place, type Pose, type Track } from "./timeline.ts";
 
 const FRAME_SECONDS = 1 / 60;
+const MILLISECONDS = 1000;
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 // A computed transform reads `none` or a matrix whose first two numbers are the cosine and the sine of its turn.
 const MATRIX_START = /^matrix(?:3d)?\(([^,]+),([^,]+)/;
@@ -26,10 +27,16 @@ export function placeOf(element: Element): Place {
     };
 }
 
-/** How a part is played: whether it `stays` as its track ends, and whether one of its pseudo-elements is meant. */
+/** How a part is played: whether it `stays` as its track ends, from which instant of its track it moves, and whether one of its pseudo-elements is meant. */
 export interface Playing {
     /** The part stays as its track ends until it is let rest or taken away; without it, it rests where the stylesheet puts it. */
     readonly stays?: boolean;
+    /**
+     * The seconds into its track at which the part first moves. Until then it waits as the track draws it at that
+     * instant, never at its rest, and only the track from there on is drawn, so a part that leaves late costs no more
+     * than one that leaves at once.
+     */
+    readonly startsAfter?: number;
     readonly pseudoElement?: "::after";
 }
 
@@ -38,27 +45,40 @@ export function letRest(element: Pick<Element, "getAnimations">): void {
     for (const played of element.getAnimations({ subtree: true })) played.cancel();
 }
 
-function play(part: Part, frames: Keyframe[], seconds: number, { stays = false, pseudoElement }: Playing): void {
-    part.animate(frames, { duration: seconds * 1000, fill: stays ? "forwards" : "none", pseudoElement });
+// A part that waits for its start is drawn by its track's first look meanwhile, which only a fill backwards does.
+function fillOf(stays: boolean, waits: boolean): FillMode {
+    if (waits) return stays ? "both" : "backwards";
+    return stays ? "forwards" : "none";
+}
+
+function play<Look>(
+    part: Part,
+    drawn: { readonly track: Track<Look>; readonly frame: (look: Look) => Keyframe },
+    seconds: number,
+    { stays = false, startsAfter = 0, pseudoElement }: Playing,
+): void {
+    const lasts = seconds - startsAfter;
+    const frames = sampled((since) => drawn.track(startsAfter + since), lasts, FRAME_SECONDS).map(drawn.frame);
+    part.animate(frames, {
+        duration: lasts * MILLISECONDS,
+        delay: startsAfter * MILLISECONDS,
+        fill: fillOf(stays, startsAfter > 0),
+        pseudoElement,
+    });
 }
 
 // The player writes transform and opacity alone, so the browser composes a moment without laying out or painting again.
 
 /** Moves a part along its track for `seconds`. */
 export function move(part: Part, track: Track<Pose>, seconds: number, playing: Playing = {}): void {
-    const frames = sampled(track, seconds, FRAME_SECONDS).map(({ x, y, turn, wide, tall, opacity }) => ({
+    const frame = ({ x, y, turn, wide, tall, opacity }: Pose): Keyframe => ({
         transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${wide.toFixed(3)}, ${tall.toFixed(3)})`,
         opacity,
-    }));
-    play(part, frames, seconds, playing);
+    });
+    play(part, { track, frame }, seconds, playing);
 }
 
 /** Lets a part appear or fade along its track for `seconds`, wherever the stylesheet draws it. */
 export function fade(part: Part, track: Track<number>, seconds: number, playing: Playing = {}): void {
-    play(
-        part,
-        sampled(track, seconds, FRAME_SECONDS).map((opacity) => ({ opacity })),
-        seconds,
-        playing,
-    );
+    play(part, { track, frame: (opacity) => ({ opacity }) }, seconds, playing);
 }

@@ -1,4 +1,5 @@
 import type { BidSet } from "./takt/bids.ts";
+import type { DealSet } from "./takt/deal.ts";
 import type { GatherSet } from "./takt/gather.ts";
 import type { HandSet } from "./takt/handling.ts";
 import type { LandSet } from "./takt/land.ts";
@@ -20,6 +21,8 @@ export interface MotionSet {
     readonly trick: GatherSet;
     /** How a card is carried between the skat and a hand and how a hand's cards slide into their places; Takt plays it, and the set's CSS keeps none of it. */
     readonly hand: HandSet;
+    /** The rhythm in which the packets of a deal leave the dealer's deck; each card flies as the set carries one, and the set's CSS keeps none of it. */
+    readonly deal: DealSet;
     /** How long a chair that is taken fills and its gold ring glows; the set's CSS keeps the same time. */
     readonly chairSitsSeconds: number;
     /** How long a chair that stands up or opens fades; the set's CSS keeps the same time. */
@@ -77,6 +80,7 @@ export const MOTION_SETS = {
             lastHoldSeconds: 0.3,
         },
         hand: { carrySeconds: 0.26, arc: 0, turnsOverAt: null, slideSeconds: 0.18, staggerSeconds: 0.02 },
+        deal: { packetSeconds: 0.1, roundPauseSeconds: 0.15 },
         chairSitsSeconds: 0.9,
         chairEmptiesSeconds: 0.3,
         resultLandsSeconds: 0.52,
@@ -122,6 +126,7 @@ export const MOTION_SETS = {
             lastHoldSeconds: 0.23,
         },
         hand: { carrySeconds: 0.5, arc: 0.45, turnsOverAt: 0.42, slideSeconds: 0.34, staggerSeconds: 0.08 },
+        deal: { packetSeconds: 0.22, roundPauseSeconds: 0.3 },
         chairSitsSeconds: 1.4,
         chairEmptiesSeconds: 0.4,
         resultLandsSeconds: 0.83,
