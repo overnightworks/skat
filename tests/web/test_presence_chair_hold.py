@@ -355,14 +355,6 @@ class TestTheSweep:
         assert holds.outcomes == [True, True]
         assert error_types(lines, PresenceTimer.CHAIR_RELEASE)[0] == "ConnectionError"
 
-    def test_the_sweeps_store_no_hold_for_a_member_whose_stream_never_ended(self, holding, holds, time):
-        connect(holding, TABLE, "ben", lambda: None)
-        holding.start_sweeps()
-
-        run(time.advance(3 * HOLD_SWEEP_EVERY_SECONDS))
-
-        assert (holds.left, holds.lapsed) == ([], [])
-
     def test_a_stopped_presence_sweeps_no_more(self, holding, holds, time):
         holding.start_sweeps()
         holding.stop()

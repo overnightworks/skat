@@ -109,7 +109,7 @@ class AgentAtATable:
 
 
 class TestBothProcessesRun:
-    def test_one_pulse_is_sent_per_due_ask_up_to_the_cap_to_an_agent_that_never_read_the_version(self, fresh_pods):
+    def test_a_pulse_is_sent_for_each_due_ask_to_an_agent_that_never_read_the_version(self, fresh_pods):
         table = AgentAtATable(fresh_pods)
 
         with table.pulses().listening() as pulses:
