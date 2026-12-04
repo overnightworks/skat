@@ -9,7 +9,7 @@ from agents.calling import ControlRefusal, InviteRefusal
 
 from skat.table.records import Refusal
 from tests.support.sign_in_settings import TEST_ISSUER
-from tests.web.support.agent import owners_agent, write_invitation
+from tests.web.support.agent import owners_agent, owners_table, write_invitation
 from tests.web.support.calling import CallingTable, call, invitations_of, listening, only_row, person, read_control
 from tests.web.support.sharing import ServedList
 from tests.web.support.skat import running_skat, streams_of
@@ -37,6 +37,7 @@ def owner(skat, served):
 
 
 agent = pytest.fixture(name="agent")(owners_agent)
+table_id = pytest.fixture(name="table_id")(owners_table)
 
 
 def occupants(skat, table_id):

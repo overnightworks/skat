@@ -72,6 +72,11 @@ def owners_agent(skat, issuer, owner):
     return Agent(skat, issuer, agent_owner=owner[1].id)
 
 
+def owners_table(skat, owner):
+    """A table the owner opened and sits at, with no stream open, for a fixture named `table_id`."""
+    return skat.opened_table(owner[0])
+
+
 @dataclass(frozen=True)
 class ToolAnswer:
     """What a tool call gave back: whether it failed, and the text the route answered."""

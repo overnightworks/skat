@@ -19,7 +19,7 @@ from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.log_lines import lines_of, logged
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import MCP_GROUP
-from tests.web.support.agent import UPDATED, Agent, owners_agent, write_invitation
+from tests.web.support.agent import UPDATED, Agent, owners_agent, owners_table, write_invitation
 from tests.web.support.calling import a_person
 from tests.web.support.playing import HERZ_GAME
 from tests.web.support.presence import HOLD_SECONDS
@@ -43,6 +43,7 @@ skat = pytest.fixture(name="skat")(running_skat)
 
 
 agent = pytest.fixture(name="agent")(owners_agent)
+table_id = pytest.fixture(name="table_id")(owners_table)
 
 
 @pytest.fixture

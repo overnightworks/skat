@@ -9,7 +9,7 @@ from agents.tools import AGENT_TOOL_EXTENSION, ToolExclusion, read_decision
 from skat.web.call import TABLE_PERSON_KEYS_SUFFIX, person_key
 from skat.web.tables import TABLES_PATH
 from tests.support.sign_in_settings import TEST_ISSUER
-from tests.web.support.agent import SUBJECT
+from tests.web.support.agent import SUBJECT, owners_table
 from tests.web.support.skat import FETCH, Skat
 
 # The vector the call (hopin) checks its own derivation against: the same bytes in, the same key out.
@@ -25,6 +25,9 @@ def skat(hold, issuer):
     skat = Skat(lambda: hold, issuer_calls=issuer.calls)
     with skat.client:
         yield skat
+
+
+table_id = pytest.fixture(name="table_id")(owners_table)
 
 
 def person_keys_path(table_id):

@@ -52,12 +52,6 @@ def other_person(skat):
 
 
 @pytest.fixture
-def table_id(skat, owner):
-    """A table the owner opened and sits at, with no stream open."""
-    return skat.opened_table(owner[0])
-
-
-@pytest.fixture
 def middlehand_auction(skat, agent):
     """A dealt table, no step taken yet, where the agent holds the middlehand chair, whose turn it is."""
     table = AgentTable(skat, agent, MIDDLEHAND)
