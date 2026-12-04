@@ -33,7 +33,7 @@ from skat.table.rules import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from datetime import datetime
 
     from agents.sharing import Admission
@@ -124,6 +124,8 @@ class BookEntry:
 class CallFacts:
     """What the host gathered for one person's call to one agent: the person, whether it is at the table and counts as
     a member of the group that may call agents, and the agent with whether it listens and who it works for.
+    `present_admission` is whether everyone at the table said yes to agents, which the table service reads under the
+    table's lock; None where the app has not adopted the admission.
     """
 
     viewer_account: str
@@ -133,6 +135,7 @@ class CallFacts:
     agent_listens: bool
     owner_account: str
     owner_present: bool
+    present_admission: Admission | None = None
 
 
 @dataclass(frozen=True)
@@ -410,6 +413,7 @@ def _core_call_facts(facts: CallFacts, table: TableRecord) -> core.CallFacts:
         owner_at=core.OwnerAt.AT_BINDING if facts.owner_present else core.OwnerAt.ABSENT,
         bound_to=table.id.value,
         seat_free=free_seat_for(table, facts.agent_account) is not None,
+        present_admission=facts.present_admission,
     )
 
 
@@ -524,17 +528,20 @@ def offers_at(
     viewer_account: str,
     viewer_present: bool,
     viewer_is_member: bool,
+    admission_at: Callable[[TableRecord], Admission | None],
 ) -> TableOffers | None:
     """Each call's offer and, from the same read of the table and the agents' rows, the offer of each seated agent no
-    call names, for the viewer's facts, with what the control shows; None when no live table has the id.
+    call names, for the viewer's facts, with what the control shows; None when no live table has the id. The calls
+    read `admission_at` of the table as the admission of everyone present.
     """
     with transactions.begin() as transaction:
         if not isinstance(table := transaction.table(table_id), TableRecord):
             return None
         entries = [transaction.locked_book_entry(table_id, call.agent_account) for call in calls]
+    admission = admission_at(table)
     return table_offers_of(
         table,
-        calls,
+        [replace(call, present_admission=admission) for call in calls],
         entries,
         now,
         viewer_account=viewer_account,

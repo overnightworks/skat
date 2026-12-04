@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from webauth.session_groups import SessionGroups
 
     from skat.table.member_place import CallOffer
+    from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -299,6 +300,7 @@ class _Offers:
     rows: list[_Offered]
     calls: Mapping[str, CallFacts]
     control: core.ControlView
+    attendance: Attendance
 
 
 def _row_of(offered: _Offered) -> AgentRowAnswer | None:
@@ -354,6 +356,7 @@ class _Calling:
         """
         viewer = actor_of(request).account_id
         streams = await self.presence.connected(table_id.value)
+        attendance = await self.presence.attendance(table_id.value)
         viewer_present = viewer in await self._at_the_table(table_id)
         listening = await self.roster.entries()
         calls = {
@@ -371,6 +374,7 @@ class _Calling:
             self.tables.offers_at,
             table_id,
             list(calls.values()),
+            attendance,
             viewer_account=viewer,
             viewer_present=viewer_present,
             viewer_is_member=viewer_is_member,
@@ -385,7 +389,7 @@ class _Calling:
             _Offered(seated.account, self.roster.key_of(seated.account), seated.name, seated.offer)
             for seated in offers.seated
         ]
-        return _Offers(listed + seated, calls, offers.control)
+        return _Offers(listed + seated, calls, offers.control, attendance)
 
     async def control_of(self, request: Request, table_id: TableId) -> AgentControlAnswer:
         viewer_present = actor_of(request).account_id in await self._at_the_table(table_id)
@@ -413,7 +417,10 @@ class _Calling:
         if isinstance(fresh, AccessTokenRefusal):
             return core.ControlRefusal.TRY_AGAIN
         written = await run_in_threadpool(
-            self.tables.invite_agent, table_id, replace(offered.calls[chosen.account], viewer_is_member=fresh)
+            self.tables.invite_agent,
+            table_id,
+            replace(offered.calls[chosen.account], viewer_is_member=fresh),
+            offered.attendance,
         )
         if written is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)

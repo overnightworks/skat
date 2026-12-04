@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from skat.table.records import Actor, TableRecord
     from skat.table.rules import Attendance
 
-__all__ = ["Sharing", "join_admission", "sharing_refusal"]
+__all__ = ["Sharing", "agent_admission", "join_admission", "sharing_refusal"]
 
 _REFUSALS: Final[dict[Admission | None, Refusal]] = {
     Admission.NOT_KNOWN_YES: Refusal.NOT_EVERYONE_AGREED,
@@ -48,6 +48,18 @@ class Sharing:
         return shares_with_agents(self.current_list(), principals, now, unidentified=0)
 
 
+def agent_admission(
+    sharing: Sharing | None, table: TableRecord, attendance: Attendance, now: datetime
+) -> Admission | None:
+    """Whether every person at the table is known yes, which an agent's call, accept or seating asks; None where the
+    app has not adopted the admission.
+    """
+    if sharing is None:
+        return None
+    people = (attendance.streams | seated_people(table)) - agents_seated_at(table) - attendance.agents
+    return sharing.admission(people, now)
+
+
 def join_admission(
     sharing: Sharing | None, table: TableRecord, joiner: Actor, attendance: Attendance, now: datetime
 ) -> Admission | None:
@@ -55,12 +67,11 @@ def join_admission(
     for a person, whether she is, where an agent sits. None where the app has not adopted the admission and for a
     person at a table where no agent sits.
     """
-    if sharing is None:
-        return None
-    agents = agents_seated_at(table)
     if joiner.kind is OccupantKind.AGENT:
-        return sharing.admission((attendance.streams | seated_people(table)) - agents - attendance.agents, now)
-    return sharing.admission([joiner.account_id], now) if agents else None
+        return agent_admission(sharing, table, attendance, now)
+    if sharing is None or not agents_seated_at(table):
+        return None
+    return sharing.admission([joiner.account_id], now)
 
 
 def sharing_refusal(admission: Admission | None) -> Refusal | None:

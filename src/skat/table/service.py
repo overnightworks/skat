@@ -74,7 +74,7 @@ from skat.table.send_away import (
 )
 from skat.table.server_step_calls import ServerStepCalls
 from skat.table.server_steps import ServerSteps
-from skat.table.sharing import Sharing, join_admission, sharing_refusal
+from skat.table.sharing import Sharing, agent_admission, join_admission, sharing_refusal
 from skat.table.table_reads import TableReads
 from skat.table.transactions import retried_on_duplicate_receipt, save_traced
 from skat.table.views import CommandResult, TableView, view_of
@@ -153,8 +153,8 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         return clone
 
     def with_sharing(self, sharing: Sharing) -> TableService:
-        """The same service where an agent and a person not known yes to agents never share a table: a sit that would
-        bring them together is refused, as is an agent's accept, whatever the table's other rules say.
+        """The same service where an agent and a person not known yes to agents never share a table: once the table's
+        own rules admit a sit, one that would bring them together is refused, as are an agent's call and accept.
         """
         clone = copy.copy(self)
         clone._sharing = sharing  # noqa: SLF001 - the clone is this class's own instance
@@ -301,14 +301,20 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self._tell_seats(stopped.members)
         return stopped.result
 
-    def invite_agent(self, table_id: TableId, facts: CallFacts) -> Invitation | core.InviteRefusal | None:
+    def invite_agent(
+        self, table_id: TableId, facts: CallFacts, attendance: Attendance
+    ) -> Invitation | core.InviteRefusal | None:
         """Write the call as an invitation standing as long as core says from now, if the decision under the locks
-        offers it; None when no live table has the id.
+        offers it, which it does not where a person not known yes to agents is present; None when no live table has
+        the id.
         """
         with self._transactions.begin() as transaction:
             table = transaction.locked_table(table_id)
             entry = transaction.locked_book_entry(table_id, facts.agent_account)
-            written = decide_invite(table, entry, facts, InvitationId.random(), self._now())
+            now = self._now()
+            if table is not None:
+                facts = replace(facts, present_admission=agent_admission(self._sharing, table, attendance, now))
+            written = decide_invite(table, entry, facts, InvitationId.random(), now)
             if written is None or isinstance(written, core.InviteRefusal):
                 return written
             book_row, offer = written
@@ -322,6 +328,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
         self,
         table_id: TableId,
         calls: Sequence[CallFacts],
+        attendance: Attendance,
         *,
         viewer_account: str,
         viewer_present: bool,
@@ -336,6 +343,7 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
             viewer_account=viewer_account,
             viewer_present=viewer_present,
             viewer_is_member=viewer_is_member,
+            admission_at=lambda table: agent_admission(self._sharing, table, attendance, self._now()),
         )
 
     def accept_invitation(

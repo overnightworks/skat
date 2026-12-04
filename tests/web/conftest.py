@@ -40,6 +40,24 @@ def agent(skat, issuer):
 
 
 @pytest.fixture
+def owner(skat):
+    """The person the agent works for: their headers and account."""
+    return skat.member()
+
+
+@pytest.fixture
+def other_person(skat):
+    """A second person: their headers and account."""
+    return skat.member()
+
+
+@pytest.fixture
+def table_id(skat, owner):
+    """A table the owner opened and sits at, with no stream open."""
+    return skat.opened_table(owner[0])
+
+
+@pytest.fixture
 def middlehand_auction(skat, agent):
     """A dealt table, no step taken yet, where the agent holds the middlehand chair, whose turn it is."""
     table = AgentTable(skat, agent, MIDDLEHAND)

@@ -54,6 +54,7 @@ class Scene(ServiceScene):
         return self.service.invite_agent(
             TableId(table_id or self.table_id),
             call_facts(agent.account_id, owner, inviter, **facts),
+            streaming(),
         )
 
     def accept(self, offer, agent=MOZART, *, owner=OWNER, connected=frozenset({OWNER}), **changes):
@@ -66,7 +67,7 @@ class Scene(ServiceScene):
 
     def offers_to_the_caller(self, **facts):
         calls = [call_facts(MOZART.account_id, OWNER, **facts)]
-        (offer,) = self.service.offers_at(TableId(self.table_id), calls, **viewer_of(calls[0])).listed
+        (offer,) = self.service.offers_at(TableId(self.table_id), calls, streaming(), **viewer_of(calls[0])).listed
         return offer
 
     def occupants(self):

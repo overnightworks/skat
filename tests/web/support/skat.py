@@ -199,6 +199,12 @@ class Skat:
             headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
         )
 
+    def sat_down(self, headers, table_id, seat, command_id="command-sit"):
+        """A person's sit, with no session left on the client."""
+        answer = self.sit(headers, table_id, seat, command_id=command_id)
+        self.client.cookies.clear()
+        return answer
+
     def stand(self, headers, table_id, command_id="command-stand", **extra):
         return self.client.post(
             f"{TABLES_PATH}/{table_id}{TABLE_STAND_SUFFIX}",

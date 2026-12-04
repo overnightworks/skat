@@ -1,14 +1,16 @@
 """A person not known to have said yes to agents and an agent never share a table: her sit is refused where an agent
-sits, an agent's sit and accept are refused where she sits, and a person known yes and an agent sit together.
+sits, an agent's sit, accept and call are refused where she sits, and a person known yes and an agent sit together.
 """
 
 import json
 
 import pytest
+from agents.calling import ControlRefusal
 
 from skat.table.records import Refusal
 from tests.support.sign_in_settings import TEST_ISSUER
-from tests.web.support.agent import Agent, write_invitation
+from tests.web.support.agent import owners_agent, write_invitation
+from tests.web.support.calling import CallingTable, call, invitations_of, listening, only_row, person, read_control
 from tests.web.support.sharing import ServedList
 from tests.web.support.skat import running_skat, streams_of
 
@@ -23,7 +25,7 @@ def served():
 
 @pytest.fixture
 def skat(hold, issuer, time, served):
-    yield from running_skat(hold, issuer, time, sharing_list=served)
+    yield from running_skat(hold, issuer, time, pod={"sharing_list": served})
 
 
 @pytest.fixture
@@ -34,20 +36,7 @@ def owner(skat, served):
     return member
 
 
-@pytest.fixture
-def agent(skat, issuer, owner):
-    return Agent(skat, issuer, agent_owner=owner[1].id)
-
-
-@pytest.fixture
-def table_id(skat, owner):
-    return skat.opened_table(owner[0])
-
-
-def sit(skat, headers, table_id, seat, command_id="command-sit"):
-    answer = skat.sit(headers, table_id, seat, command_id=command_id)
-    skat.client.cookies.clear()
-    return answer
+agent = pytest.fixture(name="agent")(owners_agent)
 
 
 def occupants(skat, table_id):
@@ -63,9 +52,9 @@ class TestAPersonRefusedWhereAnAgentSits:
         agent.sit_down(table_id, 2)
         stranger, account = skat.member()
 
-        refused = sit(skat, stranger, table_id, 3)
+        refused = skat.sat_down(stranger, table_id, 3)
         served.yes.add(account.id)
-        retried = sit(skat, stranger, table_id, 3)
+        retried = skat.sat_down(stranger, table_id, 3)
 
         body = refused.json()
         assert (refused.status_code, body["reason"]) == (409, Refusal.NOT_EVERYONE_AGREED)
@@ -81,8 +70,8 @@ class TestAPersonRefusedWhereAnAgentSits:
         agent.sit_down(table_id, 2)
         served.lapse()
 
-        refused = sit(skat, stranger, table_id, 3)
-        sat = sit(skat, stranger, other_table, 2)
+        refused = skat.sat_down(stranger, table_id, 3)
+        sat = skat.sat_down(stranger, other_table, 2)
 
         assert (refused.status_code, refused.json()) == (
             409,
@@ -91,13 +80,17 @@ class TestAPersonRefusedWhereAnAgentSits:
         assert sat.status_code == 200
 
 
+def a_stranger_sits(skat, table_id):
+    """A person who has not said yes, seated at the table; returns her account."""
+    headers, account = skat.member()
+    assert skat.sat_down(headers, table_id, 2).status_code == 200
+    return account
+
+
 class TestAnAgentRefusedWhereAPersonSits:
     @pytest.fixture
     def stranger(self, skat, table_id):
-        """A person who has not said yes, seated at the table."""
-        headers, account = skat.member()
-        assert sit(skat, headers, table_id, 2).status_code == 200
-        return account
+        return a_stranger_sits(skat, table_id)
 
     def test_by_sit_down_without_a_link_and_sits_once_she_has_said_yes(self, skat, served, agent, table_id, stranger):
         refused = agent.sit_down(table_id, 3)
@@ -127,8 +120,9 @@ class TestAnAgentRefusedWhereAPersonSits:
 
         assert (refused.is_error, refused.json()["reason"]) == (True, Refusal.NO_SHARING_LIST)
 
-    def test_by_an_accept_that_ends_the_invitation(self, skat, agent, owner, table_id, stranger):
+    def test_by_an_accept_that_ends_the_invitation(self, skat, agent, owner, table_id):
         offer = write_invitation(skat, agent, table_id, owner)
+        a_stranger_sits(skat, table_id)
 
         with streams_of(skat, table_id, [(owner[0], None)]):
             refused = agent.accept(table_id, offer)
@@ -141,6 +135,7 @@ class TestAnAgentRefusedWhereAPersonSits:
         self, skat, served, agent, owner, table_id
     ):
         offer = write_invitation(skat, agent, table_id, owner)
+        a_stranger_sits(skat, table_id)
         served.lapse()
 
         with streams_of(skat, table_id, [(owner[0], None)]):
@@ -161,8 +156,48 @@ class TestAPersonKnownYesAndAnAgentSitTogether:
         companion, account = skat.member()
         served.yes.add(account.id)
 
-        companion_sat = sit(skat, companion, table_id, 3)
+        companion_sat = skat.sat_down(companion, table_id, 3)
 
         assert not accepted.is_error, accepted.text
         assert companion_sat.status_code == 200
         assert occupants(skat, table_id) == ["person", "agent", "person"]
+
+
+@pytest.mark.usefixtures("watching")
+class TestACallRefusedWhereAPersonSits(CallingTable):
+    @pytest.fixture
+    def skat(self, hold, issuer, time, changes, served):
+        yield from running_skat(hold, issuer, time, resource_changes=changes.wired, pod={"sharing_list": served})
+
+    @pytest.fixture
+    def felix(self, skat, issuer, served):
+        caller = person(skat, issuer)
+        served.yes.add(caller.id)
+        return caller
+
+    def test_the_agent_is_not_offered_and_the_call_writes_nothing_until_she_has_said_yes(
+        self, skat, issuer, served, felix, table_id
+    ):
+        with listening(skat, issuer, felix, "Nova", "agent-nova") as nova:
+            key = only_row(skat, felix, table_id)["key"]
+            stranger = a_stranger_sits(skat, table_id)
+
+            rows = read_control(skat, felix, table_id).json()["rows"]
+            refused = call(skat, felix, table_id, key)
+            stored_while_refused = invitations_of(nova)
+            served.yes.add(stranger.id)
+            called = call(skat, felix, table_id, key)
+
+            assert (rows, stored_while_refused) == ([], [])
+            assert (refused.status_code, refused.json()) == (409, {"reason": ControlRefusal.NOT_EVERYONE_AGREED})
+            assert (called.status_code, len(invitations_of(nova))) == (200, 1)
+
+    def test_the_call_is_told_to_try_again_while_no_list_is_valid(self, skat, issuer, served, felix, table_id):
+        with listening(skat, issuer, felix, "Nova", "agent-nova") as nova:
+            key = only_row(skat, felix, table_id)["key"]
+            served.lapse()
+
+            refused = call(skat, felix, table_id, key)
+
+            assert (refused.status_code, refused.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN})
+            assert invitations_of(nova) == []

@@ -24,6 +24,7 @@ from skat.web.mcp import (
     STAND_UP_TOOL,
 )
 from skat.web.tables import TABLES_PATH
+from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.payload_cards import with_known_deal
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
@@ -61,9 +62,14 @@ def write_invitation(skat, agent, table_id, owner, *, inviter=None):
     facts = call_facts(agent.subject, owner[1].id, (inviter or owner)[1].id)
 
     async def write():
-        return await run_in_threadpool(skat.tables.invite_agent, TableId(table_id), facts)
+        return await run_in_threadpool(skat.tables.invite_agent, TableId(table_id), facts, streaming())
 
     return skat.client.portal.call(write)
+
+
+def owners_agent(skat, issuer, owner):
+    """The agent that works for the owner, for a fixture named `agent`."""
+    return Agent(skat, issuer, agent_owner=owner[1].id)
 
 
 @dataclass(frozen=True)
