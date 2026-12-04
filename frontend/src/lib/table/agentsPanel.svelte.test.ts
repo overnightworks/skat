@@ -11,7 +11,7 @@ describe("the agents panel", () => {
         expect(agentsPanel.open).toBe(true);
     });
 
-    it("closes with the table: no panel open and no control shown", () => {
+    it("resets to no panel open and no control shown", () => {
         openAgentsPanel();
         agentsPanel.shown = true;
 

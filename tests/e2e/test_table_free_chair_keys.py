@@ -41,7 +41,11 @@ OFFER_A_SHARE_SHEET = """(() => {
 OFFER_NO_SHARE_SHEET = "delete Navigator.prototype.share; delete navigator.share"
 # A share sheet the person closes without sharing.
 CANCEL_THE_SHARE_SHEET = """(() => {
-    navigator.share = () => Promise.reject(new DOMException('cancelled', 'AbortError'));
+    navigator.share = () => {
+        const cancelled = Promise.reject(new DOMException('cancelled', 'AbortError'));
+        cancelled.catch(() => { window.shareCancelled = true; });
+        return cancelled;
+    };
 })()"""
 
 
@@ -101,6 +105,7 @@ def test_a_seated_person_shares_or_copies_the_link_from_a_free_chair_and_calls_a
 
         felix.evaluate(CANCEL_THE_SHARE_SHEET)
         key_of(felix, INVITE).click()
+        felix.wait_for_function("window.shareCancelled === true")
 
         expect(felix.get_by_text(LINK_COPIED)).to_have_count(0)
 

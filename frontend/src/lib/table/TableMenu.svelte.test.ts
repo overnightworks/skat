@@ -261,4 +261,16 @@ describe("the menu's agents row", () => {
 
         expect([agentsPanel.open, document.querySelector(".menu-panel")]).toEqual([true, null]);
     });
+
+    it("leaves no agents panel open and no control shown when its table goes away", async () => {
+        await openMenuWhenTheServerAnswers(true);
+        (document.querySelector(".row.agents") as HTMLButtonElement).click();
+        flushSync();
+        agentsPanel.shown = true;
+
+        await unmount(mounted as ReturnType<typeof mount>);
+        mounted = undefined;
+
+        expect([agentsPanel.open, agentsPanel.shown]).toEqual([false, false]);
+    });
 });
