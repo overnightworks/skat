@@ -15,5 +15,5 @@ reason = "A lobby chair's turn_state is read by no page code until #581's page s
 
 [[code]]
 path = "src/skat/table/sharing.py"
-item = "#948"
-reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #948 adopts it."
+item = "#1159"
+reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #1159 passes the realm's list from the composition root."
