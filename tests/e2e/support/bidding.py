@@ -143,6 +143,11 @@ def limit_at(value: int, mode: PlanMode) -> dict[str, Any]:
     return {"kind": PlanKind.LIMIT.value, "value": value, "mode": mode.value}
 
 
+def jump_to(value: int) -> dict[str, Any]:
+    """A jump as the plan command names it."""
+    return {"kind": PlanKind.JUMP.value, "value": value}
+
+
 def plan_ahead(person: Page, table: BiddingTable, plan: dict[str, Any]) -> None:
     """A plan set behind the page, as the player's other device would."""
     send(person, table, TABLE_AUCTION_PLAN_SUFFIX, {"plan": plan})
@@ -159,6 +164,13 @@ def own_word(person: Page, table: BiddingTable) -> tuple[str, int | None]:
     seat = next(chair["seat"] for chair in answer["chairs"] if chair["is_mine"])
     word = next(word for word in answer["hand"]["auction"]["words"] if word["seat"] == seat)
     return word["action"], word["value"]
+
+
+def own_steps(person: Page, table: BiddingTable) -> list[tuple[str, int | None]]:
+    """Every word `person` said in the auction in the order said, from their own answer."""
+    answer = table.answer_to(person)
+    seat = next(chair["seat"] for chair in answer["chairs"] if chair["is_mine"])
+    return [(word["action"], word["value"]) for word in answer["hand"]["auction"]["steps"] if word["seat"] == seat]
 
 
 def own_plan(person: Page, table: BiddingTable) -> dict[str, Any] | None:
@@ -179,6 +191,11 @@ def bid_readers(person: Scope) -> ModuleType:
     """The module whose readers tell the bid control of `person`'s look: today's chips and limit line, or the new look's
     scale, badge and three keys. Both have the same names."""
     return on_its_look(person, Family.AUCTION, {Look.TODAY: old_surface, Look.LAMPE: lampe})
+
+
+def jump_readers(person: Scope) -> ModuleType:
+    """The module whose readers tell the jump said ahead, which only the new look draws."""
+    return on_its_look(person, Family.JUMP_AHEAD, {Look.LAMPE: lampe})
 
 
 def on_the_scale(person: Page, value: int) -> Locator:

@@ -9,10 +9,9 @@ from contextlib import contextmanager
 import pytest
 
 from skat.engine.deal import Position
-from skat.table.records import JumpTo
 from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PLAN_SUFFIX
 from skat.web.mcp import AUCTION_PLAN_TOOL
-from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, auction_plan_answer_of
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import person_steps
 from tests.web.support.playing import FOREHAND, Table
@@ -22,6 +21,7 @@ skat = pytest.fixture(name="skat")(issuer_skat)
 
 LIMIT = {"kind": "limit", "value": 30, "mode": "fixed"}
 ASK_LIMIT = {"kind": "limit", "value": 18, "mode": "ask"}
+JUMP = {"kind": "jump", "value": 30, "mode": None}
 
 
 class Plans(Table):
@@ -32,6 +32,10 @@ class Plans(Table):
     @property
     def middlehand(self):
         return self.at[Position.MIDDLEHAND]
+
+    @property
+    def rearhand(self):
+        return self.at[Position.REARHAND]
 
     @property
     def onlooker(self):
@@ -103,6 +107,24 @@ class TestSetting:
 
         assert cleared.json()["hand"]["auction"]["plan"] is None
 
+    def test_a_jump_set_off_turn_by_rearhand_answers_the_owners_view_and_leaves_the_version(self, plans):
+        version = plans.record.version
+
+        answer = plans.send(plans.rearhand, {"kind": "jump", "value": 30})
+
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["hand"]["auction"]["plan"] == JUMP
+        assert (answer.json()["version"], plans.record.version) == (version, version)
+
+    def test_a_jump_replaces_a_limit_and_null_clears_it(self, plans):
+        plans.send(plans.rearhand, ASK_LIMIT)
+
+        replaced = plans.send(plans.rearhand, {"kind": "jump", "value": 30}, command_id="plan-0002")
+        cleared = plans.send(plans.rearhand, None, command_id="plan-0003")
+
+        assert replaced.json()["hand"]["auction"]["plan"] == JUMP
+        assert cleared.json()["hand"]["auction"]["plan"] is None
+
     def test_the_plan_is_the_owners_alone(self, plans):
         plans.send(plans.forehand, LIMIT)
 
@@ -127,6 +149,22 @@ class TestRefused:
         assert (answer.status_code, answer.json()["reason"]) == (409, "invalid-value")
         assert plans.record == before
 
+    @pytest.mark.parametrize(
+        ("sender", "value", "reason"),
+        [
+            pytest.param("rearhand", 31, "invalid-value", id="a-jump-off-the-ladder"),
+            pytest.param("forehand", 30, "wrong-action", id="a-jump-of-forehand-who-never-bids"),
+        ],
+    )
+    def test_a_jump_that_has_no_turn_to_say_it_or_names_no_bid_is_refused_and_changes_nothing(
+        self, plans, sender, value, reason
+    ):
+        before = plans.record
+
+        answer = plans.send(getattr(plans, sender), {"kind": "jump", "value": value})
+
+        assert (answer.status_code, answer.json()["reason"], plans.record) == (409, reason, before)
+
     def test_a_player_without_a_chair_is_refused(self, plans):
         assert plans.send(plans.onlooker, {"kind": "pass"}).json()["reason"] == "not-seated"
 
@@ -144,6 +182,9 @@ class TestRefused:
             pytest.param({"kind": "limit", "value": "30"}, id="a-value-that-is-text"),
             pytest.param({"kind": "limit", "value": 30, "mode": "maybe"}, id="a-mode-that-is-unknown"),
             pytest.param({"kind": "pass", "value": 30}, id="a-pass-with-a-value"),
+            pytest.param({"kind": "jump"}, id="a-jump-without-a-value"),
+            pytest.param({"kind": "jump", "value": "30"}, id="a-jump-value-that-is-text"),
+            pytest.param({"kind": "jump", "value": 30, "mode": "fixed"}, id="a-jump-with-a-mode"),
             pytest.param({"kind": "stay"}, id="a-kind-that-is-unknown"),
             pytest.param({"value": 30}, id="no-kind"),
         ],
@@ -218,7 +259,3 @@ class TestAnAgentsPlan:
         answer = agent.set_auction_plan(forehand_table, LIMIT)
 
         assert (answer.is_error, answer.json()["reason"], forehand_table.record) == (True, "wrong-phase", before)
-
-
-def test_a_jump_plan_is_answered_with_its_value_and_no_mode() -> None:
-    assert auction_plan_answer_of(JumpTo(24)).model_dump(mode="json") == {"kind": "jump", "value": 24, "mode": None}

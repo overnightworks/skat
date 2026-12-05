@@ -408,6 +408,28 @@ class TestAuctionView:
 
         assert {self.auction_for(seated, viewer).hand_values for viewer in reached} == {()}
 
+    @pytest.mark.parametrize(
+        ("script", "ahead"),
+        [
+            pytest.param([], (False, True, True, False), id="at-the-start"),
+            pytest.param(
+                [("middlehand", AuctionAction.PASS, None)],
+                (False, False, True, False),
+                id="once-the-bidder-passed-only-rearhand-bids-ahead",
+            ),
+            pytest.param(
+                [("middlehand", AuctionAction.PASS, None), ("rearhand", AuctionAction.PASS, None)],
+                (False, False, False, False),
+                id="once-two-passed-nobody-bids-ahead",
+            ),
+        ],
+    )
+    def test_only_a_seated_viewer_with_a_turn_to_bid_ahead_reads_it(self, seated: Seated, script, ahead) -> None:
+        self.play_out(seated, script)
+        viewers = (seated.forehand, seated.middlehand, seated.rearhand, DORA)
+
+        assert tuple(self.auction_for(seated, viewer).bids_ahead for viewer in viewers) == ahead
+
     def test_seated_and_watching_viewers_see_the_same_words_turn_facing_seat_and_standing(self, seated: Seated) -> None:
         self.play_out(seated, [("middlehand", AuctionAction.BID, 22), ("forehand", AuctionAction.HOLD, None)])
 

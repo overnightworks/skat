@@ -17,6 +17,8 @@ const LOWEST_BID = VALID_BIDS[0];
 // What a blue key says now: `says` is the number it shows, which the hold lacks, whose word is „Ja“.
 export type BidStep = { action: Exclude<AuctionAction, "pass">; value?: number; says?: number };
 export type BidLimit = { value: number; game: Game | null; mode: PlanMode };
+// His planned jump: `dropped` once it cannot be said, because the standing bid reached it or no turn to bid lies ahead.
+export type BidJump = { value: number; dropped: boolean };
 export type BidChip = { game: Game; value: number; lit: boolean; gone: boolean };
 // A value of the whole scale: `gone` lies below the standing bid and `overHand` above everything his cards reach,
 // where a pick takes a hold, which the first such value says.
@@ -36,6 +38,9 @@ export type BidBar = {
     chips: BidChip[];
     limit: BidLimit | null;
     passAhead: boolean;
+    jump: BidJump | null;
+    // Whether a turn to bid lies ahead of him, so that a value said ahead is his next bid.
+    bidsAhead: boolean;
     // His ask limit while the table awaits him above it.
     asked: BidLimit | null;
     // His limit lies at or below the value that stands.
@@ -76,6 +81,11 @@ function limitOf(auction: Auction): BidLimit | null {
     return { value: plan.value, game: gameAt(auction, plan.value), mode: plan.mode };
 }
 
+function jumpOf({ plan, standing, bids_ahead: bidsAhead }: Auction): BidJump | null {
+    if (plan?.kind !== "jump" || plan.value === null) return null;
+    return { value: plan.value, dropped: !bidsAhead || (standing !== null && plan.value <= standing) };
+}
+
 // The bar of a seated player who has not passed, on his turn and off it.
 export function bidBar(table: Table): BidBar | null {
     const part = partIn(table);
@@ -93,6 +103,8 @@ export function bidBar(table: Table): BidBar | null {
         chips: reached.map(({ game, value }) => ({ game, value, lit: limit?.value === value, gone: gone(value) })),
         limit,
         passAhead: plan?.kind === "pass",
+        jump: jumpOf(auction),
+        bidsAhead: auction.bids_ahead,
         asked: onTurn && awaiting !== "play" ? limit : null,
         limitReached: limit !== null && standing !== null && limit.value <= standing,
         scale: VALID_BIDS.map((value) => ({
@@ -151,6 +163,22 @@ export function stepWith(bar: BidBar, pick: number | null): BidStep | null {
     const { step } = bar;
     if (pick === null || step?.action !== "bid" || step.value === undefined || pick < step.value) return step;
     return { action: "bid", value: pick, says: pick };
+}
+
+// What the blue key says off his turn with a value picked above the standing bid: that value said ahead as his next bid,
+// which jumps over the values between when it is not the next one. None on his turn, where `stepWith` says it, and none
+// while no turn to bid lies ahead of him.
+export function jumpWith(bar: BidBar, pick: number | null): { value: number; jumps: boolean } | null {
+    if (bar.onTurn || !bar.bidsAhead) return null;
+    const open = bar.scale.filter((each) => !each.gone && !each.standing);
+    return pick !== null && open.some((each) => each.value === pick)
+        ? { value: pick, jumps: pick !== open[0]?.value }
+        : null;
+}
+
+// A tap on the jump key says that value ahead, and a tap on the key of the jump that stands takes it back.
+export function jumpTap(bar: BidBar, value: number): PlanChoice {
+    return bar.jump?.value === value ? null : { kind: "jump", value };
 }
 
 // What the „bis“ key says and does: the value he picked, else his limit; none while he has neither. A tap on it sets the

@@ -15,6 +15,7 @@ export function auctionWith(changes: Partial<Auction> = {}): Auction {
         steps: [],
         declared: null,
         plan: null,
+        bids_ahead: false,
         hand_values: [],
         ...changes,
     };

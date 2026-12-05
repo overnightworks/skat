@@ -309,6 +309,7 @@ export type Words = {
     readonly "bid.limit": (gaps: { readonly value: string }) => string;
     readonly "bid.limitReached": (gaps: { readonly value: string }) => string;
     readonly "bid.jump": string;
+    readonly "bid.jumpDropped": (gaps: { readonly value: string }) => string;
     readonly "voice.pass": string;
     readonly "voice.kontra": string;
     readonly "voice.re": string;
@@ -1031,6 +1032,7 @@ export const words: Words = {
     "bid.limit": (gaps: { readonly value: string }) => "Grenze " + gaps.value,
     "bid.limitReached": (gaps: { readonly value: string }) => "Grenze " + gaps.value + " erreicht",
     "bid.jump": "Sprung",
+    "bid.jumpDropped": (gaps: { readonly value: string }) => "Sprung " + gaps.value + " entfällt",
     "voice.pass": "Weg",
     "voice.kontra": "Kontra",
     "voice.re": "Re",

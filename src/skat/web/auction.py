@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_PLAN, AUCTION_STEP, AuctionPlanCommand
-from skat.table.records import AuctionPlan, BidLimit, PassAhead, PlanMode
+from skat.table.records import AuctionPlan, BidLimit, JumpTo, PassAhead, PlanMode
 from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import (
     AUCTION_BID_MARK,
@@ -61,7 +61,16 @@ class _PassAheadBody(BaseModel):
     kind: Literal[PlanKind.PASS]
 
 
-_PlanBody = Annotated[_LimitBody | _PassAheadBody, Field(discriminator="kind")]
+class _JumpBody(BaseModel):
+    """A jump: one value of the bid ladder the player names at once as the next bid of their own turn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal[PlanKind.JUMP]
+    value: Annotated[int, Field(strict=True)]
+
+
+_PlanBody = Annotated[_LimitBody | _PassAheadBody | _JumpBody, Field(discriminator="kind")]
 
 
 class AuctionPlanRequest(CommandRequest):
@@ -72,10 +81,12 @@ class AuctionPlanRequest(CommandRequest):
     plan: _PlanBody | None
 
 
-def _plan_of(body: _LimitBody | _PassAheadBody | None) -> AuctionPlan | None:
-    if body is None:
-        return None
-    return BidLimit(body.value, body.mode) if isinstance(body, _LimitBody) else PassAhead()
+def _plan_of(body: _PlanBody | None) -> AuctionPlan | None:
+    if isinstance(body, _LimitBody):
+        return BidLimit(body.value, body.mode)
+    if isinstance(body, _JumpBody):
+        return JumpTo(body.value)
+    return None if body is None else PassAhead()
 
 
 @command_route(TABLE_AUCTION_BID_SUFFIX, AUCTION_STEP, AUCTION_BID_MARK)
@@ -106,9 +117,10 @@ def play(table_id: TableIdInPath, body: _AuctionStepRequest) -> AuctionCommand:
 
 @command_route(TABLE_AUCTION_PLAN_SUFFIX, AUCTION_PLAN, AUCTION_PLAN_MARK)
 def plan(table_id: TableIdInPath, body: AuctionPlanRequest) -> AuctionPlanCommand:
-    """Set, change or clear your private auction plan: „halten bis“ a limit, fixed or ask, or „Weg“ ahead as a pass;
-    null clears it. The table steps for you as the plan says: a fixed limit passes above it, an ask limit waits for
-    you there.
+    """Set, change or clear your private auction plan: „halten bis“ a limit, fixed or ask, „Weg“ ahead as a pass, or
+    a jump to one value; null clears it. The table steps for you as the plan says: a fixed limit passes above it, an
+    ask limit waits for you there, and a jump names its value at once as your next bid, with no value between, when
+    that is above the standing bid then; a jump that cannot be said waits for you.
     """
     return AuctionPlanCommand(command_id=body.command_id, table_id=table_id, plan=_plan_of(body.plan))
 

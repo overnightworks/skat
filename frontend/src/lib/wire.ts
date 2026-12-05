@@ -330,6 +330,7 @@ export type AuctionAnswer = {
     steps: AuctionWordAnswer[];
     declared: AuctionDeclaredAnswer | null;
     plan: AuctionPlanAnswer | null;
+    bids_ahead: boolean;
     hand_values: HandValueAnswer[];
 };
 export type AuctionDeclaredAnswer = {

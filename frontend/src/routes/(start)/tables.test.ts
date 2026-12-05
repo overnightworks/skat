@@ -534,6 +534,7 @@ describe("asking for a table", () => {
     it.each([
         { name: "a limit", plan: { kind: "limit", value: 36, mode: "fixed" } },
         { name: "a pass said ahead", plan: { kind: "pass" } },
+        { name: "a jump said ahead", plan: { kind: "jump", value: 36 } },
         { name: "no plan, which takes it back", plan: null },
     ] as const)("sends $name as the auction plan, without a version", async ({ plan }) => {
         answerWith(Response.json(table));
