@@ -26,7 +26,7 @@
     // not answer stands under its name as the kit's part, in the kit's words. From the first result on the sitter's
     // total lies under the name on a small beer coaster, a key that knocks it on the table; beside it stands the bell
     // while this page may nudge the chair. While a nudge rings, a cowbell hangs over the portrait and the line the
-    // nudged one grumbles stands over the name. The stamp, the cowbell and the coaster are marked as the parts the
+    // nudged one grumbles is said beside the chair. The stamp, the cowbell and the coaster are marked as the parts the
     // chair's moments move.
     const {
         chair,

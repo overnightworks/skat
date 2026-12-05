@@ -31,19 +31,25 @@ const added = ({ startsAfter }: Shake): Playing => ({ startsAfter, composite: "a
 
 // Plays `spec` in `set` on what a look marks: its slam and its swing on the parts at the chair the moment is `about`,
 // and each jolt as a play that adds, on the table, on that chair, and on the coaster at each of `seats`, which hops by
-// its own height. A moment about no chair moves no part and shakes no chair.
+// its own height. A moment about no chair moves no part and shakes no chair. Every place is measured before any part
+// moves, so the page lays the table out once for a moment however many parts it moves.
 function play(spec: ChairMomentSpec, set: MotionSet, about: number | null, seats: readonly number[]): Ending[] {
     const chair = about === null ? undefined : chairAt(about);
-    const { tracks, seconds } = movedOf(spec, { cowbell: heightOf(chair && partAt(chair, "cowbell")) }, set);
+    const heights = {
+        cowbell: heightOf(chair && partAt(chair, "cowbell")),
+        table: boxAt(TABLE)?.height,
+        seat: chair && boxAt(chair)?.height,
+    };
+    const coasters = seats.map((seat) => ({ seat, height: heightOf(partAt(chairAt(seat), "coaster")) }));
+    const { tracks, seconds } = movedOf(spec, heights, set);
     const moved = chair === undefined || seconds === 0 ? [] : [playPartsAt(chair, tracks, seconds)];
     const places: Partial<Record<Shaken, Anchor>> = { table: TABLE, seat: chair };
-    const heights = { table: boxAt(TABLE)?.height, seat: chair && boxAt(chair)?.height };
     const shaken = joltsOf(spec, heights, set).map((jolt) =>
         // A jolt is compiled only on a place measured here, which is one of these two.
         playAt(places[jolt.on] as Anchor, jolt.track, jolt.seconds, added(jolt)),
     );
-    const hopped = seats.flatMap((seat) =>
-        joltsOf(spec, { coasters: heightOf(partAt(chairAt(seat), "coaster")) }, set).map((jolt) =>
+    const hopped = coasters.flatMap(({ seat, height }) =>
+        joltsOf(spec, { coasters: height }, set).map((jolt) =>
             playPartsAt(chairAt(seat), { coaster: jolt.track }, jolt.seconds, added(jolt)),
         ),
     );

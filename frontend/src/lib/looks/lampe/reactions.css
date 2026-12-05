@@ -242,7 +242,7 @@
 }
 
 /* The cowbell a nudge rings hangs from its strap over the portrait, wherever the chair stands, and swings from the top
-   of the strap; what the nudged one grumbles stands over the name. */
+   of the strap. It casts no shadow: a part a moment moves takes no filter. */
 [data-look="lampe"] .rung {
     grid-area: portrait;
     z-index: 2;
@@ -250,7 +250,6 @@
     width: calc(30 * var(--u));
     translate: 0 -45%;
     transform-origin: 50% 0;
-    filter: drop-shadow(0 calc(4 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.55));
     pointer-events: none;
 }
 
@@ -269,13 +268,15 @@
     opacity: 0.55;
 }
 
+/* What the nudged one grumbles is a line said beside the chair, which takes no room in it and so moves nothing: under
+   a chair at the far side, where the felt's corner is free. */
 [data-look="lampe"] .grumble {
-    grid-area: plate;
+    position: absolute;
     z-index: 2;
-    place-self: start;
+    top: calc(100% + 4 * var(--u));
+    left: 0;
     width: max-content;
     max-width: calc(150 * var(--u));
-    translate: 0 -75%;
     padding: calc(3 * var(--u)) calc(9 * var(--u));
     border-radius: calc(12 * var(--u));
     font-size: calc(13 * var(--u));
@@ -283,9 +284,36 @@
     line-height: 1.2;
     color: var(--ink-dark);
     background: var(--ink);
+    box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5);
     pointer-events: none;
 }
 
 [data-look="lampe"] .chair[data-place="right"] .grumble {
-    justify-self: end;
+    left: auto;
+    right: 0;
+}
+
+/* Around the near chair lie the own hand and the keys of the turn, so its line stands across its own plate, beside the
+   coaster, whose total stays whole. */
+[data-look="lampe"] .chair[data-place="near"] .grumble {
+    grid-area: plate;
+    top: 50%;
+    translate: 0 -50%;
+}
+
+[data-look="lampe"] .chair[data-place="near"]:has(.taps) .grumble {
+    max-width: calc(100% - 40 * var(--u));
+}
+
+/* A desktop's far chair is a column around its middle: its coaster and its line stand in the middle too. */
+@media (min-width: 960px) {
+    [data-look="lampe"] .chair:is([data-place="left"], [data-place="right"]) .taps {
+        justify-content: center;
+    }
+
+    [data-look="lampe"] .chair:is([data-place="left"], [data-place="right"]) .grumble {
+        left: 50%;
+        right: auto;
+        translate: -50% 0;
+    }
 }

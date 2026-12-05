@@ -60,6 +60,12 @@
     height: calc(60 * var(--u));
 }
 
+/* A far chair's portrait stands at the top of its row, however many rows its plate grows by, so the stamp on it and the
+   cowbell over it stay where it is. */
+[data-look="lampe"] .chair:not([data-place="near"]) .portrait {
+    align-self: start;
+}
+
 [data-look="lampe"] .chair[data-place="near"] .portrait {
     width: calc(40 * var(--u));
     height: calc(40 * var(--u));
