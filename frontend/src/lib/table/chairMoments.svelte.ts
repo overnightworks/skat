@@ -120,8 +120,9 @@ function ringMoments(readings: ChairMomentReadings): void {
 // A tap on a coaster hops every coaster.
 function tapMoments(readings: ChairMomentReadings): void {
     let taps = untrack(readings.coasterTaps);
-    // A hop is over a moment after its tap, so only the latest tap's is kept to be let rest.
-    let hops: Ending[] = [];
+    // What the taps' hops play. A second tap's hop adds to a first that still plays, and ending a hop that is over
+    // changes nothing, so every tap's is kept until the stage stops moving.
+    const hops: Ending[] = [];
 
     $effect(() => {
         const count = readings.coasterTaps();
@@ -129,7 +130,7 @@ function tapMoments(readings: ChairMomentReadings): void {
         const tapped = count > taps;
         taps = count;
         if (set === undefined) rest(hops);
-        else if (tapped) hops = untrack(() => play(readings.specs.hop, set, null, seatsOf(readings)));
+        else if (tapped) hops.push(...untrack(() => play(readings.specs.hop, set, null, seatsOf(readings))));
     });
 }
 

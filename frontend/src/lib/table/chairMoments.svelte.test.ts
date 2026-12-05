@@ -368,6 +368,16 @@ describe("a stage that stops moving", () => {
         expect(parts.flatMap(({ playing }) => playing)).toEqual([]);
     });
 
+    it("lets rest the hop of every tap that still plays", () => {
+        const { tapping, moving, coasters } = stage();
+        tapping(1);
+        tapping(2);
+
+        moving(undefined);
+
+        expect([...coasters.values()].flatMap(({ playing }) => playing)).toEqual([]);
+    });
+
     it("swings nothing for the ring it stilled once it moves again", () => {
         const { ringing, moving, cowbells } = stage();
         ringing([FOREHAND]);
