@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pose } from "#lib/takt/timeline.ts";
-import { drawnAt, laidAt, mark, playingOn, takeAllAway } from "./anchors.fixtures.ts";
+import { drawnAt, laidAt, mark, playingOn, playOut, takeAllAway } from "./anchors.fixtures.ts";
 import { TABLE, type Anchor } from "./anchors.ts";
 import { markedAt, playAt, playPartsAt, shakeAt } from "./moments.ts";
 
@@ -173,10 +173,22 @@ describe("a jolt played at its place", () => {
     ] as const)("plays on $name alone, from its first strike on and added to what moves it", ({ part, shaken }) => {
         const laid = laidAt(CHAIR, PLACE);
 
-        shakeAt(CHAIR, { on: "seat", track: hops, startsAfter: 0.25, seconds: 0.75 }, part);
+        shakeAt(CHAIR, { on: "seat", track: hops, startsAfter: 0.25, seconds: 0.75 }, { part });
 
         expect(playingOn(laid)).toEqual(laid[shaken].playing);
         expect(laid[shaken].playing).toMatchObject([{ adds: true, milliseconds: 500 }]);
+    });
+
+    it("tells its ending once it has played out, and not before", () => {
+        const laid = laidAt(CHAIR, PLACE);
+        const over = vi.fn();
+
+        const end = shakeAt(CHAIR, { on: "seat", track: hops, startsAfter: 0, seconds: 0.5 }, { over });
+        const told = over.mock.calls.length;
+        playOut(laid.rests);
+
+        expect(told).toBe(0);
+        expect(over).toHaveBeenCalledExactlyOnceWith(end);
     });
 });
 
