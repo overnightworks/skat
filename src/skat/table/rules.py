@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final, overload
 from skat.engine.bock import BockRounds, advance
 from skat.engine.deal import deal, draw_dealer, next_dealer, positions_from
 from skat.engine.kontra import KontraDeadline
+from skat.engine.narrowing import instance_of, present
 from skat.engine.schieberamsch import GrandHandRule
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.records import (
@@ -359,8 +360,8 @@ def next_settings_of(table: TableRecord) -> NextSettings:
     """What the next series is dealt with: the settings a seat saved for it, else the ones the table's series was
     played with, as revision 0. A table with no series has no next one.
     """
-    assert table.series is not None  # noqa: S101 - narrows the type; only a table with a series has a next one
-    return table.series.next_settings or NextSettings(table.series.length, table.options, 0)
+    series = present(table.series)
+    return series.next_settings or NextSettings(series.length, table.options, 0)
 
 
 def series_number_of(table: TableRecord) -> int:
@@ -756,5 +757,4 @@ def replayed_decision(replay: Replay, command: str, payload: str) -> Decision:
     """The outcome a command already had; any other request under its key is refused."""
     first = _replayed(replay, command, payload)
     # Only a create receipt outlives a table's end, and `_replayed` refused every other command.
-    assert isinstance(first.table, TableRecord)  # noqa: S101 - narrows the type for a table the end rules out
-    return Decision(first.table, first.refusal, first.holder)
+    return Decision(instance_of(first.table, TableRecord), first.refusal, first.holder)

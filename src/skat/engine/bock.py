@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Final
 from skat.engine.bidding import PassedIn
 from skat.engine.games import GameKind
 from skat.engine.kontra import Doubling, Word
+from skat.engine.narrowing import present
 from skat.engine.ramsch import RamschPlayedOut
 from skat.engine.score import Settlement, settle
 from skat.engine.value import value_of
@@ -59,7 +60,7 @@ class TotalChange:
 
 def _triggers_met_by_play(played: PlayedOut, doubling: Doubling) -> frozenset[BockTrigger]:
     declaration = played.declared.declaration
-    assert declaration is not None  # noqa: S101 - narrows the type; a played-out game is declared
+    declaration = present(declaration)
     bid = played.declared.bid
     valuation = value_of(played, bid)
     won = settle(played, bid).won

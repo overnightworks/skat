@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Hold, Pass, bid, bids_ahead
 from skat.engine.deal import seats_from
+from skat.engine.narrowing import present
 from skat.table.auction import AUCTION_STEP_COMMAND, AuctionCommand, apply_step, auction_payload, decide_step
 from skat.table.hand_state import auction_of
 from skat.table.records import (
@@ -179,7 +180,7 @@ def decide_set_plan(table: TableRecord, actor: Actor, command: AuctionPlanComman
     if refusal is not None:
         return Decision(table, refusal)
     chair = seat_of(table, actor.account_id)
-    assert chair is not None  # noqa: S101 - narrows the type for the chair `_refusal_of` found
+    chair = present(chair)
     others = table.progress.plans_without(chair.seat)
     plans = others if command.plan is None else others | {SeatPlan(chair.seat, command.plan)}
     return run_plans(Decision(replace(table, progress=replace(table.progress, plans=plans))))

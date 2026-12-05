@@ -48,7 +48,7 @@ async def _renewed_then_ended(redis_url: str, account_id: str) -> None:
     """Renew the account's lease through the place store, as the pod that heard the agent's call does, and end that
     generation at once through tandem's leases over agents' `member` family, the holder taken from its roster.
     """
-    client = AsyncRedis.from_url(redis_url)  # pyright: ignore[reportUnknownMemberType]
+    client = AsyncRedis.from_url(redis_url)
     try:
         renewal = await RedisPlaceStore(client, key_prefix=WAKE_KEY_PREFIX).renew(
             Principal(iss=TEST_ISSUER, sub=account_id), MemberFacts(owner="owner-felix", name="Nova")

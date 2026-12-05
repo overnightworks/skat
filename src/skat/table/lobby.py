@@ -10,6 +10,7 @@ at, which its own list carries.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from skat.engine import narrowing
 from skat.table.awaiting import WaitingCase, waiting_case
 from skat.table.member_view import member_view_of
 from skat.table.records import OccupantKind, TableRecord, Visibility
@@ -250,8 +251,7 @@ class LobbyReads:
                     and seat_of(table, actor.account_id) is not None
                 ):
                     facts = transaction.paused_facts(table.id)
-                    assert facts.last_played_at is not None  # noqa: S101 - narrows the type; a dealt table has its time
-                    ends_at = unplayed_end(facts.last_played_at, days)
+                    ends_at = unplayed_end(narrowing.present(facts.last_played_at), days)
                     entries.append(paused_entry_of(table, actor.account_id, ends_at, facts.opener_name))
         return tuple(sorted(entries, key=lambda entry: (entry.ends_at, entry.id)))
 
@@ -341,8 +341,7 @@ def _hold_left_of(chair: Chair, table: TableRecord, present: frozenset[str], hol
 def _end_of(table: TableRecord, present: frozenset[str], facts: PausedFacts, days: int) -> datetime | None:
     if not hand_was_dealt(table) or present:
         return None
-    assert facts.last_played_at is not None  # noqa: S101 - narrows the type; a dealt table has its time
-    return unplayed_end(facts.last_played_at, days)
+    return unplayed_end(narrowing.present(facts.last_played_at), days)
 
 
 def _open_order_of(entry: OpenEntryView) -> tuple[bool, int, str]:
