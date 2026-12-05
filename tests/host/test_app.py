@@ -84,11 +84,18 @@ class FreeingSignal(TableService):
         super().__init__(store)
         self.chair_freed = threading.Event()
 
-    def free_held_chair(self, table_id, account_id, absent):
-        freed = super().free_held_chair(table_id, account_id, absent)
-        if freed:
-            self.chair_freed.set()
-        return freed
+    def server_steps(self):
+        steps = super().server_steps()
+        free_held_chair = steps.free_held_chair
+
+        def telling_free_held_chair(table_id, account_id, absent):
+            freed = free_held_chair(table_id, account_id, absent)
+            if freed:
+                self.chair_freed.set()
+            return freed
+
+        steps.free_held_chair = telling_free_held_chair
+        return steps
 
 
 class EndingSignal(TableService):
@@ -101,19 +108,26 @@ class EndingSignal(TableService):
         self.end_entered = threading.Event()
         self.release_end = threading.Event()
 
-    def end_empty_table(self, table_id, connected_accounts, empty_seconds):
-        @contextmanager
-        def held_inside_the_end():
-            with connected_accounts as connected:
-                self.end_entered.set()
-                assert self.release_end.wait(timeout=10)
-                yield connected
+    def server_steps(self):
+        steps = super().server_steps()
+        end_empty_table = steps.end_empty_table
 
-        ended = super().end_empty_table(table_id, held_inside_the_end(), empty_seconds)
-        if ended:
-            self.table_ended.set()
-        self.end_checked.set()
-        return ended
+        def telling_end_empty_table(table_id, connected_accounts, empty_seconds):
+            @contextmanager
+            def held_inside_the_end():
+                with connected_accounts as connected:
+                    self.end_entered.set()
+                    assert self.release_end.wait(timeout=10)
+                    yield connected
+
+            ended = end_empty_table(table_id, held_inside_the_end(), empty_seconds)
+            if ended:
+                self.table_ended.set()
+            self.end_checked.set()
+            return ended
+
+        steps.end_empty_table = telling_end_empty_table
+        return steps
 
 
 class TestCreateApp:

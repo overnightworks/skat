@@ -299,7 +299,7 @@ class TestFromTablesAtTheRevisionBefore:
         for seat, person in PEOPLE.items():
             service.run(NEW_SERIES, person, NewSeriesCommand(f"new-{seat}", EARLY, 2, 0), streaming(ALL_THREE))
 
-        assert service.deal_next(TableId(EARLY), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(EARLY), nullcontext(streaming(ALL_THREE))) is True
         dealt = stored_table(migrated, EARLY)
         with PostgresTableTransactions(migrated).begin() as transaction:
             transaction.save_table(

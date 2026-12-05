@@ -120,7 +120,7 @@ class TestTheWaitStart:
         pause_due_in(engine, table_id, -1)
         clock.append(OPENED_AT + timedelta(seconds=40))
 
-        assert timed_service.deal_after_pause(table_id, lambda _seated: nullcontext(EVERYONE)) is True
+        assert timed_service.server_steps().deal_after_pause(table_id, lambda _seated: nullcontext(EVERYONE)) is True
 
         assert waiting_since_of(engine, table_id) == OPENED_AT + timedelta(seconds=40)
 
@@ -130,7 +130,7 @@ class TestTheWaitStart:
         pass_in(timed_service, transactions, stored, table_id)
         clock.append(OPENED_AT + timedelta(seconds=31))
 
-        assert timed_service.deal_next(table_id, nullcontext(EVERYONE)) is True
+        assert timed_service.server_steps().deal_next(table_id, nullcontext(EVERYONE)) is True
 
         assert waiting_since_of(engine, table_id) == OPENED_AT + timedelta(seconds=31)
 
@@ -143,7 +143,7 @@ class TestTheWaitStart:
         assert timed_service.run(AGREE_TO_END_SERIES, OPENER, proposal, EVERYONE).refusal is None
         clock.append(OPENED_AT + timedelta(seconds=END_ANSWER_SECONDS + 7))
 
-        timed_service.lapse_end_answers(series)
+        timed_service.server_steps().lapse_end_answers(series)
 
         assert waiting_since_of(engine, series) == OPENED_AT + timedelta(seconds=END_ANSWER_SECONDS + 7)
 
@@ -152,7 +152,7 @@ class TestTheWaitStart:
         hold_due_in(engine, undealt, SEATED[1].account_id, -1)
         clock.append(OPENED_AT + timedelta(seconds=23))
 
-        assert timed_service.free_held_chair(undealt, SEATED[1].account_id, nullcontext(True)) is True
+        assert timed_service.server_steps().free_held_chair(undealt, SEATED[1].account_id, nullcontext(True)) is True
 
         assert waiting_since_of(engine, undealt) == OPENED_AT + timedelta(seconds=23)
 

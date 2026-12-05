@@ -85,7 +85,7 @@ def test_a_restart_between_deals_keeps_the_count_and_after_the_last_game_deals_n
         pass_the_hand_in(service, transactions, table_id)
         restarted_engine = create_store_engine(database_url)
         restarted = TableService(PostgresTableTransactions(restarted_engine))
-        assert restarted.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
+        assert restarted.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
         assert series_of(PostgresTableTransactions(restarted_engine), table_id) == Series(3, expected_deals)
         restarted_engine.dispose()
 
@@ -93,7 +93,7 @@ def test_a_restart_between_deals_keeps_the_count_and_after_the_last_game_deals_n
     restarted_engine = create_store_engine(database_url)
     try:
         restarted = TableService(PostgresTableTransactions(restarted_engine))
-        assert restarted.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
+        assert restarted.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert series_of(PostgresTableTransactions(restarted_engine), table_id) == Series(3, 3)
     finally:
         restarted_engine.dispose()
@@ -116,7 +116,7 @@ def test_two_checks_at_once_deal_one_hand_and_count_one_deal(service, transactio
 
     # a closure over this test's own racing service and answers
     def check():
-        answers.append(racing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))))
+        answers.append(racing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))))
 
     threads = [threading.Thread(target=check), threading.Thread(target=check)]
     for thread in threads:
@@ -163,7 +163,7 @@ class TestNewSeries:
         assert row_count(engine, game_list) == 1
         assert read(transactions, ended_series).series == Series(3, 3)
 
-        assert service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is True
 
         dealt = read(transactions, ended_series)
         assert (dealt.series, dealt.game_list) == (Series(3, 1, number=2), ())
@@ -180,7 +180,7 @@ class TestNewSeries:
                 streaming(ALL_THREE),
             )
 
-        assert service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is False
+        assert service.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is False
 
         assert row_count(engine, game_list) == 1
         asked = read(transactions, ended_series).series
@@ -197,7 +197,7 @@ class TestNewSeries:
         sources = nullcontext(streaming(ALL_THREE))
 
         with pytest.raises(ConnectionError):
-            failing.deal_next(table_id, sources)
+            failing.server_steps().deal_next(table_id, sources)
 
         assert read(transactions, ended_series) == before
         assert (row_count(engine, game_list), row_count(engine, hand_cards)) == (1, 0)
@@ -212,8 +212,10 @@ class TestNewSeries:
             restarted_transactions = PostgresTableTransactions(restarted_engine)
             assert [chair.ready for chair in read(restarted_transactions, ended_series).chairs] == [True] * 3
 
-            assert TableService(restarted_transactions).deal_next(
-                TableId(ended_series), nullcontext(streaming(ALL_THREE))
+            assert (
+                TableService(restarted_transactions)
+                .server_steps()
+                .deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE)))
             )
 
             assert read(restarted_transactions, ended_series).series == Series(3, 1, number=2)
@@ -229,7 +231,7 @@ class TestNewSeries:
         answers = []
 
         def check():
-            answers.append(racing.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))))
+            answers.append(racing.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))))
 
         threads = [threading.Thread(target=check), threading.Thread(target=check)]
         for thread in threads:
@@ -245,7 +247,7 @@ class TestNewSeries:
         self, service, transactions, engine, ended_series
     ):
         tap_all(service, ended_series)
-        assert service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is True
         record = read(transactions, ended_series)
         with transactions.begin() as transaction:
             transaction.save_table(
@@ -258,7 +260,7 @@ class TestNewSeries:
             )
         tap_all(service, ended_series, "second-new-series", series=2)
 
-        assert service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE))) is True
 
         assert read(transactions, ended_series).series == Series(3, 1, number=3)
         assert read(transactions, ended_series).game_list == ()
@@ -268,7 +270,7 @@ class TestNewSeries:
         self, service, transactions, engine, ended_series, database_url
     ):
         tap_all(service, ended_series)
-        service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE)))
+        service.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE)))
         record = read(transactions, ended_series)
         with transactions.begin() as transaction:
             transaction.save_table(replace(after_the_first_game(record), version=record.version + 1), played_at=None)
@@ -286,7 +288,7 @@ class TestNewSeries:
 
     def test_a_retried_tap_after_the_deal_changes_nothing(self, service, transactions, engine, ended_series):
         tap_all(service, ended_series)
-        service.deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE)))
+        service.server_steps().deal_next(TableId(ended_series), nullcontext(streaming(ALL_THREE)))
         dealt = read(transactions, ended_series)
 
         again = service.run(
@@ -569,7 +571,7 @@ class TestEndingEarly:
         for seat in (1, 2, 3):
             say_yes(service, seat, moved_on)
         tap_all(service, moved_on)
-        assert service.deal_next(TableId(moved_on), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(moved_on), nullcontext(streaming(ALL_THREE))) is True
         run_in_transaction(
             engine,
             text(
@@ -578,7 +580,7 @@ class TestEndingEarly:
             ).bindparams(table_id=moved_on),
         )
 
-        assert set(service.pending_end_answers()) == {between_games}
+        assert set(service.server_steps().pending_end_answers()) == {between_games}
 
     def test_the_first_deal_of_the_next_series_clears_the_flag_and_keeps_the_rows(
         self, service, transactions, engine, between_games
@@ -587,7 +589,7 @@ class TestEndingEarly:
             say_yes(service, seat, between_games)
         tap_all(service, between_games)
 
-        assert service.deal_next(TableId(between_games), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(between_games), nullcontext(streaming(ALL_THREE))) is True
 
         assert read(transactions, between_games).series == Series(3, 1, number=2)
         assert read(transactions, between_games).game_list == ()
@@ -615,7 +617,7 @@ class TestTheSeriesRow:
         self, service, transactions, engine, table_id
     ):
         pass_the_hand_in(service, transactions, table_id)
-        service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
+        service.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
 
         (first,) = series_rows(engine, table_id)
 

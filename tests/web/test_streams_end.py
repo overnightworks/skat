@@ -42,7 +42,7 @@ from tests.web.support.streams import (
 
 
 def end_for_nobody(service, table_id):
-    return service.end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
+    return service.server_steps().end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
 
 
 @pytest.fixture

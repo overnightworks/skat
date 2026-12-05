@@ -52,7 +52,7 @@ class Scene(ServiceScene):
 
     def hold_runs_out(self, person):
         self.store.hold_due(self.table_id, person.account_id)
-        return self.service.free_held_chair(TableId(self.table_id), person.account_id, nullcontext(True))
+        return self.service.server_steps().free_held_chair(TableId(self.table_id), person.account_id, nullcontext(True))
 
     def state(self, person, stopped=None, *, thinking=False):
         return self.service.set_turn_state(person.account_id, self.table_id, stopped, thinking)

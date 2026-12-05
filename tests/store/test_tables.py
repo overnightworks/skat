@@ -538,7 +538,7 @@ class TestDealNext:
         before = read(transactions, table_id)
         receipts_before = count(engine, "receipts")
 
-        assert service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
         after = read(transactions, table_id)
         assert (after.version, after.dealer) == (before.version + 1, next_dealer(before.dealer))
@@ -556,7 +556,7 @@ class TestDealNext:
             yield streaming(ALL_THREE)
             versions_when_released.append(read(transactions, table_id).version)
 
-        service.deal_next(TableId(table_id), connected_until_released())
+        service.server_steps().deal_next(TableId(table_id), connected_until_released())
 
         assert versions_when_released == [before.version + 1]
 
@@ -569,7 +569,9 @@ class TestDealNext:
         service.sit(newcomer, SitDown("command-new", table_id, 3), streaming())
         dealt = read(transactions, table_id)
 
-        dealt_again = service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE | {newcomer.account_id})))
+        dealt_again = service.server_steps().deal_next(
+            TableId(table_id), nullcontext(streaming(ALL_THREE | {newcomer.account_id}))
+        )
 
         assert dealt.dealer == next_dealer(before.dealer)
         assert dealt_again is False
@@ -583,7 +585,7 @@ class TestDealNext:
 
         # a closure over this test's own racing service and answers
         def check():
-            answers.append(racing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))))
+            answers.append(racing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))))
 
         threads = [threading.Thread(target=check), threading.Thread(target=check)]
         for thread in threads:
@@ -602,7 +604,7 @@ class TestDealNext:
         everyone = nullcontext(streaming(ALL_THREE))
 
         with pytest.raises(ConnectionError):
-            failing.deal_next(identifier, everyone)
+            failing.server_steps().deal_next(identifier, everyone)
 
         assert read(transactions, table_id) == before
         assert count(engine, "hand_cards") == 0
@@ -637,7 +639,7 @@ class TestReadyMarks:
 
         def tap_and_deal(actor):
             self.tap(racing, actor, table_id, "weiter-again")
-            racing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
+            racing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
 
         threads = [threading.Thread(target=tap_and_deal, args=(actor,)) for actor in (THIRD_PLAYER, VISITOR)]
         for thread in threads:

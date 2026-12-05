@@ -17,10 +17,17 @@ EVENT = "end_answers_read.failed"
 class Unreadable(TableService):
     reading = False
 
-    def pending_end_answers(self):
-        if Unreadable.reading:
-            raise ConnectionError("account-anna")
-        return super().pending_end_answers()
+    def server_steps(self):
+        steps = super().server_steps()
+        pending_end_answers = steps.pending_end_answers
+
+        def unreadable_pending_end_answers():
+            if Unreadable.reading:
+                raise ConnectionError("account-anna")
+            return pending_end_answers()
+
+        steps.pending_end_answers = unreadable_pending_end_answers
+        return steps
 
 
 @pytest.fixture

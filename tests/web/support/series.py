@@ -98,7 +98,7 @@ def pass_the_hand_in(skat, table_id, people_headers):
 def deal_next(skat, table_id, accounts):
     """The service's deal step for a table whose `accounts` are connected, from a seeded source."""
     service = TableService(skat.store, random_source=random.Random(3))  # noqa: S311 - a seeded source makes the deal reproducible
-    return service.deal_next(TableId(table_id), nullcontext(streaming(accounts)))
+    return service.server_steps().deal_next(TableId(table_id), nullcontext(streaming(accounts)))
 
 
 def play_a_series(skat, game_count=3, *, swap_after_first=None, passed_in_hand=None, games_to_play=None):

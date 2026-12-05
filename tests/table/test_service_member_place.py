@@ -125,7 +125,7 @@ class TestInviteAnAgent:
         assert scene.book() is None
 
     def test_is_refused_for_a_table_that_ended(self, scene):
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
+        scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert scene.invite() is None
 
@@ -172,7 +172,7 @@ class TestOffersAtATable:
         assert self.offers(scene, MOZART, table_id=table_id) is None
 
     def test_a_table_that_ended_has_no_offers(self, scene):
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
+        scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert self.offers(scene, MOZART) is None
 
@@ -431,7 +431,7 @@ class TestStaleInvitation:
 
     def test_when_the_table_ended(self, scene):
         offer = scene.invite()
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
+        scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert scene.accept(offer).refusal is AcceptInvitationRefusal.STALE_INVITATION
 
@@ -643,7 +643,7 @@ class TestSignals:
         scene.signals.clear()
 
         scene.store.hold_due(scene.table_id, MOZART.account_id)
-        scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))
+        scene.service.server_steps().free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))
 
         assert scene.signals == [(frozenset({MOZART.account_id}), ())]
 
@@ -653,7 +653,7 @@ class TestSignals:
         scene.stand(OPENER)
         scene.signals.clear()
 
-        scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
+        scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert scene.signals == [(frozenset({MOZART.account_id, BACH.account_id}), ())]
 
@@ -661,12 +661,12 @@ class TestSignals:
         scene.invite(BACH)
         scene.stand(OPENER)
         scene.at(START + timedelta(seconds=120))
-        scene.service.note_presence(TableId(scene.table_id), nullcontext(streaming()), 60)
+        scene.service.server_steps().note_presence(TableId(scene.table_id), nullcontext(streaming()), 60)
         scene.at(START + timedelta(seconds=240))
         scene.signals.clear()
 
         arrival = nullcontext(streaming({VISITOR.account_id}))
-        assert scene.service.note_presence(TableId(scene.table_id), arrival, 60) is True
+        assert scene.service.server_steps().note_presence(TableId(scene.table_id), arrival, 60) is True
 
         assert [accounts for accounts, _ in scene.signals] == [frozenset({BACH.account_id})]
 
@@ -675,7 +675,7 @@ class TestSignals:
         scene.sit(CLEO, 3)
         scene.signals.clear()
 
-        scene.service.note_presence(
+        scene.service.server_steps().note_presence(
             TableId(scene.table_id), nullcontext(streaming(frozenset({VISITOR.account_id}))), 60
         )
 

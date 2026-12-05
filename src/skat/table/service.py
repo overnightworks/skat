@@ -72,7 +72,6 @@ from skat.table.send_away import (
     save_book_after_send_away,
     send_away_payload,
 )
-from skat.table.server_step_calls import ServerStepCalls
 from skat.table.server_steps import ServerSteps
 from skat.table.sharing import Sharing, agent_admission, join_admission, sharing_refusal
 from skat.table.table_reads import TableReads
@@ -108,7 +107,7 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-class TableService(LobbyReads, TableReads, ServerStepCalls):
+class TableService(LobbyReads, TableReads):
     """The table commands and views; every command is one transaction."""
 
     def __init__(
@@ -265,7 +264,8 @@ class TableService(LobbyReads, TableReads, ServerStepCalls):
     def set_turn_state(self, account_id: str, table_id: str, stopped: str | None, thinking: bool) -> bool:
         return keep_turn_state(self._transactions, account_id, table_id, stopped, thinking, self._now())
 
-    def _server_steps(self) -> ServerSteps:
+    def server_steps(self) -> ServerSteps:
+        """The server's own steps, telling what this service tells."""
         return ServerSteps(
             self._transactions,
             self._now,

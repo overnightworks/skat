@@ -311,8 +311,10 @@ class TestChairsChangingHands:
         yes(skat, table, 2)
 
         skat.store.hold_due(table.table_id, accounts_of(table)[leaver - 1])
-        freed = TableService(skat.store).free_held_chair(
-            TableId(table.table_id), accounts_of(table)[leaver - 1], nullcontext(True)
+        freed = (
+            TableService(skat.store)
+            .server_steps()
+            .free_held_chair(TableId(table.table_id), accounts_of(table)[leaver - 1], nullcontext(True))
         )
 
         assert freed is False
@@ -454,7 +456,7 @@ class TestTheStreamOfAnEndedSeries:
 class TestTheSilentMinute:
     def lapse(self, skat, table, seconds):
         later = datetime.now(UTC) + timedelta(seconds=seconds)
-        return TableService(skat.store, now=lambda: later).lapse_end_answers(TableId(table.table_id))
+        return TableService(skat.store, now=lambda: later).server_steps().lapse_end_answers(TableId(table.table_id))
 
     def test_a_proposal_left_unanswered_for_a_minute_ends_and_names_the_silent_seats(self, skat, mid_series):
         table = mid_series
@@ -476,7 +478,7 @@ class TestTheSilentMinute:
         assert standing_of(table) == (1, {1})
 
     def test_a_table_that_is_gone_has_no_minute_left(self, skat):
-        assert TableService(skat.store).lapse_end_answers(TableId("0" * 32)).seconds_left is None
+        assert TableService(skat.store).server_steps().lapse_end_answers(TableId("0" * 32)).seconds_left is None
 
     def test_a_yes_that_came_in_time_is_no_silence(self, skat, mid_series):
         table = mid_series
@@ -493,7 +495,7 @@ class TestTheSilentMinute:
         yes(skat, table, 1)
         later = datetime.now(UTC) + timedelta(seconds=20)
 
-        left = TableService(skat.store, now=lambda: later).pending_end_answers()
+        left = TableService(skat.store, now=lambda: later).server_steps().pending_end_answers()
 
         assert 0 < left[table.table_id] <= END_ANSWER_SECONDS - 19
 
@@ -502,7 +504,7 @@ class TestTheSilentMinute:
         yes(skat, table, 1)
         later = datetime.now(UTC) + timedelta(seconds=END_ANSWER_SECONDS * 5)
 
-        left = TableService(skat.store, now=lambda: later).pending_end_answers()
+        left = TableService(skat.store, now=lambda: later).server_steps().pending_end_answers()
 
         assert left[table.table_id] == 0.0
 
@@ -648,7 +650,7 @@ class TestTheMinuteOfNewSeries:
         self.tap(skat, ended, 1)
         another_pod = TableService(skat.store, now=lambda: time.moment() + timedelta(seconds=END_ANSWER_SECONDS))
 
-        first = another_pod.lapse_end_answers(TableId(ended.table_id))
+        first = another_pod.server_steps().lapse_end_answers(TableId(ended.table_id))
 
         assert first.table_stopped
         assert not isinstance(skat.store.tables[ended.table_id], TableRecord)
