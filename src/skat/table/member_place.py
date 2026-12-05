@@ -67,7 +67,6 @@ __all__ = [
     "decide_invite",
     "decline_invitation",
     "ended_by_owner_leaving",
-    "forgotten_if_expired",
     "keep_turn_state",
     "offers_at",
     "seated_accounts_of",
@@ -80,21 +79,11 @@ __all__ = [
 ]
 
 
-# How long a book row keeps an invitation that ended, so the person who called is told how the call ended; the row
-# forgets its two people at the first read after.
+# How long a book row keeps a call that ended, so the person who called is told how it ended; the row forgets its
+# inviter at the first read after.
 ENDED_CALL_KEPT: Final = timedelta(seconds=30)
 
 TABLE_PLACE_KIND: Final = "table"
-
-# The answers of a row whose caller may tell the outcome of the last call.
-_CALLABLE_AGAIN: Final = frozenset(
-    {
-        core.OfferState.AVAILABLE,
-        core.InviteRefusal.OWNER_ABSENT,
-        core.InviteRefusal.NO_FREE_SEAT,
-        core.InviteRefusal.NOT_EVERYONE_AGREED,
-    }
-)
 
 
 class InvitationId(OpaqueId):
@@ -104,25 +93,25 @@ class InvitationId(OpaqueId):
 @dataclass(frozen=True)
 class OpenInvitation:
     """An invitation as stored: its owner and inviter are the people it is bound to and go once its outcome was kept.
-    It stands until `expires_at`, which an accept that ended it moves to the moment of that accept, and `ended` says
-    how such an accept ended it; one that ran out has none.
-    """
+    It stands until `expires_at`."""
 
     id: str
     expires_at: datetime
     owner_account: str
     inviter_account: str
-    ended: core.ControlOutcome | None = None
 
 
 @dataclass(frozen=True)
 class BookEntry:
-    """The book's row of one agent at one table: the table's epoch for it, and the invitation if one is open."""
+    """The book's row of one agent at one table: the table's epoch for it, and the invitation if one is open or else
+    the call that ended without a seat, which the row keeps until its inviter was told.
+    """
 
     table_id: TableId
     agent_account: str
     epoch: int = 0
     invitation: OpenInvitation | None = None
+    ended_call: core.EndedCall | None = None
 
 
 @dataclass(frozen=True)
@@ -146,12 +135,14 @@ class CallFacts:
 @dataclass(frozen=True)
 class CallOffer:
     """What a call to one agent comes to now; `ends_in_seconds` is the whole seconds an open invitation still stands,
-    and `outcome` how the caller's last call ended, while it is told.
+    `outcome` how the caller's last call ended, while the row shows it, and `row` the state the control draws the agent's
+    row in, None where the agent is not listed.
     """
 
     answer: core.OfferState | core.InviteRefusal
     ends_in_seconds: int | None = None
     outcome: core.ControlOutcome | None = None
+    row: core.ControlRowState | None = None
 
 
 @dataclass(frozen=True)
@@ -242,20 +233,19 @@ class MemberBook(Protocol):  # pragma: no cover - a port's method bodies are sig
 
 
 def _core_entry(entry: BookEntry) -> core.BookEntry:
-    """The row as core reads it. An invitation that ended with an outcome is a kept call, not an invitation: core must
-    not read it as one that ran out.
-    """
     stored = entry.invitation
-    if stored is None or stored.ended is not None:
-        return core.BookEntry(epoch=entry.epoch)
-    invitation = core.OpenInvitation(
-        id=stored.id,
-        expires_at=stored.expires_at,
-        owner=stored.owner_account,
-        bound_to=entry.table_id.value,
-        inviter=stored.inviter_account,
+    invitation = (
+        None
+        if stored is None
+        else core.OpenInvitation(
+            id=stored.id,
+            expires_at=stored.expires_at,
+            owner=stored.owner_account,
+            bound_to=entry.table_id.value,
+            inviter=stored.inviter_account,
+        )
     )
-    return core.BookEntry(epoch=entry.epoch, invitation=invitation)
+    return core.BookEntry(epoch=entry.epoch, invitation=invitation, ended_call=entry.ended_call)
 
 
 def _row_of(table_id: TableId, agent_account: str, entry: core.BookEntry) -> BookEntry:
@@ -265,17 +255,7 @@ def _row_of(table_id: TableId, agent_account: str, entry: core.BookEntry) -> Boo
         if invitation is None
         else OpenInvitation(invitation.id, invitation.expires_at, invitation.owner, invitation.inviter)
     )
-    return BookEntry(table_id, agent_account, entry.epoch, stored)
-
-
-def _kept_row(row: BookEntry, ended_invitation: core.OpenInvitation, ended: core.Ended) -> BookEntry:
-    """The row that keeps the call `ended` closed, for its caller to be told how it ended until `ENDED_CALL_KEPT`
-    has passed.
-    """
-    kept = OpenInvitation(
-        ended_invitation.id, ended.at, ended_invitation.owner, ended.inviter, core.control_outcome(ended.outcome)
-    )
-    return BookEntry(row.table_id, row.agent_account, ended.entry.epoch, kept)
+    return BookEntry(table_id, agent_account, entry.epoch, stored, entry.ended_call)
 
 
 def ended_by_owner_leaving(entries: Iterable[BookEntry], owner_account: str, now: datetime) -> tuple[BookEntry, ...]:
@@ -287,46 +267,15 @@ def ended_by_owner_leaving(entries: Iterable[BookEntry], owner_account: str, now
         read = _core_entry(entry)
         left = core.owner_left(read, now=now)
         if left is not None and read.invitation is not None and read.invitation.owner == owner_account:
-            ended.append(_kept_row(entry, read.invitation, left))
+            ended.append(_row_of(entry.table_id, entry.agent_account, left.entry))
     return tuple(ended)
 
 
-@dataclass(frozen=True)
-class _EndedCall:
-    """A call an entry keeps as ended: who called, when it ended and how."""
-
-    inviter: str
-    at: datetime
-    outcome: core.ControlOutcome
-
-
-def _ended_call(entry: BookEntry, now: datetime) -> _EndedCall | None:
-    """The call the entry keeps as ended: one an accept or the owner's leaving closed, or one that ran out."""
-    stored = entry.invitation
-    if stored is not None and stored.ended is not None:
-        return _EndedCall(stored.inviter_account, stored.expires_at, stored.ended)
-    expired = core.expired(_core_entry(entry), now=now)
-    return None if expired is None else _EndedCall(expired.inviter, expired.at, core.control_outcome(expired.outcome))
-
-
-def forgotten_if_expired(entry: BookEntry, now: datetime) -> BookEntry:
-    """The entry without an invitation that ended and whose outcome was kept long enough, so its two people's ids are
-    not kept.
-    """
-    ended = _ended_call(entry, now)
-    if ended is None or now < ended.at + ENDED_CALL_KEPT:
-        return entry
-    return BookEntry(table_id=entry.table_id, agent_account=entry.agent_account, epoch=entry.epoch)
-
-
-def ended_outcome(entry: BookEntry | None, viewer_account: str, now: datetime) -> core.ControlOutcome | None:
-    """How the viewer's last call to the agent ended, while the entry keeps it; only the one who called is told. A read
-    on a clock behind the end it sees tells it too, as it sees the call ended.
-    """
-    ended = None if entry is None else _ended_call(entry, now)
-    if ended is None or ended.inviter != viewer_account or now >= ended.at + ENDED_CALL_KEPT:
-        return None
-    return ended.outcome
+def _forgotten_when_told(entry: BookEntry, now: datetime) -> BookEntry:
+    """The entry without the call that ended and was kept long enough, so its inviter's id is not kept."""
+    read = _core_entry(entry)
+    forgotten = core.forget_told(read, now=now, told_for=ENDED_CALL_KEPT)
+    return entry if forgotten is read else _row_of(entry.table_id, entry.agent_account, forgotten)
 
 
 def _agent_of(chair: Chair) -> Occupant | None:
@@ -459,10 +408,10 @@ def _seated_offer_of(
 
 def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str, now: datetime) -> CallOffer:
     ends_in_seconds = None if offer.ends_at is None else math.ceil((offer.ends_at - now).total_seconds())
-    outcome = (
-        None if entry is None or offer.answer not in _CALLABLE_AGAIN else ended_outcome(entry, viewer_account, now)
-    )
-    return CallOffer(offer.answer, ends_in_seconds, outcome)
+    read = None if entry is None else _core_entry(entry)
+    told = core.told_outcome(read, viewer_account, now=now, told_for=ENDED_CALL_KEPT)
+    row = core.control_row(offer, told)
+    return CallOffer(offer.answer, ends_in_seconds, told if row is core.ControlRowState.ENDED else None, row)
 
 
 def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:
@@ -616,9 +565,9 @@ def decide_accept(
         now=now,
     )
     if isinstance(decided, core.AcceptRefused):
-        if decided.ended is None or read.invitation is None:
+        if decided.ended is None:
             return AcceptDecision(table, entry, decided.refusal)
-        return AcceptDecision(table, _kept_row(entry, read.invitation, decided.ended), decided.refusal)
+        return AcceptDecision(table, _row_of(entry.table_id, entry.agent_account, decided.ended.entry), decided.refusal)
     # Core accepts only where a chair is free for the agent.
     sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now, keep_days=acceptance.keep_days).table
     return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
@@ -656,7 +605,7 @@ def _decided_decline(
     if isinstance(decided, DeclineInvitationRefusal):
         return decided
     # Core ends only an open invitation.
-    return _kept_row(entry, cast("core.OpenInvitation", read.invitation), decided)
+    return _row_of(entry.table_id, entry.agent_account, decided.entry)
 
 
 def decline_invitation(
@@ -733,7 +682,7 @@ def standings_of(
     """
     with transactions.begin() as transaction:
         entries = transaction.locked_book_entries_of(agent_account)
-        kept = tuple(forgotten_if_expired(entry, now) for entry in entries)
+        kept = tuple(_forgotten_when_told(entry, now) for entry in entries)
         for before, after in zip(entries, kept, strict=True):
             if after != before:
                 transaction.save_book_entry(after)

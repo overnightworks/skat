@@ -18,7 +18,7 @@ call or a send-away reads the person's groups fresh at the act.
 
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, cast
 
 import structlog
 from agents import calling as core
@@ -114,10 +114,10 @@ class EndedAgentRowAnswer(BaseModel):
 
 # One agent the person may call or send away; the four shapes keep every key in this order.
 AgentRowAnswer = AvailableAgentRowAnswer | InvitingAgentRowAnswer | HereAgentRowAnswer | EndedAgentRowAnswer
-_OPEN_ROW_MODELS: Final[Mapping[core.OfferState, type[AgentRowAnswer]]] = {
-    core.OfferState.AVAILABLE: AvailableAgentRowAnswer,
-    core.OfferState.INVITING: InvitingAgentRowAnswer,
-    core.OfferState.HERE: HereAgentRowAnswer,
+_OPEN_ROW_MODELS: Final[Mapping[core.ControlRowState, type[AgentRowAnswer]]] = {
+    core.ControlRowState.AVAILABLE: AvailableAgentRowAnswer,
+    core.ControlRowState.INVITING: InvitingAgentRowAnswer,
+    core.ControlRowState.HERE: HereAgentRowAnswer,
 }
 
 
@@ -306,22 +306,22 @@ class _Offers:
 
 def _row_of(offered: _Offered) -> AgentRowAnswer | None:
     offer = offered.offer
-    if offer.outcome is not None:
+    if offer.row is None:
+        return None
+    if offer.row is core.ControlRowState.ENDED:
         return EndedAgentRowAnswer(
             key=offered.key,
             name=offered.name,
             state="ended",
-            outcome=offer.outcome,
+            outcome=cast("core.ControlOutcome", offer.outcome),
             ends_in_seconds=None,
             may_call_again=offer.answer is core.OfferState.AVAILABLE,
         )
-    if not isinstance(offer.answer, core.OfferState):
-        return None
-    return _OPEN_ROW_MODELS[offer.answer].model_validate(
+    return _OPEN_ROW_MODELS[offer.row].model_validate(
         {
             "key": offered.key,
             "name": offered.name,
-            "state": offer.answer,
+            "state": offer.row,
             "outcome": None,
             "ends_in_seconds": offer.ends_in_seconds,
         }
