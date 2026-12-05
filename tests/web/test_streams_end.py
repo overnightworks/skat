@@ -11,6 +11,7 @@ from skat.web.ended_answer import ended_answer_of
 from skat.web.lobby import LOBBY_EVENTS_PATH
 from skat.web.presence import Presence
 from skat.web.presence_commands import EmptyTable
+from skat.web.presence_timers import PresenceTimers
 from skat.web.streams import IDLE_HEARTBEAT, SourceMessage, StreamKind, StreamRefusal, messages_with_end_log
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.attendance import streaming
@@ -141,6 +142,9 @@ class TestAStreamWhoseArrivalWriteFails:
 
 class TestAnUnplayedEnd:
     DAYS = 1
+    # The days pass in one advance; the pods look for due holds and pauses once an hour, as the unplayed sweep does, so
+    # the fake clock does not run a store round every second of the days.
+    SWEEP_EVERY_SECONDS = 3600
 
     @pytest.fixture
     def unplayed(self, sign_in_settings, time):
@@ -149,6 +153,12 @@ class TestAnUnplayedEnd:
             now=time.moment,
             chair_clock=time.clock,
             chair_scheduler=time,
+            pod={
+                "timers": PresenceTimers(
+                    hold_sweep_every_seconds=self.SWEEP_EVERY_SECONDS,
+                    pause_sweep_every_seconds=self.SWEEP_EVERY_SECONDS,
+                )
+            },
         )
         with skat.client:
             yield skat

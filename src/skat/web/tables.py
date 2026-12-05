@@ -170,8 +170,8 @@ class HandValueAnswer(BaseModel):
 
 
 class AuctionAnswer(BaseModel):
-    """`words` is each chair's latest word, `steps` every word in the order it was said; `plan` and `hand_values` are
-    the viewer's own.
+    """`words` is each chair's latest word, `steps` every word in the order it was said; `plan`, `bids_ahead` and
+    `hand_values` are the viewer's own.
     """
 
     turn_seat: int | None
@@ -183,6 +183,7 @@ class AuctionAnswer(BaseModel):
     steps: list[AuctionWordAnswer]
     declared: AuctionDeclaredAnswer | None
     plan: AuctionPlanAnswer | None
+    bids_ahead: bool
     hand_values: list[HandValueAnswer]
 
 
@@ -465,6 +466,7 @@ def auction_answer_of(auction: AuctionView) -> AuctionAnswer:
         steps=[_word_answer_of(word) for word in auction.steps],
         declared=None if declared is None else AuctionDeclaredAnswer(seat=declared.seat, value=declared.value),
         plan=auction_plan_answer_of(auction.plan),
+        bids_ahead=auction.bids_ahead,
         hand_values=[HandValueAnswer(game=GAME_TOKENS[each.kind], value=each.value) for each in auction.hand_values],
     )
 

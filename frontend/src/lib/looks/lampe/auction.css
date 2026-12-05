@@ -491,7 +491,8 @@
     margin-right: calc(8 * var(--u));
 }
 
-/* The limit that stands, which a tap flips between asking and passing above it; brass once the table has reached it. */
+/* The limit that stands, which a tap flips between asking and passing above it; brass once the table has reached it. A
+   jump that stands wears the same badge, which a tap takes back, and lies dimmed once it cannot be said. */
 [data-look="lampe"] .bid .limit-badge {
     display: inline-flex;
     align-items: center;
@@ -513,6 +514,16 @@
     color: var(--ink-dark);
     background: var(--brass);
     box-shadow: none;
+}
+
+[data-look="lampe"] .bid .limit-badge.dropped {
+    opacity: 0.55;
+}
+
+[data-look="lampe"] .bid .limit-badge small {
+    font-size: calc(13 * var(--u));
+    font-weight: 700;
+    opacity: 0.75;
 }
 
 [data-look="lampe"] .bid .limit-badge svg {

@@ -14,6 +14,7 @@ from skat.engine.bidding import (
     PassedIn,
     Play,
     auction_step,
+    bids_ahead,
 )
 from skat.engine.deal import positions_from, seats_from
 from skat.engine.value import HandValue, suit_values
@@ -132,8 +133,9 @@ class AuctionView:
 
     `facing_seat` is the chair the player on turn bids against or answers, absent when nobody is faced. `words` holds
     each chair's latest word and `steps` every word in the order it was said, so a viewer is told each step a plan took
-    as its chair's own. `plan` is the viewer's own plan for the auction and `hand_values` what the viewer's own cards
-    reach in each suit game while the auction runs: nobody else is told either.
+    as its chair's own. `plan` is the viewer's own plan for the auction, `bids_ahead` whether a turn to bid lies ahead
+    of the viewer, and `hand_values` what the viewer's own cards reach in each suit game while the auction runs: nobody
+    else is told any.
     """
 
     turn_seat: int | None
@@ -145,6 +147,7 @@ class AuctionView:
     steps: tuple[AuctionWord, ...]
     declared: AuctionDeclared | None
     plan: AuctionPlan | None
+    bids_ahead: bool
     hand_values: tuple[HandValue, ...]
 
 
@@ -187,6 +190,16 @@ def _hand_values(table: TableRecord, viewer: Chair | None, dealer: int, *, runni
     return suit_values(table.hand.hands[positions_from(dealer)[viewer.seat]])
 
 
+def _viewer_to_bid(auction: Auction, viewer: Chair | None, seats: dict[Position, int]) -> bool:
+    """Whether the viewer is the chair that bids next in the running auction."""
+    return (
+        auction.result is None
+        and auction.awaiting is Awaiting.BID
+        and viewer is not None
+        and viewer.seat == seats[auction.actor]
+    )
+
+
 def auction_view_of(table: TableRecord, viewer_account_id: str, dealer: int, *, waiting: bool) -> AuctionView:
     """The running hand's auction for one account; only the viewer whose turn it is to bid is told the values, and
     nobody while the hand `waiting` for a sitter.
@@ -195,13 +208,7 @@ def auction_view_of(table: TableRecord, viewer_account_id: str, dealer: int, *, 
     auction = auction_of(table)
     viewer = seat_of(table, viewer_account_id)
     running = auction.result is None
-    my_turn_to_bid = (
-        running
-        and not waiting
-        and auction.awaiting is Awaiting.BID
-        and viewer is not None
-        and viewer.seat == seats[auction.actor]
-    )
+    my_turn_to_bid = not waiting and _viewer_to_bid(auction, viewer, seats)
     standing = auction.standing
     faced = _faced(auction)
     declared = auction.result if isinstance(auction.result, Declared) else declared_in_the_stage_of(table)
@@ -216,5 +223,6 @@ def auction_view_of(table: TableRecord, viewer_account_id: str, dealer: int, *, 
         steps=said,
         declared=None if declared is None else AuctionDeclared(seats[declared.declarer], declared.value),
         plan=None if viewer is None else table.progress.plan_of(viewer.seat),
+        bids_ahead=viewer is not None and bids_ahead(auction, positions_from(dealer)[viewer.seat]),
         hand_values=_hand_values(table, viewer, dealer, running=running),
     )
