@@ -496,9 +496,9 @@ def test_a_reckoning_cannot_be_changed_by_its_reader() -> None:
     reckoning = reckon_ramsch(ROW_2, with_options(), multiplier=1)
 
     with pytest.raises(TypeError):
-        reckoning.gains[FOREHAND] = 0  # type: ignore[index]
+        reckoning.gains[FOREHAND] = 0
     with pytest.raises(TypeError):
-        reckoning.counted_points[FOREHAND] = 0  # type: ignore[index]
+        reckoning.counted_points[FOREHAND] = 0
 
 
 TAKERS = {

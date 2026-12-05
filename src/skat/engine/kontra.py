@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Final
 
 from skat.engine.bidding import AuctionStep, Bid, Hold
 from skat.engine.deal import Position
+from skat.engine.narrowing import present
 from skat.engine.replay import replay_log
 from skat.engine.score import Reckoning, Settlement, list_bonus, reckon
 from skat.engine.tricks import playing_after
@@ -254,7 +255,7 @@ def say(
         return DoublingOutcome(doubling, refusal)
     kontra_by = position if word is Word.KONTRA else doubling.kontra_by
     next_speaker = kontra_by if word is Word.RE else playing.declared.declarer
-    assert next_speaker is not None  # noqa: S101 - narrows the type; Re follows a Kontra
+    next_speaker = present(next_speaker)
     return DoublingOutcome(
         replace(
             doubling,

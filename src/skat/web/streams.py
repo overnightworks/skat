@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from webauth.config import installed_web_auth_config
 from webauth.dependencies import ConnectionRefusal, admit_session, session_id_from_request
 
+from skat.engine.narrowing import present
 from skat.table.records import TableId
 from skat.table.rules import NOBODY
 from skat.web.mcp import Exclusion, excluded
@@ -165,8 +166,7 @@ class TableSource:
         return standing != self._read_standing
 
     async def close(self) -> None:
-        assert self._subscription is not None  # noqa: S101 - narrows the type; the loop closes only an opened source
-        await self._presence.close(self._subscription)
+        await self._presence.close(present(self._subscription))
 
     async def _ask_for_next_deal(self, view: TableView) -> None:
         await self._presence.deal_after_hand(

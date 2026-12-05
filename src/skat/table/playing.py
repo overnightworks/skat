@@ -15,6 +15,7 @@ from skat.engine.giving_up import (
     throw_down,
 )
 from skat.engine.kontra import KontraRefusal
+from skat.engine.narrowing import absent, present
 from skat.engine.ramsch import RamschPlayedOut, RamschPlaying, play_ramsch_card
 from skat.engine.tricks import CardPlayed, Ending, Playing, PlayRefusal, next_announcement, play_card, tricks_taken_by
 from skat.table.awaiting import answerer_seats
@@ -331,7 +332,7 @@ def _with_the_demand(table: TableRecord, state: Playing) -> Decision:
     """The declarer refused an offer: the request ends and the level the engine names is demanded from now on."""
     refusing = table.options.give_up.refusing_costs_schneider
     outcome = refuse_give_up(state, refusing_costs_schneider=refusing)
-    assert outcome.refusal is None  # noqa: S101 - an offer stands only where the engine's next level can be reached
+    absent(outcome.refusal)
     progress = replace(table.progress, give_up=None, give_up_demanded=outcome.state.demanded)
     return Decision(replace(table, version=table.version + 1, progress=progress))
 
@@ -391,8 +392,7 @@ def decide_play_open(table: TableRecord, actor: Actor, command: PlayOpenCommand)
     outcome = opponent_plays_open(state, position)
     if outcome.refusal is not None:
         return Decision(table, outcome.refusal)
-    assert outcome.state.result is not None  # noqa: S101 - the engine's open play always leaves a result
-    if outcome.state.result.ending is Ending.REST_TO_OPPONENTS:
+    if present(outcome.state.result).ending is Ending.REST_TO_OPPONENTS:
         return _end_of(table, outcome, GameEnding.PLAYED_OPEN, position)
     return _with_request(table, GiveUpAsked(position, open_play=True))
 
@@ -413,8 +413,7 @@ def _answerer(
     asked = table.progress.give_up
     if asked is None:
         return Refusal.NO_REQUEST
-    assert table.dealer is not None  # noqa: S101 - a running hand has its dealer
-    seats = seats_from(table.dealer)
+    seats = seats_from(present(table.dealer))
     declarer = state.declared.declarer
     declarer_answers = _declarer_answers(asked)
     if seats[position] in answerer_seats(
@@ -520,7 +519,7 @@ THROW_DOWN: Final[CommandKind[ThrowDownCommand]] = command_kind(THROW_DOWN_COMMA
 def _end_of(table: TableRecord, outcome: PlayOutcome, ending: GameEnding, ended_by: Position) -> Decision:
     """The hand ended with the result of a give-up or throw-down by `ended_by`."""
     played = outcome.state.result
-    assert played is not None  # noqa: S101 - a replayed game is never over and its ending step always leaves a result
+    played = present(played)
     return Decision(_ended_declared(table, played, ending, ended_by))
 
 

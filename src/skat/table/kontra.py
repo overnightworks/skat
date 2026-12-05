@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Final
 
 from skat.engine.deal import seats_from
 from skat.engine.kontra import KontraDeadline, KontraRefusal, Word, WordSaid, bidders_of, decline, say
+from skat.engine.narrowing import present
 from skat.table.hand_state import (
     an_opponents_request_stands,
     doubling_of,
@@ -140,7 +141,7 @@ def _declined(
     if outcome.refusal is not None:
         return Decision(table, outcome.refusal)
     word = doubling.next_word if position in (state.declared.declarer, doubling.kontra_by) else Word.KONTRA
-    assert word is not None  # noqa: S101 - narrows the type; the engine accepts an answerer only while a word stands
+    word = present(word)
     no_words = table.progress.no_words | {NoWordSaid(position, word)}
     return Decision(replace(table, version=table.version + 1, progress=replace(table.progress, no_words=no_words)))
 

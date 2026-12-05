@@ -140,7 +140,7 @@ def test_a_bid_of_30_overbid_after_pick_up_is_given_up_at_once_as_lost_at_30() -
 def test_a_given_up_game_is_valued_by_its_declared_levels_and_lost(
     kind: GameKind, jacks: tuple[Card, ...], bid: int, declaration: dict[str, object], score: int
 ) -> None:
-    result = given_up(started(kind, bid, jacks=jacks, **declaration))  # type: ignore[arg-type]
+    result = given_up(started(kind, bid, jacks=jacks, **declaration))
     assert settle(result, bid) == Settlement(won=False, value=-score // 2, score=score)
 
 
@@ -208,7 +208,7 @@ OPPONENTS_60 = ((MIDDLEHAND, 20), (REARHAND, 20), (MIDDLEHAND, 20))
 def test_a_declarer_whose_game_is_not_yet_won_gives_up_with_consent_lost_by_its_declared_levels(
     scene: dict[str, object], expected: Settlement
 ) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     assert settle(given_up(state, consented=True), state.declared.bid) == expected
 
 
@@ -228,7 +228,7 @@ def test_a_declarer_whose_game_is_not_yet_won_gives_up_with_consent_lost_by_its_
     ],
 )
 def test_a_game_already_won_given_up_with_consent_ends_as_won(scene: dict[str, object], expected: Settlement) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     outcome = give_up(state, consented=True)
     assert outcome.refusal is None
     assert outcome.state.result is not None
@@ -299,7 +299,7 @@ def test_a_game_already_won_under_nine_cards_asks_for_consent_before_it_tells_wh
 def test_a_side_throwing_its_cards_down_ends_the_game_with_the_counts_it_brought_in(
     scene: dict[str, object], thrower: Position, expected: Settlement
 ) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     assert settle(thrown_down(state, thrower), state.declared.bid) == expected
 
 
@@ -339,7 +339,7 @@ def test_a_card_led_and_not_yet_in_a_completed_trick_counts_for_the_opponents_wh
 def test_a_thrown_down_result_keeps_the_completed_tricks_and_names_the_side_that_threw(
     thrower: Position, ending: Ending
 ) -> None:
-    state = scenario(**KREUZ_MIT_2, taken=DECLARER_70)  # type: ignore[arg-type]
+    state = scenario(**KREUZ_MIT_2, taken=DECLARER_70)
     result = thrown_down(state, thrower)
     assert (result.ending, result.tricks) == (ending, state.tricks)
 
@@ -479,7 +479,7 @@ NULL_23 = {"kind": NULL, "bid": 23, "jacks": ()}
 def test_an_opponent_giving_up_ends_the_game_valued_by_how_far_it_was_decided(
     scene: dict[str, object], expected: Settlement, ending: Ending
 ) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     result = opponent_gave_up(state)
     assert result.ending is ending
     assert result.tricks == state.tricks
@@ -650,7 +650,7 @@ KARO_MIT_1_BID_24 = {"kind": KARO, "bid": 24}
 def test_the_declarer_shortening_with_every_yes_ends_the_game_valued_by_how_far_it_was_decided(
     scene: dict[str, object], claim: Announcement, ending: Ending, expected: Settlement
 ) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     result = shortened(state, claim=claim)
     assert result.ending is ending
     assert settle(result, state.declared.bid) == expected
@@ -670,7 +670,7 @@ def test_a_shortened_game_counts_the_cards_still_out_for_the_declarer(
     declarer_tricks: int,
     opponents_tricks: int,
 ) -> None:
-    result = shortened(scenario(**scene))  # type: ignore[arg-type]
+    result = shortened(scenario(**scene))
     assert result.declarer_points == declarer_points
     assert result.opponents_points == opponents_points
     assert result.declarer_tricks == declarer_tricks
@@ -678,12 +678,12 @@ def test_a_shortened_game_counts_the_cards_still_out_for_the_declarer(
 
 
 def test_a_shortened_game_reckons_the_declarer_plus_86_and_the_opponents_nothing() -> None:
-    result = shortened(scenario(**KREUZ_MIT_2))  # type: ignore[arg-type]
+    result = shortened(scenario(**KREUZ_MIT_2))
     assert reckon(settle(result, 18)) == Reckoning(declarer=86, each_opponent=0)
 
 
 def test_a_decided_lost_game_reckons_the_declarer_minus_122_and_each_opponent_40() -> None:
-    result = shortened(scenario(**KREUZ_MIT_2, taken=OPPONENTS_60))  # type: ignore[arg-type]
+    result = shortened(scenario(**KREUZ_MIT_2, taken=OPPONENTS_60))
     assert reckon(settle(result, 18)) == Reckoning(declarer=-122, each_opponent=40)
 
 
@@ -708,7 +708,7 @@ def test_a_card_led_and_not_completed_is_not_in_the_shortened_result() -> None:
 def test_a_level_the_opponents_put_out_of_reach_cannot_be_demanded_and_nothing_changes(
     scene: dict[str, object], claim: Announcement, *, all_agreed: bool
 ) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     outcome = shorten(state, all_agreed=all_agreed, claim=claim)
     assert outcome.refusal is PlayRefusal.CLAIM_OUT_OF_REACH
     assert outcome.state == state
@@ -720,7 +720,7 @@ def test_a_level_the_opponents_put_out_of_reach_cannot_be_demanded_and_nothing_c
 def test_a_level_demanded_in_null_is_out_of_reach_whatever_the_opponents_hold(
     claim: Announcement, taken: tuple[tuple[Position, int], ...], *, all_agreed: bool
 ) -> None:
-    state = scenario(**{**NULL_23, "taken": taken})  # type: ignore[arg-type]
+    state = scenario(**{**NULL_23, "taken": taken})
     outcome = shorten(state, all_agreed=all_agreed, claim=claim)
     assert outcome.refusal is PlayRefusal.CLAIM_OUT_OF_REACH
     assert outcome.state == state
@@ -737,7 +737,7 @@ def test_a_level_demanded_in_null_is_out_of_reach_whatever_the_opponents_hold(
 def test_a_shortening_without_every_yes_needs_consent_and_the_game_goes_on(
     scene: dict[str, object], claim: Announcement
 ) -> None:
-    state = scenario(**scene)  # type: ignore[arg-type]
+    state = scenario(**scene)
     outcome = shorten(state, claim=claim)
     assert outcome.refusal is PlayRefusal.NEEDS_CONSENT
     assert outcome.state == state

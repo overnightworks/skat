@@ -13,11 +13,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from alembic.script import ScriptDirectory
 
+
+from skat.store.migrate import MIGRATIONS_DIRECTORY, contraction_order_defect, migration_scripts
+
 REPOSITORY = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPOSITORY / "src"))
-
-from skat.store.migrate import MIGRATIONS_DIRECTORY, contraction_order_defect, migration_scripts  # noqa: E402
-
 VERSIONS_PATH = (MIGRATIONS_DIRECTORY / "versions").relative_to(REPOSITORY).as_posix()
 REVISION_LINE = re.compile(r"^revision\s*=\s*[\"'](\w+)[\"']", re.MULTILINE)
 

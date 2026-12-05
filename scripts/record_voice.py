@@ -26,16 +26,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-REPOSITORY = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPOSITORY / "src"))
-
-from skat.web.words import LANGUAGES, WORDS  # noqa: E402
+from skat.web.words import LANGUAGES, WORDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from skat.web.words import Key, Language
 
+REPOSITORY = Path(__file__).resolve().parent.parent
 VOICE_KEY_PREFIX: Final = "voice."
 RECORDINGS_DIRECTORY: Final = REPOSITORY / "frontend" / "src" / "lib" / "voice"
 LEVEL_FILE: Final = RECORDINGS_DIRECTORY / "level.json"
