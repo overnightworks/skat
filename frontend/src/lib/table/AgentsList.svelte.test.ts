@@ -65,7 +65,14 @@ describe("the agents' list in the table menu", () => {
     });
 
     async function show(streamedVersion: number | null, open = false) {
-        Object.assign(table, { streamedVersion, seatedAgents: "", watchers: 0, open, shown: false });
+        Object.assign(table, {
+            streamedVersion,
+            seatedAgents: "",
+            watchers: 0,
+            open,
+            shown: false,
+            scene: { tableId: TABLE_ID },
+        });
         mounted = mount(AgentsList, {
             target: document.body,
             props: {
