@@ -9,24 +9,32 @@ export interface Played {
     readonly adds: boolean;
 }
 
-/** An element a look could have drawn. It keeps what it is asked to play, instead of playing it, until it is let rest. */
-export type Drawn = HTMLElement & { readonly playing: Played[] };
+/**
+ * An element a look could have drawn. It keeps what it is asked to play, instead of playing it, until that is ended or
+ * played out, and it keeps each play it was asked to end.
+ */
+export type Drawn = HTMLElement & { readonly playing: Played[]; readonly ended: Played[] };
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
+// The animation each play was started as, so a test can let it play out.
+const animations = new WeakMap<Played, Animation>();
 
 /** An element drawn at `place`, on the page until `takeAllAway`. */
 export function drawnAt({ x, y, width, turn }: Place): Drawn {
     const playing: Played[] = [];
-    const element = Object.assign(document.createElement("span"), { playing });
+    const ended: Played[] = [];
+    const element = Object.assign(document.createElement("span"), { playing, ended });
     document.body.append(element);
     const [across, down] = [Math.cos(turn * RADIANS_PER_DEGREE), Math.sin(turn * RADIANS_PER_DEGREE)];
     element.style.width = `${String(width)}px`;
     element.style.transform = `matrix(${String(across)}, ${String(down)}, ${String(-down)}, ${String(across)}, 0, 0)`;
     element.getBoundingClientRect = () =>
         ({ left: x - width / 2, top: y - width / 2, width, height: width }) as DOMRect;
-    const ending = (played: Played): Animation =>
-        ({
+    // As a browser's, an animation tells who listens when it has played out, and nobody when it is ended.
+    const animationOf = (played: Played): Animation =>
+        Object.assign(new EventTarget(), {
             cancel: () => {
+                ended.push(played);
                 if (playing.includes(played)) playing.splice(playing.indexOf(played), 1);
             },
         }) as unknown as Animation;
@@ -39,14 +47,28 @@ export function drawnAt({ x, y, width, turn }: Place): Drawn {
             adds: composite === "add",
         };
         playing.push(played);
-        return ending(played);
+        const started = animationOf(played);
+        animations.set(played, started);
+        return started;
     };
     // As a browser does, an element asked with its subtree answers what plays on everything drawn inside it too.
     element.getAnimations = (options) => [
-        ...playing.map(ending),
+        ...playing.map((played) => animations.get(played) as Animation),
         ...(options?.subtree === true ? [...element.children].flatMap((inside) => inside.getAnimations(options)) : []),
     ];
     return element;
+}
+
+/**
+ * Lets everything each of `drawn` still plays play out, as a browser does when a play's time is up: only a play that
+ * stays is played on, and each tells who listens that it has finished.
+ */
+export function playOut(...drawn: readonly Drawn[]): void {
+    for (const { playing } of drawn) {
+        const finished = playing.splice(0);
+        playing.push(...finished.filter(({ stays }) => stays));
+        for (const played of finished) (animations.get(played) as Animation).dispatchEvent(new Event("finish"));
+    }
 }
 
 /** Everything the pieces in `drawn` are still asked to play. */

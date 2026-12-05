@@ -21,18 +21,27 @@ export type Ending = () => void;
 // a part the timeline has no track for. A play whose playing asks to add to what else moves its place ends alone, so
 // every other motion on the place and inside it plays on; any other lets the place and everything in it rest. Only a
 // movement is drawn added: how much of a part shows takes its place in every play, since an added opacity would sum
-// with the part's own, yet the ending follows the playing asked for.
-function play(marked: Element | undefined, track: AnyTrack | undefined, seconds: number, playing?: Playing): Ending[] {
+// with the part's own, yet the ending follows the playing asked for. A play that adds calls `finished` once it has
+// played out by itself, never when it is ended: its ending then has nothing left to end.
+function play(
+    marked: Element | undefined,
+    track: AnyTrack | undefined,
+    seconds: number,
+    playing?: Playing,
+    finished?: () => void,
+): Ending[] {
     if (marked === undefined || track === undefined) return [];
     const started = shows(track)
         ? fade(marked, track, seconds, { ...playing, composite: "replace" })
         : move(marked, track, seconds, playing);
-    if (playing?.composite === "add")
+    if (playing?.composite === "add") {
+        if (finished !== undefined) started.addEventListener("finish", finished, { once: true });
         return [
             () => {
                 started.cancel();
             },
         ];
+    }
     return [
         () => {
             letRest(marked);
@@ -56,12 +65,25 @@ export function playPartsAt(anchor: Anchor, tracks: PartTracks, seconds: number,
     return endingOn(PARTS.flatMap((part) => play(partAt(anchor, part), tracks[part], seconds, playing)));
 }
 
+/** Where at its place a jolt plays, and who hears of its end. */
+export interface Shaking {
+    /** The one part of the place the jolt plays on; without it, what a look marked for the place itself. */
+    readonly part?: Part;
+    /** Told the jolt's ending once the jolt has played out by itself, so who keeps what still plays can drop it. */
+    readonly over?: (ending: Ending) => void;
+}
+
 /**
  * Plays a compiled jolt on what a look marked for `anchor`, or for one `part` of it: a movement of its own from the
  * jolt's first strike on, added to whatever else moves the place, and ended alone. Nothing while no look marks it.
  */
-export function shakeAt(anchor: Anchor, { track, seconds, startsAfter }: Shake, part?: Part): Ending {
-    return endingOn(play(partAt(anchor, part), track, seconds, { startsAfter, composite: "add" }));
+export function shakeAt(anchor: Anchor, { track, seconds, startsAfter }: Shake, { part, over }: Shaking = {}): Ending {
+    const ending: Ending = endingOn(
+        play(partAt(anchor, part), track, seconds, { startsAfter, composite: "add" }, () => {
+            over?.(ending);
+        }),
+    );
+    return ending;
 }
 
 /**
