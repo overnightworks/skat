@@ -3,6 +3,7 @@ and the key the page of one gave calls the agent through the other.
 """
 
 import asyncio
+import json
 from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -15,11 +16,14 @@ from skat.host.app import PodLinks, create_app
 from skat.store.redis_clients import (
     shared_place_store,
     shared_rate_limits,
+    shared_reactions,
     shared_stream_leases,
     shared_wake_channel,
 )
+from skat.table.reacting import REACTIONS_PER_WINDOW, Reaction
 from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
 from skat.web.presence_timers import STREAM_LEASE_LASTS
+from skat.web.reacting import TABLE_REACTION_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -47,6 +51,7 @@ def pod_links(redis_url):
         wake_channel=shared_wake_channel(redis_url),
         place_store=shared_place_store(redis_url),
         stream_leases=shared_stream_leases(redis_url, lasts=STREAM_LEASE_LASTS),
+        reactions=shared_reactions(redis_url),
     )
 
 
@@ -151,3 +156,60 @@ def test_an_agent_listening_on_one_server_is_listed_and_called_through_the_other
     assert [(each["name"], each["key"]) for each in gave["rows"]] == [("Nova", row["key"])]
     assert (row["name"], row["state"], called.status_code) == ("Nova", "available", 200)
     assert called.json()["rows"][0]["state"] == "inviting"
+
+
+def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other_and_both_share_the_rate_limit(pods):
+    felix = felix_of(pods[0], pods[0].issuer)
+    opened = httpx2.post(
+        f"{pods[0].base_url}{TABLES_PATH}",
+        json={"command_id": "command-open", "series_length": 3},
+        headers={"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"},
+        timeout=STARTED_WITHIN_SECONDS,
+    )
+    table_id = opened.json()["id"]
+    reaction_headers = {"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"}
+
+    with httpx2.stream(
+        "GET",
+        f"{pods[1].base_url}{TABLES_PATH}/{table_id}{TABLE_EVENTS_SUFFIX}",
+        headers={"cookie": felix.cookie},
+        timeout=STARTED_WITHIN_SECONDS,
+    ) as stream:
+        events = unnamed_event_data(stream.iter_lines())
+        first_view = json.loads(next(events))
+
+        thrown = httpx2.post(
+            f"{pods[0].base_url}{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
+            json={"reaction": str(Reaction.FIRE)},
+            headers=reaction_headers,
+            timeout=STARTED_WITHIN_SECONDS,
+        )
+        received = next(
+            reaction for raw in events for reaction in json.loads(raw)["reactions"] if reaction["number"] == 1
+        )
+
+    more = [
+        httpx2.post(
+            f"{pods[index % 2].base_url}{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
+            json={"reaction": str(Reaction.CLAP)},
+            headers=reaction_headers,
+            timeout=STARTED_WITHIN_SECONDS,
+        )
+        for index in range(1, REACTIONS_PER_WINDOW)
+    ]
+    refused = httpx2.post(
+        f"{pods[1].base_url}{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
+        json={"reaction": str(Reaction.CLAP)},
+        headers=reaction_headers,
+        timeout=STARTED_WITHIN_SECONDS,
+    )
+
+    assert thrown.status_code == 200
+    assert received == {
+        "number": 1,
+        "reaction": "fire",
+        "by_seat": 1,
+        "by_name": first_view["chairs"][0]["occupant_name"],
+    }
+    assert [answer.status_code for answer in more] == [200] * (REACTIONS_PER_WINDOW - 1)
+    assert (refused.status_code, refused.json()["reason"]) == (429, "too-fast")

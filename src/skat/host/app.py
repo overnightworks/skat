@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
 
+    from skat.table.reacting import ReactionLog
     from skat.table.rule_sets import RuleSetService
     from skat.table.rules import Attendance
     from skat.table.server_steps import EndAnswerLapse
@@ -147,16 +148,17 @@ class AgentPlaceStore(PlaceStore, LeaseRecord, Protocol):  # pragma: no cover - 
 class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
-    with its name and owner, the leases that count who watches which table, and how a pod stops itself when the wake
-    channel cannot be heard, and the timers of the presence they all run. `sharing_list` reads the list of who said yes
-    to agents, as the pod holds it now (None while it has no valid list); no source means the app has not adopted the
-    admission.
+    with its name and owner, the leases that count who watches which table, the reactions thrown at tables, how a pod
+    stops itself when the wake channel cannot be heard, and the timers of the presence they all run. `sharing_list`
+    reads the list of who said yes to agents, as the pod holds it now (None while it has no valid list); no source
+    means the app has not adopted the admission.
     """
 
     rate_limits: RateLimitBackend
     wake_channel: WakeChannel
     place_store: AgentPlaceStore
     stream_leases: StreamLeases
+    reactions: ReactionLog
     end_process: Callable[[], None] = end_with_sigterm
     sharing_list: Callable[[], SharingList | None] | None = None
     timers: PresenceTimers = PRODUCTION_TIMERS
@@ -378,12 +380,13 @@ def _include_table_routers(
     tables: TableService,
     pages: BuiltPages,
     presence: Presence,
+    reactions: ReactionLog,
     wakes: WakeList,
     issuer: str,
 ) -> None:
-    app.include_router(create_seating_router(tables, presence, wakes, issuer_account_page(issuer)))
-    app.include_router(create_stopping_router(tables, presence))
-    app.include_router(create_tables_router(tables, pages.shell, presence))
+    app.include_router(create_seating_router(tables, presence, reactions, wakes, issuer_account_page(issuer)))
+    app.include_router(create_stopping_router(tables, presence, reactions))
+    app.include_router(create_tables_router(tables, pages.shell, presence, reactions))
 
 
 def _include_stream_routers(
@@ -391,6 +394,7 @@ def _include_stream_routers(
     settings: ServerSettings,
     tables: TableService,
     presence: Presence,
+    reactions: ReactionLog,
     wakes: WakeList,
     slots: StreamSlots,
     sessions: SessionRecordStore,
@@ -400,7 +404,9 @@ def _include_stream_routers(
     def attention_of(table_id: str, account_id: str) -> StreamSource:
         return AttentionSource(tables, presence, wakes, account_id, settings.paused_table_days, table_id)
 
-    app.include_router(create_streams_router(tables, presence, sessions, slots, heartbeat_seconds, attention_of))
+    app.include_router(
+        create_streams_router(tables, presence, reactions, sessions, slots, heartbeat_seconds, attention_of)
+    )
     app.include_router(
         create_lobby_router(tables, presence, wakes, sessions, slots, heartbeat_seconds, settings.paused_table_days)
     )
@@ -408,18 +414,23 @@ def _include_stream_routers(
 
 
 def _include_table_sub_routers(
-    app: FastAPI, settings: ServerSettings, tables: TableService, presence: Presence, looks: LookManifests
+    app: FastAPI,
+    settings: ServerSettings,
+    tables: TableService,
+    presence: Presence,
+    reactions: ReactionLog,
+    looks: LookManifests,
 ) -> None:
-    app.include_router(create_auction_router(tables, presence))
-    app.include_router(create_declaring_router(tables, presence))
-    app.include_router(create_pushing_router(tables, presence))
-    app.include_router(create_playing_router(tables, presence))
-    app.include_router(create_kontra_router(tables, presence))
-    app.include_router(create_ready_router(tables, presence))
-    app.include_router(create_series_end_router(tables, presence))
-    app.include_router(create_abort_router(tables, presence))
-    app.include_router(create_style_router(tables, presence, looks.styles))
-    app.include_router(create_reacting_router(tables, presence, looks.objects))
+    app.include_router(create_auction_router(tables, presence, reactions))
+    app.include_router(create_declaring_router(tables, presence, reactions))
+    app.include_router(create_pushing_router(tables, presence, reactions))
+    app.include_router(create_playing_router(tables, presence, reactions))
+    app.include_router(create_kontra_router(tables, presence, reactions))
+    app.include_router(create_ready_router(tables, presence, reactions))
+    app.include_router(create_series_end_router(tables, presence, reactions))
+    app.include_router(create_abort_router(tables, presence, reactions))
+    app.include_router(create_style_router(tables, presence, reactions, looks.styles))
+    app.include_router(create_reacting_router(tables, presence, reactions, looks.objects))
     app.include_router(create_game_list_router(tables))
     app.include_router(create_paused_router(tables, settings.paused_table_days))
 
@@ -450,7 +461,7 @@ async def _end_unplayed_tables(
             log.error("unplayed_table_end.failed", table_id=table_id.value, error_type=type(failure).__name__)
             continue
         if ended:
-            presence.table_ended(table_id.value)
+            presence.wake_table(table_id.value)
             ended_count += 1
     return ended_count
 
@@ -645,26 +656,17 @@ def create_app(
     presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
-    app = _new_app(
-        _serving(
-            settings,
-            tables,
-            presence,
-            scheduler,
-            stores.sessions,
-            rounds,
-            shared_wakes,
-            wakes,
-        )
-    )
+    app = _new_app(_serving(settings, tables, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes))
     _include_edge_routers(app, settings, tables, pages, database_ready)
-    _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
+    _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))
-    _include_table_sub_routers(app, settings, tables, presence, looks)
+    _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
-    _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
+    _include_stream_routers(
+        app, settings, tables, presence, pods.reactions, wakes, slots, stores.sessions, heartbeat_seconds
+    )
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate)

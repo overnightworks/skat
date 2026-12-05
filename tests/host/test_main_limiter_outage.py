@@ -13,6 +13,7 @@ from skat.host.app import PodLinks, create_app
 from skat.store.redis_clients import (
     shared_place_store,
     shared_rate_limits,
+    shared_reactions,
     shared_stream_leases,
     shared_wake_channel,
 )
@@ -55,6 +56,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
             wake_channel=shared_wake_channel(redis.url),
             place_store=shared_place_store(redis.url),
             stream_leases=shared_stream_leases(redis.url, lasts=STREAM_LEASE_LASTS),
+            reactions=shared_reactions(redis.url),
             end_process=lambda: process_ended.append(True),
         ),
     )
