@@ -1,5 +1,5 @@
 claim_id = "fada00106a0e48d39dcf8bb03131966e"
-agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
 role = "builder"
 base = "bdb8e44398700d69212cf64037bafe1e3dbaa2c3"
 branch = "claude/issue-1174-unplayed-end-test"
