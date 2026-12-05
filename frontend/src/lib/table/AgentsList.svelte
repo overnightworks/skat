@@ -70,9 +70,13 @@
         shown = control.shown;
     });
 
+    // The menu builds the scene `tableId` comes from anew on every change of the table, so a bare read of the prop would
+    // restart the follower each time, drop the answer of a read on its way and leave no read to bring the list back.
+    const followedTable = $derived(tableId);
+
     $effect(() => {
         const following = followAgents(
-            tableId,
+            followedTable,
             (answer) => {
                 readFailed = false;
                 hiddenUnderRefusal = !answer.shown && refusal !== undefined;

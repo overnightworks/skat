@@ -46,22 +46,40 @@ describe("the agents' list in the table menu", () => {
     });
 
     // The page's facts the list follows, which a test moves like the stream and the menu do; `shown` is what the list
-    // tells the menu.
+    // tells the menu. `scene` is the table's scene, which the menu builds anew on every change and whose `tableId`
+    // the list reads.
     const table = $state<{
+        scene: { tableId: string };
         streamedVersion: number | null;
         seatedAgents: string;
         watchers: number;
         open: boolean;
         shown: boolean;
-    }>({ streamedVersion: null, seatedAgents: "", watchers: 0, open: false, shown: false });
+    }>({
+        scene: { tableId: TABLE_ID },
+        streamedVersion: null,
+        seatedAgents: "",
+        watchers: 0,
+        open: false,
+        shown: false,
+    });
 
     async function show(streamedVersion: number | null, open = false) {
-        Object.assign(table, { streamedVersion, seatedAgents: "", watchers: 0, open, shown: false });
+        Object.assign(table, {
+            streamedVersion,
+            seatedAgents: "",
+            watchers: 0,
+            open,
+            shown: false,
+            scene: { tableId: TABLE_ID },
+        });
         mounted = mount(AgentsList, {
             target: document.body,
             props: {
-                tableId: TABLE_ID,
                 kitWords,
+                get tableId() {
+                    return table.scene.tableId;
+                },
                 get streamedVersion() {
                     return table.streamedVersion;
                 },
@@ -124,6 +142,21 @@ describe("the agents' list in the table menu", () => {
         expect(list()?.textContent).toContain("Nova");
         expect(callKey()?.getAttribute("aria-label")).toBe(kitWords["agent.callLabel"]({ name: "Nova" }));
         expect(table.shown).toBe(true);
+    });
+
+    it("shows the answer of a read that is on its way when the table changes around it without changing its id", async () => {
+        let answer: (control: Response) => void = () => undefined;
+        vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+        await show(1);
+
+        table.scene = { tableId: TABLE_ID };
+        await settle();
+        flushSync();
+        answer(Response.json({ shown: true, rows: [row] }));
+        await settle();
+        flushSync();
+
+        expect([list() === null, table.shown]).toEqual([false, true]);
     });
 
     it("reads again when an agent sits, which shows the list to an owner who had none", async () => {
