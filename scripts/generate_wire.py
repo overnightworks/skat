@@ -15,30 +15,26 @@ from typing import TYPE_CHECKING, cast
 from agents.calling import ControlOutcome, ControlRefusal, OfferState
 from pydantic.json_schema import GenerateJsonSchema
 
-PRETTIER_WIDTH = 120  # the width prettier wraps the generated array at
-REPOSITORY = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPOSITORY / "src"))
-
-from skat.engine.bidding import VALID_BIDS, BidRefusal  # noqa: E402
-from skat.engine.bock import BockOverlap, BockTrigger  # noqa: E402
-from skat.engine.cards import DECK, Card, Rank, Suit  # noqa: E402
-from skat.engine.declaration import DeclarationRefusal  # noqa: E402
-from skat.engine.games import GameKind, Trump  # noqa: E402
-from skat.engine.kontra import KontraDeadline, KontraReach, KontraRefusal, KontraSayer, Word  # noqa: E402
-from skat.engine.ramsch import RAMSCH_PLAYS_AS, DurchmarschRule, JungfrauRule, RamschScoring  # noqa: E402
-from skat.engine.schieberamsch import GrandHandRule, PushingRule, PushRefusal  # noqa: E402
-from skat.engine.tricks import ALL_POINTS, PlayRefusal  # noqa: E402
-from skat.engine.value import Level  # noqa: E402
-from skat.table.asking import ASK_AGAIN_AFTER  # noqa: E402
-from skat.table.auction import AuctionAction  # noqa: E402
-from skat.table.awaiting import WaitingCase  # noqa: E402
-from skat.table.game_list import GameEnding  # noqa: E402
-from skat.table.game_sheet import CardState  # noqa: E402
-from skat.table.look_ids import DEFAULT_TABLE_STYLE  # noqa: E402
-from skat.table.nudging import NudgeRefusal  # noqa: E402
-from skat.table.pushing import PushAction  # noqa: E402
-from skat.table.reacting import Reaction, ReactionRefusal  # noqa: E402
-from skat.table.records import (  # noqa: E402
+from skat.engine.bidding import VALID_BIDS, BidRefusal
+from skat.engine.bock import BockOverlap, BockTrigger
+from skat.engine.cards import DECK, Card, Rank, Suit
+from skat.engine.declaration import DeclarationRefusal
+from skat.engine.games import GameKind, Trump
+from skat.engine.kontra import KontraDeadline, KontraReach, KontraRefusal, KontraSayer, Word
+from skat.engine.ramsch import RAMSCH_PLAYS_AS, DurchmarschRule, JungfrauRule, RamschScoring
+from skat.engine.schieberamsch import GrandHandRule, PushingRule, PushRefusal
+from skat.engine.tricks import ALL_POINTS, PlayRefusal
+from skat.engine.value import Level
+from skat.table.asking import ASK_AGAIN_AFTER
+from skat.table.auction import AuctionAction
+from skat.table.awaiting import WaitingCase
+from skat.table.game_list import GameEnding
+from skat.table.game_sheet import CardState
+from skat.table.look_ids import DEFAULT_TABLE_STYLE
+from skat.table.nudging import NudgeRefusal
+from skat.table.pushing import PushAction
+from skat.table.reacting import Reaction, ReactionRefusal
+from skat.table.records import (
     SERIES_LENGTH_DEFAULT,
     SERIES_LENGTH_MAX,
     SERIES_LENGTH_MIN,
@@ -51,26 +47,26 @@ from skat.table.records import (  # noqa: E402
     Refusal,
     Visibility,
 )
-from skat.table.rule_sets import RULE_SET_NAME_MAX, SWITCH_ON_OPTIONS, RuleSetRefusal  # noqa: E402
-from skat.table.rules import CHAIRS_PER_TABLE  # noqa: E402
-from skat.web.abort import TABLE_ABORT_AGREE_SUFFIX, TABLE_ABORT_REFUSE_SUFFIX  # noqa: E402
-from skat.web.account import AccountName  # noqa: E402
-from skat.web.auction import (  # noqa: E402
+from skat.table.rule_sets import RULE_SET_NAME_MAX, SWITCH_ON_OPTIONS, RuleSetRefusal
+from skat.table.rules import CHAIRS_PER_TABLE
+from skat.web.abort import TABLE_ABORT_AGREE_SUFFIX, TABLE_ABORT_REFUSE_SUFFIX
+from skat.web.account import AccountName
+from skat.web.auction import (
     TABLE_AUCTION_BID_SUFFIX,
     TABLE_AUCTION_HOLD_SUFFIX,
     TABLE_AUCTION_PASS_SUFFIX,
     TABLE_AUCTION_PLAN_SUFFIX,
     TABLE_AUCTION_PLAY_SUFFIX,
 )
-from skat.web.call import CALL_ORIGIN_PATH, TABLE_PERSON_KEYS_SUFFIX, CallOrigin, PersonKeysAnswer  # noqa: E402
-from skat.web.calling import (  # noqa: E402
+from skat.web.call import CALL_ORIGIN_PATH, TABLE_PERSON_KEYS_SUFFIX, CallOrigin, PersonKeysAnswer
+from skat.web.calling import (
     TABLE_AGENT_CALL_SUFFIX,
     TABLE_AGENT_SEND_AWAY_SUFFIX,
     TABLE_AGENTS_SUFFIX,
     AgentControlAnswer,
     CallRefusalAnswer,
 )
-from skat.web.constants import (  # noqa: E402
+from skat.web.constants import (
     ACCOUNT_CONSOLE_PATH,
     ACCOUNT_PATH,
     AUTH_START_PATH,
@@ -85,17 +81,17 @@ from skat.web.constants import (  # noqa: E402
     STREAM_HEARTBEAT_SECONDS,
     VERSION_FILE_PATH,
 )
-from skat.web.declaration_tokens import GAME_TOKENS, AnnouncementToken, GameToken  # noqa: E402
-from skat.web.declaring import (  # noqa: E402
+from skat.web.declaration_tokens import GAME_TOKENS, AnnouncementToken, GameToken
+from skat.web.declaring import (
     TABLE_DECLARING_DECLARE_SUFFIX,
     TABLE_DECLARING_PUT_BACK_SUFFIX,
     TABLE_DECLARING_TAKE_SUFFIX,
 )
-from skat.web.game_list import TABLE_LIST_SUFFIX, GameSheetAnswer, SeriesListAnswer  # noqa: E402
-from skat.web.kontra import TABLE_KONTRA_SUFFIX, TABLE_NO_WORD_SUFFIX  # noqa: E402
-from skat.web.lobby import LOBBY_EVENTS_PATH, MineAnswer, OpenAnswer  # noqa: E402
-from skat.web.nudging import TABLE_NUDGE_SUFFIX  # noqa: E402
-from skat.web.playing import (  # noqa: E402
+from skat.web.game_list import TABLE_LIST_SUFFIX, GameSheetAnswer, SeriesListAnswer
+from skat.web.kontra import TABLE_KONTRA_SUFFIX, TABLE_NO_WORD_SUFFIX
+from skat.web.lobby import LOBBY_EVENTS_PATH, MineAnswer, OpenAnswer
+from skat.web.nudging import TABLE_NUDGE_SUFFIX
+from skat.web.playing import (
     TABLE_CARD_SUFFIX,
     TABLE_GIVE_UP_AGREE_SUFFIX,
     TABLE_GIVE_UP_DECLINE_SUFFIX,
@@ -103,20 +99,20 @@ from skat.web.playing import (  # noqa: E402
     TABLE_PLAY_OPEN_SUFFIX,
     TABLE_SHORTEN_SUFFIX,
 )
-from skat.web.pushing import (  # noqa: E402
+from skat.web.pushing import (
     TABLE_PUSHING_GRAND_HAND_SUFFIX,
     TABLE_PUSHING_PUSH_SUFFIX,
     TABLE_PUSHING_PUT_BACK_SUFFIX,
     TABLE_PUSHING_TAKE_SUFFIX,
 )
-from skat.web.reacting import TABLE_REACTION_SUFFIX  # noqa: E402
-from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX  # noqa: E402
-from skat.web.rule_sets import RULE_SETS_PATH, RuleSetRefusalAnswer, RuleSetsAnswer  # noqa: E402
-from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX  # noqa: E402
-from skat.web.stopping import TABLE_STOP_PLAYING_SUFFIX  # noqa: E402
-from skat.web.style import TABLE_STYLE_SUFFIX  # noqa: E402
-from skat.web.table_options import options_answer_of  # noqa: E402
-from skat.web.table_tokens import (  # noqa: E402
+from skat.web.reacting import TABLE_REACTION_SUFFIX
+from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX
+from skat.web.rule_sets import RULE_SETS_PATH, RuleSetRefusalAnswer, RuleSetsAnswer
+from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX
+from skat.web.stopping import TABLE_STOP_PLAYING_SUFFIX
+from skat.web.style import TABLE_STYLE_SUFFIX
+from skat.web.table_options import options_answer_of
+from skat.web.table_tokens import (
     RANK_TOKENS,
     SUIT_TOKENS,
     AwaitingToken,
@@ -125,7 +121,7 @@ from skat.web.table_tokens import (  # noqa: E402
     StageToken,
     SuitToken,
 )
-from skat.web.tables import (  # noqa: E402
+from skat.web.tables import (
     TABLE_EVENTS_SUFFIX,
     TABLE_PAGE_PREFIX,
     TABLE_SIT_SUFFIX,
@@ -135,7 +131,7 @@ from skat.web.tables import (  # noqa: E402
     RefusalAnswer,
     TableAnswer,
 )
-from skat.web.turn_state_answer import StopOutcome  # noqa: E402
+from skat.web.turn_state_answer import StopOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -145,6 +141,9 @@ if TYPE_CHECKING:
     from pydantic.json_schema import JsonSchemaValue
     from pydantic_core import core_schema
 
+
+PRETTIER_WIDTH = 120  # the width prettier wraps the generated array at
+REPOSITORY = Path(__file__).resolve().parent.parent
 OUTPUT = Path("frontend/src/lib/wire.ts")
 CHECK_FLAG = "--check"
 HEADER = "// Generated from the Python path and token owners by scripts/generate_wire.py. Do not edit.\n"

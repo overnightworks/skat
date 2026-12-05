@@ -31,7 +31,7 @@ def kept_node_ids(monkeypatch: pytest.MonkeyPatch, items: list[SimpleNamespace],
     monkeypatch.setenv(shard_selection.SHARDS_VARIABLE, str(SHARD_COUNT))
     config = SimpleNamespace(hook=SimpleNamespace(pytest_deselected=ignore_deselected))
     kept = list(items)
-    shard_selection.select_shard(config, kept, lambda path: path.is_relative_to(SUITE_DIRECTORY))  # type: ignore[arg-type]
+    shard_selection.select_shard(config, kept, lambda path: path.is_relative_to(SUITE_DIRECTORY))
     return {item.nodeid for item in kept}
 
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVERY_HAND_DEALT, FOREHAND, kontraWith, MIDDLEHAND, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
 import type { Table, Word } from "../../routes/(start)/tables.ts";
-import { drawnAt, mark, takeAllAway, type Drawn, type Played } from "./anchors.fixtures.ts";
+import { drawnAt, mark, playOut, takeAllAway, type Drawn, type Played } from "./anchors.fixtures.ts";
 import type { ChairMomentSpecs } from "./animation.ts";
 import { chairMoments } from "./chairMoments.svelte.ts";
 
@@ -376,6 +376,36 @@ describe("a stage that stops moving", () => {
         moving(undefined);
 
         expect([...coasters.values()].flatMap(({ playing }) => playing)).toEqual([]);
+    });
+
+    it("ends only the hops that still play, never one of the many that have played out", () => {
+        const { tapping, moving, coasters } = stage();
+        for (const tap of [1, 2, 3]) {
+            tapping(tap);
+            playOut(...coasters.values());
+        }
+        tapping(4);
+        tapping(5);
+
+        moving(undefined);
+
+        for (const coaster of coasters.values()) {
+            expect(coaster.ended).toHaveLength(2);
+            expect(coaster.playing).toEqual([]);
+        }
+    });
+
+    it("ends the hop that still plays on each other coaster after one coaster's hop has played out", () => {
+        const { tapping, moving, coasters } = stage();
+        tapping(1);
+        playOut(coasters.get(MIDDLEHAND) as Drawn);
+
+        moving(undefined);
+
+        for (const seat of [FOREHAND, REARHAND]) {
+            expect(coasters.get(seat)?.ended).toHaveLength(1);
+            expect(coasters.get(seat)?.playing).toEqual([]);
+        }
     });
 
     it("swings nothing for the ring it stilled once it moves again", () => {

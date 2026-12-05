@@ -474,8 +474,8 @@ def test_answer_types_fail_for_two_models_of_one_name() -> None:
         return type("Leaf", (BaseModel,), {"__module__": module, "__annotations__": {"size": int}})
 
     class Both(BaseModel):
-        first: named_leaf("first.module")  # type: ignore[valid-type]
-        second: named_leaf("second.module")  # type: ignore[valid-type]
+        first: named_leaf("first.module")
+        second: named_leaf("second.module")
 
     with pytest.raises(ValueError, match=r"two models are named Leaf: first\.module and second\.module"):
         generate_wire.answer_types((Both,), {})

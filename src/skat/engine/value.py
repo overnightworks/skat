@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Final
 from skat.engine.cards import DECK
 from skat.engine.declaration import Announcement
 from skat.engine.games import NULL_VALUES, GameKind, NullLevels, Trump
+from skat.engine.narrowing import present
 from skat.engine.tricks import Ending
 
 if TYPE_CHECKING:
@@ -182,8 +183,8 @@ def announcement_reached(announcement: Announcement, played: PlayedOut) -> bool:
 def _matadors_and_base(played: PlayedOut, declaration: Declaration) -> tuple[Matadors, int]:
     held = matadors((*played.declared.hand, *played.declared.skat), declaration.kind)
     base = declaration.kind.base_value
-    assert held is not None  # noqa: S101 - narrows the type; Null is valued before this
-    assert base is not None  # noqa: S101 - narrows the type; Null is valued before this
+    held = present(held)
+    base = present(base)
     return held, base
 
 
@@ -208,7 +209,7 @@ def _conceded_valuation(played: PlayedOut, bid: int, declaration: Declaration) -
 def value_of(played: PlayedOut, bid: int | None = None) -> Valuation:
     """The game's valuation; a conceded game is valued by declaration and bid, so only it needs the bid."""
     declaration = played.declared.declaration
-    assert declaration is not None  # noqa: S101 - narrows the type; a played-out game is declared
+    declaration = present(declaration)
     null_levels = declaration.null_levels
     if null_levels is not None:
         return Valuation(
@@ -219,7 +220,7 @@ def value_of(played: PlayedOut, bid: int | None = None) -> Valuation:
             schwarz=False,
         )
     if played.ending is Ending.CONCEDED:
-        assert bid is not None  # noqa: S101 - narrows the type; a conceded game is valued against its bid
+        bid = present(bid)
         return _conceded_valuation(played, bid, declaration)
     if played.ending is Ending.SHORTENED:
         return _won_at(played, declaration, _steps_from(played.announcement, played.claimed)[0])

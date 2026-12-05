@@ -288,7 +288,7 @@ class TestMigrate:
     def test_builds_the_migrate_engine_on_the_database_url_with_the_password_from_its_file(
         self, only_the_database_setting
     ):
-        url = create_database_engine(DatabaseSettings()).url  # pyright: ignore[reportCallIssue]
+        url = create_database_engine(DatabaseSettings()).url
 
         assert url.password == "password-of-the-test"
         assert url.database == make_url(only_the_database_setting).database

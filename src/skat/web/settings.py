@@ -123,6 +123,11 @@ CredentiallessRedisUrl = Annotated[str, AfterValidator(_require_redis_url_withou
 RealmGroup = Annotated[GroupPath, NoDecode, BeforeValidator(GroupPath)]
 
 
+def from_environment[Settings: BaseSettings](kind: type[Settings]) -> Settings:
+    """The settings read from the environment; the type checker cannot see that they fill the required fields."""
+    return kind()
+
+
 class RealmSettings(BaseSettings):
     """The realm's names for Skat, as the platform hands them; each field is read from its own environment key."""
 
@@ -138,11 +143,6 @@ class RealmSettings(BaseSettings):
     agent_group: RealmGroup = Field(validation_alias="REALM_AGENT_GROUP")
     # The client agents sign in with.
     mcp_client_id: str = Field(validation_alias="REALM_MCP_CLIENT_ID", min_length=1)
-
-
-def _realm_from_environment() -> RealmSettings:
-    # The required values come from the environment, which the type checker cannot see.
-    return RealmSettings()  # pyright: ignore[reportCallIssue]
 
 
 class DatabaseSettings(BaseSettings):
@@ -180,7 +180,7 @@ class ServerSettings(DatabaseSettings):
     port: int = DEFAULT_PORT
     oidc_issuer: IssuerUrl
     # Read from the REALM_* variables alone; the environment source never fills this field.
-    realm: RealmSettings = Field(default_factory=_realm_from_environment)
+    realm: RealmSettings = Field(default_factory=lambda: from_environment(RealmSettings))
     oidc_client_secret_file: AbsolutePath = Field(repr=False)
     public_origin: OriginUrl
     session_secret_file: AbsolutePath = Field(repr=False)

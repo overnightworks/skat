@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Final
 
 from skat.engine.declaration import Announcement
 from skat.engine.games import GameKind
+from skat.engine.narrowing import present
 from skat.engine.value import Level, Valuation, matadors, value_of, value_reached_by_levels
 
 if TYPE_CHECKING:
@@ -49,8 +50,8 @@ def _cheapest_game_reaching(played: PlayedOut, bid: int) -> int:
     for kind in _SUIT_AND_GRAND_GAMES:
         held = matadors(twelve, kind)
         base = kind.base_value
-        assert held is not None  # noqa: S101 - narrows the type; only Null has no matadors
-        assert base is not None  # noqa: S101 - narrows the type; only Null has no base value
+        held = present(held)
+        base = present(base)
         values.append(_raised_to_reach(value_reached_by_levels(held.count, (Level.SPIEL,), base), base, bid))
     return min(values)
 
@@ -61,9 +62,9 @@ def _settled_value(valuation: Valuation, played: PlayedOut, bid: int) -> int:
     if valuation.matadors is None:
         return _cheapest_game_reaching(played, bid)
     declaration = played.declared.declaration
-    assert declaration is not None  # noqa: S101 - narrows the type; a played-out game is declared
+    declaration = present(declaration)
     base = declaration.kind.base_value
-    assert base is not None  # noqa: S101 - narrows the type; only Null has no base value
+    base = present(base)
     return _raised_to_reach(valuation.value, base, bid)
 
 

@@ -40,7 +40,7 @@ FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Positio
 BID, HOLD, PASS = AuctionAction.BID, AuctionAction.HOLD, AuctionAction.PASS
 FIXED, ASK = PlanMode.FIXED, PlanMode.ASK
 LADDER = VALID_BIDS[:5]
-assert LADDER == (18, 20, 22, 23, 24)  # the cases below name the first rungs of the ladder  # noqa: S101
+assert LADDER == (18, 20, 22, 23, 24)  # the cases below name the first rungs of the ladder
 AGENT = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 
 

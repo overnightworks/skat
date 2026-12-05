@@ -90,7 +90,7 @@ def newcomer(kind: OccupantKind = OccupantKind.PERSON, name: str = "Dora") -> Ac
 
 def _after_declaring(*steps: object) -> TableRecord:
     won = (Bid(MIDDLEHAND, 18), Pass(FOREHAND), Pass(REARHAND))
-    return table_in(HandProgress(auction=won, declaring=tuple(steps)))  # type: ignore[arg-type]
+    return table_in(HandProgress(auction=won, declaring=tuple(steps)))
 
 
 def in_the_auction() -> TableRecord:

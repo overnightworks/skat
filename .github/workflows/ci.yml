@@ -155,14 +155,16 @@ jobs:
 
   e2e-shard:
     name: End-to-end shard ${{ matrix.shard }}
-    # One runner per shard: the suite saturates a runner's cores, so only more runners shorten it; a shard that nears the
-    # step limit calls for another runner. A shard builds the page itself and converts its own browser coverage with the
-    # source maps of that build, so the coverage belongs to the page it ran against. The first run records no trace: a
-    # shard whose tests failed runs the failed ones once more with traces and stays red.
+    # One runner per shard: the suite saturates a runner's cores, and the spread between shards is runner speed, not share,
+    # so only more runners shorten the chain; a shard that nears the step limit calls for another runner. The count keeps
+    # the slowest shard's median at about 400 s, so the chain stays under ten minutes. A shard builds the page itself and
+    # converts its own browser coverage with the source maps of that build, so the coverage belongs to the page it ran
+    # against. The first run records no trace: a shard whose tests failed runs the failed ones once more with traces and
+    # stays red.
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # The throwaway server of the Postgres tests; the digest is the image scripts/test_stores.sh runs, so keep them equal.
