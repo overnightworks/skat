@@ -20,7 +20,8 @@ from skat.engine.bidding import (
     Play,
 )
 from skat.engine.deal import Position, next_dealer
-from skat.engine.value import suit_values
+from skat.engine.games import GameKind
+from skat.engine.value import game_values
 from skat.table.auction import (
     AuctionAction,
     AuctionCommand,
@@ -388,14 +389,14 @@ class TestAuctionView:
     ) -> None:
         hands = seated.table().hand.hands
         reached = {
-            seated.forehand: suit_values(hands[Position.FOREHAND]),
-            seated.middlehand: suit_values(hands[Position.MIDDLEHAND]),
-            seated.rearhand: suit_values(hands[Position.REARHAND]),
+            seated.forehand: game_values(hands[Position.FOREHAND]),
+            seated.middlehand: game_values(hands[Position.MIDDLEHAND]),
+            seated.rearhand: game_values(hands[Position.REARHAND]),
             DORA: (),
         }
 
         assert {viewer: self.auction_for(seated, viewer).hand_values for viewer in reached} == reached
-        assert all(len(values) > 0 for viewer, values in reached.items() if viewer is not DORA)
+        assert all(len(values) == len(GameKind) for viewer, values in reached.items() if viewer is not DORA)
 
         self.play_out(
             seated,

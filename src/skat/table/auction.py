@@ -17,7 +17,7 @@ from skat.engine.bidding import (
     bids_ahead,
 )
 from skat.engine.deal import positions_from, seats_from
-from skat.engine.value import HandValue, suit_values
+from skat.engine.value import HandValue, game_values
 from skat.table.bock import bock_after
 from skat.table.hand_state import auction_of, declared_in_the_stage_of
 from skat.table.records import Decision, Refusal
@@ -134,7 +134,7 @@ class AuctionView:
     `facing_seat` is the chair the player on turn bids against or answers, absent when nobody is faced. `words` holds
     each chair's latest word and `steps` every word in the order it was said, so a viewer is told each step a plan took
     as its chair's own. `plan` is the viewer's own plan for the auction, `bids_ahead` whether a turn to bid lies ahead
-    of the viewer, and `hand_values` what the viewer's own cards reach in each suit game while the auction runs: nobody
+    of the viewer, and `hand_values` what the viewer's own cards reach in each game while the auction runs: nobody
     else is told any.
     """
 
@@ -184,10 +184,10 @@ def _latest_words(said: tuple[AuctionWord, ...]) -> tuple[AuctionWord, ...]:
 
 
 def _hand_values(table: TableRecord, viewer: Chair | None, dealer: int, *, running: bool) -> tuple[HandValue, ...]:
-    """What the viewer's ten cards reach in each suit game: told to a seated viewer alone, while the auction runs."""
+    """What the viewer's ten cards reach in each game: told to a seated viewer alone, while the auction runs."""
     if not running or viewer is None or table.hand is None:
         return ()
-    return suit_values(table.hand.hands[positions_from(dealer)[viewer.seat]])
+    return game_values(table.hand.hands[positions_from(dealer)[viewer.seat]])
 
 
 def _viewer_to_bid(auction: Auction, viewer: Chair | None, seats: dict[Position, int]) -> bool:
