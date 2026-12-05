@@ -32,7 +32,7 @@ def models_in(annotation: object) -> list[type[BaseModel]]:
 
 
 def backticked_names_in(text: str) -> set[str]:
-    return {name for quoted in re.findall(r"`([^`]+)`", text) for name in quoted.split(".")}
+    return {name for quoted in re.findall(r"`+([^`]+)`+", text) for name in quoted.split(".")}
 
 
 def names_declared_in(schema: object) -> set[str]:
