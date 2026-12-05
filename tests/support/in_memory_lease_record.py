@@ -124,9 +124,10 @@ class InMemoryLeaseRecord:
             await self.hand_over()
 
 
-class InMemoryAgentPlace(InMemoryPlaceStore, InMemoryLeaseRecord):
+class InMemoryAgentPlace(InMemoryLeaseRecord, InMemoryPlaceStore):
     """The agents' place as the pods that share this object see it: the library's in-memory place store, which lists
-    what listens and what changed, with the lease record beside it.
+    what listens and what changed, with the lease record beside it; the lease record comes first because the library's
+    store keeps leases of its own, which these tests drive through the record's timers and failures instead.
     """
 
     def __init__(
