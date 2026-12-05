@@ -1,8 +1,0 @@
-claim_id = "7f6bec272b4b4470af1a26ba8728274a"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "44144b4813e09c73e3bf5a6c90fa4172d529b81b"
-branch = "claude/issue-1183-s101-e402-and-the-typing-markers-go-by-c"
-scope = ["Makefile", "scripts", "src/skat/engine", "src/skat/host/main.py", "src/skat/store/migrations/env.py", "src/skat/table", "src/skat/web", "tests"]
-opened_commit = "cefba0252979ae47c343a0d7c08b15ad7a74a8bd"
-whole_reason = "The slice removes the three largest class-A kinds, each by one mechanical route, at sites spread over engine, table, web, host, store and scripts, so a cut by directory would only multiply lanes of the same review."
