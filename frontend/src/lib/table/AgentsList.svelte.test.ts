@@ -55,7 +55,14 @@ describe("the agents' list in the table menu", () => {
         watchers: number;
         open: boolean;
         shown: boolean;
-    }>({ scene: { tableId: TABLE_ID }, streamedVersion: null, seatedAgents: "", watchers: 0, open: false, shown: false });
+    }>({
+        scene: { tableId: TABLE_ID },
+        streamedVersion: null,
+        seatedAgents: "",
+        watchers: 0,
+        open: false,
+        shown: false,
+    });
 
     async function show(streamedVersion: number | null, open = false) {
         Object.assign(table, { streamedVersion, seatedAgents: "", watchers: 0, open, shown: false });
