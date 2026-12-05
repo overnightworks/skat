@@ -22,10 +22,10 @@
     import SuitMark from "#lib/table/SuitMark.svelte";
     import { words } from "#lib/words.ts";
 
-    // The viewer's bid panel under the lamp: who says, who hears and who waits; one scale of every valid bid with what his
-    // cards reach underlaid in green and flagged with its game; and three keys, „Weg“, „bis“ and the one he says next, which
-    // off his turn says the picked value ahead as his jump. It holds no live region, since the word of a plan taken back is said where the table says its words. Brass is what he
-    // says now or what the table does for him.
+    // The viewer's bid panel under the lamp: who says, who hears and who waits; one scale of every valid bid with what
+    // his cards reach underlaid in green and flagged with its game; and three keys, „Weg“, „bis“ and the one he says
+    // next, which off his turn says the picked value ahead as his jump. It holds no live region, since the word of a
+    // plan taken back is said where the table says its words. Brass is what he says now or what the table does for him.
     const { part, auction }: { part: BidPart; auction: AuctionIntents } = $props();
 
     const bid = new BidChoice(

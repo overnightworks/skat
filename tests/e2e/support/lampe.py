@@ -393,11 +393,11 @@ def expect_a_jump_shown(scope: Scope, value: int, *, dropped: bool = False) -> N
     """The badge of the jump that stands, dimmed once it cannot be said."""
     badge = scope.locator(_LIMIT_BADGE)
     expect(badge).to_contain_text(re.compile(rf"\b{value}\b"))
-    mark = re.compile(r"\bdropped\b")
+    dropped_word = text(SOURCE_LANGUAGE, "bid.jumpDropped", value=str(value))
     if dropped:
-        expect(badge).to_have_class(mark)
+        expect(badge).to_contain_text(dropped_word)
     else:
-        expect(badge).not_to_have_class(mark)
+        expect(badge).not_to_contain_text(dropped_word)
 
 
 def take_the_jump_back(scope: Scope) -> None:

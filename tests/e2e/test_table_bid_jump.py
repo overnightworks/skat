@@ -41,7 +41,7 @@ def test_a_value_picked_before_the_turn_is_said_at_once_as_the_next_bid_with_no_
 
     readers.pick_a_value(rearhand, jump)
 
-    expect(readers.jump_key(rearhand).locator(".says")).to_have_text(str(jump))
+    expect(readers.step_key_says(rearhand)).to_have_text(str(jump))
     readers.expect_the_jump_word(rearhand, jumps=True)
 
     readers.jump_key(rearhand).click()
