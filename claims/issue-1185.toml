@@ -1,7 +1,0 @@
-claim_id = "375ea59e38c045b89ecc524c3eafb293"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "44144b4813e09c73e3bf5a6c90fa4172d529b81b"
-branch = "claude/issue-1185-the-end-to-end-shards-run-on-24-runners"
-scope = [".github/workflows/ci.yml"]
-opened_commit = "aac1baa21ec997e07e1701c445fcf7f40a8b9155"
