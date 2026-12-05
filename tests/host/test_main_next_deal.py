@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
-from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:

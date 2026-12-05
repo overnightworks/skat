@@ -9,14 +9,10 @@ import pytest
 from logline import Outcome
 
 from skat.web.end_answers import EndAnswers
-from skat.web.presence import (
-    CHAIR_RELEASE_RETRY_SECONDS,
-    HOLD_SWEEP_EVERY_SECONDS,
-    PAUSE_SWEEP_EVERY_SECONDS,
-    Presence,
-)
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, Presence
 from skat.web.presence_commands import EmptyTable
 from skat.web.presence_line import EVENT, PresenceTimer
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY_SECONDS
 from tests.support.idle_presence import (
     AGENT_FACTS,
     idle_agent_leases,

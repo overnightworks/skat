@@ -4,13 +4,10 @@ import threading
 import pytest
 from logline import current_traceparent, unit_trace
 
-from skat.web.presence import (
-    HOLD_SWEEP_EVERY_SECONDS,
-    PAUSE_SWEEP_EVERY_SECONDS,
-    Presence,
-)
+from skat.web.presence import Presence
 from skat.web.presence_commands import ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.idle_presence import (
     clear_no_hold,

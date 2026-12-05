@@ -10,9 +10,7 @@ from typing import TYPE_CHECKING
 import httpx2
 import pytest
 
-from skat.store.redis_clients import STREAM_LEASE_LASTS
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, LAPSE_SWEEP_EVERY, STREAM_RENEWAL_EVERY
-from tests.support.pods import Pods, running_pods
+from tests.support.pods import POD_TIMERS, Pods, running_pods
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
@@ -24,10 +22,10 @@ pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 HOLD_SECONDS = 3
 # What a loaded runner may add to the lapse, the hold and the sweep.
 MARGIN_SECONDS = 30
-LAPSE_WITHIN_SECONDS = STREAM_LEASE_LASTS.total_seconds() + LAPSE_SWEEP_EVERY.total_seconds()
-FREED_WITHIN_SECONDS = LAPSE_WITHIN_SECONDS + HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
+LAPSE_WITHIN_SECONDS = POD_TIMERS.stream_lease_lasts.total_seconds() + POD_TIMERS.lapse_sweep_every.total_seconds()
+FREED_WITHIN_SECONDS = LAPSE_WITHIN_SECONDS + HOLD_SECONDS + POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS
 # The last renewal is up to one renewal interval old when the pod dies, and the lease runs from it.
-NOT_BEFORE_SECONDS = (STREAM_LEASE_LASTS - STREAM_RENEWAL_EVERY).total_seconds() - 1
+NOT_BEFORE_SECONDS = (POD_TIMERS.stream_lease_lasts - POD_TIMERS.stream_renewal_every).total_seconds() - 1
 LEAVER_SEAT = 2
 
 
@@ -103,9 +101,13 @@ def test_a_hold_stored_before_both_pods_restarted_frees_the_chair_at_its_deadlin
         return now_stored
 
     poll_until(
-        lambda: holds_now() == frozenset(), within=HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + 30, what="the hold's lapse"
+        lambda: holds_now() == frozenset(),
+        within=HOLD_SECONDS + POD_TIMERS.hold_sweep_every_seconds + 30,
+        what="the hold's lapse",
     )
 
-    seconds_until_the_leaver_is_freed(pods, table_id, opener_cookie, HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + 30)
-    assert time.monotonic() - stopped < HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
+    seconds_until_the_leaver_is_freed(
+        pods, table_id, opener_cookie, HOLD_SECONDS + POD_TIMERS.hold_sweep_every_seconds + 30
+    )
+    assert time.monotonic() - stopped < HOLD_SECONDS + POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS
     assert occupants(pods, table_id, opener_cookie)[0] is not None

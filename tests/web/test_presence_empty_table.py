@@ -2,11 +2,9 @@ import asyncio
 
 import pytest
 
-from skat.web.presence import (
-    CHAIR_RELEASE_RETRY_SECONDS,
-    HOLD_SWEEP_EVERY_SECONDS,
-)
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS
 from skat.web.presence_line import PresenceTimer
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.log_lines import logged
 from tests.web.support.presence import (
     FAILURE_NAMING_AN_ACCOUNT,

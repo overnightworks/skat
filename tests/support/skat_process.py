@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
     from typing import IO
 
+    from skat.web.presence_timers import PresenceTimers
+
 REPOSITORY = Path(__file__).parents[2]
 # The source tree of this checkout's release; a process of another release runs on a copy that ships other migrations.
 CHECKOUT_SOURCE = REPOSITORY / "src"
@@ -32,6 +34,13 @@ REQUEST_TIMEOUT_SECONDS = 10
 SERVE = (
     "import sys; from pathlib import Path; from skat.host.main import main; "
     "main(['serve'], build_directory=Path(sys.argv[1]))"
+)
+# SERVE with the presence's timers a test names. It stays a separate text because a pod of another
+# release does not accept `presence_timers` and must keep running SERVE; this one's release must.
+SERVE_WITH_TIMERS = (
+    "import datetime, sys; from pathlib import Path; from skat.host.main import main; "
+    "from skat.web.presence_timers import PresenceTimers; "
+    "main(['serve'], build_directory=Path(sys.argv[1]), presence_timers={timers!r})"
 )
 MIGRATE = "from skat.host.main import main; main(['migrate'])"
 
@@ -83,10 +92,17 @@ class SkatProcess:
 
     It runs the release whose source tree is `source`, this checkout's unless another is given. Its settings come
     from `environment`; `start` waits until the process answers its readiness probe and `stop` ends it with SIGTERM,
-    as an orchestrator does.
+    as an orchestrator does. It runs the presence's production timers unless `presence_timers` names others.
     """
 
-    def __init__(self, environment: Mapping[str, str], log: Path, source: Path = CHECKOUT_SOURCE) -> None:
+    def __init__(
+        self,
+        environment: Mapping[str, str],
+        log: Path,
+        source: Path = CHECKOUT_SOURCE,
+        presence_timers: PresenceTimers | None = None,
+    ) -> None:
+        self._program = SERVE if presence_timers is None else SERVE_WITH_TIMERS.format(timers=presence_timers)
         self.port = free_port()
         self._environment = {
             **_process_environment(environment, source),
@@ -100,7 +116,7 @@ class SkatProcess:
     def start(self) -> None:
         self._log = self._log_path.open("ab")
         self._process = subprocess.Popen(  # noqa: S603 - the interpreter and the fixed program text are the test's own
-            [sys.executable, "-c", SERVE, str(FIXTURE_DIRECTORY)],
+            [sys.executable, "-c", self._program, str(FIXTURE_DIRECTORY)],
             env=self._environment,
             cwd=REPOSITORY,
             stdout=self._log,

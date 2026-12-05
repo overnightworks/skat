@@ -15,9 +15,8 @@ from redis.asyncio import Redis as AsyncRedis
 from tandem import Leases
 
 from skat.store.redis_clients import WAKE_KEY_PREFIX
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import EVENT, PresenceTimer
-from tests.support.pods import Pods, running_pods
+from tests.support.pods import POD_TIMERS, Pods, running_pods
 from tests.support.polling import poll_until
 from tests.support.redis import AGENT_KEY_PREFIX
 from tests.support.sign_in_settings import TEST_ISSUER
@@ -31,7 +30,7 @@ HOLD_SECONDS = 4
 EMPTY_TABLE_SECONDS = 600
 # What a loaded runner may add to the lapse's handover, the hold and the sweep.
 MARGIN_SECONDS = 30
-OUTCOME_WITHIN_SECONDS = HOLD_SECONDS + HOLD_SWEEP_EVERY_SECONDS + MARGIN_SECONDS
+OUTCOME_WITHIN_SECONDS = HOLD_SECONDS + POD_TIMERS.hold_sweep_every_seconds + MARGIN_SECONDS
 AGENT_SEAT = 1
 # The line agents writes for each signal the place store publishes to an agent.
 PLACE_PUBLISHED = "place_publish.ended"
@@ -42,7 +41,6 @@ def pods(postgres_template, tmp_path) -> Iterator[Pods]:
     with running_pods(
         postgres_template, tmp_path, chair_hold_seconds=HOLD_SECONDS, empty_table_seconds=EMPTY_TABLE_SECONDS
     ) as running:
-        running.settle_leases()
         yield running
 
 

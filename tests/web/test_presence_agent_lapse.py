@@ -13,9 +13,10 @@ from agents.member import LEASE_SECONDS
 from agents.turn import Principal
 from logline import Outcome
 
-from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS, ROSTER_READ_FAILED_EVENT
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, ROSTER_READ_FAILED_EVENT
 from skat.web.presence_line import EVENT, PresenceTimer
 from skat.web.presence_roster import SEEN_FOR_SECONDS, PresenceStoppedError, SeenGenerations
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.idle_presence import AGENT_FACTS, AGENT_ISSUER
 from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import OTHER_TABLE, TABLE, Notes, presence_on, run
