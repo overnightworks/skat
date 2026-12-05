@@ -80,8 +80,9 @@ class TestOwnership:
             transaction.add(duplicate)
 
     def test_a_set_the_store_refuses_for_another_reason_than_a_taken_name_fails_as_that_refusal(self, rule_sets):
+        nameless = a_set(name="")
         with pytest.raises(IntegrityError), rule_sets.begin() as transaction:
-            transaction.add(a_set(name=""))
+            transaction.add(nameless)
 
     def test_two_owners_may_hold_one_name_each_with_its_own_id(self, service):
         annas = service.save(ANNA, "Abend", EVENING)
