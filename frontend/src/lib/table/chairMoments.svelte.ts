@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import { stampBetween } from "#lib/cues.ts";
+import { wordSaidBetween } from "#lib/cues.ts";
 import type { MotionSet } from "#lib/motionSets.ts";
 import type { Playing } from "#lib/takt/player.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
@@ -60,13 +60,6 @@ const rest = (playing: Ending[]): void => {
     for (const end of playing.splice(0)) end();
 };
 
-// The seat that said the word an update brought; none for an update that brought none, and for a page that has no
-// table before it.
-function sayerBetween(previous: Table | undefined, next: Table): number | null {
-    if (stampBetween(previous, next) === null) return null;
-    return next.hand?.playing?.kontra?.said.at(-1)?.seat ?? null;
-}
-
 const wordStands = (table: Table): boolean => (table.hand?.playing?.kontra?.said.length ?? 0) > 0;
 
 const ringingSeats = (readings: ChairMomentReadings): number[] =>
@@ -91,7 +84,7 @@ function wordMoments(readings: ChairMomentReadings): void {
         const before = shown;
         shown = table ?? undefined;
         if (table !== null && table !== before) {
-            slamsAt = sayerBetween(before, table);
+            slamsAt = wordSaidBetween(before, table)?.seat ?? null;
             if (slamsAt !== null) untrack(readings.buzz);
             if (!wordStands(table)) rest(slams);
         }

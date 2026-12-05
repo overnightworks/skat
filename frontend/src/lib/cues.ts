@@ -225,7 +225,7 @@ function resultAppearedBetween(previous: Table, next: Table): Extract<Cue, { kin
 }
 
 // The word the update from `previous` to `next` brought, the last when it brought several.
-function wordSaidBetween(previous: Table | undefined, next: Table): SaidWord | null {
+export function wordSaidBetween(previous: Table | undefined, next: Table): SaidWord | null {
     if (previous === undefined || next.version <= previous.version) return null;
     const before = previous.hand?.playing?.kontra?.said ?? [];
     const after = next.hand?.playing?.kontra?.said ?? [];
