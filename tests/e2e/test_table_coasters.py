@@ -154,6 +154,8 @@ def test_a_tap_on_a_coaster_sounds_on_every_page(
 ) -> None:
     table = deal_a_game(form_factor)
     table.play_out(CARDS_IN_A_GAME)
+    # A phone's result card lies over the coasters of the far chairs, so the tap comes once the next hand runs.
+    start_the_next_hand(table)
     for person in table.everyone:
         expect(coasters(person)).to_have_count(len(table.names))
     heard_before = ready_to_hear(table)
