@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
     from typing import IO
 
-    from skat.web.presence import PresenceTimers
+    from skat.web.presence_timers import PresenceTimers
 
 REPOSITORY = Path(__file__).parents[2]
 # The source tree of this checkout's release; a process of another release runs on a copy that ships other migrations.
@@ -39,7 +39,7 @@ SERVE = (
 # release does not accept `presence_timers` and must keep running SERVE; this one's release must.
 SERVE_WITH_TIMERS = (
     "import datetime, sys; from pathlib import Path; from skat.host.main import main; "
-    "from skat.web.presence import PresenceTimers; "
+    "from skat.web.presence_timers import PresenceTimers; "
     "main(['serve'], build_directory=Path(sys.argv[1]), presence_timers={timers!r})"
 )
 MIGRATE = "from skat.host.main import main; main(['migrate'])"

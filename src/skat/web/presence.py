@@ -4,7 +4,6 @@ import uuid
 from concurrent.futures import CancelledError
 from contextlib import AsyncExitStack, contextmanager
 from dataclasses import dataclass
-from datetime import timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn
 
@@ -26,6 +25,7 @@ from skat.web.presence_roster import (
     SeenGenerations,
     StreamLeases,
 )
+from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS, PRODUCTION_TIMERS, PresenceTimers
 from skat.web.reaction_log import ReactionLog
 from skat.web.stream_holder import StreamHolder
 from skat.web.wakes import Registration, TableTopic, WakeList
@@ -41,39 +41,11 @@ if TYPE_CHECKING:
     from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 
 CHAIR_RELEASE_RETRY_SECONDS: Final = 15
-# A pod that dies loses its people from every read once this has passed since their last renewal.
-STREAM_LEASE_LASTS: Final = timedelta(seconds=30)
-# An open stream renews its lease this often and the pods sweep lapsed leases this often; the leases last longer than
-# a renewal, so a pod that dies loses its people within the lease plus one sweep.
-STREAM_RENEWAL_EVERY: Final = timedelta(seconds=10)
-LAPSE_SWEEP_EVERY: Final = timedelta(seconds=5)
 # A worker holding a table's row lock waits this long for the roster before the presence counts it as unknown.
 ROSTER_READ_TIMEOUT_SECONDS: Final = 3
 ROSTER_READ_FAILED_EVENT: Final = "presence_roster_read.failed"
-# Every pod looks for due chair holds and empty tables' ended waits this often, so a chair is freed and an empty table
-# ends at most this late.
-HOLD_SWEEP_EVERY_SECONDS: Final = 5
-# Every pod looks for pauses that are over and asks that fall due this often, so a table is dealt and an agent asked
-# again at most this late.
-PAUSE_SWEEP_EVERY_SECONDS: Final = 1
 
 log = structlog.get_logger()
-
-
-@dataclass(frozen=True, kw_only=True)
-class PresenceTimers:
-    """How long a stream's lease lasts and how often the pods renew it and sweep what is due: the composition root
-    passes them in, production runs the defaults, and a test's pods run short ones so that their waits are short.
-    A renewal comes more often than the lease lasts.
-    """
-
-    stream_lease_lasts: timedelta = STREAM_LEASE_LASTS
-    stream_renewal_every: timedelta = STREAM_RENEWAL_EVERY
-    lapse_sweep_every: timedelta = LAPSE_SWEEP_EVERY
-    hold_sweep_every_seconds: float = HOLD_SWEEP_EVERY_SECONDS
-
-
-PRODUCTION_TIMERS: Final = PresenceTimers()
 
 
 @dataclass(frozen=True, eq=False)

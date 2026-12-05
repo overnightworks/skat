@@ -23,7 +23,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
 from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
-from skat.web.presence import PRODUCTION_TIMERS, PresenceTimers
+from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.routes import BUILD_DIRECTORY
 from skat.web.secret_files import read_secret_file
 from skat.web.settings import DatabaseSettings, ServerSettings
@@ -171,9 +171,9 @@ def _run(command: str, run_server: Callable[..., None], build_directory: Path, p
             wake_channel=shared_wake_channel(settings.redis_url),
             place_store=shared_place_store(settings.redis_url),
             stream_leases=shared_stream_leases(settings.redis_url, lasts=presence_timers.stream_lease_lasts),
+            timers=presence_timers,
         ),
         database_ready=ReadinessProbe.over(engine),
-        presence_timers=presence_timers,
     )
     run_server(app, **uvicorn_options(settings))
 

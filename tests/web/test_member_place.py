@@ -14,7 +14,7 @@ from agents.turn import ToolRefusal
 from logline import REQUEST_EVENT, Outcome
 
 from skat.web.mcp import READ_TABLE_TOOL
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.log_lines import lines_of, logged
 from tests.support.played_game import after_the_first_game

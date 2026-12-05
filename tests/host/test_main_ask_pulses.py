@@ -19,7 +19,7 @@ from redis.asyncio import Redis as AsyncRedis
 from skat.store.redis_clients import WAKE_KEY_PREFIX
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN
 from skat.table.member_place import TABLE_PLACE_KIND
-from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from tests.support.polling import POLL_SECONDS, poll_until
 from tests.support.sign_in_settings import TEST_ISSUER
 

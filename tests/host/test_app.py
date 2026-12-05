@@ -17,7 +17,7 @@ from skat.table.records import Actor, CreateTable, EndReason, SitDown, TableId
 from skat.table.service import TableService
 from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, HOME_PATH
 from skat.web.paused import PAUSED_TABLES_PATH
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.secret_files import StartRefusedError
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from tests.support.attendance import streaming

@@ -46,9 +46,10 @@ from skat.web.member_place import member_front, standing_signal, tools_signal, v
 from skat.web.nudging import create_nudging_router
 from skat.web.paused import create_paused_router
 from skat.web.playing import create_playing_router
-from skat.web.presence import PRODUCTION_TIMERS, Presence, PresenceTimers, StandingSignal
+from skat.web.presence import Presence, StandingSignal
 from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler, Scheduler
+from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
 from skat.web.ready import create_ready_router
@@ -147,8 +148,9 @@ class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
     with its name and owner, the leases that count who watches which table, and how a pod stops itself when the wake
-    channel cannot be heard. `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None
-    while it has no valid list); no source means the app has not adopted the admission.
+    channel cannot be heard, and the timers of the presence they all run. `sharing_list` reads the list of who said yes
+    to agents, as the pod holds it now (None while it has no valid list); no source means the app has not adopted the
+    admission.
     """
 
     rate_limits: RateLimitBackend
@@ -157,6 +159,7 @@ class PodLinks:
     stream_leases: StreamLeases
     end_process: Callable[[], None] = end_with_sigterm
     sharing_list: Callable[[], SharingList | None] | None = None
+    timers: PresenceTimers = PRODUCTION_TIMERS
 
 
 def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
@@ -342,7 +345,6 @@ def _presence(
     pods: PodLinks,
     changes: ResourceChanges,
     issuer: str,
-    timers: PresenceTimers,
 ) -> Presence:
     return Presence(
         _chair_hold(settings, tables, clock, scheduler),
@@ -354,7 +356,7 @@ def _presence(
         pods.stream_leases,
         _end_answers(tables),
         _standing_signal(tables),
-        timers,
+        pods.timers,
     )
 
 
@@ -624,7 +626,6 @@ def create_app(
     rounds: ServerRounds = STANDARD_ROUNDS,
     resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
-    presence_timers: PresenceTimers = PRODUCTION_TIMERS,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
     pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
@@ -641,9 +642,7 @@ def create_app(
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
-    presence = _presence(
-        settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer, presence_timers
-    )
+    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     app = _new_app(

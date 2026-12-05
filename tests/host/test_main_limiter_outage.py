@@ -18,7 +18,7 @@ from skat.store.redis_clients import (
 )
 from skat.table.records import Actor, CreateTable, SitDown
 from skat.web.constants import ACCOUNT_PATH, HEALTH_PATH
-from skat.web.presence import STREAM_LEASE_LASTS
+from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets

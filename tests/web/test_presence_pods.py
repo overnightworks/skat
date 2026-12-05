@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from skat.store.redis_clients import shared_stream_leases
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS, STREAM_LEASE_LASTS
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, STREAM_LEASE_LASTS
 from tests.support.redis import settle_lease_epochs
 from tests.web.support.presence import TABLE
 

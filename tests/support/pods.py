@@ -18,7 +18,7 @@ from skat.table.records import OccupantKind
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
-from skat.web.presence import PresenceTimers
+from skat.web.presence_timers import PresenceTimers
 from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.in_memory_stores import in_process_rate_limits

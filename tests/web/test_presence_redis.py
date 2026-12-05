@@ -7,7 +7,7 @@ import asyncio
 import pytest
 
 from skat.store.redis_clients import shared_stream_leases
-from skat.web.presence import STREAM_LEASE_LASTS
+from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.wakes import TableTopic
 from tests.support.idle_presence import idle_presence, idle_wakes
 

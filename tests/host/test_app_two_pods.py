@@ -19,7 +19,7 @@ from skat.store.redis_clients import (
     shared_wake_channel,
 )
 from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
-from skat.web.presence import STREAM_LEASE_LASTS
+from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets

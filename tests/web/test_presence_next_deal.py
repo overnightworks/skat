@@ -9,8 +9,8 @@ from skat.table.records import HandProgress, SitDown, TableId
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.table.service import TableService
 from skat.web.playing import TABLE_CARD_SUFFIX
-from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.presence_line import PresenceTimer
+from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.streams import IDLE_HEARTBEAT
 from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
 from skat.web.tables import TABLES_PATH
