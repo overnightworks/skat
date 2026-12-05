@@ -498,13 +498,11 @@ NOBODY: Final = Attendance(frozenset(), frozenset())
 
 
 @overload
-def present_at(table: TableRecord, attendance: Attendance) -> frozenset[str]: ...  # pragma: no cover - a signature
+def present_at(table: TableRecord, attendance: Attendance) -> frozenset[str]: ...
 
 
 @overload
-def present_at(
-    table: TableRecord, attendance: Attendance | None
-) -> frozenset[str] | None: ...  # pragma: no cover - an overload's body is its signature
+def present_at(table: TableRecord, attendance: Attendance | None) -> frozenset[str] | None: ...
 
 
 def present_at(table: TableRecord, attendance: Attendance | None) -> frozenset[str] | None:

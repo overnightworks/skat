@@ -13,7 +13,14 @@ from pydantic import ValidationError
 from sqlalchemy import inspect
 from sqlalchemy.engine import make_url
 
-from skat.host.main import create_database_engine, main, streams_ending_server, uvicorn_options
+from skat.host.main import (
+    StreamsEndingServer,
+    create_database_engine,
+    main,
+    serve,
+    streams_ending_server,
+    uvicorn_options,
+)
 from skat.store import migrate as migrate_module
 from skat.store.migrate import RevisionNotServedError, create_store_engine, migrate
 from skat.store.rule_sets import PostgresRuleSets
@@ -383,6 +390,24 @@ class TestUvicornOptions:
         server = streams_ending_server(app, **options)
 
         assert (server.config.ssl_keyfile, server.config.ssl_certfile) == ("key.pem", "certificate.pem")
+
+    def test_serves_until_told_to_stop_and_ends_the_streams_on_the_way_out(self, sign_in_settings, monkeypatch):
+        app = FastAPI()
+        streams_stopped = []
+        app.state.stop_streams = lambda: streams_stopped.append(True)
+        start = StreamsEndingServer.startup
+
+        async def start_and_request_exit(self, sockets=None):
+            await start(self, sockets)
+            self.should_exit = True
+
+        monkeypatch.setattr(StreamsEndingServer, "startup", start_and_request_exit)
+        options = uvicorn_options(sign_in_settings().settings)
+        options["port"] = 0
+
+        serve(app, **options)
+
+        assert streams_stopped == [True]
 
 
 class TestRefusedRedisSetting:

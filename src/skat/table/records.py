@@ -736,7 +736,7 @@ class Replay:
     holder: str | None = None
 
 
-class AddressedCommand(Protocol):  # pragma: no cover - a port's method bodies are signatures; the commands run
+class AddressedCommand(Protocol):
     """A request the table runs: `command_id` is the client's key for retrying it, `table_id` names the table."""
 
     @property

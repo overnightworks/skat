@@ -234,7 +234,7 @@ class _TopicHoldingSource(ABC):
         self._wakes.unregister(narrowing.present(self._registration))
 
     @abstractmethod
-    async def _listed(self, actor: Actor) -> tuple[TableVersion, ...]: ...  # pragma: no cover - abstract
+    async def _listed(self, actor: Actor) -> tuple[TableVersion, ...]: ...
 
     async def _leased_seats(self, listed: tuple[TableVersion, ...], agents: frozenset[str]) -> frozenset[OccupiedChair]:
         return await run_in_threadpool(self._tables.leased_seats, [table.table_id for table in listed], agents)
@@ -287,7 +287,7 @@ class AccountTablesSource(_TopicHoldingSource, ABC):
         return tuple(table for table in held if table.table_id.value != self._apart_from)
 
     @abstractmethod
-    def _message_of(self, entries: tuple[LobbyEntryView, ...]) -> SourceMessage: ...  # pragma: no cover - abstract
+    def _message_of(self, entries: tuple[LobbyEntryView, ...]) -> SourceMessage: ...
 
 
 class OpenTablesSource(_TopicHoldingSource):

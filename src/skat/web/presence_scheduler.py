@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
 
-class Scheduler(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
+class Scheduler(Protocol):
     def schedule(self, delay: float, action: Callable[[], Awaitable[None]]) -> None:
         """Run `action` once after `delay` seconds; call it on the event loop's thread."""
         ...

@@ -3,6 +3,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from webauth.middleware import admitted_user
 
+from skat.engine.narrowing import present
 from skat.web.constants import ACCOUNT_CONSOLE_PATH, ACCOUNT_PATH
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
@@ -22,11 +23,8 @@ def create_account_router(oidc_issuer: str) -> APIRouter:
 
     @router.api_route(ACCOUNT_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.ACCOUNT_NAME))
     def account(request: Request, response: Response) -> AccountName:
-        user = admitted_user(request)
-        # The gate refuses a request without a session before the route runs, so a missing user is a wiring fault.
-        if user is None:  # pragma: no cover
-            message = "The account route ran without an admitted user."
-            raise RuntimeError(message)
+        # The gate refuses a request without a session before the route runs.
+        user = present(admitted_user(request))
         # The answer names the session's person, so no cache may keep it past the gate.
         response.headers["Cache-Control"] = "no-store"
         return AccountName(name=user.username)

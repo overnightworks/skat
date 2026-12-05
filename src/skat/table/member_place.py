@@ -219,7 +219,7 @@ class AcceptResult:
     result_pending: bool = False
 
 
-class MemberBook(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
+class MemberBook(Protocol):
     def locked_book_entry(self, table_id: TableId, agent_account: str) -> BookEntry | None:
         """The agent's row at the table, locked for the transaction, or None when the book holds none."""
         ...

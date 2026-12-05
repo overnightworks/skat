@@ -5,7 +5,7 @@ if TYPE_CHECKING:
     from enum import StrEnum
 
 
-class StepOutcome[GameState](Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
+class StepOutcome[GameState](Protocol):
     @property
     def state(self) -> GameState: ...
 

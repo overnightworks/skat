@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from skat.engine.bidding import PassedIn
 from skat.engine.cards import DECK
 from skat.engine.deal import next_dealer, positions_from
+from skat.engine.narrowing import present
 from skat.engine.ramsch import RamschPlaying
 from skat.engine.tricks import Playing
 from skat.table.auction import AuctionView, auction_view_of
@@ -245,11 +246,9 @@ def _hand_views(table: TableRecord, viewer_account_id: str) -> tuple[HandView | 
     """The hand view and each seat's part of it; both are empty while no hand runs."""
     if table.hand is None:
         return None, {}
-    # The store writes the dealer with the hand, so a hand without a dealer is a wiring fault.
-    if table.dealer is None:  # pragma: no cover
-        message = f"table {table.id.value} holds a hand and no dealer"
-        raise RuntimeError(message)
-    positions = positions_from(table.dealer)
+    # The store writes the dealer with the hand.
+    dealer = present(table.dealer)
+    positions = positions_from(dealer)
     state = declaring_of(table)
     playing = game_of(table)
     stage = pushing_of(table)
@@ -264,31 +263,29 @@ def _hand_views(table: TableRecord, viewer_account_id: str) -> tuple[HandView | 
     )
     pushes = 0 if stage is None else stage.pushes
     hand_view = HandView(
-        table.dealer,
+        dealer,
         tuple(card for card in DECK if card in own_cards),
         _skat_count(table.hand, state, stage),
-        auction_view_of(table, viewer_account_id, table.dealer, waiting=waiting_seat is not None),
+        auction_view_of(table, viewer_account_id, dealer, waiting=waiting_seat is not None),
         declaring_view_of(
             state,
-            table.dealer,
+            dealer,
             () if state is None else hands[state.declarer],
             shown=table.progress.shortening_refused_by is not None,
         ),
         playing_view_of(
             playing,
-            table.dealer,
+            dealer,
             acting_positions,
             show_running_points=table.options.show_running_points,
             asked=table.progress.give_up,
             shortening_refused_by=table.progress.shortening_refused_by,
             played_open=table.progress.played_open,
-            kontra=kontra_view_of(table, playing, table.dealer, acting_positions)
-            if isinstance(playing, Playing)
-            else None,
+            kontra=kontra_view_of(table, playing, dealer, acting_positions) if isinstance(playing, Playing) else None,
         ),
         isinstance(playing, RamschPlaying) or (stage is not None and state is None),
         waiting_seat,
-        pushing_view_of(stage, table.options, table.progress.pushing, table.dealer, acting_positions),
+        pushing_view_of(stage, table.options, table.progress.pushing, dealer, acting_positions),
         pushes,
         pushes_factor(pushes, table.options),
         _abort_votes(table),

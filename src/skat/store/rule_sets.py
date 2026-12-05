@@ -38,7 +38,7 @@ class _PostgresRuleSetTransaction:
         except IntegrityError as failure:
             if getattr(failure.orig, "sqlstate", None) == UNIQUE_VIOLATION:
                 raise DuplicateRuleSetError from failure
-            raise  # pragma: no cover
+            raise
 
     def delete(self, owner_account: str, rule_set_id: RuleSetId) -> bool:
         deleted = self._connection.execute(

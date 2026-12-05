@@ -160,8 +160,7 @@ relative_files = true
 omit = ["src/skat/web/words.py"]
 
 [tool.coverage.report]
-exclude_lines = [
-    "pragma: no cover",
+exclude_also = [
     "if TYPE_CHECKING:",
     "if __name__ == .__main__.",
 ]
