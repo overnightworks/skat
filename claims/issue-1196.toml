@@ -1,0 +1,8 @@
+claim_id = "b3e79dd43b5f4bfca80fcbd3d43bbfd8"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "1b9a359b37a680c5d9b927f391e78fa139592871"
+branch = "claude/issue-1196-agents-pin-and-its-two-deletions"
+scope = ["pyproject.toml", "src/skat/table/member_place.py", "src/skat/web", "tests", "uv.lock"]
+opened_commit = "d441dfe1f1c869eff50050911b0f4ad06d4c93e9"
+whole_reason = "The pin move and the two deletions it enables are one change: the deletions need the new pin, and the pin move needs its call sites adapted in the same commit."
