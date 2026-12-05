@@ -3,9 +3,9 @@ import type { MotionSet } from "#lib/motionSets.ts";
 import { fork, seedOf, type Fork } from "#lib/takt/seed.ts";
 import { spokenName, spokenOf, type Thrown } from "../../routes/(start)/reaction.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
-import { boxAt, placeAt, type Anchor } from "./anchors.ts";
+import { boxAt, placeAt, TABLE, type Anchor } from "./anchors.ts";
 import { lieOf, timelineOf, type AnimationSpec, type Measured, type Shaken } from "./animation.ts";
-import { markedAt, playAt, type Ending } from "./moments.ts";
+import { markedAt, playAt, shakeAt, type Ending } from "./moments.ts";
 import type { Emote } from "./scene.ts";
 
 /** What the reactions' moment reads of the page, each as it stands when it is asked. */
@@ -52,7 +52,6 @@ const SLOTS = [
 const JITTER = 0.025;
 
 const FELT: Anchor = { role: "felt" };
-const TABLE: Anchor = { role: "table" };
 
 // Where a throw lies comes from the game's seed and the throw's number alone, so every seat and a reload draw it alike.
 function landingOf(seed: string, number: number): Pick<LyingThrow, "x" | "y"> {
@@ -87,12 +86,9 @@ function play(thrown: Thrown, spec: AnimationSpec, set: MotionSet | undefined, s
     const shaken: Partial<Record<Shaken, Anchor | null>> = { thrower: chairOf(thrown), table: TABLE };
     const flown =
         timeline.seconds > 0 ? [playAt(drawingOf(thrown), timeline.tracks, timeline.seconds, { stays: true })] : [];
-    const shakes = jolts.map(({ on, track, seconds, startsAfter }) => {
-        // A jolt is compiled only on a place a throw measures: the table, and the thrower's chair where it is marked,
-        // which a watcher has none.
-        const place = shaken[on] as Anchor;
-        return playAt(place, track, seconds, { startsAfter, composite: "add" });
-    });
+    // A jolt is compiled only on a place a throw measures: the table, and the thrower's chair where it is marked,
+    // which a watcher has none.
+    const shakes = jolts.map((jolt) => shakeAt(shaken[jolt.on] as Anchor, jolt));
     return [...flown, ...shakes];
 }
 

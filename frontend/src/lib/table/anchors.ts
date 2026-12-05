@@ -25,6 +25,9 @@ export type Anchor =
     | { readonly role: "felt" }
     | { readonly role: "table" };
 
+/** The table a jolt shakes. */
+export const TABLE: Anchor = { role: "table" };
+
 /**
  * What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's
  * name; and at a chair the stamp of the word said there, the cowbell that rings over it and its coaster, each named as

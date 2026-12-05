@@ -1,11 +1,10 @@
 import { untrack } from "svelte";
 import { wordSaidBetween } from "#lib/cues.ts";
 import type { MotionSet } from "#lib/motionSets.ts";
-import type { Playing } from "#lib/takt/player.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
-import { boxAt, partAt, type Anchor } from "./anchors.ts";
-import { joltsOf, movedOf, type ChairMomentSpec, type ChairMomentSpecs, type Shake, type Shaken } from "./animation.ts";
-import { playAt, playPartsAt, type Ending } from "./moments.ts";
+import { boxAt, partAt, TABLE, type Anchor } from "./anchors.ts";
+import { joltsOf, movedOf, type ChairMomentSpec, type ChairMomentSpecs, type Shaken } from "./animation.ts";
+import { playPartsAt, shakeAt, type Ending } from "./moments.ts";
 import type { ChairScene } from "./scene.ts";
 
 /** What the chairs' moments read of the page, each as it stands when it is asked. */
@@ -24,10 +23,8 @@ export interface ChairMomentReadings {
     readonly buzz: () => void;
 }
 
-const TABLE: Anchor = { role: "table" };
 const chairAt = (seat: number): Anchor => ({ role: "chair", seat });
 const heightOf = (drawn: Element | undefined): number | undefined => drawn?.getBoundingClientRect().height;
-const added = ({ startsAfter }: Shake): Playing => ({ startsAfter, composite: "add" });
 
 // Plays `spec` in `set` on what a look marks: its slam and its swing on the parts at the chair the moment is `about`,
 // and each jolt as a play that adds, on the table, on that chair, and on the coaster at each of `seats`, which hops by
@@ -44,14 +41,10 @@ function play(spec: ChairMomentSpec, set: MotionSet, about: number | null, seats
     const { tracks, seconds } = movedOf(spec, heights, set);
     const moved = chair === undefined || seconds === 0 ? [] : [playPartsAt(chair, tracks, seconds)];
     const places: Partial<Record<Shaken, Anchor>> = { table: TABLE, seat: chair };
-    const shaken = joltsOf(spec, heights, set).map((jolt) =>
-        // A jolt is compiled only on a place measured here, which is one of these two.
-        playAt(places[jolt.on] as Anchor, jolt.track, jolt.seconds, added(jolt)),
-    );
+    // A jolt is compiled only on a place measured here, which is one of these two.
+    const shaken = joltsOf(spec, heights, set).map((jolt) => shakeAt(places[jolt.on] as Anchor, jolt));
     const hopped = coasters.flatMap(({ seat, height }) =>
-        joltsOf(spec, { coasters: height }, set).map((jolt) =>
-            playPartsAt(chairAt(seat), { coaster: jolt.track }, jolt.seconds, added(jolt)),
-        ),
+        joltsOf(spec, { coasters: height }, set).map((jolt) => shakeAt(chairAt(seat), jolt, "coaster")),
     );
     return [...moved, ...shaken, ...hopped];
 }

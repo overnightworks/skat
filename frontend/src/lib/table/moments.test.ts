@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import type { Pose } from "#lib/takt/timeline.ts";
-import { drawnAt, laidAt, mark, takeAllAway } from "./anchors.fixtures.ts";
-import type { Anchor } from "./anchors.ts";
-import { markedAt, playAt, playPartsAt } from "./moments.ts";
+import { drawnAt, laidAt, mark, playingOn, takeAllAway } from "./anchors.fixtures.ts";
+import { TABLE, type Anchor } from "./anchors.ts";
+import { markedAt, playAt, playPartsAt, shakeAt } from "./moments.ts";
 
 const SLOT: Anchor = { role: "trick-slot", seat: 1 };
 const TOP: Anchor = { role: "pile", seat: 1 };
@@ -117,7 +117,6 @@ describe("the ending of what was played", () => {
 });
 
 describe("a play that adds", () => {
-    const TABLE: Anchor = { role: "table" };
     const shakes = (): Pose => ({ ...POSE, x: 0, y: 3 });
 
     it("leaves another play on the same place playing, and each adds to what plays there", () => {
@@ -161,6 +160,23 @@ describe("a play that adds", () => {
 
         expect(table.playing).toEqual([]);
         expect(laid.card.playing).toEqual([]);
+    });
+});
+
+describe("a jolt played at its place", () => {
+    const CHAIR: Anchor = { role: "chair", seat: 1 };
+    const hops = (): Pose => ({ ...POSE, x: 0, y: -3 });
+
+    it.each([
+        { name: "what a look marked for its place", part: undefined, shaken: "rests" },
+        { name: "the part named at its place", part: "coaster", shaken: "coaster" },
+    ] as const)("plays on $name alone, from its first strike on and added to what moves it", ({ part, shaken }) => {
+        const laid = laidAt(CHAIR, PLACE);
+
+        shakeAt(CHAIR, { on: "seat", track: hops, startsAfter: 0.25, seconds: 0.75 }, part);
+
+        expect(playingOn(laid)).toEqual(laid[shaken].playing);
+        expect(laid[shaken].playing).toMatchObject([{ adds: true, milliseconds: 500 }]);
     });
 });
 
