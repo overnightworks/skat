@@ -326,8 +326,8 @@ describe("the legend", () => {
     });
 
     it("keeps every suit when two suit games reach the same value", () => {
-        const [first, second, ...rest] = SUITS;
-        const sharing = [first, { ...second, value: first.value }, ...rest];
+        const sharedValue = 60;
+        const sharing = SUITS.map((each, at) => (at < 2 ? { ...each, value: sharedValue } : each));
         expect(barOf({ hand_values: [...sharing, GRAND] }).legend).toEqual([...sharing, GRAND]);
     });
 });
