@@ -186,7 +186,7 @@ def own_values(person: Page, table: BiddingTable) -> list[int]:
     """The values `person`'s cards reach in the four suit games, lowest first, from their own answer: the deal is the
     server's."""
     reaches = auction_of(person, table)["hand_values"]
-    return [reached["value"] for reached in reaches if reached["game"] not in _NO_SUIT_GAMES]
+    return sorted({reached["value"] for reached in reaches if reached["game"] not in _NO_SUIT_GAMES})
 
 
 def first_bid_above(value: int) -> int:

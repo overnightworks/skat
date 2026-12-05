@@ -324,6 +324,12 @@ describe("the legend", () => {
     it("lists the four suits and then Grand with their values, and not Null", () => {
         expect(barOf({}).legend).toEqual([...SUITS, GRAND]);
     });
+
+    it("keeps every suit when two suit games reach the same value", () => {
+        const [first, second, ...rest] = SUITS;
+        const sharing = [first, { ...second, value: first.value }, ...rest];
+        expect(barOf({ hand_values: [...sharing, GRAND] }).legend).toEqual([...sharing, GRAND]);
+    });
 });
 
 describe("the whole scale", () => {

@@ -78,10 +78,14 @@ function partIn(table: Table): Part | null {
     return { auction, awaiting: auction.awaiting, seat, passed: hasPassed(auction, seat) };
 }
 
+function suitGames({ hand_values: reached }: Auction): BidReach[] {
+    return reached.filter((each) => isSuitGame(each.game));
+}
+
 // What his cards reach in the four suit games, which the chips, the green zone and the hold hint go by: of two games
 // worth the same, the one of the higher base value stands for the value, which comes last.
-function suitReach({ hand_values: reached }: Auction): BidReach[] {
-    const suits = reached.filter((each) => isSuitGame(each.game));
+function suitReach(auction: Auction): BidReach[] {
+    const suits = suitGames(auction);
     return suits.filter((each, at) => suits.findLastIndex((other) => other.value === each.value) === at);
 }
 
@@ -132,7 +136,7 @@ export function bidBar(table: Table): BidBar | null {
             mine: limit?.value === value,
         })),
         reach: reached,
-        legend: [...suits, ...reached.filter((each) => each.game === "grand")],
+        legend: [...suitGames(auction), ...reached.filter((each) => each.game === "grand")],
     };
 }
 
