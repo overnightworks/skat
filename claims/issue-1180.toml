@@ -1,8 +1,0 @@
-claim_id = "b78afb7b126249468868c06946cf6387"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "b7176dbe81c24ec92cb5095707ff8fec1da35a4a"
-branch = "claude/issue-1180-hops-drop-when-done"
-scope = ["frontend/src/lib/table/anchors.fixtures.ts", "frontend/src/lib/table/chairMoments.svelte.test.ts", "frontend/src/lib/table/chairMoments.svelte.ts", "frontend/src/lib/table/moments.test.ts", "frontend/src/lib/table/moments.ts"]
-opened_commit = "b5dd69ad998617f40d1e3381381fe59b48e821f2"
-whole_reason = "The play that reports its end and the list that drops it are one change."
