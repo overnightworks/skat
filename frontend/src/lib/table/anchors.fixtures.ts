@@ -60,15 +60,15 @@ export function drawnAt({ x, y, width, turn }: Place): Drawn {
 }
 
 /**
- * Lets everything each of `drawn` still plays play out, as a browser does when a play's time is up: a play that does
- * not stay is played no longer, and each tells who listens that it has finished.
+ * Lets everything each of `drawn` still plays play out, as a browser does when a play's time is up: only a play that
+ * stays is played on, and each tells who listens that it has finished.
  */
 export function playOut(...drawn: readonly Drawn[]): void {
-    for (const { playing } of drawn)
-        for (const played of [...playing]) {
-            if (!played.stays) playing.splice(playing.indexOf(played), 1);
-            (animations.get(played) as Animation).dispatchEvent(new Event("finish"));
-        }
+    for (const { playing } of drawn) {
+        const finished = playing.splice(0);
+        playing.push(...finished.filter(({ stays }) => stays));
+        for (const played of finished) (animations.get(played) as Animation).dispatchEvent(new Event("finish"));
+    }
 }
 
 /** Everything the pieces in `drawn` are still asked to play. */
