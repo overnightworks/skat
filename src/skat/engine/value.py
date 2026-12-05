@@ -150,8 +150,8 @@ class HandValue:
 
 def game_values(hand: Collection[Card]) -> tuple[HandValue, ...]:
     """What each game is worth with the hand's own matadors and no level above the game, one entry per game in rising
-    order, of two games worth the same the one of the lower base value first. Null is worth its plain 23: Hand and Ouvert
-    are declared, not reached by the cards.
+    order, of two games worth the same the one of the lower base value first. Null is worth its plain 23: Hand and
+    Ouvert are declared, not reached by the cards.
     """
     reached: list[tuple[int, int, GameKind]] = []
     for kind in GameKind:
