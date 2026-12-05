@@ -60,13 +60,6 @@ async def _settle_epochs(url: str, *key_prefixes: str) -> None:
         await client.aclose()
 
 
-async def settle_agent_epoch(url: str) -> None:
-    """Ends the restart grace of the agents' leases on the Redis at `url`: the roster then vouches that no agent is
-    present where it lists none.
-    """
-    await _settle_epochs(url, AGENT_KEY_PREFIX)
-
-
 async def settle_lease_epochs(url: str) -> None:
     """Ends the restart grace of every lease the pods keep on the Redis at `url`: the streams' and the agents'."""
     await _settle_epochs(url, WAKE_KEY_PREFIX, AGENT_KEY_PREFIX)

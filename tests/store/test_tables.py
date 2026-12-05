@@ -34,7 +34,7 @@ from skat.table.rules import STAND_UP
 from skat.table.service import CommandIdReusedError, TableService
 from skat.table.style import CHANGE_STYLE, StyleCommand
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
-from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, end_the_table, lapse_the_empty_wait

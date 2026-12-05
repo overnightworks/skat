@@ -12,7 +12,7 @@ from webauth.ports import AccountKind
 from scripts.shard_selection import select_shard
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
-from skat.web.presence import PAUSE_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table

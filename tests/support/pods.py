@@ -18,11 +18,12 @@ from skat.table.records import OccupantKind
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
+from skat.web.presence_timers import PresenceTimers
 from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.postgres import created_database
-from tests.support.redis import fresh_database_url, settle_agent_epoch, settle_lease_epochs
+from tests.support.redis import fresh_database_url, settle_lease_epochs
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
 from tests.support.skat_process import SkatProcess
@@ -38,6 +39,14 @@ SAME_ORIGIN = {"origin": TEST_PUBLIC_ORIGIN}
 
 
 SEEDED_AGENT_OWNER = "owner-of-the-seeded-agent"
+# The pods' lease and sweeps run short, so a test waits seconds for a lapse and a sweep; a lease outlasts three
+# renewals, which a loaded runner may delay.
+POD_TIMERS = PresenceTimers(
+    stream_lease_lasts=timedelta(seconds=6),
+    stream_renewal_every=timedelta(seconds=2),
+    lapse_sweep_every=timedelta(seconds=1),
+    hold_sweep_every_seconds=1,
+)
 
 
 def new_command_id() -> str:
@@ -237,12 +246,6 @@ class Pods:
         with self.engine.connect() as connection:
             return connection.execute(select(func.now())).scalar_one()
 
-    def settle_leases(self) -> None:
-        """End the restart grace of the leases: the roster then vouches that nobody is at a table that lists nobody,
-        where it would answer unsettled until the lease's lifetime has passed since the Redis database was filled.
-        """
-        asyncio.run(settle_lease_epochs(self.redis_url))
-
     def stop_both(self) -> None:
         """Stop both processes with SIGTERM, as a rollout does."""
         for process in (self.first, self.second):
@@ -274,13 +277,17 @@ def running_pods(postgres_template: str, directory: Path, **settings: str | int)
     """
     with created_database(postgres_template) as database_url:
         redis_url = fresh_database_url()
-        # A new Redis keeps agents' roster unsettled for a lease span, and an unsettled roster frees and ends nothing.
-        asyncio.run(settle_agent_epoch(redis_url))
+        # A new Redis keeps the rosters of the streams and the agents unsettled for a lease span, and an unsettled
+        # roster frees and ends nothing until its subjects are tried again.
+        asyncio.run(settle_lease_epochs(redis_url))
         sign_in = build_sign_in_settings(
             directory, database_url=without_password(database_url), redis_url=redis_url, **settings
         )
         engine = create_store_engine(database_url)
-        processes = [SkatProcess(sign_in.environment, directory / f"pod-{name}.log") for name in ("first", "second")]
+        processes = [
+            SkatProcess(sign_in.environment, directory / f"pod-{name}.log", presence_timers=POD_TIMERS)
+            for name in ("first", "second")
+        ]
         try:
             for process in processes:
                 process.start()

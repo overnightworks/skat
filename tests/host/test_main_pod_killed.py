@@ -8,18 +8,19 @@ from contextlib import suppress
 import httpx2
 import pytest
 
-from skat.store.redis_clients import STREAM_LEASE_LASTS
-from skat.web.presence import LAPSE_SWEEP_EVERY, STREAM_RENEWAL_EVERY
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
+from tests.support.pods import POD_TIMERS
 from tests.support.polling import poll_until
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 # What a loaded runner may add to the sweep.
 MARGIN_SECONDS = 10
-WITHIN_SECONDS = STREAM_LEASE_LASTS.total_seconds() + LAPSE_SWEEP_EVERY.total_seconds() + MARGIN_SECONDS
+WITHIN_SECONDS = (
+    POD_TIMERS.stream_lease_lasts.total_seconds() + POD_TIMERS.lapse_sweep_every.total_seconds() + MARGIN_SECONDS
+)
 # The last renewal is up to one renewal interval old when the pod dies, and the lease runs from it.
-NOT_BEFORE_SECONDS = (STREAM_LEASE_LASTS - STREAM_RENEWAL_EVERY).total_seconds() - 1
+NOT_BEFORE_SECONDS = (POD_TIMERS.stream_lease_lasts - POD_TIMERS.stream_renewal_every).total_seconds() - 1
 
 
 def test_a_killed_pods_watcher_is_counted_by_the_other_pod_until_its_lease_runs_out_and_not_longer(pods):

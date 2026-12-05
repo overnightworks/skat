@@ -19,6 +19,7 @@ from skat.store.redis_clients import (
     shared_wake_channel,
 )
 from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
+from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -45,7 +46,7 @@ def pod_links(redis_url):
         rate_limits=shared_rate_limits(redis_url),
         wake_channel=shared_wake_channel(redis_url),
         place_store=shared_place_store(redis_url),
-        stream_leases=shared_stream_leases(redis_url),
+        stream_leases=shared_stream_leases(redis_url, lasts=STREAM_LEASE_LASTS),
     )
 
 

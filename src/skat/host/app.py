@@ -49,6 +49,7 @@ from skat.web.playing import create_playing_router
 from skat.web.presence import Presence, StandingSignal
 from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.presence_scheduler import LoopScheduler, Scheduler
+from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.pushing import create_pushing_router
 from skat.web.reacting import create_reacting_router
 from skat.web.ready import create_ready_router
@@ -147,8 +148,9 @@ class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
     with its name and owner, the leases that count who watches which table, and how a pod stops itself when the wake
-    channel cannot be heard. `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None
-    while it has no valid list); no source means the app has not adopted the admission.
+    channel cannot be heard, and the timers of the presence they all run. `sharing_list` reads the list of who said yes
+    to agents, as the pod holds it now (None while it has no valid list); no source means the app has not adopted the
+    admission.
     """
 
     rate_limits: RateLimitBackend
@@ -157,6 +159,7 @@ class PodLinks:
     stream_leases: StreamLeases
     end_process: Callable[[], None] = end_with_sigterm
     sharing_list: Callable[[], SharingList | None] | None = None
+    timers: PresenceTimers = PRODUCTION_TIMERS
 
 
 def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
@@ -353,6 +356,7 @@ def _presence(
         pods.stream_leases,
         _end_answers(tables),
         _standing_signal(tables),
+        pods.timers,
     )
 
 

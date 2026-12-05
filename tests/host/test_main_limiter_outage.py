@@ -18,6 +18,7 @@ from skat.store.redis_clients import (
 )
 from skat.table.records import Actor, CreateTable, SitDown
 from skat.web.constants import ACCOUNT_PATH, HEALTH_PATH
+from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -53,7 +54,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
             rate_limits=shared_rate_limits(redis.url),
             wake_channel=shared_wake_channel(redis.url),
             place_store=shared_place_store(redis.url),
-            stream_leases=shared_stream_leases(redis.url),
+            stream_leases=shared_stream_leases(redis.url, lasts=STREAM_LEASE_LASTS),
             end_process=lambda: process_ended.append(True),
         ),
     )

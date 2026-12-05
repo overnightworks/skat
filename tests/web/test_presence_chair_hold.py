@@ -5,8 +5,9 @@ arrival, and sweeps the due holds with a guard that frees only an account the ro
 import pytest
 
 from skat.web import presence as presence_module
-from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS, Presence
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, Presence
 from skat.web.presence_line import EVENT, PresenceTimer
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.idle_presence import (
     AGENT_FACTS,
     idle_agent_leases,

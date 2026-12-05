@@ -9,7 +9,7 @@ from agents.member import INVITATION_SECONDS
 
 from skat.table.member_place import ENDED_CALL_KEPT
 from skat.table.records import OccupantKind
-from skat.web.presence import HOLD_SWEEP_EVERY_SECONDS
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.ended_tables import end_the_table_nobody_is_at
 from tests.web.support.agent import Agent
 from tests.web.support.calling import (

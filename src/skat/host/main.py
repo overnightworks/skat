@@ -23,6 +23,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
 from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
+from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.routes import BUILD_DIRECTORY
 from skat.web.secret_files import read_secret_file
 from skat.web.settings import DatabaseSettings, ServerSettings
@@ -119,11 +120,12 @@ def main(
     *,
     run_server: Callable[..., None] = serve,
     build_directory: Path = BUILD_DIRECTORY,
+    presence_timers: PresenceTimers = PRODUCTION_TIMERS,
 ) -> None:
     command = command_line_parser().parse_args(arguments).command
     logline.configure("skat")
     with _process_lifetime(command):
-        _run(command, run_server, build_directory)
+        _run(command, run_server, build_directory, presence_timers)
 
 
 @contextmanager
@@ -148,7 +150,7 @@ def _process_lifetime(command: str) -> Generator[None]:
         log.info("process.stopped", command=command)
 
 
-def _run(command: str, run_server: Callable[..., None], build_directory: Path) -> None:
+def _run(command: str, run_server: Callable[..., None], build_directory: Path, presence_timers: PresenceTimers) -> None:
     # The required settings come from the environment, which the type checker cannot see.
     if command == "migrate":
         database = DatabaseSettings()  # pyright: ignore[reportCallIssue]
@@ -168,7 +170,8 @@ def _run(command: str, run_server: Callable[..., None], build_directory: Path) -
             rate_limits=shared_rate_limits(settings.redis_url),
             wake_channel=shared_wake_channel(settings.redis_url),
             place_store=shared_place_store(settings.redis_url),
-            stream_leases=shared_stream_leases(settings.redis_url),
+            stream_leases=shared_stream_leases(settings.redis_url, lasts=presence_timers.stream_lease_lasts),
+            timers=presence_timers,
         ),
         database_ready=ReadinessProbe.over(engine),
     )

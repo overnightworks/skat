@@ -18,9 +18,7 @@ from webauth.rate_limit import RedisRateLimitBackend
 RATE_LIMIT_KEY_PREFIX: Final = "skat:rate"
 WAKE_KEY_PREFIX: Final = "skat"
 STREAM_LEASE_FAMILY: Final = "presence"
-# A pod that dies loses its people from every read once this has passed since their last renewal; a claim on a lapse
-# outlasts the slowest handling of it.
-STREAM_LEASE_LASTS: Final = timedelta(seconds=30)
+# A claim on a lapse outlasts the slowest handling of it.
 _STREAM_LEASE_CLAIM_FOR: Final = timedelta(seconds=60)
 
 # A limit check holds its worker thread until the client gives up, so the timeouts are short and the retries few: an
@@ -61,13 +59,15 @@ def shared_wake_channel(redis_url: str) -> WakeChannel:
     return WakeChannel(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX)
 
 
-def shared_stream_leases(redis_url: str) -> Leases:
-    """The leases of the open streams, which tell every pod who watches which table."""
+def shared_stream_leases(redis_url: str, *, lasts: timedelta) -> Leases:
+    """The leases of the open streams, which tell every pod who watches which table; a lease lasts `lasts` after its
+    last renewal, and every pod passes the same.
+    """
     return Leases(
         _shared_async_client(redis_url),
         key_prefix=WAKE_KEY_PREFIX,
         family=STREAM_LEASE_FAMILY,
-        lasts=STREAM_LEASE_LASTS,
+        lasts=lasts,
         claim_for=_STREAM_LEASE_CLAIM_FOR,
     )
 

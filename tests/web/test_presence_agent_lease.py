@@ -12,8 +12,9 @@ from skat.engine.deal import Position, seats_from
 from skat.table.records import EndedTable, Refusal
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.mcp import AUCTION_PASS_TOOL, CONTINUE_AFTER_RESULT_TOOL, OPEN_TABLE_TOOL
-from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, HOLD_SWEEP_EVERY_SECONDS
+from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS
 from skat.web.presence_line import PresenceTimer
+from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.idle_presence import AGENT_FACTS
