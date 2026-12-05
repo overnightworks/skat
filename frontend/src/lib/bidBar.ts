@@ -78,9 +78,11 @@ function partIn(table: Table): Part | null {
     return { auction, awaiting: auction.awaiting, seat, passed: hasPassed(auction, seat) };
 }
 
-// What his cards reach in the four suit games, which the chips, the green zone and the hold hint go by.
+// What his cards reach in the four suit games, which the chips, the green zone and the hold hint go by: of two games
+// worth the same, the one of the higher base value stands for the value, which comes last.
 function suitReach({ hand_values: reached }: Auction): BidReach[] {
-    return reached.filter((each) => isSuitGame(each.game));
+    const suits = reached.filter((each) => isSuitGame(each.game));
+    return suits.filter((each, at) => suits.findLastIndex((other) => other.value === each.value) === at);
 }
 
 function suitGameAt(auction: Auction, value: number): Game | null {

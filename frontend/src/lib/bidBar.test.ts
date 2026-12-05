@@ -104,6 +104,21 @@ describe("the chips", () => {
         expect(barOf({}).chips).toEqual(SUITS.map((each) => ({ ...each, lit: false, gone: false })));
     });
 
+    it("hold one chip for suit games worth the same, the one of the higher base value", () => {
+        const chips = barOf({
+            hand_values: [
+                { game: "karo", value: 27 },
+                { game: "herz", value: 27 },
+                { game: "pik", value: 33 },
+            ],
+        }).chips;
+
+        expect(chips.map(({ game, value }) => [game, value])).toEqual([
+            ["herz", 27],
+            ["pik", 33],
+        ]);
+    });
+
     it("light his limit and fade every value below the standing bid", () => {
         const chips = barOf({ standing: 33, plan: ASK_36 }).chips;
 
