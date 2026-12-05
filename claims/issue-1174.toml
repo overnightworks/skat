@@ -1,0 +1,8 @@
+claim_id = "fada00106a0e48d39dcf8bb03131966e"
+agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
+role = "builder"
+base = "bdb8e44398700d69212cf64037bafe1e3dbaa2c3"
+branch = "claude/issue-1174-unplayed-end-test"
+scope = ["tests/support", "tests/web/test_streams_end.py"]
+opened_commit = "45c4776486c39049478d581d4571236b7591b494"
+whole_reason = "The slow test and the shared support helper its clock runs through are one fix."
