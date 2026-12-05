@@ -155,12 +155,12 @@ jobs:
 
   e2e-shard:
     name: End-to-end shard ${{ matrix.shard }}
-    # One runner per shard: the suite saturates a runner's cores, so only more runners shorten it; a shard that nears the
-    # step limit calls for another runner. The spread between shards is runner speed, not share, so only more runners
-    # shorten the chain; the count keeps the slowest shard's median at about 400 s, so the chain stays under ten minutes.
-    # A shard builds the page itself and converts its own browser coverage with the
-    # source maps of that build, so the coverage belongs to the page it ran against. The first run records no trace: a
-    # shard whose tests failed runs the failed ones once more with traces and stays red.
+    # One runner per shard: the suite saturates a runner's cores, and the spread between shards is runner speed, not share,
+    # so only more runners shorten the chain; a shard that nears the step limit calls for another runner. The count keeps
+    # the slowest shard's median at about 400 s, so the chain stays under ten minutes. A shard builds the page itself and
+    # converts its own browser coverage with the source maps of that build, so the coverage belongs to the page it ran
+    # against. The first run records no trace: a shard whose tests failed runs the failed ones once more with traces and
+    # stays red.
     strategy:
       fail-fast: false
       matrix:
