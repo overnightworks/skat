@@ -271,12 +271,18 @@ _LIMIT_BADGE = ".limit-badge"
 
 
 def expect_the_reach(scope: Scope, values: list[int]) -> None:
-    """The scale holds one value per valid bid, his cards' reach lies on green up to the highest of their values, a flag
-    stands on each value a game reaches, and no chip and no key for the scale exist."""
+    """The scale holds one value per valid bid, his cards' suit reach lies on green up to the highest of their values,
+    a flag stands on each value a suit game reaches, Null's „N“ on 23 and Grand's „G“ on one value, the legend names
+    „G“, and no chip and no key for the scale exist."""
     scale = bid_scale(scope)
     expect(scale.get_by_role("button")).to_have_count(len(VALID_BIDS))
     expect(scale.locator(".v.reach b")).to_have_text([str(value) for value in VALID_BIDS if value <= max(values)])
-    expect(scale.locator(".v:has(.suit) b")).to_have_text([str(value) for value in sorted(set(values))])
+    expect(scale.locator(".suit.grand")).to_have_text("G")
+    expect(scale.locator(".v:has(.suit.null) b")).to_have_text("23")
+    flagged = {int(text) for text in scale.locator(".v:has(.suit) b").all_inner_texts()}
+    assert {*values, 23} <= flagged
+    assert len(flagged - {*values, 23}) <= 1
+    expect(scope.locator(".bid .legend .suit.grand")).to_have_text("G")
     expect(scope.locator(".bid-chip, .bid-chips")).to_have_count(0)
 
 

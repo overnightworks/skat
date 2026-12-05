@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     bidBar,
     chipTap,
+    flagsAt,
     jumpTap,
     jumpWith,
     limitAt,
@@ -22,13 +23,15 @@ import { VALID_BIDS } from "#lib/wire.ts";
 import type { Auction, AuctionPlan, Hand, Table } from "../routes/(start)/tables.ts";
 
 const ME = MIDDLEHAND;
-// What the viewer's cards reach: nothing above 36.
-const REACHED: Auction["hand_values"] = [
+// What the viewer's cards reach: nothing above 36 in a suit game, and Grand and Null besides.
+const SUITS: Auction["hand_values"] = [
     { game: "karo", value: 27 },
     { game: "herz", value: 30 },
     { game: "pik", value: 33 },
     { game: "kreuz", value: 36 },
 ];
+const GRAND: Auction["hand_values"][number] = { game: "grand", value: 48 };
+const REACHED: Auction["hand_values"] = [{ game: "null", value: 23 }, ...SUITS, GRAND];
 const ASK_36: AuctionPlan = { kind: "limit", value: 36, mode: "ask" };
 const FIXED_36: AuctionPlan = { kind: "limit", value: 36, mode: "fixed" };
 const PASS_AHEAD: AuctionPlan = { kind: "pass", value: null, mode: null };
@@ -97,8 +100,8 @@ describe("the one blue key", () => {
 });
 
 describe("the chips", () => {
-    it("are the values his cards reach, each with its game", () => {
-        expect(barOf({}).chips).toEqual(REACHED.map((each) => ({ ...each, lit: false, gone: false })));
+    it("are the values his cards reach in a suit game, each with its game", () => {
+        expect(barOf({}).chips).toEqual(SUITS.map((each) => ({ ...each, lit: false, gone: false })));
     });
 
     it("light his limit and fade every value below the standing bid", () => {
@@ -302,6 +305,12 @@ describe("his fixed limit after the table said „Weg“ for him", () => {
     });
 });
 
+describe("the legend", () => {
+    it("lists the four suits and then Grand with their values, and not Null", () => {
+        expect(barOf({}).legend).toEqual([...SUITS, GRAND]);
+    });
+});
+
 describe("the whole scale", () => {
     const scale = barOf({ standing: 30, plan: ASK_36 }).scale;
     const at = (value: number) => scale.find((each) => each.value === value);
@@ -319,6 +328,26 @@ describe("the whole scale", () => {
         { name: "a higher value above his cards", value: 44, marks: { overHand: true, holdHint: false, mine: false } },
     ])("marks $name", ({ value, marks }) => {
         expect(at(value)).toMatchObject(marks);
+    });
+
+    it.each([
+        { name: "Null at 23", value: 23, flags: ["null"] },
+        { name: "a suit game", value: 30, flags: ["herz"] },
+        { name: "Grand above his suit games", value: 48, flags: ["grand"] },
+        { name: "no game at a value nothing reaches", value: 35, flags: [] },
+    ])("flags $name", ({ value, flags }) => {
+        expect(flagsAt(barOf({}), value)).toEqual(flags);
+    });
+
+    it("flags every game that reaches one value", () => {
+        const shared = barOf({ hand_values: [...SUITS, { game: "grand", value: 36 }] });
+
+        expect(flagsAt(shared, 36)).toEqual(["kreuz", "grand"]);
+    });
+
+    it("keeps the hint at the first value above his suit games, though Grand lies higher", () => {
+        expect(at(40)?.holdHint).toBe(true);
+        expect(at(48)).toMatchObject({ overHand: true, holdHint: false });
     });
 
     it("marks no value as gone before the first bid", () => {
