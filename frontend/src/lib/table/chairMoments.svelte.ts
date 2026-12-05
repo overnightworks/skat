@@ -4,7 +4,7 @@ import type { MotionSet } from "#lib/motionSets.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
 import { boxAt, partAt, TABLE, type Anchor } from "./anchors.ts";
 import { joltsOf, movedOf, type ChairMomentSpec, type ChairMomentSpecs, type Shaken } from "./animation.ts";
-import { playPartsAt, shakeAt, type Ending } from "./moments.ts";
+import { playPartsAt, shakeAt, type Ending, type Shaking } from "./moments.ts";
 import type { ChairScene } from "./scene.ts";
 
 /** What the chairs' moments read of the page, each as it stands when it is asked. */
@@ -29,8 +29,15 @@ const heightOf = (drawn: Element | undefined): number | undefined => drawn?.getB
 // Plays `spec` in `set` on what a look marks: its slam and its swing on the parts at the chair the moment is `about`,
 // and each jolt as a play that adds, on the table, on that chair, and on the coaster at each of `seats`, which hops by
 // its own height. A moment about no chair moves no part and shakes no chair. Every place is measured before any part
-// moves, so the page lays the table out once for a moment however many parts it moves.
-function play(spec: ChairMomentSpec, set: MotionSet, about: number | null, seats: readonly number[]): Ending[] {
+// moves, so the page lays the table out once for a moment however many parts it moves. `over` is told the ending of
+// each jolt that has played out.
+function play(
+    spec: ChairMomentSpec,
+    set: MotionSet,
+    about: number | null,
+    seats: readonly number[],
+    over?: Shaking["over"],
+): Ending[] {
     const chair = about === null ? undefined : chairAt(about);
     const heights = {
         cowbell: heightOf(chair && partAt(chair, "cowbell")),
@@ -42,9 +49,9 @@ function play(spec: ChairMomentSpec, set: MotionSet, about: number | null, seats
     const moved = chair === undefined || seconds === 0 ? [] : [playPartsAt(chair, tracks, seconds)];
     const places: Partial<Record<Shaken, Anchor>> = { table: TABLE, seat: chair };
     // A jolt is compiled only on a place measured here, which is one of these two.
-    const shaken = joltsOf(spec, heights, set).map((jolt) => shakeAt(places[jolt.on] as Anchor, jolt));
+    const shaken = joltsOf(spec, heights, set).map((jolt) => shakeAt(places[jolt.on] as Anchor, jolt, { over }));
     const hopped = coasters.flatMap(({ seat, height }) =>
-        joltsOf(spec, { coasters: height }, set).map((jolt) => shakeAt(chairAt(seat), jolt, "coaster")),
+        joltsOf(spec, { coasters: height }, set).map((jolt) => shakeAt(chairAt(seat), jolt, { part: "coaster", over })),
     );
     return [...moved, ...shaken, ...hopped];
 }
@@ -120,9 +127,12 @@ function ringMoments(readings: ChairMomentReadings): void {
 // A tap on a coaster hops every coaster.
 function tapMoments(readings: ChairMomentReadings): void {
     let taps = untrack(readings.coasterTaps);
-    // What the taps' hops play. A second tap's hop adds to a first that still plays, and ending a hop that is over
-    // changes nothing, so every tap's is kept until the stage stops moving.
-    const hops: Ending[] = [];
+    // What the taps' hops still play: a hop leaves as it has played out, so a page that stays visible keeps no hop
+    // that is over. A second tap's hop adds to a first that still plays.
+    let hops: Ending[] = [];
+    const over = (hop: Ending): void => {
+        hops = hops.filter((playing) => playing !== hop);
+    };
 
     $effect(() => {
         const count = readings.coasterTaps();
@@ -130,7 +140,7 @@ function tapMoments(readings: ChairMomentReadings): void {
         const tapped = count > taps;
         taps = count;
         if (set === undefined) rest(hops);
-        else if (tapped) hops.push(...untrack(() => play(readings.specs.hop, set, null, seatsOf(readings))));
+        else if (tapped) hops.push(...untrack(() => play(readings.specs.hop, set, null, seatsOf(readings), over)));
     });
 }
 
