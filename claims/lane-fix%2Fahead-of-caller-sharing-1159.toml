@@ -1,7 +1,0 @@
-claim_id = "af22216f5151402bbd24c823c24175cc"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "1b9a359b37a680c5d9b927f391e78fa139592871"
-branch = "fix/ahead-of-caller-sharing-1159"
-scope = [".aco/ahead-of-caller.toml"]
-opened_commit = "82d3038899755aae89bf183022b8dca37fc53c35"
