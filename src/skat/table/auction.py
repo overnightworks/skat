@@ -190,6 +190,16 @@ def _hand_values(table: TableRecord, viewer: Chair | None, dealer: int, *, runni
     return suit_values(table.hand.hands[positions_from(dealer)[viewer.seat]])
 
 
+def _viewer_to_bid(auction: Auction, viewer: Chair | None, seats: dict[Position, int]) -> bool:
+    """Whether the viewer is the chair that bids next in the running auction."""
+    return (
+        auction.result is None
+        and auction.awaiting is Awaiting.BID
+        and viewer is not None
+        and viewer.seat == seats[auction.actor]
+    )
+
+
 def auction_view_of(table: TableRecord, viewer_account_id: str, dealer: int, *, waiting: bool) -> AuctionView:
     """The running hand's auction for one account; only the viewer whose turn it is to bid is told the values, and
     nobody while the hand `waiting` for a sitter.
@@ -198,13 +208,7 @@ def auction_view_of(table: TableRecord, viewer_account_id: str, dealer: int, *, 
     auction = auction_of(table)
     viewer = seat_of(table, viewer_account_id)
     running = auction.result is None
-    my_turn_to_bid = (
-        running
-        and not waiting
-        and auction.awaiting is Awaiting.BID
-        and viewer is not None
-        and viewer.seat == seats[auction.actor]
-    )
+    my_turn_to_bid = not waiting and _viewer_to_bid(auction, viewer, seats)
     standing = auction.standing
     faced = _faced(auction)
     declared = auction.result if isinstance(auction.result, Declared) else declared_in_the_stage_of(table)

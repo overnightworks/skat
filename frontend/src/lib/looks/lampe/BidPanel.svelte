@@ -84,7 +84,7 @@
             void bid.plan(null);
         }}
     >
-        <PathIcon path={UP} width={2.4} />{jump.value}
+        <PathIcon path={UP} width={2.4} /><span>{jump.value}</span>
         <small>{words["bid.jump"]}</small>
         {#if jump.dropped}<span class="reader">{words["bid.jumpDropped"]({ value: String(jump.value) })}</span>{/if}
     </button>
