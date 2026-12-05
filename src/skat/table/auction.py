@@ -133,8 +133,8 @@ class AuctionView:
 
     `facing_seat` is the chair the player on turn bids against or answers, absent when nobody is faced. `words` holds
     each chair's latest word and `steps` every word in the order it was said, so a viewer is told each step a plan took
-    as its chair's own. `plan` is the viewer's own plan for the auction, `bids_ahead` whether a turn to bid lies ahead of
-    the viewer, and `hand_values` what the viewer's own cards reach in each suit game while the auction runs: nobody
+    as its chair's own. `plan` is the viewer's own plan for the auction, `bids_ahead` whether a turn to bid lies ahead
+    of the viewer, and `hand_values` what the viewer's own cards reach in each suit game while the auction runs: nobody
     else is told any.
     """
 

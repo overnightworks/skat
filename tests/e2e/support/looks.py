@@ -47,6 +47,7 @@ class Family(StrEnum):
     `THROWN` is the tray of emotes and a throw from it: drawn on the felt, told and played on every page.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
+    `JUMP_AHEAD` is a value chosen before the turn that is said at once as the next bid: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
     `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
     the standings, the series' end and the next series' sheet. `NEWEST_FIRST` is today's list, which puts the newest
@@ -67,6 +68,7 @@ class Family(StrEnum):
     TRICK = "trick"
     LAST_TRICK = "last trick"
     CARD_AHEAD = "card ahead"
+    JUMP_AHEAD = "jump ahead"
     KONTRA = "Kontra and Re"
     EARLY_END = "early ends and open cards"
     RULE_CHIPS = "rule chips"

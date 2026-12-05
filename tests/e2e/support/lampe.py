@@ -370,6 +370,40 @@ def expect_no_keys_of_the_bar(scope: Scope) -> None:
     expect(bid_scale(scope)).to_have_count(0)
 
 
+def pick_a_value(scope: Scope, value: int) -> None:
+    """A tap on the value on the scale, which offers it as the jump."""
+    _value_on_the_scale(scope, value).click()
+
+
+def jump_key(scope: Scope) -> Locator:
+    """The blue key off his turn: the picked value said ahead."""
+    return scope.locator(_STEP_KEY)
+
+
+def expect_the_jump_word(scope: Scope, *, jumps: bool) -> None:
+    """The small word „Sprung“ stands beside the key's value while that is not the next value."""
+    word = scope.locator(f"{_STEP_KEY} small")
+    if jumps:
+        expect(word).to_have_text(text(SOURCE_LANGUAGE, "bid.jump"))
+    else:
+        expect(word).to_have_count(0)
+
+
+def expect_a_jump_shown(scope: Scope, value: int, *, dropped: bool = False) -> None:
+    """The badge of the jump that stands, dimmed once it cannot be said."""
+    badge = scope.locator(_LIMIT_BADGE)
+    expect(badge).to_contain_text(re.compile(rf"\b{value}\b"))
+    mark = re.compile(r"\bdropped\b")
+    if dropped:
+        expect(badge).to_have_class(mark)
+    else:
+        expect(badge).not_to_have_class(mark)
+
+
+def take_the_jump_back(scope: Scope) -> None:
+    scope.locator(_LIMIT_BADGE).click()
+
+
 # The part of the page every change of the auction happens in.
 STAGE = ".stage"
 # A JS function giving what the page shows of its auction, as `old_surface.AUCTION_AS_SHOWN` does: the value that
