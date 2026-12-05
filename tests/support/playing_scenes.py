@@ -52,7 +52,7 @@ def stand_in_trick(taker: Position, points: int) -> CompletedTrick:
 
 def scenario(kind: GameKind, bid: int, taken: tuple[tuple[Position, int], ...] = (), **declaration: object) -> Playing:
     """A game with a skat of no points, in which the listed tricks are completed and the declarer holds the rest."""
-    state = started(kind, bid, **declaration)  # type: ignore[arg-type]
+    state = started(kind, bid, **declaration)
     declared = replace(state.declared, skat=(KARO_SEVEN, KARO_EIGHT))
     tricks = tuple(stand_in_trick(taker, points) for taker, points in taken)
     declarer_hand = state.hands[FOREHAND][: 10 - len(tricks)]

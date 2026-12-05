@@ -61,7 +61,7 @@ class AgentPulses:
             self._told += 1
 
     async def _follow(self) -> None:
-        client = AsyncRedis.from_url(self._redis_url)  # pyright: ignore[reportUnknownMemberType]
+        client = AsyncRedis.from_url(self._redis_url)
         try:
             store = RedisPlaceStore(client, key_prefix=WAKE_KEY_PREFIX)
             async with store.following(

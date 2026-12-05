@@ -52,7 +52,7 @@ def end_subscriptions(url: str) -> None:
 
 
 async def _settle_epochs(url: str, *key_prefixes: str) -> None:
-    client = AsyncRedis.from_url(url)  # pyright: ignore[reportUnknownMemberType]
+    client = AsyncRedis.from_url(url)
     try:
         for key_prefix in key_prefixes:
             await settle_epoch(client, key_prefix=key_prefix)

@@ -90,9 +90,9 @@ def test_a_seat_outside_one_to_three_is_refused(dealer):
 def test_a_dealt_hand_can_be_neither_replaced_nor_removed_and_the_deal_stays_hashable():
     dealt = deal(seeded(1))
     with pytest.raises(TypeError):
-        dealt.hands[Position.FOREHAND] = ()  # type: ignore[index]
+        dealt.hands[Position.FOREHAND] = ()
     with pytest.raises(TypeError):
-        del dealt.hands[Position.FOREHAND]  # type: ignore[attr-defined]
+        del dealt.hands[Position.FOREHAND]
     assert len(dealt.hands) == 3
     assert hash(dealt) == hash(deal(seeded(1)))
     assert dealt == deal(seeded(1))

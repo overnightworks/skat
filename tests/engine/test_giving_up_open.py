@@ -57,7 +57,7 @@ def position(
     taken = tuple((DECLARER, points) for points in spread(declarer_points, declarer_tricks)) + tuple(
         (SHORTENER, points) for points in spread(opponents_points, tricks - declarer_tricks)
     )
-    state = scenario(**setup, taken=taken)  # type: ignore[arg-type]
+    state = scenario(**setup, taken=taken)
     held = dict(zip((DECLARER, SHORTENER, PARTNER), (cards(each) for each in hands), strict=True))
     return replace(state, hands=held, leader=leader, current=cards(current))
 

@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
+from skat.engine.narrowing import present
 from skat.table.records import CreateTable, OccupantKind, SitDown, StandUp, Visibility
 from skat.table.rules import CHAIRS_PER_TABLE, STAND_UP
 from skat.table.series_end import END_ANSWER_SECONDS
@@ -143,7 +144,7 @@ def create_seating_router(tables: TableService, presence: Presence, wakes: WakeL
         view = await run_in_threadpool(
             tables.view, actor_of(request), created.id, await presence.attendance(created.id)
         )
-        assert view is not None  # noqa: S101 - narrows the type; a created or replayed table is never deleted
+        view = present(view)
         return answer_of(view)
 
     router.include_router(_create_chairs_router(tables, presence, wakes, choice_url))

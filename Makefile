@@ -12,10 +12,10 @@ lint:
 	$(MAKE) contraction-order-check
 
 wire:
-	uv run python scripts/generate_wire.py
+	PYTHONPATH=src uv run python scripts/generate_wire.py
 
 wire-check:
-	uv run python scripts/generate_wire.py --check
+	PYTHONPATH=src uv run python scripts/generate_wire.py --check
 
 words:
 	uv run design-catalogs
@@ -27,10 +27,10 @@ words-check:
 	uv run design-catalogs --check
 
 contraction-order-check:
-	uv run python scripts/check_contraction_order.py
+	PYTHONPATH=src uv run python scripts/check_contraction_order.py
 
 voice:
-	uv run python scripts/record_voice.py
+	PYTHONPATH=src uv run python scripts/record_voice.py
 
 format:
 	uv run ruff check --fix .

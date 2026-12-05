@@ -26,7 +26,7 @@ from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
 from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.routes import BUILD_DIRECTORY
 from skat.web.secret_files import read_secret_file
-from skat.web.settings import DatabaseSettings, ServerSettings
+from skat.web.settings import DatabaseSettings, ServerSettings, from_environment
 from skat.web.sign_in import LoggingAuditSink
 
 if TYPE_CHECKING:
@@ -151,13 +151,12 @@ def _process_lifetime(command: str) -> Generator[None]:
 
 
 def _run(command: str, run_server: Callable[..., None], build_directory: Path, presence_timers: PresenceTimers) -> None:
-    # The required settings come from the environment, which the type checker cannot see.
     if command == "migrate":
-        database = DatabaseSettings()  # pyright: ignore[reportCallIssue]
+        database = from_environment(DatabaseSettings)
         with logline.StepTimer("migration.ended", _STEP_LOGGER):
             migrate(create_database_engine(database), operator_account_id=database.operator_account_id)
         return
-    settings = ServerSettings()  # pyright: ignore[reportCallIssue]
+    settings = from_environment(ServerSettings)
     engine = create_database_engine(settings)
     require_served_revision(engine)
     app = create_app(

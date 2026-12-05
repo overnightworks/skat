@@ -80,7 +80,7 @@ CALL_PAGE_WITHOUT_FRAME = "<!doctype html><title>call</title>"
 
 def seating_of(answer: dict[str, object]) -> tuple[object, list[dict[str, object]]]:
     """The table's version and its chairs without whether their members are connected, which moves on its own."""
-    chairs: list[dict[str, object]] = answer["chairs"]  # type: ignore[assignment]
+    chairs: list[dict[str, object]] = answer["chairs"]
     return answer["version"], [{name: value for name, value in chair.items() if name != "is_away"} for chair in chairs]
 
 

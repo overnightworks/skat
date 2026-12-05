@@ -63,7 +63,8 @@ class DatabaseRelay:
 
     def serve_as(self, asked: str, served: str) -> None:
         """Sends the connections that ask for database `asked` to `served`; the names are of one length."""
-        assert len(asked) == len(served)  # noqa: S101 - the startup message is rewritten in place
+        # The startup message is rewritten in place.
+        assert len(asked) == len(served)
         self._substitution = (b"database\x00" + asked.encode() + b"\x00", b"database\x00" + served.encode() + b"\x00")
 
     def close(self) -> None:

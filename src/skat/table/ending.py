@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from skat.engine.narrowing import present
 from skat.table.command_log import command_step, noted
 from skat.table.records import Actor, Ending, Receipt, StopPlaying, TableId
 from skat.table.rules import CommandIdReusedError, ends_unplayed
@@ -76,7 +77,7 @@ def _stop_once(
             Receipt(actor.account_id, command.command_id, STOP_PLAYING_COMMAND, command.table_id, identifier)
         )
         ended = transaction.table(identifier)
-    assert ended is not None  # noqa: S101 - narrows the type; the table this transaction ended is there as a tombstone
+    ended = present(ended)
     return Stopped(CommandResult(view_of(ended, actor.account_id, frozenset())), members)
 
 

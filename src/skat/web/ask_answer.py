@@ -21,6 +21,7 @@ from skat.engine.bidding import Awaiting
 from skat.engine.declaration import Announcement, Stage, declaring_choices
 from skat.engine.games import GameKind
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.narrowing import present
 from skat.engine.schieberamsch import GrandHandRule
 from skat.table.acts import ActKind, Played
 from skat.table.awaiting import WaitingCase, waiting_case
@@ -319,22 +320,19 @@ def _request_of(playing: PlayingView) -> RequestAnswer:
     if playing.shortening is not None:
         claim = ANNOUNCEMENT_TOKENS[playing.shortening.claim]
         return RequestAnswer(kind=RequestKind.SHORTENING, seat=playing.shortening.asking_seat, claim=claim)
-    assert playing.give_up is not None  # noqa: S101 - narrows the type; a request that waits is one of the three
-    if playing.give_up.refusal_demands is not None:
-        demands = ANNOUNCEMENT_TOKENS[playing.give_up.refusal_demands]
-        return RequestAnswer(kind=RequestKind.GIVE_UP_OFFER, seat=playing.give_up.asking_seat, refusal_demands=demands)
-    return RequestAnswer(kind=RequestKind.GIVE_UP, seat=playing.give_up.asking_seat)
+    give_up = present(playing.give_up)
+    if give_up.refusal_demands is not None:
+        demands = ANNOUNCEMENT_TOKENS[give_up.refusal_demands]
+        return RequestAnswer(kind=RequestKind.GIVE_UP_OFFER, seat=give_up.asking_seat, refusal_demands=demands)
+    return RequestAnswer(kind=RequestKind.GIVE_UP, seat=give_up.asking_seat)
 
 
 def _playing_of(view: TableView) -> PlayingView:
-    assert view.hand is not None  # noqa: S101 - narrows the type; the cases that call this wait inside a game
-    assert view.hand.playing is not None  # noqa: S101 - narrows the type; the cases that call this wait inside a game
-    return view.hand.playing
+    return present(present(view.hand).playing)
 
 
 def _turn(asking: _Asking) -> AskAnswer:
-    assert asking.view.hand is not None  # noqa: S101 - narrows the type; a turn is the turn of a hand
-    return _turn_ask(asking, asking.view.hand)
+    return _turn_ask(asking, present(asking.view.hand))
 
 
 def _give_up(asking: _Asking) -> AskAnswer:
@@ -343,34 +341,25 @@ def _give_up(asking: _Asking) -> AskAnswer:
 
 
 def _kontra(asking: _Asking) -> AskAnswer:
-    kontra = _playing_of(asking.view).kontra
-    assert kontra is not None  # noqa: S101 - narrows the type; a word waits only at a table that plays Kontra
-    return asking.ask(_WORD_TOOLS, word=kontra.my_word)
+    return asking.ask(_WORD_TOOLS, word=present(_playing_of(asking.view).kontra).my_word)
 
 
 def _end_proposal(asking: _Asking) -> AskAnswer:
-    series = asking.view.series
-    assert series is not None  # noqa: S101 - narrows the type; a proposal is a series' proposal
-    assert series.end_proposal is not None  # noqa: S101 - narrows the type; the case is the proposal's
-    request = RequestAnswer(kind=RequestKind.END_SERIES, seat=series.end_proposal.proposer)
+    proposal = present(present(asking.view.series).end_proposal)
+    request = RequestAnswer(kind=RequestKind.END_SERIES, seat=proposal.proposer)
     return asking.ask([AGREE_TO_END_SERIES_TOOL, REFUSE_TO_END_SERIES_TOOL], request=request)
 
 
 def _result(asking: _Asking) -> AskAnswer:
-    result = asking.view.result
-    assert result is not None  # noqa: S101 - narrows the type; the case is the result's
-    series = asking.view.series_number
-    assert series is not None  # noqa: S101 - narrows the type; a live table has a series number
+    result = present(asking.view.result)
+    series = present(asking.view.series_number)
     return asking.ask([CONTINUE_AFTER_RESULT_TOOL], series=series, ordinal=result.ordinal)
 
 
 def _series_end(asking: _Asking) -> AskAnswer:
-    series = asking.view.series
-    assert series is not None  # noqa: S101 - narrows the type; the series is over
-    assert series.next_settings is not None  # noqa: S101 - narrows the type; an over series holds its next settings
-    return asking.ask(
-        [START_NEW_SERIES_TOOL, STOP_PLAYING_TOOL], series=series.number, settings=series.next_settings.revision
-    )
+    series = present(asking.view.series)
+    settings = present(series.next_settings)
+    return asking.ask([START_NEW_SERIES_TOOL, STOP_PLAYING_TOOL], series=series.number, settings=settings.revision)
 
 
 _ASKS: Final[dict[WaitingCase, Callable[[_Asking], AskAnswer]]] = {

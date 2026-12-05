@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Final
 from skat.engine.bidding import LOWEST_BID, Bid, Hold, Pass, Play
 from skat.engine.deal import positions_from, seats_from
 from skat.engine.declaration import Declaration, Declare, PutBack, TakeSkat
+from skat.engine.narrowing import instance_of, present
 from skat.engine.schieberamsch import DeclareGrandHand, Push, Put, Take
 from skat.engine.tricks import CardPlayed
 from skat.table.game_list import GameEnding, ResultView
@@ -127,16 +128,13 @@ def _auction_events(steps: tuple[AuctionStep, ...], seats: dict[Position, int]) 
         elif isinstance(step, Pass):
             yield seat, ActKind.PASS, None
         else:
-            assert isinstance(step, Play)  # noqa: S101 - the engine's four auction steps
+            instance_of(step, Play)
             yield seat, ActKind.BID, LOWEST_BID
 
 
 def _declaration_of(table: TableRecord) -> Declaration:
     """The game the table's declarer declared, as the view shows it."""
-    declaring = declaring_of(table)
-    assert declaring is not None  # noqa: S101 - a stored declaration follows a seat that declares
-    assert declaring.declaration is not None  # noqa: S101 - and a declared game has its declaration
-    return declaring.declaration
+    return present(present(declaring_of(table)).declaration)
 
 
 def _named_to(viewer: int | None, seat: int, cards: tuple[Card, ...]) -> tuple[Card, ...] | None:
@@ -148,8 +146,7 @@ def _pushing_events(table: TableRecord, seats: dict[Position, int], viewer: int 
     steps = table.progress.pushing
     if not steps:
         return
-    assert table.hand is not None  # noqa: S101 - a stored pushing step follows a dealt hand
-    skat = table.hand.skat
+    skat = present(table.hand).skat
     for step in steps:
         seat = seats[step.position]
         if isinstance(step, Take):
@@ -160,7 +157,7 @@ def _pushing_events(table: TableRecord, seats: dict[Position, int], viewer: int 
         elif isinstance(step, Push):
             yield seat, ActKind.PUSH, None
         else:
-            assert isinstance(step, DeclareGrandHand)  # noqa: S101 - the engine's four pushing steps
+            instance_of(step, DeclareGrandHand)
             yield seat, ActKind.DECLARE, _declaration_of(table)
 
 
@@ -168,17 +165,16 @@ def _declaring_events(table: TableRecord, seats: dict[Position, int], viewer: in
     steps: tuple[DeclaringStep, ...] = table.progress.declaring
     if not steps:
         return
-    declaring = declaring_of(table)
-    assert declaring is not None  # noqa: S101 - a stored declaring step follows a seat that declares
-    assert table.hand is not None  # noqa: S101 - and a dealt hand
+    declaring = present(declaring_of(table))
+    hand = present(table.hand)
     seat = seats[declaring.declarer]
     for step in steps:
         if isinstance(step, TakeSkat):
-            yield seat, ActKind.TAKE_SKAT, _named_to(viewer, seat, table.hand.skat)
+            yield seat, ActKind.TAKE_SKAT, _named_to(viewer, seat, hand.skat)
         elif isinstance(step, PutBack):
             yield seat, ActKind.PUT_BACK, _named_to(viewer, seat, step.cards)
         else:
-            assert isinstance(step, Declare)  # noqa: S101 - the engine's three declaring steps
+            instance_of(step, Declare)
             yield seat, ActKind.DECLARE, _declaration_of(table)
 
 

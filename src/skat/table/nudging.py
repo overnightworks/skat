@@ -13,6 +13,7 @@ from datetime import timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from skat.engine.narrowing import present
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.awaiting import awaited_seats
 
@@ -112,7 +113,7 @@ def is_retry(view: TableView, request: NudgeRequest) -> bool:
 
 def _has_waited(since: datetime | None, now: datetime) -> bool:
     """Whether `ASK_AGAIN_AFTER` has passed since `since`; a live view of a seated viewer always has a start."""
-    assert since is not None  # noqa: S101 - narrows the type; only an ended view has none and it holds no chairs
+    since = present(since)
     return now - since >= timedelta(seconds=ASK_AGAIN_AFTER)
 
 
