@@ -1,0 +1,8 @@
+claim_id = "3defbef371de4542bff1c6cc5a44c9be"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "44144b4813e09c73e3bf5a6c90fa4172d529b81b"
+branch = "claude/issue-1152-the-bid-scale-s-reach-also-shows-grand-a"
+scope = ["frontend/src/lib/bidBar.test.ts", "frontend/src/lib/bidBar.ts", "frontend/src/lib/looks/lampe/BidPanel.svelte", "frontend/src/lib/table/SuitMark.svelte", "src/skat/engine/value.py", "src/skat/table/auction.py", "src/skat/web/tables.py", "tests/e2e/support/bidding.py", "tests/e2e/support/lampe.py", "tests/engine/test_value.py", "tests/table/test_auction.py"]
+opened_commit = "0715a188d39e7197a114dd98795827d5e61337da"
+whole_reason = "The viewer's reach per game crosses engine, table, web and page, and the suit-only filters and the e2e helpers must change with it or diverge."
