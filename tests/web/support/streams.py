@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from skat.table.records import TableId
 from skat.web.streams import SourceMessage, TableSource, stream_messages
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, TableAnswer
+from tests.support.in_memory_reactions import InMemoryReactionLog
 from tests.support.seated_tables import OPENER
 
 ALLOWED_SECONDS = 2
@@ -49,9 +50,11 @@ def stream_of(
     heartbeat_seconds=NO_HEARTBEAT_SECONDS,
     read_view=None,
     more_sources=(),
+    reactions=None,
 ):
     table = TableSource(
         presence,
+        reactions or InMemoryReactionLog(),
         read_view or reader(service, table_id),
         version_reader(service, table_id),
         leased_reader(service, table_id),

@@ -4,9 +4,8 @@ A reaction changes nothing stored and moves no version.
 
 import pytest
 
-from skat.table.reacting import REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW, Reaction
+from skat.table.reacting import REACTION_SHOWN_SECONDS, REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW, Reaction
 from skat.web.reacting import TABLE_REACTION_SUFFIX
-from skat.web.reaction_log import REACTION_SHOWN_SECONDS
 from skat.web.tables import TABLES_PATH
 from tests.support.page_build import fixture_objects
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN

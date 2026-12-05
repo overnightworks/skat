@@ -43,6 +43,7 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
+from tests.support.in_memory_reactions import InMemoryReactionLog
 from tests.support.page_build import fixture_pages, fixture_styles, served_shell
 from tests.support.payload_cards import (
     CARDS_BY_SEAT,
@@ -236,11 +237,12 @@ def answering_first(skat, tables, presence, wakes=None):
     the composed ones.
     """
     composed = list(skat.app.router.routes)
+    reactions = InMemoryReactionLog()
     skat.app.include_router(
-        create_seating_router(tables, presence, wakes or idle_wakes(), "https://issuer.test.invalid/account")
+        create_seating_router(tables, presence, reactions, wakes or idle_wakes(), "https://issuer.test.invalid/account")
     )
     skat.app.include_router(
-        create_tables_router(tables, fixture_pages(skat.stores.sessions, skat.config).shell, presence)
+        create_tables_router(tables, fixture_pages(skat.stores.sessions, skat.config).shell, presence, reactions)
     )
     skat.app.router.routes[:] = skat.app.router.routes[len(composed) :] + composed
 

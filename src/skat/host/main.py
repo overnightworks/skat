@@ -14,6 +14,7 @@ from skat.store.migrate import ReadinessProbe, create_store_engine, migrate, req
 from skat.store.redis_clients import (
     shared_place_store,
     shared_rate_limits,
+    shared_reactions,
     shared_stream_leases,
     shared_wake_channel,
 )
@@ -171,6 +172,7 @@ def _run(command: str, run_server: Callable[..., None], build_directory: Path, p
             wake_channel=shared_wake_channel(settings.redis_url),
             place_store=shared_place_store(settings.redis_url),
             stream_leases=shared_stream_leases(settings.redis_url, lasts=presence_timers.stream_lease_lasts),
+            reactions=shared_reactions(settings.redis_url),
             timers=presence_timers,
         ),
         database_ready=ReadinessProbe.over(engine),

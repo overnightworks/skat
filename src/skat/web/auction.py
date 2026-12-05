@@ -18,6 +18,7 @@ from skat.web.tables import CommandRequest, PlanKind, TableIdInPath, TableVersio
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -125,5 +126,5 @@ def plan(table_id: TableIdInPath, body: AuctionPlanRequest) -> AuctionPlanComman
     return AuctionPlanCommand(command_id=body.command_id, table_id=table_id, plan=_plan_of(body.plan))
 
 
-def create_auction_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, bid, hold, pass_, play, plan)
+def create_auction_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, bid, hold, pass_, play, plan)
