@@ -395,6 +395,19 @@ describe("a stage that stops moving", () => {
         }
     });
 
+    it("ends the hop that still plays on each other coaster after one coaster's hop has played out", () => {
+        const { tapping, moving, coasters } = stage();
+        tapping(1);
+        playOut(coasters.get(MIDDLEHAND) as Drawn);
+
+        moving(undefined);
+
+        for (const seat of [FOREHAND, REARHAND]) {
+            expect(coasters.get(seat)?.ended).toHaveLength(1);
+            expect(coasters.get(seat)?.playing).toEqual([]);
+        }
+    });
+
     it("swings nothing for the ring it stilled once it moves again", () => {
         const { ringing, moving, cowbells } = stage();
         ringing([FOREHAND]);
