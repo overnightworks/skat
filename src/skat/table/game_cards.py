@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from skat.engine.cards import DECK
 from skat.engine.deal import SEATS, positions_from, seats_from
 from skat.engine.declaration import TakeSkat
+from skat.engine.narrowing import present
 from skat.engine.ramsch import RamschPlayedOut
 from skat.engine.schieberamsch import Put
 from skat.engine.tricks import PlayedOut
@@ -82,12 +83,9 @@ def game_cards_of(table: TableRecord, played: PlayedOut | RamschPlayedOut) -> Ga
     as dealt, whatever a Schieberamsch's takes and puts did to them, the engine's completed tricks, and the cards of a
     trick the end interrupted, which the table's steps hold beyond them.
     """
-    deal = table.hand
     # A game is played only on a deal, and the store writes the dealer with the hand.
-    if deal is None or table.dealer is None:  # pragma: no cover
-        message = f"table {table.id.value} ended a game without a deal or a dealer"
-        raise RuntimeError(message)
-    positions, seats = positions_from(table.dealer), seats_from(table.dealer)
+    deal, dealer = present(table.hand), present(table.dealer)
+    positions, seats = positions_from(dealer), seats_from(dealer)
     first, second, third = (in_deck_order(deal.hands[positions[seat]]) for seat in SEATS)
     interrupted = tuple(
         SeatedCard(seats[play.position], play.card) for play in table.progress.plays[3 * len(played.tricks) :]

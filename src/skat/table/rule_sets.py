@@ -92,7 +92,7 @@ class DuplicateRuleSetError(Exception):
     """Another transaction stored a set of the same owner and name first."""
 
 
-class RuleSetTransaction(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
+class RuleSetTransaction(Protocol):
     def sets_of(self, owner_account: str) -> tuple[RuleSet, ...]: ...
 
     def add(self, rule_set: RuleSet) -> None:
@@ -104,7 +104,7 @@ class RuleSetTransaction(Protocol):  # pragma: no cover - a port's method bodies
         ...
 
 
-class RuleSetTransactions(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
+class RuleSetTransactions(Protocol):
     def begin(self) -> AbstractContextManager[RuleSetTransaction]:
         """One transaction: it commits when the block ends and rolls back when the block raises."""
         ...

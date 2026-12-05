@@ -10,6 +10,7 @@ from webauth.middleware import admitted_user
 
 from skat.engine.cards import Card
 from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.narrowing import present
 from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.look_ids import StyleId  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.nudging import NudgeRefusal, nudge_states
@@ -654,12 +655,8 @@ def actor_for(user: AuthenticatedUser) -> Actor:
 
 
 def actor_of(request: Request) -> Actor:
-    user = admitted_user(request)
-    # The gate refuses a request without a session before the route runs, so a missing user is a wiring fault.
-    if user is None:  # pragma: no cover
-        message = "A table route ran without an admitted user."
-        raise RuntimeError(message)
-    return actor_for(user)
+    # The gate refuses a request without a session before the route runs.
+    return actor_for(present(admitted_user(request)))
 
 
 COMMAND_RESPONSES: Final[dict[int | str, dict[str, object]]] = {

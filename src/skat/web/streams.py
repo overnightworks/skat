@@ -72,7 +72,7 @@ class SourceMessage:
     last: bool = False
 
 
-class StreamSource(Protocol):  # pragma: no cover - a port's method bodies are signatures; the sources run
+class StreamSource(Protocol):
     async def open(self, wake: Callable[[], None]) -> None:
         """Register `wake` for every change of this source's state; the stream reads only after this returns."""
         ...
@@ -377,12 +377,9 @@ def event_stream_response(messages: AsyncIterator[str], release: Callable[[], No
 
 def session_admission(request: Request, sessions: SessionRecordStore) -> Callable[[], Awaitable[Actor | None]]:
     """The admission a stream repeats before every read: the actor of the request's session, None once it is refused."""
-    # The gate admitted this request by its cookie, so a missing session id is a wiring fault.
+    # The gate admitted this request by its cookie.
     config = installed_web_auth_config(request.app)
-    session_id = session_id_from_request(request, config)
-    if session_id is None:  # pragma: no cover
-        message = "A stream route ran without a session cookie."
-        raise RuntimeError(message)
+    session_id = present(session_id_from_request(request, config))
 
     async def admit() -> Actor | None:
         # Each admission is one call into the store, which takes its own guard; it renews the session.

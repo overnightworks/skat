@@ -2,6 +2,7 @@ import threading
 from contextlib import contextmanager
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from skat.engine.bock import BockOptions, BockOverlap, BockTrigger
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
@@ -77,6 +78,10 @@ class TestOwnership:
         duplicate = a_set()
         with rule_sets.begin() as transaction, pytest.raises(DuplicateRuleSetError):
             transaction.add(duplicate)
+
+    def test_a_set_the_store_refuses_for_another_reason_than_a_taken_name_fails_as_that_refusal(self, rule_sets):
+        with pytest.raises(IntegrityError), rule_sets.begin() as transaction:
+            transaction.add(a_set(name=""))
 
     def test_two_owners_may_hold_one_name_each_with_its_own_id(self, service):
         annas = service.save(ANNA, "Abend", EVENING)

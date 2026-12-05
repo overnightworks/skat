@@ -64,10 +64,13 @@ class Held:
         yield self._absent
 
 
+def unreadable_roster():
+    raise PresenceUnknownError
+
+
 @contextmanager
 def unknown_presence():
-    raise PresenceUnknownError
-    yield  # pragma: no cover - the guard raises before it yields
+    yield unreadable_roster()
 
 
 @pytest.fixture

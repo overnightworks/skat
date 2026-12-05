@@ -3,6 +3,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.deal import SEATS, Position
+from skat.engine.narrowing import present
 from skat.engine.play import trick_winner
 from skat.engine.ramsch import RAMSCH_PLAYS_AS, RamschPlayedOut, skat_takers
 from skat.engine.tricks import TRICKS_IN_A_GAME, CompletedTrick
@@ -184,14 +185,10 @@ def _sheet_cards_of(options: TableOptions, entry: GameEntry, cards: GameCards) -
     )
     played = {(each.seat, each.card) for trick in cards.tricks for each in trick}
     put_away = {(each.seat, each.card) for each in cards.put_away}
-    ramsch = options.ramsch
     # A Ramsch is stored only at a table that plays one, and its options never change.
-    if isinstance(entry, RamschEntry) and ramsch is None:  # pragma: no cover
-        message = "a series lists a Ramsch without playing one"
-        raise RuntimeError(message)
     takers = (
-        _skat_takers_of(tricks, cards.laid_skat or cards.skat, ramsch.reckoning.scoring)
-        if isinstance(entry, RamschEntry) and ramsch is not None
+        _skat_takers_of(tricks, cards.laid_skat or cards.skat, present(options.ramsch).reckoning.scoring)
+        if isinstance(entry, RamschEntry)
         else ()
     )
     return SheetCards(
