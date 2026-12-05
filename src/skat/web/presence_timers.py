@@ -27,6 +27,7 @@ class PresenceTimers:
     stream_renewal_every: timedelta = STREAM_RENEWAL_EVERY
     lapse_sweep_every: timedelta = LAPSE_SWEEP_EVERY
     hold_sweep_every_seconds: float = HOLD_SWEEP_EVERY_SECONDS
+    pause_sweep_every_seconds: float = PAUSE_SWEEP_EVERY_SECONDS
 
 
 PRODUCTION_TIMERS: Final = PresenceTimers()

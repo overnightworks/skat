@@ -25,7 +25,7 @@ from skat.web.presence_roster import (
     SeenGenerations,
     StreamLeases,
 )
-from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS, PRODUCTION_TIMERS, PresenceTimers
+from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.reaction_log import ReactionLog
 from skat.web.stream_holder import StreamHolder
 from skat.web.wakes import Registration, TableTopic, WakeList
@@ -198,7 +198,7 @@ class Presence:
         # Pairs, not a mapping by cadence: two kinds may run at the same cadence.
         return (
             (
-                PAUSE_SWEEP_EVERY_SECONDS,
+                self._timers.pause_sweep_every_seconds,
                 (
                     Sweep(
                         PresenceTimer.PAUSE_SWEEP,
@@ -505,8 +505,8 @@ class Presence:
 
     def start_sweeps(self) -> None:
         """Act on the stored deadlines that are due, each kind at its cadence while the presence runs: the pauses and
-        the asks' pulses every `PAUSE_SWEEP_EVERY_SECONDS`, the holds and the empty waits every
-        `HOLD_SWEEP_EVERY_SECONDS`.
+        the asks' pulses every `pause_sweep_every_seconds`, the holds and the empty waits every
+        `hold_sweep_every_seconds` of the timers.
         """
         for every, sweeps in self._sweeps:
             self._hold.scheduler.schedule(every, partial(self._sweep_every, every, sweeps))
