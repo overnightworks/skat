@@ -216,11 +216,14 @@ describe("a word this page saw arrive", () => {
         expect(buzz).not.toHaveBeenCalled();
     });
 
-    it("lets rest what a hand's words played once no word stands any more", () => {
+    it.each([
+        { name: "the next deal's auction", next: table(3, EVERY_HAND_DEALT) },
+        { name: "a hand in play with no word said", next: saidAt(3) },
+    ])("lets rest what a hand's words played once the page shows $name", ({ next }) => {
         const { showing, stamps, table: felt } = stage();
         showing(saidAt(2, KONTRA));
 
-        showing(saidAt(3));
+        showing(next);
 
         expect(stamps.get(MIDDLEHAND)?.playing).toEqual([]);
         expect(felt.playing).toEqual([]);
