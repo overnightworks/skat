@@ -1,8 +1,0 @@
-claim_id = "0613f06be0fe4a21ae3a1110d74f9e67"
-agent = "Claude 1398d833-950f-4e39-8825-3aae8379956e"
-role = "builder"
-base = "726fa4d9d101a01ce2b55f6464f4fd445c180b80"
-branch = "claude/issue-1173-short-host-timers"
-scope = ["README.md", "src/skat/store", "src/skat/web", "tests/host", "tests/support/pods.py"]
-opened_commit = "94287dc0bcd8bcb74d0fae97dbb2eda03291042f"
-whole_reason = "The timers' owners, the composition root that passes them and the host harness that shortens them are one change; apart, either half leaves the tests waiting."
