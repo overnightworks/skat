@@ -78,7 +78,7 @@ export function takeAllAway(): void {
     document.body.replaceChildren();
 }
 
-/** One card on the felt as a look draws it: the element that rests at `place`, marked for `anchor`, and its parts. */
+/** One thing as a look draws it: the element that rests at `place`, marked for `anchor`, and every part a look may mark in it. */
 export function laidAt(anchor: Anchor, place: Place): Readonly<Record<"rests" | Part, Drawn>> {
     const drawn = {
         rests: drawnAt(place),
@@ -86,6 +86,9 @@ export function laidAt(anchor: Anchor, place: Place): Readonly<Record<"rests" | 
         shade: drawnAt(place),
         rear: drawnAt(place),
         name: drawnAt(place),
+        stamp: drawnAt(place),
+        cowbell: drawnAt(place),
+        coaster: drawnAt(place),
     };
     mark(drawn.rests, anchor);
     for (const part of PARTS) mark(drawn[part], anchor, part);

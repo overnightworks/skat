@@ -128,6 +128,9 @@ describe("chairScenes", () => {
                 auction: SAYS_NOTHING,
                 pushed: false,
                 word: null,
+                coaster: null,
+                bell: null,
+                grumble: null,
                 marks: [],
                 open: null,
                 faceDown: null,
@@ -149,6 +152,9 @@ describe("chairScenes", () => {
                 auction: SAYS_NOTHING,
                 pushed: false,
                 word: null,
+                coaster: null,
+                bell: null,
+                grumble: null,
                 marks: [],
                 open: null,
                 faceDown: null,
@@ -170,6 +176,9 @@ describe("chairScenes", () => {
                 auction: SAYS_NOTHING,
                 pushed: false,
                 word: null,
+                coaster: null,
+                bell: null,
+                grumble: null,
                 marks: [],
                 open: null,
                 faceDown: null,
@@ -178,6 +187,49 @@ describe("chairScenes", () => {
                 name: "Freier Platz",
                 thinkingName: null,
             },
+        ]);
+    });
+
+    it.each([
+        { name: "a total as it stands", total: 96, text: "96" },
+        { name: "a newcomer's and a new series' nought", total: 0, text: "0" },
+        { name: "a negative total with the minus sign", total: -24, text: "−24" },
+    ])("carries a coaster with $name, named as the coaster with it", ({ total, text }) => {
+        const [chair] = chairScenes(withChair(BETWEEN_HANDS, FOREHAND, { occupant_name: "Anna", total }));
+
+        expect(chair?.coaster).toEqual({ text, name: `${words["table.objectCoaster"]} ${text}` });
+    });
+
+    it("carries no coaster before the first result and at a free chair", () => {
+        const seats = withChair(BETWEEN_HANDS, REARHAND, { occupant_name: null, occupant_kind: null });
+
+        expect(chairScenes(seats).map(({ coaster }) => coaster)).toEqual([null, null, null]);
+    });
+
+    it("names the bell after the sitter at the chair the page offers it at, and offers none at a free chair", () => {
+        const seats = withChair(withChair(BETWEEN_HANDS, FOREHAND, { occupant_name: "Anna" }), MIDDLEHAND, {
+            occupant_name: null,
+            occupant_kind: null,
+        });
+        const nudging = { offeredAt: (seat: number) => seat !== REARHAND, grumblingAt: () => null };
+
+        expect(chairScenes(seats, { nudging }).map(({ bell }) => bell)).toEqual([
+            `Anna ${words["table.nudge"]}`,
+            null,
+            null,
+        ]);
+    });
+
+    it("carries the line a chair grumbles while its cowbell rings, and none at the others", () => {
+        const nudging = {
+            offeredAt: () => false,
+            grumblingAt: (seat: number) => (seat === MIDDLEHAND ? "Hetz mich nicht!" : null),
+        };
+
+        expect(chairScenes(BETWEEN_HANDS, { nudging }).map(({ grumble }) => grumble)).toEqual([
+            null,
+            "Hetz mich nicht!",
+            null,
         ]);
     });
 
@@ -521,6 +573,15 @@ describe("surfaceScene", () => {
             pushing: null,
             reactions: { tray: expect.any(Array) as unknown, thrown: [], sentence: null },
         });
+    });
+
+    it("hands what the page holds of the nudge on to its chairs", () => {
+        const nudging = { offeredAt: () => false, grumblingAt: () => "Hetz mich nicht!" };
+
+        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { nudging });
+
+        expect(scene.chairs).toEqual(chairScenes(BETWEEN_HANDS, { nudging }));
+        expect(scene.chairs[0]?.grumble).toBe("Hetz mich nicht!");
     });
 
     it("carries a tray key for every emote of the wire, each named by a word of its own", () => {

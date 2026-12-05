@@ -1,6 +1,7 @@
 import { fade, letRest, move, type Playing } from "#lib/takt/player.ts";
 import type { Pose, Track } from "#lib/takt/timeline.ts";
 import { partAt, PARTS, type Anchor, type Part } from "./anchors.ts";
+import type { Shake } from "./animation.ts";
 
 type AnyTrack = Track<Pose> | Track<number>;
 
@@ -53,6 +54,14 @@ export function playAt(anchor: Anchor, track: AnyTrack, seconds: number, playing
 /** Plays each of `tracks` for `seconds` on the part of its name marked at `anchor`; a part no look marked plays nothing. */
 export function playPartsAt(anchor: Anchor, tracks: PartTracks, seconds: number, playing?: Playing): Ending {
     return endingOn(PARTS.flatMap((part) => play(partAt(anchor, part), tracks[part], seconds, playing)));
+}
+
+/**
+ * Plays a compiled jolt on what a look marked for `anchor`, or for one `part` of it: a movement of its own from the
+ * jolt's first strike on, added to whatever else moves the place, and ended alone. Nothing while no look marks it.
+ */
+export function shakeAt(anchor: Anchor, { track, seconds, startsAfter }: Shake, part?: Part): Ending {
+    return endingOn(play(partAt(anchor, part), track, seconds, { startsAfter, composite: "add" }));
 }
 
 /**

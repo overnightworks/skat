@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 import { MOTION_SETS } from "#lib/motionSets.ts";
 import { KNOCK_GAP_SECONDS } from "#lib/reactionSounds.ts";
 import { fork } from "#lib/takt/seed.ts";
-import { lieOf, pathData, timelineOf, type AnimationSpec, type Beat, type Measured } from "./animation.ts";
+import { RINGING_MILLISECONDS } from "#lib/bell.svelte.ts";
+import {
+    joltsOf,
+    lieOf,
+    movedOf,
+    pathData,
+    timelineOf,
+    type AnimationSpec,
+    type Beat,
+    type ChairMomentSpec,
+    type Measured,
+} from "./animation.ts";
 
 const TOSS: Beat = {
     law: "toss",
@@ -110,7 +121,81 @@ describe.each(SETS)("a spec compiled in a motion set", ({ set }) => {
     });
 });
 
+const SLAM: ChairMomentSpec = {
+    pace: "stamp",
+    beats: [
+        { law: "slam", on: "stamp", fromSize: 2.4, fromTurn: -14, give: 0.12 },
+        { law: "jolt", on: "table", strikes: 1, reach: 0.01, sway: 0.4 },
+    ],
+};
+const SWING: ChairMomentSpec = {
+    pace: "bell",
+    beats: [
+        { law: "swing", on: "cowbell", fromTurn: -30, drop: 0.5 },
+        { law: "jolt", on: "seat", strikes: 1, reach: 0.1, sway: 0.3 },
+    ],
+};
+const HOP: ChairMomentSpec = {
+    pace: "tap",
+    beats: [{ law: "jolt", on: "coasters", strikes: 1, reach: -0.3, sway: 0 }],
+};
+const HEIGHTS = { table: 400, seat: 50, cowbell: 80, coasters: 30 };
+
+describe.each(SETS)("a chair moment compiled in a motion set", ({ set }) => {
+    it("slams its part down over the set's fall, hits at the impact and lets it settle after", () => {
+        const { seconds, tracks } = movedOf(SLAM, HEIGHTS, set);
+        const stamp = tracks.stamp;
+
+        expect(stamp?.(0)).toMatchObject({ wide: 2.4, turn: -14, opacity: 0 });
+        expect(stamp?.(set.stampLandsSeconds).wide).toBeCloseTo(1 - 0.12);
+        expect(seconds).toBeGreaterThan(set.stampLandsSeconds);
+        expect(stamp?.(seconds)).toEqual({ x: 0, y: 0, turn: 0, wide: 1, tall: 1, opacity: 1 });
+    });
+
+    it("swings its part in by its share of the part's height and rings it out until the ring's end", () => {
+        const { seconds, tracks } = movedOf(SWING, HEIGHTS, set);
+        const cowbell = tracks.cowbell;
+
+        expect(cowbell?.(0)).toMatchObject({ y: -0.5 * 80, turn: -30 });
+        expect(cowbell?.(set.bellRingsSeconds).y).toBeCloseTo(0);
+        expect(cowbell?.(set.bellRingsSeconds).turn).toBeGreaterThan(0);
+        expect(seconds).toBeCloseTo(RINGING_MILLISECONDS / 1000);
+        expect(cowbell?.(seconds).turn).toBe(0);
+    });
+
+    it.each([
+        { name: "the table as the stamp hits", spec: SLAM, on: "table", impact: set.stampLandsSeconds, reach: 4 },
+        { name: "the chair as the cowbell rings", spec: SWING, on: "seat", impact: set.bellRingsSeconds, reach: 5 },
+        {
+            name: "a coaster upwards as the tap moves it",
+            spec: HOP,
+            on: "coasters",
+            impact: set.objectMovesSeconds,
+            reach: -9,
+        },
+    ])("strikes $name", ({ spec, on, impact, reach }) => {
+        const [jolt] = joltsOf(spec, HEIGHTS, set);
+        const driven = Array.from({ length: 60 }, (_, step) => jolt?.track(impact + step / 1000).y ?? 0);
+        const furthest = reach < 0 ? Math.min(...driven) : Math.max(...driven);
+
+        expect(jolt?.on).toBe(on);
+        expect(jolt?.startsAfter).toBe(impact);
+        expect(jolt?.track(impact).y).toBeCloseTo(0);
+        expect(furthest).toBeCloseTo(reach, 1);
+    });
+
+    it("moves no part whose height the page has not measured, and still slams one it needs no measure of", () => {
+        expect(movedOf(SWING, {}, set)).toEqual({ seconds: 0, tracks: {} });
+        expect(movedOf(SLAM, {}, set).tracks.stamp).toBeDefined();
+    });
+});
+
 describe("a spec with no set in force", () => {
+    it("moves no marked part and shakes no place", () => {
+        expect(movedOf(SLAM, HEIGHTS, undefined)).toEqual({ seconds: 0, tracks: {} });
+        expect(joltsOf(SLAM, HEIGHTS, undefined)).toEqual([]);
+    });
+
     it("lies at once and shakes nothing", () => {
         const { timeline, jolts } = timelineOf(COASTER, MEASURED, undefined, draws());
 

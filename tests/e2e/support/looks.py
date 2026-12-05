@@ -45,6 +45,10 @@ class Family(StrEnum):
     `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
     today's surface draws them until the new look has variants.
     `THROWN` is the tray of emotes and a throw from it: drawn on the felt, told and played on every page.
+    `REACTIONS` is what stands at a chair of them: its coaster with its person's total, the nudge's bell and its
+    cowbell, and the slam of the Kontra and Re stamp.
+    `STAMP_LEAVES` is today's stamp of a word, which leaves the felt after its moment; lampe's stands at its chair.
+    `TODAYS_RESULT_CARD` is today's result card as a module reads it through the old surface's own readers.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
@@ -75,6 +79,8 @@ class Family(StrEnum):
     SERIES_END = "series end"
     NEWEST_FIRST = "the list of games names the newest game first"
     REACTIONS = "reactions"
+    STAMP_LEAVES = "today's stamp of a word, which leaves the felt after its moment"
+    TODAYS_RESULT_CARD = "today's result card, read through the old surface's readers"
     THROWN = "thrown emotes"
     CALL = "call"
     FRAME = "frame"

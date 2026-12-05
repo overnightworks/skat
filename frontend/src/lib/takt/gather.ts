@@ -1,5 +1,6 @@
 import type { Card } from "../../routes/(start)/tables.ts";
 import { drawnFrom, type Aloft } from "./aloft.ts";
+import { slamTimeline } from "./jolt.ts";
 import { gripStoppingWithin, thrownAt, type Throw } from "./land.ts";
 import { cardFork } from "./seed.ts";
 import {
@@ -88,11 +89,10 @@ const LIFT_SWELLS = 0.06;
 const LIFT_EASES_SECONDS = 0.16;
 const LIFT_SPRING = { hertz: 3.5, damping: 0.5 };
 const RIM_APPEARS_SECONDS = 0.12;
-// A seal is pressed on once the rim shows: it comes down from this size, and gives way as it hits in a set that springs.
+// A seal is slammed on once the rim shows: it comes down from this size, and gives way as it hits in a set that springs.
 const SEAL_PRESSED_SECONDS = 0.18;
 const SEAL_FROM = 1.9;
 const SEAL_GIVES = 0.14;
-const SEAL_GIVE_FADES_PER_SECOND = 20;
 const LIFT_SETTLES_SECONDS = 0.6;
 // A heap is untidy: each card ends this far off the middle, in card widths, and turned by up to these degrees.
 const HEAP_REACH = 0.1;
@@ -162,21 +162,19 @@ export function liftTimeline(set: GatherSet, lies: Place): Timeline<LiftTracks> 
     const up = (seconds: number): number =>
         set.springs ? spring(seconds, LIFT_SPRING) : 1 - (1 - phase(seconds, 0, LIFT_EASES_SECONDS)) ** 3;
     const pieces = (seconds: number) => drawnFrom(lies, lifted(set, lies, up(seconds)));
-    const sealed = RIM_APPEARS_SECONDS + SEAL_PRESSED_SECONDS;
+    const seal = slamTimeline({
+        fallSeconds: SEAL_PRESSED_SECONDS,
+        fromSize: SEAL_FROM,
+        fromTurn: 0,
+        give: set.springs ? SEAL_GIVES : 0,
+    }).tracks;
     return {
         seconds: LIFT_SETTLES_SECONDS,
         tracks: {
             card: (seconds) => pieces(seconds).card,
             shade: (seconds) => pieces(seconds).shade,
             rim: (seconds) => phase(seconds, 0, RIM_APPEARS_SECONDS),
-            seal: (seconds) => {
-                const pressed = phase(seconds, RIM_APPEARS_SECONDS, SEAL_PRESSED_SECONDS);
-                const gives = set.springs && seconds >= sealed ? SEAL_GIVES : 0;
-                const size =
-                    mix(SEAL_FROM, 1, pressed ** 2) *
-                    (1 - gives * Math.exp(-SEAL_GIVE_FADES_PER_SECOND * (seconds - sealed)));
-                return { x: 0, y: 0, turn: 0, wide: size, tall: size, opacity: Math.min(1, pressed * 2) };
-            },
+            seal: (seconds) => seal(seconds - RIM_APPEARS_SECONDS),
         },
     };
 }

@@ -3,15 +3,17 @@ import { ANSWER_MARK_WORDS } from "#lib/giveUp.ts";
 import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
 import { openCardsOf } from "#lib/playView.ts";
 import { ramschMarks } from "#lib/ramschView.ts";
-import { declaredResult } from "#lib/result.ts";
+import { declaredResult, withMinus } from "#lib/result.ts";
 import { resultOnStage, seriesEndProposed } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
+import { reactionName } from "../../routes/(start)/reaction.ts";
 import { drawingOrder, positionWord, type Card, type Chair, type Table } from "../../routes/(start)/tables.ts";
 import { chairAuction, nameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
 import { cardsHeld, chairMarks } from "./request.ts";
 import type {
     ChairAuction,
+    ChairCoaster,
     ChairHand,
     ChairPlace,
     ChairRole,
@@ -137,6 +139,29 @@ function wordOf(table: Table, seat: number): ChairWord | null {
     return { text: wordLabel(said.word), label: stampOf(table, said).label, kind: said.word };
 }
 
+// The coaster with the sitter's running total. Its word is the coaster object's, which the page names itself until a
+// look carries its objects' names.
+function coasterOf({ total }: Chair): ChairCoaster | null {
+    if (total === null) return null;
+    const text = withMinus(total);
+    return { text, name: `${words[reactionName("coaster")]} ${text}` };
+}
+
+/** What the page holds of the nudge, each asked by a chair's seat. */
+export interface Nudging {
+    /** Whether the page offers the bell at the chair now. */
+    readonly offeredAt: (seat: number) => boolean;
+    /** The line the chair grumbles while its cowbell rings; none while it does not ring. */
+    readonly grumblingAt: (seat: number) => string | null;
+}
+
+const NO_NUDGING: Nudging = { offeredAt: () => false, grumblingAt: () => null };
+
+// The name of the key that nudges the chair's sitter, while the page offers the bell there.
+function bellOf({ seat, occupant_name: name }: Chair, { offeredAt }: Nudging): string | null {
+    return name !== null && offeredAt(seat) ? `${name} ${words["table.nudge"]}` : null;
+}
+
 // The cards the chair holds open to every viewer, in the order a hand shows them; none while it holds none.
 function openOf(table: Table, chair: Chair): readonly Card[] | null {
     const cards = openCardsOf(table, chair.seat);
@@ -153,10 +178,15 @@ export interface Moments {
     readonly trickMoving?: boolean;
     /** The auction ended while the page watched, so the two others stand out. */
     readonly auctionWon?: boolean;
+    /** The bells the page offers and the cowbells that ring; none of either unless given. */
+    readonly nudging?: Nudging;
 }
 
 /** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
-export function chairScenes(table: Table, { trickMoving = false, auctionWon = false }: Moments = {}): ChairScene[] {
+export function chairScenes(
+    table: Table,
+    { trickMoving = false, auctionWon = false, nudging = NO_NUDGING }: Moments = {},
+): ChairScene[] {
     const turn = trickMoving ? [] : seatsOnTurn(table);
     const resultStands = resultOnStage(table) && !seriesEndProposed(table);
     return drawingOrder(table.chairs).map((chair, index) => {
@@ -187,6 +217,9 @@ export function chairScenes(table: Table, { trickMoving = false, auctionWon = fa
             place: PLACES[index] as ChairPlace,
             ...facts,
             word: wordOf(table, chair.seat),
+            coaster: coasterOf(chair),
+            bell: bellOf(chair, nudging),
+            grumble: nudging.grumblingAt(chair.seat),
             open,
             faceDown: faceDownOf(chair, hand, open),
             held: cardsHeld(table, chair.seat),

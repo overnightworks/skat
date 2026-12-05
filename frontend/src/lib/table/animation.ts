@@ -1,6 +1,7 @@
+import { RINGING_MILLISECONDS } from "#lib/bell.svelte.ts";
 import type { MotionSet } from "#lib/motionSets.ts";
 import { KNOCK_GAP_SECONDS } from "#lib/reactionSounds.ts";
-import { joltTimeline } from "#lib/takt/jolt.ts";
+import { joltTimeline, slamTimeline, swingTimeline } from "#lib/takt/jolt.ts";
 import { gripStoppingWithin, thrownAt } from "#lib/takt/land.ts";
 import type { Fork } from "#lib/takt/seed.ts";
 import { phase, type Place, type Pose, type Timeline, type Track } from "#lib/takt/timeline.ts";
@@ -13,11 +14,21 @@ import { phase, type Place, type Pose, type Timeline, type Track } from "#lib/ta
 /** The colours a shape takes; the look's sheet owns what each is. */
 export type Tone = "paper" | "edge" | "ink" | "ring" | "none";
 
-/** The places a jolt shakes: the thrower's chair or the table. */
-export type Shaken = "thrower" | "table";
+/**
+ * The places a jolt shakes: the thrower's chair, the table, the chair a moment is about, which is its `seat`, or the
+ * coaster at every chair.
+ */
+export type Shaken = "thrower" | "table" | "seat" | "coasters";
 
-/** How long a spec's phases last, which the motion set in force says: a throw is its flight and then its rest. */
-export type Pace = "throw";
+/** The parts a look marks at the chair a moment is about, which a slam or a swing moves: the stamp of the word said there and the cowbell that rings over it. */
+export type Marked = "stamp" | "cowbell";
+
+/**
+ * How long a spec's phases last, which the motion set in force says: a throw is its flight and then its rest, a stamp
+ * its fall, a bell its swing and then its ringing, and a tap the wait until a tapped thing moves. The first phase ends
+ * at the impact, where the moment's sound plays.
+ */
+export type Pace = "throw" | "stamp" | "bell" | "tap";
 
 /** A text the page fills in: the reaction's word. */
 export type Slot = "word";
@@ -57,7 +68,11 @@ export type Shape =
  * `carry` the degrees past it that die with the slide. A `jolt` strikes a place at the flight's end and then at the
  * knock's gap: `reach` is a share of the place's height, down first or up first when negative, and `sway` the share of
  * the reach it moves sideways. A `rest` lets the shapes lie, turned within `turn`. A `fade` lets them go from the share
- * `from` of the rest until its end.
+ * `from` of the rest until its end. A `slam` brings a marked part down onto its place over the pace's first phase and
+ * lets it give way as it hits: `fromSize` is the share of its own size it starts at, `fromTurn` the degrees it turns
+ * in by and `give` the share of its size it gives way by. A `swing` swings a marked part in about its top over the
+ * first phase and rings it out over the second: `fromTurn` is the degrees it swings in from, whose sign is the side,
+ * and `drop` the share of its own height it falls in from above.
  */
 export type Beat =
     | {
@@ -73,7 +88,9 @@ export type Beat =
       }
     | { law: "jolt"; on: Shaken; strikes: number; reach: number; sway: number }
     | { law: "rest"; turn: Span }
-    | { law: "fade"; from: number };
+    | { law: "fade"; from: number }
+    | { law: "slam"; on: Marked; fromSize: number; fromTurn: number; give: number }
+    | { law: "swing"; on: Marked; fromTurn: number; drop: number };
 
 /**
  * An animation: its shapes and the laws that move them. `from` and `to` name the places of the table a toss flies
@@ -81,6 +98,15 @@ export type Beat =
  * thrower who has none, and where the shapes lie on the felt. A toss resolves no other place.
  */
 export type AnimationSpec = { pace: Pace; from: "thrower"; to: "felt"; shapes: Shape[]; beats: Beat[] };
+
+/** A moment at a chair: the laws that move what a look marks there, in its pace. It draws no shapes and flies nowhere. */
+export type ChairMomentSpec = { pace: Pace; beats: Beat[] };
+
+/**
+ * The moments a look plays at its chairs: the `slam` of the stamp as a word is said, the `swing` of the cowbell as a
+ * chair is nudged, and the `hop` of the coasters as one is tapped.
+ */
+export type ChairMomentSpecs = { slam: ChairMomentSpec; swing: ChairMomentSpec; hop: ChairMomentSpec };
 
 const numbers = (...written: number[]): string => written.join(" ");
 
@@ -127,10 +153,28 @@ export interface Compiled {
     readonly jolts: readonly Shake[];
 }
 
-const LIES: Pose = { x: 0, y: 0, turn: 0, wide: 1, tall: 1, opacity: 1 };
+/** How high each place a spec's jolts shake and each part its laws move is drawn; none for one the page has not marked. */
+export type Heights = Readonly<Partial<Record<Shaken | Marked, number>>>;
 
-const PHASES: Record<Pace, (set: MotionSet) => { readonly flight: number; readonly rest: number }> = {
-    throw: (set) => ({ flight: set.emoteLandsSeconds, rest: set.emoteRestsSeconds }),
+/** The marked parts of a spec compiled for one page: each part's track from the cue, and the seconds until the last has come to rest, none when nothing moves. */
+export interface Moved {
+    readonly seconds: number;
+    readonly tracks: Readonly<Partial<Record<Marked, Track<Pose>>>>;
+}
+
+const LIES: Pose = { x: 0, y: 0, turn: 0, wide: 1, tall: 1, opacity: 1 };
+const MILLISECONDS = 1000;
+
+// A pace's phases in a set: the seconds from the cue to the impact, and the seconds that follow it, none for a pace of
+// one phase. A bell rings for as long as its ring lasts, less its swing.
+const PHASES: Record<Pace, (set: MotionSet) => { readonly first: number; readonly second: number }> = {
+    throw: (set) => ({ first: set.emoteLandsSeconds, second: set.emoteRestsSeconds }),
+    stamp: (set) => ({ first: set.stampLandsSeconds, second: 0 }),
+    bell: (set) => ({
+        first: set.bellRingsSeconds,
+        second: RINGING_MILLISECONDS / MILLISECONDS - set.bellRingsSeconds,
+    }),
+    tap: (set) => ({ first: set.objectMovesSeconds, second: 0 }),
 };
 
 function beatOf<Law extends Beat["law"]>(spec: AnimationSpec, law: Law): Extract<Beat, { law: Law }> | undefined {
@@ -176,16 +220,18 @@ function posed(
 }
 
 /**
- * Compiles a spec for one page in the set in force. The shapes' timeline lasts the flight and the rest; the impact is
- * the flight's end, where the reaction's sound plays, and every jolt strikes first then. `draws` is the throw's own
- * fork of the game's seed, so every page draws the same spin. With no set in force nothing moves: the shapes lie at
- * once and no place is shaken.
+ * Each jolt of a spec for one page in the set in force, on every place of its that `heights` measures: it strikes
+ * first at the impact, the end of the pace's first phase. With no set in force no place is shaken.
  */
-export function timelineOf(spec: AnimationSpec, measured: Measured, set: MotionSet | undefined, draws: Fork): Compiled {
-    if (set === undefined) return { timeline: { seconds: 0, tracks: () => LIES }, jolts: [] };
-    const phases = PHASES[spec.pace](set);
-    const jolts = spec.beats.flatMap((beat): Shake[] => {
-        const height = beat.law === "jolt" ? measured.heights[beat.on] : undefined;
+export function joltsOf(
+    { pace, beats }: ChairMomentSpec,
+    heights: Heights,
+    set: MotionSet | undefined,
+): readonly Shake[] {
+    if (set === undefined) return [];
+    const impact = PHASES[pace](set).first;
+    return beats.flatMap((beat): Shake[] => {
+        const height = beat.law === "jolt" ? heights[beat.on] : undefined;
         if (beat.law !== "jolt" || height === undefined) return [];
         const down = beat.reach * height;
         const { seconds, tracks } = joltTimeline({
@@ -197,14 +243,51 @@ export function timelineOf(spec: AnimationSpec, measured: Measured, set: MotionS
         return [
             {
                 on: beat.on,
-                startsAfter: phases.flight,
-                seconds: phases.flight + seconds,
-                track: (at) => tracks(Math.max(0, at - phases.flight)),
+                startsAfter: impact,
+                seconds: impact + seconds,
+                track: (at) => tracks(Math.max(0, at - impact)),
             },
         ];
     });
+}
+
+/**
+ * Compiles a spec for one page in the set in force. The shapes' timeline lasts the flight and the rest; the impact is
+ * the flight's end, where the reaction's sound plays, and every jolt strikes first then. `draws` is the throw's own
+ * fork of the game's seed, so every page draws the same spin. With no set in force nothing moves: the shapes lie at
+ * once and no place is shaken.
+ */
+export function timelineOf(spec: AnimationSpec, measured: Measured, set: MotionSet | undefined, draws: Fork): Compiled {
+    if (set === undefined) return { timeline: { seconds: 0, tracks: () => LIES }, jolts: [] };
+    const { first: flight, second: rest } = PHASES[spec.pace](set);
     return {
-        timeline: { seconds: phases.flight + phases.rest, tracks: posed(spec, measured, phases, draws) },
-        jolts,
+        timeline: { seconds: flight + rest, tracks: posed(spec, measured, { flight, rest }, draws) },
+        jolts: joltsOf(spec, measured.heights, set),
+    };
+}
+
+/**
+ * The marked parts a spec moves on one page in the set in force. A slam falls over the pace's first phase and hits at
+ * the impact; a swing swings in over the first phase, rings at the impact and rings out over the second, and it moves
+ * only a part whose height is measured, which it falls in by. With no set in force nothing moves.
+ */
+export function movedOf({ pace, beats }: ChairMomentSpec, heights: Heights, set: MotionSet | undefined): Moved {
+    if (set === undefined) return { seconds: 0, tracks: {} };
+    const { first, second } = PHASES[pace](set);
+    const moved = beats.flatMap((beat): { readonly on: Marked; readonly timeline: Timeline<Track<Pose>> }[] => {
+        if (beat.law === "slam") return [{ on: beat.on, timeline: slamTimeline({ ...beat, fallSeconds: first }) }];
+        const height = beat.law === "swing" ? heights[beat.on] : undefined;
+        if (beat.law !== "swing" || height === undefined) return [];
+        const swing = {
+            swingSeconds: first,
+            ringingSeconds: second,
+            fromTurn: beat.fromTurn,
+            fromAbove: beat.drop * height,
+        };
+        return [{ on: beat.on, timeline: swingTimeline(swing) }];
+    });
+    return {
+        seconds: Math.max(0, ...moved.map(({ timeline }) => timeline.seconds)),
+        tracks: Object.fromEntries(moved.map(({ on, timeline }) => [on, timeline.tracks])),
     };
 }

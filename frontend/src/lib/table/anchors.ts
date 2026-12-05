@@ -25,8 +25,15 @@ export type Anchor =
     | { readonly role: "felt" }
     | { readonly role: "table" };
 
-/** What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's name. */
-export const PARTS = ["card", "shade", "rear", "name"] as const;
+/** The table a jolt shakes. */
+export const TABLE: Anchor = { role: "table" };
+
+/**
+ * What a moment moves at an anchor, each marked inside it: the card, its shade on the felt, its back and its player's
+ * name; and at a chair the stamp of the word said there, the cowbell that rings over it and its coaster, each named as
+ * the role of an animation that plays on it.
+ */
+export const PARTS = ["card", "shade", "rear", "name", "stamp", "cowbell", "coaster"] as const;
 export type Part = (typeof PARTS)[number];
 
 // A game holds each card once, so a held card is told by its suit and rank alone, whoever holds it.

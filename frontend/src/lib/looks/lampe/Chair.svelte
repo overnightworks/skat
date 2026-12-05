@@ -5,6 +5,7 @@
     import OpenTag from "#lib/table/OpenTag.svelte";
     import { positionWord, roleWord, ThinkingMark, type ChairScene, type Pile } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
+    import Cowbell from "#lib/ui/Cowbell.svelte";
     import { words } from "#lib/words.ts";
 
     // One chair with who sits on it. The group's name tells every fact; what stands inside draws the same facts for the
@@ -22,7 +23,11 @@
     // card it holds open, and the top card a trick becomes as it arrives on the pile; the portrait is the chair itself,
     // which a throw leaves from. An agent whose runner states that its model works on a turn looks from side to side,
     // for as long as the statement's seconds last, and the chair's name says so for as long; why an agent's turns do
-    // not answer stands under its name as the kit's part, in the kit's words.
+    // not answer stands under its name as the kit's part, in the kit's words. From the first result on the sitter's
+    // total lies under the name on a small beer coaster, a key that knocks it on the table; beside it stands the bell
+    // while this page may nudge the chair. While a nudge rings, a cowbell hangs over the portrait and the line the
+    // nudged one grumbles is said beside the chair. The stamp, the cowbell and the coaster are marked as the parts the
+    // chair's moments move.
     const {
         chair,
         pile,
@@ -30,6 +35,8 @@
         onsit,
         oninvite,
         oncallagent,
+        ontap,
+        onnudge,
         kitWords,
     }: {
         chair: ChairScene;
@@ -38,10 +45,13 @@
         onsit: () => void;
         oninvite: () => void;
         oncallagent: () => void;
+        ontap: () => void;
+        onnudge: () => void;
         kitWords: KitWords;
     } = $props();
 
     const sitter = $derived(chair.sitter);
+    const self = $derived({ role: "chair", seat: chair.seat } as const);
     const away = $derived(sitter.kind !== "free" && sitter.away);
     const keep = $derived(
         sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
@@ -74,7 +84,7 @@
     data-out={chair.auction.out}
     data-held={chair.held}
 >
-    <span class="portrait" aria-hidden="true" {@attach marks({ role: "chair", seat: chair.seat })}>
+    <span class="portrait" aria-hidden="true" {@attach marks(self)}>
         {#if sitter.kind === "free"}
             <span class="free">
                 {#if chair.free === "locked"}
@@ -161,7 +171,34 @@
                 {/if}
             </span>
         {/if}
+        {#if chair.coaster !== null || chair.bell !== null}
+            <span class="taps">
+                {#if chair.coaster !== null}
+                    <button
+                        type="button"
+                        class="tap coaster"
+                        aria-label={chair.coaster.name}
+                        onclick={ontap}
+                        {@attach marks(self, "coaster")}
+                    >
+                        {chair.coaster.text}
+                    </button>
+                {/if}
+                {#if chair.bell !== null}
+                    <button type="button" class="tap bell" aria-label={chair.bell} title={chair.bell} onclick={onnudge}>
+                        <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                            <path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z" />
+                            <path d="M10 21.2a2.2 2.2 0 0 0 4 0" />
+                        </svg>
+                    </button>
+                {/if}
+            </span>
+        {/if}
     </span>
+    {#if chair.grumble !== null}
+        <span class="rung" {@attach marks(self, "cowbell")}><Cowbell /></span>
+        <span class="grumble">{chair.grumble}</span>
+    {/if}
     {#if chair.free === "invite"}
         <span class="free-acts">
             <button type="button" class="free-act invite" onclick={oninvite}>
@@ -175,7 +212,13 @@
         </span>
     {/if}
     {#if chair.word !== null}
-        <span class="seat-stamp" role="img" aria-label={chair.word.label} data-word={chair.word.kind}>
+        <span
+            class="seat-stamp"
+            role="img"
+            aria-label={chair.word.label}
+            data-word={chair.word.kind}
+            {@attach marks(self, "stamp")}
+        >
             {chair.word.text}
         </span>
     {/if}

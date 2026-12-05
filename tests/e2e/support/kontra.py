@@ -5,6 +5,7 @@ from skat.engine.kontra import Word
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import AuctionCall, DeclaringTable, bids, command_numbers, holds, passes
+from tests.e2e.support.looks import Family, Look, on_its_look
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -86,6 +87,11 @@ def kontra_sayer(table: PlayingTable) -> str:
 def stamp(person: Page, sayer: str, word: str) -> Locator:
     """The stamp that tells who said the word."""
     return person.get_by_role("img", name=text(SOURCE_LANGUAGE, "kontra.saidBy", name=sayer, word=word), exact=True)
+
+
+def stamps_after_the_moment(person: Page) -> int:
+    """How many stamps of a word stand once its moment is over: today's has left, lampe's stays at the sayer's chair."""
+    return on_its_look(person, Family.KONTRA, {Look.TODAY: 0, Look.LAMPE: 1})
 
 
 def plaque_line(person: Page, word: str, factor: int) -> Locator:

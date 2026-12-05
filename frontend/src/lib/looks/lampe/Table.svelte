@@ -153,6 +153,12 @@
                 }}
                 oninvite={intents.invite}
                 oncallagent={intents.callAgent}
+                ontap={() => {
+                    intents.tap("coaster");
+                }}
+                onnudge={() => {
+                    intents.nudge(chair.seat);
+                }}
                 {kitWords}
             />
         {/each}
