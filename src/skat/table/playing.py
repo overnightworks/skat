@@ -15,7 +15,7 @@ from skat.engine.giving_up import (
     throw_down,
 )
 from skat.engine.kontra import KontraRefusal
-from skat.engine.narrowing import present
+from skat.engine.narrowing import absent, present
 from skat.engine.ramsch import RamschPlayedOut, RamschPlaying, play_ramsch_card
 from skat.engine.tricks import CardPlayed, Ending, Playing, PlayRefusal, next_announcement, play_card, tricks_taken_by
 from skat.table.awaiting import answerer_seats
@@ -332,6 +332,7 @@ def _with_the_demand(table: TableRecord, state: Playing) -> Decision:
     """The declarer refused an offer: the request ends and the level the engine names is demanded from now on."""
     refusing = table.options.give_up.refusing_costs_schneider
     outcome = refuse_give_up(state, refusing_costs_schneider=refusing)
+    absent(outcome.refusal)
     progress = replace(table.progress, give_up=None, give_up_demanded=outcome.state.demanded)
     return Decision(replace(table, version=table.version + 1, progress=progress))
 

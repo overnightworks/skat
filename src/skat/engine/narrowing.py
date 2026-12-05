@@ -13,3 +13,9 @@ def instance_of[Value](value: object, kind: type[Value]) -> Value:
     if not isinstance(value, kind):
         raise AssertionError
     return value
+
+
+def absent(value: object) -> None:
+    """Passes where the caller's rules guarantee the value is `None`; any other value is a defect and raises."""
+    if value is not None:
+        raise AssertionError

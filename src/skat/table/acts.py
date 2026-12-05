@@ -19,11 +19,11 @@ from enum import StrEnum
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final
 
-from skat.engine.bidding import LOWEST_BID, Bid, Hold, Pass
+from skat.engine.bidding import LOWEST_BID, Bid, Hold, Pass, Play
 from skat.engine.deal import positions_from, seats_from
-from skat.engine.declaration import Declaration, PutBack, TakeSkat
-from skat.engine.narrowing import present
-from skat.engine.schieberamsch import Push, Put, Take
+from skat.engine.declaration import Declaration, Declare, PutBack, TakeSkat
+from skat.engine.narrowing import instance_of, present
+from skat.engine.schieberamsch import DeclareGrandHand, Push, Put, Take
 from skat.engine.tricks import CardPlayed
 from skat.table.game_list import GameEnding, ResultView
 from skat.table.hand_state import declaring_of, game_of
@@ -128,6 +128,7 @@ def _auction_events(steps: tuple[AuctionStep, ...], seats: dict[Position, int]) 
         elif isinstance(step, Pass):
             yield seat, ActKind.PASS, None
         else:
+            instance_of(step, Play)
             yield seat, ActKind.BID, LOWEST_BID
 
 
@@ -156,6 +157,7 @@ def _pushing_events(table: TableRecord, seats: dict[Position, int], viewer: int 
         elif isinstance(step, Push):
             yield seat, ActKind.PUSH, None
         else:
+            instance_of(step, DeclareGrandHand)
             yield seat, ActKind.DECLARE, _declaration_of(table)
 
 
@@ -172,6 +174,7 @@ def _declaring_events(table: TableRecord, seats: dict[Position, int], viewer: in
         elif isinstance(step, PutBack):
             yield seat, ActKind.PUT_BACK, _named_to(viewer, seat, step.cards)
         else:
+            instance_of(step, Declare)
             yield seat, ActKind.DECLARE, _declaration_of(table)
 
 
