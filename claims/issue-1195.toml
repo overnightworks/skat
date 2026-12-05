@@ -1,8 +1,0 @@
-claim_id = "ee408b0693054c57bd8590a068174b61"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "003171eb8abfd82f9cc30d928a9820cc499cdf84"
-branch = "claude/issue-1195-the-coverage-pragmas-go"
-scope = ["pyproject.toml", "src/skat", "tests"]
-opened_commit = "57776d59f5e1f201ee2cf89e57bf040c9678ec88"
-whole_reason = "The 33 markers sit in engine, store, host, table and web, each removed by one of three mechanical routes, so a cut by directory would only multiply lanes of the same review."
