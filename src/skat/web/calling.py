@@ -115,10 +115,10 @@ class EndedAgentRowAnswer(BaseModel):
 
 # One agent the person may call or send away; the four shapes keep every key in this order.
 AgentRowAnswer = AvailableAgentRowAnswer | InvitingAgentRowAnswer | HereAgentRowAnswer | EndedAgentRowAnswer
-_OPEN_ROW_MODELS: Final[Mapping[core.OfferState, type[AgentRowAnswer]]] = {
-    core.OfferState.AVAILABLE: AvailableAgentRowAnswer,
-    core.OfferState.INVITING: InvitingAgentRowAnswer,
-    core.OfferState.HERE: HereAgentRowAnswer,
+_OPEN_ROW_MODELS: Final[Mapping[core.ControlRowState, type[AgentRowAnswer]]] = {
+    core.ControlRowState.AVAILABLE: AvailableAgentRowAnswer,
+    core.ControlRowState.INVITING: InvitingAgentRowAnswer,
+    core.ControlRowState.HERE: HereAgentRowAnswer,
 }
 
 
@@ -312,13 +312,13 @@ def _row_of(offered: _Offered) -> AgentRowAnswer | None:
             ends_in_seconds=None,
             may_call_again=offer.answer is core.OfferState.AVAILABLE,
         )
-    if not isinstance(offer.answer, core.OfferState):
+    if offer.row is None:
         return None
-    return _OPEN_ROW_MODELS[offer.answer].model_validate(
+    return _OPEN_ROW_MODELS[offer.row].model_validate(
         {
             "key": offered.key,
             "name": offered.name,
-            "state": offer.answer,
+            "state": offer.row,
             "outcome": None,
             "ends_in_seconds": offer.ends_in_seconds,
         }

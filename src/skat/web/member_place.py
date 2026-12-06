@@ -75,14 +75,13 @@ from skat.table.game_list import RamschResultView, ResultView
 from skat.table.member_place import TABLE_PLACE_KIND, Acceptance
 from skat.web.ask_answer import ACT_KIND_OF_TOOL, AfterActAnswer, AskAnswer, after_act_answer, ask_answer_of
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS
-from skat.web.mcp import token_carries_agent_facts
 from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
 from skat.web.tables import actor_for
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable, Mapping
 
-    from agents.mcp_server import MemberResources
+    from agents.mcp_server import Caller, MemberResources
     from agents.tools import JsonObject
 
     from skat.engine.cards import Card
@@ -290,17 +289,18 @@ class MemberStandings:
 
     async def current(  # NOSONAR(S7503) MemberResources is async
         self,
-        principal: Principal,
+        caller: Caller,
     ) -> Collection[str]:
-        if token_carries_agent_facts.get() is None:
+        if not caller.agent_account:
             return ()
-        return _listed(await self._standings(principal))
+        return _listed(await self._standings(caller.principal))
 
     async def read(  # NOSONAR(S7503) MemberResources is async
-        self, principal: Principal, uri: str
+        self, caller: Caller, uri: str
     ) -> MemberStanding | PlaceWindow | PlaceView | None:
-        if token_carries_agent_facts.get() is None:
+        if not caller.agent_account:
             return None
+        principal = caller.principal
         if uri == STANDING_URI:
             return MemberStanding(standings=await self._standings(principal))
         window_place = place_ref_from_window_uri(uri)
@@ -321,23 +321,24 @@ class MemberStandings:
             traceparent=standing.member.traceparent,
         )
 
-    async def after_act(self, principal: Principal, tool: str, table_id: str) -> JsonObject:
+    async def after_act(self, caller: Caller, tool: str, table_id: str) -> JsonObject:
         """What the answer to `tool`'s act adds to what was done, as the front serves it: the ask the table holds for
         the agent now and what the act told it; nothing for a token without agent facts.
         """
-        if token_carries_agent_facts.get() is None:
+        if not caller.agent_account:
             return {}
+        principal = caller.principal
         acts = None
         if tool in ACT_KIND_OF_TOOL:
             acts = await run_in_threadpool(self._tables.member_acts, principal.sub, table_id)
         answer = after_act_answer(tool, acts, await self._standing_ask(principal, table_id))
         return answer.model_dump(mode="json", exclude_defaults=True)
 
-    async def after_refusal(self, principal: Principal, table_id: str) -> JsonObject:
+    async def after_refusal(self, caller: Caller, table_id: str) -> JsonObject:
         """What the answer to a refused act adds to its reason: the ask the table still holds for the agent."""
-        if token_carries_agent_facts.get() is None:
+        if not caller.agent_account:
             return {}
-        answer = AfterActAnswer(ask=await self._standing_ask(principal, table_id))
+        answer = AfterActAnswer(ask=await self._standing_ask(caller.principal, table_id))
         return answer.model_dump(mode="json", exclude_defaults=True)
 
     async def _standing_ask(self, principal: Principal, table_id: str) -> AskAnswer | None:
@@ -522,8 +523,8 @@ class MemberFront:
     resources: MemberResources
     changes: ResourceChanges
     seated: Callable[[Principal], Awaitable[bool]]
-    after_act: Callable[[Principal, str, str], Awaitable[JsonObject]]
-    after_refusal: Callable[[Principal, str], Awaitable[JsonObject]]
+    after_act: Callable[[Caller, str, str], Awaitable[JsonObject]]
+    after_refusal: Callable[[Caller, str], Awaitable[JsonObject]]
 
 
 def member_front(tables: TableService, presence: Presence, changes: ResourceChanges) -> MemberFront:
