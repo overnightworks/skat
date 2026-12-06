@@ -5,7 +5,7 @@ import queue
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import TYPE_CHECKING
 
@@ -32,7 +32,6 @@ if TYPE_CHECKING:
 AGENT_TOKEN_LIFETIME_SECONDS = 300
 REFRESH_TOKEN_BYTES = 32
 GRANT_HOLD_CAP_SECONDS = 10
-WELL_KNOWN_PATH = "/.well-known/openid-configuration"
 
 
 @dataclass(frozen=True)
@@ -68,7 +67,12 @@ class SkatIssuer(FakeIssuer):
         )
 
     def discovery_document(self) -> dict[str, object]:
-        return json.loads(self.fetch_provider_metadata(f"{self._realm_issuer}{WELL_KNOWN_PATH}"))
+        return json.loads(self.fetch_provider_metadata(self._realm_issuer))
+
+    def serving(self, **members: object) -> SkatIssuerCalls:
+        """The calls of this issuer, whose discovery document has the given members in place of its own."""
+        served = json.dumps({**self.discovery_document(), **members}).encode()
+        return replace(self.calls, fetch_provider_metadata=lambda _url: served)
 
     def discovered(self, member: str) -> str:
         """The address the discovery document names for `member`, as the sign-in must send a person or a form to it."""
@@ -126,11 +130,14 @@ class SkatIssuer(FakeIssuer):
 
 
 @cache
+def _discovery_document(issuer: str) -> bytes:
+    return FakeIssuer(issuer=issuer, client_id=TEST_REALM.client_id).fetch_provider_metadata(issuer)
+
+
 def discovery_calls(issuer: str = TEST_ISSUER) -> SkatIssuerCalls:
     """Calls whose discovery answers for the issuer at `issuer`, for a start that signs nobody in."""
-    return SkatIssuerCalls(
-        fetch_provider_metadata=FakeIssuer(issuer=issuer, client_id=TEST_REALM.client_id).fetch_provider_metadata
-    )
+    document = _discovery_document(issuer)
+    return SkatIssuerCalls(fetch_provider_metadata=lambda _url: document)
 
 
 def configs_built_from(settings: ServerSettings) -> SignInConfigs:

@@ -1,7 +1,5 @@
-import json
 import secrets
 import traceback
-from dataclasses import replace
 
 import pytest
 from webauth.config import WebAuthSettingError, installed_web_auth_config
@@ -159,13 +157,19 @@ class TestBuiltConfigs:
 
     def test_the_client_endpoints_are_those_the_issuers_discovery_document_names(self, sign_in_settings):
         sign_in = sign_in_settings()
-        issuer = SkatIssuer(sign_in)
-        client = build_sign_in_configs(sign_in.settings, in_process_rate_limits(), issuer.calls).oidc_client
+        endpoints = {
+            "authorization_endpoint": "https://login.test.invalid/oauth2/authorize",
+            "token_endpoint": "https://login.test.invalid/oauth2/token",
+            "jwks_uri": "https://login.test.invalid/oauth2/keys",
+            "end_session_endpoint": "https://login.test.invalid/oauth2/logout",
+        }
+        calls = SkatIssuer(sign_in).serving(**endpoints)
+        client = build_sign_in_configs(sign_in.settings, in_process_rate_limits(), calls).oidc_client
         assert client.issuer == sign_in.settings.oidc_issuer
-        assert client.authorization_endpoint == issuer.discovered("authorization_endpoint")
-        assert client.token_endpoint == issuer.discovered("token_endpoint")
-        assert client.jwks_url == issuer.discovered("jwks_uri")
-        assert client.end_session_endpoint == issuer.discovered("end_session_endpoint")
+        assert client.authorization_endpoint == endpoints["authorization_endpoint"]
+        assert client.token_endpoint == endpoints["token_endpoint"]
+        assert client.jwks_url == endpoints["jwks_uri"]
+        assert client.end_session_endpoint == endpoints["end_session_endpoint"]
 
     def test_a_session_lasts_twelve_hours_in_a_secure_lax_cookie(self, sign_in_settings):
         settings = sign_in_settings().settings
@@ -215,12 +219,9 @@ class TestDiscoveryAtStart:
         issuer = SkatIssuer(sign_in)
         if document is None:
             issuer.provider_metadata_down = True
-            fetch = issuer.fetch_provider_metadata
+            calls = issuer.calls
         else:
-            served = {**issuer.discovery_document(), **document}
-
-            def fetch(_url):
-                return json.dumps(served).encode()
+            calls = issuer.serving(**document)
 
         with pytest.raises(error):
             create_app(
@@ -229,6 +230,6 @@ class TestDiscoveryAtStart:
                 tables=in_memory_tables(),
                 rule_sets=in_memory_rule_sets(),
                 stores=in_memory_stores(),
-                issuer_calls=replace(issuer.calls, fetch_provider_metadata=fetch),
+                issuer_calls=calls,
                 **single_pod(),
             )
