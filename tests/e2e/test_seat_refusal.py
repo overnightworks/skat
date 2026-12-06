@@ -95,14 +95,12 @@ def refused_guest(
     return record_page_errors(open_person(username=username, **device), page_errors, console=False)
 
 
-def open_own_tables(person: Page, server: RunningServer, member_of: Callable[[Page], SignedInMember]) -> list[str]:
-    """The ids of the tables the person opens through the API, which her lobby lists above the open ones."""
+def open_own_tables(person: Page, server: RunningServer, member_of: Callable[[Page], SignedInMember]) -> None:
+    """The person opens tables through the API, which her lobby lists above the open ones; each answer names one."""
     session = RawSession(server, member_of(person))
     opening = {"series_length": SERIES_LENGTH_DEFAULT}
-    return [
-        json.loads(session.post(TABLES_PATH, {**opening, "command_id": uuid.uuid4().hex}))["id"]
-        for _ in range(OWN_TABLES)
-    ]
+    for _ in range(OWN_TABLES):
+        assert json.loads(session.post(TABLES_PATH, {**opening, "command_id": uuid.uuid4().hex}))["id"]
 
 
 def shown_on_top(shown: Locator) -> bool:
