@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -59,7 +59,7 @@ def served(sharing_list: ServedList) -> Iterator[ServedList]:
 
 
 def table_with_an_agent(
-    owner: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], served: ServedList
+    owner: Page, server: RunningServer, member_of: Callable[[Page], SignedInMember], served: ServedList
 ) -> str:
     """The path of a table the owner, who said yes to agents, opened and an agent then sat down at."""
     served.yes.add(member_of(owner).account.id)
@@ -110,7 +110,7 @@ def press_reaches(person: Page, link: Locator, choice_url: str, browser_coverage
 def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     served: ServedList,
     page_errors: list[str],
     account_name: Callable[[str], str],
@@ -131,7 +131,7 @@ def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
 def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     served: ServedList,
     page_errors: list[str],
     account_name: Callable[[str], str],
@@ -154,7 +154,7 @@ def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
 def test_a_person_is_told_agents_are_unavailable_while_no_list_is_known(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     served: ServedList,
     page_errors: list[str],
     account_name: Callable[[str], str],
@@ -174,7 +174,7 @@ def test_a_person_is_told_agents_are_unavailable_while_no_list_is_known(
 def test_a_person_is_told_in_the_lobby_that_agents_are_unavailable_while_no_list_is_known(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     served: ServedList,
     page_errors: list[str],
     account_name: Callable[[str], str],
