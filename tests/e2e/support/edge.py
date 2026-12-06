@@ -17,9 +17,9 @@ from tests.e2e.support.server import (
     RunningServer,
     listener_port,
     listening_loopback_socket,
+    loopback_certificate,
     loopback_sign_in,
     running_skat,
-    write_self_signed_certificate,
 )
 from tests.support.postgres import created_database, migrated_template
 
@@ -105,9 +105,8 @@ class Edge:
         self._loop = asyncio.get_running_loop()
         self._stop = asyncio.Event()
         try:
-            key_file, certificate_file = write_self_signed_certificate(self._certificate_directory)
             server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            server_context.load_cert_chain(certificate_file, key_file)
+            server_context.load_cert_chain(loopback_certificate().write_key_and_chain(self._certificate_directory))
             server = await asyncio.start_server(self._handle, sock=self._listener, ssl=server_context)
         except Exception:
             self._listener.close()
@@ -122,7 +121,7 @@ class Edge:
     async def _handle(self, client_reader: asyncio.StreamReader, client_writer: asyncio.StreamWriter) -> None:
         try:
             backend_reader, backend_writer = await asyncio.open_connection(
-                LOOPBACK_HOST, self._backend_port, ssl=_backend_context()
+                LOOPBACK_HOST, self._backend_port, ssl=loopback_certificate().client_context()
             )
         except OSError:
             self.bad_gateways += 1
@@ -139,14 +138,6 @@ class Edge:
             task.cancel()
         client_writer.close()
         backend_writer.close()
-
-
-def _backend_context() -> ssl.SSLContext:
-    # Skat's certificate is self-signed for the loopback address, and only the browser's trust is at stake here.
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    return context
 
 
 @dataclass(frozen=True)

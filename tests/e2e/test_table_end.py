@@ -1,8 +1,6 @@
-import http.client
 import json
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
-from urllib.parse import urlsplit
 
 import pytest
 from sqlalchemy import select
@@ -12,13 +10,14 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.rules import CREATE_TABLE_COMMAND
 from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
-from tests.e2e.support.raw_http import RawSession, self_signed_tolerant_context, signed_in
+from tests.e2e.support.raw_http import RawSession, signed_in
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
 from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.polling import poll_until
 from tests.support.table_rows import rows_of
 
 if TYPE_CHECKING:
+    import http.client
     from collections.abc import Iterator
 
     from tests.e2e.support.server import RunningServer
@@ -39,8 +38,7 @@ def restarted_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Runni
 
 def open_stream(server: RunningServer, person: RawSession, path: str) -> http.client.HTTPSConnection:
     """A stream left open after its first message."""
-    parts = urlsplit(server.base_url)
-    connection = http.client.HTTPSConnection(parts.hostname or "", parts.port, context=self_signed_tolerant_context())
+    connection = server.connection()
     headers = {"cookie": person.member.session.cookie_header, "origin": server.base_url}
     connection.request("GET", f"{path}{TABLE_EVENTS_SUFFIX}", headers=headers)
     connection.getresponse().readline()

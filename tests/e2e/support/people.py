@@ -4,14 +4,12 @@ import json
 from http.cookies import SimpleCookie
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
 
 import pytest
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from starlette.responses import Response
 from webauth.cookies import issue_session_cookies
 
-from tests.e2e.support.raw_http import self_signed_tolerant_context
 from tests.e2e.support.server import LOOPBACK_HOST
 from tests.web.support.skat import mcp_message
 
@@ -70,10 +68,7 @@ class McpAgent:
     def request(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """The result of one JSON-RPC request."""
         headers, body = mcp_message(method, params)
-        parts = urlsplit(self._server.base_url)
-        connection = http.client.HTTPSConnection(
-            parts.hostname or "", parts.port, context=self_signed_tolerant_context()
-        )
+        connection = self._server.connection()
         connection.request(
             "POST",
             MCP_ENDPOINT_PATH,
