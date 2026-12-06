@@ -164,7 +164,7 @@ class AuctionPlanAnswer(BaseModel):
 
 
 class HandValueAnswer(BaseModel):
-    """A suit game and the value the viewer's own ten cards reach in it without the skat."""
+    """A game and the value the viewer's own ten cards reach in it without the skat."""
 
     game: GameToken
     value: int
