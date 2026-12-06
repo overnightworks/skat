@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.declaration_tokens import GAME_TOKENS
 from skat.web.playing import TABLE_CARD_SUFFIX
 from skat.web.pushing import TABLE_PUSHING_GRAND_HAND_SUFFIX
@@ -64,6 +63,7 @@ from tests.e2e.support.tables import (
     drop_the_streams,
     expect_the_turn_at,
 )
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable

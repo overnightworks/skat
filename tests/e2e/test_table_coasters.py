@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.audio import expect_played_by_every_page, ready_to_hear
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
@@ -15,6 +14,7 @@ from tests.e2e.support.result_card import result_card
 from tests.e2e.support.series import series_count
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable

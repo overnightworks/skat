@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bock import BockRamschTable, BockTable, passed_in_bock
 from tests.e2e.support.declaring import reload_and_wait
@@ -14,6 +13,7 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import CARD, MINUS, TIMES, loosely, result_value, signed
 from tests.e2e.support.series import bock_chip, series_count
 from tests.e2e.support.table_menu import menu_key
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

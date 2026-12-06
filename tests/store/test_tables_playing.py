@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from skat.engine.cards import DECK
 from skat.engine.deal import Position
 from skat.engine.declaration import Announcement
-from skat.engine.tricks import CARDS_IN_A_GAME, CardPlayed, PlayRefusal
+from skat.engine.tricks import CardPlayed, PlayRefusal
 from skat.store.hand_log import StepKind
 from skat.store.migrate import create_store_engine
 from skat.store.schema import StepLogRewrittenError
@@ -38,7 +38,7 @@ from tests.support.faulty_tables import (
     FaultyTableTransactions,
     HoldsTheRowLock,
 )
-from tests.support.played_game import OFFERS
+from tests.support.played_game import CARDS_IN_A_GAME, OFFERS
 from tests.support.stored_game import (
     a_step_appended,
     card_id,

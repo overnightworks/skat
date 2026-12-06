@@ -4,7 +4,6 @@ import pytest
 from playwright.sync_api import Page, Route, expect
 
 from skat.engine.bidding import VALID_BIDS
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -37,6 +36,7 @@ from tests.e2e.support.result_card import (
 )
 from tests.e2e.support.table_menu import STYLE_KEY, close_table_menu, menu_button, open_agents_panel
 from tests.e2e.support.tables import SIT_DOWN, chair_of, expect_the_table_shown, plate_of
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable

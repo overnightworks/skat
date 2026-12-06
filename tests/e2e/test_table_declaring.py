@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.declaring import (
     TABLE_DECLARING_DECLARE_SUFFIX,
     TABLE_DECLARING_PUT_BACK_SUFFIX,
@@ -37,6 +36,7 @@ from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import result_card
 from tests.e2e.support.tables import own_chair_of
 from tests.e2e.support.turn_key import let_it_move
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable

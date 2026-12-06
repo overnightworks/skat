@@ -1,8 +1,14 @@
 """The facts of a person's call to an agent, with every fact in the call's favour unless a test changes one."""
 
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
-from skat.table.member_place import CallFacts
+from skat.table.member_place import BookEntry, CallFacts, CallOffer, table_offers_of
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from skat.table.records import TableRecord
 
 
 def call_facts(agent_account: str, owner_account: str, inviter_account: str | None = None, **changes) -> CallFacts:
@@ -28,3 +34,8 @@ def viewer_of(facts: CallFacts) -> dict[str, str | bool]:
         "viewer_present": facts.viewer_present,
         "viewer_is_member": facts.viewer_is_member,
     }
+
+
+def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:
+    """What one call to an agent comes to now, as the table's offers list it for the call's person."""
+    return table_offers_of(table, [facts], [entry], now, **viewer_of(facts)).listed[0]
