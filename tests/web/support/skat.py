@@ -25,7 +25,7 @@ from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.payload_cards import DEALER_SEAT, seated_three, with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 from tests.web.support.playing import Table
 
@@ -176,10 +176,8 @@ class Skat:
 
     def member(self, account=None, **seed_options):
         """A member with a session of their own; with `account`, a further device of that account."""
-        member = seed_member(
-            self.stores, self.config, account=account or new_account(self.stores, self.config), **seed_options
-        )
-        return {"cookie": cookie_header(member.set_cookie_headers), **FETCH}, member.account
+        member = signed_in_member(self.stores, self.config, account=account, **seed_options)
+        return {"cookie": member.session.cookie_header, **FETCH}, member.account
 
     def create(self, headers, command_id="command-0001", series_length=36, **extra):
         return self.client.post(

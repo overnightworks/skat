@@ -11,15 +11,15 @@ from skat.web.words import LANGUAGES, SOURCE_LANGUAGE
 from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import served_page
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import skat_app
 
 
 def member_client(sign_in_settings, *, account_language: str | None, accept_language: str | None) -> TestClient:
     stores = in_memory_stores()
     app = skat_app(sign_in_settings, stores)
-    member = seed_member(stores, installed_web_auth_config(app), account_language=account_language)
-    headers = {"cookie": cookie_header(member.set_cookie_headers)}
+    member = signed_in_member(stores, installed_web_auth_config(app), account_language=account_language)
+    headers = {"cookie": member.session.cookie_header}
     if accept_language is not None:
         headers["accept-language"] = accept_language
     return TestClient(app, base_url=TEST_PUBLIC_ORIGIN, headers=headers, follow_redirects=False)

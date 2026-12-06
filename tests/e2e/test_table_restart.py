@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.hands import WireCard
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -125,7 +125,7 @@ e2e_server = pytest.fixture(name="e2e_server")(server_of_its_own)
 def playing_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     expected_request_failures: list[str],
 ) -> Callable[..., PlayingTable]:

@@ -35,7 +35,7 @@ from tests.support.page_build import (
     SIGN_IN_STYLESHEET,
 )
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import SkatIssuer, discovery_calls
 from tests.web.support.skat import FakeTime
 
@@ -60,8 +60,8 @@ def signed_in_client(settings: ServerSettings) -> TestClient:
         stores=stores,
         **single_pod(),
     )
-    member = seed_member(stores, installed_web_auth_config(app))
-    headers = {"cookie": cookie_header(member.set_cookie_headers)}
+    member = signed_in_member(stores, installed_web_auth_config(app))
+    headers = {"cookie": member.session.cookie_header}
     return TestClient(app, base_url=TEST_PUBLIC_ORIGIN, headers=headers, follow_redirects=False)
 
 
@@ -242,8 +242,8 @@ class TestCreateApp:
             chair_scheduler=time,
             **single_pod(),
         )
-        member = seed_member(stores, installed_web_auth_config(app))
-        headers = {"cookie": cookie_header(member.set_cookie_headers), "accept": "application/json"}
+        member = signed_in_member(stores, installed_web_auth_config(app))
+        headers = {"cookie": member.session.cookie_header, "accept": "application/json"}
 
         with TestClient(app, base_url=TEST_PUBLIC_ORIGIN, headers=headers) as client:
             client.portal.call(time.advance, HOLD_SWEEP_EVERY_SECONDS)
@@ -273,11 +273,11 @@ class TestCreateApp:
             chair_scheduler=IdleScheduler(),
             **single_pod(),
         )
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
         opened = tables.create(Actor(member.account.id, "Anna"), CreateTable(command_id="command-open"))
         for seat, person in ((2, VISITOR), (3, THIRD)):
             tables.sit(person, SitDown(f"command-{seat}", opened.id, seat), streaming())
-        headers = {"cookie": cookie_header(member.set_cookie_headers), "accept": "application/json"}
+        headers = {"cookie": member.session.cookie_header, "accept": "application/json"}
 
         with TestClient(app, base_url=TEST_PUBLIC_ORIGIN, headers=headers) as client:
             answer = client.get(PAUSED_TABLES_PATH)

@@ -24,7 +24,7 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
-from tests.e2e.support.people import FORM_FACTORS, PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
+from tests.e2e.support.people import FORM_FACTORS, PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookies
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
     expect_the_table_shown,
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
     from skat.web.words import Language
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -76,7 +76,7 @@ def open_in_language(
     """A page of a person who already sits at a table, in a language: the same account in a context of its own."""
     contexts: list[BrowserContext] = []
 
-    def open_page(member: SeededMember, language: Language, form_factor: dict[str, Any]) -> Page:
+    def open_page(member: SignedInMember, language: Language, form_factor: dict[str, Any]) -> Page:
         address = str(PERSON_ADDRESS_BASE + next(person_address_offsets))
         context = browser.new_context(
             **{
@@ -87,9 +87,7 @@ def open_in_language(
             }
         )
         contexts.append(context)
-        context.add_cookies(
-            [playwright_cookie(header, e2e_server.config, e2e_server.host) for header in member.set_cookie_headers]
-        )
+        context.add_cookies(playwright_cookies(member.session, e2e_server.config, e2e_server.host))
         return record_page_errors(context.new_page(), page_errors)
 
     yield open_page
@@ -162,7 +160,7 @@ def test_the_call_sign_in_page_hydrates_in_the_language_the_browser_asks_for(
 def test_the_start_page_reads_in_the_language_the_browser_asks_for(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     language: Language,
@@ -208,7 +206,7 @@ class KontraTable(DeclaringTable):
 def read_the_table_in(
     open_in_language: Callable[..., Page],
     server: RunningServer,
-    member: SeededMember,
+    member: SignedInMember,
     language: Language,
     form_factor: dict[str, Any],
     table_id: str,
@@ -225,7 +223,7 @@ def test_a_table_reads_in_the_language_while_bidding(
     open_person: Callable[..., Page],
     open_in_language: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     language: Language,
@@ -251,7 +249,7 @@ def test_a_table_reads_in_the_language_while_the_declarer_declares(
     open_person: Callable[..., Page],
     open_in_language: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     language: Language,
@@ -273,7 +271,7 @@ def test_a_table_reads_in_the_language_in_play_with_a_kontra_said(
     open_person: Callable[..., Page],
     open_in_language: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     language: Language,
@@ -298,7 +296,7 @@ def test_a_table_reads_in_the_language_in_play_with_a_kontra_said(
 def played_out_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> PlayingTable:
@@ -314,7 +312,7 @@ def test_a_table_reads_in_the_language_on_a_result_and_with_the_weiter_bar_waiti
     open_person: Callable[..., Page],
     open_in_language: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     language: Language,

@@ -11,6 +11,7 @@ import {
     type SignInWindow,
 } from "./callSignIn.ts";
 import {
+    AUTH_SESSION_PATH,
     AUTH_START_PATH,
     CALL_MODE,
     MODE_QUERY_NAME,
@@ -22,6 +23,8 @@ import {
 const TABLE_ID = "0123456789abcdef0123456789abcdef";
 const TABLE_PATH = `${TABLE_PAGE_PREFIX}${TABLE_ID}`;
 const ORIGIN = "https://skat.test";
+const SIGNED_IN = 204;
+const NOT_FOUND = 404;
 
 interface Timer {
     callback: () => void | Promise<void>;
@@ -50,15 +53,18 @@ function signInWindow(pathname: string | Error): FakeWindow {
     return window;
 }
 
-function arrange(options: { opened?: SignInWindow | null; accountStatus?: number | Error } = {}) {
+function arrange(options: { opened?: SignInWindow | null; sessionStatus?: number | Error } = {}) {
     const views: CallSignInView[] = [];
     const timers: Timer[] = [];
     const answers: (number | Error)[] = [];
     const host = {
         open: vi.fn<CallSignInHost["open"]>(() => options.opened ?? null),
         replace: vi.fn<CallSignInHost["replace"]>(),
-        fetchStatus: vi.fn<CallSignInHost["fetchStatus"]>(() => {
-            const answer = answers.length > 0 ? answers.shift() : options.accountStatus;
+        fetchStatus: vi.fn<CallSignInHost["fetchStatus"]>((path) => {
+            if (path !== AUTH_SESSION_PATH) {
+                return Promise.resolve(NOT_FOUND);
+            }
+            const answer = answers.length > 0 ? answers.shift() : options.sessionStatus;
             return typeof answer === "number" ? Promise.resolve(answer) : Promise.reject(answer ?? new Error("none"));
         }),
         every: vi.fn<CallSignInHost["every"]>((callback, milliseconds) => {
@@ -170,9 +176,9 @@ describe("a tap on Log in", () => {
         expect(live(WATCH_INTERVAL_MILLISECONDS)).toEqual([]);
     });
 
-    it("takes the frame to the table when the popup is closed and the account answers 200", async () => {
+    it("takes the frame to the table when the popup is closed and the session probe answers 204", async () => {
         const popup = signInWindow(crossOrigin());
-        const { signIn, fire, host, views } = arrange({ opened: popup, accountStatus: 200 });
+        const { signIn, fire, host, views } = arrange({ opened: popup, sessionStatus: SIGNED_IN });
         signIn.logIn();
         popup.closed = true;
 
@@ -185,9 +191,9 @@ describe("a tap on Log in", () => {
     it.each([
         ["answers 401", 401],
         ["fails", new Error("offline")],
-    ])("shows the notice when the popup is closed and the account %s", async (_name, accountStatus) => {
+    ])("shows the notice when the popup is closed and the session probe %s", async (_name, sessionStatus) => {
         const popup = signInWindow(crossOrigin());
-        const { signIn, fire, host, views, live } = arrange({ opened: popup, accountStatus });
+        const { signIn, fire, host, views, live } = arrange({ opened: popup, sessionStatus });
         signIn.logIn();
         popup.closed = true;
 
@@ -202,7 +208,7 @@ describe("a tap on Log in", () => {
     it("brings the table when a sign-in finishes after the notice, within the re-check", async () => {
         const popup = signInWindow(crossOrigin());
         const { signIn, fire, host, answers } = arrange({ opened: popup });
-        answers.push(401, 401, 200);
+        answers.push(401, 401, SIGNED_IN);
         signIn.logIn();
         popup.closed = true;
         await fire(WATCH_INTERVAL_MILLISECONDS);
@@ -216,7 +222,7 @@ describe("a tap on Log in", () => {
 
     it("ends the re-check after its duration", async () => {
         const popup = signInWindow(crossOrigin());
-        const { signIn, fire, host, live } = arrange({ opened: popup, accountStatus: 401 });
+        const { signIn, fire, host, live } = arrange({ opened: popup, sessionStatus: 401 });
         signIn.logIn();
         popup.closed = true;
         await fire(WATCH_INTERVAL_MILLISECONDS);
@@ -232,7 +238,7 @@ describe("a tap on Log in", () => {
 
     it("ends an earlier re-check and opens a new popup on the next tap", async () => {
         const popup = signInWindow(crossOrigin());
-        const { signIn, fire, host, live } = arrange({ opened: popup, accountStatus: 401 });
+        const { signIn, fire, host, live } = arrange({ opened: popup, sessionStatus: 401 });
         signIn.logIn();
         popup.closed = true;
         await fire(WATCH_INTERVAL_MILLISECONDS);
@@ -283,7 +289,7 @@ describe("a window that does not come up", () => {
     });
 
     it("brings the table when a sign-in finished in the plain link's tab", async () => {
-        const { signIn, fire, host, views } = arrange({ opened: null, accountStatus: 200 });
+        const { signIn, fire, host, views } = arrange({ opened: null, sessionStatus: SIGNED_IN });
         signIn.logIn();
 
         signIn.recheck();
@@ -294,7 +300,7 @@ describe("a window that does not come up", () => {
     });
 
     it("keeps the blocked window while the tab's sign-in has not finished", async () => {
-        const { signIn, fire, views } = arrange({ opened: null, accountStatus: 401 });
+        const { signIn, fire, views } = arrange({ opened: null, sessionStatus: 401 });
         signIn.logIn();
         signIn.recheck();
 
@@ -304,7 +310,7 @@ describe("a window that does not come up", () => {
     });
 
     it("restarts the re-check on a second tap of the plain link", () => {
-        const { signIn, live } = arrange({ opened: null, accountStatus: 401 });
+        const { signIn, live } = arrange({ opened: null, sessionStatus: 401 });
         signIn.logIn();
 
         signIn.recheck();
@@ -317,7 +323,7 @@ describe("a window that does not come up", () => {
 describe("a tap on the plain link while the window is open", () => {
     it("keeps watching the window and shows No access when a non-member finishes in it", async () => {
         const popup = signInWindow(NO_ACCESS_PATH);
-        const { signIn, fire, host, views } = arrange({ opened: popup, accountStatus: 401 });
+        const { signIn, fire, host, views } = arrange({ opened: popup, sessionStatus: 401 });
         signIn.logIn();
 
         signIn.recheck();
@@ -330,7 +336,7 @@ describe("a tap on the plain link while the window is open", () => {
 
     it("still brings the notice when the window is closed early", async () => {
         const popup = signInWindow(crossOrigin());
-        const { signIn, fire, views } = arrange({ opened: popup, accountStatus: 401 });
+        const { signIn, fire, views } = arrange({ opened: popup, sessionStatus: 401 });
         signIn.logIn();
         signIn.recheck();
 
@@ -342,7 +348,7 @@ describe("a tap on the plain link while the window is open", () => {
 
     it("closes the open window when the re-check finds the sign-in finished", async () => {
         const popup = signInWindow(crossOrigin());
-        const { signIn, fire, host, live } = arrange({ opened: popup, accountStatus: 200 });
+        const { signIn, fire, host, live } = arrange({ opened: popup, sessionStatus: SIGNED_IN });
         signIn.logIn();
         signIn.recheck();
 
@@ -365,7 +371,7 @@ describe("a frame that unloads", () => {
         const asking = host.every.mock.calls[0]?.[0]();
 
         signIn.stop();
-        answer(200);
+        answer(SIGNED_IN);
         await asking;
 
         expect(live(WATCH_INTERVAL_MILLISECONDS)).toEqual([]);

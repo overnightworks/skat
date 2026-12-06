@@ -70,7 +70,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.declaring import DeclaringTable
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -185,7 +185,7 @@ def test_every_chair_names_who_plays_and_who_defends_from_the_auctions_end_throu
 def test_no_chair_names_a_role_in_a_ramsch(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -203,7 +203,7 @@ def test_no_chair_names_a_role_in_a_ramsch(
 def test_the_first_card_waits_on_the_plaque_and_a_kontra_word_stands_with_its_factor(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE, declaring=FirstCardTable)
@@ -244,7 +244,7 @@ def test_every_viewer_reads_each_word_at_its_sayers_chair_and_a_reload_leaves_th
 def test_every_viewer_reads_the_bock_factor_of_a_bock_game_on_the_plaque(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE, declaring=BockTable)
@@ -258,7 +258,7 @@ def test_every_viewer_reads_the_bock_factor_of_a_bock_game_on_the_plaque(
 def test_the_ramsch_plaque_names_who_chooses_and_counts_the_pushes_with_their_factor(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -286,7 +286,7 @@ def test_the_ramsch_plaque_names_who_chooses_and_counts_the_pushes_with_their_fa
 def test_a_table_that_does_not_double_counts_the_pushes_on_the_plaque_without_a_factor(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE, rule="no-doubling")
@@ -303,7 +303,7 @@ def test_a_table_that_does_not_double_counts_the_pushes_on_the_plaque_without_a_
 def test_a_grand_hand_declared_instead_of_the_ramsch_shows_its_bid_on_the_plaque(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE, grand_hand="allowed")
@@ -323,7 +323,7 @@ def test_a_grand_hand_declared_instead_of_the_ramsch_shows_its_bid_on_the_plaque
 def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -348,7 +348,7 @@ def test_the_own_chair_stays_in_view_above_the_hand_while_bidding_and_playing(
 def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_reads_the_word_for_the_trick(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -376,7 +376,7 @@ def test_the_game_stands_as_a_sign_on_the_felt_and_in_the_header_and_the_taker_r
 def test_the_last_trick_key_waits_for_a_trick_in_a_pile_and_its_sheet_closes_by_itself(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -406,7 +406,7 @@ def test_the_last_trick_key_waits_for_a_trick_in_a_pile_and_its_sheet_closes_by_
 def test_the_room_stays_put_when_a_card_gets_the_focus_or_a_tap(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -425,7 +425,7 @@ def test_the_room_stays_put_when_a_card_gets_the_focus_or_a_tap(
 def test_the_player_on_turn_reads_what_to_follow_and_may_play_only_what_the_rules_allow(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -443,7 +443,7 @@ def test_the_player_on_turn_reads_what_to_follow_and_may_play_only_what_the_rule
 def test_a_card_on_its_way_takes_no_tap_until_the_table_answers(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -471,7 +471,7 @@ def test_a_card_on_its_way_takes_no_tap_until_the_table_answers(
 def test_the_result_sheet_leaves_the_header_and_the_own_chair_in_view_and_its_key_within_reach(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -488,7 +488,7 @@ def test_the_result_sheet_leaves_the_header_and_the_own_chair_in_view_and_its_ke
 def test_a_page_that_watched_the_result_appear_says_it_once_and_a_page_that_opens_on_it_says_nothing(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -514,7 +514,7 @@ def test_a_page_that_watched_the_result_appear_says_it_once_and_a_page_that_open
 def test_a_result_the_page_said_is_not_said_again_when_its_stream_drops_and_returns(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     expected_request_failures: list[str],
 ) -> None:

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 SEAT_AWAY = text(SOURCE_LANGUAGE, "table.seatAway")
 CHAIR_HOLD_SECONDS = 5
@@ -28,7 +28,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(chair_hold_seconds=CHAIR_
 def a_table_between_games(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> Callable[[dict[str, Any]], PlayingTable]:
     def deal(form_factor: dict[str, Any]) -> PlayingTable:

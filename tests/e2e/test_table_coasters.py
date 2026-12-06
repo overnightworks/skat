@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -37,7 +37,7 @@ def coasters(scope: Page | Locator) -> Locator:
 def play_a_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> Callable[..., PlayingTable]:
     # its own settings: this file's constants differ from the other file's, whose closure reads the same
@@ -128,7 +128,7 @@ def test_a_freed_chair_has_no_coaster_and_a_newcomer_on_it_reads_zero(
 def test_a_new_series_starts_every_coaster_at_zero(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)

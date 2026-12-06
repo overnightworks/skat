@@ -69,6 +69,7 @@ from skat.web.calling import (
 from skat.web.constants import (
     ACCOUNT_CONSOLE_PATH,
     ACCOUNT_PATH,
+    AUTH_SESSION_PATH,
     AUTH_START_PATH,
     CALL_MODE,
     CALL_SIGN_IN_PATH,
@@ -395,6 +396,7 @@ def path_constants() -> dict[str, str]:
 def _page_path_constants() -> dict[str, str]:
     return {
         "AUTH_START_PATH": AUTH_START_PATH,
+        "AUTH_SESSION_PATH": AUTH_SESSION_PATH,
         "RETURN_PATH_QUERY_NAME": RETURN_PATH_QUERY_NAME,
         "SIGNED_IN_AGAIN_QUERY_NAME": SIGNED_IN_AGAIN_QUERY_NAME,
         "LOGIN_PATH": LOGIN_PATH,

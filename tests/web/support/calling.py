@@ -35,7 +35,7 @@ class Person:
 
 def person(skat, issuer, *, groups=(AGENT_ADDERS_GROUP,), refresh_token=True) -> Person:
     """A member whose session holds a refresh token the issuer honours, and whose groups the issuer reports."""
-    account = new_account(skat.stores, skat.config)
+    account = new_account(skat.stores)
     token = issuer.refresh_token_for(account.id) if refresh_token else None
     headers, account = skat.member(account, refresh_token=token)
     issuer.subject_claims[account.id]["groups"] = list(groups)

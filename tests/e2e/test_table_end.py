@@ -16,7 +16,6 @@ from tests.e2e.support.raw_http import RawSession, self_signed_tolerant_context,
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
 from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.polling import poll_until
-from tests.support.signed_in import cookie_header
 from tests.support.table_rows import rows_of
 
 if TYPE_CHECKING:
@@ -42,7 +41,7 @@ def open_stream(server: RunningServer, person: RawSession, path: str) -> http.cl
     """A stream left open after its first message."""
     parts = urlsplit(server.base_url)
     connection = http.client.HTTPSConnection(parts.hostname or "", parts.port, context=self_signed_tolerant_context())
-    headers = {"cookie": cookie_header(person.member.set_cookie_headers), "origin": server.base_url}
+    headers = {"cookie": person.member.session.cookie_header, "origin": server.base_url}
     connection.request("GET", f"{path}{TABLE_EVENTS_SUFFIX}", headers=headers)
     connection.getresponse().readline()
     return connection

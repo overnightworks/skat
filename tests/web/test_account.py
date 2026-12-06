@@ -5,7 +5,7 @@ from webauth.config import installed_web_auth_config
 from skat.web.constants import ACCOUNT_CONSOLE_PATH, ACCOUNT_PATH
 from tests.support.in_memory_stores import in_memory_stores
 from tests.support.sign_in_settings import TEST_ISSUER, TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import skat_app
 
 
@@ -24,26 +24,26 @@ def browser(app):
 
 class TestAccountRoute:
     def test_answers_a_signed_in_member_with_exactly_their_username(self, app, stores, browser):
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
 
-        answer = browser.get(ACCOUNT_PATH, headers={"cookie": cookie_header(member.set_cookie_headers)})
+        answer = browser.get(ACCOUNT_PATH, headers={"cookie": member.session.cookie_header})
 
         assert (answer.status_code, answer.json()) == (200, {"name": member.account.username})
 
     def test_lets_no_cache_keep_the_answer(self, app, stores, browser):
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
 
-        answer = browser.get(ACCOUNT_PATH, headers={"cookie": cookie_header(member.set_cookie_headers)})
+        answer = browser.get(ACCOUNT_PATH, headers={"cookie": member.session.cookie_header})
 
         assert answer.headers["cache-control"] == "no-store"
 
     @pytest.mark.parametrize("session", ["absent", "ended"])
     def test_refuses_a_request_without_a_live_session_and_names_nobody(self, app, stores, browser, session):
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
         headers = {"accept": "application/json"}
         if session == "ended":
-            stores.sessions.delete(member.session.id)
-            headers["cookie"] = cookie_header(member.set_cookie_headers)
+            stores.sessions.delete(member.session.session_id)
+            headers["cookie"] = member.session.cookie_header
 
         answer = browser.get(ACCOUNT_PATH, headers=headers)
 
@@ -54,13 +54,13 @@ class TestAccountRoute:
 class TestAccountConsoleRoute:
     @pytest.mark.parametrize("method", ["GET", "HEAD"])
     def test_sends_a_signed_in_member_to_the_issuers_account_console(self, app, stores, browser, method):
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
 
         answer = browser.request(
             method,
             ACCOUNT_CONSOLE_PATH,
             params={"next": "https://example.org"},
-            headers={"cookie": cookie_header(member.set_cookie_headers)},
+            headers={"cookie": member.session.cookie_header},
             follow_redirects=False,
         )
 

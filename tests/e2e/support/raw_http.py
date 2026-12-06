@@ -5,11 +5,11 @@ import time
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 
 READ_BYTES = 65536
@@ -39,11 +39,11 @@ def self_signed_tolerant_context() -> ssl.SSLContext:
 class RawSession:
     """One signed-in member's raw HTTP traffic with a running Skat; every body that came back is kept as text."""
 
-    def __init__(self, server: RunningServer, member: SeededMember) -> None:
+    def __init__(self, server: RunningServer, member: SignedInMember) -> None:
         parts = urlsplit(server.base_url)
         self._host, self._port = parts.hostname or "", parts.port
         self._origin = server.base_url
-        self._cookie = cookie_header(member.set_cookie_headers)
+        self._cookie = member.session.cookie_header
         self.member = member
         self.bodies: list[str] = []
 
@@ -110,5 +110,5 @@ class RawStream:
 
 
 def signed_in(server: RunningServer) -> RawSession:
-    member = seed_member(server.stores, server.config, account=new_account(server.stores, server.config))
+    member = signed_in_member(server.stores, server.config)
     return RawSession(server, member)

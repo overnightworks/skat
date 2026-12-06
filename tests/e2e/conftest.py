@@ -22,7 +22,7 @@ from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import Staging, deal_playing_table
 from tests.e2e.support.looks import NEW_LOOK_SWITCH_FIELD, SETTINGS_KEY, Family, Look, show_on
-from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookie
+from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookies
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import (
     EMPTY_TABLE_SECONDS,
@@ -32,7 +32,7 @@ from tests.e2e.support.server import (
 )
 from tests.e2e.support.tables import wait_for_table_end
 from tests.support.shard_selection import select_shard
-from tests.support.signed_in import SeededMember, new_account, seed_member
+from tests.support.signed_in import SignedInMember, new_account, signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -391,11 +391,7 @@ def empty_table_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Run
 @pytest.fixture(scope="module")
 def ended_table_path(empty_table_server: RunningServer) -> str:
     """The link of a table nobody ever watched, which ended after the wait."""
-    member = seed_member(
-        empty_table_server.stores,
-        empty_table_server.config,
-        account=new_account(empty_table_server.stores, empty_table_server.config),
-    )
+    member = signed_in_member(empty_table_server.stores, empty_table_server.config)
     body = {"command_id": "ended-create-0001", "series_length": 36}
     created = json.loads(RawSession(empty_table_server, member).post(TABLES_PATH, body))
     wait_for_table_end(empty_table_server, created["id"], ENDS_WITHIN_SECONDS)
@@ -462,12 +458,12 @@ def failure_record() -> FailureRecord:
 
 
 @pytest.fixture
-def seeded_members() -> dict[Page, SeededMember]:
+def seeded_members() -> dict[Page, SignedInMember]:
     return {}
 
 
 @pytest.fixture
-def member_of(seeded_members: dict[Page, SeededMember]) -> Callable[[Page], SeededMember]:
+def member_of(seeded_members: dict[Page, SignedInMember]) -> Callable[[Page], SignedInMember]:
     return seeded_members.__getitem__
 
 
@@ -501,9 +497,9 @@ def realm_reusing_refresh_tokens(e2e_server: RunningServer) -> Iterator[None]:
 
 def sign_in(
     context: BrowserContext, server: RunningServer, username: str | None, groups: tuple[str, ...] | None
-) -> SeededMember:
+) -> SignedInMember:
     if username is None:
-        account = new_account(server.stores, server.config)
+        account = new_account(server.stores)
     else:
         # A person who signs in again, in this test or in an earlier one, is the account the database already holds.
         with server.stores.transaction() as entry:
@@ -514,8 +510,8 @@ def sign_in(
     refresh_token = None if groups is None else server.issuer.refresh_token_for(account.id)
     if groups is not None:
         server.issuer.subject_claims[account.id]["groups"] = list(groups)
-    member = seed_member(server.stores, server.config, account=account, refresh_token=refresh_token)
-    context.add_cookies([playwright_cookie(header, server.config, server.host) for header in member.set_cookie_headers])
+    member = signed_in_member(server.stores, server.config, account=account, refresh_token=refresh_token)
+    context.add_cookies(playwright_cookies(member.session, server.config, server.host))
     return member
 
 
@@ -540,7 +536,7 @@ def open_person(
     new_context: Callable[..., BrowserContext],
     e2e_server: RunningServer,
     look: Look,
-    seeded_members: dict[Page, SeededMember],
+    seeded_members: dict[Page, SignedInMember],
     expected_request_failures: list[str],
     browser_coverage: BrowserCoverage,
     failure_record: FailureRecord,
@@ -616,7 +612,7 @@ def page_errors() -> Iterator[list[str]]:
 def deal_a_declaring_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> Callable[..., DeclaringTable]:
     def deal(form_factor: dict[str, Any], **staging: Unpack[DeclaringStaging]) -> DeclaringTable:
@@ -629,7 +625,7 @@ def deal_a_declaring_table(
 def deal_a_game(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> Callable[..., PlayingTable]:
     """A declared game before its first card, with the failure of a refused tap kept out of the console check."""
@@ -650,7 +646,7 @@ def table_style() -> str:
 def table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> PlayingTable:
     """Three people at a table in the play of a Kreuz game, a watcher beside them."""

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.hands import PlayingTable
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -37,7 +37,7 @@ def wait_line(person: Page, awaited: str = "") -> Locator:
 def test_the_seat_owing_a_word_declines_it_and_every_other_page_reads_the_wait_from_the_line(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -67,7 +67,7 @@ def test_the_seat_owing_a_word_declines_it_and_every_other_page_reads_the_wait_f
 def test_after_a_kontra_the_wait_moves_to_the_declarer_who_answers_with_re_or_declines(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -98,7 +98,7 @@ def declare_grand_ouvert_hand(table: LeadingFirstCardTable) -> None:
 def test_an_open_declarer_who_leads_waits_on_the_middlehand_until_the_word_is_declined(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:

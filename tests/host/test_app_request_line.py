@@ -17,7 +17,7 @@ from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.log_lines import logged
 from tests.support.page_build import FIXTURE_DIRECTORY, IMMUTABLE_FILE
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 
 PROXY_ADDRESS = "203.0.113.9"
@@ -60,10 +60,10 @@ def request_lines_of(logs):
 
 class TestRequestLine:
     def test_names_the_signed_in_person_and_the_client_behind_the_trusted_proxy(self, app, stores, browser):
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
 
         with structlog.testing.capture_logs() as logs:
-            browser.get(ACCOUNT_PATH, headers={"cookie": cookie_header(member.set_cookie_headers)})
+            browser.get(ACCOUNT_PATH, headers={"cookie": member.session.cookie_header})
 
         (line,) = request_lines_of(logs)
         assert (line["sub"], line["ip"], line["status"]) == (member.account.id, FORWARDED_CLIENT, 200)
@@ -107,13 +107,11 @@ class TestRequestLine:
     def test_a_refused_read_writes_its_refusal_line_on_the_request_lines_trace_and_leaves_the_request_line_alone(
         self, app, stores, browser, capsys
     ):
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
         unknown = TableId.random().value
 
         with logged(capsys) as lines:
-            answer = browser.get(
-                f"{TABLES_PATH}/{unknown}", headers={"cookie": cookie_header(member.set_cookie_headers)}
-            )
+            answer = browser.get(f"{TABLES_PATH}/{unknown}", headers={"cookie": member.session.cookie_header})
 
         (request,) = request_lines_of(lines)
         assert (answer.status_code, request["status"]) == (404, 404)

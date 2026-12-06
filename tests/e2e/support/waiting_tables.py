@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from skat.web.tables import TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.e2e.support.raw_http import RawSession
-from tests.support.signed_in import new_account, seed_member
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
@@ -15,9 +15,7 @@ command_numbers = itertools.count(1)
 
 
 def a_member_of(server: RunningServer) -> RawSession:
-    return RawSession(
-        server, seed_member(server.stores, server.config, account=new_account(server.stores, server.config))
-    )
+    return RawSession(server, signed_in_member(server.stores, server.config))
 
 
 def _command_id() -> str:
