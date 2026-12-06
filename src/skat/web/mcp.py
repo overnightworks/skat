@@ -255,10 +255,6 @@ def _is_refusal(outcome: ToolOutcome) -> bool:
     return isinstance(refusal, dict) and "reason" in refusal
 
 
-def _caller_of(request: PersonRequest) -> Caller:
-    return Caller(request.principal, request.agent_account)
-
-
 def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
     """The tool, with a table move's success answered as `CommandDoneAnswer` and a refusal by its reason, each with
     what the member front adds to it: the ask the table holds for the agent after the move; a failure passes as given.
@@ -272,11 +268,11 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
         if outcome.is_error:
             if not _is_refusal(outcome):
                 return outcome
-            told = await member.after_refusal(_caller_of(request), str(arguments["table_id"]))
+            told = await member.after_refusal(request.caller, str(arguments["table_id"]))
             return ToolOutcome(_with(outcome.content, told), is_error=True)
         table = json.loads(outcome.content)
         done = CommandDoneAnswer(done=name, table_id=table["id"], version=table["version"])
-        told = await member.after_act(_caller_of(request), name, table["id"])
+        told = await member.after_act(request.caller, name, table["id"])
         return ToolOutcome(_with(done.model_dump_json(), told), is_error=False)
 
     return PersonTool(tool.declaration, handler)
