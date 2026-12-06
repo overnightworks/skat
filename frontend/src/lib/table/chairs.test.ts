@@ -525,7 +525,15 @@ describe("chairScenes", () => {
 });
 
 describe("surfaceScene", () => {
-    const SAID: Said = { notice: null, taken: null, note: "", asking: null, waiting: 0, planTakenBack: "" };
+    const SAID: Said = {
+        notice: null,
+        taken: null,
+        refusal: null,
+        note: "",
+        asking: null,
+        waiting: 0,
+        planTakenBack: "",
+    };
 
     it("names the table for its landmark and carries the chairs, the taps and the seat sentence", () => {
         const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
@@ -542,6 +550,7 @@ describe("surfaceScene", () => {
             question: null,
             notice: "Anna ist aufgestanden",
             taken: null,
+            refusal: null,
             note: null,
             hand: null,
             skat: null,
@@ -673,6 +682,14 @@ describe("surfaceScene", () => {
         },
     ])("asks nothing when $case", ({ asking, hand }) => {
         expect(surfaceScene(hand, {}, { ...SAID, asking }).question).toBeNull();
+    });
+
+    it("carries the sentence of a refused chair apart from the spoken notices", () => {
+        const refusal = { parts: ["Agent dabei"], choiceUrl: null };
+
+        const refused = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, refusal });
+
+        expect([refused.refusal, told(refused)]).toEqual([refusal, null]);
     });
 
     it("says who got the chair and what could not be sent as sentences, and the first of the notices aloud", () => {

@@ -20,6 +20,7 @@ export function pageStateOf(outcome: Outcome | null): PageState | null {
         case "failed":
             return { kind: "failed", heading: words["table.loadFailed"], hint: words["table.loadFailedHint"] };
         case "taken":
+        case "refused":
             return null;
         case "table": {
             const { ended } = outcome.table;
