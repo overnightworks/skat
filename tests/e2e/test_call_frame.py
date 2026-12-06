@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -171,7 +171,7 @@ def framed_at(
 @pytest.mark.usefixtures("framing_issuer_reusing_refresh_tokens")
 def test_a_give_up_request_in_a_360_wide_frame_leaves_the_menu_key_in_reach_without_scrolling(
     open_person: Callable[..., Page],
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
     page_errors: list[str],
@@ -200,7 +200,7 @@ def test_a_give_up_request_in_a_360_wide_frame_leaves_the_menu_key_in_reach_with
 @pytest.mark.usefixtures("framing_issuer_reusing_refresh_tokens")
 def test_the_agents_panel_in_a_landscape_frame_offers_both_agents_without_scrolling(
     open_person: Callable[..., Page],
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
     page_errors: list[str],

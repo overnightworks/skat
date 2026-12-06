@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.hands import PlayingTable
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -104,7 +104,7 @@ def test_the_sea_runs_under_the_tables_style_after_a_tap_and_follows_the_mute(ta
 def test_a_refused_style_shows_the_failure_and_leaves_the_tables_style_marked(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused choice as a console error; that refusal is the point of this test.
@@ -124,7 +124,7 @@ def test_a_refused_style_shows_the_failure_and_leaves_the_tables_style_marked(
 def test_the_style_panel_offers_every_style_and_changes_the_table_at_every_width(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:

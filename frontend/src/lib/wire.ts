@@ -1,6 +1,7 @@
 // Generated from the Python path and token owners by scripts/generate_wire.py. Do not edit.
 
 export const AUTH_START_PATH = "/auth/start";
+export const AUTH_SESSION_PATH = "/auth/session";
 export const RETURN_PATH_QUERY_NAME = "next";
 export const SIGNED_IN_AGAIN_QUERY_NAME = "signedInAgain";
 export const LOGIN_PATH = "/login";

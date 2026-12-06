@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.looks import Scope
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 WE = text(SOURCE_LANGUAGE, "play.sideUs")
 THEY = text(SOURCE_LANGUAGE, "play.sideThem")
@@ -70,7 +70,7 @@ def leave_the_last_trick_on_the_felt(pages: Iterable[Page]) -> None:
 class AddressedSession(RawSession):
     """A raw session from an address of its own, as a person behind a proxy: the server's budget is per address."""
 
-    def __init__(self, server: RunningServer, member: SeededMember) -> None:
+    def __init__(self, server: RunningServer, member: SignedInMember) -> None:
         super().__init__(server, member)
         self._address = str(PERSON_ADDRESS_BASE + next(person_address_offsets))
 
@@ -230,7 +230,7 @@ class Staging(DeclaringStaging, total=False):
 def deal_playing_table(
     open_person: Callable[..., Page],
     server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     *,

@@ -17,7 +17,7 @@ from tests.support.migrations import FixtureRevision, release_source
 from tests.support.postgres import created_database
 from tests.support.redis import fresh_database_url
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import configs_built_from
 from tests.support.skat_process import CHECKOUT_SOURCE, SkatProcess, migrate_as_release
 
@@ -69,11 +69,11 @@ class Deployment:
     def table_opened_by(self, process: SkatProcess) -> int:
         stores = PostgresSignInStores(self.engine, audit=LoggingAuditSink())
         config = configs_built_from(self.sign_in.settings).web_auth
-        member = seed_member(stores, config)
+        member = signed_in_member(stores, config)
         opened = process.request(
             "POST",
             TABLES_PATH,
-            cookie=cookie_header(member.set_cookie_headers),
+            cookie=member.session.cookie_header,
             json={"command_id": secrets.token_hex(8), "series_length": 3},
             origin=TEST_PUBLIC_ORIGIN,
         )

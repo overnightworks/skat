@@ -29,7 +29,7 @@ from tests.e2e.support.tables import (
     turn_chair_of,
     watch,
 )
-from tests.support.signed_in import account_of, seed_member
+from tests.support.signed_in import account_of, signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.people import McpAgent
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 BIDDING = text(SOURCE_LANGUAGE, "table.bidding")
 AGENT_SEAT = 3
@@ -88,7 +88,7 @@ class RamschStageTable(TableViews):
         self,
         open_person: Callable[..., Page],
         server: RunningServer,
-        member_of: Callable[[Page], SeededMember],
+        member_of: Callable[[Page], SignedInMember],
         page_errors: list[str],
         form_factor: dict[str, Any],
         *,
@@ -111,7 +111,7 @@ class RamschStageTable(TableViews):
             account = account_of(server.stores, agent.subject)
             assert account is not None
             self.sessions[AGENT_SEAT] = AddressedSession(
-                server, seed_member(server.stores, server.config, account=account)
+                server, signed_in_member(server.stores, server.config, account=account)
             )
         created = self.sessions[1].post(
             TABLES_PATH,
@@ -233,7 +233,7 @@ class RamschStageTable(TableViews):
 def deal(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
     rule: str = "jacks-stay",

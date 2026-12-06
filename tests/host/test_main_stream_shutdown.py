@@ -15,7 +15,7 @@ from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 
 LOOPBACK_HOST = "127.0.0.1"
@@ -50,7 +50,7 @@ def test_stopping_the_server_with_streams_open_on_several_tables_ends_them_all_a
         stores=stores,
         **single_pod(),
     )
-    member = seed_member(stores, installed_web_auth_config(app))
+    member = signed_in_member(stores, installed_web_auth_config(app))
     owner = Actor(account_id=member.account.id, display_name=member.account.username)
     table_ids = [tables.create(owner, CreateTable(command_id=f"command-{number}")).id for number in range(3)]
     # uvicorn's own logging setup stops its loggers from propagating, so the handler goes on its logger.
@@ -65,7 +65,7 @@ def test_stopping_the_server_with_streams_open_on_several_tables_ends_them_all_a
             connection.request(
                 "GET",
                 f"{TABLES_PATH}/{table_id}{TABLE_EVENTS_SUFFIX}",
-                headers={"cookie": cookie_header(member.set_cookie_headers)},
+                headers={"cookie": member.session.cookie_header},
             )
             answer = connection.getresponse()
             assert (answer.status, answer.readline().startswith(b"data: ")) == (200, True)

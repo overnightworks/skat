@@ -33,10 +33,9 @@ from skat.web.constants import (
     OIDC_SCOPES,
     RETURN_PATH_QUERY_NAME,
     SESSION_LIFETIME_SECONDS,
-    SIGN_IN_PATHS,
 )
 from skat.web.gate import admission_for
-from skat.web.languages import language_decider, language_of_request
+from skat.web.languages import APP_LANGUAGES, language_of_request
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
 from skat.web.secret_files import StartRefusedError, read_secret_file
@@ -239,8 +238,8 @@ def build_web_auth(
     rate_limit: RateLimitPolicy | None = None,
     gate: SessionGate | None = None,
 ) -> WebAuth:
-    """The auth of the app, built before its routes: webauth serves the start, callback, logout and back-channel
-    routes and the gates, and the pages stay Skat's.
+    """The auth of the app, built before its routes: webauth serves the start, callback, logout, back-channel and
+    session check routes at its default paths and the gates, and the pages stay Skat's.
     """
     return WebAuth.build(
         WebAuthSettings(
@@ -249,13 +248,13 @@ def build_web_auth(
             security_headers=security_headers,
             csrf_origin=CsrfPolicy(),
             rate_limit=rate_limit,
+            languages=APP_LANGUAGES,
         ),
         oidc=OidcSignIn(
             client=configs.oidc_client,
-            sign_in_paths=SIGN_IN_PATHS,
             keeps_id_token=True,
             groups=admission_for(configs.oidc_client.issuer, configs.login_group),
-            pages=_web_auth_pages(sign_in_pages, stores.sessions, configs.web_auth),
+            pages=_web_auth_pages(sign_in_pages),
             issuer_calls=timed_issuer_calls(issuer_calls),
         ),
         stores=WebAuthStores(sign_in=stores.transaction, sessions=sessions_entry(stores)),
@@ -269,18 +268,14 @@ def sessions_entry(stores: SignInPorts) -> SessionTransaction:
     return lambda: nullcontext(stores.sessions)
 
 
-def _web_auth_pages(
-    sign_in_pages: BuiltSignInPages, sessions: SessionRecordStore, config: WebAuthConfig
-) -> WebAuthSignInPages:
+def _web_auth_pages(sign_in_pages: BuiltSignInPages) -> WebAuthSignInPages:
     return WebAuthSignInPages(
-        refused=sign_in_pages.refused,
-        logout_page_text=lambda request: logout_page_text(request, sessions=sessions, config=config),
-        ui_language=language_decider(sessions, config),
+        refused=sign_in_pages.refused, logout_page_text=logout_page_text, ui_language=language_of_request
     )
 
 
-def logout_page_text(request: HTTPConnection, *, sessions: SessionRecordStore, config: WebAuthConfig) -> LogoutPageText:
-    language = language_of_request(request, sessions=sessions, config=config)
+def logout_page_text(request: HTTPConnection) -> LogoutPageText:
+    language = language_of_request(request)
     return LogoutPageText(language=language, button_label=text(language, "logout.button"))
 
 

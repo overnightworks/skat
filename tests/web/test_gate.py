@@ -15,6 +15,7 @@ from skat.web.constants import (
     ACCOUNT_CONSOLE_PATH,
     ACCOUNT_PATH,
     AUTH_CALLBACK_PATH,
+    AUTH_SESSION_PATH,
     AUTH_START_PATH,
     BACKCHANNEL_LOGOUT_PATH,
     CALL_SIGN_IN_PATH,
@@ -41,7 +42,7 @@ from tests.support.page_build import (
     served_page,
 )
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER, TEST_PUBLIC_ORIGIN, SignInSettings
-from tests.support.signed_in import SeededMember, cookie_header, seed_member
+from tests.support.signed_in import SignedInMember, signed_in_member
 from tests.support.skat_issuer import SkatIssuer
 
 if TYPE_CHECKING:
@@ -122,12 +123,14 @@ class Application:
         self.config = installed_web_auth_config(self.app)
         self.client = TestClient(self.app, base_url=TEST_PUBLIC_ORIGIN, follow_redirects=False)
 
-    def seed(self) -> SeededMember:
-        return seed_member(self.stores, self.config)
+    def seed(self) -> SignedInMember:
+        return signed_in_member(self.stores, self.config)
 
-    def request(self, method: str, path: str, member: SeededMember | None = None, *, body: bytes = b"", **headers: str):
+    def request(
+        self, method: str, path: str, member: SignedInMember | None = None, *, body: bytes = b"", **headers: str
+    ):
         if member is not None:
-            headers = {**headers, "cookie": cookie_header(member.set_cookie_headers)}
+            headers = {**headers, "cookie": member.session.cookie_header}
         return self.client.request(method, path, headers=headers, content=body)
 
     def post_logout_token(self, subject: str, **headers: str):
@@ -136,7 +139,7 @@ class Application:
         url = f"http://skat:8080{BACKCHANNEL_LOGOUT_PATH}"
         return self.request("POST", url, body=body, **{**FORM_POST, **headers})
 
-    def get(self, path: str, member: SeededMember | None = None, **headers: str):
+    def get(self, path: str, member: SignedInMember | None = None, **headers: str):
         return self.request("GET", path, member, **headers)
 
 
@@ -258,7 +261,17 @@ class TestSignInPages:
         assert response.headers["content-type"].startswith("text/html")
         assert "location" not in response.headers
         assert response.content == (served_page(SIGN_IN_PAGES[path], SOURCE_LANGUAGE) if method == "GET" else b"")
-        assert member is None or application.stores.sessions.load(member.session.id) is not None
+        assert member is None or application.stores.sessions.load(member.session.session_id) is not None
+
+
+class TestSessionProbe:
+    @pytest.mark.parametrize(("signed_in", "status"), [(True, 204), (False, 401)], ids=["signed in", "signed out"])
+    def test_answers_whether_the_gate_admits_the_session_the_call_frame_asks_about(
+        self, application, signed_in, status
+    ):
+        member = application.seed() if signed_in else None
+
+        assert application.get(AUTH_SESSION_PATH, member, **FETCH_ACCEPT).status_code == status
 
 
 class TestLogout:
@@ -283,7 +296,7 @@ class TestLogout:
         assert f'<form method="post" action="{application.issuer.discovered("end_session_endpoint")}">' in response.text
         assert response.headers["cache-control"] == "no-store"
         assert "form-action https://issuer.test.invalid" in response.headers["content-security-policy"]
-        assert application.stores.sessions.load(member.session.id) is None
+        assert application.stores.sessions.load(member.session.session_id) is None
         assert self.cleared_cookie_paths(response) == self.expected_cleared_paths(application)
 
     @pytest.mark.parametrize("session", ["none", "deleted", "forged"])
@@ -292,7 +305,7 @@ class TestLogout:
     ):
         member = application.seed() if session == "deleted" else None
         if member is not None:
-            application.stores.sessions.delete(member.session.id)
+            application.stores.sessions.delete(member.session.session_id)
         headers = dict(SAME_ORIGIN_FORM_POST)
         if session == "forged":
             headers["cookie"] = f"{application.config.session_cookie_name}=forged"
@@ -331,7 +344,7 @@ class TestLogout:
         assert response.status_code == 403
         assert "location" not in response.headers
         assert self.cleared_cookie_paths(response) == {}
-        assert application.stores.sessions.load(member.session.id) is not None
+        assert application.stores.sessions.load(member.session.session_id) is not None
 
     def test_a_logout_the_browser_marks_same_origin_is_accepted_without_an_origin_header(self, application):
         member = application.seed()
@@ -339,7 +352,7 @@ class TestLogout:
         response = application.request("POST", LOGOUT_PATH, member, **FORM_POST, **{"sec-fetch-site": "same-origin"})
 
         assert response.status_code == 200
-        assert application.stores.sessions.load(member.session.id) is None
+        assert application.stores.sessions.load(member.session.session_id) is None
 
     def test_a_get_is_not_a_logout(self, application):
         member = application.seed()
@@ -347,7 +360,7 @@ class TestLogout:
         response = application.get(LOGOUT_PATH, member, **BROWSER_ACCEPT)
 
         assert response.status_code == 405
-        assert application.stores.sessions.load(member.session.id) is not None
+        assert application.stores.sessions.load(member.session.session_id) is not None
 
     def test_a_get_signed_out_is_sent_to_the_sign_in_page(self, application):
         response = application.get(LOGOUT_PATH, **BROWSER_ACCEPT)
@@ -359,16 +372,16 @@ class TestLogout:
 class TestBackchannelLogout:
     def test_the_issuer_as_it_posts_ends_the_sessions_without_origin_cookie_or_fetch_metadata(self, application):
         member = application.seed()
-        other_device = seed_member(application.stores, application.config, account=member.account)
+        other_device = signed_in_member(application.stores, application.config, account=member.account)
         other_member = application.seed()
 
         with structlog.testing.capture_logs() as logs:
             response = application.post_logout_token(member.account.id, host="skat:8080")
 
         assert response.status_code == 200
-        assert application.stores.sessions.load(member.session.id) is None
-        assert application.stores.sessions.load(other_device.session.id) is None
-        assert application.stores.sessions.load(other_member.session.id) is not None
+        assert application.stores.sessions.load(member.session.session_id) is None
+        assert application.stores.sessions.load(other_device.session.session_id) is None
+        assert application.stores.sessions.load(other_member.session.session_id) is not None
         ended = [log for log in logs if log.get("kind") == AccountEventKind.BACKCHANNEL_LOGOUT.value]
         assert [log["sub"] for log in ended] == [member.account.id]
         assert member.account.username not in json.dumps(logs)

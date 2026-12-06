@@ -24,7 +24,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from tests.support.postgres import created_database
 from tests.support.redis import fresh_database_url, settle_lease_epochs
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import configs_built_from
 from tests.support.skat_process import SkatProcess
 from tests.support.table_rows import stored_value, table_value
@@ -75,8 +75,8 @@ class Pods:
 
     def member(self) -> tuple[str, str]:
         """The cookie header of a new member, and the member's account id."""
-        member = seed_member(self.stores, self._config)
-        return cookie_header(member.set_cookie_headers), member.account.id
+        member = signed_in_member(self.stores, self._config)
+        return member.session.cookie_header, member.account.id
 
     def table_opened_by(self, process: SkatProcess, cookie: str) -> str:
         opened = process.request(
@@ -260,10 +260,10 @@ class Pods:
         """How many accounts without a chair the process counts at the table, read once."""
         return process.request("GET", f"{TABLES_PATH}/{table_id}", cookie=cookie, **FETCH).json()["watchers"]
 
-    def seeded_cookie(self, *, expires_in: timedelta | None = None) -> tuple[str, str]:
-        """The cookie header of a session seeded through Skat's adapter, and the session's id."""
-        member = seed_member(self.stores, self._config, expires_in=expires_in)
-        return cookie_header(member.set_cookie_headers), member.session.id
+    def seeded_cookie(self) -> tuple[str, str]:
+        """The cookie header of a session opened through Skat's adapter, and the session's id."""
+        member = signed_in_member(self.stores, self._config)
+        return member.session.cookie_header, member.session.session_id
 
     def expiry_of(self, session_id: str) -> object:
         session = self.stores.sessions.load(session_id)

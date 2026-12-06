@@ -1,6 +1,5 @@
 import asyncio
 import itertools
-from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +11,7 @@ from skat.table.records import EndReason
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.ended_tables import OLD_CLOSER, end_as_an_opener_closed_it
-from tests.support.signed_in import seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.unplayed_tables import (
     ENDED_DAYS,
     NOW,
@@ -286,28 +285,33 @@ class TestExpiredSessions:
     def app(self, unplayed, now):
         return unplayed.app_on_a_clock(lambda: now[0])
 
-    def seeded(self, unplayed, app, expires_in):
-        return seed_member(unplayed.stores, installed_web_auth_config(app), expires_in=expires_in)
+    def signed_in(self, unplayed, app):
+        return signed_in_member(unplayed.stores, installed_web_auth_config(app))
 
-    def test_are_gone_before_the_first_request_and_the_live_ones_stay_when_the_server_starts(self, unplayed, app):
-        expired = self.seeded(unplayed, app, timedelta(seconds=-1))
-        live = self.seeded(unplayed, app, timedelta(hours=1))
+    def past_the_lifetime(self, app):
+        return installed_web_auth_config(app).session_lifetime.idle_seconds + 1
+
+    def test_are_gone_before_the_first_request_and_the_live_ones_stay_when_the_server_starts(self, unplayed, app, now):
+        now[0] -= self.past_the_lifetime(app)
+        expired = self.signed_in(unplayed, app)
+        now[0] += self.past_the_lifetime(app)
+        live = self.signed_in(unplayed, app)
 
         with TestClient(app):
-            kept = [unplayed.stores.sessions.load(member.session.id) is not None for member in (expired, live)]
+            kept = [unplayed.stores.sessions.load(member.session.session_id) is not None for member in (expired, live)]
 
         assert kept == [False, True]
 
     def test_that_expire_while_the_server_runs_are_gone_with_the_next_hourly_run(self, unplayed, app, now):
-        member = self.seeded(unplayed, app, timedelta(hours=1))
+        member = self.signed_in(unplayed, app)
 
         with TestClient(app) as client:
             ((_, tick),) = unplayed.scheduler.sweeps()
             client.portal.call(tick)
-            before_the_expiry = unplayed.stores.sessions.load(member.session.id)
-            now[0] += timedelta(hours=1, seconds=1).total_seconds()
+            before_the_expiry = unplayed.stores.sessions.load(member.session.session_id)
+            now[0] += self.past_the_lifetime(app)
             client.portal.call(tick)
-            after_the_expiry = unplayed.stores.sessions.load(member.session.id)
+            after_the_expiry = unplayed.stores.sessions.load(member.session.session_id)
 
         assert (before_the_expiry is not None, after_the_expiry) == (True, None)
 

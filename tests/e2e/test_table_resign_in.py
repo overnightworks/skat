@@ -16,7 +16,7 @@ from tests.e2e.support.people import DESKTOP, PHONE
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.sessions import end_sessions_of
 from tests.e2e.support.tables import expect_the_table_shown, open_new_table, plate_of, table_id_of, watchers_of
-from tests.support.signed_in import seed_member
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -106,7 +106,7 @@ def test_a_stream_of_an_ended_session_ends_when_another_viewer_leaves(e2e_server
             for name in ("raw-ben", "raw-cleo")
         }
     ben, cleo = (
-        RawSession(e2e_server, seed_member(e2e_server.stores, e2e_server.config, account=account))
+        RawSession(e2e_server, signed_in_member(e2e_server.stores, e2e_server.config, account=account))
         for account in accounts.values()
     )
     created = json.loads(ben.post(TABLES_PATH, {"command_id": "resign-in-raw-create-0001", "series_length": 36}))

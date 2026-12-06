@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -139,7 +139,7 @@ class SilentSeat(WaitingPages):
 def silent_seat(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     server_clock: WaitedClock,
 ) -> Callable[..., SilentSeat]:
@@ -249,7 +249,7 @@ def test_a_tap_the_server_refuses_as_too_early_changes_nothing_on_the_page(
 def test_a_tap_at_an_awaited_agents_chair_rings_the_cowbell_there_for_every_page(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     server_clock: WaitedClock,
 ) -> None:

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
 FORM_POST = {"content-type": "application/x-www-form-urlencoded", "origin": TEST_PUBLIC_ORIGIN}
-BEHIND_THE_SEED = timedelta(hours=1)
+IDLED = timedelta(hours=1)
 SIGN_IN_BUDGET_REQUESTS = RateLimitPolicy().sign_in.max_requests
 # Well under the stream's heartbeat, which also recovers a lost wake: a change that arrives in this time came by wake.
 BEFORE_THE_HEARTBEAT_SECONDS = 5
@@ -49,8 +49,10 @@ class TestASeededSession:
         assert [pods.account_status(process, cookie) for process in (pods.first, pods.second)] == [200, 200]
 
     def test_renewed_by_the_first_process_is_admitted_by_the_second_with_the_renewed_expiry(self, pods):
-        cookie, session_id = pods.seeded_cookie(expires_in=BEHIND_THE_SEED)
-        seeded_expiry = pods.expiry_of(session_id)
+        cookie, session_id = pods.seeded_cookie()
+        # Skat's lifetime caps a renewal at the session's first expiry, so the session has idled a while.
+        seeded_expiry = pods.stores.sessions.load(session_id).expires_at - IDLED
+        pods.stores.sessions.touch(session_id, expires_at=seeded_expiry)
 
         renewed_on_the_first = pods.account_status(pods.first, cookie)
         renewed_expiry = pods.expiry_of(session_id)

@@ -16,9 +16,6 @@ from skat.web.look_manifests import LOOK_MANIFESTS_FILE
 from skat.web.routes import BuiltPages, load_built_pages
 
 if TYPE_CHECKING:
-    from webauth.config import WebAuthConfig
-    from webauth.ports import SessionRecordStore
-
     from skat.web.words import Language
 
 FIXTURE_DIRECTORY = Path(__file__).parent / "page_build_fixture"
@@ -87,6 +84,6 @@ def served_shell(language: Language) -> bytes:
     return _served(FIXTURE_DIRECTORY / "index.html", language)
 
 
-def fixture_pages(sessions: SessionRecordStore, config: WebAuthConfig) -> BuiltPages:
+def fixture_pages() -> BuiltPages:
     """The fixture build loaded as the app loads its own, in the language the request's session and browser ask for."""
-    return load_built_pages(FIXTURE_DIRECTORY, sessions, config)
+    return load_built_pages(FIXTURE_DIRECTORY)

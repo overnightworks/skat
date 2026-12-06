@@ -10,7 +10,7 @@ from skat.web.declaring import TABLE_DECLARING_TAKE_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in_text, seated_three, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import FETCH, Skat, unnamed_lines
 from tests.web.support.streams import SHORT_HEARTBEAT_SECONDS, EventsRoute
 
@@ -55,8 +55,8 @@ class TestHandOnTheStream(EventsRoute):
         table_id, people = seated_three(skat)
         skat.client.cookies.clear()
         anna_headers, anna = people[0]
-        laptop_session = seed_member(skat.stores, skat.config, account=anna)
-        laptop_headers = {"cookie": cookie_header(laptop_session.set_cookie_headers), **FETCH}
+        laptop_session = signed_in_member(skat.stores, skat.config, account=anna)
+        laptop_headers = {"cookie": laptop_session.session.cookie_header, **FETCH}
 
         with (
             skat.client.stream("GET", self.events(table_id), headers=anna_headers) as phone,

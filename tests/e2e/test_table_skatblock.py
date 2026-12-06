@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -44,7 +44,7 @@ BESIDE_THE_BLOCK = (4, 4)
 def played_out_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> RamschTable:
     """A Ramsch table whose first game is played out, so the series holds one game."""
@@ -57,7 +57,7 @@ def played_out_table(
 def test_the_block_of_the_first_game_says_nothing_is_finished_and_closes_on_escape(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -74,7 +74,7 @@ def test_the_block_of_the_first_game_says_nothing_is_finished_and_closes_on_esca
 def test_a_block_the_server_cannot_read_says_so_and_a_tap_beside_it_closes_it(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused read as a console error; that refusal is the point of this test.
@@ -124,7 +124,7 @@ def test_a_game_with_three_putters_names_every_putter_beside_the_skat(
 def test_only_a_game_played_in_a_bock_round_carries_the_bock_mark(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = BockRamschTable(open_person, e2e_server, member_of, page_errors, PHONE)

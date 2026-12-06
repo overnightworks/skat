@@ -630,7 +630,7 @@ def create_app(
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
-    pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
+    pages = load_built_pages(page_build)
     looks = read_look_manifests(page_build)
 
     auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
@@ -660,5 +660,5 @@ def create_app(
     _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
-    auth.install(app, bearer=mcp.bearer_gate)
+    auth.install(app, bearer=mcp.bearer_gate, people=None)
     return app

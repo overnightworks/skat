@@ -9,9 +9,9 @@ import pytest
 from playwright.sync_api import FrameLocator, Locator, Page, Route, expect
 
 from skat.web.constants import (
-    ACCOUNT_PATH,
     APP_ASSET_PATH,
     AUTH_CALLBACK_PATH,
+    AUTH_SESSION_PATH,
     AUTH_START_PATH,
     CALL_MODE,
     CALL_SIGN_IN_PATH,
@@ -46,12 +46,12 @@ from tests.e2e.support.call_frame import (
     table_url,
 )
 from tests.e2e.support.kit_words import kit_text
-from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, SMALL_PHONE, WIDTHS, playwright_cookie
+from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, SMALL_PHONE, WIDTHS, playwright_cookies
 from tests.e2e.support.sessions import end_sessions_of, holds_a_session
 from tests.e2e.support.table_menu import open_account_panel
 from tests.e2e.support.tables import open_new_table
 from tests.support.sign_in_settings import TEST_ISSUER
-from tests.support.signed_in import seed_member
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -161,7 +161,7 @@ def frame_a_table(
                 open_person(signed_in=username is not None, username=username, server=signing_server, **device_options),
                 page_errors,
                 console=console,
-                signed_out_account_check_origin=signing_server.base_url,
+                signed_out_session_check_origin=signing_server.base_url,
             )
             requests: list[str] = []
             visitor.on("request", lambda request: requests.append(request.url))
@@ -269,12 +269,12 @@ def test_a_window_on_the_issuers_origin_keeps_the_sign_in_face_until_it_is_close
     expect(framed.frame.get_by_text(UNFINISHED_NOTICE)).to_be_visible(timeout=WAIT_MILLISECONDS)
 
 
-def test_a_window_closed_while_the_account_check_fails_leaves_the_sign_in_face_with_its_notice(
+def test_a_window_closed_while_the_session_check_fails_leaves_the_sign_in_face_with_its_notice(
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer, expected_request_failures: list[str]
 ) -> None:
     framed = frame_a_table(clock=True, console=False)
-    expected_request_failures.append(f"{signing_server.base_url}{ACCOUNT_PATH}")
-    framed.visitor.context.route(f"**{ACCOUNT_PATH}", abort_request)
+    expected_request_failures.append(f"{signing_server.base_url}{AUTH_SESSION_PATH}")
+    framed.visitor.context.route(f"**{AUTH_SESSION_PATH}", abort_request)
     window = start_sign_in(framed)
 
     window.close()
@@ -288,10 +288,8 @@ def test_a_sign_in_finished_in_another_window_brings_the_table_when_the_sign_in_
 ) -> None:
     framed = frame_a_table()
     window = start_sign_in(framed)
-    member = seed_member(signing_server.stores, signing_server.config)
-    framed.visitor.context.add_cookies(
-        [playwright_cookie(header, signing_server.config, signing_server.host) for header in member.set_cookie_headers]
-    )
+    member = signed_in_member(signing_server.stores, signing_server.config)
+    framed.visitor.context.add_cookies(playwright_cookies(member.session, signing_server.config, signing_server.host))
 
     window.close()
 
@@ -522,7 +520,7 @@ def test_the_face_of_a_framed_table_whose_session_ended_fits_the_frame_of_the_sm
 
 @pytest.mark.parametrize("link_name", LEGAL_LINKS)
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_a_legal_link_of_the_framed_sign_in_face_opens_in_a_new_tab_and_starts_no_account_check(
+def test_a_legal_link_of_the_framed_sign_in_face_opens_in_a_new_tab_and_starts_no_session_check(
     frame_a_table: Callable[..., FramedTable], link_name: str, form_factor: dict[str, Any]
 ) -> None:
     framed = frame_a_table(clock=True, **form_factor)
@@ -540,7 +538,7 @@ def test_a_legal_link_of_the_framed_sign_in_face_opens_in_a_new_tab_and_starts_n
     assert framed.frame_address == face_address
     expect(framed.log_in).to_be_visible()
     framed.visitor.clock.run_for(LONGER_THAN_ANY_RE_CHECK_MILLISECONDS)
-    assert not any(ACCOUNT_PATH in url for url in framed.requests)
+    assert not any(AUTH_SESSION_PATH in url for url in framed.requests)
     assert not any(url.startswith(LEGAL_ORIGIN) for url in framed.requests)
 
 
