@@ -1,8 +1,0 @@
-claim_id = "ff8401cc846d4f5b97935d1dd2603447"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "e233c8fabdd7570f02be1ea7ebd350973763224a"
-branch = "claude/issue-1203-ended-call-from-agents-calling"
-scope = ["frontend/src/lib", "pyproject.toml", "src/skat/store", "src/skat/table/member_place.py", "src/skat/web/calling.py", "src/skat/web/mcp.py", "tests", "uv.lock"]
-opened_commit = "575eeee643446dceb42201febbafbcfea64a7fe5"
-whole_reason = "The ended call's new owner replaces skat's copy in the table core, its web answer and the row the page draws at once; a split would leave two owners of the same outcome."
