@@ -144,7 +144,7 @@
         positionWord,
         readGameSheet,
         readTable,
-        seatedAgentsKey,
+        streamedAgentFactsAfter,
         stopPlaying,
         watchTable,
         type AbortAnswer,
@@ -185,9 +185,14 @@
     let seatedAgents = $state("");
 
     const presentTable: Presenter = (previous, table, cues, closing, saidWithinSeconds) => {
-        streamedVersion = table.version;
-        streamedWatchers = table.watchers;
-        seatedAgents = seatedAgentsKey(previous, table);
+        const agentFacts = streamedAgentFactsAfter(
+            { version: streamedVersion, watchers: streamedWatchers, seated: seatedAgents },
+            previous,
+            table,
+        );
+        streamedVersion = agentFacts.version;
+        streamedWatchers = agentFacts.watchers;
+        seatedAgents = agentFacts.seated;
         const nudged = previous === undefined ? null : nudgedNote(previous, table);
         tellSeats(requestEndedNotice(cues, table.chairs) ?? seatNotice(cues, table) ?? nudged, table);
         settleQuestion(table);
