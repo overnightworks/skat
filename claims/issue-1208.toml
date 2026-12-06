@@ -1,7 +1,0 @@
-claim_id = "729ab6f67ed54b02b340c9fbdebda34d"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "067233dd416f9ad75d3f8ce6c8160c2e6c718f29"
-branch = "claude/issue-1208-legend-in-the-pictures-suit-order"
-scope = ["frontend/src/lib/bidBar.test.ts", "frontend/src/lib/bidBar.ts"]
-opened_commit = "61b22f42d08b6e8658a4f9476d4fdcfc6b173b83"
