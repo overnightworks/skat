@@ -31,7 +31,7 @@ from tests.e2e.support.server import (
     skat_on_new_database,
 )
 from tests.e2e.support.tables import wait_for_table_end
-from tests.shard_selection import select_shard
+from tests.support.shard_selection import select_shard
 from tests.support.signed_in import SeededMember, new_account, seed_member
 
 if TYPE_CHECKING:

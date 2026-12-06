@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from tests import shard_selection
+from tests.support import shard_selection
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
