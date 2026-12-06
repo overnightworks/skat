@@ -1,0 +1,8 @@
+claim_id = "5c41d3f143a14e3faba06432225c942b"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "3f6e3a8ab76a68ec07906cebff534fde6240ddce"
+branch = "claude/issue-1236-dead-code-cleanup"
+scope = ["quality/baseline.toml", "scripts/shard_selection.py", "src/skat/engine/tricks.py", "src/skat/store/accounts.py", "src/skat/store/schema.py", "src/skat/store/sessions.py", "src/skat/table/member_place.py", "tests"]
+opened_commit = "f7e32d4e90049e3e0d2d0a8459476595cf8199ae"
+whole_reason = "One cleanup for one gate rule: each finding is a few lines, and the release that ships the rule needs them all gone at once."
