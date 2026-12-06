@@ -1,8 +1,0 @@
-claim_id = "f09dcf90e5c942cc8b741cfa5679d693"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "199fe72c75d73f4a174c2128e79c50d28879eb22"
-branch = "claude/issue-1243-trustme-test-certificate"
-scope = ["pyproject.toml", "tests/e2e", "uv.lock"]
-opened_commit = "9241da0ece1e2b3711341e0f0f0cb993960cd681"
-whole_reason = "One test certificate and every client that must trust it."
