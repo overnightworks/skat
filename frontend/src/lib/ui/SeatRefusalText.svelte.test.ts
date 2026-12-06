@@ -2,7 +2,7 @@
 import { mount, unmount } from "svelte";
 import { loadKitWords, type KitWords } from "overnightworks-design/words";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { seatRefusalLine, seatRefusalOf, type SeatRefusal } from "#lib/seatRefusal.ts";
+import { seatRefusalLine, seatRefusalOf, type SeatRefusal, type SeatRefusalLine } from "#lib/seatRefusal.ts";
 import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
 
 describe("the sentence of a refused chair", () => {
@@ -19,10 +19,11 @@ describe("the sentence of a refused chair", () => {
         document.body.replaceChildren();
     });
 
-    function show(refusal: SeatRefusal): void {
+    function show(refusal: SeatRefusal): SeatRefusalLine {
         const line = seatRefusalLine(refusal, kitWords);
         if (line === null) throw new Error("a refusal has a line");
         mounted = mount(SeatRefusalText, { target: document.body, props: { line } });
+        return line;
     }
 
     it("links the marked word of the agent's sentence to the page where she says yes", () => {
@@ -37,6 +38,16 @@ describe("the sentence of a refused chair", () => {
 
         expect(document.querySelector("a")).toBeNull();
         expect(document.body.textContent).toBe(kitWords["seatRefusal.agentsUnavailable"]);
+    });
+
+    it.each<[string, SeatRefusal]>([
+        ["the sentence with a marked word", { kind: "not-known-yes", choiceUrl: "/choice" }],
+        ["the sentence without a link", { kind: "agents-unavailable" }],
+    ])("says aloud what it draws for %s", (_name, refusal) => {
+        const line = show(refusal);
+
+        expect(line.text).not.toBe("");
+        expect(line.text).toBe(document.body.textContent);
     });
 
     it("has no line without a refusal", () => {
