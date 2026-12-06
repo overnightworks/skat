@@ -88,6 +88,14 @@ def sentence(person: Page, words: str) -> Locator:
     return person.get_by_text(words, exact=True)
 
 
+def press_reaches(person: Page, link: Locator, choice_url: str) -> None:
+    """Pressing `link` takes her to the page where she says yes to agents."""
+    # The account page lives on the host, outside this server; the browser gets an empty page in its place.
+    person.route(choice_url, lambda route: route.fulfill(body=""))
+    link.click()
+    expect(person).to_have_url(choice_url)
+
+
 def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
@@ -105,10 +113,7 @@ def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
 
     shown = sentence(guest, NOT_KNOWN_YES).filter(has=guest.get_by_role("link"))
     expect(shown).to_be_visible()
-    # The account page lives on the host, outside this server; the guest's browser gets an empty page in its place.
-    guest.route(choice_url, lambda route: route.fulfill(body=""))
-    shown.get_by_role("link").click()
-    expect(guest).to_have_url(choice_url)
+    press_reaches(guest, shown.get_by_role("link"), choice_url)
 
 
 def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
@@ -132,7 +137,7 @@ def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
     alert = guest.get_by_role("alert")
     # innerText follows the layout, so it keeps the words around the link in one flowing sentence.
     expect(alert).to_have_js_property("innerText", NOT_KNOWN_YES)
-    expect(alert.get_by_role("link")).to_have_attribute("href", choice_url)
+    press_reaches(guest, alert.get_by_role("link"), choice_url)
 
 
 def test_a_person_is_told_agents_are_unavailable_while_no_list_is_known(
