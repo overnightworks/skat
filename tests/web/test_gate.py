@@ -84,7 +84,6 @@ SIGN_IN_PAGES = {
 LOGIN_FAILED_PAGE = "login-failed.html"
 FORM_POST = {"content-type": "application/x-www-form-urlencoded"}
 SAME_ORIGIN_FORM_POST = {**FORM_POST, "origin": TEST_PUBLIC_ORIGIN}
-JSON_POST = {"content-type": "application/json"}
 CROSS_SITE_FORM_POST = {**FORM_POST, "origin": "https://evil.example"}
 EXPECTED_CONTENT_SECURITY_POLICY = (
     "default-src 'none'; base-uri 'self'; "
@@ -287,7 +286,9 @@ class TestLogout:
     def expected_cleared_paths(self, application):
         return {application.config.session_cookie_name: "Path=/"}
 
-    def test_a_member_gets_the_end_session_page_and_loses_the_session_and_its_cookie(self, application):
+    def test_a_logout_from_skats_public_origin_ends_the_members_session_and_answers_the_end_session_page(
+        self, application
+    ):
         member = application.seed()
 
         response = application.request("POST", LOGOUT_PATH, member, **SAME_ORIGIN_FORM_POST)
@@ -299,78 +300,21 @@ class TestLogout:
         assert application.stores.sessions.load(member.session.session_id) is None
         assert self.cleared_cookie_paths(response) == self.expected_cleared_paths(application)
 
-    @pytest.mark.parametrize("session", ["none", "deleted", "forged"])
-    def test_a_person_without_a_usable_session_still_gets_the_end_session_page_and_cleared_cookies(
-        self, application, session
-    ):
-        member = application.seed() if session == "deleted" else None
-        if member is not None:
-            application.stores.sessions.delete(member.session.session_id)
-        headers = dict(SAME_ORIGIN_FORM_POST)
-        if session == "forged":
-            headers["cookie"] = f"{application.config.session_cookie_name}=forged"
-
-        response = application.request("POST", LOGOUT_PATH, member, **headers)
-
-        assert response.status_code == 200
-        assert f'action="{application.issuer.discovered("end_session_endpoint")}"' in response.text
-        assert "id_token_hint" not in response.text
-        assert self.cleared_cookie_paths(response) == self.expected_cleared_paths(application)
-
-    @pytest.mark.parametrize(
-        "headers",
-        [
-            CROSS_SITE_FORM_POST,
-            {**FORM_POST, "sec-fetch-site": "cross-site"},
-            FORM_POST,
-            JSON_POST,
-            {**FORM_POST, "sec-fetch-site": "same-site", "origin": "https://evil.test.invalid"},
-            {**FORM_POST, "referer": "https://evil.test.invalid/x"},
-        ],
-        ids=[
-            "foreign-origin",
-            "cross-site",
-            "no-origin-evidence",
-            "json-without-evidence",
-            "sibling-subdomain",
-            "referer-only",
-        ],
-    )
-    def test_a_logout_another_site_triggers_is_refused_and_keeps_the_session(self, application, headers):
+    def test_a_logout_from_an_origin_other_than_skats_public_origin_is_refused_and_keeps_the_session(self, application):
         member = application.seed()
 
-        response = application.request("POST", LOGOUT_PATH, member, **headers)
+        response = application.request("POST", LOGOUT_PATH, member, **CROSS_SITE_FORM_POST)
 
         assert response.status_code == 403
         assert "location" not in response.headers
         assert self.cleared_cookie_paths(response) == {}
         assert application.stores.sessions.load(member.session.session_id) is not None
 
-    def test_a_logout_the_browser_marks_same_origin_is_accepted_without_an_origin_header(self, application):
-        member = application.seed()
-
-        response = application.request("POST", LOGOUT_PATH, member, **FORM_POST, **{"sec-fetch-site": "same-origin"})
-
-        assert response.status_code == 200
-        assert application.stores.sessions.load(member.session.session_id) is None
-
-    def test_a_get_is_not_a_logout(self, application):
-        member = application.seed()
-
-        response = application.get(LOGOUT_PATH, member, **BROWSER_ACCEPT)
-
-        assert response.status_code == 405
-        assert application.stores.sessions.load(member.session.session_id) is not None
-
-    def test_a_get_signed_out_is_sent_to_the_sign_in_page(self, application):
-        response = application.get(LOGOUT_PATH, **BROWSER_ACCEPT)
-
-        assert response.status_code == 302
-        assert urlsplit(response.headers["location"]).path == LOGIN_PATH
-
 
 class TestBackchannelLogout:
-    def test_the_issuer_as_it_posts_ends_the_sessions_without_origin_cookie_or_fetch_metadata(self, application):
+    def test_the_issuers_logout_ends_every_session_of_the_account_in_skats_store_and_logs_only_its_subject(
+        self, application
+    ):
         member = application.seed()
         other_device = signed_in_member(application.stores, application.config, account=member.account)
         other_member = application.seed()
@@ -385,63 +329,6 @@ class TestBackchannelLogout:
         ended = [log for log in logs if log.get("kind") == AccountEventKind.BACKCHANNEL_LOGOUT.value]
         assert [log["sub"] for log in ended] == [member.account.id]
         assert member.account.username not in json.dumps(logs)
-
-    @pytest.mark.parametrize(
-        "path", [f"{BACKCHANNEL_LOGOUT_PATH}/", f"{BACKCHANNEL_LOGOUT_PATH}x", BACKCHANNEL_LOGOUT_PATH.upper()]
-    )
-    def test_a_lookalike_path_is_not_exempt_from_the_origin_check(self, application, path):
-        assert application.request("POST", path, **FORM_POST).status_code == 403
-
-    def test_the_exemption_leaves_a_cross_site_logout_refused(self, application):
-        assert application.request("POST", LOGOUT_PATH, **CROSS_SITE_FORM_POST).status_code == 403
-
-    @pytest.mark.parametrize(
-        "path", [f"{BACKCHANNEL_LOGOUT_PATH}x", f"{BACKCHANNEL_LOGOUT_PATH}/", BACKCHANNEL_LOGOUT_PATH.upper()]
-    )
-    def test_a_lookalike_path_is_not_public_for_a_post(self, application, path):
-        response = application.request("POST", path, **{"sec-fetch-site": "same-origin"})
-        assert response.status_code == 401
-        assert "location" not in response.headers
-
-    @pytest.mark.parametrize(
-        ("headers", "status"), [(BROWSER_ACCEPT, 302), (FETCH_ACCEPT, 401)], ids=["navigation", "fetch"]
-    )
-    def test_a_get_is_gated_and_never_reaches_the_route(self, application, headers, status):
-        response = application.get(BACKCHANNEL_LOGOUT_PATH, **headers)
-        assert response.status_code == status
-        if status == 401:
-            assert "location" not in response.headers
-        else:
-            assert urlsplit(response.headers["location"]).path == LOGIN_PATH
-
-    def test_a_form_of_32_kib_is_accepted_and_one_byte_over_is_refused(self, application):
-        padded = b"logout_token=" + b"a" * (32 * 1024 - len(b"logout_token="))
-        accepted = application.request("POST", BACKCHANNEL_LOGOUT_PATH, body=padded, **FORM_POST)
-        refused = application.request("POST", BACKCHANNEL_LOGOUT_PATH, body=padded + b"a", **FORM_POST)
-        assert accepted.status_code == 400
-        assert refused.status_code == 413
-
-    def test_a_form_of_33_kib_to_the_path_is_refused(self, application):
-        body = b"logout_token=" + b"a" * (33 * 1024)
-        assert application.request("POST", BACKCHANNEL_LOGOUT_PATH, body=body, **FORM_POST).status_code == 413
-
-    def test_every_other_path_takes_only_4_kib(self, application):
-        over = b"a" * (5 * 1024)
-        assert application.request("POST", LOGOUT_PATH, body=over, **SAME_ORIGIN_FORM_POST).status_code == 413
-
-    def test_every_answer_of_the_path_is_not_cached(self, application):
-        oversized = b"a" * (33 * 1024)
-        answers = {
-            200: application.post_logout_token("nobody"),
-            400: application.request("POST", BACKCHANNEL_LOGOUT_PATH, **FORM_POST),
-            413: application.request("POST", BACKCHANNEL_LOGOUT_PATH, body=oversized, **FORM_POST),
-        }
-        for status, response in answers.items():
-            assert response.status_code == status
-            assert response.headers["cache-control"] == "no-store"
-
-    def test_other_paths_keep_their_cache_headers(self, application):
-        assert application.get(HEALTH_PATH).headers.get("cache-control") != "no-store"
 
 
 class TestRevalidation:

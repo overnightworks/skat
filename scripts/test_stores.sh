@@ -3,6 +3,9 @@
 #
 # The command finds the servers in SKAT_TEST_POSTGRES_URL and SKAT_TEST_REDIS_URL. The containers are removed when the
 # command ends, is stopped, or the caller dies. Keep each image equal to the one CI's service runs.
+#
+# Before the cap starts, probe-run waits until the machine has room; when the load stays high it prints its own
+# reason and the script exits with probe-run's status, not the cap's 124.
 set -euo pipefail
 
 POSTGRES_IMAGE='postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395'
@@ -10,7 +13,6 @@ REDIS_IMAGE='redis:7.4.12-alpine@sha256:338fbfc036dc5517ac0b04d6de21521085935336
 # The cap and its 30 s grace are the repository-wide rule; the container stops within the grace.
 CAP_SECONDS=1800
 GRACE_SECONDS=30
-LOAD_WAIT_SECONDS=1800
 READY_WAIT_SECONDS=60
 
 if [ "$#" -eq 0 ]; then
@@ -18,25 +20,18 @@ if [ "$#" -eq 0 ]; then
     exit 2
 fi
 
-# Re-run this script under the cap, so that the trap below also runs when the cap or the caller's death ends it.
-if [ -z "${SKAT_TEST_STORES_CAPPED:-}" ]; then
-    SKAT_TEST_STORES_CAPPED=1 exec setpriv --pdeathsig TERM timeout -k "${GRACE_SECONDS}" "${CAP_SECONDS}" "$0" "$@"
+# Tie this script to the caller first, so that the caller's death also ends the load wait.
+if [ -z "${SKAT_TEST_STORES_TIED:-}" ]; then
+    SKAT_TEST_STORES_TIED=1 exec setpriv --pdeathsig TERM "$0" "$@"
 fi
 
-wait_for_low_load() {
-    local limit waited=0 load
-    limit=$(awk -v cores="$(nproc)" 'BEGIN { print 1.5 * cores }')
-    while load=$(cut -d' ' -f1 /proc/loadavg) && awk -v load="${load}" -v limit="${limit}" 'BEGIN { exit !(load > limit) }'; do
-        if [ "${waited}" -ge "${LOAD_WAIT_SECONDS}" ]; then
-            echo "load ${load} stayed above ${limit}" >&2
-            exit 1
-        fi
-        sleep 10
-        waited=$((waited + 10))
-    done
-}
-
-wait_for_low_load
+# The load wait runs before the cap, so the cap bounds the run alone and never cuts the wait's reason off. Then re-run
+# this script under the cap, so that the trap below also runs when the cap or the caller's death ends it; the parent
+# death signal survives the exec of timeout.
+if [ -z "${SKAT_TEST_STORES_CAPPED:-}" ]; then
+    probe-run --wait-only
+    SKAT_TEST_STORES_CAPPED=1 exec timeout -k "${GRACE_SECONDS}" "${CAP_SECONDS}" "$0" "$@"
+fi
 
 postgres_container="skat-test-postgres-$$"
 redis_container="skat-test-redis-$$"
