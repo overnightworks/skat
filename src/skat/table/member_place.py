@@ -64,7 +64,6 @@ __all__ = [
     "agents_told_of_new_seating",
     "agents_told_of_stream",
     "book_after_send_away",
-    "call_offer_of",
     "decide_accept",
     "decide_invite",
     "decline_invitation",
@@ -419,6 +418,11 @@ def _seated_offer_of(
 
 
 def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str, now: datetime) -> CallOffer:
+    """What a call to one agent comes to now, with how long the invitation of an inviting row stands, in whole seconds
+    on the same clock, and how the caller's last call ended. The outcome is told wherever the person could call the
+    agent again and where only the room, the owner or a person at the table who has not said yes to agents stands in the
+    way, which are the three reasons an accept ends a call with.
+    """
     ends_in_seconds = None if offer.ends_at is None else math.ceil((offer.ends_at - now).total_seconds())
     read = None if entry is None else _core_entry(entry)
     told = core.told_outcome(read, viewer_account, now=now, told_for=ENDED_CALL_KEPT)
@@ -436,15 +440,6 @@ def _call_row(row: core.ControlRowState | None, told: core.ControlOutcome | None
             return open_row
         case _:
             return None
-
-
-def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:
-    """What a call to one agent comes to now, with how long the invitation of an inviting row stands, in whole seconds
-    on the same clock, and how the caller's last call ended. The outcome is told wherever the person could call the
-    agent again and where only the room, the owner or a person at the table who has not said yes to agents stands in the
-    way, which are the three reasons an accept ends a call with.
-    """
-    return _call_offer(_offer_of(facts, table, entry, now), entry, facts.viewer_account, now)
 
 
 def table_offers_of(
