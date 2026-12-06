@@ -9,7 +9,7 @@ from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 
 CALL_ORIGIN = "https://call.test.invalid"
@@ -37,9 +37,9 @@ class TestCallOriginRoute:
     @pytest.mark.parametrize(("configured", "expected"), [(CALL_ORIGIN, CALL_ORIGIN), (None, None)])
     def test_answers_the_configured_origin_and_null_when_unset(self, sign_in_settings, stores, configured, expected):
         app, browser = _client(sign_in_settings, stores, call_origin=configured)
-        member = seed_member(stores, installed_web_auth_config(app))
+        member = signed_in_member(stores, installed_web_auth_config(app))
 
-        answer = browser.get(CALL_ORIGIN_PATH, headers={"cookie": cookie_header(member.set_cookie_headers)})
+        answer = browser.get(CALL_ORIGIN_PATH, headers={"cookie": member.session.cookie_header})
 
         assert (answer.status_code, answer.json()) == (200, {"origin": expected})
 

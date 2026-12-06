@@ -5,12 +5,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException
+from webauth.policies import SecurityHeadersPolicy, default_content_security_policy
 
 from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH
 from skat.web.routes import create_router, unknown_address_handler
+from skat.web.sign_in import build_web_auth
 from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import fixture_pages, served_shell
-from tests.support.skat_issuer import configs_built_from
+from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
+from tests.support.skat_issuer import configs_built_from, discovery_calls
 
 
 class Database:
@@ -45,18 +48,26 @@ def pod() -> Pod:
 
 @pytest.fixture
 def application(sign_in_settings, database, pod):
+    """The page routes behind webauth, which answers the language a page is served in."""
     application = FastAPI()
-    sessions = in_memory_stores().sessions
-    web_auth = configs_built_from(sign_in_settings().settings).web_auth
-    pages = fixture_pages(sessions, web_auth)
+    settings = sign_in_settings().settings
+    pages = fixture_pages()
+    auth = build_web_auth(
+        configs_built_from(settings),
+        discovery_calls(settings.oidc_issuer),
+        in_memory_stores(),
+        pages.sign_in,
+        security_headers=SecurityHeadersPolicy(content_security_policy=default_content_security_policy()),
+    )
     application.include_router(create_router(pages, database, pod))
     application.add_exception_handler(HTTPException, unknown_address_handler(pages))
+    auth.install(application, bearer=None, people=None)
     return application
 
 
 @pytest.fixture
 def client(application):
-    return TestClient(application)
+    return TestClient(application, base_url=TEST_PUBLIC_ORIGIN)
 
 
 class TestHealthEndpoint:
@@ -177,7 +188,7 @@ class TestUnknownAddress:
         assert response.json() == {"detail": "Not Found"}
 
     def test_a_post_to_an_unknown_address_keeps_the_json_404(self, client):
-        response = client.post("/no-such-page", headers=self.HTML)
+        response = client.post("/no-such-page", headers={**self.HTML, "origin": TEST_PUBLIC_ORIGIN})
 
         assert response.status_code == 404
         assert response.json() == {"detail": "Not Found"}

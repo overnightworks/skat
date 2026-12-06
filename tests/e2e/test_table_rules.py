@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -62,7 +62,7 @@ def word(key: Any, **gaps: str) -> str:
 
 
 def open_through_the_api(
-    server: RunningServer, opener: SeededMember, options: dict[str, object] | None, command_id: str
+    server: RunningServer, opener: SignedInMember, options: dict[str, object] | None, command_id: str
 ) -> str:
     """The path of a table an agent or a script opened with these options."""
     body: dict[str, object] = {"command_id": command_id, "series_length": 30}
@@ -75,7 +75,7 @@ def open_through_the_api(
 @pytest.fixture
 def looks_at(
     open_person: Callable[..., Page],
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     e2e_server: RunningServer,
     page_errors: list[str],
 ) -> Callable[[dict[str, Any], dict[str, object] | None], Page]:

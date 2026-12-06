@@ -1,5 +1,5 @@
 import {
-    ACCOUNT_PATH,
+    AUTH_SESSION_PATH,
     AUTH_START_PATH,
     CALL_MODE,
     MODE_QUERY_NAME,
@@ -15,7 +15,8 @@ export const RECHECK_DURATION_MILLISECONDS = 3 * 60 * 1_000;
 
 const WINDOW_NAME = "skat-sign-in";
 const WINDOW_FEATURES = "popup";
-const SIGNED_IN_STATUS = 200;
+// webauth's session probe answers this for a session its gate admits, and the gate's 401 otherwise.
+const SIGNED_IN_STATUS = 204;
 const TABLE_RETURN = new RegExp(`^${TABLE_PAGE_PREFIX}(${TABLE_ID_PATTERN})(?:[?#]|$)`);
 
 /** What the frame shows: the sign-in face, the same with its notice, the waiting face, the blocked window, or the refusal. */
@@ -102,7 +103,7 @@ function endRound(session: SignInSession): number {
 
 async function isSignedIn(host: CallSignInHost): Promise<boolean> {
     try {
-        return (await host.fetchStatus(ACCOUNT_PATH)) === SIGNED_IN_STATUS;
+        return (await host.fetchStatus(AUTH_SESSION_PATH)) === SIGNED_IN_STATUS;
     } catch {
         return false;
     }

@@ -35,7 +35,7 @@ from tests.e2e.support.tables import (
     table_id_of,
     watch,
 )
-from tests.support.signed_in import account_of, seed_member
+from tests.support.signed_in import account_of, signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -130,7 +130,7 @@ def play_until_the_agents_turn(
 def test_an_agents_card_lands_in_the_trick_a_person_sees(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     account_name: Callable[[str], str],
 ) -> None:
@@ -148,7 +148,9 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
     sessions = {
         1: AddressedSession(e2e_server, member_of(anna)),
         2: AddressedSession(e2e_server, member_of(ben)),
-        AGENT_SEAT: AddressedSession(e2e_server, seed_member(e2e_server.stores, e2e_server.config, account=account)),
+        AGENT_SEAT: AddressedSession(
+            e2e_server, signed_in_member(e2e_server.stores, e2e_server.config, account=account)
+        ),
     }
     sat_failed, sat_text = agent.call(
         SIT_DOWN_TOOL, table_id=table_id_of(path), seat=AGENT_SEAT, command_id=next_command_id()
@@ -181,7 +183,7 @@ def test_an_agents_card_lands_in_the_trick_a_person_sees(
 def test_a_word_an_agent_says_stamps_the_felt_under_the_agents_name(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     account_name: Callable[[str], str],
 ) -> None:
@@ -200,7 +202,9 @@ def test_a_word_an_agent_says_stamps_the_felt_under_the_agents_name(
     sessions = {
         1: opener,
         2: AddressedSession(e2e_server, member_of(ben)),
-        AGENT_SEAT: AddressedSession(e2e_server, seed_member(e2e_server.stores, e2e_server.config, account=account)),
+        AGENT_SEAT: AddressedSession(
+            e2e_server, signed_in_member(e2e_server.stores, e2e_server.config, account=account)
+        ),
     }
     sat_failed, _ = agent.call(SIT_DOWN_TOOL, table_id=table_id_of(path), seat=AGENT_SEAT, command_id=next_command_id())
     assert not sat_failed

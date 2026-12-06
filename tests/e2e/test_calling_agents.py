@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page, Route
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -68,7 +68,7 @@ def caller(open_person: Callable[..., Page], realm_reusing_refresh_tokens: None,
 def test_a_failed_read_of_the_agents_leaves_the_panel_without_a_call_key_until_a_read_succeeds(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused read as a console error; that failure is the point of this test.
@@ -104,7 +104,7 @@ def test_a_failed_read_of_the_agents_leaves_the_panel_without_a_call_key_until_a
 def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict,
 ) -> None:
@@ -134,7 +134,7 @@ def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
 def test_a_member_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call_again(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict,
 ) -> None:
@@ -168,7 +168,7 @@ def test_a_member_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call
 def test_an_owner_outside_the_calling_group_sends_his_own_agent_away_from_the_page(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict,
 ) -> None:
@@ -198,7 +198,7 @@ def test_an_owner_outside_the_calling_group_sends_his_own_agent_away_from_the_pa
 def test_the_menu_names_the_agents_in_one_row_that_opens_their_list_in_a_panel_of_its_own(
     caller: Page,
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
 ) -> None:
     open_new_table(caller, e2e_server)
     agent = ListeningAgent(e2e_server, member_of(caller).account.id, "Donatello", "agent-subject-donatello")
@@ -217,7 +217,7 @@ def test_the_menu_names_the_agents_in_one_row_that_opens_their_list_in_a_panel_o
 def test_a_call_the_page_sends_while_the_test_waits_for_the_agent_still_reaches_the_server(
     caller: Page,
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
 ) -> None:
     open_new_table(caller, e2e_server)
     agent = ListeningAgent(e2e_server, member_of(caller).account.id, "Raphael", "agent-subject-raphael")
@@ -235,7 +235,7 @@ def test_a_call_the_page_sends_while_the_test_waits_for_the_agent_still_reaches_
 def test_two_agents_of_one_owner_are_called_one_after_the_other_and_both_sit(
     caller: Page,
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
 ) -> None:
     open_new_table(caller, e2e_server)
     owner = member_of(caller).account.id
@@ -265,7 +265,7 @@ def test_two_agents_of_one_owner_are_called_one_after_the_other_and_both_sit(
 def test_a_busy_answer_shows_on_the_callers_row_alone_and_the_row_leaves_once_read_and_stays_away(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict,
 ) -> None:
@@ -305,7 +305,7 @@ def test_a_busy_answer_shows_on_the_callers_row_alone_and_the_row_leaves_once_re
 def test_a_caller_who_left_the_calling_group_keeps_the_list_until_he_has_read_the_refusal(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused call as a console error; that refusal is the point of this test.

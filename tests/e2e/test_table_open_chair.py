@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -72,7 +72,7 @@ def expect_the_wait(person: Page, title: str) -> None:
 def test_a_person_stands_up_mid_game_and_a_watcher_asks_then_sits_and_the_others_read_who_plays_on(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -128,7 +128,7 @@ def test_a_person_stands_up_after_the_auction_and_the_declarer_reads_the_value_o
 def test_an_agent_sent_away_during_the_auction_leaves_the_phase_over_the_wait_and_the_others_read_it_once(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:

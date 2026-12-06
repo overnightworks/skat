@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -99,7 +99,7 @@ def opened_options(person: Page, server: RunningServer) -> dict[str, Any]:
 def person_with_sets(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> Callable[..., Page]:
     """A signed-in person who saved the house set and the evening set through the API."""
@@ -117,7 +117,7 @@ def person_with_sets(
     return open_page
 
 
-def saved_options(server: RunningServer, member: SeededMember, name: str) -> dict[str, Any]:
+def saved_options(server: RunningServer, member: SignedInMember, name: str) -> dict[str, Any]:
     sets = json.loads(RawSession(server, member).get(RULE_SETS_PATH))["sets"]
     return next(each["options"] for each in sets if each["name"] == name)
 
@@ -145,7 +145,7 @@ def test_a_person_sees_the_official_rules_picked_and_their_own_sets_and_nobody_e
 def test_a_set_saved_while_the_page_is_open_is_offered_when_the_sheet_opens_again(
     person_with_sets: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
 ) -> None:
     person = person_with_sets(DESKTOP, sets=False)
     open_new_table_sheet(person, e2e_server)
@@ -162,7 +162,7 @@ def test_a_set_saved_while_the_page_is_open_is_offered_when_the_sheet_opens_agai
 def test_picking_a_set_unfolds_its_rules_and_opens_a_table_with_its_options_in_one_request(
     person_with_sets: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     form_factor: dict[str, Any],
 ) -> None:
     person = person_with_sets(form_factor)
@@ -407,7 +407,7 @@ def test_switching_rules_off_over_a_set_suggests_the_set_adjusted_and_a_pick_tak
 def test_a_tap_saves_the_sheet_under_the_edited_name_as_the_picked_set_in_its_place_by_name_that_only_its_owner_sees(
     person_with_sets: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
 ) -> None:
     person = person_with_sets(DESKTOP)
     other = person_with_sets(DESKTOP, sets=False)
@@ -437,7 +437,7 @@ def test_a_tap_saves_the_sheet_under_the_edited_name_as_the_picked_set_in_its_pl
 def test_a_name_taken_by_other_rules_shows_one_line_and_saves_nothing(
     person_with_sets: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
 ) -> None:
     person = person_with_sets(DESKTOP, console=False)
     open_new_table_sheet(person, e2e_server)

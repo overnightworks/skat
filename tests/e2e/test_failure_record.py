@@ -9,14 +9,13 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.inner_pytest import run_inner_pytest
 from tests.e2e.support.sessions import end_sessions_of
 from tests.e2e.support.tables import open_new_table, plate_of, sit_in, table_id_of
-from tests.support.signed_in import parsed_set_cookies
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.failure_record import FailureRecord
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -31,7 +30,7 @@ def answer_line(status: int, method: str, path: str) -> re.Pattern[str]:
 
 
 def watching_with_a_second_viewer(
-    open_person: Callable[..., Page], server: RunningServer, member_of: Callable[[Page], SeededMember]
+    open_person: Callable[..., Page], server: RunningServer, member_of: Callable[[Page], SignedInMember]
 ) -> tuple[Page, Page, str]:
     anna = open_person(username="anna")
     path = open_new_table(anna, server)
@@ -45,7 +44,7 @@ def watching_with_a_second_viewer(
 def test_the_record_names_the_person_the_table_and_the_stream_with_its_messages(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     failure_record: FailureRecord,
 ) -> None:
     _, _, path = watching_with_a_second_viewer(open_person, e2e_server, member_of)
@@ -62,7 +61,7 @@ def test_the_record_names_the_person_the_table_and_the_stream_with_its_messages(
 def test_the_record_shows_a_refusal(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     failure_record: FailureRecord,
 ) -> None:
     anna, _, path = watching_with_a_second_viewer(open_person, e2e_server, member_of)
@@ -76,7 +75,7 @@ def test_the_record_shows_a_refusal(
 def test_the_record_holds_no_cookie_header_or_name_of_the_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     failure_record: FailureRecord,
 ) -> None:
     anna, viewer, _ = watching_with_a_second_viewer(open_person, e2e_server, member_of)
@@ -84,10 +83,7 @@ def test_the_record_holds_no_cookie_header_or_name_of_the_table(
     record = failure_record.render()
 
     cookie_values = [
-        morsel.value
-        for member in (member_of(anna), member_of(viewer))
-        for header in member.set_cookie_headers
-        for _, morsel in parsed_set_cookies([header])
+        value for member in (member_of(anna), member_of(viewer)) for value in member.session.cookies.values()
     ]
     assert cookie_values
     assert not [value for value in cookie_values if value in record]
@@ -99,7 +95,7 @@ def test_the_record_holds_no_cookie_header_or_name_of_the_table(
 def test_the_console_error_of_a_failed_request_names_the_path_it_asked(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     failure_record: FailureRecord,
 ) -> None:
     anna, _, path = watching_with_a_second_viewer(open_person, e2e_server, member_of)
@@ -118,7 +114,7 @@ def test_the_console_error_of_a_failed_request_names_the_path_it_asked(
 def test_a_page_whose_route_handler_raised_is_recorded_as_unreadable(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     failure_record: FailureRecord,
 ) -> None:
     anna, _, path = watching_with_a_second_viewer(open_person, e2e_server, member_of)

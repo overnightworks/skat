@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -92,7 +92,7 @@ def expect_the_chip_to_explain_the_score(table: PlayingTable) -> None:
 def test_every_viewer_reads_the_games_to_come_the_plaque_and_the_card_of_a_bock_game(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -123,7 +123,7 @@ def test_every_viewer_reads_the_games_to_come_the_plaque_and_the_card_of_a_bock_
 def test_a_passed_in_hand_in_a_bock_round_uses_up_a_bock_game(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -142,7 +142,7 @@ def test_a_passed_in_hand_in_a_bock_round_uses_up_a_bock_game(
 def test_a_table_without_bock_shows_nothing_of_it(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -175,7 +175,7 @@ def expect_the_kontra_row_to_hold_the_factor(table: PlayingTable) -> None:
 def test_a_bock_game_with_kontra_holds_the_factor_beside_the_word(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -191,7 +191,7 @@ def test_a_bock_game_with_kontra_holds_the_factor_beside_the_word(
 def test_a_bock_ramsch_holds_the_factor_after_its_other_chips(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:

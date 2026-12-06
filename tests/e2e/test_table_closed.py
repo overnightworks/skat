@@ -43,7 +43,7 @@ from tests.e2e.support.tables import (
 )
 from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.played_game import an_entry
-from tests.support.signed_in import new_account, seed_member
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -130,9 +130,7 @@ def close_a_table_an_opener_made(
     server: RunningServer, command_id: str, games: tuple[ListEntry, ...], ended_at: datetime
 ) -> tuple[str, str]:
     """A table an opener created, with the games, closed by the opener at `ended_at`; its id and the closer's name."""
-    opener = RawSession(
-        server, seed_member(server.stores, server.config, account=new_account(server.stores, server.config))
-    )
+    opener = RawSession(server, signed_in_member(server.stores, server.config))
     table_id = json.loads(opener.post(TABLES_PATH, {"command_id": command_id, "series_length": 36}))["id"]
     if games:
         with server.engine.begin() as connection:

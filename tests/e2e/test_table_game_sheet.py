@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -66,7 +66,7 @@ def as_the_list_names_it(fields: dict[str, object]) -> Callable[[Route], None]:
 def a_declared_game_with_two_hand_cards_put_away(
     open_person: Callable[..., Page],
     server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> PlayingTable:
@@ -86,7 +86,7 @@ def a_declared_game_with_two_hand_cards_put_away(
 def test_a_declared_game_given_up_in_its_first_trick_shows_its_count_its_cards_and_the_trick_it_left(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -114,7 +114,7 @@ def test_a_declared_game_given_up_in_its_first_trick_shows_its_count_its_cards_a
 def test_a_null_games_sheet_shows_no_trick_points_and_still_its_tricks(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = a_declared_game_with_two_hand_cards_put_away(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -133,7 +133,7 @@ def test_a_null_games_sheet_shows_no_trick_points_and_still_its_tricks(
 def test_a_ramsch_sheet_with_a_laid_skat_puts_the_taker_dot_beside_the_laid_skat_only(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -156,7 +156,7 @@ def test_a_ramsch_sheet_with_a_laid_skat_puts_the_taker_dot_beside_the_laid_skat
 def test_a_game_the_server_kept_no_cards_of_says_so_and_still_counts(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -178,7 +178,7 @@ def test_a_game_the_server_kept_no_cards_of_says_so_and_still_counts(
 def test_a_game_the_server_cannot_read_says_so(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the failed read as a console error; that failure is the point of this test.
@@ -197,7 +197,7 @@ def test_a_game_the_server_cannot_read_says_so(
 def test_the_list_names_the_grand_hand_a_ramsch_seat_declared(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE, grand_hand="allowed")
