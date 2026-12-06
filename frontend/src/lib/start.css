@@ -8580,21 +8580,27 @@ body {
     text-transform: uppercase;
 }
 
-/* A row and a rank wear the colour of the seat they name, as the sheet's dots do. */
+/* The scenes colour each person's dot: a row, a rank, the sheet and the emotes wear the colour of the seat they name. */
 .room .grow .dot.seat-1,
-.room .rank .dot.seat-1 {
+.room .rank .dot.seat-1,
+.room .game-list .game-sheet .dot.seat-1,
+.room .emote .from.seat-1 {
     --c1: #6fd3bd;
     --c2: #2f8f7d;
 }
 
 .room .grow .dot.seat-2,
-.room .rank .dot.seat-2 {
+.room .rank .dot.seat-2,
+.room .game-list .game-sheet .dot.seat-2,
+.room .emote .from.seat-2 {
     --c1: #c2a8f5;
     --c2: #7c5cd6;
 }
 
 .room .grow .dot.seat-3,
-.room .rank .dot.seat-3 {
+.room .rank .dot.seat-3,
+.room .game-list .game-sheet .dot.seat-3,
+.room .emote .from.seat-3 {
     --c1: #e8c895;
     --c2: #b08a55;
 }
@@ -8728,25 +8734,6 @@ body {
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-}
-
-/* The scenes colour each person's dot; the sheet and the emotes colour each seat's the same way. */
-.room .game-list .game-sheet .dot.seat-1,
-.room .emote .from.seat-1 {
-    --c1: #6fd3bd;
-    --c2: #2f8f7d;
-}
-
-.room .game-list .game-sheet .dot.seat-2,
-.room .emote .from.seat-2 {
-    --c1: #c2a8f5;
-    --c2: #7c5cd6;
-}
-
-.room .game-list .game-sheet .dot.seat-3,
-.room .emote .from.seat-3 {
-    --c1: #e8c895;
-    --c2: #b08a55;
 }
 
 .room .game-list .seat-eyes {
