@@ -110,11 +110,13 @@ class SignInHarness:
         claims = self.issuer.sign_in_claims(username, groups)
         return self.issuer.authorize(authorization_url, subject=subject, claims=claims)
 
-    def post_logout_token(self, token: str, *, content_type: str = "application/x-www-form-urlencoded") -> Response:
+    def post_logout_token(self, token: str) -> Response:
         """What the issuer's back-channel logout sends: a form post with no cookie."""
         fields = {"logout_token": token}
         return self.browser(raise_server_exceptions=False).post(
-            BACKCHANNEL_LOGOUT_PATH, content=urlencode(fields), headers={"content-type": content_type}
+            BACKCHANNEL_LOGOUT_PATH,
+            content=urlencode(fields),
+            headers={"content-type": "application/x-www-form-urlencoded"},
         )
 
     def log_out(self, browser: TestClient, **headers: str) -> Response:
@@ -129,7 +131,6 @@ class SignInHarness:
 def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
     def make(
         *,
-        key_set_of: SkatIssuer | None = None,
         windows_line_ending: bool = False,
         client_secret: str | None = None,
         audit: LoggingAuditSink | None = None,
@@ -143,8 +144,6 @@ def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
         issuer = SkatIssuer(sign_in)
         calls = issuer.calls
         configs = build_sign_in_configs(sign_in.settings, in_process_rate_limits(), calls)
-        if key_set_of is not None:
-            calls = replace(calls, fetch_key_set=key_set_of.fetch_key_set)
         stores = in_memory_stores(audit)
         accounts, sessions = stores.accounts, stores.sessions
         pages = fixture_pages()
