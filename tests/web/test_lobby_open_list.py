@@ -117,7 +117,7 @@ class TestTheOpenList:
             seen.append(await next_open(stream))
             ended = scene.open_table(ANNA)
             seen.append(await next_open(stream))
-            assert scene.service.end_empty_table(TableId(ended), nullcontext(streaming()), 0)
+            assert scene.service.server_steps().end_empty_table(TableId(ended), nullcontext(streaming()), 0)
             scene.presence.wake_table(ended)
             seen.append(await next_open(stream))
             await stream.aclose()
@@ -173,7 +173,7 @@ class TestTheOpenList:
         held_clock = datetime(2026, 5, 4, 20, 0, tzinfo=UTC)
         scene = Scene(TableService(FakeTableStore(clock=lambda: held_clock)))
         table_id = scene.open_table(ANNA)
-        scene.service.note_leave(TableId(table_id), ANNA.account_id, HOLD_SECONDS, newest_wins=True)
+        scene.service.server_steps().note_leave(TableId(table_id), ANNA.account_id, HOLD_SECONDS, newest_wins=True)
 
         async def scenario():
             stream = scene.open_stream(BEN)

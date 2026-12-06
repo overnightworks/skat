@@ -83,14 +83,14 @@ class TestALeave:
     def test_a_leave_and_a_lapse_where_no_hold_exists_store_a_deadline_one_hold_from_now(
         self, service, engine, table_id, newest_wins
     ):
-        service.note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=newest_wins)
+        service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=newest_wins)
 
         assert HOLD_SECONDS - STEP_SECONDS < seconds_left(engine, table_id, LEAVER.account_id) <= HOLD_SECONDS
 
     def test_a_newer_leave_replaces_the_older_deadline(self, service, engine, table_id):
         hold_due_in(engine, table_id, LEAVER.account_id, -10)
 
-        service.note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
 
         assert seconds_left(engine, table_id, LEAVER.account_id) > HOLD_SECONDS - STEP_SECONDS
         assert holds(engine) == {(table_id.value, LEAVER.account_id)}
@@ -99,7 +99,7 @@ class TestALeave:
         hold_due_in(engine, table_id, LEAVER.account_id, 10)
         before = rows_of(engine, table_id.value)["chair_holds"]
 
-        service.note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=False)
+        service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=False)
 
         assert rows_of(engine, table_id.value)["chair_holds"] == before
 
@@ -109,28 +109,30 @@ class TestALeave:
         ended = undealt_table(service, "ended")
         ended_at(transactions, ended)
 
-        service.note_leave(table_id, SEATED[2].account_id, HOLD_SECONDS, newest_wins=True)
-        service.note_leave(ended, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
-        service.note_leave(TableId("0" * 32), LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(table_id, SEATED[2].account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(ended, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(TableId("0" * 32), LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
 
         assert holds(engine) == set()
 
 
 class TestAnArrival:
     def test_an_arrival_clears_the_hold(self, service, engine, table_id):
-        service.note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
 
-        service.clear_hold(table_id, LEAVER.account_id)
+        service.server_steps().clear_hold(table_id, LEAVER.account_id)
 
         assert holds(engine) == set()
 
     def test_an_arrival_during_a_freeing_waits_for_its_commit_and_finds_the_chair_free(self, service, engine, table_id):
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
         held = Held()
-        freeing = WorkInAThread(lambda: service.free_held_chair(table_id, LEAVER.account_id, held.guard()))
+        freeing = WorkInAThread(
+            lambda: service.server_steps().free_held_chair(table_id, LEAVER.account_id, held.guard())
+        )
         freeing.start()
         assert held.entered.wait(STEP_SECONDS)
-        arrival = WorkInAThread(lambda: service.clear_hold(table_id, LEAVER.account_id))
+        arrival = WorkInAThread(lambda: service.server_steps().clear_hold(table_id, LEAVER.account_id))
         arrival.start()
 
         wait_until_a_session_waits_for_a_lock(engine, arrival)
@@ -148,8 +150,8 @@ class TestTheFreeing:
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
         version = version_of(service, table_id)
 
-        freed = service.free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT))
-        again = service.free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT))
+        freed = service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT))
+        again = service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT))
 
         assert (freed, again) == (True, False)
         assert occupants(service, table_id) == ["Anna", None, None]
@@ -165,7 +167,7 @@ class TestTheFreeing:
             yield ABSENT
             occupants_when_left.append(occupants(service, table_id))
 
-        service.free_held_chair(table_id, LEAVER.account_id, absent_until_left())
+        service.server_steps().free_held_chair(table_id, LEAVER.account_id, absent_until_left())
 
         assert occupants_when_left == [["Anna", None, None]]
 
@@ -173,10 +175,12 @@ class TestTheFreeing:
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
         version = version_of(service, table_id)
         held = Held()
-        first = WorkInAThread(lambda: service.free_held_chair(table_id, LEAVER.account_id, held.guard()))
+        first = WorkInAThread(lambda: service.server_steps().free_held_chair(table_id, LEAVER.account_id, held.guard()))
         first.start()
         assert held.entered.wait(STEP_SECONDS)
-        second = WorkInAThread(lambda: service.free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT)))
+        second = WorkInAThread(
+            lambda: service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT))
+        )
         second.start()
 
         wait_until_a_session_waits_for_a_lock(engine, second)
@@ -191,7 +195,9 @@ class TestTheFreeing:
         self, service, engine, transactions, table_id
     ):
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
-        freeing = WorkInAThread(lambda: service.free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT)))
+        freeing = WorkInAThread(
+            lambda: service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT))
+        )
 
         with transactions.begin() as leaving:
             leaving.store_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
@@ -204,16 +210,16 @@ class TestTheFreeing:
         assert seconds_left(engine, table_id, LEAVER.account_id) > HOLD_SECONDS - STEP_SECONDS
 
     def test_a_hold_not_yet_due_frees_nothing_and_stays(self, service, engine, table_id):
-        service.note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
 
-        assert service.free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT)) is False
+        assert service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT)) is False
         assert occupants(service, table_id) == ["Anna", "Ben", None]
         assert holds(engine) == {(table_id.value, LEAVER.account_id)}
 
     def test_a_due_hold_of_a_present_member_keeps_the_chair_and_is_dropped(self, service, engine, table_id):
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
 
-        assert service.free_held_chair(table_id, LEAVER.account_id, nullcontext(PRESENT)) is False
+        assert service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(PRESENT)) is False
         assert occupants(service, table_id) == ["Anna", "Ben", None]
         assert holds(engine) == set()
 
@@ -222,8 +228,9 @@ class TestTheFreeing:
 
         presence = unknown_presence()
 
+        steps = service.server_steps()
         with pytest.raises(PresenceUnknownError):
-            service.free_held_chair(table_id, LEAVER.account_id, presence)
+            steps.free_held_chair(table_id, LEAVER.account_id, presence)
 
         assert occupants(service, table_id) == ["Anna", "Ben", None]
         assert holds(engine) == {(table_id.value, LEAVER.account_id)}
@@ -231,7 +238,7 @@ class TestTheFreeing:
     def test_a_stopped_presence_frees_nothing_and_keeps_the_hold(self, service, engine, table_id):
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
 
-        assert service.free_held_chair(table_id, LEAVER.account_id, nullcontext(STOPPED)) is False
+        assert service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(STOPPED)) is False
         assert occupants(service, table_id) == ["Anna", "Ben", None]
         assert holds(engine) == {(table_id.value, LEAVER.account_id)}
 
@@ -239,7 +246,7 @@ class TestTheFreeing:
         dealt = seated_table(service, "dealt")
         hold_due_in(engine, dealt, LEAVER.account_id, -1)
 
-        assert service.free_held_chair(dealt, LEAVER.account_id, nullcontext(ABSENT)) is False
+        assert service.server_steps().free_held_chair(dealt, LEAVER.account_id, nullcontext(ABSENT)) is False
         assert occupants(service, dealt) == ["Anna", "Ben", "Cleo"]
         assert holds(engine) == set()
 
@@ -247,16 +254,16 @@ class TestTheFreeing:
         ended_at(transactions, table_id)
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
 
-        assert service.free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT)) is False
+        assert service.server_steps().free_held_chair(table_id, LEAVER.account_id, nullcontext(ABSENT)) is False
         assert holds(engine) == set()
 
     def test_the_due_holds_are_those_whose_deadline_passed_the_oldest_first(self, service, engine, table_id):
         other = undealt_table(service, "other")
         hold_due_in(engine, table_id, LEAVER.account_id, -1)
         hold_due_in(engine, other, OPENER.account_id, -5)
-        service.note_leave(other, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        service.server_steps().note_leave(other, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
 
-        assert [(due.table_id, due.account_id) for due in service.due_holds()] == [
+        assert [(due.table_id, due.account_id) for due in service.server_steps().due_holds()] == [
             (other, OPENER.account_id),
             (table_id, LEAVER.account_id),
         ]

@@ -109,14 +109,14 @@ class TestTheNextSeriesSettings:
             service.run(
                 NEW_SERIES, PEOPLE[seat], NewSeriesCommand(f"tap-{seat}", first_series, 1, 0), streaming(ALL_THREE)
             )
-        assert set(service.pending_end_answers()) == {first_series}
+        assert set(service.server_steps().pending_end_answers()) == {first_series}
 
         service.run(STAND_UP, PEOPLE[3], StandUp("stand-third", first_series), streaming(ALL_THREE))
 
         record = read(transactions, first_series)
         assert [chair.ready for chair in record.chairs] == [True, True, False]
         assert record.series.new_series_asked_at is None
-        assert service.pending_end_answers() == {}
+        assert service.server_steps().pending_end_answers() == {}
 
     def test_a_seat_sitting_down_beside_the_given_marks_is_timed_by_a_minute_that_ends_the_table(
         self, service, transactions, first_series
@@ -130,7 +130,7 @@ class TestTheNextSeriesSettings:
         service.sit(THIRD_PLAYER, SitDown("sit-third", first_series, 3), streaming(ALL_THREE))
 
         assert read(transactions, first_series).series.new_series_asked_at is not None
-        assert set(service.pending_end_answers()) == {first_series}
+        assert set(service.server_steps().pending_end_answers()) == {first_series}
 
     def test_the_next_series_is_dealt_with_the_saved_settings_and_its_row_counts_there(
         self, service, transactions, engine, first_series
@@ -138,7 +138,7 @@ class TestTheNextSeriesSettings:
         self.save(service, first_series)
         tap_all(service, first_series, settings=1)
 
-        assert service.deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is True
 
         record = read(transactions, first_series)
         assert (record.series, record.options, record.game_list) == (Series(12, 1, number=2), SECOND_SERIES_OPTIONS, ())
@@ -149,7 +149,7 @@ class TestTheNextSeriesSettings:
     def test_a_series_dealt_after_a_save_asks_for_no_settings_again(self, service, transactions, first_series):
         self.save(service, first_series)
         tap_all(service, first_series, settings=1)
-        service.deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE)))
+        service.server_steps().deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE)))
 
         assert read(transactions, first_series).series.next_settings is None
 
@@ -193,7 +193,7 @@ class TestTheNextSeriesSettings:
         self.save(service, first_series)
         self.mark_as_the_release_before_does(engine, first_series)
 
-        assert service.deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is False
+        assert service.server_steps().deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is False
 
         assert [chair.ready for chair in read(transactions, first_series).chairs] == [False, False, False]
 
@@ -202,7 +202,7 @@ class TestTheNextSeriesSettings:
     ):
         self.mark_as_the_release_before_does(engine, first_series)
 
-        assert service.deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is True
 
         assert read(transactions, first_series).series == Series(3, 1, number=2)
 
@@ -214,7 +214,7 @@ class TestTheNextSeriesSettings:
 
         tap_all(service, first_series, settings=1)
 
-        assert service.deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is True
         assert read(transactions, first_series).options == SECOND_SERIES_OPTIONS
 
     def test_a_save_that_names_another_series_than_the_tables_is_refused(self, service, transactions, first_series):
@@ -269,7 +269,7 @@ class TestTheNextSeriesSettings:
 
         assert answers["first"].refusal is None
         assert answers["second"].refusal in {None, Refusal.STALE_SETTINGS}
-        assert service.deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is False
+        assert service.server_steps().deal_next(TableId(first_series), nullcontext(streaming(ALL_THREE))) is False
         record = read(transactions, first_series)
         assert (record.series.number, record.series.next_settings) == (1, self.SAVED)
         assert [chair.ready for chair in record.chairs] == [False, False, False]

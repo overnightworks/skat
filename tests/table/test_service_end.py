@@ -82,7 +82,7 @@ def dealt_id(service, table_id):
 
 
 def end_empty(service, table_id, connected=NOBODY):
-    return service.end_empty_table(table_id, nullcontext(streaming(connected)), EMPTY_SECONDS)
+    return service.server_steps().end_empty_table(table_id, nullcontext(streaming(connected)), EMPTY_SECONDS)
 
 
 class TestEndEmptyTable:
@@ -160,7 +160,7 @@ class TestEndEmptyTable:
         assert view.ended == EndedView(EndReason.EMPTY, EMPTY_SECONDS, None, None, None, None)
 
     def test_the_wait_is_stored_with_the_end(self, service, table_id):
-        service.end_empty_table(table_id, nullcontext(streaming()), 7)
+        service.server_steps().end_empty_table(table_id, nullcontext(streaming()), 7)
 
         assert service.view(OPENER, table_id.value, streaming()).ended.empty_seconds == 7
 
@@ -253,8 +253,10 @@ class TestAtAnEndedTable:
     def test_the_server_frees_no_chair_and_deals_nothing(self, service, store, ended_id):
         written = dict(store.tables)
 
-        assert service.free_held_chair(ended_id, OPENER.account_id, nullcontext(True)) is False
-        assert service.deal_next(ended_id, nullcontext(streaming(frozenset({OPENER.account_id})))) is False
+        assert service.server_steps().free_held_chair(ended_id, OPENER.account_id, nullcontext(True)) is False
+        assert (
+            service.server_steps().deal_next(ended_id, nullcontext(streaming(frozenset({OPENER.account_id})))) is False
+        )
         assert store.tables == written
 
     def test_the_create_command_id_is_refused_for_another_request(self, service, ended_id):
@@ -266,7 +268,7 @@ class TestAtAnEndedTable:
             service.sit(OPENER, sit_down, streaming())
 
     def test_lists_no_empty_wait_for_it(self, service, ended_id):
-        assert service.due_empty_tables(EMPTY_SECONDS) == ()
+        assert service.server_steps().due_empty_tables(EMPTY_SECONDS) == ()
 
 
 def test_a_deal_asked_for_with_presence_stopped_deals_nothing(service, store, dealt_id):
@@ -275,7 +277,7 @@ def test_a_deal_asked_for_with_presence_stopped_deals_nothing(service, store, de
     store.tables[table_id.value] = replace(store.tables[table_id.value], hand=None, progress=HandProgress(passes))
     written = dict(store.tables)
 
-    assert service.deal_next(table_id, nullcontext(None)) is False
+    assert service.server_steps().deal_next(table_id, nullcontext(None)) is False
     assert store.tables == written
 
 
@@ -287,7 +289,7 @@ def stamp(store, table_id, seconds_ago):
 
 
 def note(service, table_id, connected):
-    return service.note_presence(table_id, nullcontext(streaming(connected)), EMPTY_SECONDS)
+    return service.server_steps().note_presence(table_id, nullcontext(streaming(connected)), EMPTY_SECONDS)
 
 
 class TestNotePresence:
@@ -360,7 +362,7 @@ class TestDueEmptyTables:
         stamp(store, newer, EMPTY_SECONDS)
         stamp(store, table_id, EMPTY_SECONDS + 1)
 
-        assert service.due_empty_tables(EMPTY_SECONDS) == (table_id, newer)
+        assert service.server_steps().due_empty_tables(EMPTY_SECONDS) == (table_id, newer)
 
     @pytest.mark.parametrize("seconds_ago", [None, EMPTY_SECONDS - 1], ids=["without-a-time", "wait-running"])
     def test_lists_no_table_whose_wait_has_not_begun_or_is_not_up(self, service, store, table_id, seconds_ago):
@@ -368,12 +370,12 @@ class TestDueEmptyTables:
         if seconds_ago is not None:
             stamp(store, table_id, seconds_ago)
 
-        assert service.due_empty_tables(EMPTY_SECONDS) == ()
+        assert service.server_steps().due_empty_tables(EMPTY_SECONDS) == ()
 
     def test_lists_no_dealt_table(self, service, store, dealt_id):
         stamp(store, dealt_id, EMPTY_SECONDS + 1)
 
-        assert service.due_empty_tables(EMPTY_SECONDS) == ()
+        assert service.server_steps().due_empty_tables(EMPTY_SECONDS) == ()
 
 
 def last_played(store, table_id, *, days_ago=UNPLAYED_DAYS, seconds_more=0):
@@ -610,7 +612,7 @@ class TestTheLapseOfTheSeriesEndMinute:
 
     def lapse(self, store, table_id, seconds):
         later = ENDED_AT + timedelta(seconds=seconds)
-        return TableService(store, now=lambda: later).lapse_end_answers(table_id)
+        return TableService(store, now=lambda: later).server_steps().lapse_end_answers(table_id)
 
     def test_a_seat_silent_for_the_minute_ends_the_table_as_a_close_that_names_nobody(self, store, asked):
         lapse = self.lapse(store, asked, END_ANSWER_SECONDS)
@@ -652,6 +654,6 @@ class TestTheLapseOfTheSeriesEndMinute:
         chairs = (*record.chairs[:2], replace(record.chairs[2], occupant=agent))
         store.tables[asked.value] = replace(record, chairs=chairs)
 
-        service.lapse_end_answers(asked)
+        service.server_steps().lapse_end_answers(asked)
 
         assert told == [frozenset({agent.account_id})]

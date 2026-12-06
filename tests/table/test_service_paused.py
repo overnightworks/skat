@@ -90,7 +90,10 @@ class TestADeal:
         steps = (Pass(Position.MIDDLEHAND), Pass(Position.REARHAND), Pass(Position.FOREHAND))
         scene.store.tables[scene.table_id] = replace(scene.table, hand=None, progress=HandProgress(steps))
 
-        assert scene.at(LATER).service.deal_next(TableId(scene.table_id), nullcontext(streaming(ALL_THREE))) is True
+        assert (
+            scene.at(LATER).service.server_steps().deal_next(TableId(scene.table_id), nullcontext(streaming(ALL_THREE)))
+            is True
+        )
 
         assert scene.played_at == LATER
 

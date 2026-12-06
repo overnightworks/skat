@@ -86,7 +86,7 @@ if TYPE_CHECKING:
 
     from skat.table.rule_sets import RuleSetService
     from skat.table.rules import Attendance
-    from skat.table.server_steps import EndAnswerLapse
+    from skat.table.server_steps import EndAnswerLapse, ServerSteps
     from skat.table.service import TableService
     from skat.web.presence_roster import StreamLeases
     from skat.web.settings import ServerSettings
@@ -189,26 +189,26 @@ def _build_web_auth(
 
 
 def _chair_hold(
-    settings: ServerSettings, tables: TableService, clock: Callable[[], float], scheduler: Scheduler
+    settings: ServerSettings, steps: ServerSteps, clock: Callable[[], float], scheduler: Scheduler
 ) -> ChairHold:
     async def leave(table_id: str, account_id: str) -> None:
         await run_in_threadpool(
-            tables.note_leave, TableId(table_id), account_id, settings.chair_hold_seconds, newest_wins=True
+            steps.note_leave, TableId(table_id), account_id, settings.chair_hold_seconds, newest_wins=True
         )
 
     async def lapse(table_id: str, account_id: str) -> None:
         await run_in_threadpool(
-            tables.note_leave, TableId(table_id), account_id, settings.chair_hold_seconds, newest_wins=False
+            steps.note_leave, TableId(table_id), account_id, settings.chair_hold_seconds, newest_wins=False
         )
 
     async def clear(table_id: str, account_id: str) -> None:
-        await run_in_threadpool(tables.clear_hold, TableId(table_id), account_id)
+        await run_in_threadpool(steps.clear_hold, TableId(table_id), account_id)
 
     async def due() -> list[tuple[str, str]]:
-        return [(held.table_id.value, held.account_id) for held in await run_in_threadpool(tables.due_holds)]
+        return [(held.table_id.value, held.account_id) for held in await run_in_threadpool(steps.due_holds)]
 
     async def free_chair(table_id: str, account_id: str, absent: AbstractContextManager[bool | None]) -> bool:
-        return await run_in_threadpool(tables.free_held_chair, TableId(table_id), account_id, absent)
+        return await run_in_threadpool(steps.free_held_chair, TableId(table_id), account_id, absent)
 
     return ChairHold(clock, scheduler, leave, lapse, clear, due, free_chair)
 
@@ -266,65 +266,62 @@ def _admitting(
     return tables if sharing_list is None else tables.with_sharing(Sharing(sharing_list, issuer))
 
 
-def _next_deal(tables: TableService) -> NextDeal:
+def _next_deal(steps: ServerSteps) -> NextDeal:
     async def deal(table_id: str, attendance: AbstractContextManager[Attendance | None]) -> bool:
-        return await run_in_threadpool(tables.deal_next, TableId(table_id), attendance)
+        return await run_in_threadpool(steps.deal_next, TableId(table_id), attendance)
 
     async def after_pause(
         table_id: str, attendance: Callable[[frozenset[str]], AbstractContextManager[Attendance | None]]
     ) -> bool:
-        return await run_in_threadpool(tables.deal_after_pause, TableId(table_id), attendance)
+        return await run_in_threadpool(steps.deal_after_pause, TableId(table_id), attendance)
 
     async def pause(table_id: str) -> None:
-        await run_in_threadpool(tables.pause_next_deal, TableId(table_id))
+        await run_in_threadpool(steps.pause_next_deal, TableId(table_id))
 
     async def defer(table_id: str) -> None:
-        await run_in_threadpool(tables.deal_next_soon, TableId(table_id))
+        await run_in_threadpool(steps.deal_next_soon, TableId(table_id))
 
     async def due() -> list[str]:
-        return [table_id.value for table_id in await run_in_threadpool(tables.due_next_deals)]
+        return [table_id.value for table_id in await run_in_threadpool(steps.due_next_deals)]
 
     return NextDeal(deal, after_pause, pause, defer, due)
 
 
-def _ask_pulse(tables: TableService, tell: Callable[[str, str], Awaitable[None]]) -> AskPulse:
+def _ask_pulse(steps: ServerSteps, tell: Callable[[str, str], Awaitable[None]]) -> AskPulse:
     async def due() -> list[str]:
-        return [table_id.value for table_id in await run_in_threadpool(tables.due_asks)]
+        return [table_id.value for table_id in await run_in_threadpool(steps.due_asks)]
 
     async def pulse(table_id: str) -> bool:
-        for account_id in await run_in_threadpool(tables.pulse_due_ask, TableId(table_id)):
+        for account_id in await run_in_threadpool(steps.pulse_due_ask, TableId(table_id)):
             await tell(table_id, account_id)
         return False
 
     return AskPulse(due, pulse)
 
 
-def _end_answers(tables: TableService) -> EndAnswers:
+def _end_answers(steps: ServerSteps) -> EndAnswers:
     async def lapse(table_id: str) -> EndAnswerLapse:
-        return await run_in_threadpool(tables.lapse_end_answers, TableId(table_id))
+        return await run_in_threadpool(steps.lapse_end_answers, TableId(table_id))
 
     return EndAnswers(lapse)
 
 
-def _empty_table(settings: ServerSettings, tables: TableService) -> EmptyTable:
+def _empty_table(settings: ServerSettings, steps: ServerSteps) -> EmptyTable:
     async def end(table_id: str, attendance: AbstractContextManager[Attendance | None]) -> bool:
         return await run_in_threadpool(
-            tables.end_empty_table, TableId(table_id), attendance, settings.empty_table_seconds
+            steps.end_empty_table, TableId(table_id), attendance, settings.empty_table_seconds
         )
 
     async def note(table_id: str, attendance: AbstractContextManager[Attendance | None]) -> bool:
-        return await run_in_threadpool(
-            tables.note_presence, TableId(table_id), attendance, settings.empty_table_seconds
-        )
+        return await run_in_threadpool(steps.note_presence, TableId(table_id), attendance, settings.empty_table_seconds)
 
     async def due() -> list[str]:
         return [
-            table_id.value
-            for table_id in await run_in_threadpool(tables.due_empty_tables, settings.empty_table_seconds)
+            table_id.value for table_id in await run_in_threadpool(steps.due_empty_tables, settings.empty_table_seconds)
         ]
 
     async def unstamped() -> list[str]:
-        return [table_id.value for table_id in await run_in_threadpool(tables.unstamped_tables)]
+        return [table_id.value for table_id in await run_in_threadpool(steps.unstamped_tables)]
 
     return EmptyTable(end, note, due, unstamped)
 
@@ -339,6 +336,7 @@ def _standing_signal(tables: TableService) -> StandingSignal:
 def _presence(
     settings: ServerSettings,
     tables: TableService,
+    steps: ServerSteps,
     clock: Callable[[], float],
     scheduler: Scheduler,
     wakes: WakeList,
@@ -347,14 +345,14 @@ def _presence(
     issuer: str,
 ) -> Presence:
     return Presence(
-        _chair_hold(settings, tables, clock, scheduler),
-        _next_deal(tables),
-        _empty_table(settings, tables),
-        _ask_pulse(tables, view_changed_signal(changes, issuer)),
+        _chair_hold(settings, steps, clock, scheduler),
+        _next_deal(steps),
+        _empty_table(settings, steps),
+        _ask_pulse(steps, view_changed_signal(changes, issuer)),
         _agent_leases(tables, pods.place_store, issuer),
         wakes,
         pods.stream_leases,
-        _end_answers(tables),
+        _end_answers(steps),
         _standing_signal(tables),
         pods.timers,
     )
@@ -455,18 +453,18 @@ async def _end_unplayed_tables(
     return ended_count
 
 
-async def _watch_pending_end_answers(tables: TableService, presence: Presence) -> None:
-    presence.end_answer_watch.watch_all(await run_in_threadpool(tables.pending_end_answers))
+async def _watch_pending_end_answers(steps: ServerSteps, presence: Presence) -> None:
+    presence.end_answer_watch.watch_all(await run_in_threadpool(steps.pending_end_answers))
 
 
-def _recover_end_answers(tables: TableService, presence: Presence, scheduler: Scheduler, period_seconds: float) -> None:
+def _recover_end_answers(steps: ServerSteps, presence: Presence, scheduler: Scheduler, period_seconds: float) -> None:
     """Every `period_seconds` arm the minute of each stored proposal that has no timer on this pod; a failed read is
     logged by its type, and the next round reads again.
     """
 
     async def recover() -> None:
         try:
-            await _watch_pending_end_answers(tables, presence)
+            await _watch_pending_end_answers(steps, presence)
         except Exception as failure:
             log.error("end_answers_read.failed", error_type=type(failure).__name__)
         if not presence.stopped:
@@ -548,6 +546,7 @@ def _log_if_failed(lapses: asyncio.Task[NoReturn]) -> None:
 def _serving(
     settings: ServerSettings,
     tables: TableService,
+    steps: ServerSteps,
     presence: Presence,
     scheduler: Scheduler,
     sessions: ExpirableSessions,
@@ -559,8 +558,8 @@ def _serving(
     async def while_serving(serving: FastAPI) -> AsyncGenerator[None]:
         # The wakes come first: a pod that serves before it hears them may show a state another pod has changed.
         async with shared_wakes.following(wakes, resynced=presence.note_unstamped_tables_soon):
-            await _watch_pending_end_answers(tables, presence)
-            _recover_end_answers(tables, presence, scheduler, rounds.end_answer_recovery_seconds)
+            await _watch_pending_end_answers(steps, presence)
+            _recover_end_answers(steps, presence, scheduler, rounds.end_answer_recovery_seconds)
             await _end_unplayed_tables(settings, tables, presence, at_start=True)
             await _forget_ended_tables(settings, tables)
             forget_expired_sessions = _session_forgetter(serving, sessions)
@@ -642,21 +641,12 @@ def create_app(
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
-    presence = _presence(settings, tables, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
+    steps = tables.server_steps()
+    presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
-    app = _new_app(
-        _serving(
-            settings,
-            tables,
-            presence,
-            scheduler,
-            stores.sessions,
-            rounds,
-            shared_wakes,
-            wakes,
-        )
-    )
+    serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
+    app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready)
     _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
@@ -668,5 +658,4 @@ def create_app(
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate)
-
     return app

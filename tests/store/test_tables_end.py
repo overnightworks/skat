@@ -68,7 +68,7 @@ def listed_games_in_two_series(service, transactions, stored, name):
 def end(service, engine, table_id):
     """End the table for nobody being there once its wait is up."""
     lapse_the_empty_wait(engine, table_id.value)
-    return service.end_empty_table(table_id, nullcontext(NOBODY_CONNECTED), POSTGRES_EMPTY_SECONDS)
+    return service.server_steps().end_empty_table(table_id, nullcontext(NOBODY_CONNECTED), POSTGRES_EMPTY_SECONDS)
 
 
 def end_at_the_store(transactions, table_id):
@@ -83,7 +83,7 @@ def test_the_end_step_deletes_the_chairs_holds_hand_and_steps_of_a_running_hand_
     service, transactions, stored, engine
 ):
     table_id = played_hand(service, transactions, stored, "one")
-    service.note_leave(table_id, SEATED[1].account_id, hold_seconds=300, newest_wins=True)
+    service.server_steps().note_leave(table_id, SEATED[1].account_id, hold_seconds=300, newest_wins=True)
     before = rows_of(engine, table_id.value)
     assert all(before[name] for name in ("chairs", "chair_holds", *HAND_TABLES))
 
@@ -102,7 +102,9 @@ def test_a_dealt_table_nobody_is_connected_to_is_kept_with_every_row(make, servi
     before = rows_of(engine, table_id.value)
     version = stored(transactions, table_id.value).version
 
-    assert service.end_empty_table(table_id, nullcontext(NOBODY_CONNECTED), POSTGRES_EMPTY_SECONDS) is False
+    assert (
+        service.server_steps().end_empty_table(table_id, nullcontext(NOBODY_CONNECTED), POSTGRES_EMPTY_SECONDS) is False
+    )
 
     assert rows_of(engine, table_id.value) == before
     assert stored(transactions, table_id.value).version == version
@@ -117,8 +119,9 @@ def test_an_end_whose_store_fails_after_it_writes_leaves_the_table_live_with_all
     failing = TableService(FaultyTableTransactions(transactions, end_failure=ConnectionError("lost")))
     nobody_connected = nullcontext(streaming())
 
+    steps = failing.server_steps()
     with pytest.raises(ConnectionError):
-        failing.end_empty_table(table_id, nobody_connected, POSTGRES_EMPTY_SECONDS)
+        steps.end_empty_table(table_id, nobody_connected, POSTGRES_EMPTY_SECONDS)
 
     assert rows_of(engine, table_id.value) == before
     assert isinstance(stored(transactions, table_id.value), TableRecord)
@@ -170,7 +173,7 @@ def test_the_end_stores_the_time_the_reason_and_the_wait_and_bumps_the_version_o
 
     set_since(engine, table_id, datetime.now(UTC) - timedelta(seconds=42))
 
-    service.end_empty_table(table_id, nullcontext(streaming()), 42)
+    service.server_steps().end_empty_table(table_id, nullcontext(streaming()), 42)
 
     with engine.connect() as connection:
         row = connection.execute(
@@ -251,7 +254,7 @@ def test_the_end_enters_the_presence_once_the_row_is_locked_and_leaves_it_after_
             ended_at = select(tables.c.ended_at).where(tables.c.id == table_id.value)
             seen["ended_at"] = other.execute(ended_at).scalar_one()
 
-    assert service.end_empty_table(table_id, presence(), POSTGRES_EMPTY_SECONDS) is True
+    assert service.server_steps().end_empty_table(table_id, presence(), POSTGRES_EMPTY_SECONDS) is True
 
     assert seen["ended_at"] is not None
 
@@ -269,7 +272,7 @@ def set_since(engine, table_id, since):
 
 
 def note(service, table_id, connected):
-    return service.note_presence(table_id, nullcontext(connected), DEFAULT_EMPTY_TABLE_SECONDS)
+    return service.server_steps().note_presence(table_id, nullcontext(connected), DEFAULT_EMPTY_TABLE_SECONDS)
 
 
 def test_a_created_table_stores_its_creation_as_the_time_since_nobody_was_there(service, engine):
@@ -328,7 +331,7 @@ def test_the_note_enters_the_presence_once_the_row_is_locked_so_a_rival_leave_or
             other.execute(lock_attempt)
         yield NOBODY_CONNECTED
 
-    note_inside = service.note_presence(table_id, presence(), DEFAULT_EMPTY_TABLE_SECONDS)
+    note_inside = service.server_steps().note_presence(table_id, presence(), DEFAULT_EMPTY_TABLE_SECONDS)
 
     assert (note_inside, stored_since(engine, table_id) is not None) == (False, True)
 
@@ -344,7 +347,7 @@ def test_the_due_tables_are_the_undealt_ones_whose_wait_is_up_on_the_stores_cloc
     set_since(engine, up_to_the_second, datetime.now(UTC) - timedelta(seconds=DEFAULT_EMPTY_TABLE_SECONDS))
     set_since(engine, dealt, datetime.now(UTC) - timedelta(seconds=DEFAULT_EMPTY_TABLE_SECONDS + 5))
 
-    assert service.due_empty_tables(DEFAULT_EMPTY_TABLE_SECONDS) == (overdue, up_to_the_second)
+    assert service.server_steps().due_empty_tables(DEFAULT_EMPTY_TABLE_SECONDS) == (overdue, up_to_the_second)
 
 
 def test_the_unstamped_tables_are_the_live_undealt_ones_without_a_time_since_nobody_was_there(service, engine):
@@ -354,7 +357,7 @@ def test_the_unstamped_tables_are_the_live_undealt_ones_without_a_time_since_nob
     for table_id in (unset, dealt, ended):
         set_since(engine, table_id, None)
 
-    assert service.unstamped_tables() == (unset,)
+    assert service.server_steps().unstamped_tables() == (unset,)
 
 
 def test_every_stamp_is_the_stores_clock_and_not_the_services(transactions, engine):
@@ -493,7 +496,7 @@ def test_a_lapse_that_stops_the_table_ends_it_and_a_second_lapse_changes_nothing
     )
     later = TableService(transactions, now=lambda: STOPPED_AT + timedelta(seconds=END_ANSWER_SECONDS))
 
-    first, second = later.lapse_end_answers(table_id), later.lapse_end_answers(table_id)
+    first, second = later.server_steps().lapse_end_answers(table_id), later.server_steps().lapse_end_answers(table_id)
 
     assert (first.table_stopped, second.table_stopped) == (True, False)
     assert stored(transactions, table_id.value).ending == Ending.stopped()
@@ -515,7 +518,9 @@ def test_an_ask_for_new_series_is_found_with_its_instant_by_the_start_of_a_serve
         ),
     )
 
-    left = TableService(transactions, now=lambda: STOPPED_AT + timedelta(seconds=20)).pending_end_answers()
+    left = (
+        TableService(transactions, now=lambda: STOPPED_AT + timedelta(seconds=20)).server_steps().pending_end_answers()
+    )
 
     assert left == {table_id.value: END_ANSWER_SECONDS - 20}
 
@@ -579,7 +584,7 @@ def test_a_new_series_answer_that_waits_for_the_lapse_of_another_pod_finds_the_t
     later = TableService(race.holding(), now=lambda: STOPPED_AT + timedelta(seconds=END_ANSWER_SECONDS))
 
     lapsed, answered = race.settle(
-        WorkInAThread(lambda: later.lapse_end_answers(race.table_id)), race.third_seats_new_series()
+        WorkInAThread(lambda: later.server_steps().lapse_end_answers(race.table_id)), race.third_seats_new_series()
     )
 
     assert [lapse.table_stopped for lapse in lapsed] == [True]

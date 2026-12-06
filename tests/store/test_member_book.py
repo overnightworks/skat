@@ -166,7 +166,10 @@ class TestRetention:
         invite(service, table_id, BACH)
 
         lapse_the_empty_wait(engine, table_id)
-        assert service.end_empty_table(TableId(table_id), nullcontext(streaming()), POSTGRES_EMPTY_SECONDS) is True
+        assert (
+            service.server_steps().end_empty_table(TableId(table_id), nullcontext(streaming()), POSTGRES_EMPTY_SECONDS)
+            is True
+        )
 
         with engine.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM member_book")).scalar_one() == 0

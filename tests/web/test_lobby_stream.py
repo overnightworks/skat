@@ -177,7 +177,7 @@ class TestWhoReceivesWhichTable:
         async def scenario():
             stream = scene.stream(ANNA)
             before = await next_mine(stream)
-            assert scene.service.end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
+            assert scene.service.server_steps().end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
             scene.presence.wake_table(table_id)
             after = await next_mine(stream)
             await stream.aclose()
@@ -228,7 +228,7 @@ class TestTheWakes:
             source = scene.source(ANNA)
             await source.open(lambda: woken.append(1))
             await source.read(ANNA)
-            scene.service.end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
+            scene.service.server_steps().end_empty_table(TableId(table_id), nullcontext(streaming()), 0)
             await source.read(ANNA)
             scene.presence.wake_table(table_id)
             await source.close()

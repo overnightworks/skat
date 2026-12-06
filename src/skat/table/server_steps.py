@@ -1,6 +1,6 @@
 """The steps the server takes on its own account, with no actor, command id or receipt: storing, clearing and
 freeing a chair hold, the next deal and its pause, a table's end for being empty and the presence's bookkeeping. Each
-is one transaction, over the table's row lock where it decides; `TableService` forwards to them.
+is one transaction, over the table's row lock where it decides; `TableService.server_steps` builds them.
 """
 
 from contextlib import ExitStack
