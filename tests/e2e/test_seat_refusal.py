@@ -5,6 +5,7 @@ no list of who said yes is known it says agents are unavailable.
 
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import expect
@@ -13,6 +14,7 @@ from skat.web.mcp import SIT_DOWN_TOOL
 from skat.web.tables import TABLE_SIT_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.people import DESKTOP, McpAgent
 from tests.e2e.support.server import skat_on_new_database
@@ -22,7 +24,7 @@ from tests.web.support.sharing import ServedList
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from playwright.sync_api import Locator, Page, Route
+    from playwright.sync_api import Locator, Page
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
@@ -91,16 +93,11 @@ def sentence(person: Page, words: str) -> Locator:
 
 def press_reaches(person: Page, link: Locator, choice_url: str, browser_coverage: BrowserCoverage) -> None:
     """Pressing `link` takes her to the page where she says yes to agents."""
-
-    # The account page lives on the host, outside this server; the browser gets an empty page in its place, once the
-    # collector has taken the coverage of the page she leaves.
-    def answer(route: Route) -> None:
-        if not browser_coverage.cancel_take_reissue(route):
-            route.fulfill(body="")
-
-    person.route(choice_url, answer)
-    link.click()
-    expect(person).to_have_url(choice_url)
+    # The account page lives on the host, outside this server; the browser gets an empty page in its place.
+    parts = urlsplit(choice_url)
+    with served_from(f"{parts.scheme}://{parts.netloc}", person, browser_coverage, ""):
+        link.click()
+        expect(person).to_have_url(choice_url)
 
 
 def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(

@@ -30,6 +30,7 @@ from tests.e2e.support.browser import (
     record_page_errors,
     sign_in_at_issuer,
 )
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     CALL_PORT,
@@ -42,7 +43,6 @@ from tests.e2e.support.call_frame import (
     new_table,
     page_holding,
     serve_on_the_frame_site,
-    served_from,
     table_url,
 )
 from tests.e2e.support.kit_words import kit_text

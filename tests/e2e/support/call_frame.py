@@ -3,7 +3,6 @@
 import json
 import struct
 import zlib
-from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from skat.web.constants import CALL_MODE, MODE_QUERY_NAME
@@ -18,9 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
-    from playwright.sync_api import Frame, FrameLocator, Page, Route
+    from playwright.sync_api import Frame, FrameLocator, Page
 
-    from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
 
 # One site, as hopin and Skat share one in production: a frame of another site gets no session cookie.
@@ -52,19 +50,6 @@ def serve_on_the_frame_site(
     tls.mkdir()
     with running_skat(loopback, tls, e2e_server.engine) as server:
         yield server
-
-
-@contextmanager
-def served_from(origin: str, page: Page, browser_coverage: BrowserCoverage, body: str) -> Iterator[None]:
-    """Answer the page's navigations to `origin` with `body`; no server stands there."""
-
-    def answer(route: Route) -> None:
-        if not browser_coverage.cancel_take_reissue(route):
-            route.fulfill(status=HTTP_OK, content_type="text/html", body=body)
-
-    page.route(f"{origin}/**", answer)
-    yield
-    page.unroute(f"{origin}/**", answer)
 
 
 def table_url(server: RunningServer, path: str) -> str:

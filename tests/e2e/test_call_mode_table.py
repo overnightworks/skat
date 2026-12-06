@@ -11,6 +11,7 @@ from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_FRAME_ATTRIBUTES,
     CALL_ORIGIN,
@@ -24,7 +25,6 @@ from tests.e2e.support.call_frame import (
     new_table,
     page_holding,
     serve_on_the_frame_site,
-    served_from,
     table_url,
 )
 from tests.e2e.support.hands import PlayingTable, deal_playing_table, expect_the_own_hand_inside_the_frame, own_hand
