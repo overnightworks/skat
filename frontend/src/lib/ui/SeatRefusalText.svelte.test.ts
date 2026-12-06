@@ -27,20 +27,6 @@ describe("the sentence of a refused chair", () => {
         return line;
     }
 
-    it("links the marked word of the agent's sentence to the page where she says yes", () => {
-        show({ kind: "not-known-yes", choiceUrl: "/choice" });
-
-        expect(document.querySelector("a")?.getAttribute("href")).toBe("/choice");
-        expect(document.querySelector("a")?.textContent).not.toBe("");
-    });
-
-    it("draws the sentence of unavailable agents without a link", () => {
-        show({ kind: "agents-unavailable" });
-
-        expect(document.querySelector("a")).toBeNull();
-        expect(document.body.textContent).toBe(kitWords["seatRefusal.agentsUnavailable"]);
-    });
-
     it.each<[string, SeatRefusal]>([
         ["the sentence with a marked word", { kind: "not-known-yes", choiceUrl: "/choice" }],
         ["the sentence without a link", { kind: "agents-unavailable" }],
