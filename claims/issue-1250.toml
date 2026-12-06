@@ -1,8 +1,0 @@
-claim_id = "a0cc7ddca85f49b79f6cb39176d731d2"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "61fbb1ce032fb72e673115862a42b720247220e1"
-branch = "claude/issue-1250-agents-0-104"
-scope = ["pyproject.toml", "src/skat/host/app.py", "tests", "uv.lock"]
-opened_commit = "e6613971c32e6ef2d3e44cf498dcd826dd55f00d"
-whole_reason = "The pin, the predecessor it replaces and the one test it changes land together."
