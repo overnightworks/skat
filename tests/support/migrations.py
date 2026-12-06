@@ -131,13 +131,18 @@ def serve_only(engine, *revisions):
             connection.execute(insert(serving_revisions), [{"revision": revision} for revision in revisions])
 
 
-def migrated_from(engine, revision, *statements):
-    """The engine migrated to the head from a store that held the given rows at the revision."""
+def held_at(engine, revision, *statements):
+    """The engine migrated to the revision, holding the rows the statements insert."""
     upgrade_to(engine, revision)
     with engine.begin() as connection:
         for statement in statements:
             connection.execute(statement)
-    migrate(engine)
+    return engine
+
+
+def migrated_from(engine, revision, *statements):
+    """The engine migrated to the head from a store that held the given rows at the revision."""
+    migrate(held_at(engine, revision, *statements))
     return engine
 
 

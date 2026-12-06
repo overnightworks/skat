@@ -171,8 +171,8 @@
     }
 }
 
-/* The kit's agents list in the agents' panel takes the room's colours; the line of a failed read stands where the kit's
-   empty line stands, with the same inset, size and colour. */
+/* The kit's agents list in the agents' panel takes the room's colours, the refusal's banner included; the line of a
+   failed read stands where the kit's empty line stands, with the same inset, size and colour. */
 [data-look="lampe"] .agents-list {
     --surface-hover: rgba(255, 240, 210, 0.1);
     --text: var(--ink);
@@ -180,6 +180,7 @@
     --border: var(--hud-line);
     --accent: var(--brass);
     --fail: #ff9b8a;
+    --fail-soft: #3a1a1a;
     --font-body: inherit;
 
     font-size: 14px;

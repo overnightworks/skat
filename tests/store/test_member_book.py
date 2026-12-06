@@ -6,7 +6,7 @@ from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from agents.calling import ControlOutcome, OfferState
+from agents.calling import ControlOutcome, ControlRowState, OfferState
 from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, StandingState
 from sqlalchemy import text
 
@@ -121,7 +121,7 @@ class TestRetention:
 
         assert tuple(book_row(engine, MOZART)) == (0, None, None, None, None)
 
-    def test_a_refusal_that_ends_the_invitation_keeps_the_caller_and_the_outcome_while_it_is_told(
+    def test_a_refusal_that_ends_the_invitation_keeps_the_caller_and_the_outcome_alone_while_it_is_told(
         self, service, engine, table_id
     ):
         offer = invite(service, table_id, MOZART)
@@ -132,7 +132,23 @@ class TestRetention:
 
         assert result.refusal is AcceptInvitationRefusal.SPONSOR_AWAY
         row = book_row(engine, MOZART)
-        assert (row.inviter_account, row.ended_outcome) == (OPENER.account_id, ControlOutcome.OWNER_ABSENT.value)
+        assert (row.invitation_id, row.owner_account, row.inviter_account, row.ended_outcome) == (
+            None,
+            None,
+            OPENER.account_id,
+            ControlOutcome.OWNER_ABSENT.value,
+        )
+
+    def test_a_refusal_that_ends_the_invitation_tells_its_caller_how_it_ended_from_the_stored_row(
+        self, service, table_id
+    ):
+        offer = invite(service, table_id, MOZART)
+        service.accept_invitation(MOZART, OPENER.account_id, Acceptance(table_id, offer.id, offer.epoch), streaming())
+        calls = [call_facts(MOZART.account_id, OPENER.account_id)]
+
+        shown = service.offers_at(TableId(table_id), calls, streaming(), **viewer_of(calls[0])).listed[0]
+
+        assert (shown.row, shown.outcome) == (ControlRowState.ENDED, ControlOutcome.OWNER_ABSENT)
 
     def test_a_read_after_the_outcome_was_kept_forgets_the_invitation_and_its_two_people(
         self, service, engine, transactions, table_id
@@ -236,7 +252,9 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
         )
         later = TableService(transactions, now=lambda: self.SOON_AFTER)
 
-        assert self.offer_of(later, table_id, MOZART) == CallOffer(OfferState.AVAILABLE, outcome=outcome)
+        assert self.offer_of(later, table_id, MOZART) == CallOffer(
+            OfferState.AVAILABLE, outcome=outcome, row=ControlRowState.ENDED
+        )
 
     def test_a_later_accept_of_an_invitation_that_ran_out_is_stale(self, engine, transactions, table_id):
         self.write_row(engine, table_id, MOZART, expires_at=START)

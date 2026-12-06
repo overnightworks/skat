@@ -11,14 +11,12 @@ front also serves the agent's standing as a resource, and the rules of Skat as i
 
 import json
 import warnings
-from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
-from http import HTTPStatus
 from importlib.resources import files
 from typing import TYPE_CHECKING, Final
 
-from agents.mcp_server import McpPersonFront, OfferedTools, PersonTool, PlaceStoreError, route_tools
+from agents.mcp_server import Caller, McpPersonFront, OfferedTools, PersonTool, route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from agents.skills import SkillFile, load_skill
@@ -26,7 +24,6 @@ from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_
 from logline import set_route
 from pydantic import BaseModel
 from starlette.requests import HTTPConnection
-from starlette.responses import Response
 from starlette.routing import Route
 from webauth.middleware.bearer_gate import (
     BearerGate,
@@ -42,7 +39,7 @@ if TYPE_CHECKING:
     from agents.mcp_server import PersonRequest
     from agents.tools import JsonObject
     from fastapi import FastAPI
-    from starlette.types import ASGIApp, Receive, Scope, Send
+    from starlette.types import Scope
     from webauth.ports import AgentFacts
 
     from skat.web.member_place import MemberFront
@@ -258,6 +255,10 @@ def _is_refusal(outcome: ToolOutcome) -> bool:
     return isinstance(refusal, dict) and "reason" in refusal
 
 
+def _caller_of(request: PersonRequest) -> Caller:
+    return Caller(request.principal, request.agent_account)
+
+
 def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
     """The tool, with a table move's success answered as `CommandDoneAnswer` and a refusal by its reason, each with
     what the member front adds to it: the ask the table holds for the agent after the move; a failure passes as given.
@@ -271,58 +272,25 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
         if outcome.is_error:
             if not _is_refusal(outcome):
                 return outcome
-            told = await member.after_refusal(request.principal, str(arguments["table_id"]))
+            told = await member.after_refusal(_caller_of(request), str(arguments["table_id"]))
             return ToolOutcome(_with(outcome.content, told), is_error=True)
         table = json.loads(outcome.content)
         done = CommandDoneAnswer(done=name, table_id=table["id"], version=table["version"])
-        told = await member.after_act(request.principal, name, table["id"])
+        told = await member.after_act(_caller_of(request), name, table["id"])
         return ToolOutcome(_with(done.model_dump_json(), told), is_error=False)
 
     return PersonTool(tool.declaration, handler)
 
 
-# The agent facts the admitted call's token carries, None for a person's token; the port that lists and reads resources
-# is given only the account, and a stored agent's account also holds a token without them, which is a person's.
-token_carries_agent_facts: Final[ContextVar[AgentFacts | None]] = ContextVar("token_carries_agent_facts", default=None)
-
-
-class _AgentHearingFront:
-    """The front, after it tells the host of the agent whose call the gate admitted and hands it what its token carries.
-
-    Every call that reaches here counts, a refusal by the front included: only the token's holder can make one. The
-    routes a tool calls in-process do not pass through here, so a request is heard once. A person's token is heard by
-    nobody. A call whose renewal the store could not keep answers 503 and does not run.
-    """
-
-    def __init__(self, front: ASGIApp, agent_heard: Callable[[str, AgentFacts], Awaitable[None]]) -> None:
-        self._front = front
-        self._hear_agent = agent_heard
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        set_route(scope, MCP_ENDPOINT_PATH)
-        person = resource_person(HTTPConnection(scope))
-        if person.agent is not None:
-            try:
-                await self._hear_agent(person.id, person.agent)
-            except PlaceStoreError:
-                await Response(status_code=HTTPStatus.SERVICE_UNAVAILABLE)(scope, receive, send)
-                return
-        marker = token_carries_agent_facts.set(person.agent)
-        try:
-            await self._front(scope, receive, send)
-        finally:
-            token_carries_agent_facts.reset(marker)
-
-
 def offered_tools_by(is_seated: IsSeated, every_tool: frozenset[str]) -> OfferedTools:
-    """What `tools/list` and `tools/call` offer the admitted call's token: every tool for a token without agent facts,
+    """What `tools/list` and `tools/call` offer the admitted call's token: every tool for a token that is no agent's,
     else the seated tools when its account holds a chair and the lobby tools when it holds none.
     """
 
-    async def offered(principal: Principal) -> Collection[str]:
-        if token_carries_agent_facts.get() is None:
+    async def offered(caller: Caller) -> Collection[str]:
+        if not caller.agent_account:
             return every_tool
-        return SEATED_TOOLS if await is_seated(principal) else LOBBY_TOOLS
+        return SEATED_TOOLS if await is_seated(caller.principal) else LOBBY_TOOLS
 
     return offered
 
@@ -347,9 +315,10 @@ def mount_mcp(
     document; call it after the last route of the schema is registered.
 
     The front serves only inside `running()`, which the host's lifespan enters. `agent_heard(account_id, facts)` is
-    awaited before the front runs, for every admitted call of an agent, with the facts of its token. Beside the routes'
-    tools the front serves the member's accept tool, its standing as a resource and the changes that signal it; an agent
-    is offered the lobby or the seated tools.
+    awaited once per request the front dispatches, for every admitted call of an agent, with the facts of its token; a
+    store that cannot keep the renewal makes the front answer 503. Beside the routes' tools the front serves the
+    member's accept tool, its standing as a resource and the changes that signal it; an agent is offered the lobby or
+    the seated tools.
     """
     with warnings.catch_warnings():
         # A route for GET and HEAD gives both operations one id, which the tool generator never reads.
@@ -365,8 +334,18 @@ def mount_mcp(
         marked_routes=tools.marks,
     )
 
-    def resolve_person(scope: Scope) -> Principal:
-        return Principal(iss=issuer, sub=resource_person(HTTPConnection(scope)).id)
+    def resolve_person(scope: Scope) -> Caller:
+        set_route(scope, MCP_ENDPOINT_PATH)
+        person = resource_person(HTTPConnection(scope))
+        return Caller(Principal(iss=issuer, sub=person.id), agent_account=person.agent is not None)
+
+    async def hear_agent(caller: Caller, scope: Scope) -> None:
+        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
+        nobody.
+        """
+        facts = resource_person(HTTPConnection(scope)).agent
+        if facts is not None:
+            await agent_heard(caller.principal.sub, facts)
 
     served_tools = (*(_done_answering(each, member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
@@ -376,7 +355,8 @@ def mount_mcp(
         changes=member.changes,
         offered_tools=offered_tools_by(member.seated, frozenset(each.declaration.name for each in served_tools)),
         skills=(rules_skill(),),
+        admitted=hear_agent,
     )
     # No methods named, so every method reaches the front, which refuses all but POST itself.
-    app.router.routes.append(Route(MCP_ENDPOINT_PATH, endpoint=_AgentHearingFront(front, agent_heard)))
+    app.router.routes.append(Route(MCP_ENDPOINT_PATH, endpoint=front))
     return McpAccess(front, BearerGate(resource=resource))
