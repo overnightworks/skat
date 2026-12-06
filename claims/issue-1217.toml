@@ -1,0 +1,8 @@
+claim_id = "2e333f70b0834657815e030e34d8afbe"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "bed50700f0ca3e01476d89fab206887c5129b8f0"
+branch = "claude/issue-1217-oidc-discovery-through-webauth"
+scope = ["README.md", "src/skat/host/app.py", "src/skat/web/settings.py", "src/skat/web/sign_in.py", "tests"]
+opened_commit = "e23099e7d67591b9ae44ad98d5b685945c2fa44d"
+whole_reason = "The discovery is a call at start that the composition root makes and the sign-in client takes; the tests' fake issuer must serve the discovery document in the same change, or every sign-in test breaks."
