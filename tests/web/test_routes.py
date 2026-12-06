@@ -99,14 +99,6 @@ class TestLivenessEndpoint:
 
         assert response.status_code == 200
 
-    @pytest.mark.parametrize("method", ["GET", "HEAD"])
-    def test_answers_503_once_the_pod_is_no_longer_alive(self, application, pod, method):
-        pod.alive = False
-
-        response = TestClient(application, follow_redirects=False).request(method, HEALTH_LIVE_PATH)
-
-        assert response.status_code == 503
-
     def test_readiness_stays_the_database_check_while_the_pod_is_dead(self, client, pod):
         pod.alive = False
 

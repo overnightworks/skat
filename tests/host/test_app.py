@@ -131,6 +131,13 @@ class EndingSignal(TableService):
         return steps
 
 
+class LapseServiceEnds(InMemoryAgentPlace):
+    """An agents' place whose lapse service ends unexpectedly."""
+
+    async def serve_lapses(self, handle):
+        raise RuntimeError("the lapse service ends")
+
+
 class TestCreateApp:
     def test_an_unknown_address_asked_as_a_page_answers_the_shell_with_404(self, sign_in_settings):
         client = signed_in_client(sign_in_settings().settings)
@@ -315,7 +322,14 @@ class TestCreateApp:
         assert [line["error_type"] for line in lines_of(lines, "stream_lapses.stopped")] == ["RuntimeError"]
 
     @pytest.mark.parametrize("method", ["GET", "HEAD"])
-    def test_a_pod_whose_resource_changes_are_dead_answers_the_liveness_probe_with_503(self, sign_in_settings, method):
+    @pytest.mark.parametrize(
+        "dead_pod",
+        [
+            pytest.param(lambda: {"resource_changes": DeadChanges, **single_pod()}, id="resource-changes-dead"),
+            pytest.param(lambda: single_pod(place_store=LapseServiceEnds()), id="lapse-service-ended"),
+        ],
+    )
+    def test_a_pod_whose_service_died_answers_the_liveness_probe_with_503(self, sign_in_settings, dead_pod, method):
         app = create_app(
             sign_in_settings().settings,
             issuer_calls=discovery_calls(),
@@ -323,27 +337,7 @@ class TestCreateApp:
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            resource_changes=DeadChanges,
-            **single_pod(),
-        )
-
-        with TestClient(app) as client:
-            assert client.request(method, HEALTH_LIVE_PATH).status_code == 503
-
-    @pytest.mark.parametrize("method", ["GET", "HEAD"])
-    def test_a_pod_whose_lapse_service_ended_answers_the_liveness_probe_with_503(self, sign_in_settings, method):
-        class LapseServiceEnds(InMemoryAgentPlace):
-            async def serve_lapses(self, handle):
-                raise RuntimeError("the lapse service ends")
-
-        app = create_app(
-            sign_in_settings().settings,
-            issuer_calls=discovery_calls(),
-            page_build=FIXTURE_DIRECTORY,
-            tables=in_memory_tables(),
-            rule_sets=in_memory_rule_sets(),
-            stores=in_memory_stores(),
-            **single_pod(place_store=LapseServiceEnds()),
+            **dead_pod(),
         )
 
         with TestClient(app) as client:
