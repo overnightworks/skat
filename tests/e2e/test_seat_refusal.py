@@ -86,6 +86,13 @@ def refused_guest(open_person: Callable[..., Page], username: str, page_errors: 
     return record_page_errors(open_person(username=username, **DESKTOP), page_errors, console=False)
 
 
+def sit_key_in_lobby(guest: Page, server: RunningServer, owner_name: str) -> Locator:
+    """The lobby key that sits the guest at the table `owner_name` opened."""
+    open_start_page(guest, server)
+    title = text(SOURCE_LANGUAGE, "lobby.title", name=owner_name)
+    return guest.get_by_role("button", name=text(SOURCE_LANGUAGE, "lobby.sitAt", title=title))
+
+
 def sentence(person: Page, words: str) -> Locator:
     """Each place the page says `words`: where it shows them, and where a look also announces them."""
     return person.get_by_text(words, exact=True)
@@ -134,9 +141,7 @@ def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
     owner = record_page_errors(open_person(username=owner_name, **DESKTOP), page_errors)
     table_with_an_agent(owner, e2e_server, member_of, served)
     guest = refused_guest(open_person, account_name("Dieter"), page_errors)
-    open_start_page(guest, e2e_server)
-    title = text(SOURCE_LANGUAGE, "lobby.title", name=owner_name)
-    sit_key = guest.get_by_role("button", name=text(SOURCE_LANGUAGE, "lobby.sitAt", title=title))
+    sit_key = sit_key_in_lobby(guest, e2e_server, owner_name)
 
     choice_url = refused_choice_url(guest, sit_key.click)
 
@@ -164,3 +169,25 @@ def test_a_person_is_told_agents_are_unavailable_while_no_list_is_known(
 
     expect(sentence(guest, AGENTS_UNAVAILABLE).first).to_be_visible()
     expect(sentence(guest, AGENTS_UNAVAILABLE).get_by_role("link")).to_have_count(0)
+
+
+def test_a_person_is_told_in_the_lobby_that_agents_are_unavailable_while_no_list_is_known(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SeededMember],
+    served: ServedList,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
+) -> None:
+    owner_name = account_name("Greta")
+    owner = record_page_errors(open_person(username=owner_name, **DESKTOP), page_errors)
+    table_with_an_agent(owner, e2e_server, member_of, served)
+    guest = refused_guest(open_person, account_name("Hans"), page_errors)
+    sit_key = sit_key_in_lobby(guest, e2e_server, owner_name)
+    served.lapse()
+
+    sit_key.click()
+
+    alert = guest.get_by_role("alert")
+    expect(alert).to_have_js_property("innerText", AGENTS_UNAVAILABLE)
+    expect(alert.get_by_role("link")).to_have_count(0)
