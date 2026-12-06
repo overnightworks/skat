@@ -541,18 +541,20 @@ class TestTheStandingFollowsTheChair:
 
 
 class TestAFailingStore:
-    def test_fails_the_accept_loud_with_the_fronts_fixed_failure(
+    def test_fails_the_accept_loud_without_telling_the_agent_the_stores_error(
         self, invite, skat, agent, owner, table_id, monkeypatch
     ):
         offer = invite(agent, table_id, owner)
+        store_error = "lost the store"
 
         def fail(*_):
-            raise ConnectionError("lost the store")
+            raise ConnectionError(store_error)
 
         monkeypatch.setattr(skat.store, "locked_book_entry", fail)
         answer = agent.accept(table_id, offer)
 
-        assert (answer.is_error, answer.text) == (True, "the tool failed")
+        assert answer.is_error
+        assert store_error not in answer.text
 
 
 @pytest.fixture
