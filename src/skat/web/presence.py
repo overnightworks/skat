@@ -303,9 +303,7 @@ class Presence:
         return _is_here(account_id, await self._attendance_or_nobody(table_id))
 
     def alive(self) -> bool:
-        """Whether this pod still serves what the others rely on: the agents' leases still lapse and the resource
-        changes still arrive. A dead service never recovers, so the platform restarts the pod.
-        """
+        """Whether the agents' leases still lapse and resource changes still arrive; a dead service never recovers."""
         return not (self._leases.dead or self._changes.dead)
 
     @property
