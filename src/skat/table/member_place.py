@@ -428,7 +428,9 @@ def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str,
 def _call_row(row: core.ControlRowState | None, told: core.ControlOutcome | None) -> CallRow | None:
     """The row core drew, narrowed once: core draws an ended row only for a told outcome."""
     if row is core.ControlRowState.ENDED:
-        return EndedRow(cast("core.ControlOutcome", told))
+        if told is None:
+            raise ValueError("core drew an ended row without a told outcome")
+        return EndedRow(told)
     return row
 
 

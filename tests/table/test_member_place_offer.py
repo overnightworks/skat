@@ -15,6 +15,7 @@ from skat.table.member_place import (
     EndedRow,
     InvitationId,
     OpenInvitation,
+    _call_row,
     call_offer_of,
     decide_invite,
 )
@@ -378,3 +379,8 @@ class TestDecidingAnInvite:
 
     def test_a_table_that_is_not_live_gets_no_invitation(self):
         assert decide_invite(None, None, facts(), InvitationId("i"), NOW) is None
+
+
+def test_an_ended_row_without_a_told_outcome_fails_loud():
+    with pytest.raises(ValueError, match="ended row"):
+        _call_row(ControlRowState.ENDED, None)
