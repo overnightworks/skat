@@ -127,7 +127,6 @@ def idle_presence(
     wakes: WakeList | None = None,
     leases: InMemoryLeases | None = None,
     agents: AgentLeases | None = None,
-    changes: ResourceChanges | None = None,
 ) -> Presence:
     return Presence(
         idle_hold(),
@@ -139,5 +138,5 @@ def idle_presence(
         leases or InMemoryLeases(),
         idle_end_answers(),
         tell_no_standing,
-        changes or idle_changes(),
+        idle_changes(),
     )

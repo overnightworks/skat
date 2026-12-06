@@ -182,7 +182,6 @@ def presence_on(
     leases=None,
     end_answers=None,
     standing=tell_no_standing,
-    changes=None,
 ):
     """A presence on the test's time over the fakes of the stores, idle where a part is not given."""
     return Presence(
@@ -195,7 +194,7 @@ def presence_on(
         leases or InMemoryLeases(),
         end_answers or idle_end_answers(),
         standing,
-        changes or idle_changes(),
+        idle_changes(),
     )
 
 
