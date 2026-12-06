@@ -61,7 +61,7 @@
         />
     </div>
     <div class="start-body">
-        <Lobby bind:scene />
+        <Lobby bind:scene kitWords={data.kitWords} />
         {#if scene !== "pending"}
             <main class="start-main">
                 <NewTableButton />
