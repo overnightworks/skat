@@ -325,6 +325,11 @@ describe("the legend", () => {
         expect(barOf({}).legend).toEqual([...SUITS, GRAND]);
     });
 
+    it("draws the suits in the picture's order whatever order the values run in", () => {
+        const byValueDescending = [...SUITS].reverse();
+        expect(barOf({ hand_values: [GRAND, ...byValueDescending] }).legend).toEqual([...SUITS, GRAND]);
+    });
+
     it("keeps every suit when two suit games reach the same value", () => {
         const sharedValue = 60;
         const sharing = SUITS.map((each, at) => (at < 2 ? { ...each, value: sharedValue } : each));
