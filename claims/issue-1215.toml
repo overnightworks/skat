@@ -1,0 +1,8 @@
+claim_id = "81ef656555224f10b1c16243bb91bc92"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "f9f93843c068489b4e3113dc2d1d1c22ae673a56"
+branch = "claude/issue-1215-small-class-a-codes-go"
+scope = ["README.md", "scripts", "src", "tests"]
+opened_commit = "38c3db40f6c4ae79c37423dd2ef6df664058c38f"
+whole_reason = "The small class-A codes are about 31 one-line markers spread over the Python tree and two scripts, each removed by its own small code change; one lane removes them all because each alone is a few lines."
