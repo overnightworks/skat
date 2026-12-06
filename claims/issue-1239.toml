@@ -1,7 +1,0 @@
-claim_id = "c468cddefe1f414f96687da0f6e44bae"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "1e6b197fe6ca86fe013d780ba21f62583e8e6cc9"
-branch = "claude/issue-1239-load-wait-before-cap"
-scope = ["scripts/test_stores.sh"]
-opened_commit = "567ab4390e2681311a2d13bc74c3503c48183162"
