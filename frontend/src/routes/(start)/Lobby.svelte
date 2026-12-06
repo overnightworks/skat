@@ -50,9 +50,10 @@
     let now = $state(Date.now());
     let stopwatch = $state(0);
     let sitting = $state(false);
-    let sitFailed = $state(false);
-    let sitRefusal = $state<SeatRefusal | null>(null);
-    const sitRefusalLine = $derived(seatRefusalLine(sitRefusal, kitWords));
+    // The answer to a sit that did not seat the person, at the table she tapped: the refusal's reason, or null when the
+    // sit failed for any other reason.
+    let sitAnswer = $state<{ tableId: string; refusal: SeatRefusal | null } | null>(null);
+    const sitRefusalLine = $derived(seatRefusalLine(sitAnswer?.refusal ?? null, kitWords));
 
     const mine: Card[] = $derived((tables ?? []).map((table) => cardOf(table, now, stopwatch - mineReceivedAt)));
     const open: Card[] | null = $derived(
@@ -60,6 +61,9 @@
     );
     // Both sections share the row's width, so the longer list sets the columns.
     const columns = $derived(Math.min(Math.max(mine.length, open?.length ?? 0, 1), WIDEST_ROW));
+    // The answer stands under the tapped table while the list still holds it, and below the lists once it left them.
+    const answeredTableId = $derived(sitAnswer?.tableId ?? null);
+    const answerBesideTable = $derived(open !== null && open.some((card) => card.id === answeredTableId));
 
     $effect.pre(() => {
         scene = sceneOf(tables, openTables);
@@ -75,13 +79,17 @@
     // One tap on a free chair seats the person, and the table opens once the server has seated them.
     async function sit(card: Card, seat: number): Promise<void> {
         sitting = true;
-        sitFailed = false;
-        sitRefusal = null;
+        sitAnswer = null;
         const outcome = await sitDown(card.id, seat, crypto.randomUUID());
         sitting = false;
         if (outcome.kind === "table") await goto(resolve("/(start)/t/[id]", { id: card.id }));
-        else if (outcome.kind === "refused") sitRefusal = outcome.refusal;
-        else sitFailed = true;
+        else sitAnswer = { tableId: card.id, refusal: outcome.kind === "refused" ? outcome.refusal : null };
+    }
+
+    // The answer appears where the person looks after the tap: the list scrolls just far enough to show it, clear of
+    // the sticky new-table button, which the list's scroll padding leaves out.
+    function broughtIntoView(answer: HTMLElement): void {
+        answer.scrollIntoView({ block: "nearest" });
     }
 
     onMount(() => {
@@ -226,6 +234,17 @@
     </div>
 {/snippet}
 
+{#snippet sitAnswerLine()}
+    <p class="lobby-quiet lobby-answer" role="alert" {@attach broughtIntoView}>
+        {#if sitRefusalLine !== null}
+            <!-- One span keeps the sentence and its link a single item of the flex line, so it flows as prose. -->
+            <span><SeatRefusalText line={sitRefusalLine} /></span>
+        {:else}
+            {words["lobby.sitFailed"]}
+        {/if}
+    </p>
+{/snippet}
+
 {#snippet cardOfTable(card: Card)}
     <header>
         <h3>
@@ -317,7 +336,12 @@
                 {#if open.length > 0}
                     <ul class="lobby-list">
                         {#each open as card (card.id)}
-                            <li><article class="lobby-card">{@render cardOfTable(card)}</article></li>
+                            <li>
+                                <article class="lobby-card">{@render cardOfTable(card)}</article>
+                                {#if card.id === answeredTableId}
+                                    {@render sitAnswerLine()}
+                                {/if}
+                            </li>
                         {/each}
                     </ul>
                 {:else}
@@ -325,11 +349,8 @@
                 {/if}
             </section>
         {/if}
-        {#if sitRefusalLine !== null}
-            <!-- One span keeps the sentence and its link a single item of the flex line, so it flows as prose. -->
-            <p class="lobby-quiet" role="alert"><span><SeatRefusalText line={sitRefusalLine} /></span></p>
-        {:else if sitFailed}
-            <p class="lobby-quiet" role="alert">{words["lobby.sitFailed"]}</p>
+        {#if sitAnswer !== null && !answerBesideTable}
+            {@render sitAnswerLine()}
         {/if}
     </div>
 {/if}
