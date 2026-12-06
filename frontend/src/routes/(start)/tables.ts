@@ -418,6 +418,19 @@ export function seatedAgentsKey(previous: Table | undefined, table: Table): stri
     return JSON.stringify([agents, skipped ? table.version : null]);
 }
 
+// What the agents' control follows of the streamed tables. An ended table has no agents to read, so the route answers it
+// with a 404 and a streamed ending leaves the facts as they were.
+export type StreamedAgentFacts = { version: number | null; watchers: number; seated: string };
+
+export function streamedAgentFactsAfter(
+    current: StreamedAgentFacts,
+    previous: Table | undefined,
+    table: Table,
+): StreamedAgentFacts {
+    if (table.ended !== null) return current;
+    return { version: table.version, watchers: table.watchers, seated: seatedAgentsKey(previous, table) };
+}
+
 // The seats in drawing order: the viewer's own chair comes last, which is the one at the bottom. A viewer who stood up
 // from a chair of the running hand keeps the table as it was, with that chair at the bottom.
 export function drawingOrder(chairs: Chair[]): Chair[] {
