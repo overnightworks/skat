@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, kontraWith, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
+import type { SeatRefusalLine } from "#lib/seatRefusal.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
 import type { AuctionWord, Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf } from "./auction.ts";
@@ -684,12 +685,16 @@ describe("surfaceScene", () => {
         expect(surfaceScene(hand, {}, { ...SAID, asking }).question).toBeNull();
     });
 
-    it("carries the sentence of a refused chair apart from the spoken notices", () => {
-        const refusal = { parts: ["Agent dabei"], choiceUrl: null };
+    it("carries the sentence of a refused chair and says it aloud as plain text", () => {
+        const refusal: SeatRefusalLine = {
+            parts: ["Agent ", { marker: "switch", text: "dabei" }],
+            text: "Agent dabei",
+            choiceUrl: null,
+        };
 
         const refused = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, refusal });
 
-        expect([refused.refusal, told(refused)]).toEqual([refusal, null]);
+        expect([refused.refusal, told(refused)]).toEqual([refusal, "Agent dabei"]);
     });
 
     it("says who got the chair and what could not be sent as sentences, and the first of the notices aloud", () => {

@@ -18,6 +18,8 @@ export function seatRefusalOf(body: unknown): SeatRefusal | null {
 // refusal with a link has.
 export type SeatRefusalLine = {
     parts: readonly MarkedPart<"switch">[];
+    /** The parts joined as plain text, for what is said aloud. */
+    text: string;
     choiceUrl: string | null;
 };
 
@@ -27,6 +29,7 @@ export function seatRefusalLine(refusal: SeatRefusal | null, kit: KitWords): Sea
         refusal.kind === "not-known-yes" ? kit["seatRefusal.notKnownYes"] : [kit["seatRefusal.agentsUnavailable"]];
     return {
         parts,
+        text: parts.map((part) => (typeof part === "string" ? part : part.text)).join(""),
         choiceUrl: refusal.kind === "not-known-yes" ? refusal.choiceUrl : null,
     };
 }

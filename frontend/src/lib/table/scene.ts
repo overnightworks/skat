@@ -487,9 +487,9 @@ export function pageScene(
     };
 }
 
-/** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
+/** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else why a chair was refused, else a plan taken back, else who left or sat. */
 export function seatSentence(scene: TableSurfaceScene): string | null {
-    return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
+    return scene.taken ?? scene.note ?? scene.refusal?.text ?? scene.planTakenBack ?? scene.notice;
 }
 
 /** What the surface says aloud: a page state's sentence with the failure of its games' read, or the table's: the result's sentence while it stands, the series' end, then the sentence about the chairs, then the series' list's failure, and last who threw what. */
