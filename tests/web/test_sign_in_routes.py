@@ -243,8 +243,8 @@ class TestStart:
         location = urlsplit(response.headers["location"])
         query = parse_qs(location.query)
         assert response.status_code == 303
-        assert f"{location.scheme}://{location.netloc}{location.path}" == (
-            harness.issuer.discovered("authorization_endpoint")
+        assert harness.issuer.discovered("authorization_endpoint") == (
+            f"{location.scheme}://{location.netloc}{location.path}"
         )
         assert {name: query[name] for name in ("client_id", "redirect_uri", "response_type", "scope")} == {
             "client_id": [harness.sign_in.settings.realm.client_id],

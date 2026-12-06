@@ -223,13 +223,14 @@ class TestDiscoveryAtStart:
         else:
             calls = issuer.serving(**document)
 
+        arguments = {
+            "page_build": FIXTURE_DIRECTORY,
+            "tables": in_memory_tables(),
+            "rule_sets": in_memory_rule_sets(),
+            "stores": in_memory_stores(),
+            "issuer_calls": calls,
+            **single_pod(),
+        }
+
         with pytest.raises(error):
-            create_app(
-                sign_in.settings,
-                page_build=FIXTURE_DIRECTORY,
-                tables=in_memory_tables(),
-                rule_sets=in_memory_rule_sets(),
-                stores=in_memory_stores(),
-                issuer_calls=calls,
-                **single_pod(),
-            )
+            create_app(sign_in.settings, **arguments)
