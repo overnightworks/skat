@@ -1,8 +1,0 @@
-claim_id = "084d294ae5b447a68a5b21acb3a8839d"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "f451b8dc4ed486ea0f0ca0208c316f1705635b0b"
-branch = "claude/issue-1200-server-steps-without-the-mixin"
-scope = ["docs/ARCHITECTURE.md", "src/skat/host", "src/skat/table", "src/skat/web", "tests"]
-opened_commit = "4646526809bc4d7fb49e0867638d7bbcb90cdfe0"
-whole_reason = "Removing the forwarding layer moves every caller of a server step at once, across table, host and web, so a split would leave two ways to reach a step."
