@@ -1,8 +1,0 @@
-claim_id = "5ba237a3194d4de6bfb61f08ce006c2c"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "af1b83d3647e99627fe02ea93cf91ece3dd46025"
-branch = "claude/issue-1221-ended-row-carries-its-outcome"
-scope = ["src/skat/table/member_place.py", "src/skat/web/calling.py", "tests"]
-opened_commit = "22f29e2ae76ccf521e0242f98a66eff1cbf0c6d9"
-whole_reason = "The row type, its one narrowing and the tests that build it change together, or the tests stop building."
