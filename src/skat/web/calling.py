@@ -32,7 +32,7 @@ from webauth.dependencies import session_id_from_request
 from webauth.oidc_login import AccessTokenRefusal
 
 from skat.engine.narrowing import present
-from skat.table.member_place import CallFacts
+from skat.table.member_place import CallFacts, EndedRow
 from skat.table.records import SendAway, TableId
 from skat.table.service import CommandIdReusedError
 from skat.web.mcp import Exclusion, excluded
@@ -303,26 +303,28 @@ class _Offers:
 
 def _row_of(offered: _Offered) -> AgentRowAnswer | None:
     offer = offered.offer
-    if offer.outcome is not None:
-        return EndedAgentRowAnswer(
-            key=offered.key,
-            name=offered.name,
-            state="ended",
-            outcome=offer.outcome,
-            ends_in_seconds=None,
-            may_call_again=offer.answer is core.OfferState.AVAILABLE,
-        )
-    if offer.row is None:
-        return None
-    return _OPEN_ROW_MODELS[offer.row].model_validate(
-        {
-            "key": offered.key,
-            "name": offered.name,
-            "state": offer.row,
-            "outcome": None,
-            "ends_in_seconds": offer.ends_in_seconds,
-        }
-    )
+    match offer.row:
+        case None:
+            return None
+        case EndedRow(outcome=outcome):
+            return EndedAgentRowAnswer(
+                key=offered.key,
+                name=offered.name,
+                state="ended",
+                outcome=outcome,
+                ends_in_seconds=None,
+                may_call_again=offer.answer is core.OfferState.AVAILABLE,
+            )
+        case open_row:
+            return _OPEN_ROW_MODELS[open_row].model_validate(
+                {
+                    "key": offered.key,
+                    "name": offered.name,
+                    "state": open_row,
+                    "outcome": None,
+                    "ends_in_seconds": offer.ends_in_seconds,
+                }
+            )
 
 
 def _table_of(table_id: str) -> TableId:
