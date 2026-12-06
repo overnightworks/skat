@@ -58,7 +58,10 @@ class TestTheStandingFollowsTheChair:
         scene.sit(MOZART, 2)
 
         scene.store.hold_due(scene.table_id, MOZART.account_id)
-        assert scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True)) is True
+        assert (
+            scene.service.server_steps().free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))
+            is True
+        )
 
         assert scene.standing() == ()
 
@@ -70,7 +73,9 @@ class TestTheStandingFollowsTheChair:
         before = scene.snapshot()
 
         scene.store.hold_due(scene.table_id, MOZART.account_id)
-        freed = scene.service.free_held_chair(TableId(scene.table_id), MOZART.account_id, nullcontext(True))
+        freed = scene.service.server_steps().free_held_chair(
+            TableId(scene.table_id), MOZART.account_id, nullcontext(True)
+        )
 
         assert freed is False
         assert (scene.snapshot(), scene.standing(), scene.signals) == (before, (active_standing(scene),), [])
@@ -97,7 +102,7 @@ class TestTheStandingFollowsTheChair:
         scene.signals.clear()
 
         scene.store.hold_due(scene.table_id, OWNER)
-        freed = scene.service.free_held_chair(TableId(scene.table_id), OWNER, nullcontext(True))
+        freed = scene.service.server_steps().free_held_chair(TableId(scene.table_id), OWNER, nullcontext(True))
 
         assert freed is False
         assert (scene.table.chairs, scene.book().ended_call.outcome) == (chairs, CallOutcome.OWNER_AWAY)
@@ -109,7 +114,9 @@ class TestTheStandingFollowsTheChair:
         scene.sit(MOZART, 2)
         scene.stand(OPENER)
 
-        assert scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0) is True
+        assert (
+            scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0) is True
+        )
 
         assert (scene.standing(), scene.standing(BACH)) == ((), ())
         assert scene.store.book == {}

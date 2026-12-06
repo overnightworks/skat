@@ -48,7 +48,7 @@ flowchart TB
 *The layers and their dependency direction; from the import-linter contracts in `pyproject.toml`.*
 
 - **`skat.engine`**: Skat's own rules as pure code, from the deal to the valuation.
-- **`skat.table`**: the table core. Records, the pure decision of every command, the views, and `TableService`, which runs each command as one transaction through a narrow port. Each receipted command is declared once beside its decision as a `CommandKind`, which `TableService.run` runs.
+- **`skat.table`**: the table core. Records, the pure decision of every command, the views, and `TableService`, which runs each command as one transaction through a narrow port. Each receipted command is declared once beside its decision as a `CommandKind`, which `TableService.run` runs. The server's own steps (see Server steps below) are `ServerSteps`, which `TableService.server_steps` builds with the signals the service tells; the host reaches each through it.
 - **`skat.store`**: those ports on Postgres, the migrations and the serving window, and the Redis clients.
 - **`skat.web`**: the adapter: sign-in gate, routes, MCP front, streams, presence and wakes. Every route is marked as a tool or an exclusion with its reason; an undecided route stops the build. A receipted command's route is declared once as a mapping from its request to its command, and one owner builds its endpoint.
   The front also declares agents' skills extension and serves one skill, the rules of Skat as this app plays them; its text is the one file `src/skat/web/skills/skat-rules/SKILL.md`, packaged with `skat.web`, and states facts of the rules, never strategy.

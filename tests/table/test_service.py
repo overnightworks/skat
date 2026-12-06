@@ -477,7 +477,7 @@ class TestFreeHeldChair:
         receipts_before = dict(store.receipts)
         version_before = store.tables[table_id].version
 
-        freed = service.free_held_chair(TableId(table_id), VISITOR.account_id, absent())
+        freed = service.server_steps().free_held_chair(TableId(table_id), VISITOR.account_id, absent())
 
         assert freed is True
         assert occupants_of(service.view(OPENER, table_id, streaming())) == ["Anna", None, None]
@@ -490,7 +490,7 @@ class TestFreeHeldChair:
         due_hold(store, table_id, VISITOR.account_id)
         written = dict(store.tables)
 
-        assert service.free_held_chair(TableId(table_id), VISITOR.account_id, absent()) is False
+        assert service.server_steps().free_held_chair(TableId(table_id), VISITOR.account_id, absent()) is False
         assert (store.tables, store.holds) == (written, {})
 
     @pytest.mark.parametrize("ready_seats", [None, (), (1, 2), (1, 2, 3)], ids=["in-hand", "nobody", "two", "all"])
@@ -502,11 +502,11 @@ class TestFreeHeldChair:
         due_hold(store, table_id, VISITOR.account_id)
         written = dict(store.tables)
 
-        assert service.free_held_chair(TableId(table_id), VISITOR.account_id, absent()) is False
+        assert service.server_steps().free_held_chair(TableId(table_id), VISITOR.account_id, absent()) is False
         assert store.tables == written
 
     def test_an_unknown_table_is_no_table(self, service):
-        assert service.free_held_chair(TableId("0" * 32), VISITOR.account_id, absent()) is False
+        assert service.server_steps().free_held_chair(TableId("0" * 32), VISITOR.account_id, absent()) is False
 
     def test_a_failure_after_the_chair_write_persists_nothing_and_keeps_the_hold(self, service, store, table_id):
         sit(service, VISITOR, table_id, 3)
@@ -515,8 +515,9 @@ class TestFreeHeldChair:
         failing = TableService(FaultyTableTransactions(store, save_failure=ConnectionError("lost")))
         held_table, presence = TableId(table_id), absent()
 
+        steps = failing.server_steps()
         with pytest.raises(ConnectionError):
-            failing.free_held_chair(held_table, VISITOR.account_id, presence)
+            steps.free_held_chair(held_table, VISITOR.account_id, presence)
 
         assert store.tables == written_tables
         assert store.holds == written_holds
@@ -548,7 +549,7 @@ class TestDealNext:
         before = store.tables[table_id]
         receipts_before = dict(store.receipts)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
+        assert dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
         after = store.tables[table_id]
         assert after.dealer == next_dealer(before.dealer)
@@ -558,10 +559,10 @@ class TestDealNext:
         assert store.receipts == receipts_before
 
     def test_a_second_run_changes_nothing(self, dealing, store, table_id):
-        dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
+        dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE)))
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
+        assert dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     @pytest.mark.parametrize(
@@ -574,14 +575,14 @@ class TestDealNext:
     def test_changes_nothing_while_a_member_is_away(self, dealing, store, table_id, connected):
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(connected))) is False
+        assert dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(connected))) is False
         assert store.tables == written
 
     def test_changes_nothing_when_a_chair_is_free(self, dealing, store, table_id):
         dealing.run(STAND_UP, CLEO, StandUp("command-stand", table_id), streaming())
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
+        assert dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     def test_changes_nothing_while_a_hand_runs(self, store):
@@ -589,11 +590,11 @@ class TestDealNext:
         table_id = seated_table(service).value
         written = dict(store.tables)
 
-        assert service.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
+        assert service.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     def test_an_unknown_table_is_no_table(self, dealing):
-        assert dealing.deal_next(TableId("0" * 32), nullcontext(streaming(ALL_THREE))) is False
+        assert dealing.server_steps().deal_next(TableId("0" * 32), nullcontext(streaming(ALL_THREE))) is False
 
     def test_a_failure_after_the_write_persists_nothing(self, store, table_id):
         written = dict(store.tables)
@@ -601,8 +602,9 @@ class TestDealNext:
         identifier = TableId(table_id)
         everyone = nullcontext(streaming(ALL_THREE))
 
+        steps = failing.server_steps()
         with pytest.raises(ConnectionError):
-            failing.deal_next(identifier, everyone)
+            steps.deal_next(identifier, everyone)
 
         assert store.tables == written
 
@@ -626,7 +628,7 @@ class TestDealNextAfterAResult:
         end_the_first_game(store, table_id, 1, 2, 3)
         before = store.tables[table_id]
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
+        assert dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is True
 
         after = store.tables[table_id]
         view = dealing.view(OPENER, table_id, streaming(ALL_THREE))
@@ -638,7 +640,7 @@ class TestDealNextAfterAResult:
         end_the_first_game(store, table_id, 1, 2)
         written = dict(store.tables)
 
-        assert dealing.deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
+        assert dealing.server_steps().deal_next(TableId(table_id), nullcontext(streaming(ALL_THREE))) is False
         assert store.tables == written
 
     def test_a_sit_in_the_free_chair_marks_the_sitter_and_deals_nothing(self, dealing, store, table_id):

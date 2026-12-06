@@ -19,7 +19,7 @@ OLD_CLOSER = "Anna"
 
 def end_the_table(service, table_id, empty_seconds=EMPTY_SECONDS):
     """End the live table nobody was dealt a hand at, as the server ends one nobody came to."""
-    ended = service.end_empty_table(TableId(table_id), nullcontext(streaming()), empty_seconds)
+    ended = service.server_steps().end_empty_table(TableId(table_id), nullcontext(streaming()), empty_seconds)
     assert ended
 
 

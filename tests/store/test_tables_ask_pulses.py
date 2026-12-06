@@ -56,15 +56,15 @@ class TestAPulseThatIsDue:
     ):
         clock.append(FIRST_ASK)
 
-        told = timed_service.pulse_due_ask(awaited_table)
+        told = timed_service.server_steps().pulse_due_ask(awaited_table)
 
         assert (told, claim_of(engine, awaited_table)) == (MOZART_ONLY, SECOND_ASK)
 
     def test_tells_nobody_again_at_the_same_time(self, clock, timed_service, engine, awaited_table):
         clock.append(FIRST_ASK)
-        timed_service.pulse_due_ask(awaited_table)
+        timed_service.server_steps().pulse_due_ask(awaited_table)
 
-        told = timed_service.pulse_due_ask(awaited_table)
+        told = timed_service.server_steps().pulse_due_ask(awaited_table)
 
         assert (told, claim_of(engine, awaited_table)) == (frozenset(), SECOND_ASK)
 
@@ -72,10 +72,10 @@ class TestAPulseThatIsDue:
         self, clock, timed_service, engine, awaited_table
     ):
         clock.append(FIRST_ASK)
-        timed_service.pulse_due_ask(awaited_table)
+        timed_service.server_steps().pulse_due_ask(awaited_table)
         clock.append(SECOND_ASK)
 
-        told = timed_service.pulse_due_ask(awaited_table)
+        told = timed_service.server_steps().pulse_due_ask(awaited_table)
 
         assert (told, claim_of(engine, awaited_table)) == (MOZART_ONLY, None)
 
@@ -87,7 +87,7 @@ class TestAPulseThatIsDue:
             connection.execute(update(tables).where(tables.c.id == awaited_table.value).values(waiting_since=moved_at))
         clock.append(moved_at + timedelta(seconds=30))
 
-        told = timed_service.pulse_due_ask(awaited_table)
+        told = timed_service.server_steps().pulse_due_ask(awaited_table)
 
         assert (told, claim_of(engine, awaited_table)) == (
             frozenset(),
@@ -99,7 +99,7 @@ class TestAPulseThatIsDue:
     ):
         clock.append(FIRST_ASK)
 
-        told = timed_service.pulse_due_ask(unawaited_table)
+        told = timed_service.server_steps().pulse_due_ask(unawaited_table)
 
         assert (told, claim_of(engine, unawaited_table)) == (frozenset(), SECOND_ASK)
 
@@ -109,7 +109,7 @@ class TestAPulseThatIsDue:
         end_as_an_opener_closed_it(transactions, unawaited_table.value, FIRST_ASK)
         clock.append(FIRST_ASK)
 
-        told = timed_service.pulse_due_ask(unawaited_table)
+        told = timed_service.server_steps().pulse_due_ask(unawaited_table)
 
         assert (told, claim_of(engine, unawaited_table)) == (frozenset(), None)
 
@@ -129,7 +129,7 @@ def test_the_due_asks_are_the_tables_whose_claim_is_due_on_the_service_clock_ear
     claimed_later = seated_table(timed_service, "claimed-later", seats=2, people=(MOZART,))
     clock.append(OPENED_AT)
     claimed_earlier = seated_table(timed_service, "claimed-earlier", seats=2, people=(MOZART,))
-    assert timed_service.due_asks() == ()
+    assert timed_service.server_steps().due_asks() == ()
     clock.append(FIRST_ASK + timedelta(seconds=11))
 
-    assert timed_service.due_asks() == (claimed_earlier, claimed_later)
+    assert timed_service.server_steps().due_asks() == (claimed_earlier, claimed_later)

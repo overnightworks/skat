@@ -75,7 +75,7 @@ class TestThePause:
     def test_a_pause_not_over_changes_nothing_and_stays(self, service, engine, transactions, stored, passed_in_table):
         version = version_of(stored, transactions, passed_in_table)
 
-        assert service.deal_after_pause(passed_in_table, connected(ALL_THREE)) is False
+        assert service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE)) is False
 
         assert (version_of(stored, transactions, passed_in_table), pause_rows(engine)) == (
             version,
@@ -86,8 +86,8 @@ class TestThePause:
         version = version_of(stored, transactions, passed_in_table)
         pause_due_in(engine, passed_in_table, -1)
 
-        dealt = service.deal_after_pause(passed_in_table, connected(ALL_THREE))
-        again = service.deal_after_pause(passed_in_table, connected(ALL_THREE))
+        dealt = service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE))
+        again = service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE))
 
         assert (dealt, again) == (True, False)
         assert version_of(stored, transactions, passed_in_table) == version + 1
@@ -99,14 +99,17 @@ class TestThePause:
         version = version_of(stored, transactions, passed_in_table)
         pause_due_in(engine, passed_in_table, -1)
 
-        assert service.deal_after_pause(passed_in_table, connected(ALL_THREE - {SEATED[1].account_id})) is False
+        assert (
+            service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE - {SEATED[1].account_id}))
+            is False
+        )
 
         assert (version_of(stored, transactions, passed_in_table), pause_rows(engine)) == (version, [])
 
     def test_an_unknown_presence_keeps_the_pause(self, service, engine, passed_in_table):
         pause_due_in(engine, passed_in_table, -1)
 
-        assert service.deal_after_pause(passed_in_table, connected(None)) is False
+        assert service.server_steps().deal_after_pause(passed_in_table, connected(None)) is False
 
         assert pause_rows(engine) == [passed_in_table.value]
 
@@ -121,8 +124,9 @@ class TestThePause:
             asked.append(seated)
             raise RosterCannotSayError
 
+        steps = service.server_steps()
         with pytest.raises(RosterCannotSayError):
-            service.deal_after_pause(passed_in_table, cannot_say)
+            steps.deal_after_pause(passed_in_table, cannot_say)
 
         assert (asked, version_of(stored, transactions, passed_in_table), pause_rows(engine)) == (
             [ALL_THREE],
@@ -138,29 +142,29 @@ class TestThePause:
                 insert(next_deals).values(table_id=table_id.value, due_at=func.now() - timedelta(seconds=1))
             )
 
-        assert service.deal_after_pause(table_id, connected(ALL_THREE)) is False
+        assert service.server_steps().deal_after_pause(table_id, connected(ALL_THREE)) is False
 
         assert pause_rows(engine) == []
 
     def test_a_deal_that_failed_is_stored_as_due_now_and_replaces_the_pause_pending(
         self, service, engine, passed_in_table
     ):
-        service.deal_next_soon(passed_in_table)
+        service.server_steps().deal_next_soon(passed_in_table)
 
-        assert list(service.due_next_deals()) == [passed_in_table]
+        assert list(service.server_steps().due_next_deals()) == [passed_in_table]
         assert pause_rows(engine) == [passed_in_table.value]
 
     def test_a_request_during_a_pending_pause_neither_cuts_nor_stretches_it(self, service, engine, passed_in_table):
         pause_due_in(engine, passed_in_table, 2)
 
-        service.pause_next_deal(passed_in_table)
+        service.server_steps().pause_next_deal(passed_in_table)
 
         assert 0 < seconds_until_the_pause_is_over(engine, passed_in_table) <= 2
 
     def test_a_table_never_dealt_on_gets_no_pause(self, service, engine):
         table_id = undealt_table(service, "undealt")
 
-        service.pause_next_deal(table_id)
+        service.server_steps().pause_next_deal(table_id)
 
         assert pause_rows(engine) == []
 
@@ -174,7 +178,7 @@ class TestThePauseBesideTheReleaseBefore:
         dealt = version_of(stored, transactions, passed_in_table)
         pause_due_in(engine, passed_in_table, -1)
 
-        assert service.deal_after_pause(passed_in_table, connected(ALL_THREE)) is False
+        assert service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE)) is False
 
         assert (version_of(stored, transactions, passed_in_table), pause_rows(engine)) == (dealt, [])
 
@@ -183,7 +187,7 @@ class TestThePauseBesideTheReleaseBefore:
     ):
         version = version_of(stored, transactions, passed_in_table)
         pause_due_in(engine, passed_in_table, -1)
-        sweep = WorkInAThread(lambda: service.deal_after_pause(passed_in_table, connected(ALL_THREE)))
+        sweep = WorkInAThread(lambda: service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE)))
 
         with transactions.begin() as old_release:
             deals_as_the_release_before_does(old_release, passed_in_table)
@@ -201,11 +205,14 @@ class TestThePauseBesideTheReleaseBefore:
             connection.execute(next_deals.delete())
         version = version_of(stored, transactions, passed_in_table)
 
-        assert (service.due_next_deals(), service.deal_after_pause(passed_in_table, connected(ALL_THREE))) == (
+        assert (
+            service.server_steps().due_next_deals(),
+            service.server_steps().deal_after_pause(passed_in_table, connected(ALL_THREE)),
+        ) == (
             (),
             False,
         )
-        assert service.deal_next(passed_in_table, nullcontext(streaming(ALL_THREE))) is True
+        assert service.server_steps().deal_next(passed_in_table, nullcontext(streaming(ALL_THREE))) is True
 
         assert version_of(stored, transactions, passed_in_table) == version + 1
 
@@ -233,7 +240,9 @@ class TestTheEmptyEndBesideTheReleaseBefore:
         table_id = undealt_table(service, "empty")
         lapse_the_empty_wait(engine, table_id.value)
         sweep = WorkInAThread(
-            lambda: service.end_empty_table(table_id, nullcontext(NOBODY_CONNECTED), POSTGRES_EMPTY_SECONDS)
+            lambda: service.server_steps().end_empty_table(
+                table_id, nullcontext(NOBODY_CONNECTED), POSTGRES_EMPTY_SECONDS
+            )
         )
 
         with transactions.begin() as old_release:

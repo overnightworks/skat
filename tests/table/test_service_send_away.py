@@ -129,7 +129,7 @@ class TestTheChairOpensAtOnce:
         scene = Scene()
         scene.send_away()
 
-        ended = scene.service.end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
+        ended = scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
         assert (ended, scene.table.hand is not None) == (False, True)
 

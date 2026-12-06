@@ -245,7 +245,11 @@ class TestTheNoticeComesBeforeTheTellingsOfTheSameChange:
 
         with sdk.connected() as session, session.listening(tools_list_changed=True) as events:
             on_the_apps_worker(
-                skat, skat.tables.free_held_chair, TableId(table_id), agent_account_id(skat), nullcontext(True)
+                skat,
+                skat.tables.server_steps().free_held_chair,
+                TableId(table_id),
+                agent_account_id(skat),
+                nullcontext(True),
             )
             told = [events.next_kind() for _ in range(2)]
 

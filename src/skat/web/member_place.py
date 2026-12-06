@@ -24,7 +24,7 @@ table stored none; the trace at a read is the reader's own and is never used.
 
 The asks follow from when the table began to wait and the nudges from what the chairs store, so every pod reads one
 revision of a view. The pulses that tell the awaited agent at each deadline are swept from the claim the table stores
-(`TableService.pulse_due_ask`), so no read schedules one and no process holds one.
+(`ServerSteps.pulse_due_ask`), so no read schedules one and no process holds one.
 """
 
 from dataclasses import dataclass
