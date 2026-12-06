@@ -16,7 +16,7 @@ from skat.table.auction_plans import AUCTION_STEP
 from skat.table.declaring import DECLARING_STEP, DeclaringCommand
 from skat.table.hand_state import game_of, playing_of
 from skat.table.playing import PLAY_CARD, PlayCardCommand
-from skat.table.records import Actor, Ending, TableOptions
+from skat.table.records import Actor, Ending
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
@@ -69,14 +69,14 @@ def next_deals(engine):
         return connection.execute(text("SELECT table_id, due_at FROM next_deals ORDER BY table_id")).all()
 
 
-def seated_table_id(service, options=TableOptions(), series_length=None):  # noqa: B008 - TableOptions is frozen
+def seated_table_id(service, options=None, series_length=None):
     """A table Anna opened with Ben and Cleo seated, ready for the auction; a series of `series_length` games when
     given.
     """
     return seated_table(service, options=options, series_length=series_length).value
 
 
-def seated_game(service, transactions, stored, options=TableOptions()):  # noqa: B008 - TableOptions is frozen
+def seated_game(service, transactions, stored, options=None):
     return Game(service, transactions, stored, seated_table_id(service, options))
 
 

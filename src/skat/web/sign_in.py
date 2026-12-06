@@ -12,7 +12,8 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from logline import StepTimer
 from webauth.config import SessionLifetime, WebAuthConfig, WebAuthSettingError
-from webauth.oidc import OidcClientConfig, TokenRequestPost
+from webauth.https_client import fetch_provider_metadata_over_https
+from webauth.oidc import OidcClientConfig, ProviderMetadataFetch, TokenRequestPost, discover_oidc_client_config
 from webauth.policies import CsrfPolicy
 from webauth.ports import SessionRecordStore
 from webauth.proxies import TrustedProxies
@@ -58,7 +59,6 @@ if TYPE_CHECKING:
     from skat.web.routes import BuiltPages
     from skat.web.settings import ServerSettings
 
-OPENID_CONNECT_PATH = "/protocol/openid-connect"
 FETCH_DESTINATION_HEADER = "Sec-Fetch-Dest"
 DOCUMENT_DESTINATION = "document"
 
@@ -109,14 +109,17 @@ class IssuerRefusal(StrEnum):
     ERROR_STATUS = "error_status"
 
 
-ISSUER_OVER_HTTPS = IssuerCalls()
+@dataclass(frozen=True, kw_only=True)
+class SkatIssuerCalls(IssuerCalls):
+    """The calls to the issuer: webauth's three and the one that reads its metadata document at start."""
+
+    fetch_provider_metadata: ProviderMetadataFetch = fetch_provider_metadata_over_https
+
+
+ISSUER_OVER_HTTPS = SkatIssuerCalls()
 
 SETTING_OF_REFUSED_FIELD = {
     "issuer": "oidc_issuer",
-    "authorization_endpoint": "oidc_issuer",
-    "token_endpoint": "oidc_issuer",
-    "jwks_url": "oidc_issuer",
-    "end_session_endpoint": "oidc_issuer",
     "redirect_uri": "public_origin",
     "post_logout_redirect_uri": "public_origin",
     "allowed_hosts_exact": "public_origin",
@@ -125,12 +128,15 @@ SETTING_OF_REFUSED_FIELD = {
 
 
 def build_sign_in_configs(
-    settings: ServerSettings, rate_limits: RateLimitBackend, wall_clock: WallClock = time.time
+    settings: ServerSettings,
+    rate_limits: RateLimitBackend,
+    issuer_calls: SkatIssuerCalls,
+    wall_clock: WallClock = time.time,
 ) -> SignInConfigs:
     client_secret = read_secret_file(settings.oidc_client_secret_file, "oidc_client_secret_file")
     session_secret = read_secret_file(settings.session_secret_file, "session_secret_file")
     try:
-        oidc_client = _build_oidc_client(settings, client_secret)
+        oidc_client = _discover_oidc_client(settings, client_secret, issuer_calls.fetch_provider_metadata)
     except WebAuthSettingError as refusal:
         raise setting_refusal(OidcClientConfig.__name__, refusal) from None
     trusted_proxies = _parse_trusted_proxies(settings.trusted_proxies)
@@ -159,14 +165,12 @@ def _parse_trusted_proxies(raw: str) -> TrustedProxies:
         raise SignInConfigurationError("trusted_proxies is refused: name addresses or CIDR blocks") from None
 
 
-def _build_oidc_client(settings: ServerSettings, client_secret: SecretStr) -> OidcClientConfig:
-    openid_connect = settings.oidc_issuer + OPENID_CONNECT_PATH
-    return OidcClientConfig(
-        issuer=settings.oidc_issuer,
-        authorization_endpoint=f"{openid_connect}/auth",
-        token_endpoint=f"{openid_connect}/token",
-        jwks_url=f"{openid_connect}/certs",
-        end_session_endpoint=f"{openid_connect}/logout",
+def _discover_oidc_client(
+    settings: ServerSettings, client_secret: SecretStr, fetch_provider_metadata: ProviderMetadataFetch
+) -> OidcClientConfig:
+    return discover_oidc_client_config(
+        settings.oidc_issuer,
+        fetch_provider_metadata=fetch_provider_metadata,
         client_id=settings.realm.client_id,
         client_secret=client_secret,
         redirect_uri=settings.public_origin + AUTH_CALLBACK_PATH,

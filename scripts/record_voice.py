@@ -15,16 +15,17 @@ target again, which needs no speech service and re-encodes each file once.
 
 import argparse
 import array
-import http.client
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
+
+import httpx2
 
 from skat.web.words import LANGUAGES, WORDS
 
@@ -94,7 +95,7 @@ def spoken_lines(languages: Sequence[Language] = LANGUAGES) -> list[SpokenLine]:
     ]
 
 
-def speech_request(service: Service, line: SpokenLine) -> urllib.request.Request:
+def speech_request(service: Service, line: SpokenLine) -> httpx2.Request:
     body = {
         "model": SPEECH_MODEL,
         "input": line.text,
@@ -102,28 +103,31 @@ def speech_request(service: Service, line: SpokenLine) -> urllib.request.Request
         "language": line.language,
         "response_format": SPEECH_FORMAT,
     }
-    return urllib.request.Request(  # noqa: S310 - the operator names the service's http address
+    return httpx2.Request(
+        "POST",
         f"{service.url.rstrip('/')}{SPEECH_PATH}",
-        data=json.dumps(body).encode(),
+        content=json.dumps(body).encode(),
         headers={
             "Content-Type": "application/json",
             "Speech-Workload-Token": service.workload_token,
             "Authorization": f"Bearer {service.person_token}",
         },
-        method="POST",
     )
 
 
 def speak(service: Service, line: SpokenLine) -> bytes:
     """The service's recording of one line, as WAV."""
-    with urllib.request.urlopen(speech_request(service, line), timeout=SPEECH_TIMEOUT_SECONDS) as response:  # noqa: S310 - the service address is the operator's own setting
-        return response.read()
+    with httpx2.Client(timeout=SPEECH_TIMEOUT_SECONDS) as client:
+        response = client.send(speech_request(service, line))
+    response.raise_for_status()
+    return response.content
 
 
 def ffmpeg(audio: bytes, *arguments: str) -> bytes:
     """What ffmpeg writes for the audio given on its input."""
+    executable = shutil.which("ffmpeg") or sys.exit("record_voice: ffmpeg is not on the path")
     done = subprocess.run(  # noqa: S603 - fixed arguments and the audio goes through the pipe
-        ["ffmpeg", "-v", "error", "-i", "pipe:0", *arguments, "pipe:1"],  # noqa: S607 - ffmpeg is looked up on the operator's path
+        [executable, "-v", "error", "-i", "pipe:0", *arguments, "pipe:1"],
         input=audio,
         capture_output=True,
         check=True,
@@ -190,7 +194,7 @@ def recording_of(
     for _ in range(ATTEMPTS):
         try:
             recording = encode_wav(speak_line(line))
-        except OSError, http.client.HTTPException:
+        except OSError, httpx2.HTTPError:
             # A model that runs on is cut off by the service, which ends the answer or leaves it unfinished.
             continue
         if seconds_of(recording) <= longest:

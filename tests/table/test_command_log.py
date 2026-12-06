@@ -80,7 +80,10 @@ class TestTableCommandLine:
     ):
         store = FakeTableStore()
         numbers = itertools.count(1)
-        new_table_id = lambda: TableId(f"{next(numbers):032x}")  # noqa: E731 - one id per table of this test
+
+        def new_table_id() -> TableId:
+            return TableId(f"{next(numbers):032x}")
+
         made = TableService(store, new_table_id=new_table_id).create(OPENER, CreateTable(command_id="command-open"))
         blind = TableService(FaultyTableTransactions(store, blind_first_replay=True), new_table_id=new_table_id)
 

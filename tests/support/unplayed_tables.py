@@ -14,6 +14,7 @@ from tests.support.page_build import (
     FIXTURE_DIRECTORY,
 )
 from tests.support.seated_tables import seated_table
+from tests.support.skat_issuer import discovery_calls
 
 OPENER = Actor(account_id="account-anna", display_name="Anna")
 VISITOR = Actor(account_id="account-ben", display_name="Ben")
@@ -101,6 +102,7 @@ class UnplayedTables:
     def app(self, **options):
         return create_app(
             self.settings,
+            issuer_calls=discovery_calls(),
             page_build=FIXTURE_DIRECTORY,
             tables=self.tables,
             rule_sets=in_memory_rule_sets(),

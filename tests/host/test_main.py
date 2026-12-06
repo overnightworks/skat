@@ -32,6 +32,7 @@ from tests.e2e.support.server import SERVER_STOP_TIMEOUT_SECONDS
 from tests.support.migrations import head_revision, revision_before_head, serve_only, upgrade_to
 from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks
 from tests.support.pods import without_password
+from tests.support.skat_issuer import discovery_calls
 
 
 class ServerRecorder:
@@ -42,6 +43,11 @@ class ServerRecorder:
 
     def __call__(self, app, **options) -> None:
         self.runs.append({"app": app, **options})
+
+
+def start_serving(run_server, build_directory=FIXTURE_DIRECTORY) -> None:
+    """`skat serve` as the tests' environment configures it, its issuer's discovery answered by a fake."""
+    main(["serve"], run_server=run_server, build_directory=build_directory, issuer_calls=discovery_calls())
 
 
 @pytest.fixture(autouse=True)
@@ -77,7 +83,7 @@ def configured_environment(sign_in_settings, monkeypatch, tmp_path):
 class TestMain:
     def test_starts_server_with_configured_host_and_port(self, server, configured_environment, database_url):
         configured_environment(database_url, host="127.0.0.1", port=9090)
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
         assert [(run["host"], run["port"]) for run in server.runs] == [("127.0.0.1", 9090)]
 
     @pytest.mark.redis
@@ -85,7 +91,7 @@ class TestMain:
         self, server, configured_environment, database_url, redis_url, capsys
     ):
         configured_environment(database_url, redis_url=redis_url)
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
 
         TestClient(server.runs[0]["app"]).get(LOGIN_PATH)
 
@@ -98,7 +104,7 @@ class TestMain:
         self, server, configured_environment, database_url, redis_url, capsys
     ):
         configured_environment(database_url, redis_url=redis_url)
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
         with TestClient(server.runs[0]["app"]):
             pass
 
@@ -125,7 +131,7 @@ class TestMain:
 
         monkeypatch.setattr(signal, "raise_signal", end_process_by)
 
-        main(["serve"], run_server=serve_until_sigterm, build_directory=FIXTURE_DIRECTORY)
+        start_serving(serve_until_sigterm)
 
         (written,) = written_when_the_process_ends
         assert [json.loads(line)["event"] for line in written.splitlines() if "process." in line] == [
@@ -140,7 +146,7 @@ class TestMain:
         configured_environment(database_url)
 
         with pytest.raises(StartRefusedError, match="make frontend"):
-            main(["serve"], run_server=server, build_directory=tmp_path / "build")
+            start_serving(server, tmp_path / "build")
 
         assert server.runs == []
 
@@ -151,7 +157,7 @@ class TestMain:
         configured_environment(database_url)
 
         with pytest.raises(StartRefusedError, match=f"{LOOK_MANIFESTS_FILE}.*make frontend"):
-            main(["serve"], run_server=server, build_directory=fixture_build_with_looks(tmp_path, text))
+            start_serving(server, fixture_build_with_looks(tmp_path, text))
 
         assert server.runs == []
 
@@ -159,7 +165,7 @@ class TestMain:
         self, server, configured_environment, database_url
     ):
         configured_environment(database_url)
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
         probe = TestClient(server.runs[0]["app"])
         engine = create_store_engine(database_url)
         before = probe.get("/health").status_code
@@ -179,7 +185,7 @@ class TestMain:
         monkeypatch.setattr(migrate_module, "HEALTH_DEADLINE_SECONDS", 1)
         relay = relay_in_front_of(database_url)
         configured_environment(relay.url)
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
         probe = TestClient(server.runs[0]["app"])
         before = probe.get("/health").status_code
 
@@ -197,7 +203,7 @@ class TestMain:
         upgrade_to(engine_one_behind, revision_before_head())
         relay = relay_in_front_of(database_url)
         configured_environment(relay.url)
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
         probe = TestClient(server.runs[0]["app"])
         before = probe.get("/health").status_code
 
@@ -215,7 +221,7 @@ class TestMain:
         configured_environment(unmigrated_database_url)
 
         with pytest.raises(RevisionNotServedError, match="skat migrate"):
-            main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+            start_serving(server)
 
         assert server.runs == []
 
@@ -233,7 +239,7 @@ class TestMain:
         configured_environment(database_password_file=password_file)
 
         with pytest.raises(StartRefusedError, match="database_password_file") as refusal:
-            main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+            start_serving(server)
 
         assert str(password_file) not in str(refusal.value)
         assert server.runs == []
@@ -268,7 +274,7 @@ class TestMain:
         configured_environment(database_url, database_password_file=password_file)
         caplog.set_level(logging.DEBUG)
 
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
 
         output = capsys.readouterr()
         assert password not in output.out + output.err + caplog.text
@@ -337,7 +343,7 @@ class TestMigrate:
         main(["migrate"])
         configured_environment(only_the_database_setting)
 
-        main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+        start_serving(server)
 
         assert len(server.runs) == 1
 
@@ -418,6 +424,6 @@ class TestRefusedRedisSetting:
         monkeypatch.delenv("SKAT_REDIS_URL")
 
         with pytest.raises(ValidationError, match="redis_url"):
-            main(["serve"], run_server=server, build_directory=FIXTURE_DIRECTORY)
+            start_serving(server)
 
         assert server.runs == []

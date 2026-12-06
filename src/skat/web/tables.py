@@ -704,7 +704,7 @@ def _create_page_router(shell: PageShell) -> APIRouter:
     @router.api_route(
         TABLE_PAGE_PREFIX + "{table_id}", methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE)
     )
-    def table_page(table_id: str, request: Request) -> Response:  # noqa: ARG001 - the page reads its id from the URL
+    def table_page(request: Request) -> Response:
         return shell.page(request)
 
     return router

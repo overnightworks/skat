@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime  # noqa: TC003 - pydantic reads the field type at runtime
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple, override
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response, StreamingResponse
@@ -310,7 +310,8 @@ class OpenTablesSource(_TopicHoldingSource):
         answer = OpenAnswer(tables=[_open_answer_of(entry) for entry in entries])
         return SourceMessage(answer.model_dump_json(), event=StreamEvent.OPEN)
 
-    async def _listed(self, actor: Actor) -> tuple[TableVersion, ...]:  # noqa: ARG002 - the open list is the same for every account
+    @override
+    async def _listed(self, actor: Actor) -> tuple[TableVersion, ...]:
         ids = await run_in_threadpool(self._tables.open_table_ids)
         return await run_in_threadpool(self._tables.table_versions, ids)
 
