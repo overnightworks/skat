@@ -1,8 +1,0 @@
-claim_id = "de28e921821148f0a79522f4c3a25cd5"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "af1b83d3647e99627fe02ea93cf91ece3dd46025"
-branch = "claude/issue-1211-liveness-reads-dead-services"
-scope = ["pyproject.toml", "src/skat/host/app.py", "src/skat/web/presence.py", "src/skat/web/routes.py", "tests", "uv.lock"]
-opened_commit = "d25779405e122502f71ac4e7582c338fb15db0f0"
-whole_reason = "The probe's answer, its one owner in the presence and the composition root's wiring are one decision; split they would leave a probe that reads nothing."
