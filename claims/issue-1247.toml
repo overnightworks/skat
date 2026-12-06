@@ -1,8 +1,0 @@
-claim_id = "7d2825ae51b443b1b00e9796b3764920"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "1e6b197fe6ca86fe013d780ba21f62583e8e6cc9"
-branch = "claude/issue-1247-python-3-15"
-scope = [".github", ".python-version", "Dockerfile", "pyproject.toml", "quality/baseline.toml", "scripts", "src/skat", "tests", "uv.lock"]
-opened_commit = "b62d1de4a25dc86c9c9e3b0407ef2b9d8cffe010"
-whole_reason = "One interpreter version across every pin and the code it touches; a split would leave pins disagreeing."
