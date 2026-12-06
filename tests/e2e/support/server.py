@@ -98,8 +98,10 @@ class LoopbackCertificate:
         return authority
 
     def client_context(self) -> ssl.SSLContext:
-        """A client's TLS context that trusts the authority alone and checks the name it connects to."""
-        return ssl.create_default_context(cadata=self.authority.cert_pem.bytes().decode())
+        """A client's TLS context: it trusts the authority alone, checks the name and speaks TLS 1.2 or newer."""
+        context = ssl.create_default_context(cadata=self.authority.cert_pem.bytes().decode())
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        return context
 
     def public_key_hash(self) -> str:
         """The base64 SHA-256 of the leaf's public key, the form Chromium takes a key to trust in."""
