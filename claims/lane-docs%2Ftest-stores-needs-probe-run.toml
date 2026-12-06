@@ -1,7 +1,0 @@
-claim_id = "0a3e51388c2c4c388dc0e29c68d9272d"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "a1b51a41b1821754d60bb9315daf5d2fb293c437"
-branch = "docs/test-stores-needs-probe-run"
-scope = ["AGENTS.md", "README.md"]
-opened_commit = "2b6765acf5806ef4b1b0c7e5f7575f00e2bbaf49"
