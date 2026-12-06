@@ -63,7 +63,7 @@
     const columns = $derived(Math.min(Math.max(mine.length, open?.length ?? 0, 1), WIDEST_ROW));
     // The answer stands under the tapped table while the list still holds it, and below the lists once it left them.
     const answeredTableId = $derived(sitAnswer?.tableId ?? null);
-    const answerBesideTable = $derived(open?.some((card) => card.id === answeredTableId) ?? false);
+    const answerBesideTable = $derived(open !== null && open.some((card) => card.id === answeredTableId));
 
     $effect.pre(() => {
         scene = sceneOf(tables, openTables);
