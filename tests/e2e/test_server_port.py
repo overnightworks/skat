@@ -2,17 +2,16 @@ import http.client
 import socket
 from contextlib import suppress
 from typing import TYPE_CHECKING
-from urllib.parse import urlsplit
 
 import pytest
 
 from skat.store.migrate import create_store_engine
 from tests.e2e.support.edge import Edge
-from tests.e2e.support.raw_http import self_signed_tolerant_context
 from tests.e2e.support.server import (
     LOOPBACK_HOST,
     listener_port,
     listening_loopback_socket,
+    loopback_certificate,
     loopback_sign_in,
     running_skat,
 )
@@ -21,12 +20,13 @@ from tests.support.postgres import created_database, migrated_template
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from tests.e2e.support.server import RunningServer
+
 pytestmark = pytest.mark.e2e
 
 
-def get_status(base_url: str, path: str) -> int:
-    parts = urlsplit(base_url)
-    connection = http.client.HTTPSConnection(parts.hostname or "", parts.port, context=self_signed_tolerant_context())
+def get_status(server: RunningServer, path: str) -> int:
+    connection = server.connection()
     try:
         connection.request("GET", path)
         return connection.getresponse().status
@@ -57,7 +57,7 @@ def test_skat_starts_though_another_process_goes_for_its_port_between_choosing_a
             engine = create_store_engine(database_url)
             try:
                 with running_skat(loopback, tls_directory, engine) as server:
-                    assert get_status(server.base_url, "/") < http.HTTPStatus.INTERNAL_SERVER_ERROR
+                    assert get_status(server, "/") < http.HTTPStatus.INTERNAL_SERVER_ERROR
             finally:
                 engine.dispose()
 
@@ -71,7 +71,9 @@ def test_the_edge_listens_though_another_process_goes_for_its_port_between_choos
         try:
             with (
                 socket.create_connection((LOOPBACK_HOST, listener_port(listener))) as client,
-                self_signed_tolerant_context().wrap_socket(client) as tls_client,
+                loopback_certificate()
+                .client_context()
+                .wrap_socket(client, server_hostname=LOOPBACK_HOST) as tls_client,
             ):
                 assert tls_client.version() is not None
         finally:

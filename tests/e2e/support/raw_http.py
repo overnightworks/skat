@@ -1,13 +1,12 @@
-import http.client
 import json
-import ssl
 import time
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
 
 from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
+    import http.client
+
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
@@ -28,27 +27,18 @@ class TableViews:
         return json.loads(self.sessions[seat].get(self.api_path))
 
 
-def self_signed_tolerant_context() -> ssl.SSLContext:
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    return context
-
-
 class RawSession:
     """One signed-in member's raw HTTP traffic with a running Skat; every body that came back is kept as text."""
 
     def __init__(self, server: RunningServer, member: SignedInMember) -> None:
-        parts = urlsplit(server.base_url)
-        self._host, self._port = parts.hostname or "", parts.port
+        self._server = server
         self._origin = server.base_url
         self._cookie = member.session.cookie_header
         self.member = member
         self.bodies: list[str] = []
 
     def _connect(self) -> http.client.HTTPSConnection:
-        return http.client.HTTPSConnection(self._host, self._port, context=self_signed_tolerant_context())
+        return self._server.connection()
 
     def _headers(self) -> dict[str, str]:
         return {"cookie": self._cookie, "origin": self._origin, "accept": "application/json"}

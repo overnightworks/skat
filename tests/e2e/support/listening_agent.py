@@ -22,6 +22,7 @@ from agents.member_outcomes import Unreachable, UnrecognisedRefusal
 from pydantic import SecretStr
 
 from tests.e2e.support.browser import serving
+from tests.e2e.support.server import loopback_certificate
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
@@ -58,8 +59,8 @@ class ListeningAgent:
         assert self._acknowledged.wait(REQUEST_SECONDS), "the server never acknowledged the listen"
 
     async def _hold_the_session(self) -> None:
-        # The loopback certificate is self-signed, and the session takes a transport in place of a `verify` argument.
-        transport = httpx2.AsyncHTTPTransport(verify=False)
+        # The session takes a transport in place of a `verify` argument.
+        transport = httpx2.AsyncHTTPTransport(verify=loopback_certificate().client_context())
         async with open_member_session(self._url, lambda: SecretStr(self._token), transport=transport) as session:
             self._session = session
             self._opened.set()

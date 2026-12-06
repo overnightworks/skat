@@ -28,6 +28,7 @@ from tests.e2e.support.server import (
     EMPTY_TABLE_SECONDS,
     ENDS_WITHIN_SECONDS,
     RunningServer,
+    loopback_certificate,
     skat_on_new_database,
 )
 from tests.e2e.support.tables import wait_for_table_end
@@ -343,6 +344,17 @@ def expectations_that_outlast_a_next_deal() -> None:
     expect.set_options(timeout=EXPECTATION_MILLISECONDS)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def node_trusts_the_test_authority(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Playwright's own requests, as `route.fetch` sends them, go out from its Node driver, which reads the authorities
+    it trusts beyond its own from the environment once, at its start before any browser.
+    """
+    authority = loopback_certificate().write_authority(tmp_path_factory.mktemp("authority"))
+    with pytest.MonkeyPatch.context() as environment:
+        environment.setenv("NODE_EXTRA_CA_CERTS", str(authority))
+        yield
+
+
 @pytest.fixture(scope="session")
 def deal_pause_scheduler() -> HeldDealPause:
     return HeldDealPause()
@@ -415,19 +427,16 @@ def base_url() -> None:
 
 @pytest.fixture(scope="session")
 def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[str, Any]:
-    # The test certificate is self-signed: the per-request waiver of ignore_https_errors restarts a request
-    # once per failed handshake, up to Chromium's cap, and a stylesheet that hits it never loads.
+    # Chromium trusts an authority only from the system's store, so it trusts the test certificate by its public key.
     # A page that Playwright answers itself has no address, so Chromium counts it public and blocks its requests
     # to Skat on loopback; the framing tests serve their call page that way.
     return {
         **browser_type_launch_args,
-        "args": ["--ignore-certificate-errors", "--disable-features=LocalNetworkAccessChecks"],
+        "args": [
+            f"--ignore-certificate-errors-spki-list={loopback_certificate().public_key_hash()}",
+            "--disable-features=LocalNetworkAccessChecks",
+        ],
     }
-
-
-@pytest.fixture(scope="session")
-def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]:
-    return {**browser_context_args, "ignore_https_errors": True}
 
 
 PAGE_TIMELINE_SECTION = "page timeline"

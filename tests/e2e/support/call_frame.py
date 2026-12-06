@@ -10,7 +10,7 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.looks import Family, Look, on_its_look
-from tests.e2e.support.server import loopback_sign_in, running_skat
+from tests.e2e.support.server import FRAME_SITE, loopback_sign_in, running_skat
 from tests.e2e.support.tables import open_new_table
 
 if TYPE_CHECKING:
@@ -22,9 +22,9 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
 
 # One site, as hopin and Skat share one in production: a frame of another site gets no session cookie.
-SKAT_HOST = "skat.frame.localhost"
-CALL_HOST = "call.frame.localhost"
-OTHER_HOST = "other.frame.localhost"
+SKAT_HOST = f"skat.{FRAME_SITE}"
+CALL_HOST = f"call.{FRAME_SITE}"
+OTHER_HOST = f"other.{FRAME_SITE}"
 # Nothing listens on either port: the page routes answer the call host.
 CALL_PORT = 8444
 OTHER_PORT = CALL_PORT + 1

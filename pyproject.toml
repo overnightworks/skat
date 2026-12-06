@@ -245,5 +245,6 @@ dev = [
     "pytest-playwright>=0.10.0",
     "pytest-xdist>=3.8.0",
     "ruff>=0.17.0",
+    "trustme>=1.2.1,<2",
     "vulture>=2.15",
 ]
