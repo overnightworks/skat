@@ -1,7 +1,8 @@
+import copy
 import secrets
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 from agents import calling as core
 
@@ -139,7 +140,12 @@ class TableService(LobbyReads, TableReads):
         self._random_source = secrets.SystemRandom() if random_source is None else random_source
 
     def _with_hooks(self, hooks: _Hooks) -> TableService:
-        return type(self)(self._transactions, self._new_table_id, self._random_source, self._now, hooks=hooks)
+        return copy.replace(self, hooks=hooks)
+
+    def __replace__(self, *, hooks: _Hooks) -> Self:
+        clone = copy.copy(self)
+        vars(clone).update(_hooks=hooks)
+        return clone
 
     def with_standing_signal(self, signal: Callable[[frozenset[str]], None]) -> TableService:
         """The same service where each commit that changes whether an agent is a member of a table tells `signal` the
