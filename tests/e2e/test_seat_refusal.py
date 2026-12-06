@@ -4,6 +4,7 @@ marked word links to the page the refusal names, and while no list of who said y
 unavailable.
 """
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -94,11 +95,14 @@ def refused_guest(
     return record_page_errors(open_person(username=username, **device), page_errors, console=False)
 
 
-def open_own_tables(person: Page, server: RunningServer, member_of: Callable[[Page], SignedInMember]) -> None:
-    """Tables the person opens through the API, which her lobby lists above the open ones."""
+def open_own_tables(person: Page, server: RunningServer, member_of: Callable[[Page], SignedInMember]) -> list[str]:
+    """The ids of the tables the person opens through the API, which her lobby lists above the open ones."""
     session = RawSession(server, member_of(person))
-    for _ in range(OWN_TABLES):
-        session.post(TABLES_PATH, {"command_id": uuid.uuid4().hex, "series_length": SERIES_LENGTH_DEFAULT})
+    opening = {"series_length": SERIES_LENGTH_DEFAULT}
+    return [
+        json.loads(session.post(TABLES_PATH, {**opening, "command_id": uuid.uuid4().hex}))["id"]
+        for _ in range(OWN_TABLES)
+    ]
 
 
 def shown_on_top(shown: Locator) -> bool:
