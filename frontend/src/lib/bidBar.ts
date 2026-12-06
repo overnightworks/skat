@@ -1,6 +1,6 @@
 import { hasPassed } from "#lib/auctionMarks.ts";
 import { handWaits } from "#lib/openChair.ts";
-import { VALID_BIDS } from "#lib/wire.ts";
+import { GAME_TOKENS, VALID_BIDS } from "#lib/wire.ts";
 import {
     isSuitGame,
     type Auction,
@@ -93,6 +93,11 @@ function suitGameAt(auction: Auction, value: number): Game | null {
     return suitReach(auction).find((each) => each.value === value)?.game ?? null;
 }
 
+// The four suits in the order the picture draws them, then Grand, each with its value, whatever order the values run in.
+function legendOf({ hand_values: reached }: Auction): BidReach[] {
+    return GAME_TOKENS.flatMap((game) => (game === "null" ? [] : reached.filter((each) => each.game === game)));
+}
+
 function limitOf(auction: Auction): BidLimit | null {
     const { plan } = auction;
     if (plan?.kind !== "limit" || plan.value === null || plan.mode === null) return null;
@@ -136,7 +141,7 @@ export function bidBar(table: Table): BidBar | null {
             mine: limit?.value === value,
         })),
         reach: reached,
-        legend: [...suitGames(auction), ...reached.filter((each) => each.game === "grand")],
+        legend: legendOf(auction),
     };
 }
 
