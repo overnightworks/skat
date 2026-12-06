@@ -4,6 +4,7 @@ import { loadKitWords, type KitWords } from "overnightworks-design/words";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { seatRefusalLine, seatRefusalOf, type SeatRefusal, type SeatRefusalLine } from "#lib/seatRefusal.ts";
 import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
+import type { RefusalAnswer } from "#lib/wire.ts";
 
 describe("the sentence of a refused chair", () => {
     let kitWords: KitWords;
@@ -54,12 +55,10 @@ describe("the sentence of a refused chair", () => {
         expect(seatRefusalLine(null, kitWords)).toBeNull();
     });
 
-    it.each([
-        ["a text", "refused"],
-        ["a body without a reason", {}],
-        ["another reason", { reason: "seat-taken" }],
-        ["an agent at the table but no page to say yes", { reason: "not-everyone-agreed" }],
-    ])("reads no refusal from %s", (_name, body) => {
-        expect(seatRefusalOf(body)).toBeNull();
+    it.each<[string, RefusalAnswer]>([
+        ["another reason", { reason: "seat-taken", holder_name: "Anna" }],
+        ["an agent at the table but no page to say yes", { reason: "not-everyone-agreed", holder_name: null }],
+    ])("reads no refusal from %s", (_name, answer) => {
+        expect(seatRefusalOf(answer)).toBeNull();
     });
 });

@@ -162,8 +162,8 @@ export function isRefusal<Answer extends { reason: string }>(
     );
 }
 
-function isTakenChair(body: unknown): body is RefusalAnswer & { reason: "seat-taken"; holder_name: string } {
-    return isRefusal<RefusalAnswer>(body, REFUSAL_TOKENS) && body.reason === "seat-taken";
+function isTakenChair(answer: RefusalAnswer): answer is RefusalAnswer & { reason: "seat-taken"; holder_name: string } {
+    return answer.reason === "seat-taken";
 }
 
 // The answer is null when the server cannot be reached.
@@ -195,10 +195,11 @@ export async function ask(path: string, init?: RequestInit): Promise<Outcome> {
         const body: unknown = await answer.json();
         if (answer.ok) return { kind: "table", table: tableOfWire(body as WireTable) };
         // Any other refusal means the page showed a stale table: its stream is about to correct it.
-        if (answer.status === CONFLICT_STATUS && isTakenChair(body)) return { kind: "taken", holder: body.holder_name };
-        const refusal = answer.status === CONFLICT_STATUS ? seatRefusalOf(body) : null;
-        if (refusal !== null) return { kind: "refused", refusal };
-        return { kind: "failed" };
+        if (answer.status !== CONFLICT_STATUS || !isRefusal<RefusalAnswer>(body, REFUSAL_TOKENS))
+            return { kind: "failed" };
+        if (isTakenChair(body)) return { kind: "taken", holder: body.holder_name };
+        const refusal = seatRefusalOf(body);
+        return refusal === null ? { kind: "failed" } : { kind: "refused", refusal };
     } catch {
         return { kind: "failed" };
     }
