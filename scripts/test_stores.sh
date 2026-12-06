@@ -5,7 +5,8 @@
 # command ends, is stopped, or the caller dies. Keep each image equal to the one CI's service runs.
 #
 # Before the cap starts, probe-run waits until the machine has room; when the load stays high it prints its own
-# reason and the script exits with probe-run's status, not the cap's 124.
+# reason and the script exits with probe-run's status, not the cap's 124. A command that is itself probe-run waits for
+# room at most until shortly before the cap ends, so it too ends with its own reason and status.
 set -euo pipefail
 
 POSTGRES_IMAGE='postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395'
@@ -13,6 +14,8 @@ REDIS_IMAGE='redis:7.4.12-alpine@sha256:338fbfc036dc5517ac0b04d6de21521085935336
 # The cap and its 30 s grace are the repository-wide rule; the container stops within the grace.
 CAP_SECONDS=1800
 GRACE_SECONDS=30
+# An inner probe-run checks the load only every few seconds and needs time to say why it gives up.
+INNER_WAIT_MARGIN_SECONDS=30
 READY_WAIT_SECONDS=60
 
 if [ "$#" -eq 0 ]; then
@@ -27,10 +30,11 @@ fi
 
 # The load wait runs before the cap, so the cap bounds the run alone and never cuts the wait's reason off. Then re-run
 # this script under the cap, so that the trap below also runs when the cap or the caller's death ends it; the parent
-# death signal survives the exec of timeout.
-if [ -z "${SKAT_TEST_STORES_CAPPED:-}" ]; then
+# death signal survives the exec of timeout. The capped run learns when its cap ends, in seconds since the epoch.
+if [ -z "${SKAT_TEST_STORES_CAP_ENDS_AT:-}" ]; then
     probe-run --wait-only
-    SKAT_TEST_STORES_CAPPED=1 exec timeout -k "${GRACE_SECONDS}" "${CAP_SECONDS}" "$0" "$@"
+    SKAT_TEST_STORES_CAP_ENDS_AT=$((EPOCHSECONDS + CAP_SECONDS)) \
+        exec timeout -k "${GRACE_SECONDS}" "${CAP_SECONDS}" "$0" "$@"
 fi
 
 postgres_container="skat-test-postgres-$$"
@@ -58,6 +62,12 @@ for _ in $(seq "${READY_WAIT_SECONDS}"); do
     sleep 1
 done
 docker exec "${redis_container}" redis-cli ping >/dev/null
+
+# probe-run's -w takes 1 to 3600 seconds; a later -w the caller gives wins.
+if [ "${1##*/}" = probe-run ]; then
+    inner_wait_seconds=$((SKAT_TEST_STORES_CAP_ENDS_AT - EPOCHSECONDS - INNER_WAIT_MARGIN_SECONDS))
+    set -- "$1" -w "$((inner_wait_seconds < 1 ? 1 : inner_wait_seconds))" "${@:2}"
+fi
 
 postgres_port=$(docker port "${postgres_container}" 5432/tcp | head -n 1 | sed 's/.*://')
 redis_port=$(docker port "${redis_container}" 6379/tcp | head -n 1 | sed 's/.*://')
