@@ -76,7 +76,7 @@ def table_in(progress: HandProgress, options: TableOptions | None = None) -> Tab
     )
     deal = Deal(forehand=DECK[0:10], middlehand=DECK[10:20], rearhand=DECK[20:30], skat=DECK[30:32])
     return a_table(
-        id=TableId("0123456789abcdef0123456789abcdef"),
+        table_id=TableId("0123456789abcdef0123456789abcdef"),
         version=7,
         chairs=chairs,
         dealer=dealer,

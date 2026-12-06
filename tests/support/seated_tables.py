@@ -42,7 +42,7 @@ def chairs_of(*seated: tuple[int, Actor], ready_seats: tuple[int, ...] = ()) -> 
 
 def a_table(
     *,
-    id: TableId | None = None,  # noqa: A002 - the record's field name
+    table_id: TableId | None = None,
     version: int = 1,
     chairs: tuple[Chair, ...] | None = None,
     dealer: int | None = None,
@@ -60,7 +60,7 @@ def a_table(
     each keyword changes one field.
     """
     return TableRecord(
-        id=id or TableId("0" * 32),
+        id=table_id or TableId("0" * 32),
         version=version,
         chairs=chairs or chairs_of(*enumerate(SEATED, 1)),
         dealer=dealer,
@@ -84,14 +84,16 @@ def seated_table(
     *,
     opener=OPENER,
     people=SEATED[1:],
-    options=TableOptions(),  # noqa: B008 - TableOptions is frozen
+    options: TableOptions | None = None,
     attending=NOBODY_CONNECTED,
 ):
     """A table `opener` opened with the first `seats - 1` of `people` seated in seats 2 and 3; the third sitting deals
     the first hand. A `name` makes the command ids its own, so two tables of one service stay apart.
     """
     open_id = f"open-{name}" if name else "command-open"
-    table_id = service.create(opener, CreateTable(command_id=open_id, options=options, series_length=series_length)).id
+    table_id = service.create(
+        opener, CreateTable(command_id=open_id, options=options or TableOptions(), series_length=series_length)
+    ).id
     for seat, person in enumerate(people[: seats - 1], start=2):
         command_id = f"sit-{name}-{seat}" if name else f"command-{person.display_name.lower()}"
         service.sit(person, SitDown(command_id, table_id, seat), attending)

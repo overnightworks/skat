@@ -127,45 +127,41 @@ class TableService(LobbyReads, TableReads):
         self._new_table_id = new_table_id
         self._random_source = secrets.SystemRandom() if random_source is None else random_source
 
+    def _copied_with(self, **attributes: object) -> TableService:
+        clone = copy.copy(self)
+        for name, value in attributes.items():
+            setattr(clone, name, value)
+        return clone
+
     def with_standing_signal(self, signal: Callable[[frozenset[str]], None]) -> TableService:
         """The same service where each commit that changes whether an agent is a member of a table tells `signal` the
         agents it concerns, after the commit and on the thread the command ran on; no change tells it nothing.
         """
-        clone = copy.copy(self)
-        clone._standings_changed = signal  # noqa: SLF001 - the clone is this class's own instance
-        return clone
+        return self._copied_with(_standings_changed=signal)
 
     def with_view_signal(self, signal: ViewSignal) -> TableService:
         """The same service where each commit that raised a table's version tells `signal` the table and the agents
         seated at it after the commit, on the thread the command ran on; a change that raised nothing tells it nothing.
         """
-        clone = copy.copy(self)
-        clone._view_changed = signal  # noqa: SLF001 - the clone is this class's own instance
-        return clone
+        return self._copied_with(_view_changed=signal)
 
     def with_tools_signal(self, signal: Callable[[frozenset[str]], None]) -> TableService:
         """The same service where each commit that seats an agent or frees its chair tells `signal` the agents it
         concerns, after the commit and on the thread the command ran on; no change tells it nothing.
         """
-        clone = copy.copy(self)
-        clone._tools_changed = signal  # noqa: SLF001 - the clone is this class's own instance
-        return clone
+        return self._copied_with(_tools_changed=signal)
 
     def with_sharing(self, sharing: Sharing) -> TableService:
         """The same service where an agent and a person not known yes to agents never share a table: once the table's
         own rules admit a sit, one that would bring them together is refused, as are an agent's call and accept.
         """
-        clone = copy.copy(self)
-        clone._sharing = sharing  # noqa: SLF001 - the clone is this class's own instance
-        return clone
+        return self._copied_with(_sharing=sharing)
 
     def with_trace(self, trace: Callable[[], str | None]) -> TableService:
         """The same service where each commit that saves a table stores what `trace` answers, read on the thread the
         command ran on, as the trace its version and its acts entered in; an answer of None stores none.
         """
-        clone = copy.copy(self)
-        clone._trace = trace  # noqa: SLF001 - the clone is this class's own instance
-        return clone
+        return self._copied_with(_trace=trace)
 
     def create(self, actor: Actor, command: CreateTable) -> TableView:
         with command_step(CREATE_TABLE_COMMAND) as step:

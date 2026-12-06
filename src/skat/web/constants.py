@@ -1,6 +1,6 @@
 from webauth.sign_in_routes import SignInPaths
 
-DEFAULT_HOST = "0.0.0.0"  # noqa: S104 - the container must listen on every interface and SKAT_HOST overrides it
+DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
 HOME_PATH = "/"
