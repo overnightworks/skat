@@ -1,8 +1,0 @@
-claim_id = "0da77bb4055e4f678e641415e999bd08"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "d70b52341f373a1e8006208ae107d2d03af2c8b7"
-branch = "claude/issue-1231-caller-from-person-request"
-scope = ["pyproject.toml", "src/skat/web/mcp.py", "tests", "uv.lock"]
-opened_commit = "2bb791c1799e29a19d5fd06e28efc690fd555738"
-whole_reason = "The pin removes the fields skat reads, so the pin, its call sites and their tests change together."
