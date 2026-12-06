@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from scripts.shard_selection import select_shard
+from tests.shard_selection import select_shard
 
 if TYPE_CHECKING:
     import pytest
