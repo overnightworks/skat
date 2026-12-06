@@ -92,7 +92,9 @@ def unknown_address_handler(pages: BuiltPages) -> Callable[[Request, Exception],
     return answer
 
 
-def create_router(pages: BuiltPages, database_ready: Callable[[], Awaitable[bool]]) -> APIRouter:
+def create_router(
+    pages: BuiltPages, database_ready: Callable[[], Awaitable[bool]], pod_alive: Callable[[], bool]
+) -> APIRouter:
     router = APIRouter()
 
     @router.api_route(HEALTH_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.READINESS_PROBE))
@@ -103,7 +105,9 @@ def create_router(pages: BuiltPages, database_ready: Callable[[], Awaitable[bool
 
     @router.api_route(HEALTH_LIVE_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.LIVENESS_PROBE))
     async def health_live() -> JSONResponse:
-        return JSONResponse({"status": "ok"})
+        if pod_alive():
+            return JSONResponse({"status": "ok"})
+        return JSONResponse({"status": "dead"}, status_code=HTTPStatus.SERVICE_UNAVAILABLE)
 
     @router.api_route(HOME_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def home_page(request: Request) -> Response:

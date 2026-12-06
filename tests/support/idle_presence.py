@@ -1,10 +1,11 @@
+from agents.mcp_server import ResourceChanges
 from webauth.ports import AgentFacts
 
 from skat.web.end_answers import EndAnswers
 from skat.web.presence import Presence
 from skat.web.presence_commands import AgentLeases, AskPulse, ChairHold, EmptyTable, NextDeal
 from skat.web.wakes import Topic, WakeList
-from tests.support.in_memory_lease_record import InMemoryLeaseRecord
+from tests.support.in_memory_lease_record import InMemoryAgentPlace, InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
 
 
@@ -100,6 +101,11 @@ def idle_agent_leases(record: InMemoryLeaseRecord | None = None, seated_tables=s
     return AgentLeases(record or InMemoryLeaseRecord(), AGENT_ISSUER, seated_tables)
 
 
+def idle_changes() -> ResourceChanges:
+    """The resource changes over a place that records nothing."""
+    return ResourceChanges(InMemoryAgentPlace())
+
+
 def publish_nowhere(_topic: Topic) -> None:
     """Tells no other pod."""
 
@@ -110,7 +116,10 @@ def idle_wakes() -> WakeList:
 
 
 def idle_presence(
-    wakes: WakeList | None = None, leases: InMemoryLeases | None = None, agents: AgentLeases | None = None
+    wakes: WakeList | None = None,
+    leases: InMemoryLeases | None = None,
+    agents: AgentLeases | None = None,
+    changes: ResourceChanges | None = None,
 ) -> Presence:
     return Presence(
         idle_hold(),
@@ -122,4 +131,5 @@ def idle_presence(
         leases or InMemoryLeases(),
         idle_end_answers(),
         tell_no_standing,
+        changes or idle_changes(),
     )

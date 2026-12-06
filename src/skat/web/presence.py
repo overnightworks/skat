@@ -8,7 +8,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn
 
 import structlog
-from agents.mcp_server import MemberLeases
+from agents.mcp_server import MemberLeases, ResourceChanges
 from agents.member import MemberFacts
 from agents.turn import Principal
 
@@ -161,9 +161,11 @@ class Presence:
         stream_leases: StreamLeases,
         end_answers: EndAnswers,
         standing_signal: StandingSignal,
+        changes: ResourceChanges,
         timers: PresenceTimers = PRODUCTION_TIMERS,
     ) -> None:
         self._timers = timers
+        self._changes = changes
         self._agents = agents
         self._leases = MemberLeases(agents.record, lease_ended=self._agent_lease_ended)
         self._seen_generations = SeenGenerations(hold.clock)
@@ -299,6 +301,12 @@ class Presence:
     async def _is_back(self, table_id: str, account_id: str) -> bool:
         """Whether the account is here at the table; an unreadable roster says no, and the freeing reads it again."""
         return _is_here(account_id, await self._attendance_or_nobody(table_id))
+
+    def alive(self) -> bool:
+        """Whether this pod still serves what the others rely on: the agents' leases still lapse and the resource
+        changes still arrive. A dead service never recovers, so the platform restarts the pod.
+        """
+        return not (self._leases.dead or self._changes.dead)
 
     @property
     def agent_leases(self) -> MemberLeases:

@@ -28,13 +28,28 @@ def database() -> Database:
     return Database()
 
 
+class Pod:
+    """Whether the pod is still alive, the answer the liveness route asks, set by the test."""
+
+    def __init__(self) -> None:
+        self.alive = True
+
+    def __call__(self) -> bool:
+        return self.alive
+
+
 @pytest.fixture
-def application(sign_in_settings, database):
+def pod() -> Pod:
+    return Pod()
+
+
+@pytest.fixture
+def application(sign_in_settings, database, pod):
     application = FastAPI()
     sessions = in_memory_stores().sessions
     web_auth = build_sign_in_configs(sign_in_settings().settings, in_process_rate_limits()).web_auth
     pages = fixture_pages(sessions, web_auth)
-    application.include_router(create_router(pages, database))
+    application.include_router(create_router(pages, database, pod))
     application.add_exception_handler(HTTPException, unknown_address_handler(pages))
     return application
 
@@ -83,6 +98,19 @@ class TestLivenessEndpoint:
         response = TestClient(application, follow_redirects=False).request(method, HEALTH_LIVE_PATH)
 
         assert response.status_code == 200
+
+    @pytest.mark.parametrize("method", ["GET", "HEAD"])
+    def test_answers_503_once_the_pod_is_no_longer_alive(self, application, pod, method):
+        pod.alive = False
+
+        response = TestClient(application, follow_redirects=False).request(method, HEALTH_LIVE_PATH)
+
+        assert response.status_code == 503
+
+    def test_readiness_stays_the_database_check_while_the_pod_is_dead(self, client, pod):
+        pod.alive = False
+
+        assert client.get(HEALTH_PATH).status_code == 200
 
 
 class TestHomePage:

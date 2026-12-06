@@ -13,6 +13,7 @@ from tests.support.idle_presence import (
     clear_no_hold,
     idle_agent_leases,
     idle_ask_pulse,
+    idle_changes,
     idle_end_answers,
     idle_presence,
     idle_wakes,
@@ -168,6 +169,7 @@ def presence_whose_only_due_row_is(swept, worker, time):
         InMemoryLeases(),
         idle_end_answers(),
         tell_no_standing,
+        idle_changes(),
     )
 
 

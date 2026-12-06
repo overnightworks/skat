@@ -694,8 +694,8 @@ wheels = [
 
 [[package]]
 name = "overnightworks-agents"
-version = "0.99.0"
-source = { git = "https://github.com/overnightworks/agents?rev=v0.99.0#06bdc8c3a936ebdd24ff3b9af19e4ef3b58d4836" }
+version = "0.100.0"
+source = { git = "https://github.com/overnightworks/agents?rev=v0.100.0#db13f1d98420e413d94ac88d1b083846b984ff81" }
 dependencies = [
     { name = "pydantic" },
     { name = "ruamel-yaml" },
@@ -712,6 +712,12 @@ mcp-server = [
     { name = "anyio" },
     { name = "mcp" },
     { name = "overnightworks-logline" },
+]
+redis = [
+    { name = "anyio" },
+    { name = "mcp" },
+    { name = "overnightworks-logline" },
+    { name = "overnightworks-tandem" },
 ]
 
 [[package]]
@@ -740,7 +746,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
-    { name = "overnightworks-agents", extra = ["mcp-client", "mcp-server"] },
+    { name = "overnightworks-agents", extra = ["mcp-client", "mcp-server", "redis"] },
     { name = "overnightworks-logline" },
     { name = "overnightworks-tandem" },
     { name = "overnightworks-webauth", extra = ["postgres", "redis"] },
@@ -775,9 +781,9 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
     { name = "fastapi", specifier = ">=0.123.7" },
-    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client"], git = "https://github.com/overnightworks/agents?rev=v0.99.0" },
+    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?rev=v0.100.0" },
     { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?rev=v1.16.0" },
-    { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?rev=v0.17.0" },
+    { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?rev=v0.19.0" },
     { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?rev=v0.53.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.10" },
@@ -808,8 +814,8 @@ dev = [
 
 [[package]]
 name = "overnightworks-tandem"
-version = "0.17.0"
-source = { git = "https://github.com/overnightworks/tandem?rev=v0.17.0#d260f21a34be98b5a2c9bbba0dd4122f7cc455d6" }
+version = "0.19.0"
+source = { git = "https://github.com/overnightworks/tandem?rev=v0.19.0#d3a49de9223b1c7ca4ce4a7c46a7ebf10d14dd9f" }
 dependencies = [
     { name = "overnightworks-logline" },
     { name = "redis" },
