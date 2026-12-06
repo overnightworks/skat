@@ -192,7 +192,7 @@ class TestACallRefusedWhereAPersonSits(CallingTable):
         served.yes.add(caller.id)
         return caller
 
-    def test_the_agent_is_not_offered_and_the_call_writes_nothing_until_she_has_said_yes(
+    def test_the_agent_keeps_an_available_row_whose_press_answers_the_refusal_and_writes_nothing_until_she_has_said_yes(
         self, skat, issuer, served, felix, table_id
     ):
         with listening(skat, issuer, felix, "Nova", "agent-nova") as nova:
@@ -205,7 +205,7 @@ class TestACallRefusedWhereAPersonSits(CallingTable):
             served.yes.add(stranger.id)
             called = call(skat, felix, table_id, key)
 
-            assert (rows, stored_while_refused) == ([], [])
+            assert ([(row["key"], row["state"]) for row in rows], stored_while_refused) == ([(key, "available")], [])
             assert (refused.status_code, refused.json()) == (409, {"reason": ControlRefusal.NOT_EVERYONE_AGREED})
             assert (called.status_code, len(invitations_of(nova))) == (200, 1)
 
@@ -214,8 +214,10 @@ class TestACallRefusedWhereAPersonSits(CallingTable):
             key = only_row(skat, felix, table_id)["key"]
             served.lapse()
 
+            rows = read_control(skat, felix, table_id).json()["rows"]
             refused = call(skat, felix, table_id, key)
 
+            assert [(row["key"], row["state"]) for row in rows] == [(key, "available")]
             assert (refused.status_code, refused.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN})
             assert invitations_of(nova) == []
 

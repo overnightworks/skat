@@ -31,10 +31,10 @@ def test_an_invitation_stored_before_the_upgrade_reads_as_one_that_ran_out_when_
     with PostgresTableTransactions(before_the_upgrade).begin() as transaction:
         entry = transaction.locked_book_entry(TableId(TABLE), "account-mozart")
 
-    assert (entry.invitation.id, entry.invitation.ended) == ("invitation", None)
+    assert (entry.invitation.id, entry.ended_call) == ("invitation", None)
 
 
-def test_the_store_refuses_an_outcome_without_an_invitation(before_the_upgrade):
+def test_the_store_refuses_an_outcome_without_its_caller(before_the_upgrade):
     upgrade_to(before_the_upgrade, "head")
     update = (
         "UPDATE member_book SET invitation_id = NULL, invitation_expires_at = NULL, owner_account = NULL,"

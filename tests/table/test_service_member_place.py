@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
-from agents.calling import ControlOutcome, ControlView, InviteRefusal, OfferState
+from agents.calling import CallOutcome, ControlOutcome, ControlRowState, ControlView, InviteRefusal, OfferState
 from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, Invitation
 
 from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, SeatedOffer
@@ -151,20 +151,25 @@ class TestOffersAtATable:
 
         offers = self.offers(scene, MOZART, BACH)
 
-        assert offers.listed == (CallOffer(OfferState.INVITING, INVITATION_SECONDS), CallOffer(OfferState.AVAILABLE))
+        assert offers.listed == (
+            CallOffer(OfferState.INVITING, INVITATION_SECONDS, row=ControlRowState.INVITING),
+            CallOffer(OfferState.AVAILABLE, row=ControlRowState.AVAILABLE),
+        )
 
     def test_an_inviting_row_counts_down_on_the_services_clock(self, scene):
         scene.invite(MOZART)
         scene.at(START + timedelta(seconds=INVITATION_SECONDS - 30))
 
-        assert self.offers(scene, MOZART).listed == (CallOffer(OfferState.INVITING, 30),)
+        assert self.offers(scene, MOZART).listed == (CallOffer(OfferState.INVITING, 30, row=ControlRowState.INVITING),)
 
     def test_an_invitation_that_ran_out_is_available_again_with_its_outcome_and_the_read_forgets_nothing(self, scene):
         scene.invite(MOZART)
         scene.at(START + timedelta(seconds=INVITATION_SECONDS))
         before = scene.snapshot()
 
-        assert self.offers(scene, MOZART).listed == (CallOffer(OfferState.AVAILABLE, outcome=ControlOutcome.NO_ANSWER),)
+        assert self.offers(scene, MOZART).listed == (
+            CallOffer(OfferState.AVAILABLE, outcome=ControlOutcome.NO_ANSWER, row=ControlRowState.ENDED),
+        )
         assert scene.snapshot() == before
 
     @pytest.mark.parametrize("table_id", [UNKNOWN_TABLE, "not-a-table"])
@@ -181,14 +186,16 @@ class TestOffersAtATable:
 
         offers = self.offers(scene, BACH)
 
-        assert offers.seated == (SeatedOffer(MOZART.account_id, "Mozart", CallOffer(OfferState.HERE)),)
+        assert offers.seated == (
+            SeatedOffer(MOZART.account_id, "Mozart", CallOffer(OfferState.HERE, row=ControlRowState.HERE)),
+        )
 
     def test_a_seated_agent_the_calls_name_is_not_answered_twice(self, scene):
         scene.sit(MOZART, 2)
 
         offers = self.offers(scene, MOZART)
 
-        assert (offers.listed, offers.seated) == ((CallOffer(OfferState.HERE),), ())
+        assert (offers.listed, offers.seated) == ((CallOffer(OfferState.HERE, row=ControlRowState.HERE),), ())
 
     def test_a_person_seated_at_the_table_is_no_seated_agent(self, scene):
         scene.sit(VISITOR, 2)
@@ -375,7 +382,7 @@ class TestTheAcceptDuringARunningHand:
         result = scene.accept(offer)
 
         assert result.refusal is AcceptInvitationRefusal.BUSY
-        assert (scene.table, scene.standing(), scene.book().invitation.ended) == (before, (), ControlOutcome.BUSY)
+        assert (scene.table, scene.standing(), scene.book().ended_call.outcome) == (before, (), CallOutcome.BUSY)
 
     def test_an_agent_that_held_no_chair_of_the_hand_takes_the_lowest_free_chair(self, scene):
         scene.sit(VISITOR, 2)
@@ -495,14 +502,16 @@ class TestAnEndedCallIsKeptWhileItIsTold:
 
         assert scene.standing() == ()
         assert scene.book() == kept
-        assert scene.offers_to_the_caller(owner_present=owner_present) == CallOffer(answer, outcome=outcome)
+        assert scene.offers_to_the_caller(owner_present=owner_present) == CallOffer(
+            answer, outcome=outcome, row=ControlRowState.ENDED
+        )
 
     def test_a_read_once_the_kept_time_has_passed_forgets_it(self, scene):
         scene.accept(scene.invite(), connected=NOBODY)
         scene.at(START + ENDED_CALL_KEPT)
 
         assert scene.standing() == ()
-        assert scene.book().invitation is None
+        assert (scene.book().invitation, scene.book().ended_call) == (None, None)
 
 
 class TestSponsorAway:
@@ -520,9 +529,9 @@ class TestSponsorAway:
         assert result.refusal is AcceptInvitationRefusal.SPONSOR_AWAY
         assert scene.table == before
         assert scene.standing() == ()
-        assert scene.book().invitation.ended is ControlOutcome.OWNER_ABSENT
+        assert scene.book().ended_call.outcome is CallOutcome.OWNER_AWAY
         assert scene.offers_to_the_caller(owner_present=False) == CallOffer(
-            InviteRefusal.OWNER_ABSENT, outcome=ControlOutcome.OWNER_ABSENT
+            InviteRefusal.OWNER_ABSENT, outcome=ControlOutcome.OWNER_ABSENT, row=ControlRowState.ENDED
         )
 
     def test_when_the_owner_is_seated_but_away(self, scene):
@@ -553,8 +562,10 @@ class TestBusy:
         assert result.refusal is AcceptInvitationRefusal.BUSY
         assert scene.table == before
         assert scene.standing() == ()
-        assert scene.book().invitation.ended is ControlOutcome.BUSY
-        assert scene.offers_to_the_caller() == CallOffer(InviteRefusal.NO_FREE_SEAT, outcome=ControlOutcome.BUSY)
+        assert scene.book().ended_call.outcome is CallOutcome.BUSY
+        assert scene.offers_to_the_caller() == CallOffer(
+            InviteRefusal.NO_FREE_SEAT, outcome=ControlOutcome.BUSY, row=ControlRowState.ENDED
+        )
 
     def test_a_new_invitation_to_the_same_agent_works_after_a_refusal(self, scene):
         offer = scene.invite()
@@ -569,14 +580,16 @@ class TestAnExpiredInvitation:
         scene.at(START + timedelta(seconds=INVITATION_SECONDS))
 
         assert scene.standing() == ()
-        assert scene.offers_to_the_caller() == CallOffer(OfferState.AVAILABLE, outcome=ControlOutcome.NO_ANSWER)
+        assert scene.offers_to_the_caller() == CallOffer(
+            OfferState.AVAILABLE, outcome=ControlOutcome.NO_ANSWER, row=ControlRowState.ENDED
+        )
 
     def test_is_forgotten_with_its_two_people_by_the_read_after_the_outcome_is_kept(self, scene):
         scene.invite()
         scene.at(START + timedelta(seconds=INVITATION_SECONDS) + ENDED_CALL_KEPT)
 
         assert scene.standing() == ()
-        assert scene.book().invitation is None
+        assert (scene.book().invitation, scene.book().ended_call) == (None, None)
 
     def test_an_invite_to_the_pair_clears_the_ids_of_the_old_one_by_replacing_them(self, scene):
         scene.invite(inviter="account-first")

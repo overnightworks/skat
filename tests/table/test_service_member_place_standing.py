@@ -3,7 +3,7 @@
 from contextlib import nullcontext
 
 import pytest
-from agents.calling import ControlOutcome
+from agents.calling import CallOutcome
 from agents.member import StandingState
 
 from skat.table.records import CreateTable, EndedTable, Ending, TableId
@@ -100,7 +100,7 @@ class TestTheStandingFollowsTheChair:
         freed = scene.service.free_held_chair(TableId(scene.table_id), OWNER, nullcontext(True))
 
         assert freed is False
-        assert (scene.table.chairs, scene.book().invitation.ended) == (chairs, ControlOutcome.OWNER_ABSENT)
+        assert (scene.table.chairs, scene.book().ended_call.outcome) == (chairs, CallOutcome.OWNER_AWAY)
         assert scene.standing() == ()
         assert scene.signals == [(frozenset({MOZART.account_id}), ())]
 

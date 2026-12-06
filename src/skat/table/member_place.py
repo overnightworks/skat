@@ -135,8 +135,8 @@ class CallFacts:
 @dataclass(frozen=True)
 class CallOffer:
     """What a call to one agent comes to now; `ends_in_seconds` is the whole seconds an open invitation still stands,
-    `outcome` how the caller's last call ended, while the row shows it, and `row` the state the control draws the agent's
-    row in, None where the agent is not listed.
+    `outcome` how the caller's last call ended, while the row shows it, and `row` the state the control draws the
+    agent's row in, None where the agent is not listed.
     """
 
     answer: core.OfferState | core.InviteRefusal
