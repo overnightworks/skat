@@ -165,13 +165,13 @@ class TestWhileTheLeaseRuns:
 
         assert not is_away(result_table, AGENT_SEAT)
 
-    def test_a_call_the_front_refuses_after_the_gate_admitted_it_renews_too(self, skat, time, agent, result_table):
+    def test_a_call_the_front_refuses_after_the_gate_admitted_it_renews_nothing(self, skat, time, agent, result_table):
         advance(skat, time, LEASE_SECONDS - 10)
         refused = agent.request("tools/list", extra_headers={"origin": "https://elsewhere.test.invalid"})
-        advance(skat, time, LEASE_SECONDS - 10)
+        advance(skat, time, 20)
 
         assert refused.status_code == 403
-        assert not is_away(result_table, AGENT_SEAT)
+        assert is_away(result_table, AGENT_SEAT)
 
     def test_a_call_made_straight_at_a_marked_route_does_not_renew(self, skat, time, issuer, result_table):
         advance(skat, time, LEASE_SECONDS - 10)
