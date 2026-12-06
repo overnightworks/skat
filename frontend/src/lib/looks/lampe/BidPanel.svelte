@@ -1,6 +1,7 @@
 <script lang="ts">
     import {
         chipTap,
+        flagsAt,
         jumpTap,
         jumpWith,
         limitFlipped,
@@ -121,6 +122,7 @@
         <div class="scale" role="group" aria-label={words["bid.allValues"]}>
             <div class="view" {@attach atTheStanding(standing?.value ?? null)}>
                 {#each bar.scale as each (each.value)}
+                    {@const flags = flagsAt(bar, each.value)}
                     <button
                         type="button"
                         class="v"
@@ -135,9 +137,11 @@
                         {...scaleKeyHandlers(bid, each)}
                     >
                         <b>{each.value}</b>
-                        {#if each.game !== null || each.mine}
+                        {#if flags.length > 0 || each.mine}
                             <span class="marks" aria-hidden="true">
-                                <SuitMark game={each.game} />
+                                {#each flags as game (game)}
+                                    <SuitMark {game} />
+                                {/each}
                                 {#if each.mine}{@render pin()}{/if}
                             </span>
                         {/if}
@@ -157,7 +161,7 @@
         <p class="legend" aria-hidden="true">
             <span class="reaches">{words["bid.handReaches"]}</span>
             <span class="games">
-                {#each bar.chips as chip (chip.value)}
+                {#each bar.legend as chip (chip.game)}
                     <span><SuitMark game={chip.game} /><b>{chip.value}</b></span>
                 {/each}
             </span>

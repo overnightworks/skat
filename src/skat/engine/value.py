@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Final
 
 from skat.engine.cards import DECK
 from skat.engine.declaration import Announcement
-from skat.engine.games import NULL_VALUES, GameKind, Trump
+from skat.engine.games import NULL_VALUES, GameKind, NullLevels, Trump
 from skat.engine.narrowing import present
 from skat.engine.tricks import Ending
 
@@ -143,24 +143,25 @@ def value_reached_by_levels(matador_count: int, levels: tuple[Level, ...], base_
 
 @dataclass(frozen=True)
 class HandValue:
-    """A suit game and the value a hand reaches in it."""
+    """A game and the value a hand reaches in it."""
 
     kind: GameKind
     value: int
 
 
-def suit_values(hand: Collection[Card]) -> tuple[HandValue, ...]:
-    """What each suit game is worth with the hand's own matadors and no level above the game, in rising order; of two
-    games worth the same, the one of the higher base value stands for the value.
+def game_values(hand: Collection[Card]) -> tuple[HandValue, ...]:
+    """What each game is worth with the hand's own matadors and no level above the game, one entry per game in rising
+    order, of two games worth the same the one of the lower base value first. Null is worth its plain 23: Hand and
+    Ouvert are declared, not reached by the cards.
     """
-    reached: dict[int, tuple[int, GameKind]] = {}
+    reached: list[tuple[int, int, GameKind]] = []
     for kind in GameKind:
         held, base = matadors(hand, kind), kind.base_value
-        if kind.suit is None or held is None or base is None:
-            continue
-        value = value_reached_by_levels(held.count, (Level.SPIEL,), base)
-        reached[value] = max(reached.get(value, (base, kind)), (base, kind), key=lambda game: game[0])
-    return tuple(HandValue(reached[value][1], value) for value in sorted(reached))
+        if held is None or base is None:
+            reached.append((NULL_VALUES[NullLevels(hand=False, ouvert=False)], 0, kind))
+        else:
+            reached.append((value_reached_by_levels(held.count, (Level.SPIEL,), base), base, kind))
+    return tuple(HandValue(kind, value) for value, _, kind in sorted(reached, key=lambda each: each[:2]))
 
 
 _LEVEL_STEPS: Final = ((False, False), (True, False), (True, True))  # schneider, schwarz
