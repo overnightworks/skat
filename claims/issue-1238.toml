@@ -1,8 +1,0 @@
-claim_id = "22e5d22873f84a4b8ebcf2f3ede25e5b"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "1e6b197fe6ca86fe013d780ba21f62583e8e6cc9"
-branch = "claude/issue-1238-lobby-refusal-in-view"
-scope = ["frontend/src/routes/(start)", "tests"]
-opened_commit = "15eca800c096d65e0ce7fb95256dc18f5526d150"
-whole_reason = "One lobby surface and its test."
