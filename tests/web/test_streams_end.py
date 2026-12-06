@@ -20,6 +20,7 @@ from tests.support.idle_presence import (
     end_no_table,
     idle_agent_leases,
     idle_ask_pulse,
+    idle_changes,
     idle_end_answers,
     idle_hold,
     idle_next_deal,
@@ -127,6 +128,7 @@ class TestAStreamWhoseArrivalWriteFails:
             InMemoryLeases(),
             idle_end_answers(),
             tell_no_standing,
+            idle_changes(),
         )
 
         async def scenario():

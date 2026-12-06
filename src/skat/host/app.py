@@ -355,6 +355,7 @@ def _presence(
         pods.stream_leases,
         _end_answers(steps),
         _standing_signal(tables),
+        changes,
         pods.timers,
     )
 
@@ -365,8 +366,9 @@ def _include_edge_routers(
     tables: TableService,
     pages: BuiltPages,
     database_ready: Callable[[], Awaitable[bool]],
+    pod_alive: Callable[[], bool],
 ) -> None:
-    app.include_router(create_router(pages, database_ready))
+    app.include_router(create_router(pages, database_ready, pod_alive))
     app.add_exception_handler(HTTPException, unknown_address_handler(pages))
     app.include_router(create_account_router(settings.oidc_issuer))
     app.include_router(create_call_router(settings.call_origin, settings.oidc_issuer, tables))
@@ -648,7 +650,7 @@ def create_app(
 
     serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
     app = _new_app(serving)
-    _include_edge_routers(app, settings, tables, pages, database_ready)
+    _include_edge_routers(app, settings, tables, pages, database_ready, presence.alive)
     _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
     app.include_router(create_calling_router(tables, presence, roster, membership))

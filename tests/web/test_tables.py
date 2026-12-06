@@ -34,6 +34,7 @@ from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.idle_presence import (
     idle_agent_leases,
     idle_ask_pulse,
+    idle_changes,
     idle_empty_table,
     idle_end_answers,
     idle_hold,
@@ -223,6 +224,7 @@ class RecordingPresence(Presence):
             InMemoryLeases(),
             idle_end_answers(),
             tell_no_standing,
+            idle_changes(),
         )
         self.woken = []
 
