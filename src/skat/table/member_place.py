@@ -426,12 +426,16 @@ def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str,
 
 
 def _call_row(row: core.ControlRowState | None, told: core.ControlOutcome | None) -> CallRow | None:
-    """The row core drew, narrowed once: core draws an ended row only for a told outcome."""
-    if row is core.ControlRowState.ENDED:
-        if told is None:
-            raise ValueError("core drew an ended row without a told outcome")
-        return EndedRow(told)
-    return row
+    """The row core drew, an ended one with the told outcome core draws it for, None where core lists no row."""
+    match row, told:
+        case core.ControlRowState.ENDED, core.ControlOutcome() as outcome:
+            return EndedRow(outcome)
+        case (
+            core.ControlRowState.AVAILABLE | core.ControlRowState.INVITING | core.ControlRowState.HERE
+        ) as open_row, _:
+            return open_row
+        case _:
+            return None
 
 
 def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:
