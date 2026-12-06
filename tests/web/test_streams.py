@@ -15,6 +15,7 @@ from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import (
     idle_agent_leases,
     idle_ask_pulse,
+    idle_changes,
     idle_empty_table,
     idle_end_answers,
     idle_hold,
@@ -171,6 +172,7 @@ class TestTableViews:
                 InMemoryLeases(),
                 idle_end_answers(),
                 tell_no_standing,
+                idle_changes(),
             )
             stream = stream_of(presence, service, BEN, table_id)
             first = await next_view(stream)

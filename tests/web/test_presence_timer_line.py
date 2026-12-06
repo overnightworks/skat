@@ -16,6 +16,7 @@ from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY
 from tests.support.idle_presence import (
     AGENT_FACTS,
     idle_agent_leases,
+    idle_changes,
     idle_wakes,
     nothing_due,
     tell_no_standing,
@@ -66,6 +67,7 @@ def timers(time, holds, deals, ends, lapses):
         roster,
         EndAnswers(lapses.lapse),
         tell_no_standing,
+        idle_changes(),
     )
     return Timers(presence, time, leases, roster, notes, ends, deals, asks, holds, lapses)
 
