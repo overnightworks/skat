@@ -22,8 +22,9 @@ from tests.web.support.sharing import ServedList
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from playwright.sync_api import Locator, Page
+    from playwright.sync_api import Locator, Page, Route
 
+    from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SeededMember
 
@@ -88,10 +89,16 @@ def sentence(person: Page, words: str) -> Locator:
     return person.get_by_text(words, exact=True)
 
 
-def press_reaches(person: Page, link: Locator, choice_url: str) -> None:
+def press_reaches(person: Page, link: Locator, choice_url: str, browser_coverage: BrowserCoverage) -> None:
     """Pressing `link` takes her to the page where she says yes to agents."""
-    # The account page lives on the host, outside this server; the browser gets an empty page in its place.
-    person.route(choice_url, lambda route: route.fulfill(body=""))
+
+    # The account page lives on the host, outside this server; the browser gets an empty page in its place, once the
+    # collector has taken the coverage of the page she leaves.
+    def answer(route: Route) -> None:
+        if not browser_coverage.cancel_take_reissue(route):
+            route.fulfill(body="")
+
+    person.route(choice_url, answer)
     link.click()
     expect(person).to_have_url(choice_url)
 
@@ -103,6 +110,7 @@ def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
     served: ServedList,
     page_errors: list[str],
     account_name: Callable[[str], str],
+    browser_coverage: BrowserCoverage,
 ) -> None:
     owner = record_page_errors(open_person(username=account_name("Agnes"), **DESKTOP), page_errors)
     path = table_with_an_agent(owner, e2e_server, member_of, served)
@@ -113,7 +121,7 @@ def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
 
     shown = sentence(guest, NOT_KNOWN_YES).filter(has=guest.get_by_role("link"))
     expect(shown).to_be_visible()
-    press_reaches(guest, shown.get_by_role("link"), choice_url)
+    press_reaches(guest, shown.get_by_role("link"), choice_url, browser_coverage)
 
 
 def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
@@ -123,6 +131,7 @@ def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
     served: ServedList,
     page_errors: list[str],
     account_name: Callable[[str], str],
+    browser_coverage: BrowserCoverage,
 ) -> None:
     owner_name = account_name("Carla")
     owner = record_page_errors(open_person(username=owner_name, **DESKTOP), page_errors)
@@ -137,7 +146,7 @@ def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
     alert = guest.get_by_role("alert")
     # innerText follows the layout, so it keeps the words around the link in one flowing sentence.
     expect(alert).to_have_js_property("innerText", NOT_KNOWN_YES)
-    press_reaches(guest, alert.get_by_role("link"), choice_url)
+    press_reaches(guest, alert.get_by_role("link"), choice_url, browser_coverage)
 
 
 def test_a_person_is_told_agents_are_unavailable_while_no_list_is_known(
