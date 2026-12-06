@@ -88,7 +88,7 @@ def sentence(person: Page, words: str) -> Locator:
     return person.get_by_text(words, exact=True)
 
 
-def test_a_person_not_known_yes_is_told_at_the_table_where_she_says_yes(
+def test_a_person_not_known_yes_reaches_where_she_says_yes_from_the_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SeededMember],
@@ -105,7 +105,10 @@ def test_a_person_not_known_yes_is_told_at_the_table_where_she_says_yes(
 
     shown = sentence(guest, NOT_KNOWN_YES).filter(has=guest.get_by_role("link"))
     expect(shown).to_be_visible()
-    expect(shown.get_by_role("link")).to_have_attribute("href", choice_url)
+    # The account page lives on the host, outside this server; the guest's browser gets an empty page in its place.
+    guest.route(choice_url, lambda route: route.fulfill(body=""))
+    shown.get_by_role("link").click()
+    expect(guest).to_have_url(choice_url)
 
 
 def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
