@@ -6,12 +6,12 @@ from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from agents.calling import ControlOutcome, ControlRowState, OfferState
+from agents.calling import ControlOutcome, OfferState
 from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, StandingState
 from sqlalchemy import text
 
 from skat.store.tables import PostgresTableTransactions
-from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer
+from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, EndedRow
 from skat.table.records import Actor, CreateTable, OccupantKind, SitDown, TableId
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -148,7 +148,7 @@ class TestRetention:
 
         shown = service.offers_at(TableId(table_id), calls, streaming(), **viewer_of(calls[0])).listed[0]
 
-        assert (shown.row, shown.outcome) == (ControlRowState.ENDED, ControlOutcome.OWNER_ABSENT)
+        assert shown.row == EndedRow(ControlOutcome.OWNER_ABSENT)
 
     def test_a_read_after_the_outcome_was_kept_forgets_the_invitation_and_its_two_people(
         self, service, engine, transactions, table_id
@@ -252,9 +252,7 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
         )
         later = TableService(transactions, now=lambda: self.SOON_AFTER)
 
-        assert self.offer_of(later, table_id, MOZART) == CallOffer(
-            OfferState.AVAILABLE, outcome=outcome, row=ControlRowState.ENDED
-        )
+        assert self.offer_of(later, table_id, MOZART) == CallOffer(OfferState.AVAILABLE, row=EndedRow(outcome))
 
     def test_a_later_accept_of_an_invitation_that_ran_out_is_stale(self, engine, transactions, table_id):
         self.write_row(engine, table_id, MOZART, expires_at=START)
