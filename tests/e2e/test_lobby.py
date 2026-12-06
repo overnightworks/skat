@@ -30,6 +30,7 @@ from tests.e2e.support.tables import (
     open_start_page,
     plate_of,
     sit_in,
+    sit_through_the_api,
     watch,
 )
 
@@ -447,6 +448,32 @@ def test_a_refused_sit_reads_in_english(
 
     expect(guest.get_by_role("alert")).to_have_text(text(ENGLISH, "lobby.sitFailed"))
     expect_no_german(guest, "lobby.sitFailed")
+
+
+def test_the_answer_to_a_failed_sit_stays_once_its_table_left_the_open_list(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    account_name: Callable[[str], str],
+) -> None:
+    owner_name = account_name("Wanda")
+    owner = record_page_errors(open_person(username=owner_name, **DESKTOP), page_errors)
+    guest = open_person(username=account_name("Xenia"), **DESKTOP)
+    path = open_table(owner, e2e_server, VISIBILITY_OPEN)
+
+    def sit_elsewhere_then_fail(route: Route) -> None:
+        # Her other device took a chair at the table meanwhile, so the table moves to her own list.
+        sit_through_the_api(guest, e2e_server, path, 3)
+        route.fulfill(status=422, content_type="application/json", body="{}")
+
+    guest.route(f"**{TABLE_SIT_SUFFIX}", sit_elsewhere_then_fail)
+    open_start_page(guest, e2e_server)
+
+    sit_buttons_of(open_card(guest, owner_name), owner_name).first.click()
+
+    expect(own_entry(guest, owner_name)).to_be_visible()
+    expect(open_card(guest, owner_name)).to_have_count(0)
+    expect(guest.get_by_role("alert")).to_have_text(text(SOURCE_LANGUAGE, "lobby.sitFailed"))
 
 
 def test_the_empty_open_list_reads_in_english(
