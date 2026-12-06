@@ -1,0 +1,8 @@
+claim_id = "4e47674b603546028dba7bb5ae5df95c"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "af1b83d3647e99627fe02ea93cf91ece3dd46025"
+branch = "claude/issue-1216-seat-refusal-kit-words"
+scope = ["frontend"]
+opened_commit = "131fb62fce358079ddbeab506f5e6eff93665ceb"
+whole_reason = "The pin, its breaking HearingSwitch change and the seat-refusal words land together, or the page stops building."
