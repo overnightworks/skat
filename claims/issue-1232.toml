@@ -1,0 +1,8 @@
+claim_id = "fa1b409f82584396a6b302fbd7493998"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "d70b52341f373a1e8006208ae107d2d03af2c8b7"
+branch = "claude/issue-1232-webauth-0-56"
+scope = ["README.md", "frontend/src", "pyproject.toml", "scripts/generate_wire.py", "src/skat/host/app.py", "src/skat/web", "tests", "uv.lock"]
+opened_commit = "2465fe3468793d8109537423aa838ff33355241c"
+whole_reason = "webauth 0.56.0 breaks every one of these sites at once, so the pin and all its steps land in one change."
