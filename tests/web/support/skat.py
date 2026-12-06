@@ -26,6 +26,7 @@ from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.payload_cards import DEALER_SEAT, seated_three, with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.skat_issuer import discovery_calls
 from tests.web.support.playing import Table
 
 FETCH = {"accept": "application/json"}
@@ -149,8 +150,9 @@ class Skat:
             **({} if chair_clock is None else {"chair": chair_clock}),
             **({} if wall_clock is None else {"wall": wall_clock}),
         )
+        settings = sign_in_settings().settings
         self.app = create_app(
-            sign_in_settings().settings,
+            settings,
             page_build=FIXTURE_DIRECTORY,
             tables=WiredTableService(
                 self.store,
@@ -161,7 +163,7 @@ class Skat:
             rule_sets=RuleSetService(self.rule_set_store),
             stores=self.stores,
             clocks=clocks,
-            **app_options,
+            **{"issuer_calls": discovery_calls(settings.oidc_issuer), **app_options},
             **single_pod(chair_clock=chair_clock, chair_scheduler=app_options.get("chair_scheduler"), **(pod or {})),
         )
         self.config = installed_web_auth_config(self.app)
@@ -327,12 +329,14 @@ def read(skat, headers, table_id):
 
 
 def skat_app(sign_in_settings, stores):
+    settings = sign_in_settings().settings
     return create_app(
-        sign_in_settings().settings,
+        settings,
         page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),
         stores=stores,
+        issuer_calls=discovery_calls(settings.oidc_issuer),
         **single_pod(),
     )
 
