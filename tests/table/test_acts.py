@@ -42,7 +42,10 @@ A_STAGE_WITH_GRAND_HAND = TableOptions(
 )
 
 
-def a_hand(progress=None, series=Series(36, 1), options=None):  # noqa: B008 - Series is frozen
+FIRST_OF_36 = Series(36, 1)
+
+
+def a_hand(progress=None, series=FIRST_OF_36, options=None):
     return replace(table_in(progress or HandProgress(), options), series=series)
 
 

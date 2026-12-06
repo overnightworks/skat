@@ -45,7 +45,7 @@ from tests.support.end_session_page import EndSessionPage
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits
 from tests.support.log_lines import lines_of, logged
 from tests.support.page_build import fixture_pages, served_page
-from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER, TEST_PUBLIC_ORIGIN, SignInSettings
+from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN, SignInSettings
 from tests.support.signed_in import new_id_token
 from tests.support.skat_issuer import SkatIssuer
 
@@ -141,9 +141,9 @@ def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
         sign_in.settings.oidc_client_secret_file.write_text(
             sign_in.client_secret + ("\r\n" if windows_line_ending else "\n")
         )
-        configs = build_sign_in_configs(sign_in.settings, in_process_rate_limits())
         issuer = SkatIssuer(sign_in)
         calls = issuer.calls
+        configs = build_sign_in_configs(sign_in.settings, in_process_rate_limits(), calls)
         if key_set_of is not None:
             calls = replace(calls, fetch_key_set=key_set_of.fetch_key_set)
         stores = in_memory_stores(audit)
@@ -243,8 +243,8 @@ class TestStart:
         location = urlsplit(response.headers["location"])
         query = parse_qs(location.query)
         assert response.status_code == 303
-        assert f"{location.scheme}://{location.netloc}{location.path}" == (
-            f"{harness.sign_in.settings.oidc_issuer}/protocol/openid-connect/auth"
+        assert harness.issuer.discovered("authorization_endpoint") == (
+            f"{location.scheme}://{location.netloc}{location.path}"
         )
         assert {name: query[name] for name in ("client_id", "redirect_uri", "response_type", "scope")} == {
             "client_id": [harness.sign_in.settings.realm.client_id],
@@ -422,7 +422,7 @@ class TestLogout:
         cookies = set_cookies(response)
         assert response.status_code == 200
         assert response.headers["cache-control"] == "no-store"
-        assert page.action == f"{TEST_ISSUER}/protocol/openid-connect/logout"
+        assert page.action == harness.issuer.discovered("end_session_endpoint")
         assert page.fields == {
             "client_id": harness.sign_in.settings.realm.client_id,
             "post_logout_redirect_uri": TEST_PUBLIC_ORIGIN + LOGIN_PATH,

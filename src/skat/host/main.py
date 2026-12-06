@@ -27,7 +27,7 @@ from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.routes import BUILD_DIRECTORY
 from skat.web.secret_files import read_secret_file
 from skat.web.settings import DatabaseSettings, ServerSettings, from_environment
-from skat.web.sign_in import LoggingAuditSink
+from skat.web.sign_in import ISSUER_OVER_HTTPS, LoggingAuditSink, SkatIssuerCalls
 
 if TYPE_CHECKING:
     import socket
@@ -121,11 +121,12 @@ def main(
     run_server: Callable[..., None] = serve,
     build_directory: Path = BUILD_DIRECTORY,
     presence_timers: PresenceTimers = PRODUCTION_TIMERS,
+    issuer_calls: SkatIssuerCalls = ISSUER_OVER_HTTPS,
 ) -> None:
     command = command_line_parser().parse_args(arguments).command
     logline.configure("skat")
     with _process_lifetime(command):
-        _run(command, run_server, build_directory, presence_timers)
+        _run(command, run_server, build_directory, presence_timers, issuer_calls)
 
 
 @contextmanager
@@ -150,7 +151,13 @@ def _process_lifetime(command: str) -> Generator[None]:
         log.info("process.stopped", command=command)
 
 
-def _run(command: str, run_server: Callable[..., None], build_directory: Path, presence_timers: PresenceTimers) -> None:
+def _run(
+    command: str,
+    run_server: Callable[..., None],
+    build_directory: Path,
+    presence_timers: PresenceTimers,
+    issuer_calls: SkatIssuerCalls,
+) -> None:
     if command == "migrate":
         database = from_environment(DatabaseSettings)
         with logline.StepTimer("migration.ended", _STEP_LOGGER):
@@ -172,6 +179,7 @@ def _run(command: str, run_server: Callable[..., None], build_directory: Path, p
             stream_leases=shared_stream_leases(settings.redis_url, lasts=presence_timers.stream_lease_lasts),
             timers=presence_timers,
         ),
+        issuer_calls=issuer_calls,
         database_ready=ReadinessProbe.over(engine),
     )
     run_server(app, **uvicorn_options(settings))

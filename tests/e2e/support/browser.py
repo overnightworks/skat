@@ -8,7 +8,7 @@ from playwright.sync_api import Error as PlaywrightError
 from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH
 from skat.web.sign_in import DOCUMENT_DESTINATION, FETCH_DESTINATION_HEADER
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.support.sign_in_settings import LOGIN_GROUP, TEST_ISSUER
+from tests.support.sign_in_settings import LOGIN_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,7 +23,6 @@ LEGAL_LINKS = {
     "legal.privacy": f"{LEGAL_ORIGIN}/datenschutz#skat",
     "legal.terms": f"{LEGAL_ORIGIN}/nutzungsbedingungen#skat",
 }
-ISSUER_END_SESSION_URL = f"{TEST_ISSUER}/protocol/openid-connect/logout"
 ACCOUNT_AVATAR = ".account-button"
 ACCOUNT_MENU = "#accountMenu"
 # Chromium words a 401 answer to a fetch like this, and names the address in the message location.

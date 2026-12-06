@@ -18,6 +18,7 @@ from tests.support.log_lines import logged
 from tests.support.page_build import FIXTURE_DIRECTORY, IMMUTABLE_FILE
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import discovery_calls
 
 PROXY_ADDRESS = "203.0.113.9"
 FORWARDED_CLIENT = "198.51.100.7"
@@ -34,6 +35,7 @@ def stores():
 def app(sign_in_settings, stores):
     return create_app(
         sign_in_settings(trusted_proxies=PROXY_ADDRESS).settings,
+        issuer_calls=discovery_calls(),
         page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),

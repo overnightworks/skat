@@ -85,7 +85,6 @@ FORM_POST = {"content-type": "application/x-www-form-urlencoded"}
 SAME_ORIGIN_FORM_POST = {**FORM_POST, "origin": TEST_PUBLIC_ORIGIN}
 JSON_POST = {"content-type": "application/json"}
 CROSS_SITE_FORM_POST = {**FORM_POST, "origin": "https://evil.example"}
-END_SESSION_URL = f"{TEST_ISSUER}/protocol/openid-connect/logout"
 EXPECTED_CONTENT_SECURITY_POLICY = (
     "default-src 'none'; base-uri 'self'; "
     f"script-src 'self' '{FIXTURE_SCRIPT_HASH}' '{CALL_PAGE_SCRIPT_HASHES['de']}' '{CALL_PAGE_SCRIPT_HASHES['en']}'; "
@@ -281,7 +280,7 @@ class TestLogout:
         response = application.request("POST", LOGOUT_PATH, member, **SAME_ORIGIN_FORM_POST)
 
         assert response.status_code == 200
-        assert f'<form method="post" action="{END_SESSION_URL}">' in response.text
+        assert f'<form method="post" action="{application.issuer.discovered("end_session_endpoint")}">' in response.text
         assert response.headers["cache-control"] == "no-store"
         assert "form-action https://issuer.test.invalid" in response.headers["content-security-policy"]
         assert application.stores.sessions.load(member.session.id) is None
@@ -301,7 +300,7 @@ class TestLogout:
         response = application.request("POST", LOGOUT_PATH, member, **headers)
 
         assert response.status_code == 200
-        assert f'action="{END_SESSION_URL}"' in response.text
+        assert f'action="{application.issuer.discovered("end_session_endpoint")}"' in response.text
         assert "id_token_hint" not in response.text
         assert self.cleared_cookie_paths(response) == self.expected_cleared_paths(application)
 

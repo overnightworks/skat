@@ -5,6 +5,7 @@ Git says which revision files that tag held; `skat.store.migrate` holds the rule
 """
 
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -22,8 +23,9 @@ REVISION_LINE = re.compile(r"^revision\s*=\s*[\"'](\w+)[\"']", re.MULTILINE)
 
 
 def _git(repository: Path, *arguments: str) -> str:
+    executable = shutil.which("git") or sys.exit("check_contraction_order: git is not on the path")
     return subprocess.run(  # noqa: S603 - git with fixed arguments and a tag name git listed
-        ["git", "-C", str(repository), *arguments],  # noqa: S607 - git is looked up on the path
+        [executable, "-C", str(repository), *arguments],
         check=True,
         capture_output=True,
         text=True,

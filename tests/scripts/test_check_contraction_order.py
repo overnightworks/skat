@@ -17,7 +17,7 @@ CONTRACTING = FixtureRevision("contract_one", contracts=True)
 
 def git(repository: Path, *arguments: str) -> None:
     identity = ("-c", "user.name=Test", "-c", "user.email=test@example.org")
-    subprocess.run(["git", "-C", str(repository), *identity, *arguments], check=True, capture_output=True)  # noqa: S603, S607 - fixed arguments
+    subprocess.run(["git", "-C", str(repository), *identity, *arguments], check=True, capture_output=True)  # noqa: S603 - fixed arguments
 
 
 def release(repository: Path, tag: str, revisions: frozenset[str]) -> None:
