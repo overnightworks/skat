@@ -9,7 +9,7 @@ from skat.web.constants import AUTH_CALLBACK_PATH, AUTH_START_PATH, LOGIN_PATH, 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, go_to_the_issuer, record_page_errors, sign_in_at_issuer
 from tests.e2e.support.kit_words import kit_text
-from tests.e2e.support.people import FORM_FACTORS, playwright_cookies
+from tests.e2e.support.people import FORM_FACTORS
 from tests.e2e.support.server import LOOPBACK_HOST
 from tests.support.sign_in_settings import TEST_ISSUER, TEST_REALM
 from tests.support.signed_in import signed_in_member
@@ -91,7 +91,7 @@ def test_a_forged_or_expired_session_cookie_is_treated_as_no_session(
         lifetime_ago = config.wall_clock() - config.session_lifetime.idle_seconds - EXPIRED_SECONDS_AGO
         opened_back_then = replace(config, wall_clock=lambda: lifetime_ago)
         member = signed_in_member(e2e_server.stores, opened_back_then)
-        cookies = playwright_cookies(member.session, config)
+        cookies = member.session.browser_cookies(LOOPBACK_HOST)
     else:
         cookies = [
             {
