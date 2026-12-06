@@ -4,11 +4,10 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Final, NoReturn, Protocol, cast
+from typing import TYPE_CHECKING, Final, NoReturn, cast
 
 import structlog
-from agents.mcp_server import PlaceStore, ResourceChanges
-from agents.mcp_server.place_store import LeaseRecord
+from agents.mcp_server import AgentPlaceStore, PlaceStore, ResourceChanges
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -136,12 +135,6 @@ async def _always_ready() -> bool:  # NOSONAR(S7503) the database_ready port is 
 def end_with_sigterm() -> None:
     """Ask the server to stop as an orchestrator does, which ends its streams and lets the platform restart it."""
     signal.raise_signal(signal.SIGTERM)
-
-
-class AgentPlaceStore(PlaceStore, LeaseRecord, Protocol):
-    """The one store of the agents' place: what listens and what changed, and each agent's lease with its name and
-    owner. agents' `RedisPlaceStore` is its adapter.
-    """
 
 
 @dataclass(frozen=True, kw_only=True)
