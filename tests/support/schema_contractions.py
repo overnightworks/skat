@@ -198,7 +198,7 @@ def unreadable_by_the_release_before(before: dict[str, TableFacts], after: dict[
     old_admissions = admissions(before)
     return [
         f"table {table}: column {column} admits {value!r}, which the release before does not read; list it and "
-        f"hold it back (`held_back`) in this release, and write it in the next"
+        f"hold it back with a `<column> <> ALL (ARRAY[...])` check in this release, and write it in the next"
         for (table, column), admission in sorted(admissions(after).items())
         if (old := old_admissions.get((table, column)))
         for value in sorted(admission.writable - old.listed)

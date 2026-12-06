@@ -2,12 +2,11 @@ import re
 import subprocess
 
 import pytest
-from sqlalchemy import Column, MetaData, Table, Text
 
 from skat.store.migrate import MIGRATIONS_DIRECTORY
-from skat.store.schema import held_back, metadata, one_of
+from skat.store.schema import metadata
 from tests.support.migrations import FixtureRevision, has_revision, upgrade_to, write_revisions
-from tests.support.schema_contractions import Admission, admissions, schema_facts, unreadable_by_the_release_before
+from tests.support.schema_contractions import admissions, schema_facts, unreadable_by_the_release_before
 
 pytestmark = pytest.mark.postgres
 
@@ -86,18 +85,6 @@ def test_the_admissions_at_head_equal_those_of_a_database_built_from_the_metadat
     metadata.create_all(unmigrated_engine)
 
     assert admissions(schema_facts(engine)) == admissions(schema_facts(unmigrated_engine))
-
-
-def test_the_hold_back_helper_builds_a_check_the_reflection_reads_as_a_hold_back(unmigrated_engine):
-    scratch = Table(
-        "scratch", MetaData(), Column("status", Text), one_of("status", ("a", "b", "c"), "scratch_status_is_known")
-    )
-    scratch.append_constraint(held_back("status", ["c"]))
-    scratch.metadata.create_all(unmigrated_engine)
-
-    assert admissions(schema_facts(unmigrated_engine)) == {
-        ("scratch", "status"): Admission(frozenset("abc"), frozenset("c"))
-    }
 
 
 def _git(*arguments: str) -> str:
