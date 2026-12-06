@@ -8,9 +8,9 @@ from starlette.exceptions import HTTPException
 
 from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH
 from skat.web.routes import create_router, unknown_address_handler
-from skat.web.sign_in import build_sign_in_configs
-from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits
+from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import fixture_pages, served_shell
+from tests.support.skat_issuer import configs_built_from
 
 
 class Database:
@@ -47,7 +47,7 @@ def pod() -> Pod:
 def application(sign_in_settings, database, pod):
     application = FastAPI()
     sessions = in_memory_stores().sessions
-    web_auth = build_sign_in_configs(sign_in_settings().settings, in_process_rate_limits()).web_auth
+    web_auth = configs_built_from(sign_in_settings().settings).web_auth
     pages = fixture_pages(sessions, web_auth)
     application.include_router(create_router(pages, database, pod))
     application.add_exception_handler(HTTPException, unknown_address_handler(pages))

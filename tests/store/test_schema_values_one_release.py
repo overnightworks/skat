@@ -101,8 +101,8 @@ def test_the_hold_back_helper_builds_a_check_the_reflection_reads_as_a_hold_back
 
 
 def _git(*arguments: str) -> str:
-    finished = subprocess.run(  # noqa: S603, S607 - git with the test's own arguments
-        ["git", *arguments],  # noqa: S607
+    finished = subprocess.run(  # noqa: S603 - git with the test's own arguments
+        ["git", *arguments],
         cwd=MIGRATIONS_DIRECTORY,
         capture_output=True,
         text=True,

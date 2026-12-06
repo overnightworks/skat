@@ -62,6 +62,7 @@ from skat.web.sign_in import (
     ISSUER_OVER_HTTPS,
     SignInConfigs,
     SignInPorts,
+    SkatIssuerCalls,
     build_sign_in_configs,
     build_web_auth,
     create_pages_router,
@@ -620,7 +621,7 @@ def create_app(
     rule_sets: RuleSetService,
     stores: SignInPorts,
     pods: PodLinks,
-    issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
+    issuer_calls: SkatIssuerCalls = ISSUER_OVER_HTTPS,
     heartbeat_seconds: float = STREAM_HEARTBEAT_SECONDS,
     clocks: Clocks = STANDARD_CLOCKS,
     chair_scheduler: Scheduler | None = None,
@@ -628,7 +629,7 @@ def create_app(
     resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
-    sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, clocks.wall)
+    sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
     pages = load_built_pages(page_build, stores.sessions, sign_in_configs.web_auth)
     looks = read_look_manifests(page_build)
 

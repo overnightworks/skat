@@ -6,7 +6,7 @@ its base, so a scene holds traced acts and untraced ones.
 """
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 
 from sqlalchemy import func, select
@@ -70,7 +70,7 @@ class HandScene:
     name: str
     build: Build
     next_steps: tuple[NextStep, ...]
-    options: TableOptions = TableOptions()  # noqa: RUF009 - TableOptions is frozen
+    options: TableOptions = field(default_factory=TableOptions)
     dealt: bool = True
 
 
@@ -318,7 +318,7 @@ def stepped(before: TableRecord, step: NextStep) -> TableRecord:
     return replace(after, traces=traces_after(before, after, NEXT_TRACE))
 
 
-def a_dealt_table(options: TableOptions = TableOptions()) -> TableRecord:  # noqa: B008 - TableOptions is frozen
+def a_dealt_table(options: TableOptions | None = None) -> TableRecord:
     """A dealt table in memory, at the first game of its series."""
     return replace(table_in(HandProgress(), options), series=Series(SERIES_LENGTH, 1))
 

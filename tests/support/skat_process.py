@@ -30,17 +30,20 @@ START_DEADLINE_SECONDS = 60
 STOP_DEADLINE_SECONDS = 30
 MIGRATE_DEADLINE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 10
-# What `skat serve` runs, on the tests' page build instead of the frontend's.
+# What `skat serve` runs, on the tests' page build instead of the frontend's, its issuer's discovery answered by a
+# fake for the issuer the environment names.
 SERVE = (
-    "import sys; from pathlib import Path; from skat.host.main import main; "
-    "main(['serve'], build_directory=Path(sys.argv[1]))"
+    "import os, sys; from pathlib import Path; from skat.host.main import main; "
+    "from tests.support.skat_issuer import discovery_calls; "
+    "main(['serve'], build_directory=Path(sys.argv[1]), issuer_calls=discovery_calls(os.environ['SKAT_OIDC_ISSUER']))"
 )
 # SERVE with the presence's timers a test names. It stays a separate text because a pod of another
 # release does not accept `presence_timers` and must keep running SERVE; this one's release must.
 SERVE_WITH_TIMERS = (
-    "import datetime, sys; from pathlib import Path; from skat.host.main import main; "
-    "from skat.web.presence_timers import PresenceTimers; "
-    "main(['serve'], build_directory=Path(sys.argv[1]), presence_timers={timers!r})"
+    "import datetime, os, sys; from pathlib import Path; from skat.host.main import main; "
+    "from skat.web.presence_timers import PresenceTimers; from tests.support.skat_issuer import discovery_calls; "
+    "main(['serve'], build_directory=Path(sys.argv[1]), presence_timers={timers!r}, "
+    "issuer_calls=discovery_calls(os.environ['SKAT_OIDC_ISSUER']))"
 )
 MIGRATE = "from skat.host.main import main; main(['migrate'])"
 

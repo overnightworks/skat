@@ -1,10 +1,10 @@
 """Tests for the script that records the voice from the speech service."""
 
-import http.client
 import json
 import math
 from typing import TYPE_CHECKING
 
+import httpx2
 import pytest
 
 from scripts import record_voice
@@ -59,17 +59,16 @@ def test_a_recording_lies_in_the_directory_of_its_language_under_its_key(tmp_pat
 def test_the_request_asks_ryan_for_the_text_in_its_language_with_both_tokens() -> None:
     request = record_voice.speech_request(SERVICE, record_voice.SpokenLine("en", "voice.value18", "eighteen"))
 
-    assert request.full_url == "http://127.0.0.1:9/v1/audio/speech"
-    assert isinstance(request.data, bytes)
-    assert json.loads(request.data) == {
+    assert str(request.url) == "http://127.0.0.1:9/v1/audio/speech"
+    assert json.loads(request.content) == {
         "model": "qwen3-tts-1.7b",
         "input": "eighteen",
         "voice": "ryan",
         "language": "en",
         "response_format": "wav",
     }
-    assert request.get_header("Speech-workload-token") == "workload-token"
-    assert request.get_header("Authorization") == "Bearer person-token"
+    assert request.headers["Speech-Workload-Token"] == "workload-token"
+    assert request.headers["Authorization"] == "Bearer person-token"
 
 
 def test_a_run_records_the_missing_keys_and_keeps_the_ones_it_has(tmp_path: Path) -> None:
@@ -117,7 +116,7 @@ def test_a_recording_that_runs_on_past_its_text_is_made_again(tmp_path: Path) ->
 
 def test_a_recording_the_service_cut_off_is_made_again(tmp_path: Path) -> None:
     line = record_voice.SpokenLine("de", "voice.kontra", "Kontra")
-    answers: list[bytes | Exception] = [http.client.IncompleteRead(b""), TimeoutError(), b"mp3"]
+    answers: list[bytes | Exception] = [httpx2.ReadError("cut off"), TimeoutError(), b"mp3"]
 
     def speak(_: record_voice.SpokenLine) -> bytes:
         answer = answers.pop(0)

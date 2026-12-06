@@ -10,6 +10,7 @@ from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import discovery_calls
 
 CALL_ORIGIN = "https://call.test.invalid"
 
@@ -17,6 +18,7 @@ CALL_ORIGIN = "https://call.test.invalid"
 def _client(sign_in_settings, stores, **overrides):
     app = create_app(
         sign_in_settings(**overrides).settings,
+        issuer_calls=discovery_calls(),
         page_build=FIXTURE_DIRECTORY,
         tables=in_memory_tables(),
         rule_sets=in_memory_rule_sets(),

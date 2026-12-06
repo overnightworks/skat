@@ -16,6 +16,7 @@ from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import discovery_calls
 
 LOOPBACK_HOST = "127.0.0.1"
 
@@ -42,6 +43,7 @@ def test_stopping_the_server_with_streams_open_on_several_tables_ends_them_all_a
     tables = in_memory_tables()
     app = create_app(
         settings,
+        issuer_calls=discovery_calls(),
         page_build=FIXTURE_DIRECTORY,
         tables=tables,
         rule_sets=in_memory_rule_sets(),
