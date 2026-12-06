@@ -677,8 +677,9 @@ def standings_of(
     now: datetime,
 ) -> tuple[Standing, ...]:
     """Every table the agent holds a chair at or has an open invitation to, from one read; the read forgets an
-    ended call of the agent that was told long enough by `now`, and an invitation that ran out, and reads each table
-    it holds a chair at again for its chairs and whether a hand was dealt, to state it as `standing_state_at` does.
+    ended call of the agent, or an invitation that ran out, once it was told long enough by `now`, and reads each
+    table it holds a chair at again for its chairs and whether a hand was dealt, to state it as `standing_state_at`
+    does.
     """
     with transactions.begin() as transaction:
         entries = transaction.locked_book_entries_of(agent_account)
