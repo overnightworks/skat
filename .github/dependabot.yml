@@ -2,10 +2,19 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # why: quality's gate judges this entry (dependabot-updates): its pins move
+    # every day of the week, in one group, past the cooldown.
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: "0 5 * * *"
     cooldown:
       default-days: 7
+      exclude:
+        - "overnightworks/quality*"
+    groups:
+      quality:
+        patterns:
+          - "overnightworks/quality*"
   - package-ecosystem: uv
     directory: /
     schedule:
