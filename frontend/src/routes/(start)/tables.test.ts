@@ -708,6 +708,19 @@ describe("asking for a table", () => {
     });
 
     it.each([
+        [
+            "an agent at the table that she has not said yes to",
+            { reason: "not-everyone-agreed", holder_name: null, choice_url: "/choice" },
+            { kind: "not-known-yes", choiceUrl: "/choice" },
+        ],
+        ["no sharing list known", { reason: "no-sharing-list", holder_name: null }, { kind: "agents-unavailable" }],
+    ])("reports a chair refused for %s", async (_name, body, refusal) => {
+        answerWith(Response.json(body, { status: 409 }));
+
+        expect(await sitDown(TABLE_ID, 1, "command-1")).toEqual({ kind: "refused", refusal });
+    });
+
+    it.each([
         ["a command id that came back with another request", Response.json({ detail: "reused" }, { status: 409 })],
         ["a conflict without a body", new Response(null, { status: 409 })],
         ["a conflict with a null body", Response.json(null, { status: 409 })],

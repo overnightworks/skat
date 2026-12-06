@@ -1,4 +1,5 @@
 import { handWaits } from "#lib/openChair.ts";
+import type { SeatRefusal } from "#lib/seatRefusal.ts";
 import { words } from "#lib/words.ts";
 import {
     copyTableLink,
@@ -12,10 +13,16 @@ import { sitStep } from "./choice.ts";
 
 export const TAKEN_NOTICE_MILLISECONDS = 4000;
 
-/** What a person is told and asked about sitting and standing: the chair whose tap asks first, who got a taken chair, and what could not be sent. The page's own controls write their notes here too. */
-export const chairTalk = $state<{ asking: number | null; taken: string | null; note: string }>({
+/** What a person is told and asked about sitting and standing: the chair whose tap asks first, who got a taken chair, why a chair was refused, and what could not be sent. The page's own controls write their notes here too. */
+export const chairTalk = $state<{
+    asking: number | null;
+    taken: string | null;
+    refusal: SeatRefusal | null;
+    note: string;
+}>({
     asking: null,
     taken: null,
+    refusal: null,
     note: "",
 });
 
@@ -25,6 +32,7 @@ let takenTimer: ReturnType<typeof setTimeout> | undefined;
 export function resetChairTalk(): void {
     chairTalk.asking = null;
     chairTalk.taken = null;
+    chairTalk.refusal = null;
     chairTalk.note = "";
     clearTimeout(takenTimer);
 }
@@ -39,18 +47,21 @@ export function dropQuestion(): void {
 }
 
 /**
- * Sends a seat command and tells what came of it: a chair that was taken says who holds it now, a command that could
- * not be sent says so. A seated or freed chair reaches this page through its stream like every other page's, so the
+ * Sends a seat command and tells what came of it: a chair that was taken says who holds it now, a chair refused says
+ * why, a command that could not be sent says so. A seated or freed chair reaches this page through its stream like every other page's, so the
  * answer's table never replaces the streamed view.
  */
 export async function sendSeatCommand(command: Promise<Outcome>): Promise<Outcome> {
     chairTalk.note = "";
     chairTalk.taken = null;
+    chairTalk.refusal = null;
     const answer = await command;
     if (answer.kind === "taken") {
         chairTalk.taken = answer.holder;
         clearTimeout(takenTimer);
         takenTimer = setTimeout(() => (chairTalk.taken = null), TAKEN_NOTICE_MILLISECONDS);
+    } else if (answer.kind === "refused") {
+        chairTalk.refusal = answer.refusal;
     } else if (answer.kind !== "table") {
         chairTalk.note = words["table.commandFailed"];
     }

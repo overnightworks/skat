@@ -11,6 +11,7 @@ import json
 import os
 import re
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -19,6 +20,8 @@ from uuid import uuid4
 from playwright.sync_api import Error as PlaywrightError
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from playwright.sync_api import BrowserContext, CDPSession, Frame, Page, Request, Route
 
 BROWSER_COVERAGE_DIRECTORY_VARIABLE = "SKAT_BROWSER_COVERAGE_DIR"
@@ -138,3 +141,16 @@ class BrowserCoverage:
         for page in self._sessions:
             if not page.is_closed():
                 self._take(page)
+
+
+@contextmanager
+def served_from(origin: str, page: Page, browser_coverage: BrowserCoverage, body: str) -> Iterator[None]:
+    """Answer the page's navigations to `origin` with `body`, once the collector has taken the page it leaves."""
+
+    def answer(route: Route) -> None:
+        if not browser_coverage.cancel_take_reissue(route):
+            route.fulfill(content_type="text/html", body=body)
+
+    page.route(f"{origin}/**", answer)
+    yield
+    page.unroute(f"{origin}/**", answer)

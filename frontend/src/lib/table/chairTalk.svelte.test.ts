@@ -3,7 +3,14 @@ import { table } from "#lib/cues.fixtures.ts";
 import { words } from "#lib/words.ts";
 import type { Hand, Table } from "../../routes/(start)/tables.ts";
 import { TABLE_SIT_SUFFIX, TABLE_STAND_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
-import { chairTalk, resetChairTalk, settleQuestion, TAKEN_NOTICE_MILLISECONDS } from "./chairTalk.svelte.ts";
+import {
+    chairTalk,
+    resetChairTalk,
+    sendSeatCommand,
+    settleQuestion,
+    TAKEN_NOTICE_MILLISECONDS,
+} from "./chairTalk.svelte.ts";
+import { sitDown } from "../../routes/(start)/tables.ts";
 import { surfaceIntents } from "./intents.ts";
 
 const OPEN = 2;
@@ -91,6 +98,20 @@ describe("sitting and standing through the intents", () => {
         surfaceIntents(table).stand();
 
         expect(requests().map((request) => request.path)).toEqual([`${TABLES_PATH}/${table.id}${TABLE_STAND_SUFFIX}`]);
+    });
+
+    it("keeps what a refused chair says until the next seat command", async () => {
+        answerWith(
+            Response.json({ reason: "not-everyone-agreed", holder_name: null, choice_url: "/choice" }, { status: 409 }),
+        );
+
+        await sendSeatCommand(sitDown("t", 1, "command-1"));
+        expect(chairTalk.refusal).toEqual({ kind: "not-known-yes", choiceUrl: "/choice" });
+        expect(chairTalk.note).toBe("");
+
+        answerWith(Response.json(table(1, [10, 10, 10])));
+        await sendSeatCommand(sitDown("t", 1, "command-2"));
+        expect(chairTalk.refusal).toBeNull();
     });
 
     it("tells who got a taken chair for a moment", async () => {
