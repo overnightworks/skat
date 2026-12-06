@@ -12,6 +12,7 @@ from skat.table.member_place import (
     ENDED_CALL_KEPT,
     BookEntry,
     CallOffer,
+    EndedRow,
     InvitationId,
     OpenInvitation,
     call_offer_of,
@@ -191,7 +192,7 @@ class TestTheRowAnAgentRefusedForTheAdmissionKeeps:
 
         offer = call_offer_of(facts(present_admission=Admission.NOT_KNOWN_YES), a_table_with_a_free_chair(), entry, NOW)
 
-        assert (offer.row, offer.outcome) == (ControlRowState.ENDED, ControlOutcome.NOT_EVERYONE_AGREED)
+        assert offer.row == EndedRow(ControlOutcome.NOT_EVERYONE_AGREED)
 
 
 class TestAnInvitingRowTellsWhenItsInvitationEnds:
@@ -240,17 +241,17 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
 
         offer = call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW)
 
-        assert offer == CallOffer(OfferState.AVAILABLE, outcome=outcome, row=ControlRowState.ENDED)
+        assert offer == CallOffer(OfferState.AVAILABLE, row=EndedRow(outcome))
 
     def test_the_outcome_stays_with_the_row_when_the_call_cannot_be_made_again_for_the_room_or_the_owner(self):
         busy = entry_ended(VIEWER, CallOutcome.BUSY)
         away = entry_ended(VIEWER, CallOutcome.OWNER_AWAY)
 
         assert call_offer_of(facts(), table_in(HandProgress()), busy, NOW) == CallOffer(
-            InviteRefusal.NO_FREE_SEAT, outcome=ControlOutcome.BUSY, row=ControlRowState.ENDED
+            InviteRefusal.NO_FREE_SEAT, row=EndedRow(ControlOutcome.BUSY)
         )
         assert call_offer_of(facts(owner_present=False), a_table_with_a_free_chair(), away, NOW) == CallOffer(
-            InviteRefusal.OWNER_ABSENT, outcome=ControlOutcome.OWNER_ABSENT, row=ControlRowState.ENDED
+            InviteRefusal.OWNER_ABSENT, row=EndedRow(ControlOutcome.OWNER_ABSENT)
         )
 
     def test_only_the_caller_has_it(self):
@@ -270,12 +271,12 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
     def test_it_is_there_just_before_the_kept_time_has_passed(self):
         entry = entry_ended(VIEWER, CallOutcome.BUSY, at=NOW - ENDED_CALL_KEPT + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is ControlOutcome.BUSY
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(ControlOutcome.BUSY)
 
     def test_an_invitation_that_ran_out_is_told_as_no_answer_until_the_kept_time_has_passed(self):
         entry = entry_inviting(VIEWER, expires_at=NOW - ENDED_CALL_KEPT + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is ControlOutcome.NO_ANSWER
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(ControlOutcome.NO_ANSWER)
 
     @pytest.mark.parametrize(
         ("kept", "outcome"),
@@ -287,7 +288,7 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
     def test_a_read_on_a_clock_before_the_end_it_sees_still_tells_the_caller(self, kept, outcome):
         entry = entry_ended(VIEWER, kept, at=NOW + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).outcome is outcome
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(outcome)
 
     def test_a_call_under_way_has_no_outcome_yet(self):
         entry = entry_inviting(VIEWER)
@@ -304,12 +305,12 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
             pytest.param({"agent_listens": False}, id="the-agent-does-not-listen"),
         ],
     )
-    def test_a_row_that_is_not_offered_to_the_caller_tells_no_outcome_and_lists_no_row(self, changes):
+    def test_a_row_that_is_not_offered_to_the_caller_lists_no_row(self, changes):
         entry = entry_ended(VIEWER, CallOutcome.BUSY)
 
         offer = call_offer_of(facts(**changes), a_table_with_a_free_chair(), entry, NOW)
 
-        assert (offer.outcome, offer.row) == (None, None)
+        assert offer.row is None
 
     def test_a_seated_agent_is_here_with_no_outcome(self):
         seated = with_agents(a_table_with_a_free_chair(), 1)

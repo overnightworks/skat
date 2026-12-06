@@ -50,6 +50,8 @@ __all__ = [
     "BookEntry",
     "CallFacts",
     "CallOffer",
+    "CallRow",
+    "EndedRow",
     "InvitationId",
     "MemberBook",
     "OpenInvitation",
@@ -133,16 +135,26 @@ class CallFacts:
 
 
 @dataclass(frozen=True)
+class EndedRow:
+    """The row of an agent whose call with the caller ended, with how it ended."""
+
+    outcome: core.ControlOutcome
+
+
+OpenRow = Literal[core.ControlRowState.AVAILABLE, core.ControlRowState.INVITING, core.ControlRowState.HERE]
+CallRow = OpenRow | EndedRow
+
+
+@dataclass(frozen=True)
 class CallOffer:
     """What a call to one agent comes to now; `ends_in_seconds` is the whole seconds an open invitation still stands,
-    `outcome` how the caller's last call ended, while the row shows it, and `row` the state the control draws the
-    agent's row in, None where the agent is not listed.
+    and `row` the state the control draws the agent's row in, an ended row with how the caller's last call ended,
+    None where the agent is not listed.
     """
 
     answer: core.OfferState | core.InviteRefusal
     ends_in_seconds: int | None = None
-    outcome: core.ControlOutcome | None = None
-    row: core.ControlRowState | None = None
+    row: CallRow | None = None
 
 
 @dataclass(frozen=True)
@@ -410,8 +422,20 @@ def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str,
     ends_in_seconds = None if offer.ends_at is None else math.ceil((offer.ends_at - now).total_seconds())
     read = None if entry is None else _core_entry(entry)
     told = core.told_outcome(read, viewer_account, now=now, told_for=ENDED_CALL_KEPT)
-    row = core.control_row(offer, told)
-    return CallOffer(offer.answer, ends_in_seconds, told if row is core.ControlRowState.ENDED else None, row)
+    return CallOffer(offer.answer, ends_in_seconds, _call_row(core.control_row(offer, told), told))
+
+
+def _call_row(row: core.ControlRowState | None, told: core.ControlOutcome | None) -> CallRow | None:
+    """The row core drew, an ended one with the told outcome core draws it for, None where core lists no row."""
+    match row, told:
+        case core.ControlRowState.ENDED, core.ControlOutcome() as outcome:
+            return EndedRow(outcome)
+        case (
+            core.ControlRowState.AVAILABLE | core.ControlRowState.INVITING | core.ControlRowState.HERE
+        ) as open_row, _:
+            return open_row
+        case _:
+            return None
 
 
 def call_offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> CallOffer:

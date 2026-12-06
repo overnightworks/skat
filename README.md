@@ -54,7 +54,7 @@ Every setting is an environment variable. The secrets are read from the files na
 
 ## Probes
 
-`/health` is the readiness probe: 200 while the database answers, 503 otherwise. `/health/live` is the liveness probe: 200 while the process serves, reading neither the database nor Redis. Both answer `GET` and `HEAD` without a session.
+`/health` is the readiness probe: 200 while the database answers, 503 otherwise. `/health/live` is the liveness probe: 200 while the process serves, 503 once the agents' lease lapse service or the resource-change subscription has ended for good, reading neither the database nor Redis. Both answer `GET` and `HEAD` without a session.
 
 ## Release
 

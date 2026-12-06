@@ -12,6 +12,7 @@ from tests.support.idle_presence import (
     AGENT_FACTS,
     idle_agent_leases,
     idle_ask_pulse,
+    idle_changes,
     idle_empty_table,
     idle_end_answers,
     idle_next_deal,
@@ -159,6 +160,7 @@ class TestALeave:
             leases,
             idle_end_answers(),
             tell_no_standing,
+            idle_changes(),
         )
         here = connect(holding, TABLE, "anna", lambda: None)
         there = connect(other_pod, TABLE, "anna", lambda: None)

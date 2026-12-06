@@ -16,6 +16,7 @@ from tests.support.fake_tables import FakeTableStore
 from tests.support.idle_presence import (
     idle_agent_leases,
     idle_ask_pulse,
+    idle_changes,
     idle_end_answers,
     idle_wakes,
     note_nothing,
@@ -193,6 +194,7 @@ def presence_on(
         leases or InMemoryLeases(),
         end_answers or idle_end_answers(),
         standing,
+        idle_changes(),
     )
 
 
