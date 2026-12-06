@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
 from sqlalchemy import delete, insert, select, update
-from webauth.ports import SessionSummary
+from webauth.ports import SessionRecordStore, SessionSummary
 from webauth.postgres import database_errors_as_store_errors
 
 from skat.store.accounts import AccountRecord, account_of
@@ -62,7 +62,7 @@ def _with_account(session_id: str) -> Select[Any]:
     )
 
 
-class PostgresSessionRecords:
+class PostgresSessionRecords(SessionRecordStore):
     """The sessions, each call run in the transaction `connect` opens: one the call commits for the session gate,
     the sign-in entry's own for a call inside an entry.
 
