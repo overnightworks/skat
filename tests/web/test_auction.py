@@ -39,14 +39,10 @@ def post_step(skat, headers, table_id, *, command_id, version, step, **fields):
     )
 
 
-def suit_games_worth(karo, herz, pik, kreuz):
-    """The four suit games with what a hand reaches in each, as an answer lists them."""
-    return [
-        {"game": "karo", "value": karo},
-        {"game": "herz", "value": herz},
-        {"game": "pik", "value": pik},
-        {"game": "kreuz", "value": kreuz},
-    ]
+def games_worth(karo, herz, pik, kreuz, grand):
+    """The six games with what a hand reaches in each, as an answer lists them: by value, Null at its fixed 23."""
+    reached = [("karo", karo), ("herz", herz), ("pik", pik), ("kreuz", kreuz), ("grand", grand), ("null", 23)]
+    return [{"game": game, "value": value} for game, value in sorted(reached, key=lambda each: each[1])]
 
 
 class AuctionTable(Table):
@@ -440,9 +436,9 @@ class TestAuctionOnTheWire:
         # The known deal gives the forehand the jack of clubs alone and the middlehand the jack of spades alone: with
         # one or without one, game two. The rearhand holds the two red jacks: without two, game three.
         assert own == {
-            "forehand": suit_games_worth(18, 20, 22, 24),
-            "middlehand": suit_games_worth(18, 20, 22, 24),
-            "rearhand": suit_games_worth(27, 30, 33, 36),
+            "forehand": games_worth(18, 20, 22, 24, 48),
+            "middlehand": games_worth(18, 20, 22, 24, 48),
+            "rearhand": games_worth(27, 30, 33, 36, 72),
             "watcher": [],
         }
 

@@ -685,7 +685,7 @@ class _PostgresTableTransaction:
         except IntegrityError as failure:
             if getattr(failure.orig, "sqlstate", None) == UNIQUE_VIOLATION:
                 raise DuplicateReceiptError from failure
-            raise  # pragma: no cover
+            raise
 
 
 class PostgresTableTransactions:

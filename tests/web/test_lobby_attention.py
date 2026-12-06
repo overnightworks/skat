@@ -22,15 +22,16 @@ def waits_for(scene, person):
     return [entry.awaits_you for entry in scene.service.my_tables(person.account_id, held, {}, DAYS)]
 
 
+def the_deal_gives_anna_the_turn(seed):
+    scene = Scene(TableService(FakeTableStore(), random_source=Random(seed)))  # noqa: S311 - a seeded generator repeats the deal
+    table_id = scene.open_table(ANNA)
+    scene.sit(BEN, table_id, 2)
+    scene.sit(CLEO, table_id, 3)
+    return waits_for(scene, ANNA) == [True]
+
+
 def a_seed_where_the_deal_gives_anna_the_turn():
-    for seed in count():
-        scene = Scene(TableService(FakeTableStore(), random_source=Random(seed)))  # noqa: S311 - a seeded generator repeats the deal
-        table_id = scene.open_table(ANNA)
-        scene.sit(BEN, table_id, 2)
-        scene.sit(CLEO, table_id, 3)
-        if waits_for(scene, ANNA) == [True]:
-            return seed
-    raise AssertionError  # pragma: no cover - the loop returns
+    return next(seed for seed in count() if the_deal_gives_anna_the_turn(seed))
 
 
 @pytest.fixture

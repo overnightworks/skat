@@ -73,13 +73,13 @@ class LoggingAuditSink:
         logger.info("account.changed", kind=event.kind.value, sub=event.subject_id, role=event.role)
 
 
-class ExpirableSessions(SessionRecordStore, Protocol):  # pragma: no cover - a port's method bodies are signatures
+class ExpirableSessions(SessionRecordStore, Protocol):
     """The sessions the session gate asks, which also drop the ones expired at a time."""
 
     def delete_expired(self, now: datetime) -> int: ...
 
 
-class SignInPorts(Protocol):  # pragma: no cover - a port's method bodies are signatures
+class SignInPorts(Protocol):
     """What the app signs in with: the sessions the gate and the routes ask and the sign-in entry, both over the
     database every pod shares.
     """

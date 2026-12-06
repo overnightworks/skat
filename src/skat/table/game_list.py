@@ -6,6 +6,7 @@ from skat.engine.bock import bock_factor, bock_settlement
 from skat.engine.deal import SEATS, positions_from, seats_from
 from skat.engine.declaration import Announcement
 from skat.engine.kontra import KontraReach, doubled_reckoning, doubled_settlement
+from skat.engine.narrowing import present
 from skat.engine.ramsch import ramsch_losers, ramsch_rules_of, reckon_ramsch
 from skat.engine.schieberamsch import push_factor
 from skat.engine.score import Reckoning, Settlement, announcement_missed, overbid, settle
@@ -136,9 +137,6 @@ type GameEntry = ListEntry | RamschEntry
 def _seated(table: TableRecord) -> tuple[Occupant, Occupant, Occupant]:
     occupants = tuple(chair.occupant for chair in table.chairs if chair.occupant is not None)
     # Every hand command is refused while a chair is open, so a game ends with three seated people.
-    if len(occupants) != len(table.chairs):  # pragma: no cover
-        message = f"table {table.id.value} ended a game with a free chair"
-        raise RuntimeError(message)
     first, second, third = occupants
     return first, second, third
 
@@ -167,12 +165,9 @@ def list_entry_of(
     A Bock game multiplies its list score by the table's Bock factor, and the words said double it after that; a table
     without Kontra has no doubling.
     """
-    declaration = played.declared.declaration
     # Play starts only after the declaration, and the store writes the dealer with the hand.
-    if declaration is None or table.dealer is None:  # pragma: no cover
-        message = f"table {table.id.value} ended a game without a declaration or a dealer"
-        raise RuntimeError(message)
-    seats = seats_from(table.dealer)
+    declaration = present(played.declared.declaration)
+    seats = seats_from(present(table.dealer))
     first, second, third = _seated(table)
     valuation = value_of(played, played.declared.bid)
     settlement = settle(played, played.declared.bid)
@@ -208,17 +203,14 @@ def ramsch_entry_of(played: RamschPlayedOut, table: TableRecord) -> RamschEntry:
     ran under times the factor of its pushes, the table gives the seats. The stage's steps are read before the hand's
     progress goes.
     """
-    ramsch = table.options.ramsch
     # A Ramsch is played only at a table that plays one, and the store writes the dealer with the hand.
-    if ramsch is None or table.dealer is None:  # pragma: no cover
-        message = f"table {table.id.value} ended a Ramsch without the setting or a dealer"
-        raise RuntimeError(message)
+    ramsch, dealer = present(table.options.ramsch), present(table.dealer)
     factor = bock_factor_of(table)
     stage = pushing_of(table)
     pushes = 0 if stage is None else stage.pushes
     reckoning = reckon_ramsch(played, ramsch.reckoning, multiplier=factor * pushes_factor(pushes, table.options))
-    positions = positions_from(table.dealer)
-    seats = seats_from(table.dealer)
+    positions = positions_from(dealer)
+    seats = seats_from(dealer)
     first, second, third = _seated(table)
     points = tuple(reckoning.counted_points[positions[seat]] for seat in SEATS)
     scores = tuple(reckoning.gains[positions[seat]] for seat in SEATS)

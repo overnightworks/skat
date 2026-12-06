@@ -31,6 +31,7 @@ from webauth.admission import AdmissionConfig, GroupPath, NoAdmins, app_role
 from webauth.dependencies import session_id_from_request
 from webauth.oidc_login import AccessTokenRefusal
 
+from skat.engine.narrowing import present
 from skat.table.member_place import CallFacts
 from skat.table.records import SendAway, TableId
 from skat.table.service import CommandIdReusedError
@@ -249,12 +250,8 @@ class CallerMembership:
         return is_member
 
     def _session_id(self, request: Request) -> str:
-        session_id = session_id_from_request(request, self._web_auth)
-        # The session gate refuses a request without a session before a route runs, so a missing id is a wiring fault.
-        if session_id is None:  # pragma: no cover
-            message = "A calling route ran without a session."
-            raise RuntimeError(message)
-        return session_id
+        # The session gate refuses a request without a session before a route runs.
+        return present(session_id_from_request(request, self._web_auth))
 
     def _drop_held_out_answers(self) -> None:
         """Drops the answers whose hold has run out. A session cannot outlive the cap its answer was held for, so no

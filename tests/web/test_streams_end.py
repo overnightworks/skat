@@ -228,9 +228,9 @@ async def ended_table():
     yield SourceMessage("the end", last=True)
 
 
-async def finishing():
-    return
-    yield  # pragma: no cover - makes this an async generator
+def finishing():
+    """A stream that ends without a message: the one message of `ended_table` is left out."""
+    return (message async for message in ended_table() if not message.last)
 
 
 async def failing():

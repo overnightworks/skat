@@ -116,7 +116,7 @@ class WakeList:
             registration.wake()
 
 
-class WakeChannel(Protocol):  # pragma: no cover - a port's method bodies are signatures
+class WakeChannel(Protocol):
     """The channel on which the pods tell one another which topic changed: tandem's `WakeChannel` is its adapter."""
 
     async def publish(self, address: str) -> None: ...

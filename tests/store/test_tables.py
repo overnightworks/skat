@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import func, select, table, text
+from sqlalchemy.exc import IntegrityError
 
 from skat.engine.bidding import Bid
 from skat.engine.cards import DECK
@@ -22,6 +23,7 @@ from skat.table.records import (
     CreateTable,
     GiveUpOptions,
     HandProgress,
+    Receipt,
     Refusal,
     SeatHeld,
     SitDown,
@@ -212,6 +214,13 @@ def test_an_identical_request_that_missed_the_committed_receipt_loses_on_the_uni
 
     assert loser == winner
     assert (count(engine, "tables"), count(engine, "chairs"), count(engine, "receipts")) == (1, 3, 1)
+
+
+def test_a_receipt_for_an_unknown_table_fails_as_the_store_refuses_it_and_not_as_a_duplicate(engine):
+    receipt = Receipt("account-1", "command-1", "create", "{}", TableId("no-such-table"))
+
+    with pytest.raises(IntegrityError), PostgresTableTransactions(engine).begin() as transaction:
+        transaction.add_receipt(receipt)
 
 
 def test_table_ids_are_distinct_128_bit_hex_and_not_sequential(service):

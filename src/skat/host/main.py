@@ -94,7 +94,7 @@ def streams_ending_server(app: FastAPI, **options: Unpack[UvicornOptions]) -> St
 
 
 def serve(app: FastAPI, **options: Unpack[UvicornOptions]) -> None:
-    streams_ending_server(app, **options).run()  # pragma: no cover - blocks until a signal stops the server
+    streams_ending_server(app, **options).run()
 
 
 def create_database_engine(settings: DatabaseSettings) -> Engine:

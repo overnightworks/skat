@@ -16,6 +16,7 @@ from skat.web.auction import (
     TABLE_AUCTION_PLAN_SUFFIX,
     TABLE_AUCTION_PLAY_SUFFIX,
 )
+from skat.web.declaration_tokens import GameToken
 from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
@@ -178,9 +179,14 @@ def own_plan(person: Page, table: BiddingTable) -> dict[str, Any] | None:
     return auction_of(person, table)["plan"]
 
 
+_NO_SUIT_GAMES = {GameToken.GRAND, GameToken.NULL}
+
+
 def own_values(person: Page, table: BiddingTable) -> list[int]:
-    """The values `person`'s cards reach, lowest first, from their own answer: the deal is the server's."""
-    return [reached["value"] for reached in auction_of(person, table)["hand_values"]]
+    """The values `person`'s cards reach in the four suit games, lowest first, from their own answer: the deal is the
+    server's."""
+    reaches = auction_of(person, table)["hand_values"]
+    return sorted({reached["value"] for reached in reaches if reached["game"] not in _NO_SUIT_GAMES})
 
 
 def first_bid_above(value: int) -> int:

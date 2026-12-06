@@ -34,7 +34,7 @@ class PresenceUnsettledError(PresenceUnknownError):
     """
 
 
-class StreamLeases(Protocol):  # pragma: no cover - a port's method bodies are signatures; tandem's `Leases` runs
+class StreamLeases(Protocol):
     """The presence leases the pods share: tandem's `Leases` is its adapter."""
 
     def kept(self, holder: str, *, every: timedelta) -> AbstractAsyncContextManager[Hold]: ...

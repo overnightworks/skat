@@ -1,15 +1,16 @@
 import { hasPassed } from "#lib/auctionMarks.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { VALID_BIDS } from "#lib/wire.ts";
-import type {
-    Auction,
-    AuctionAction,
-    Awaiting,
-    Game,
-    PlanChoice,
-    PlanKind,
-    PlanMode,
-    Table,
+import {
+    isSuitGame,
+    type Auction,
+    type AuctionAction,
+    type Awaiting,
+    type Game,
+    type PlanChoice,
+    type PlanKind,
+    type PlanMode,
+    type Table,
 } from "../routes/(start)/tables.ts";
 
 const LOWEST_BID = VALID_BIDS[0];
@@ -20,8 +21,10 @@ export type BidLimit = { value: number; game: Game | null; mode: PlanMode };
 // His planned jump: `dropped` once it cannot be said, because the standing bid reached it or no turn to bid lies ahead.
 export type BidJump = { value: number; dropped: boolean };
 export type BidChip = { game: Game; value: number; lit: boolean; gone: boolean };
-// A value of the whole scale: `gone` lies below the standing bid and `overHand` above everything his cards reach,
-// where a pick takes a hold, which the first such value says.
+// One game with the value his cards reach in it.
+export type BidReach = { game: Game; value: number };
+// A value of the whole scale: `game` is the suit game his cards reach at it, `gone` lies below the standing bid and
+// `overHand` above everything his cards reach in a suit game, where a pick takes a hold, which the first such value says.
 export type ScaleValue = {
     value: number;
     game: Game | null;
@@ -46,6 +49,10 @@ export type BidBar = {
     // His limit lies at or below the value that stands.
     limitReached: boolean;
     scale: ScaleValue[];
+    // What his cards reach in every game, by value and then by base value, which the new look's flags read.
+    reach: BidReach[];
+    // What his cards reach in the four suits and then in Grand, which the new look's legend names.
+    legend: BidReach[];
 };
 
 function stepOf(awaiting: Awaiting, [next]: number[]): BidStep | null {
@@ -71,14 +78,25 @@ function partIn(table: Table): Part | null {
     return { auction, awaiting: auction.awaiting, seat, passed: hasPassed(auction, seat) };
 }
 
-function gameAt({ hand_values: reached }: Auction, value: number): Game | null {
-    return reached.find((each) => each.value === value)?.game ?? null;
+function suitGames({ hand_values: reached }: Auction): BidReach[] {
+    return reached.filter((each) => isSuitGame(each.game));
+}
+
+// What his cards reach in the four suit games, which the chips, the green zone and the hold hint go by: of two games
+// worth the same, the one of the higher base value stands for the value, which comes last.
+function suitReach(auction: Auction): BidReach[] {
+    const suits = suitGames(auction);
+    return suits.filter((each, at) => suits.findLastIndex((other) => other.value === each.value) === at);
+}
+
+function suitGameAt(auction: Auction, value: number): Game | null {
+    return suitReach(auction).find((each) => each.value === value)?.game ?? null;
 }
 
 function limitOf(auction: Auction): BidLimit | null {
     const { plan } = auction;
     if (plan?.kind !== "limit" || plan.value === null || plan.mode === null) return null;
-    return { value: plan.value, game: gameAt(auction, plan.value), mode: plan.mode };
+    return { value: plan.value, game: suitGameAt(auction, plan.value), mode: plan.mode };
 }
 
 function jumpOf({ plan, standing, bids_ahead: bidsAhead }: Auction): BidJump | null {
@@ -92,15 +110,16 @@ export function bidBar(table: Table): BidBar | null {
     if (part === null || part.passed) return null;
     const { auction, awaiting, seat } = part;
     const { plan, standing, hand_values: reached } = auction;
+    const suits = suitReach(auction);
     const gone = (value: number): boolean => standing !== null && value < standing;
     const limit = limitOf(auction);
-    const handTop = Math.max(...reached.map((each) => each.value));
+    const handTop = Math.max(...suits.map((each) => each.value));
     const firstOverHand = VALID_BIDS.find((value) => value > handTop);
     const onTurn = auction.turn_seat === seat;
     return {
         onTurn,
         step: onTurn ? stepOf(awaiting, auction.values) : null,
-        chips: reached.map(({ game, value }) => ({ game, value, lit: limit?.value === value, gone: gone(value) })),
+        chips: suits.map(({ game, value }) => ({ game, value, lit: limit?.value === value, gone: gone(value) })),
         limit,
         passAhead: plan?.kind === "pass",
         jump: jumpOf(auction),
@@ -109,14 +128,21 @@ export function bidBar(table: Table): BidBar | null {
         limitReached: limit !== null && standing !== null && limit.value <= standing,
         scale: VALID_BIDS.map((value) => ({
             value,
-            game: gameAt(auction, value),
+            game: suitGameAt(auction, value),
             gone: gone(value),
             standing: value === standing,
             overHand: value > handTop,
             holdHint: value === firstOverHand,
             mine: limit?.value === value,
         })),
+        reach: reached,
+        legend: [...suitGames(auction), ...reached.filter((each) => each.game === "grand")],
     };
+}
+
+// Every game his cards reach at a value of the scale, which the new look flags there.
+export function flagsAt(bar: BidBar, value: number): Game[] {
+    return bar.reach.filter((each) => each.value === value).map((each) => each.game);
 }
 
 // His fixed limit once the table said „Weg“ for him above it, which stays in his sight while the auction runs.

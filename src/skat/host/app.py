@@ -137,7 +137,7 @@ def end_with_sigterm() -> None:
     signal.raise_signal(signal.SIGTERM)
 
 
-class AgentPlaceStore(PlaceStore, LeaseRecord, Protocol):  # pragma: no cover - a port's bodies are signatures
+class AgentPlaceStore(PlaceStore, LeaseRecord, Protocol):
     """The one store of the agents' place: what listens and what changed, and each agent's lease with its name and
     owner. agents' `RedisPlaceStore` is its adapter.
     """

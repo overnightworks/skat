@@ -8,7 +8,7 @@ from skat.engine.deal import Deal, Position
 from skat.engine.declaration import Announcement, Declaration, Declaring, declare, put_back, take_skat
 from skat.engine.games import NULL_VALUES, GameKind, NullLevels, Trump
 from skat.engine.tricks import CompletedTrick, PlayedOut
-from skat.engine.value import HandValue, Level, Matadors, levels_of, matadors, suit_values, value_of
+from skat.engine.value import HandValue, Level, Matadors, game_values, levels_of, matadors, value_of
 from tests.support.playing_scenes import trick_worth
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -304,22 +304,43 @@ def test_a_null_game_counts_no_levels() -> None:
     [
         pytest.param(
             (HEARTS_JACK, DIAMONDS_JACK),
-            (HandValue(KARO, 27), HandValue(HERZ, 30), HandValue(GameKind.PIK, 33), HandValue(KREUZ, 36)),
-            id="ohne-two-is-game-three-in-every-suit",
+            (
+                HandValue(NULL, 23),
+                HandValue(KARO, 27),
+                HandValue(HERZ, 30),
+                HandValue(GameKind.PIK, 33),
+                HandValue(KREUZ, 36),
+                HandValue(GRAND, 72),
+            ),
+            id="ohne-two-is-game-three-in-every-suit-and-in-grand",
         ),
         pytest.param(
             (*JACKS, *diamonds(Rank.ACE)),
-            (HandValue(HERZ, 50), HandValue(KARO, 54), HandValue(GameKind.PIK, 55), HandValue(KREUZ, 60)),
-            id="a-run-into-its-own-suit-lifts-that-suit-alone",
+            (
+                HandValue(NULL, 23),
+                HandValue(HERZ, 50),
+                HandValue(KARO, 54),
+                HandValue(GameKind.PIK, 55),
+                HandValue(KREUZ, 60),
+                HandValue(GRAND, 120),
+            ),
+            id="a-run-into-its-own-suit-lifts-that-suit-alone-and-never-grand",
         ),
         pytest.param(
             (*JACKS, Card(Suit.HERZ, Rank.ACE)),
-            (HandValue(KARO, 45), HandValue(GameKind.PIK, 55), HandValue(KREUZ, 60)),
-            id="of-two-games-worth-the-same-the-higher-base-value-stands",
+            (
+                HandValue(NULL, 23),
+                HandValue(KARO, 45),
+                HandValue(GameKind.PIK, 55),
+                HandValue(HERZ, 60),
+                HandValue(KREUZ, 60),
+                HandValue(GRAND, 120),
+            ),
+            id="of-two-games-worth-the-same-the-lower-base-value-comes-first",
         ),
     ],
 )
-def test_a_hand_reaches_each_suit_game_at_its_own_matadors_in_rising_order(
+def test_a_hand_reaches_each_game_at_its_own_matadors_and_null_at_23_in_rising_order(
     hand: tuple[Card, ...], reached: tuple[HandValue, ...]
 ) -> None:
-    assert suit_values(hand) == reached
+    assert game_values(hand) == reached

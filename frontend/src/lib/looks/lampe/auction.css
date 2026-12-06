@@ -452,8 +452,14 @@
     height: calc(13 * var(--u));
 }
 
-[data-look="lampe"] .bid .suit use {
+[data-look="lampe"] .bid .suit use,
+[data-look="lampe"] .bid .suit text {
     fill: #1c1a17;
+}
+
+[data-look="lampe"] .bid .suit text {
+    font-size: 78px;
+    font-weight: 800;
 }
 
 [data-look="lampe"] .bid :is(.suit.herz, .suit.karo) use {

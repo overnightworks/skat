@@ -40,7 +40,7 @@ def retried_on_duplicate_receipt[T](attempt: Callable[[], T]) -> T:
         return attempt()
 
 
-class TableTransaction(MemberBook, Protocol):  # pragma: no cover - a port's method bodies are signatures
+class TableTransaction(MemberBook, Protocol):
     def replay(self, account_id: str, command_id: str) -> Replay | None: ...
 
     def table(self, table_id: TableId) -> TableRecord | EndedTable | None: ...
@@ -241,7 +241,7 @@ class TableTransaction(MemberBook, Protocol):  # pragma: no cover - a port's met
         ...
 
 
-class TableTransactions(Protocol):  # pragma: no cover - a port's method bodies are signatures; the adapters run
+class TableTransactions(Protocol):
     def begin(self) -> AbstractContextManager[TableTransaction]:
         """One transaction: it commits when the block ends and rolls back when the block raises."""
         ...
