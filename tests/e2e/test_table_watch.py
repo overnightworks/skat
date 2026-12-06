@@ -16,7 +16,6 @@ from skat.web.words import SOURCE_LANGUAGE
 from skat.web.words import text as word_text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
-from tests.e2e.support.raw_http import self_signed_tolerant_context
 from tests.e2e.support.server import skat_in_directory
 from tests.e2e.support.tables import (
     RECONNECT_MILLISECONDS,
@@ -234,10 +233,7 @@ def test_stopping_the_server_ends_every_open_stream_within_its_stop_time(tmp_pat
             Actor(account_id=member.account.id, display_name=member.account.username),
             CreateTable(command_id="stop-0001"),
         )
-        connection = http.client.HTTPSConnection(
-            server.base_url.removeprefix("https://"),
-            context=self_signed_tolerant_context(),
-        )
+        connection = server.connection()
         connection.request(
             "GET",
             f"{TABLES_PATH}/{table.id}{TABLE_EVENTS_SUFFIX}",

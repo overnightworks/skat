@@ -1,18 +1,20 @@
-import datetime
+import base64
+import hashlib
+import http.client
 import random
 import socket
+import ssl
 import threading
 import time
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
-from ipaddress import IPv4Address
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
 import pytest
+import trustme
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
+from cryptography.hazmat.primitives import serialization
 from webauth.config import installed_web_auth_config
 
 from skat.host.app import UNPLAYED_SWEEP_SECONDS, Clocks, ServerRounds, create_app
@@ -33,6 +35,7 @@ from tests.support.sign_in_settings import build_sign_in_settings
 from tests.support.skat_issuer import SkatIssuer
 
 if TYPE_CHECKING:
+    import datetime
     from collections.abc import Callable, Iterator, MutableSequence
     from pathlib import Path
 
@@ -43,6 +46,8 @@ if TYPE_CHECKING:
     from tests.support.sign_in_settings import SignInSettings
 
 LOOPBACK_HOST = "127.0.0.1"
+# The site a call page and Skat share when a test frames Skat; its hosts resolve to loopback.
+FRAME_SITE = "frame.localhost"
 
 READINESS_DEADLINE_SECONDS = 20
 SERVER_STOP_TIMEOUT_SECONDS = 10
@@ -70,28 +75,46 @@ def listener_port(listener: socket.socket) -> int:
     return int(listener.getsockname()[1])
 
 
-def write_self_signed_certificate(directory: Path) -> tuple[Path, Path]:
-    """A certificate for the loopback address, so the page is served over https like Skat's public origin."""
-    key = ec.generate_private_key(ec.SECP256R1())
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, LOOPBACK_HOST)])
-    now = datetime.datetime.now(datetime.UTC)
-    certificate = (
-        x509.CertificateBuilder()
-        .subject_name(name)
-        .issuer_name(name)
-        .public_key(key.public_key())
-        .serial_number(x509.random_serial_number())
-        .not_valid_before(now - datetime.timedelta(minutes=1))
-        .not_valid_after(now + datetime.timedelta(days=1))
-        .add_extension(x509.SubjectAlternativeName([x509.IPAddress(IPv4Address(LOOPBACK_HOST))]), critical=False)
-        .sign(key, hashes.SHA256())
-    )
-    key_file, certificate_file = directory / "key.pem", directory / "certificate.pem"
-    key_file.write_bytes(
-        key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    )
-    certificate_file.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
-    return key_file, certificate_file
+@dataclass(frozen=True)
+class LoopbackCertificate:
+    """The loopback address's certificate, so the page is served over https like Skat's public origin.
+
+    A throwaway authority issues it, and every client of the tests trusts that authority alone.
+    """
+
+    authority: trustme.CA
+    leaf: trustme.LeafCert
+
+    def write_key_and_chain(self, directory: Path) -> Path:
+        """The leaf's key and certificate chain in one file of `directory`, as a server loads them."""
+        key_and_chain = directory / "key-and-chain.pem"
+        self.leaf.private_key_and_cert_chain_pem.write_to_path(key_and_chain)
+        return key_and_chain
+
+    def write_authority(self, directory: Path) -> Path:
+        """The authority's certificate in one file of `directory`, as a client trusts it."""
+        authority = directory / "authority.pem"
+        self.authority.cert_pem.write_to_path(authority)
+        return authority
+
+    def client_context(self) -> ssl.SSLContext:
+        """A client's TLS context that trusts the authority alone and checks the name it connects to."""
+        return ssl.create_default_context(cadata=self.authority.cert_pem.bytes().decode())
+
+    def public_key_hash(self) -> str:
+        """The base64 SHA-256 of the leaf's public key, the form Chromium takes a key to trust in."""
+        leaf = x509.load_pem_x509_certificate(self.leaf.cert_chain_pems[0].bytes())
+        public_key = leaf.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        return base64.b64encode(hashlib.sha256(public_key).digest()).decode()
+
+
+@cache
+def loopback_certificate() -> LoopbackCertificate:
+    """The session's one certificate for every name a test serves Skat under; each test process issues its own."""
+    authority = trustme.CA()
+    return LoopbackCertificate(authority, authority.issue_cert(LOOPBACK_HOST, f"*.{FRAME_SITE}"))
 
 
 @dataclass(frozen=True)
@@ -176,7 +199,7 @@ class RunningServer:
         self._chair_clock = chair_clock
         self._chair_scheduler = chair_scheduler
         self._now = now
-        self._tls_files = write_self_signed_certificate(tls_directory)
+        self._key_and_chain = loopback_certificate().write_key_and_chain(tls_directory)
 
     def start(self) -> None:
         # A restart serves on the port again, and only the first start has the listener of the sign-in.
@@ -203,10 +226,8 @@ class RunningServer:
                 **single_pod(),
             )
             self.config = installed_web_auth_config(app)
-            key_file, certificate_file = self._tls_files
             options = uvicorn_options(self._loopback.sign_in.settings)
-            options["ssl_keyfile"] = str(key_file)
-            options["ssl_certfile"] = str(certificate_file)
+            options["ssl_certfile"] = str(self._key_and_chain)
             self._server = streams_ending_server(app, **options)
             self._thread = threading.Thread(target=self._server.run, args=([listener],), daemon=True)
             self._thread.start()
@@ -240,6 +261,12 @@ class RunningServer:
         """
         self.stop(while_stopping=while_stopping)
         self.start()
+
+    def connection(self) -> http.client.HTTPSConnection:
+        """A new connection to Skat that trusts its certificate."""
+        return http.client.HTTPSConnection(
+            self.host, self._loopback.port, context=loopback_certificate().client_context()
+        )
 
 
 @contextmanager
