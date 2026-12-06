@@ -32,6 +32,11 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    # why: the base's Python minor version moves with .python-version,
+    # requires-python, the linters' targets and CI's interpreter in one change.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:

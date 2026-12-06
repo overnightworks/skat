@@ -19,7 +19,7 @@ SECRET_FILE_SETTINGS = ["oidc_client_secret_file", "session_secret_file"]
 SESSION_LENGTH_SECONDS = 12 * 60 * 60
 
 
-def corrupt_secret_file(settings, setting, state, sentinel):
+def corrupt_secret_file(settings, setting, state, secret_text):
     path = getattr(settings, setting)
     if state == "missing":
         path.unlink()
@@ -31,7 +31,7 @@ def corrupt_secret_file(settings, setting, state, sentinel):
     elif state == "only a newline":
         path.write_text("\n")
     elif state == "not text":
-        path.write_bytes(sentinel.encode() + b"\xff\xfe")
+        path.write_bytes(secret_text.encode() + b"\xff\xfe")
 
 
 class TestSecretFiles:
@@ -41,8 +41,8 @@ class TestSecretFiles:
         self, sign_in_settings, capsys, setting, state
     ):
         settings = sign_in_settings().settings
-        sentinel = secrets.token_urlsafe(16)
-        corrupt_secret_file(settings, setting, state, sentinel)
+        secret_text = secrets.token_urlsafe(16)
+        corrupt_secret_file(settings, setting, state, secret_text)
 
         with pytest.raises(StartRefusedError, match=setting) as refusal:
             configs_built_from(settings)
@@ -51,7 +51,7 @@ class TestSecretFiles:
         assert error.__cause__ is None
         assert error.__suppress_context__ is True
         rendered = "".join(traceback.format_exception(error))
-        assert sentinel not in rendered
+        assert secret_text not in rendered
         assert str(getattr(settings, setting)) not in rendered
         assert "Errno" not in rendered
         assert capsys.readouterr() == ("", "")
