@@ -9,6 +9,7 @@ from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_HOST,
     CALL_ORIGIN,
@@ -24,7 +25,6 @@ from tests.e2e.support.call_frame import (
     new_table,
     page_holding,
     serve_on_the_frame_site,
-    served_from,
     table_url,
 )
 from tests.e2e.support.early_end import CARDS_AFTER_TWO_TRICKS, request

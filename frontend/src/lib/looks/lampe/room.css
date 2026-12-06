@@ -366,6 +366,13 @@
         0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.5);
 }
 
+/* The plaque row lets the pointer through to the felt; only the sentence's link takes the press. */
+[data-look="lampe"] .notice a {
+    color: inherit;
+    text-decoration: underline;
+    pointer-events: auto;
+}
+
 @media (min-width: 960px) {
     [data-look="lampe"] .lamp {
         display: block;

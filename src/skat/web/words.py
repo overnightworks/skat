@@ -1,10 +1,8 @@
 # Generated from the catalogs by design-catalogs. Do not edit.
 # fmt: off
+from collections.abc import Mapping
 from string import Formatter
-from typing import TYPE_CHECKING, Final, Literal
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+from typing import Final, Literal, TypedDict, Unpack, cast, overload
 
 type Key = Literal[
     'app.name',
@@ -282,6 +280,618 @@ type Key = Literal[
     'kontra.supra',
     'kontra.hirsch',
     'kontra.plaque',
+    'kontra.stamp',
+    'kontra.saidBy',
+    'kontra.commandFailed',
+    'kontra.decline',
+    'kontra.firstCardWaits',
+    'kontra.you',
+    'bid.hold',
+    'bid.pass',
+    'bid.upTo',
+    'bid.ask',
+    'bid.fixed',
+    'bid.aboveLimit',
+    'bid.clearLimit',
+    'bid.limitCleared',
+    'bid.asked',
+    'bid.passAhead',
+    'bid.takenBack',
+    'bid.allValues',
+    'bid.pressAndHold',
+    'bid.says',
+    'bid.saysYou',
+    'bid.hears',
+    'bid.hearsYou',
+    'bid.waits',
+    'bid.waitsYou',
+    'bid.handReaches',
+    'bid.limit',
+    'bid.limitReached',
+    'bid.jump',
+    'bid.jumpDropped',
+    'voice.pass',
+    'voice.kontra',
+    'voice.re',
+    'voice.supra',
+    'voice.hirsch',
+    'voice.kreuz',
+    'voice.pik',
+    'voice.herz',
+    'voice.karo',
+    'voice.grand',
+    'voice.null',
+    'voice.hand',
+    'voice.ouvert',
+    'voice.schneider',
+    'voice.schwarz',
+    'voice.grumbleComing',
+    'voice.grumbleRush',
+    'voice.grumbleThinking',
+    'voice.holdYes',
+    'voice.holdSure',
+    'voice.holdOfCourse',
+    'voice.holdCertainly',
+    'voice.holdHaveIt',
+    'voice.value18',
+    'voice.value20',
+    'voice.value22',
+    'voice.value23',
+    'voice.value24',
+    'voice.value27',
+    'voice.value30',
+    'voice.value33',
+    'voice.value35',
+    'voice.value36',
+    'voice.value40',
+    'voice.value44',
+    'voice.value45',
+    'voice.value46',
+    'voice.value48',
+    'voice.value50',
+    'voice.value54',
+    'voice.value55',
+    'voice.value59',
+    'voice.value60',
+    'voice.value63',
+    'voice.value66',
+    'voice.value70',
+    'voice.value72',
+    'voice.value77',
+    'voice.value80',
+    'voice.value81',
+    'voice.value84',
+    'voice.value88',
+    'voice.value90',
+    'voice.value96',
+    'voice.value99',
+    'voice.value100',
+    'voice.value108',
+    'voice.value110',
+    'voice.value117',
+    'voice.value120',
+    'voice.value121',
+    'voice.value126',
+    'voice.value130',
+    'voice.value132',
+    'voice.value135',
+    'voice.value140',
+    'voice.value143',
+    'voice.value144',
+    'voice.value150',
+    'voice.value153',
+    'voice.value154',
+    'voice.value156',
+    'voice.value160',
+    'voice.value162',
+    'voice.value165',
+    'voice.value168',
+    'voice.value170',
+    'voice.value176',
+    'voice.value180',
+    'voice.value187',
+    'voice.value192',
+    'voice.value198',
+    'voice.value204',
+    'voice.value216',
+    'voice.value240',
+    'voice.value264',
+    'game.forehand',
+    'game.middlehand',
+    'game.rearhand',
+    'game.handName',
+    'game.announcedSchneider',
+    'game.announcedSchwarz',
+    'game.ouvertName',
+    'game.ouvertHandName',
+    'game.karo',
+    'game.herz',
+    'game.pik',
+    'game.kreuz',
+    'game.grand',
+    'game.null',
+    'game.ramsch',
+    'game.rankSeven',
+    'game.rankEight',
+    'game.rankNine',
+    'game.rankTen',
+    'game.rankJack',
+    'game.rankQueen',
+    'game.rankKing',
+    'game.rankAce',
+    'game.cardName',
+    'legal.imprint',
+    'legal.privacy',
+    'legal.terms',
+    'sound.panelName',
+    'sound.muted',
+    'sound.on',
+    'sound.tone',
+    'sound.volume',
+    'sound.sets',
+    'sound.voice',
+    'sound.motion',
+    'sound.replayMotion',
+    'sound.reducedMotionNote',
+    'sound.playsOnce',
+    'sound.more',
+    'sound.setLeise',
+    'sound.setStammtisch',
+    'sound.setFunkeln',
+    'sound.lastTrick',
+    'sound.lastTrickSweep',
+    'sound.lastTrickStay',
+    'sound.turnInBackground',
+    'sound.vibration',
+    'sound.motionDezent',
+    'sound.motionVerspielt',
+    'card.letterJack',
+    'card.letterQueen',
+    'card.letterKing',
+    'card.letterAce',
+    'table.agentSits',
+    'table.agentLeft',
+    'table.standUpNotice',
+    'table.chairLocked',
+    'table.playsOn',
+    'table.playingOn',
+    'table.refusedDemands',
+    'table.sitQuestion',
+    'table.sitQuestionCancel',
+    'table.takeOverNamed',
+    'table.takeOverApostrophe',
+    'table.takeOverUnnamed',
+    'logout.button',
+    'start.rulePoints',
+    'start.rulePointsLine',
+    'start.ruleSets',
+    'start.setOfficial',
+    'start.setsUnreadable',
+    'start.saveRules',
+    'start.saveName',
+    'start.savedNameWith',
+    'start.savedNameAdjusted',
+    'start.saveNameTaken',
+    'start.saveFailed',
+    'start.ruleKontra',
+    'start.ruleKontraLine',
+    'start.ruleRamsch',
+    'start.ruleRamschLine',
+    'start.rulePushing',
+    'start.rulePushingLine',
+    'start.ruleBock',
+    'start.ruleBockLine',
+    'start.ruleGiveUpPartner',
+    'start.ruleGiveUpPartnerLine',
+    'start.ruleGiveUpAnyTime',
+    'start.ruleGiveUpAnyTimeLine',
+    'start.ruleGiveUpRefusal',
+    'start.ruleGiveUpRefusalLine',
+    'start.askKontraSayer',
+    'start.pillAnyOpponent',
+    'start.pillBiddersOnly',
+    'start.askKontraReach',
+    'start.pillKontraRe',
+    'start.pillKontraReStandings',
+    'start.pillUpToHirsch',
+    'start.askRamschScoring',
+    'start.pillScoringPoints',
+    'start.pillScoringPointsByTen',
+    'start.pillScoringSkatToLoser',
+    'start.askJungfrau',
+    'start.pillJungfrauDoublesLoser',
+    'start.pillJungfrauOff',
+    'start.askDurchmarsch',
+    'start.pillDurchmarschWins120',
+    'start.pillDurchmarschWins120Flat',
+    'start.pillDurchmarschOff',
+    'start.askPushingRule',
+    'start.pillPushingJacksStay',
+    'start.pillPushingJacksMayGo',
+    'start.pillPushingNoDoubling',
+    'start.askGrandHand',
+    'start.pillGrandHandOff',
+    'start.pillGrandHandAllowed',
+    'start.askBockTriggers',
+    'start.flagSixtySixty',
+    'start.flagWonGrandHand',
+    'start.flagLostAfterKontra',
+    'start.flagRe',
+    'start.flagPassedIn',
+    'start.flagSchneider',
+    'start.askBockOverlap',
+    'start.pillOverlapAppend',
+    'start.pillOverlapMultiply',
+    'start.pillOverlapIgnore',
+    'rules.button',
+    'rules.title',
+    'rules.lockBadge',
+    'rules.lockInfo',
+    'rules.info',
+    'rules.infoMark',
+    'rules.close',
+    'rules.chipOfficial',
+    'rules.chipPoints',
+    'rules.chipKontra',
+    'rules.chipRamsch',
+    'rules.namePoints',
+    'rules.nameOfficial',
+    'rules.officialUnchanged',
+    'rules.nameKontra',
+    'rules.nameRamsch',
+    'rules.nameRamschBockRounds',
+    'rules.nameRamschPassedInAndBockRounds',
+    'rules.namePushing',
+    'rules.nameBock',
+    'rules.nameGiveUpPartner',
+    'rules.nameGiveUpAnyTime',
+    'rules.nameGiveUpRefusal',
+    'rules.pointsFromTricks',
+    'rules.kontraSayerAnyOpponent',
+    'rules.kontraSayerBiddersOnly',
+    'rules.kontraReachKontraRe',
+    'rules.kontraReachKontraReStandings',
+    'rules.kontraReachUpToHirsch',
+    'rules.kontraDeadlineOwnCard',
+    'rules.kontraDeadlineFirstCard',
+    'rules.ramschScoringPoints',
+    'rules.ramschScoringPointsByTen',
+    'rules.ramschScoringSkatToLoser',
+    'rules.jungfrauDoublesLoser',
+    'rules.jungfrauOff',
+    'rules.durchmarschWins120',
+    'rules.durchmarschWins120Flat',
+    'rules.durchmarschOff',
+    'rules.pushingJacksStay',
+    'rules.pushingJacksMayGo',
+    'rules.pushingNoDoubling',
+    'rules.grandHandAllowed',
+    'rules.bockTriggers',
+    'rules.bockTriggerSixtySixty',
+    'rules.bockTriggerWonGrandHand',
+    'rules.bockTriggerLostAfterKontra',
+    'rules.bockTriggerRe',
+    'rules.bockTriggerPassedIn',
+    'rules.bockTriggerSchneider',
+    'rules.bockTriggerSchwarz',
+    'rules.bockTriggerTotalEndingIn00',
+    'rules.bockOverlapAppend',
+    'rules.bockOverlapMultiply',
+    'rules.bockOverlapIgnore',
+    'rules.giveUpPartnerAgrees',
+    'rules.giveUpAnyTime',
+    'rules.giveUpRefusal',
+    'rules.giveUpRefusalAgain',
+    'table.style',
+    'table.styleName',
+    'table.styleKlassik',
+    'table.styleStrandbar',
+    'table.styleNote',
+    'table.menu',
+    'table.menuTable',
+    'table.agents',
+    'table.menuGame',
+    'table.reactions',
+    'table.reactionTray',
+    'table.reactionClap',
+    'table.reactionClapMark',
+    'table.reactionLaugh',
+    'table.reactionLaughMark',
+    'table.reactionGasp',
+    'table.reactionGaspMark',
+    'table.reactionFire',
+    'table.reactionFireMark',
+    'table.reactionCheers',
+    'table.reactionCheersMark',
+    'table.reactionKnock',
+    'table.reactionKnockMark',
+    'table.objectCocktail',
+    'table.objectShell',
+    'table.objectCoaster',
+    'table.objectLamp',
+    'table.answerClock',
+    'table.refusedToEndOne',
+    'table.refusedToEndMany',
+    'table.newLook',
+    'table.landmark',
+    'table.chairFree',
+    'table.chairAgent',
+    'table.chairKeeps',
+    'table.chairCards',
+    'table.chairOnTurn',
+    'look.lampeName',
+]
+type MessageKey = Literal[
+    'app.name',
+    'app.reconnecting',
+    'app.tooManyStreams',
+    'app.unreachable',
+    'app.pageNotFound',
+    'app.pageFailed',
+    'account.title',
+    'start.newTable',
+    'start.seriesLength',
+    'start.seriesGames',
+    'start.seriesFewer',
+    'start.seriesMore',
+    'start.openTable',
+    'start.cancelNewTable',
+    'start.newTableFailed',
+    'start.visibility',
+    'start.visibilityOpen',
+    'start.visibilityPrivate',
+    'start.visibilityInfoButton',
+    'start.visibilityInfo',
+    'lobby.myTables',
+    'lobby.openTables',
+    'lobby.noOpenTables',
+    'lobby.nobodyPlays',
+    'lobby.openTable',
+    'lobby.title',
+    'lobby.titleSibilant',
+    'lobby.titleNameless',
+    'lobby.progress',
+    'lobby.length',
+    'lobby.sideYou',
+    'lobby.seatFree',
+    'lobby.seatAway',
+    'lobby.minutesLeft',
+    'lobby.ownSeatFreeIn',
+    'lobby.otherSeatFreeIn',
+    'lobby.otherSeatFreeInSibilant',
+    'lobby.chipYourTurn',
+    'lobby.chipResultWaits',
+    'lobby.chipSeriesOver',
+    'lobby.private',
+    'lobby.sitAt',
+    'lobby.sitFailed',
+    'lobby.chipGameWaits',
+    'lobby.chipPaused',
+    'lobby.endsInDays',
+    'lobby.endsToday',
+    'table.waitingForPlayers',
+    'table.seatFree',
+    'table.seatAway',
+    'table.copyLink',
+    'table.linkCopied',
+    'table.linkCopyFailed',
+    'table.invite',
+    'table.callAgent',
+    'table.loadFailed',
+    'table.loadFailedHint',
+    'table.watchers',
+    'table.lobby',
+    'table.call',
+    'table.lobbyWaiting',
+    'table.reconnecting',
+    'table.tooManyStreams',
+    'table.sitDown',
+    'table.standUp',
+    'table.standUpArmed',
+    'table.seatTaken',
+    'table.commandFailed',
+    'table.bidding',
+    'table.duel',
+    'table.pass',
+    'table.waitingFor',
+    'table.wantsToGiveUp',
+    'table.giveUp',
+    'table.giveUpSure',
+    'table.accept',
+    'table.playOn',
+    'table.wantsToShorten',
+    'table.refuseDemands',
+    'table.shorten',
+    'table.playOpen',
+    'table.playOpenSure',
+    'table.playsOpen',
+    'table.youPlayOpen',
+    'table.playsOpenOn',
+    'table.playsOpenMark',
+    'table.saidNoPlayingOn',
+    'table.saidYes',
+    'table.saidNo',
+    'table.noAnswerYet',
+    'table.abort',
+    'table.abortSure',
+    'table.abortWait',
+    'table.wantsToAbort',
+    'table.aborted',
+    'table.passedIn',
+    'table.gives',
+    'table.waitsForYou',
+    'table.standingBy',
+    'table.standingByYou',
+    'table.chairSays',
+    'table.chairSaysYou',
+    'table.bidValue',
+    'table.plays',
+    'table.defends',
+    'table.playsValue',
+    'table.chooses',
+    'table.discards',
+    'table.ramsch',
+    'table.pushCount',
+    'table.pushFactor',
+    'table.push',
+    'table.thinks',
+    'table.nudge',
+    'table.nudged',
+    'table.nudgesYou',
+    'table.dealer',
+    'table.cardCount',
+    'table.open',
+    'table.openForAll',
+    'table.sideYou',
+    'table.weiter',
+    'table.seriesCount',
+    'table.seriesList',
+    'table.seriesListTitle',
+    'table.seriesListEmpty',
+    'table.seriesListFailed',
+    'table.seriesEnded',
+    'table.seriesGames',
+    'table.seriesGone',
+    'table.seriesNameless',
+    'table.seriesRamschOf',
+    'table.seriesPushed',
+    'series.blockHead',
+    'series.blockTotal',
+    'table.sheetTitle',
+    'table.sheetBack',
+    'table.sheetFailed',
+    'table.sheetNoCards',
+    'table.sheetSkat',
+    'table.sheetSkatLaid',
+    'table.sheetPutAway',
+    'table.sheetSkatTaker',
+    'table.sheetPutBy',
+    'table.sheetCardPutAway',
+    'table.sheetCardUnplayed',
+    'table.sheetTrick',
+    'table.sheetShortened',
+    'table.sheetThrownDown',
+    'table.sheetPlayedOpen',
+    'table.sheetDecided',
+    'table.sheetDurchmarsch',
+    'table.newSeries',
+    'table.stopPlaying',
+    'table.nextSeries',
+    'table.nextSeriesChange',
+    'table.nextSeriesSave',
+    'table.nextSeriesCancel',
+    'table.nextSeriesChanged',
+    'table.nextSeriesTakeBack',
+    'table.possessive',
+    'table.possessiveApostrophe',
+    'table.answerClockEnds',
+    'table.wantsToEndSeries',
+    'table.endSeries',
+    'table.endSeriesSure',
+    'table.yes',
+    'table.no',
+    'table.watchingOnly',
+    'table.readyMark',
+    'table.notReadyMark',
+    'result.seatFree',
+    'result.hand',
+    'result.levelSpiel',
+    'result.levelSchneider',
+    'result.levelSchwarz',
+    'result.levelOuvert',
+    'result.matadorsWith',
+    'result.matadorsWithout',
+    'result.listGame',
+    'result.listGameWord',
+    'result.wordKontra',
+    'result.wordRe',
+    'result.wordSupra',
+    'result.wordHirsch',
+    'result.wordFactor',
+    'result.listBonus',
+    'result.share',
+    'result.announcedSchneider',
+    'result.announcedSchwarz',
+    'result.demandedSchneider',
+    'result.demandedSchwarz',
+    'result.sideThem',
+    'result.trickPoints',
+    'result.sideYou',
+    'result.won',
+    'result.lost',
+    'result.overbid',
+    'result.givenUp',
+    'result.shortened',
+    'result.playedOpen',
+    'result.decidingTrick',
+    'result.cardName',
+    'result.course',
+    'result.declarerWins',
+    'result.declarerLoses',
+    'result.opponentGameLine',
+    'result.missedSchneider',
+    'result.missedSchwarz',
+    'result.missedDemandedSchneider',
+    'result.missedDemandedSchwarz',
+    'result.raise',
+    'bock.factor',
+    'rules.chipBock',
+    'rules.chipGiveUp',
+    'rules.chipRefusal',
+    'rules.bockLeft',
+    'result.eyes',
+    'result.eyeCount',
+    'result.loses',
+    'result.losesTogether',
+    'result.byTen',
+    'result.jungfrau',
+    'result.durchmarsch',
+    'push.times',
+    'push.timesFlat',
+    'closed.notFound',
+    'closed.emptySeconds',
+    'closed.emptyMinutes',
+    'closed.unplayedDays',
+    'closed.closed',
+    'closed.closedBy',
+    'closed.seriesEnded',
+    'declare.commandFailed',
+    'declare.takeSkat',
+    'push.takeSkat',
+    'push.grandHand',
+    'push.grandHandAsk',
+    'declare.putBack',
+    'declare.announceGame',
+    'declare.hand',
+    'declare.levelSchneider',
+    'declare.levelSchwarz',
+    'declare.levelOuvert',
+    'declare.takeTheSkat',
+    'declare.playHand',
+    'declare.youPlay',
+    'declare.againstYou',
+    'declare.pickTwo',
+    'declare.noLevelAfterTake',
+    'declare.tapAGame',
+    'play.commandFailed',
+    'play.swipeHint',
+    'play.handName',
+    'play.followSuit',
+    'play.followTrump',
+    'play.aheadTag',
+    'play.aheadLine',
+    'play.aheadNotAllowed',
+    'play.sideUs',
+    'play.sideThem',
+    'play.trick',
+    'play.trickForYou',
+    'play.lastTrick',
+    'play.lastTrickKey',
+    'play.sideYou',
+    'kontra.kontra',
+    'kontra.re',
+    'kontra.supra',
+    'kontra.hirsch',
     'kontra.stamp',
     'kontra.saidBy',
     'kontra.commandFailed',
@@ -1994,7 +2604,7 @@ def plural_category(language: Language, count: int) -> Category:
             return 'other'
 
 
-def text(language: Language, key: Key, /, *, count: int | None = None, **gaps: str) -> str:
+def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) -> str:
     if language not in WORDS:
         raise KeyError(f'unknown language {language!r}; the languages are {list(WORDS)}')
     if key not in WORDS[language]:
@@ -2003,13 +2613,13 @@ def text(language: Language, key: Key, /, *, count: int | None = None, **gaps: s
         hint = f'; a plural family is named by its family key {family!r}' if is_family else ''
         raise KeyError(f'unknown key {key!r}{hint}')
     words = WORDS[language][key]
+    count = values.get('count')
     if isinstance(words, str):
         sentence, counted = words, False
-    elif count is None:
+    elif not isinstance(count, int):
         raise TypeError(f'{key!r} is a plural family: pass count')
     else:
         sentence, counted = words.get(plural_category(language, count), words['other']), True
-    values = gaps if count is None else {**gaps, 'count': str(count)}
     named = {name for _, name, _, _ in Formatter().parse(sentence) if name is not None}
     # A family's sentence may leave out the count.
     unknown = values.keys() - named - ({'count'} if counted else set())
@@ -2018,3 +2628,1096 @@ def text(language: Language, key: Key, /, *, count: int | None = None, **gaps: s
     if unknown:
         raise TypeError(f'{key!r} in {language!r} has no gaps {sorted(unknown)}')
     return sentence.format(**values)
+
+
+def text(language: Language, key: Key, /, *, count: int | None = None, **gaps: str) -> str:
+    return _sentence(language, key, gaps if count is None else {**gaps, 'count': count})
+
+
+_MARKED_KEYS: Final[frozenset[str]] = frozenset({
+    'table.demands',
+    'table.refusalDemands',
+    'bock.plaque',
+    'result.sidePoints',
+    'kontra.plaque',
+})
+
+
+class Message(TypedDict):
+    """The token of a text for a person: a catalog key and its values."""
+
+    key: MessageKey
+    values: dict[str, str | int]
+
+
+def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
+    for name, value in values.items():
+        if not isinstance(cast('object', name), str):
+            raise TypeError(f'{key!r}: the gap name {name!r} is no string')
+        if name == 'count':
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise TypeError(f'{key!r}: the gap {name!r} takes an integer, not {value!r}')
+        elif not isinstance(value, str):
+            raise TypeError(f'{key!r}: the gap {name!r} takes a string, not {value!r}')
+
+
+class _Values1(TypedDict):
+    count: int
+
+
+class _Values2(TypedDict):
+    title: str
+
+
+class _Values3(TypedDict):
+    name: str
+
+
+class _Values4(TypedDict):
+    count: int
+    game: str
+
+
+class _Values5(TypedDict):
+    count: int
+    minutes: str
+
+
+class _Values6(TypedDict):
+    count: int
+    minutes: str
+    name: str
+
+
+class _Values7(TypedDict):
+    count: int
+    days: str
+
+
+class _Values8(TypedDict):
+    bidder: str
+    listener: str
+
+
+class _Values9(TypedDict):
+    names: str
+
+
+class _Values10(TypedDict):
+    level: str
+
+
+class _Values11(TypedDict):
+    name: str
+    word: str
+
+
+class _Values12(TypedDict):
+    word: str
+
+
+class _Values13(TypedDict):
+    value: str
+
+
+class _Values14(TypedDict):
+    name: str
+    value: str
+
+
+class _Values15(TypedDict):
+    factor: str
+
+
+class _Values16(TypedDict):
+    number: str
+
+
+class _Values17(TypedDict):
+    time: str
+
+
+class _Values18(TypedDict):
+    score: str
+
+
+class _Values19(TypedDict):
+    score: str
+    word: str
+
+
+class _Values20(TypedDict):
+    factor: str
+    word: str
+
+
+class _Values21(TypedDict):
+    bonus: str
+
+
+class _Values22(TypedDict):
+    gain: str
+    opponents: str
+
+
+class _Values23(TypedDict):
+    declarer: str
+    game: str
+
+
+class _Values24(TypedDict):
+    bid: str
+    settled: str
+    value: str
+
+
+class _Values25(TypedDict):
+    points: str
+
+
+class _Values26(TypedDict):
+    name: str
+    points: str
+
+
+class _Values27(TypedDict):
+    count: int
+    factor: str
+
+
+class _Values28(TypedDict):
+    first: str
+    second: str
+
+
+class _Values29(TypedDict):
+    suit: str
+
+
+class _Values30(TypedDict):
+    reason: str
+
+
+class _Values31(TypedDict):
+    game: str
+
+
+class _Values32(TypedDict):
+    rank: str
+    suit: str
+
+
+class _Values33(TypedDict):
+    level: str
+    name: str
+
+
+class _Values34(TypedDict):
+    rules: str
+    set: str
+
+
+class _Values35(TypedDict):
+    set: str
+
+
+class _Values36(TypedDict):
+    triggers: str
+
+
+@overload
+def message(
+    key: Literal[
+        'app.name',
+        'app.reconnecting',
+        'app.tooManyStreams',
+        'app.unreachable',
+        'app.pageNotFound',
+        'app.pageFailed',
+        'account.title',
+        'start.newTable',
+        'start.seriesLength',
+        'start.seriesFewer',
+        'start.seriesMore',
+        'start.openTable',
+        'start.cancelNewTable',
+        'start.newTableFailed',
+        'start.visibility',
+        'start.visibilityOpen',
+        'start.visibilityPrivate',
+        'start.visibilityInfoButton',
+        'start.visibilityInfo',
+        'lobby.myTables',
+        'lobby.openTables',
+        'lobby.noOpenTables',
+        'lobby.nobodyPlays',
+        'lobby.titleNameless',
+        'lobby.sideYou',
+        'lobby.seatFree',
+        'lobby.seatAway',
+        'lobby.chipYourTurn',
+        'lobby.chipResultWaits',
+        'lobby.chipSeriesOver',
+        'lobby.private',
+        'lobby.sitFailed',
+        'lobby.chipGameWaits',
+        'lobby.chipPaused',
+        'lobby.endsToday',
+        'table.waitingForPlayers',
+        'table.seatFree',
+        'table.seatAway',
+        'table.copyLink',
+        'table.linkCopied',
+        'table.linkCopyFailed',
+        'table.invite',
+        'table.callAgent',
+        'table.loadFailed',
+        'table.loadFailedHint',
+        'table.watchers',
+        'table.lobby',
+        'table.call',
+        'table.reconnecting',
+        'table.tooManyStreams',
+        'table.sitDown',
+        'table.standUp',
+        'table.standUpArmed',
+        'table.seatTaken',
+        'table.commandFailed',
+        'table.bidding',
+        'table.pass',
+        'table.giveUp',
+        'table.giveUpSure',
+        'table.accept',
+        'table.playOn',
+        'table.shorten',
+        'table.playOpen',
+        'table.playOpenSure',
+        'table.youPlayOpen',
+        'table.playsOpenMark',
+        'table.saidYes',
+        'table.saidNo',
+        'table.noAnswerYet',
+        'table.abort',
+        'table.abortSure',
+        'table.abortWait',
+        'table.aborted',
+        'table.passedIn',
+        'table.waitsForYou',
+        'table.standingByYou',
+        'table.plays',
+        'table.defends',
+        'table.ramsch',
+        'table.push',
+        'table.thinks',
+        'table.nudge',
+        'table.nudged',
+        'table.nudgesYou',
+        'table.dealer',
+        'table.cardCount',
+        'table.open',
+        'table.openForAll',
+        'table.sideYou',
+        'table.weiter',
+        'table.seriesList',
+        'table.seriesListTitle',
+        'table.seriesListEmpty',
+        'table.seriesListFailed',
+        'table.seriesEnded',
+        'table.seriesGone',
+        'table.seriesNameless',
+        'series.blockTotal',
+        'table.sheetBack',
+        'table.sheetFailed',
+        'table.sheetNoCards',
+        'table.sheetSkat',
+        'table.sheetSkatLaid',
+        'table.sheetPutAway',
+        'table.sheetCardPutAway',
+        'table.sheetCardUnplayed',
+        'table.sheetShortened',
+        'table.sheetThrownDown',
+        'table.sheetPlayedOpen',
+        'table.sheetDecided',
+        'table.sheetDurchmarsch',
+        'table.newSeries',
+        'table.stopPlaying',
+        'table.nextSeries',
+        'table.nextSeriesChange',
+        'table.nextSeriesSave',
+        'table.nextSeriesCancel',
+        'table.nextSeriesChanged',
+        'table.endSeries',
+        'table.endSeriesSure',
+        'table.yes',
+        'table.no',
+        'table.watchingOnly',
+        'table.readyMark',
+        'table.notReadyMark',
+        'result.seatFree',
+        'result.hand',
+        'result.levelSpiel',
+        'result.levelSchneider',
+        'result.levelSchwarz',
+        'result.levelOuvert',
+        'result.wordKontra',
+        'result.wordRe',
+        'result.wordSupra',
+        'result.wordHirsch',
+        'result.announcedSchneider',
+        'result.announcedSchwarz',
+        'result.demandedSchneider',
+        'result.demandedSchwarz',
+        'result.sideThem',
+        'result.trickPoints',
+        'result.sideYou',
+        'result.won',
+        'result.lost',
+        'result.overbid',
+        'result.givenUp',
+        'result.shortened',
+        'result.playedOpen',
+        'result.decidingTrick',
+        'result.cardName',
+        'result.course',
+        'result.missedSchneider',
+        'result.missedSchwarz',
+        'result.missedDemandedSchneider',
+        'result.missedDemandedSchwarz',
+        'rules.chipBock',
+        'rules.chipGiveUp',
+        'rules.chipRefusal',
+        'result.byTen',
+        'result.jungfrau',
+        'result.durchmarsch',
+        'closed.notFound',
+        'closed.closed',
+        'closed.seriesEnded',
+        'declare.commandFailed',
+        'declare.takeSkat',
+        'push.takeSkat',
+        'push.grandHand',
+        'push.grandHandAsk',
+        'declare.putBack',
+        'declare.announceGame',
+        'declare.hand',
+        'declare.levelSchneider',
+        'declare.levelSchwarz',
+        'declare.levelOuvert',
+        'declare.takeTheSkat',
+        'declare.playHand',
+        'declare.youPlay',
+        'declare.pickTwo',
+        'declare.noLevelAfterTake',
+        'declare.tapAGame',
+        'play.commandFailed',
+        'play.swipeHint',
+        'play.handName',
+        'play.followTrump',
+        'play.aheadTag',
+        'play.aheadLine',
+        'play.sideUs',
+        'play.sideThem',
+        'play.trick',
+        'play.trickForYou',
+        'play.lastTrick',
+        'play.lastTrickKey',
+        'play.sideYou',
+        'kontra.kontra',
+        'kontra.re',
+        'kontra.supra',
+        'kontra.hirsch',
+        'kontra.commandFailed',
+        'kontra.you',
+        'bid.hold',
+        'bid.pass',
+        'bid.upTo',
+        'bid.ask',
+        'bid.fixed',
+        'bid.aboveLimit',
+        'bid.clearLimit',
+        'bid.limitCleared',
+        'bid.asked',
+        'bid.passAhead',
+        'bid.takenBack',
+        'bid.allValues',
+        'bid.pressAndHold',
+        'bid.handReaches',
+        'bid.jump',
+        'voice.pass',
+        'voice.kontra',
+        'voice.re',
+        'voice.supra',
+        'voice.hirsch',
+        'voice.kreuz',
+        'voice.pik',
+        'voice.herz',
+        'voice.karo',
+        'voice.grand',
+        'voice.null',
+        'voice.hand',
+        'voice.ouvert',
+        'voice.schneider',
+        'voice.schwarz',
+        'voice.grumbleComing',
+        'voice.grumbleRush',
+        'voice.grumbleThinking',
+        'voice.holdYes',
+        'voice.holdSure',
+        'voice.holdOfCourse',
+        'voice.holdCertainly',
+        'voice.holdHaveIt',
+        'voice.value18',
+        'voice.value20',
+        'voice.value22',
+        'voice.value23',
+        'voice.value24',
+        'voice.value27',
+        'voice.value30',
+        'voice.value33',
+        'voice.value35',
+        'voice.value36',
+        'voice.value40',
+        'voice.value44',
+        'voice.value45',
+        'voice.value46',
+        'voice.value48',
+        'voice.value50',
+        'voice.value54',
+        'voice.value55',
+        'voice.value59',
+        'voice.value60',
+        'voice.value63',
+        'voice.value66',
+        'voice.value70',
+        'voice.value72',
+        'voice.value77',
+        'voice.value80',
+        'voice.value81',
+        'voice.value84',
+        'voice.value88',
+        'voice.value90',
+        'voice.value96',
+        'voice.value99',
+        'voice.value100',
+        'voice.value108',
+        'voice.value110',
+        'voice.value117',
+        'voice.value120',
+        'voice.value121',
+        'voice.value126',
+        'voice.value130',
+        'voice.value132',
+        'voice.value135',
+        'voice.value140',
+        'voice.value143',
+        'voice.value144',
+        'voice.value150',
+        'voice.value153',
+        'voice.value154',
+        'voice.value156',
+        'voice.value160',
+        'voice.value162',
+        'voice.value165',
+        'voice.value168',
+        'voice.value170',
+        'voice.value176',
+        'voice.value180',
+        'voice.value187',
+        'voice.value192',
+        'voice.value198',
+        'voice.value204',
+        'voice.value216',
+        'voice.value240',
+        'voice.value264',
+        'game.forehand',
+        'game.middlehand',
+        'game.rearhand',
+        'game.announcedSchneider',
+        'game.announcedSchwarz',
+        'game.karo',
+        'game.herz',
+        'game.pik',
+        'game.kreuz',
+        'game.grand',
+        'game.null',
+        'game.ramsch',
+        'game.rankSeven',
+        'game.rankEight',
+        'game.rankNine',
+        'game.rankTen',
+        'game.rankJack',
+        'game.rankQueen',
+        'game.rankKing',
+        'game.rankAce',
+        'legal.imprint',
+        'legal.privacy',
+        'legal.terms',
+        'sound.panelName',
+        'sound.muted',
+        'sound.on',
+        'sound.tone',
+        'sound.volume',
+        'sound.sets',
+        'sound.voice',
+        'sound.motion',
+        'sound.replayMotion',
+        'sound.reducedMotionNote',
+        'sound.playsOnce',
+        'sound.more',
+        'sound.setLeise',
+        'sound.setStammtisch',
+        'sound.setFunkeln',
+        'sound.lastTrick',
+        'sound.lastTrickSweep',
+        'sound.lastTrickStay',
+        'sound.turnInBackground',
+        'sound.vibration',
+        'sound.motionDezent',
+        'sound.motionVerspielt',
+        'card.letterJack',
+        'card.letterQueen',
+        'card.letterKing',
+        'card.letterAce',
+        'table.chairLocked',
+        'table.sitQuestion',
+        'table.sitQuestionCancel',
+        'table.takeOverUnnamed',
+        'logout.button',
+        'start.rulePoints',
+        'start.rulePointsLine',
+        'start.ruleSets',
+        'start.setOfficial',
+        'start.setsUnreadable',
+        'start.saveRules',
+        'start.saveName',
+        'start.saveNameTaken',
+        'start.saveFailed',
+        'start.ruleKontra',
+        'start.ruleKontraLine',
+        'start.ruleRamsch',
+        'start.ruleRamschLine',
+        'start.rulePushing',
+        'start.rulePushingLine',
+        'start.ruleBock',
+        'start.ruleBockLine',
+        'start.ruleGiveUpPartner',
+        'start.ruleGiveUpPartnerLine',
+        'start.ruleGiveUpAnyTime',
+        'start.ruleGiveUpAnyTimeLine',
+        'start.ruleGiveUpRefusal',
+        'start.ruleGiveUpRefusalLine',
+        'start.askKontraSayer',
+        'start.pillAnyOpponent',
+        'start.pillBiddersOnly',
+        'start.askKontraReach',
+        'start.pillKontraRe',
+        'start.pillKontraReStandings',
+        'start.pillUpToHirsch',
+        'start.askRamschScoring',
+        'start.pillScoringPoints',
+        'start.pillScoringPointsByTen',
+        'start.pillScoringSkatToLoser',
+        'start.askJungfrau',
+        'start.pillJungfrauDoublesLoser',
+        'start.pillJungfrauOff',
+        'start.askDurchmarsch',
+        'start.pillDurchmarschWins120',
+        'start.pillDurchmarschWins120Flat',
+        'start.pillDurchmarschOff',
+        'start.askPushingRule',
+        'start.pillPushingJacksStay',
+        'start.pillPushingJacksMayGo',
+        'start.pillPushingNoDoubling',
+        'start.askGrandHand',
+        'start.pillGrandHandOff',
+        'start.pillGrandHandAllowed',
+        'start.askBockTriggers',
+        'start.flagSixtySixty',
+        'start.flagWonGrandHand',
+        'start.flagLostAfterKontra',
+        'start.flagRe',
+        'start.flagPassedIn',
+        'start.flagSchneider',
+        'start.askBockOverlap',
+        'start.pillOverlapAppend',
+        'start.pillOverlapMultiply',
+        'start.pillOverlapIgnore',
+        'rules.button',
+        'rules.title',
+        'rules.lockBadge',
+        'rules.lockInfo',
+        'rules.info',
+        'rules.infoMark',
+        'rules.close',
+        'rules.chipOfficial',
+        'rules.chipPoints',
+        'rules.chipKontra',
+        'rules.chipRamsch',
+        'rules.namePoints',
+        'rules.nameOfficial',
+        'rules.officialUnchanged',
+        'rules.nameKontra',
+        'rules.nameRamsch',
+        'rules.nameRamschBockRounds',
+        'rules.nameRamschPassedInAndBockRounds',
+        'rules.namePushing',
+        'rules.nameBock',
+        'rules.nameGiveUpPartner',
+        'rules.nameGiveUpAnyTime',
+        'rules.nameGiveUpRefusal',
+        'rules.pointsFromTricks',
+        'rules.kontraSayerAnyOpponent',
+        'rules.kontraSayerBiddersOnly',
+        'rules.kontraReachKontraRe',
+        'rules.kontraReachKontraReStandings',
+        'rules.kontraReachUpToHirsch',
+        'rules.kontraDeadlineOwnCard',
+        'rules.kontraDeadlineFirstCard',
+        'rules.ramschScoringPoints',
+        'rules.ramschScoringPointsByTen',
+        'rules.ramschScoringSkatToLoser',
+        'rules.jungfrauDoublesLoser',
+        'rules.jungfrauOff',
+        'rules.durchmarschWins120',
+        'rules.durchmarschWins120Flat',
+        'rules.durchmarschOff',
+        'rules.pushingJacksStay',
+        'rules.pushingJacksMayGo',
+        'rules.pushingNoDoubling',
+        'rules.grandHandAllowed',
+        'rules.bockTriggerSixtySixty',
+        'rules.bockTriggerWonGrandHand',
+        'rules.bockTriggerLostAfterKontra',
+        'rules.bockTriggerRe',
+        'rules.bockTriggerPassedIn',
+        'rules.bockTriggerSchneider',
+        'rules.bockTriggerSchwarz',
+        'rules.bockTriggerTotalEndingIn00',
+        'rules.bockOverlapAppend',
+        'rules.bockOverlapMultiply',
+        'rules.bockOverlapIgnore',
+        'rules.giveUpPartnerAgrees',
+        'rules.giveUpAnyTime',
+        'rules.giveUpRefusal',
+        'rules.giveUpRefusalAgain',
+        'table.style',
+        'table.styleName',
+        'table.styleKlassik',
+        'table.styleStrandbar',
+        'table.styleNote',
+        'table.menu',
+        'table.menuTable',
+        'table.agents',
+        'table.menuGame',
+        'table.reactions',
+        'table.reactionTray',
+        'table.reactionClap',
+        'table.reactionClapMark',
+        'table.reactionLaugh',
+        'table.reactionLaughMark',
+        'table.reactionGasp',
+        'table.reactionGaspMark',
+        'table.reactionFire',
+        'table.reactionFireMark',
+        'table.reactionCheers',
+        'table.reactionCheersMark',
+        'table.reactionKnock',
+        'table.reactionKnockMark',
+        'table.objectCocktail',
+        'table.objectShell',
+        'table.objectCoaster',
+        'table.objectLamp',
+        'table.newLook',
+        'table.landmark',
+        'table.chairFree',
+        'table.chairAgent',
+        'table.chairOnTurn',
+        'look.lampeName',
+    ],
+    /,
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'start.seriesGames',
+        'lobby.length',
+        'table.lobbyWaiting',
+        'table.pushCount',
+        'table.seriesGames',
+        'table.seriesPushed',
+        'series.blockHead',
+        'result.matadorsWith',
+        'result.matadorsWithout',
+        'rules.bockLeft',
+        'push.timesFlat',
+        'closed.emptySeconds',
+        'closed.unplayedDays',
+        'table.chairKeeps',
+        'table.chairCards',
+    ],
+    /,
+    **values: Unpack[_Values1],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'lobby.openTable',
+        'lobby.sitAt',
+    ],
+    /,
+    **values: Unpack[_Values2],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'lobby.title',
+        'lobby.titleSibilant',
+        'table.wantsToGiveUp',
+        'table.wantsToShorten',
+        'table.playsOpen',
+        'table.playsOpenOn',
+        'table.saidNoPlayingOn',
+        'table.wantsToAbort',
+        'table.gives',
+        'table.standingBy',
+        'table.chooses',
+        'table.discards',
+        'table.seriesRamschOf',
+        'table.sheetSkatTaker',
+        'table.sheetPutBy',
+        'table.possessive',
+        'table.possessiveApostrophe',
+        'table.wantsToEndSeries',
+        'result.declarerWins',
+        'result.declarerLoses',
+        'result.loses',
+        'closed.closedBy',
+        'bid.says',
+        'bid.saysYou',
+        'bid.hears',
+        'bid.hearsYou',
+        'bid.waits',
+        'bid.waitsYou',
+        'table.agentSits',
+        'table.agentLeft',
+        'table.standUpNotice',
+        'table.playsOn',
+        'table.takeOverNamed',
+        'table.takeOverApostrophe',
+    ],
+    /,
+    **values: Unpack[_Values3],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'lobby.progress',
+        'table.seriesCount',
+    ],
+    /,
+    **values: Unpack[_Values4],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'lobby.minutesLeft',
+        'lobby.ownSeatFreeIn',
+        'closed.emptyMinutes',
+    ],
+    /,
+    **values: Unpack[_Values5],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'lobby.otherSeatFreeIn',
+        'lobby.otherSeatFreeInSibilant',
+    ],
+    /,
+    **values: Unpack[_Values6],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'lobby.endsInDays',
+    ],
+    /,
+    **values: Unpack[_Values7],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.duel',
+    ],
+    /,
+    **values: Unpack[_Values8],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.waitingFor',
+        'table.nextSeriesTakeBack',
+        'result.losesTogether',
+        'kontra.firstCardWaits',
+        'table.playingOn',
+        'table.refusedToEndOne',
+        'table.refusedToEndMany',
+    ],
+    /,
+    **values: Unpack[_Values9],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.refuseDemands',
+    ],
+    /,
+    **values: Unpack[_Values10],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.chairSays',
+        'kontra.saidBy',
+    ],
+    /,
+    **values: Unpack[_Values11],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.chairSaysYou',
+        'kontra.stamp',
+        'kontra.decline',
+    ],
+    /,
+    **values: Unpack[_Values12],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.bidValue',
+        'bid.limit',
+        'bid.limitReached',
+        'bid.jumpDropped',
+    ],
+    /,
+    **values: Unpack[_Values13],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.playsValue',
+    ],
+    /,
+    **values: Unpack[_Values14],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.pushFactor',
+        'bock.factor',
+    ],
+    /,
+    **values: Unpack[_Values15],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.sheetTitle',
+        'table.sheetTrick',
+    ],
+    /,
+    **values: Unpack[_Values16],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.answerClockEnds',
+        'table.answerClock',
+    ],
+    /,
+    **values: Unpack[_Values17],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.listGame',
+    ],
+    /,
+    **values: Unpack[_Values18],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.listGameWord',
+    ],
+    /,
+    **values: Unpack[_Values19],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.wordFactor',
+    ],
+    /,
+    **values: Unpack[_Values20],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.listBonus',
+    ],
+    /,
+    **values: Unpack[_Values21],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.share',
+    ],
+    /,
+    **values: Unpack[_Values22],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.opponentGameLine',
+    ],
+    /,
+    **values: Unpack[_Values23],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.raise',
+    ],
+    /,
+    **values: Unpack[_Values24],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.eyes',
+    ],
+    /,
+    **values: Unpack[_Values25],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'result.eyeCount',
+    ],
+    /,
+    **values: Unpack[_Values26],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'push.times',
+    ],
+    /,
+    **values: Unpack[_Values27],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'declare.againstYou',
+    ],
+    /,
+    **values: Unpack[_Values28],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'play.followSuit',
+    ],
+    /,
+    **values: Unpack[_Values29],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'play.aheadNotAllowed',
+    ],
+    /,
+    **values: Unpack[_Values30],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'game.handName',
+        'game.ouvertName',
+        'game.ouvertHandName',
+    ],
+    /,
+    **values: Unpack[_Values31],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'game.cardName',
+    ],
+    /,
+    **values: Unpack[_Values32],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'table.refusedDemands',
+    ],
+    /,
+    **values: Unpack[_Values33],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'start.savedNameWith',
+    ],
+    /,
+    **values: Unpack[_Values34],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'start.savedNameAdjusted',
+    ],
+    /,
+    **values: Unpack[_Values35],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'rules.bockTriggers',
+    ],
+    /,
+    **values: Unpack[_Values36],
+) -> Message: ...
+def message(key: MessageKey, /, **values: str | int) -> Message:
+    return message_of(key, values)
+
+
+def _check_shape(key: object, values: object, shown: object, /) -> None:
+    if not isinstance(key, str) or not isinstance(values, Mapping):
+        raise TypeError(f'a message is a key and its values, not {shown!r}')
+
+
+def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
+    _check_shape(key, values, (key, values))
+    if key in _MARKED_KEYS:
+        raise TypeError(f'{key!r} has a marked part, which a message does not carry')
+    _check_values(key, values)
+    _sentence(SOURCE_LANGUAGE, key, values)
+    return {'key': key, 'values': dict(values)}
+
+
+def _check_message(message: object, /) -> None:
+    shown: object = message
+    row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
+    _check_shape(row.get('key'), row.get('values'), shown)
+
+
+def message_text(language: Language, message: Message, /) -> str:
+    _check_message(message)
+    _check_values(message['key'], message['values'])
+    return _sentence(language, message['key'], message['values'])

@@ -1,6 +1,7 @@
 import { isFramedInCallMode } from "#lib/callFrame.ts";
 import { openStream, type StreamRefusal } from "#lib/stream.ts";
 import { handWaits } from "#lib/openChair.ts";
+import { seatRefusalOf, type SeatRefusal } from "#lib/seatRefusal.ts";
 import { tableOfWire, type WireTable } from "#lib/wireTable.ts";
 import {
     type AUCTION_ACTION_TOKENS,
@@ -140,9 +141,13 @@ export type Series = Omit<SeriesAnswer, "end_proposal"> & { end_proposal: EndPro
 export type Playing = Omit<PlayingAnswer, "turn_seat"> & { turn_seat: number | null };
 export type Hand = Omit<HandAnswer, "playing"> & { playing: Playing | null };
 export type Table = Omit<TableAnswer, "hand" | "series"> & { hand: Hand | null; series: Series | null };
-// A chair that was taken: `holder` is who sits there now.
+// A chair that was taken: `holder` is who sits there now; one that was refused says why.
 export type Outcome =
-    { kind: "table"; table: Table } | { kind: "taken"; holder: string } | { kind: "missing" } | { kind: "failed" };
+    | { kind: "table"; table: Table }
+    | { kind: "taken"; holder: string }
+    | { kind: "refused"; refusal: SeatRefusal }
+    | { kind: "missing" }
+    | { kind: "failed" };
 
 // A 409 body is a refusal when its reason is one of the generated tokens the answer type names.
 export function isRefusal<Answer extends { reason: string }>(
@@ -157,8 +162,8 @@ export function isRefusal<Answer extends { reason: string }>(
     );
 }
 
-function isTakenChair(body: unknown): body is RefusalAnswer & { reason: "seat-taken"; holder_name: string } {
-    return isRefusal<RefusalAnswer>(body, REFUSAL_TOKENS) && body.reason === "seat-taken";
+function isTakenChair(answer: RefusalAnswer): answer is RefusalAnswer & { reason: "seat-taken"; holder_name: string } {
+    return answer.reason === "seat-taken";
 }
 
 // The answer is null when the server cannot be reached.
@@ -190,8 +195,11 @@ export async function ask(path: string, init?: RequestInit): Promise<Outcome> {
         const body: unknown = await answer.json();
         if (answer.ok) return { kind: "table", table: tableOfWire(body as WireTable) };
         // Any other refusal means the page showed a stale table: its stream is about to correct it.
-        if (answer.status === CONFLICT_STATUS && isTakenChair(body)) return { kind: "taken", holder: body.holder_name };
-        return { kind: "failed" };
+        if (answer.status !== CONFLICT_STATUS || !isRefusal<RefusalAnswer>(body, REFUSAL_TOKENS))
+            return { kind: "failed" };
+        if (isTakenChair(body)) return { kind: "taken", holder: body.holder_name };
+        const refusal = seatRefusalOf(body);
+        return refusal === null ? { kind: "failed" } : { kind: "refused", refusal };
     } catch {
         return { kind: "failed" };
     }

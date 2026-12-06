@@ -106,6 +106,7 @@ FAMILY_OF_MODULE = {
         }
     ),
     "test_rule_set_choice": frozenset({Family.OFF_TABLE}),
+    "test_seat_refusal": frozenset({Family.SEATS, Family.AGENTS, Family.FRAME}),
     "test_server_port": frozenset({Family.OFF_TABLE}),
     "test_shared_link": frozenset({Family.PAGE_STATES}),
     "test_sign_in": frozenset({Family.OFF_TABLE}),
