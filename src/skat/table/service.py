@@ -1,6 +1,5 @@
-import copy
 import secrets
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
@@ -107,6 +106,20 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+@dataclass(frozen=True, slots=True)
+class _Hooks:
+    """What a service tells or asks beyond its own table work; each `with_*` of the service replaces one field."""
+
+    standings_changed: Callable[[frozenset[str]], None] = lambda _accounts: None
+    view_changed: ViewSignal = lambda _table_id, _accounts: None
+    tools_changed: Callable[[frozenset[str]], None] = lambda _accounts: None
+    trace: Callable[[], str | None] = lambda: None
+    sharing: Sharing | None = None
+
+
+_NO_HOOKS: Final = _Hooks()
+
+
 class TableService(LobbyReads, TableReads):
     """The table commands and views; every command is one transaction."""
 
@@ -116,52 +129,47 @@ class TableService(LobbyReads, TableReads):
         new_table_id: Callable[[], TableId] = TableId.random,
         random_source: random.Random | None = None,
         now: Callable[[], datetime] = _utc_now,
+        *,
+        hooks: _Hooks = _NO_HOOKS,
     ) -> None:
         self._transactions = transactions
-        self._standings_changed: Callable[[frozenset[str]], None] = lambda _accounts: None
-        self._view_changed: ViewSignal = lambda _table_id, _accounts: None
-        self._tools_changed: Callable[[frozenset[str]], None] = lambda _accounts: None
-        self._trace: Callable[[], str | None] = lambda: None
-        self._sharing: Sharing | None = None
+        self._hooks = hooks
         self._now = now
         self._new_table_id = new_table_id
         self._random_source = secrets.SystemRandom() if random_source is None else random_source
 
-    def _copied_with(self, **attributes: object) -> TableService:
-        clone = copy.copy(self)
-        for name, value in attributes.items():
-            setattr(clone, name, value)
-        return clone
+    def _with_hooks(self, hooks: _Hooks) -> TableService:
+        return TableService(self._transactions, self._new_table_id, self._random_source, self._now, hooks=hooks)
 
     def with_standing_signal(self, signal: Callable[[frozenset[str]], None]) -> TableService:
         """The same service where each commit that changes whether an agent is a member of a table tells `signal` the
         agents it concerns, after the commit and on the thread the command ran on; no change tells it nothing.
         """
-        return self._copied_with(_standings_changed=signal)
+        return self._with_hooks(replace(self._hooks, standings_changed=signal))
 
     def with_view_signal(self, signal: ViewSignal) -> TableService:
         """The same service where each commit that raised a table's version tells `signal` the table and the agents
         seated at it after the commit, on the thread the command ran on; a change that raised nothing tells it nothing.
         """
-        return self._copied_with(_view_changed=signal)
+        return self._with_hooks(replace(self._hooks, view_changed=signal))
 
     def with_tools_signal(self, signal: Callable[[frozenset[str]], None]) -> TableService:
         """The same service where each commit that seats an agent or frees its chair tells `signal` the agents it
         concerns, after the commit and on the thread the command ran on; no change tells it nothing.
         """
-        return self._copied_with(_tools_changed=signal)
+        return self._with_hooks(replace(self._hooks, tools_changed=signal))
 
     def with_sharing(self, sharing: Sharing) -> TableService:
         """The same service where an agent and a person not known yes to agents never share a table: once the table's
         own rules admit a sit, one that would bring them together is refused, as are an agent's call and accept.
         """
-        return self._copied_with(_sharing=sharing)
+        return self._with_hooks(replace(self._hooks, sharing=sharing))
 
     def with_trace(self, trace: Callable[[], str | None]) -> TableService:
         """The same service where each commit that saves a table stores what `trace` answers, read on the thread the
         command ran on, as the trace its version and its acts entered in; an answer of None stores none.
         """
-        return self._copied_with(_trace=trace)
+        return self._with_hooks(replace(self._hooks, trace=trace))
 
     def create(self, actor: Actor, command: CreateTable) -> TableView:
         with command_step(CREATE_TABLE_COMMAND) as step:
@@ -180,7 +188,7 @@ class TableService(LobbyReads, TableReads):
                 command.series_length,
                 command.options,
                 command.visibility,
-                EntryTraces(self._trace()),
+                EntryTraces(self._hooks.trace()),
                 self._now(),
             )
             transaction.add_table(table, actor.display_name)
@@ -208,7 +216,7 @@ class TableService(LobbyReads, TableReads):
         )
         if sat.refusal is not None:
             return sat
-        refusal = sharing_refusal(join_admission(self._sharing, table, actor, attendance, now))
+        refusal = sharing_refusal(join_admission(self._hooks.sharing, table, actor, attendance, now))
         return sat if refusal is None else Decision(table, refusal)
 
     def run[C: AddressedCommand](
@@ -268,7 +276,7 @@ class TableService(LobbyReads, TableReads):
             self._random_source,
             self._tell_seats,
             self._tell_view,
-            self._trace,
+            self._hooks.trace,
         )
 
     def unplayed_tables(self, days: int) -> tuple[TableId, ...]:
@@ -309,7 +317,7 @@ class TableService(LobbyReads, TableReads):
             entry = transaction.locked_book_entry(table_id, facts.agent_account)
             now = self._now()
             if table is not None:
-                facts = replace(facts, present_admission=agent_admission(self._sharing, table, attendance, now))
+                facts = replace(facts, present_admission=agent_admission(self._hooks.sharing, table, attendance, now))
             written = decide_invite(table, entry, facts, InvitationId.random(), now)
             if written is None or isinstance(written, core.InviteRefusal):
                 return written
@@ -339,7 +347,7 @@ class TableService(LobbyReads, TableReads):
             viewer_account=viewer_account,
             viewer_present=viewer_present,
             viewer_is_member=viewer_is_member,
-            admission_at=lambda table: agent_admission(self._sharing, table, attendance, self._now()),
+            admission_at=lambda table: agent_admission(self._hooks.sharing, table, attendance, self._now()),
         )
 
     def accept_invitation(
@@ -368,7 +376,7 @@ class TableService(LobbyReads, TableReads):
                 owner_account,
                 acceptance,
                 owner_present=owner_account in attendance.streams,
-                present_admission=join_admission(self._sharing, table, agent, attendance, now),
+                present_admission=join_admission(self._hooks.sharing, table, agent, attendance, now),
                 now=now,
                 new_hand=drawn_hand(table, self._random_source) if sit_deals(table) else None,
             )
@@ -416,7 +424,7 @@ class TableService(LobbyReads, TableReads):
 
     def _tell(self, accounts: frozenset[str]) -> None:
         if accounts:
-            self._standings_changed(accounts)
+            self._hooks.standings_changed(accounts)
 
     def _tell_seats(self, accounts: frozenset[str]) -> None:
         """Tell agents that sat down or left: the tools they are offered changed and, with them, their standing; the
@@ -427,11 +435,11 @@ class TableService(LobbyReads, TableReads):
 
     def _tell_view(self, table_id: TableId, accounts: frozenset[str]) -> None:
         if accounts:
-            self._view_changed(table_id, accounts)
+            self._hooks.view_changed(table_id, accounts)
 
     def _tell_tools(self, accounts: frozenset[str]) -> None:
         if accounts:
-            self._tools_changed(accounts)
+            self._hooks.tools_changed(accounts)
 
     def _run_command(
         self,
@@ -502,7 +510,7 @@ class TableService(LobbyReads, TableReads):
         """Save the decided table and answer the record saved, which holds the time its version began to wait."""
         now = self._now()
         played = is_deal_or_step_of_play(command, before, after)
-        saved = save_traced(transaction, before, after, self._trace(), played_at=now if played else None, now=now)
+        saved = save_traced(transaction, before, after, self._hooks.trace(), played_at=now if played else None, now=now)
         if hand_was_dealt(after) and not hand_was_dealt(before):
             transaction.clear_empty_since(after.id)
         if hand_ended(before, after):
