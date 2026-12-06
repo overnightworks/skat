@@ -3,6 +3,7 @@
     import { onMount } from "svelte";
     import { grumblingAt } from "#lib/bell.svelte.ts";
     import { lookUnderConstruction } from "#lib/looks/registry.ts";
+    import { seatRefusalLine } from "#lib/seatRefusal.ts";
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
     import {
         currentStage,
@@ -91,6 +92,7 @@
                       notice: seatNote()?.text ?? null,
                       planTakenBack: bidSentence(),
                       ...chairTalk,
+                      refusal: seatRefusalLine(chairTalk.refusal, kitWords),
                       waiting: lobbyWaiting.count,
                   },
                   {

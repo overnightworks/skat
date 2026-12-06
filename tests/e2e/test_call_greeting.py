@@ -5,6 +5,7 @@ import pytest
 from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     CHAIR,
@@ -17,7 +18,6 @@ from tests.e2e.support.call_frame import (
     new_table,
     sender_from_a_sibling,
     serve_on_the_frame_site,
-    served_from,
     table_url,
 )
 from tests.e2e.support.kit_words import kit_text

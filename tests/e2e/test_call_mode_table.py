@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_FRAME_ATTRIBUTES,
     CALL_ORIGIN,
@@ -24,7 +24,6 @@ from tests.e2e.support.call_frame import (
     new_table,
     page_holding,
     serve_on_the_frame_site,
-    served_from,
     table_url,
 )
 from tests.e2e.support.hands import PlayingTable, deal_playing_table, expect_the_own_hand_inside_the_frame, own_hand
@@ -33,6 +32,7 @@ from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.series import game_list
 from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
 from tests.e2e.support.tables import open_new_table, sit_in, table_id_of
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator

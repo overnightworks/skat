@@ -6,7 +6,7 @@ from skat.engine.bidding import Bid
 from skat.engine.cards import DECK
 from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import TakeSkat
-from skat.engine.tricks import CARDS_IN_A_GAME, CardPlayed, PlayRefusal
+from skat.engine.tricks import CardPlayed, PlayRefusal
 from skat.table.awaiting import awaits_you
 from skat.table.game_list import GameEnding
 from skat.table.hand_state import playing_of
@@ -42,6 +42,7 @@ from tests.support.open_chairs import (
     sent_away,
 )
 from tests.support.played_game import (
+    CARDS_IN_A_GAME,
     END_ASKED_AT,
     SAT_AT,
     a_whole_game,

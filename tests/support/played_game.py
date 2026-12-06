@@ -7,7 +7,7 @@ from skat.engine.deal import Deal, Position, positions_from
 from skat.engine.declaration import Announcement, Declaration, Declare
 from skat.engine.games import GameKind
 from skat.engine.kontra import KontraReach
-from skat.engine.tricks import CardPlayed
+from skat.engine.tricks import TRICKS_IN_A_GAME, CardPlayed
 from skat.engine.value import Matadors
 from skat.table.game_cards import GameCards, SeatedCard
 from skat.table.game_list import GameEnding, ListEntry, RamschEntry, series_list_view_of, standings_of
@@ -30,6 +30,7 @@ from skat.table.records import (
 )
 from tests.support.seated_tables import a_table
 
+CARDS_IN_A_GAME = TRICKS_IN_A_GAME * len(Position)
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
 ANNA_BEN_CLEO = ("account-anna", "account-ben", "account-cleo")
 OFFERS = TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True))

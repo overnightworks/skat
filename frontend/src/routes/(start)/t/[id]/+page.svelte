@@ -128,6 +128,8 @@
     import { resetSeatNote, seatNote as standingSeatNote, tellSeats } from "#lib/table/seatNote.svelte.ts";
     import { bidsSaid, resetBidsSaid, tellBidsSaid } from "#lib/table/bidsSaid.svelte.ts";
     import { playedThisHand, resetPlayedThisHand, tellPlayedThisHand } from "#lib/table/playedThisHand.svelte.ts";
+    import { seatRefusalLine } from "#lib/seatRefusal.ts";
+    import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
     import Surface from "#lib/table/Surface.svelte";
     import { beatOf, receiveReactions, resetReactions, tapCounts } from "#lib/tableReactions.svelte.ts";
     import { armSound, soundForCues } from "#lib/tableSound.ts";
@@ -307,6 +309,7 @@
         });
     });
 
+    const refusalLine = $derived(seatRefusalLine(chairTalk.refusal, data.kitWords));
     const tapWeiter = (table: Table): Promise<void> => sendStep(table, weiter(id, table));
 </script>
 
@@ -717,7 +720,9 @@
                             <CallKey address={callAddress} />
                         {/if}
                     </div>
-                    <p class="note" role="status">{chairTalk.note}</p>
+                    <p class="note" role="status">
+                        {#if refusalLine !== null}<SeatRefusalText line={refusalLine} />{:else}{chairTalk.note}{/if}
+                    </p>
                 </div>
                 {#if seatNote !== null}
                     <SeatNoticeLine notice={seatNote} />

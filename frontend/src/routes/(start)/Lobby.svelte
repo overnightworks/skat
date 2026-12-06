@@ -1,10 +1,12 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
     import { resolve } from "$app/paths";
-    import { AiMark } from "overnightworks-design";
+    import { AiMark, type KitWords } from "overnightworks-design";
     import { onMount, type Snippet } from "svelte";
+    import { seatRefusalLine, type SeatRefusal } from "#lib/seatRefusal.ts";
     import AgentSparkle from "#lib/ui/AgentSparkle.svelte";
     import LockIcon from "#lib/ui/LockIcon.svelte";
+    import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
     import RuleMark from "#lib/table/RuleMark.svelte";
     import { words } from "#lib/words.ts";
     import EmptyTable from "./EmptyTable.svelte";
@@ -23,7 +25,7 @@
     import { sitDown } from "./tables.ts";
 
     // The page's scene follows the lists: the lobby draws the open scene and the empty table, and the page the rest.
-    let { scene = $bindable("pending") }: { scene?: Scene } = $props();
+    let { scene = $bindable("pending"), kitWords }: { scene?: Scene; kitWords: KitWords } = $props();
 
     const COUNTDOWN_MILLISECONDS = 1_000;
     const WIDEST_ROW = 3;
@@ -49,6 +51,8 @@
     let stopwatch = $state(0);
     let sitting = $state(false);
     let sitFailed = $state(false);
+    let sitRefusal = $state<SeatRefusal | null>(null);
+    const sitRefusalLine = $derived(seatRefusalLine(sitRefusal, kitWords));
 
     const mine: Card[] = $derived((tables ?? []).map((table) => cardOf(table, now, stopwatch - mineReceivedAt)));
     const open: Card[] | null = $derived(
@@ -72,9 +76,11 @@
     async function sit(card: Card, seat: number): Promise<void> {
         sitting = true;
         sitFailed = false;
+        sitRefusal = null;
         const outcome = await sitDown(card.id, seat, crypto.randomUUID());
         sitting = false;
         if (outcome.kind === "table") await goto(resolve("/(start)/t/[id]", { id: card.id }));
+        else if (outcome.kind === "refused") sitRefusal = outcome.refusal;
         else sitFailed = true;
     }
 
@@ -319,7 +325,10 @@
                 {/if}
             </section>
         {/if}
-        {#if sitFailed}
+        {#if sitRefusalLine !== null}
+            <!-- One span keeps the sentence and its link a single item of the flex line, so it flows as prose. -->
+            <p class="lobby-quiet" role="alert"><span><SeatRefusalText line={sitRefusalLine} /></span></p>
+        {:else if sitFailed}
             <p class="lobby-quiet" role="alert">{words["lobby.sitFailed"]}</p>
         {/if}
     </div>

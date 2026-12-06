@@ -28,6 +28,7 @@
     import SeriesEnd from "./SeriesEnd.svelte";
     import Skat from "./Skat.svelte";
     import Result from "./Result.svelte";
+    import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
     import Tray from "./Tray.svelte";
     import Trick from "./Trick.svelte";
 
@@ -136,7 +137,9 @@
                     onanswer={intents.earlyEnd.answerGiveUp}
                 />
             {/if}
-            {#if notice !== null}
+            {#if scene.refusal !== null}
+                <p class="notice"><SeatRefusalText line={scene.refusal} /></p>
+            {:else if notice !== null}
                 <p class="notice" aria-hidden="true">{notice}</p>
             {/if}
         </div>

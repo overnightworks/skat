@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import insert, select, update
-from webauth.ports import AccountKind
+from webauth.ports import AccountKind, SubjectUserStore
 from webauth.postgres import database_errors_as_store_errors
 
 from skat.store.schema import accounts
@@ -26,7 +26,7 @@ def account_of(row: Row[Any]) -> AccountRecord:
     return AccountRecord(row.id, row.username, row.role, AccountKind(row.kind))
 
 
-class PostgresAccounts:
+class PostgresAccounts(SubjectUserStore):
     """The accounts of one sign-in entry, in the entry's transaction; the account's id is the issuer's subject.
 
     `get` compares the id exactly, because Postgres compares text under a deterministic collation by its bytes.

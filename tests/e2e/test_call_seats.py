@@ -14,6 +14,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import SKAT_CARD, BiddingTable, position_of, step, word_said_by
+from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     CHAIR,
@@ -29,7 +30,6 @@ from tests.e2e.support.call_frame import (
     pixel_at,
     sender_from_a_sibling,
     serve_on_the_frame_site,
-    served_from,
     table_url,
     watch_the_holes,
 )

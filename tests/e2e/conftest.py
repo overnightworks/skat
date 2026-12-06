@@ -9,7 +9,6 @@ from playwright.sync_api import expect
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
-from scripts.shard_selection import select_shard
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS
 from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
@@ -33,6 +32,7 @@ from tests.e2e.support.server import (
     skat_on_new_database,
 )
 from tests.e2e.support.tables import wait_for_table_end
+from tests.support.shard_selection import select_shard
 from tests.support.signed_in import SignedInMember, new_account, signed_in_member
 
 if TYPE_CHECKING:
@@ -107,6 +107,7 @@ FAMILY_OF_MODULE = {
         }
     ),
     "test_rule_set_choice": frozenset({Family.OFF_TABLE}),
+    "test_seat_refusal": frozenset({Family.SEATS, Family.AGENTS, Family.FRAME}),
     "test_server_port": frozenset({Family.OFF_TABLE}),
     "test_shared_link": frozenset({Family.PAGE_STATES}),
     "test_sign_in": frozenset({Family.OFF_TABLE}),

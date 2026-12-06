@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from _typeshed import SupportsLenAndGetItem
+    from agents.sharing import SharingList
     from sqlalchemy import Engine
 
     from skat.web.presence_scheduler import Scheduler
@@ -187,6 +188,7 @@ class RunningServer:
         chair_clock: Callable[[], float] = time.monotonic,
         chair_scheduler: Scheduler | None = None,
         now: Callable[[], datetime.datetime] | None = None,
+        sharing_list: Callable[[], SharingList | None] | None = None,
     ) -> None:
         self.host = loopback.host
         self.base_url = f"https://{loopback.host}:{loopback.port}"
@@ -201,6 +203,7 @@ class RunningServer:
         self._chair_clock = chair_clock
         self._chair_scheduler = chair_scheduler
         self._now = now
+        self._sharing_list = sharing_list
         self._key_and_chain = loopback_certificate().write_key_and_chain(tls_directory)
 
     def start(self) -> None:
@@ -225,7 +228,7 @@ class RunningServer:
                 clocks=Clocks(chair=self._chair_clock),
                 chair_scheduler=self._chair_scheduler,
                 database_ready=ReadinessProbe.over(self.engine),
-                **single_pod(),
+                **single_pod(sharing_list=self._sharing_list),
             )
             self.config = installed_web_auth_config(app)
             options = uvicorn_options(self._loopback.sign_in.settings)
@@ -283,6 +286,7 @@ def running_skat(
     chair_clock: Callable[[], float] = time.monotonic,
     chair_scheduler: Scheduler | None = None,
     now: Callable[[], datetime.datetime] | None = None,
+    sharing_list: Callable[[], SharingList | None] | None = None,
 ) -> Iterator[RunningServer]:
     """Serve Skat over https on `loopback`.
 
@@ -292,7 +296,8 @@ def running_skat(
     `chair_clock` is the clock of the chair holds, which a test that lets a minute pass moves itself;
     `chair_scheduler` runs their timers and the pause before a next deal, which a test that checks a passed-in hand
     holds back, and is the event loop's timers when None; `now` is the clock the table service stamps with, the
-    system's when None.
+    system's when None; `sharing_list` reads the list of who said yes to agents, and without it Skat admits as an app
+    that has not adopted the list.
     """
     server = RunningServer(
         loopback,
@@ -305,6 +310,7 @@ def running_skat(
         chair_clock=chair_clock,
         chair_scheduler=chair_scheduler,
         now=now,
+        sharing_list=sharing_list,
     )
     server.start()
     try:
@@ -326,6 +332,7 @@ def skat_on_new_database(
     chair_clock: Callable[[], float] = time.monotonic,
     chair_scheduler: Scheduler | None = None,
     now: Callable[[], datetime.datetime] | None = None,
+    sharing_list: Callable[[], SharingList | None] | None = None,
     **settings_changes: float,
 ) -> AbstractContextManager[RunningServer]:
     """`skat_in_directory` over a directory of the session's temporary directories, for a fixture of a wider scope."""
@@ -337,6 +344,7 @@ def skat_on_new_database(
         chair_clock,
         chair_scheduler,
         now,
+        sharing_list,
         **settings_changes,
     )
 
@@ -350,6 +358,7 @@ def skat_in_directory(
     chair_clock: Callable[[], float] = time.monotonic,
     chair_scheduler: Scheduler | None = None,
     now: Callable[[], datetime.datetime] | None = None,
+    sharing_list: Callable[[], SharingList | None] | None = None,
     **settings_changes: float,
 ) -> Iterator[RunningServer]:
     """Skat on a free loopback port over a database of its own, its issuer a fake.
@@ -357,7 +366,7 @@ def skat_in_directory(
     `settings_changes` replace server settings, as a test that needs a short chair hold does; `random_source`
     replaces the source Skat deals from; `heartbeat_seconds` is the streams' idle tick, which a test that proves a
     wake sets so long that no heartbeat can stand in for it; `unplayed_sweep_seconds`, `chair_clock`,
-    `chair_scheduler` and `now` are as in `running_skat`.
+    `chair_scheduler`, `now` and `sharing_list` are as in `running_skat`.
     """
     sign_in_directory = directory / "sign-in"
     tls_directory = directory / "tls"
@@ -379,6 +388,7 @@ def skat_in_directory(
                 chair_clock=chair_clock,
                 chair_scheduler=chair_scheduler,
                 now=now,
+                sharing_list=sharing_list,
             ) as server:
                 yield server
         finally:

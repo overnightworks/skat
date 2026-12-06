@@ -5,6 +5,7 @@ import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import type { AnswerMark } from "#lib/giveUp.ts";
 import { seriesRefusalNotice } from "#lib/series.ts";
+import type { SeatRefusalLine } from "#lib/seatRefusal.ts";
 import { auctionOf, declaringPlaqueOf, type AuctionScene, type ChairAuction, type DeclaringPlaque } from "./auction.ts";
 import { chairScenes, type Nudging } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
@@ -217,6 +218,8 @@ export interface Said {
     readonly notice: string | null;
     /** Who holds the chair the viewer tapped, once it was taken. */
     readonly taken: string | null;
+    /** The kit's sentence for a chair the viewer was refused. */
+    readonly refusal: SeatRefusalLine | null;
     /** What could not be sent, or another page's word about the last step. */
     readonly note: string;
     readonly asking: number | null;
@@ -285,6 +288,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly notice: string | null;
     /** The sentence that names who got the chair the viewer tapped, while it stands. */
     readonly taken: string | null;
+    /** The kit's sentence for a refused chair, while it stands. */
+    readonly refusal: SeatRefusalLine | null;
     /** The sentence that says a command could not be sent, while it stands. */
     readonly note: string | null;
     /** The viewer's own hand; none for a watcher and between hands. */
@@ -393,10 +398,11 @@ export interface Happenings {
 function sentencesAboutChairs(
     table: Table,
     said: Said,
-): Pick<TableSurfaceScene, "notice" | "taken" | "note" | "planTakenBack"> {
+): Pick<TableSurfaceScene, "notice" | "taken" | "refusal" | "note" | "planTakenBack"> {
     return {
         notice: said.notice ?? seriesRefusalNotice(table)?.text ?? null,
         taken: said.taken === null ? null : `${words["table.seatTaken"]} ${said.taken}`,
+        refusal: said.refusal,
         note: said.note === "" ? null : said.note,
         planTakenBack: said.planTakenBack === "" ? null : said.planTakenBack,
     };
@@ -481,9 +487,9 @@ export function pageScene(
     };
 }
 
-/** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else a plan taken back, else who left or sat. */
+/** The one sentence about the chairs a look draws for the eye: who got a taken chair, else what could not be sent, else why a chair was refused, else a plan taken back, else who left or sat. */
 export function seatSentence(scene: TableSurfaceScene): string | null {
-    return scene.taken ?? scene.note ?? scene.planTakenBack ?? scene.notice;
+    return scene.taken ?? scene.note ?? scene.refusal?.text ?? scene.planTakenBack ?? scene.notice;
 }
 
 /** What the surface says aloud: a page state's sentence with the failure of its games' read, or the table's: the result's sentence while it stands, the series' end, then the sentence about the chairs, then the series' list's failure, and last who threw what. */

@@ -4,13 +4,13 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from skat.engine.kontra import Word
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import result_card, result_value, signed
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

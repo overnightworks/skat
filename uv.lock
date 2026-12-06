@@ -722,8 +722,8 @@ redis = [
 
 [[package]]
 name = "overnightworks-design"
-version = "0.44.2"
-source = { git = "https://github.com/overnightworks/design?rev=v0.44.2#4bf376235117c8e5101ddadec5e1587f8fc30061" }
+version = "0.46.1"
+source = { git = "https://github.com/overnightworks/design?rev=v0.46.1#91988d199089d8c8a31026b13b21c7bf274138bb" }
 
 [package.optional-dependencies]
 catalogs = [
@@ -801,7 +801,7 @@ dev = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "import-linter", specifier = ">=2.3" },
-    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?rev=v0.44.2" },
+    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?rev=v0.46.1" },
     { name = "overnightworks-webauth-testing", git = "https://github.com/overnightworks/webauth?subdirectory=packages%2Ftesting&rev=v0.56.0" },
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "pyright", specifier = ">=1.1.414" },

@@ -15,11 +15,10 @@ from skat.table.member_place import (
     EndedRow,
     InvitationId,
     OpenInvitation,
-    call_offer_of,
     decide_invite,
 )
 from skat.table.records import HandProgress, SeatHeld
-from tests.support.calls import call_facts
+from tests.support.calls import call_facts, call_offer_of
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import after_the_first_game, table_in, with_agents
 
