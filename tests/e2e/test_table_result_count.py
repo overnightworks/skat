@@ -3,10 +3,10 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import MINUS, seat_gain
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -9,7 +9,6 @@ import pytest
 from design.words import text as kit_text
 from playwright.sync_api import Page, expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.constants import (
     AUTH_CALLBACK_PATH,
     AUTH_START_PATH,
@@ -35,6 +34,7 @@ from tests.e2e.support.tables import (
     table_id_of,
     watch,
 )
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping

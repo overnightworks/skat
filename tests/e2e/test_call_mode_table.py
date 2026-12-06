@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import expect
 
-from skat.engine.tricks import CARDS_IN_A_GAME
 from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.tables import TABLE_PAGE_PREFIX
@@ -33,6 +32,7 @@ from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.series import game_list
 from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
 from tests.e2e.support.tables import open_new_table, sit_in, table_id_of
+from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
