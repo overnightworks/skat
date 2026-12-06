@@ -26,7 +26,7 @@ Every setting is an environment variable. The secrets are read from the files na
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SKAT_OIDC_ISSUER` | required | The realm's issuer URL, without a trailing slash. |
+| `SKAT_OIDC_ISSUER` | required | The realm's issuer URL, without a trailing slash. Skat reads the issuer's endpoints from its OpenID Connect discovery document at start, and refuses to start when the document cannot be read, names another issuer or does not offer PKCE with `S256`. |
 | `REALM_CLIENT_ID` | required | The issuer's client for Skat. |
 | `REALM_LOGIN_GROUP` | required | The group whose members may sign in, as a path such as `/apps/skat`; Skat refuses to start if it is not a well-formed group path. |
 | `REALM_MCP_GROUP` | required | The group whose members the agent endpoint `/mcp` admits, as a group path. |

@@ -1,26 +1,38 @@
 """Webauth's fake issuer with Skat's domain: the settings it is built from, the MCP agent token, the grant hold."""
 
+import json
 import queue
 import secrets
 import threading
 import time
 from dataclasses import dataclass, field
+from functools import cache
 from typing import TYPE_CHECKING
 
 from agents.mcp_wire import MCP_ENDPOINT_PATH
-from webauth.web_auth import IssuerCalls
 from webauth_testing import FakeIssuer
 
-from tests.support.sign_in_settings import AGENT_GROUP, MCP_CLIENT_ID, MCP_GROUP, MCP_SCOPE
+from skat.web.sign_in import SignInConfigs, SkatIssuerCalls, build_sign_in_configs
+from tests.support.in_memory_stores import in_process_rate_limits
+from tests.support.sign_in_settings import (
+    AGENT_GROUP,
+    MCP_CLIENT_ID,
+    MCP_GROUP,
+    MCP_SCOPE,
+    TEST_ISSUER,
+    TEST_REALM,
+)
 
 if TYPE_CHECKING:
     from webauth.oidc import TokenRequest
 
+    from skat.web.settings import ServerSettings
     from tests.support.sign_in_settings import SignInSettings
 
 AGENT_TOKEN_LIFETIME_SECONDS = 300
 REFRESH_TOKEN_BYTES = 32
 GRANT_HOLD_CAP_SECONDS = 10
+WELL_KNOWN_PATH = "/.well-known/openid-configuration"
 
 
 @dataclass(frozen=True)
@@ -48,8 +60,19 @@ class SkatIssuer(FakeIssuer):
         self.before_exchange = self._park_held_grant
 
     @property
-    def calls(self) -> IssuerCalls:
-        return IssuerCalls(post_token_request=self.post_token_request, fetch_key_set=self.fetch_key_set)
+    def calls(self) -> SkatIssuerCalls:
+        return SkatIssuerCalls(
+            post_token_request=self.post_token_request,
+            fetch_key_set=self.fetch_key_set,
+            fetch_provider_metadata=self.fetch_provider_metadata,
+        )
+
+    def discovery_document(self) -> dict[str, object]:
+        return json.loads(self.fetch_provider_metadata(f"{self._realm_issuer}{WELL_KNOWN_PATH}"))
+
+    def discovered(self, member: str) -> str:
+        """The address the discovery document names for `member`, as the sign-in must send a person or a form to it."""
+        return str(self.discovery_document()[member])
 
     @staticmethod
     def sign_in_claims(username: str, groups: list[str] | str | None) -> dict[str, object]:
@@ -100,3 +123,16 @@ class SkatIssuer(FakeIssuer):
             return
         hold.arrivals.put(None)
         assert hold.release.wait(GRANT_HOLD_CAP_SECONDS), f"a held {grant_type} grant was never released"
+
+
+@cache
+def discovery_calls(issuer: str = TEST_ISSUER) -> SkatIssuerCalls:
+    """Calls whose discovery answers for the issuer at `issuer`, for a start that signs nobody in."""
+    return SkatIssuerCalls(
+        fetch_provider_metadata=FakeIssuer(issuer=issuer, client_id=TEST_REALM.client_id).fetch_provider_metadata
+    )
+
+
+def configs_built_from(settings: ServerSettings) -> SignInConfigs:
+    """The sign-in configs of the settings, discovered at a fake issuer that answers for their issuer."""
+    return build_sign_in_configs(settings, in_process_rate_limits(), discovery_calls(settings.oidc_issuer))

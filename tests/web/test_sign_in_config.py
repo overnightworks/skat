@@ -1,8 +1,12 @@
+import json
 import secrets
 import traceback
+from dataclasses import replace
 
 import pytest
 from webauth.config import WebAuthSettingError, installed_web_auth_config
+from webauth.https_client import ProviderMetadataFetchError
+from webauth.oidc import OidcDiscoveryError
 
 from skat.host.app import create_app
 from skat.web.secret_files import StartRefusedError
@@ -11,6 +15,7 @@ from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
+from tests.support.skat_issuer import SkatIssuer, configs_built_from, discovery_calls
 
 SECRET_FILE_SETTINGS = ["oidc_client_secret_file", "session_secret_file"]
 SESSION_LENGTH_SECONDS = 12 * 60 * 60
@@ -42,7 +47,7 @@ class TestSecretFiles:
         corrupt_secret_file(settings, setting, state, sentinel)
 
         with pytest.raises(StartRefusedError, match=setting) as refusal:
-            build_sign_in_configs(settings, in_process_rate_limits())
+            configs_built_from(settings)
 
         error = refusal.value
         assert error.__cause__ is None
@@ -57,20 +62,20 @@ class TestSecretFiles:
         settings = sign_in_settings().settings
         settings.session_secret_file.write_text(secrets.token_urlsafe(24)[:31])
         with pytest.raises(SignInConfigurationError, match="session_secret_file"):
-            build_sign_in_configs(settings, in_process_rate_limits())
+            configs_built_from(settings)
 
     def test_a_session_secret_of_32_characters_is_accepted(self, sign_in_settings):
         settings = sign_in_settings().settings
         settings.session_secret_file.write_text(secrets.token_urlsafe(24)[:32])
-        build_sign_in_configs(settings, in_process_rate_limits())
+        configs_built_from(settings)
 
     def test_the_client_asks_for_the_sign_in_scopes(self, sign_in_settings):
-        configs = build_sign_in_configs(sign_in_settings().settings, in_process_rate_limits())
+        configs = configs_built_from(sign_in_settings().settings)
         assert configs.oidc_client.scopes == ("openid", "profile", "groups")
 
     def test_each_secret_loses_one_trailing_newline(self, sign_in_settings):
         sign_in = sign_in_settings()
-        configs = build_sign_in_configs(sign_in.settings, in_process_rate_limits())
+        configs = configs_built_from(sign_in.settings)
         assert configs.oidc_client.client_secret.get_secret_value() == sign_in.client_secret
         assert configs.web_auth.session_secret.get_secret_value() == sign_in.session_secret
 
@@ -90,7 +95,7 @@ class TestSecretFiles:
         settings.oidc_client_secret_file.write_bytes((secret + ending).encode())
         settings.session_secret_file.write_bytes((secret + ending).encode())
 
-        configs = build_sign_in_configs(settings, in_process_rate_limits())
+        configs = configs_built_from(settings)
 
         expected = secret + expected_ending
         assert configs.oidc_client.client_secret.get_secret_value() == expected
@@ -113,7 +118,7 @@ class TestRefusedSettings:
         issuer = "http://issuer.test.invalid/realms/test"
         settings = sign_in_settings(oidc_issuer=issuer).settings
         with pytest.raises(SignInConfigurationError) as refusal:
-            build_sign_in_configs(settings, in_process_rate_limits())
+            configs_built_from(settings)
         message = str(refusal.value)
         assert message.startswith("oidc_issuer is refused: ")
         assert "https" in message
@@ -123,17 +128,13 @@ class TestRefusedSettings:
         settings = sign_in_settings().settings
         settings.session_secret_file.write_text("short")
         with pytest.raises(SignInConfigurationError) as refusal:
-            build_sign_in_configs(settings, in_process_rate_limits())
+            configs_built_from(settings)
         assert str(refusal.value).startswith("session_secret_file is refused: session_secret ")
 
     @pytest.mark.parametrize(
         ("field", "refused_setting"),
         [
             pytest.param("issuer", "oidc_issuer", id="issuer"),
-            pytest.param("authorization_endpoint", "oidc_issuer", id="authorization endpoint"),
-            pytest.param("token_endpoint", "oidc_issuer", id="token endpoint"),
-            pytest.param("jwks_url", "oidc_issuer", id="jwks url"),
-            pytest.param("end_session_endpoint", "oidc_issuer", id="endpoint"),
             pytest.param("redirect_uri", "public_origin", id="redirect uri"),
             pytest.param("post_logout_redirect_uri", "public_origin", id="post logout redirect uri"),
             pytest.param("allowed_hosts_exact", "public_origin", id="allowed hosts"),
@@ -150,30 +151,32 @@ class TestRefusedSettings:
 class TestBuiltConfigs:
     def test_the_client_registers_the_callback_and_the_post_logout_page_under_the_public_origin(self, sign_in_settings):
         sign_in = sign_in_settings()
-        client = build_sign_in_configs(sign_in.settings, in_process_rate_limits()).oidc_client
+        client = configs_built_from(sign_in.settings).oidc_client
         origin = sign_in.settings.public_origin
         assert client.redirect_uri == f"{origin}/auth/callback"
         assert client.post_logout_redirect_uri == f"{origin}/login"
         assert client.client_id == sign_in.settings.realm.client_id
 
-    def test_the_client_endpoints_derive_from_the_issuer(self, sign_in_settings):
+    def test_the_client_endpoints_are_those_the_issuers_discovery_document_names(self, sign_in_settings):
         sign_in = sign_in_settings()
-        client = build_sign_in_configs(sign_in.settings, in_process_rate_limits()).oidc_client
-        issuer = sign_in.settings.oidc_issuer
-        assert client.issuer == issuer
-        assert client.authorization_endpoint == f"{issuer}/protocol/openid-connect/auth"
-        assert client.token_endpoint == f"{issuer}/protocol/openid-connect/token"
-        assert client.jwks_url == f"{issuer}/protocol/openid-connect/certs"
-        assert client.end_session_endpoint == f"{issuer}/protocol/openid-connect/logout"
+        issuer = SkatIssuer(sign_in)
+        client = build_sign_in_configs(sign_in.settings, in_process_rate_limits(), issuer.calls).oidc_client
+        assert client.issuer == sign_in.settings.oidc_issuer
+        assert client.authorization_endpoint == issuer.discovered("authorization_endpoint")
+        assert client.token_endpoint == issuer.discovered("token_endpoint")
+        assert client.jwks_url == issuer.discovered("jwks_uri")
+        assert client.end_session_endpoint == issuer.discovered("end_session_endpoint")
 
     def test_a_session_lasts_twelve_hours_in_a_secure_lax_cookie(self, sign_in_settings):
+        settings = sign_in_settings().settings
         web_auth = installed_web_auth_config(
             create_app(
-                sign_in_settings().settings,
+                settings,
                 page_build=FIXTURE_DIRECTORY,
                 tables=in_memory_tables(),
                 rule_sets=in_memory_rule_sets(),
                 stores=in_memory_stores(),
+                issuer_calls=discovery_calls(settings.oidc_issuer),
                 **single_pod(),
             )
         )
@@ -191,7 +194,41 @@ class TestBuiltConfigs:
                 tables=in_memory_tables(),
                 rule_sets=in_memory_rule_sets(),
                 stores=in_memory_stores(),
+                issuer_calls=discovery_calls(settings.oidc_issuer),
                 **single_pod(),
             )
         )
         assert web_auth.allowed_hosts_exact == frozenset({"skat.test.invalid:8443"})
+
+
+class TestDiscoveryAtStart:
+    @pytest.mark.parametrize(
+        ("document", "error"),
+        [
+            pytest.param(None, ProviderMetadataFetchError, id="an issuer that cannot be reached"),
+            pytest.param({"issuer": "https://other.test.invalid/realms/test"}, OidcDiscoveryError, id="another issuer"),
+            pytest.param({"code_challenge_methods_supported": ["plain"]}, OidcDiscoveryError, id="no S256"),
+        ],
+    )
+    def test_a_discovery_webauth_refuses_stops_the_start(self, sign_in_settings, document, error):
+        sign_in = sign_in_settings()
+        issuer = SkatIssuer(sign_in)
+        if document is None:
+            issuer.provider_metadata_down = True
+            fetch = issuer.fetch_provider_metadata
+        else:
+            served = {**issuer.discovery_document(), **document}
+
+            def fetch(_url):
+                return json.dumps(served).encode()
+
+        with pytest.raises(error):
+            create_app(
+                sign_in.settings,
+                page_build=FIXTURE_DIRECTORY,
+                tables=in_memory_tables(),
+                rule_sets=in_memory_rule_sets(),
+                stores=in_memory_stores(),
+                issuer_calls=replace(issuer.calls, fetch_provider_metadata=fetch),
+                **single_pod(),
+            )

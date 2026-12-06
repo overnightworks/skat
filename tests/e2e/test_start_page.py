@@ -9,7 +9,6 @@ from skat.web.constants import ACCOUNT_CONSOLE_PATH, ACCOUNT_PATH, AUTH_START_PA
 from skat.web.lobby import LOBBY_EVENTS_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import (
-    ISSUER_END_SESSION_URL,
     LEGAL_LINKS,
     NEW_TABLE_BUTTON,
     open_documents,
@@ -325,7 +324,7 @@ def test_signing_out_ends_the_session_and_the_sign_in_page_follows(
         end_session_posts.append(form)
         route.fulfill(status=303, headers={"location": form["post_logout_redirect_uri"][0]})
 
-    person.route(ISSUER_END_SESSION_URL, end_the_session_at_the_issuer)
+    person.route(e2e_server.issuer.discovered("end_session_endpoint"), end_the_session_at_the_issuer)
     account_button(person).click()
 
     person.get_by_role("button", name=LOG_OUT).click()
