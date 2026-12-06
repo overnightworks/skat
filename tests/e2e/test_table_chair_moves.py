@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -122,7 +122,7 @@ def test_a_device_that_asks_for_reduced_motion_hears_the_chair_that_is_taken(
 def test_a_chair_of_the_running_hand_opens_with_the_chosen_sound_set_and_sounds_again_when_taken(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)

@@ -291,7 +291,7 @@ def test_a_session_that_ended_sends_the_page_to_the_issuer_once_when_the_account
 
     def end_the_session_and_answer_401(route: Route) -> None:
         account_requests.append(route.request.url)
-        e2e_server.stores.sessions.delete(member_of(person).session.id)
+        e2e_server.stores.sessions.delete(member_of(person).session.session_id)
         route.fulfill(status=UNAUTHORIZED, body=json.dumps({}))
 
     person.route(ACCOUNT_ROUTE, end_the_session_and_answer_401)
@@ -316,7 +316,7 @@ def test_signing_out_ends_the_session_and_the_sign_in_page_follows(
     form_factor: dict[str, Any],
 ) -> None:
     person = open_start_page(open_person, e2e_server, page_errors, **form_factor)
-    session_id = member_of(person).session.id
+    session_id = member_of(person).session.session_id
     end_session_posts: list[dict[str, list[str]]] = []
 
     def end_the_session_at_the_issuer(route: Route) -> None:

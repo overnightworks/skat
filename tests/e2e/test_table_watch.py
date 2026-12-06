@@ -26,7 +26,7 @@ from tests.e2e.support.tables import (
     watch,
     watchers_of,
 )
-from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -229,7 +229,7 @@ def test_stopping_the_server_ends_every_open_stream_within_its_stop_time(tmp_pat
     # stamp or end the shared server's tables.
     with skat_in_directory(tmp_path) as server:
         tables = TableService(PostgresTableTransactions(server.engine))
-        member = seed_member(server.stores, server.config, account=new_account(server.stores, server.config))
+        member = signed_in_member(server.stores, server.config)
         table = tables.create(
             Actor(account_id=member.account.id, display_name=member.account.username),
             CreateTable(command_id="stop-0001"),
@@ -241,7 +241,7 @@ def test_stopping_the_server_ends_every_open_stream_within_its_stop_time(tmp_pat
         connection.request(
             "GET",
             f"{TABLES_PATH}/{table.id}{TABLE_EVENTS_SUFFIX}",
-            headers={"cookie": cookie_header(member.set_cookie_headers)},
+            headers={"cookie": member.session.cookie_header},
         )
         response = connection.getresponse()
         assert response.status == 200

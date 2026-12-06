@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Route
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -39,7 +39,7 @@ CANCEL = text(SOURCE_LANGUAGE, "table.nextSeriesCancel")
 def test_a_sheet_left_open_while_the_next_series_is_dealt_stays_shut_at_the_end_of_the_series_after(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = PassedInTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -65,7 +65,7 @@ def test_a_sheet_left_open_while_the_next_series_is_dealt_stays_shut_at_the_end_
 def test_a_sheet_open_while_another_seat_saves_says_the_settings_changed_and_shows_the_new_ones(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = PassedInTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -88,7 +88,7 @@ def test_a_sheet_open_while_another_seat_saves_says_the_settings_changed_and_sho
 def test_the_seat_that_saves_the_next_series_never_sees_its_own_sheet_say_the_settings_changed(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = PassedInTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -128,7 +128,7 @@ def test_the_seat_that_saves_the_next_series_never_sees_its_own_sheet_say_the_se
 def test_the_next_series_sheet_closes_on_cancel_and_escape_stays_while_it_saves_and_tells_a_refused_save(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = PassedInTable(open_person, e2e_server, member_of, page_errors, PHONE, console=False)

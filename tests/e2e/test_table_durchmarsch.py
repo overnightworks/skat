@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 DEAL_WHERE_ANNA_SWEEPS = 903
 SWEEPER_SEAT = 1
@@ -28,7 +28,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(random_source=AlwaysTheSa
 def test_the_player_who_takes_every_trick_reads_won_and_the_others_read_durchmarsch(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -46,7 +46,7 @@ def test_the_player_who_takes_every_trick_reads_won_and_the_others_read_durchmar
 def test_an_opened_durchmarsch_names_itself_on_an_end_line(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:

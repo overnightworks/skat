@@ -26,7 +26,7 @@ from tests.support.idle_presence import (
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.seated_tables import BEN, OPENER
-from tests.support.signed_in import cookie_header, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import FETCH, UNKNOWN_ID, Skat, unnamed_lines
 from tests.web.support.streams import (
     ALLOWED_SECONDS,
@@ -558,8 +558,8 @@ class TestWatchTableAdmission(EventsRoute):
 
     def test_admitting_a_view_renews_the_session_of_the_open_stream(self, sign_in_settings):
         skat = Skat(sign_in_settings, heartbeat_seconds=NO_HEARTBEAT_SECONDS)
-        seeded = seed_member(skat.stores, skat.config, expires_in=timedelta(hours=1))
-        headers = {"cookie": cookie_header(seeded.set_cookie_headers), **FETCH}
+        seeded = signed_in_member(skat.stores, skat.config)
+        headers = {"cookie": seeded.session.cookie_header, **FETCH}
         table = skat.create(headers).json()
         skat.client.cookies.clear()
         sessions = skat.stores.sessions
@@ -572,7 +572,7 @@ class TestWatchTableAdmission(EventsRoute):
             next(lines)
             next(lines)
             opened_with = expiry()
-            sessions.touch(seeded.session.id, expires_at=opened_with - timedelta(hours=1))
+            sessions.touch(seeded.session.session_id, expires_at=opened_with - timedelta(hours=1))
             # A second member joining is the change whose view the stream admits again for.
             other_headers, _ = skat.member()
             with skat.client.stream("GET", self.events(table["id"]), headers=other_headers) as other:

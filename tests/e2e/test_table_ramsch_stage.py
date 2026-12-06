@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -50,7 +50,7 @@ def expect_one_push_at_the_middlehand(table: RamschStageTable, person: Page) -> 
 def test_everyone_sees_who_acts_and_the_pushes_with_their_factor_and_a_reload_changes_nothing(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -101,7 +101,7 @@ def test_everyone_sees_who_acts_and_the_pushes_with_their_factor_and_a_reload_ch
 def test_a_table_that_does_not_double_counts_the_pushes_without_a_factor(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE, rule="no-doubling")
@@ -119,7 +119,7 @@ def test_a_table_that_does_not_double_counts_the_pushes_without_a_factor(
 def test_the_play_keeps_the_count_and_draws_the_trick_without_a_declarer(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -157,7 +157,7 @@ def test_the_play_keeps_the_count_and_draws_the_trick_without_a_declarer(
 def test_an_open_chair_makes_the_plaque_wait_and_leaves_nobody_on_turn(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -176,7 +176,7 @@ def test_an_open_chair_makes_the_plaque_wait_and_leaves_nobody_on_turn(
 def test_no_row_to_play_open_or_to_shorten_in_a_ramsch(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, PHONE)

@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -302,7 +302,7 @@ def test_a_choice_made_in_a_call_holds_after_a_reload(
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_result_in_a_call_offers_weiter_the_speaker_and_the_menu_key_inside_the_frame_and_the_menu_the_rest(
     open_person: Callable[..., Page],
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
     page_errors: list[str],
@@ -332,7 +332,7 @@ def test_the_result_in_a_call_offers_weiter_the_speaker_and_the_menu_key_inside_
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_tap_on_the_winners_pile_of_a_framed_table_shows_the_last_trick(
     open_person: Callable[..., Page],
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
     page_errors: list[str],
@@ -381,7 +381,7 @@ def greet(visitor: Page, frame: FrameLocator) -> None:
 @pytest.fixture
 def hopin_table(
     open_person: Callable[..., Page],
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     framing_server: RunningServer,
     page_errors: list[str],
     frame_size: tuple[int, int],

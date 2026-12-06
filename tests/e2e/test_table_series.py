@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Route
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -158,7 +158,7 @@ def expect_the_standings(person: Page, standings: list[dict[str, Any]], own_name
 def test_the_table_shows_no_game_count_before_the_first_deal_and_the_first_game_once_dealt(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -179,7 +179,7 @@ def test_the_table_shows_no_game_count_before_the_first_deal_and_the_first_game_
 def test_the_list_of_the_first_game_says_nothing_is_finished(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -197,7 +197,7 @@ def test_the_list_of_the_first_game_says_nothing_is_finished(
 def test_a_game_of_the_list_opens_with_every_seat_and_every_trick_and_the_way_back_returns_to_the_list(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -229,7 +229,7 @@ def test_a_game_of_the_list_opens_with_every_seat_and_every_trick_and_the_way_ba
 def test_a_game_with_three_putters_names_every_putter_beside_the_skat(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -253,7 +253,7 @@ def test_a_game_with_three_putters_names_every_putter_beside_the_skat(
 def test_a_passed_in_hand_counts_and_a_passed_in_last_game_ends_the_series_with_neue_serie_and_no_weiter(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -280,7 +280,7 @@ def test_a_passed_in_hand_counts_and_a_passed_in_last_game_ends_the_series_with_
 def test_the_early_end_is_proposed_answered_and_ends_in_the_standings_until_all_three_tap_neue_serie(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -328,7 +328,7 @@ def test_the_early_end_is_proposed_answered_and_ends_in_the_standings_until_all_
 def test_the_series_end_offers_exactly_neue_serie_and_aufhoeren_and_aufhoeren_sends_every_page_to_the_lobby(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -368,7 +368,7 @@ def test_the_series_end_offers_exactly_neue_serie_and_aufhoeren_and_aufhoeren_se
 def test_a_seated_member_changes_the_next_series_and_the_save_takes_back_every_neue_serie(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -420,7 +420,7 @@ def test_a_seated_member_changes_the_next_series_and_the_save_takes_back_every_n
 def test_a_no_ends_the_proposal_names_its_refuser_at_the_chair_and_offers_no_new_proposal(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -444,7 +444,7 @@ def test_a_no_ends_the_proposal_names_its_refuser_at_the_chair_and_offers_no_new
 def test_a_list_the_server_cannot_read_says_so_and_a_tap_beside_the_panel_closes_it(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused read as a console error; that refusal is the point of this test.
@@ -463,7 +463,7 @@ def test_a_list_the_server_cannot_read_says_so_and_a_tap_beside_the_panel_closes
 def test_a_proposed_end_the_server_refuses_shows_the_failure_and_leaves_the_key_to_tap_again(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused proposal as a console error; that refusal is the point of this test.
@@ -485,7 +485,7 @@ def test_a_proposed_end_the_server_refuses_shows_the_failure_and_leaves_the_key_
 def test_a_player_who_stands_up_from_the_ended_series_stays_in_the_standings_marked_as_gone(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -508,7 +508,7 @@ def test_a_player_who_stands_up_from_the_ended_series_stays_in_the_standings_mar
 def test_a_neue_serie_stays_given_and_waits_for_players_when_the_last_silent_seat_stands_up(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -536,7 +536,7 @@ def test_a_neue_serie_stays_given_and_waits_for_players_when_the_last_silent_sea
 def test_a_proposal_whose_asked_players_stood_up_opens_and_waits_for_players(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)
@@ -560,7 +560,7 @@ def test_a_proposal_whose_asked_players_stood_up_opens_and_waits_for_players(
 def test_a_weiter_tap_under_way_is_forgotten_when_the_page_opens_another_table_at_the_same_version(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     first_table = RamschTable(open_person, e2e_server, member_of, page_errors, PHONE)

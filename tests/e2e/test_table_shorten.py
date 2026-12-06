@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -220,7 +220,7 @@ def test_the_declarer_and_a_watcher_read_who_said_yes_and_who_is_awaited(
 def test_a_reload_in_every_role_and_a_reconnect_keep_the_standing_request(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     expected_request_failures: list[str],
 ) -> None:

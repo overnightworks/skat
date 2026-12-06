@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -148,7 +148,7 @@ def test_the_lobby_button_of_a_table_that_is_gone_takes_the_person_home(
 def test_a_table_that_waits_for_the_person_puts_its_number_on_the_lobby_button_while_he_plays_here(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -170,7 +170,7 @@ def test_a_table_that_waits_for_the_person_puts_its_number_on_the_lobby_button_w
 def test_the_table_the_person_is_at_is_never_counted_even_when_it_waits_for_him(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     person = record_page_errors(open_person(**PHONE), page_errors)
@@ -184,7 +184,7 @@ def test_the_table_the_person_is_at_is_never_counted_even_when_it_waits_for_him(
 def test_a_lost_stream_hides_the_number_and_the_stream_coming_back_brings_it_again(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     expected_request_failures: list[str],
 ) -> None:

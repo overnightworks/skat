@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from agents.member import Standing
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -76,7 +76,7 @@ def seated(
     request: pytest.FixtureRequest,
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     realm_reusing_refresh_tokens: None,
 ) -> Iterator[SeatedAgent]:

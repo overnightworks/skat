@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -37,7 +37,7 @@ def stands_up_through_the_key(person: Page) -> None:
 def test_the_second_tap_stands_up_and_the_others_read_it_once_while_the_person_watches_with_a_plus_on_the_old_chair(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -64,7 +64,7 @@ def test_the_second_tap_stands_up_and_the_others_read_it_once_while_the_person_w
 def test_the_plaque_says_that_the_hand_waits_while_a_chair_is_open(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, PHONE)

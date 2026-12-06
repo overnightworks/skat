@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from skat.table.game_list import ListEntry
     from skat.table.records import TableRecord
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 TAKE_SKAT = text(SOURCE_LANGUAGE, "declare.takeSkat")
 PUT_BACK = text(SOURCE_LANGUAGE, "declare.putBack")
@@ -210,7 +210,7 @@ class DeclaringTable(TableViews):
         self,
         open_person: Callable[..., Page],
         server: RunningServer,
-        member_of: Callable[[Page], SeededMember],
+        member_of: Callable[[Page], SignedInMember],
         page_errors: list[str],
         form_factor: dict[str, Any],
         *,
@@ -252,7 +252,7 @@ class DeclaringTable(TableViews):
         self.others = [person for seat, person in self.people.items() if seat != self.declarer_seat]
 
     def _open_table(
-        self, opener: Page, server: RunningServer, member_of: Callable[[Page], SeededMember], *, running_points: bool
+        self, opener: Page, server: RunningServer, member_of: Callable[[Page], SignedInMember], *, running_points: bool
     ) -> str:
         """Opens the table through the page, which plays the official rules and the one switch it carries, or, when the
         table names rule `options`, through the API.

@@ -1,20 +1,23 @@
 import http.client
 import itertools
 import json
+from http.cookies import SimpleCookie
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import pytest
 from agents.mcp_wire import MCP_ENDPOINT_PATH
+from starlette.responses import Response
+from webauth.cookies import issue_session_cookies
 
 from tests.e2e.support.raw_http import self_signed_tolerant_context
 from tests.e2e.support.server import LOOPBACK_HOST
-from tests.support.signed_in import parsed_set_cookies
 from tests.web.support.skat import mcp_message
 
 if TYPE_CHECKING:
     from webauth.config import WebAuthConfig
+    from webauth_testing import SignedInSession
 
     from tests.e2e.support.server import RunningServer
 
@@ -31,20 +34,29 @@ FORM_FACTORS = [pytest.param(DESKTOP, id="desktop"), pytest.param(PHONE, id="pho
 WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
 
 
-def playwright_cookie(set_cookie_header: str, config: WebAuthConfig, domain: str = LOOPBACK_HOST) -> dict[str, Any]:
-    ((name, morsel),) = parsed_set_cookies([set_cookie_header])
-    expires = int(config.wall_clock()) + int(morsel["max-age"])
+def playwright_cookies(
+    session: SignedInSession, config: WebAuthConfig, domain: str = LOOPBACK_HOST
+) -> list[dict[str, Any]]:
+    """The browser's cookies of `session`, with the attributes webauth issues them with."""
+    response = Response()
+    issue_session_cookies(response, session.session_id, config)
+    jar: SimpleCookie = SimpleCookie()
+    for header in response.headers.getlist("set-cookie"):
+        jar.load(header)
     # The URL form of add_cookies is refused for a __Host- name, so the cookie goes in by domain and path.
-    return {
-        "name": name,
-        "value": morsel.value,
-        "domain": domain,
-        "path": morsel["path"],
-        "secure": bool(morsel["secure"]),
-        "httpOnly": bool(morsel["httponly"]),
-        "sameSite": morsel["samesite"].capitalize(),
-        "expires": expires,
-    }
+    return [
+        {
+            "name": name,
+            "value": morsel.value,
+            "domain": domain,
+            "path": morsel["path"],
+            "secure": bool(morsel["secure"]),
+            "httpOnly": bool(morsel["httponly"]),
+            "sameSite": morsel["samesite"].capitalize(),
+            "expires": int(config.wall_clock()) + int(morsel["max-age"]),
+        }
+        for name, morsel in jar.items()
+    ]
 
 
 class McpAgent:

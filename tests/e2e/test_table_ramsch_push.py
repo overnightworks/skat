@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 # Middlehand holds a jack among its twelve (its ten and the skat), so the locked jacks are always there to check.
 DEAL_WITH_A_JACK_FOR_MIDDLEHAND = 2
@@ -66,7 +66,7 @@ def jacks_in_the_hand_of(table: RamschStageTable, position: str) -> int:
 def test_each_seat_on_turn_takes_or_pushes_on_the_page_and_puts_two_cards_back_with_the_jacks_locked(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -122,7 +122,7 @@ def test_each_seat_on_turn_takes_or_pushes_on_the_page_and_puts_two_cards_back_w
 def test_the_seat_on_turn_declares_a_grand_hand_with_a_second_tap_and_the_hand_plays_as_one_to_its_result_card(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -165,7 +165,7 @@ def test_the_seat_on_turn_declares_a_grand_hand_with_a_second_tap_and_the_hand_p
 def test_a_table_that_does_not_allow_it_shows_no_grand_hand_key_to_the_seat_on_turn(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -179,7 +179,7 @@ def test_a_table_that_does_not_allow_it_shows_no_grand_hand_key_to_the_seat_on_t
 def test_a_refused_step_shows_the_failure_and_leaves_the_keys_to_tap_again(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused step as a console error; that refusal is the point of this test.

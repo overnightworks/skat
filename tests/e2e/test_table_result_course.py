@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.hands import PlayingTable
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -112,7 +112,7 @@ def test_a_game_given_up_in_its_first_trick_holds_that_trick_and_the_end_line_in
 def test_a_ramsch_result_holds_the_skat_and_every_trick_in_its_course(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -130,7 +130,7 @@ def test_a_ramsch_result_holds_the_skat_and_every_trick_in_its_course(
 def test_a_sheet_the_server_cannot_read_leaves_one_line_in_place_of_the_course_and_the_weiter_key(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the failed read as a console error; that failure is the point of this test.

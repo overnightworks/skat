@@ -42,6 +42,7 @@ from skat.web.call import CALL_ORIGIN_PATH, TABLE_PERSON_KEYS_SUFFIX
 from skat.web.constants import (
     ACCOUNT_CONSOLE_PATH,
     ACCOUNT_PATH,
+    AUTH_SESSION_PATH,
     AUTH_START_PATH,
     CALL_MODE,
     CALL_SIGN_IN_PATH,
@@ -97,6 +98,7 @@ def test_render_names_every_path_the_page_uses() -> None:
 
     for name, path in [
         ("AUTH_START_PATH", AUTH_START_PATH),
+        ("AUTH_SESSION_PATH", AUTH_SESSION_PATH),
         ("LOGIN_PATH", LOGIN_PATH),
         ("LOGOUT_PATH", LOGOUT_PATH),
         ("ACCOUNT_PATH", ACCOUNT_PATH),

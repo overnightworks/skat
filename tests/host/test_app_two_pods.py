@@ -29,7 +29,7 @@ from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.redis import settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.signed_in import new_account, signed_in_member
 from tests.support.skat_issuer import SkatIssuer
 from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
 
@@ -92,11 +92,11 @@ def pods(sign_in_settings, redis_url):
 
 
 def felix_of(pod, issuer):
-    account = new_account(pod.stores, pod.config)
+    account = new_account(pod.stores)
     token = issuer.refresh_token_for(account.id)
-    member = seed_member(pod.stores, pod.config, account=account, refresh_token=token)
+    member = signed_in_member(pod.stores, pod.config, account=account, refresh_token=token)
     issuer.subject_claims[account.id]["groups"] = [AGENT_ADDERS_GROUP]
-    return SimpleNamespace(id=account.id, cookie=cookie_header(member.set_cookie_headers))
+    return SimpleNamespace(id=account.id, cookie=member.session.cookie_header)
 
 
 def agents_at(pod, felix, table_id):

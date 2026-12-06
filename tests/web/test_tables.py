@@ -241,9 +241,7 @@ def answering_first(skat, tables, presence, wakes=None):
     skat.app.include_router(
         create_seating_router(tables, presence, wakes or idle_wakes(), "https://issuer.test.invalid/account")
     )
-    skat.app.include_router(
-        create_tables_router(tables, fixture_pages(skat.stores.sessions, skat.config).shell, presence)
-    )
+    skat.app.include_router(create_tables_router(tables, fixture_pages().shell, presence))
     skat.app.router.routes[:] = skat.app.router.routes[len(composed) :] + composed
 
 

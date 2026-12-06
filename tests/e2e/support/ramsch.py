@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 RAMSCH_OPTIONS = {
     "occasion": RamschOccasion.PASSED_IN,
@@ -44,7 +44,7 @@ class RamschTable(TableViews):
         self,
         open_person: Callable[..., Page],
         server: RunningServer,
-        member_of: Callable[[Page], SeededMember],
+        member_of: Callable[[Page], SignedInMember],
         page_errors: list[str],
         form_factor: dict[str, Any],
         *,

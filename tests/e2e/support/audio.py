@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 RECORDING_AUDIO_SCRIPT = Path(__file__).with_name("recording_audio.js")
 # A card in the set a device starts with, „Stammtisch“, sounds as two noise bursts and one tone, and its voices start at
@@ -71,7 +71,7 @@ def wait_for_the_sea_to_fall_silent(page: Page) -> None:
 def playing_table(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> PlayingTable:
     """Three people at a table in the play of a Kreuz game, a watcher beside them."""

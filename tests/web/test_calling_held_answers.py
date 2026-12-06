@@ -9,7 +9,7 @@ from starlette.requests import Request
 from webauth.oidc_login import AccessTokenRefusal, AccessTokenRefusalReason
 
 from skat.web.calling import AGENT_ADDERS_GROUP, DISPLAY_REFUSAL_HOLD, CallerMembership
-from tests.support.signed_in import cookie_header, new_account, seed_member
+from tests.support.signed_in import signed_in_member
 from tests.web.support.calling import call, listening, only_row, person, read_control, refresh_grants
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import Skat, streams_of
@@ -135,9 +135,9 @@ class FakeGroups:
 
 def request_of(skat):
     """A request carrying the cookie of a new session, and that session's id."""
-    member = seed_member(skat.stores, skat.config, account=new_account(skat.stores, skat.config))
-    request = Request({"type": "http", "headers": [(b"cookie", cookie_header(member.set_cookie_headers).encode())]})
-    return request, member.session.id
+    member = signed_in_member(skat.stores, skat.config)
+    request = Request({"type": "http", "headers": [(b"cookie", member.session.cookie_header.encode())]})
+    return request, member.session.session_id
 
 
 def displayed(held, *requests):

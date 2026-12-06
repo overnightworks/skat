@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -107,7 +107,7 @@ def test_each_chair_tells_whether_the_viewer_a_person_an_agent_or_nobody_sits_th
 def test_an_agent_that_named_its_keep_period_at_its_accept_shows_it_beside_the_ai_mark_and_in_the_chairs_name(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     felix = record_page_errors(open_person(username="felix", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors)
@@ -141,7 +141,7 @@ def test_in_the_auction_each_chair_tells_its_position_the_dealer_the_cards_left_
 def test_in_the_play_the_turn_and_the_cards_left_follow_each_card(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)
@@ -162,7 +162,7 @@ def test_in_the_play_the_turn_and_the_cards_left_follow_each_card(
 def test_the_page_says_once_who_left_a_chair_and_who_plays_on(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal_playing_table(open_person, e2e_server, member_of, page_errors, DESKTOP)

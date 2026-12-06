@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from tests.e2e.support.server import RunningServer
-    from tests.support.signed_in import SeededMember
+    from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
@@ -73,7 +73,7 @@ def table_with_settings(stored: dict[str, object], *, kontra: bool = False) -> t
 def deal(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     stored: dict[str, object],
     *,
@@ -95,7 +95,7 @@ def deal(
 def test_on_a_device_that_never_chose_the_voice_the_watcher_hears_each_bid_pass_and_a_confirmation_for_the_hold(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
@@ -122,7 +122,7 @@ def test_on_a_device_that_never_chose_the_voice_the_watcher_hears_each_bid_pass_
 def test_without_the_voice_or_without_the_sound_nothing_is_said(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     stored: dict[str, object],
 ) -> None:
@@ -136,7 +136,7 @@ def test_without_the_voice_or_without_the_sound_nothing_is_said(
 def test_a_reload_says_nothing(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, {"voice": True})
@@ -154,7 +154,7 @@ def test_a_reload_says_nothing(
 def test_a_word_of_kontra_knocks_in_every_sound_set_and_is_said_with_the_voice_on(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     sound_set: str,
 ) -> None:
@@ -173,7 +173,7 @@ def test_a_word_of_kontra_knocks_in_every_sound_set_and_is_said_with_the_voice_o
 def test_the_switch_in_the_sound_panel_turns_the_voice_off_and_keeps_the_choice(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
-    member_of: Callable[[Page], SeededMember],
+    member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     table = deal(open_person, e2e_server, member_of, page_errors, {})

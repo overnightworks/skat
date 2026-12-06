@@ -5,7 +5,7 @@ from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 
-from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH
+from skat.web.constants import AUTH_CALLBACK_PATH, AUTH_SESSION_PATH, AUTH_START_PATH
 from skat.web.sign_in import DOCUMENT_DESTINATION, FETCH_DESTINATION_HEADER
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.support.sign_in_settings import LOGIN_GROUP
@@ -72,19 +72,19 @@ def hide_the_tab(page: Page, *, hidden: bool) -> None:
 
 
 def record_page_errors(
-    page: Page, page_errors: list[str], *, console: bool = True, signed_out_account_check_origin: str | None = None
+    page: Page, page_errors: list[str], *, console: bool = True, signed_out_session_check_origin: str | None = None
 ) -> Page:
     """Every script error and, with `console`, every console error or warning (a policy violation among them).
 
-    A flow that runs the sign-in re-check names the origin it asks: the 401 the account path answers a signed-out
+    A flow that runs the sign-in re-check names the origin it asks: the 401 the session probe answers a signed-out
     person there is the re-check's truthful answer, and no other line or status at that address passes.
     """
     page.on("pageerror", lambda error: page_errors.append(str(error)))
     if console:
         signed_out_answer = (
             None
-            if signed_out_account_check_origin is None
-            else (f"{signed_out_account_check_origin}{ACCOUNT_PATH}", SIGNED_OUT_ANSWER_LINE)
+            if signed_out_session_check_origin is None
+            else (f"{signed_out_session_check_origin}{AUTH_SESSION_PATH}", SIGNED_OUT_ANSWER_LINE)
         )
 
         def record(message: ConsoleMessage) -> None:
