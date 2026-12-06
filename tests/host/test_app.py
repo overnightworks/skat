@@ -318,6 +318,7 @@ class TestCreateApp:
     def test_a_pod_whose_resource_changes_are_dead_answers_the_liveness_probe_with_503(self, sign_in_settings, method):
         app = create_app(
             sign_in_settings().settings,
+            issuer_calls=discovery_calls(),
             page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
@@ -337,6 +338,7 @@ class TestCreateApp:
 
         app = create_app(
             sign_in_settings().settings,
+            issuer_calls=discovery_calls(),
             page_build=FIXTURE_DIRECTORY,
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
