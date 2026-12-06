@@ -1,0 +1,8 @@
+claim_id = "75593ac86c9d4102ba9180242f7700c6"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "61fbb1ce032fb72e673115862a42b720247220e1"
+branch = "claude/issue-1254-design-0-47-render-pass"
+scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "frontend/src/lib/words", "pyproject.toml", "src/skat/web/words.py", "tests/e2e", "uv.lock"]
+opened_commit = "2293fa31d98fef372dfa44955f6b50bbe514e100"
+whole_reason = "One design release: its pin, the generated words it changes and the test helper it replaces land together."
