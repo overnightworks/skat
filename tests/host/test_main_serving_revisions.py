@@ -11,14 +11,14 @@ from sqlalchemy.engine import make_url
 from skat.store.migrate import READINESS_REUSE_SECONDS, create_store_engine
 from skat.store.sign_in import PostgresSignInStores
 from skat.web.constants import HEALTH_PATH
-from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
+from skat.web.sign_in import LoggingAuditSink
 from skat.web.tables import TABLES_PATH
-from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.migrations import FixtureRevision, release_source
 from tests.support.postgres import created_database
 from tests.support.redis import fresh_database_url
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import configs_built_from
 from tests.support.skat_process import CHECKOUT_SOURCE, SkatProcess, migrate_as_release
 
 if TYPE_CHECKING:
@@ -68,7 +68,7 @@ class Deployment:
 
     def table_opened_by(self, process: SkatProcess) -> int:
         stores = PostgresSignInStores(self.engine, audit=LoggingAuditSink())
-        config = build_sign_in_configs(self.sign_in.settings, in_process_rate_limits()).web_auth
+        config = configs_built_from(self.sign_in.settings).web_auth
         member = seed_member(stores, config)
         opened = process.request(
             "POST",

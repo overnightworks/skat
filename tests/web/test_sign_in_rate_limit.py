@@ -20,13 +20,13 @@ from skat.web.constants import (
     LOGOUT_PATH,
     NO_ACCESS_PATH,
 )
-from skat.web.sign_in import SignInConfigurationError, build_sign_in_configs
+from skat.web.sign_in import SignInConfigurationError
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
-from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits, single_pod
+from tests.support.in_memory_stores import in_memory_stores, single_pod
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
-from tests.support.skat_issuer import SkatIssuer
+from tests.support.skat_issuer import SkatIssuer, configs_built_from
 from tests.support.skat_process import LOOPBACK, free_port
 
 if TYPE_CHECKING:
@@ -338,7 +338,7 @@ class TestTrustedProxiesSetting:
         settings = sign_in_settings(trusted_proxies=value).settings
 
         with pytest.raises(SignInConfigurationError, match="trusted_proxies") as refusal:
-            build_sign_in_configs(settings, in_process_rate_limits())
+            configs_built_from(settings)
 
         assert value not in str(refusal.value)
         assert "session_secret_file" not in str(refusal.value)
@@ -347,4 +347,4 @@ class TestTrustedProxiesSetting:
         settings = sign_in_settings().settings
 
         assert settings.trusted_proxies == ""
-        assert not build_sign_in_configs(settings, in_process_rate_limits()).trusted_proxies.networks
+        assert not configs_built_from(settings).trusted_proxies.networks

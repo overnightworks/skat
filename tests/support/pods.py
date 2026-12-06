@@ -19,13 +19,13 @@ from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.constants import ACCOUNT_PATH
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.presence_timers import PresenceTimers
-from skat.web.sign_in import LoggingAuditSink, build_sign_in_configs
+from skat.web.sign_in import LoggingAuditSink
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
-from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.postgres import created_database
 from tests.support.redis import fresh_database_url, settle_lease_epochs
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import configs_built_from
 from tests.support.skat_process import SkatProcess
 from tests.support.table_rows import stored_value, table_value
 
@@ -295,7 +295,7 @@ def running_pods(postgres_template: str, directory: Path, **settings: str | int)
                 *processes,
                 PostgresSignInStores(engine, audit=LoggingAuditSink()),
                 engine,
-                build_sign_in_configs(sign_in.settings, in_process_rate_limits()).web_auth,
+                configs_built_from(sign_in.settings).web_auth,
                 redis_url,
             )
         finally:

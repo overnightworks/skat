@@ -27,6 +27,7 @@ from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.signed_in import cookie_header, seed_member
+from tests.support.skat_issuer import discovery_calls
 from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
 
 pytestmark = pytest.mark.redis
@@ -45,6 +46,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
     process_ended: list[bool] = []
     app = create_app(
         settings,
+        issuer_calls=discovery_calls(),
         page_build=FIXTURE_DIRECTORY,
         tables=tables,
         rule_sets=in_memory_rule_sets(),
