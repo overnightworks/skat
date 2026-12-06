@@ -18,7 +18,7 @@ call or a send-away reads the person's groups fresh at the act.
 
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from typing import TYPE_CHECKING, Final, Literal, cast
+from typing import TYPE_CHECKING, Final, Literal
 
 import structlog
 from agents import calling as core
@@ -303,17 +303,17 @@ class _Offers:
 
 def _row_of(offered: _Offered) -> AgentRowAnswer | None:
     offer = offered.offer
-    if offer.row is None:
-        return None
-    if offer.row is core.ControlRowState.ENDED:
+    if offer.outcome is not None:
         return EndedAgentRowAnswer(
             key=offered.key,
             name=offered.name,
             state="ended",
-            outcome=cast("core.ControlOutcome", offer.outcome),
+            outcome=offer.outcome,
             ends_in_seconds=None,
             may_call_again=offer.answer is core.OfferState.AVAILABLE,
         )
+    if offer.row is None:
+        return None
     return _OPEN_ROW_MODELS[offer.row].model_validate(
         {
             "key": offered.key,

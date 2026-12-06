@@ -1,6 +1,6 @@
 """A table is a member place: an agent is a member of it exactly while it holds a chair there or an invitation to it
-is open, so the book stores the invitations, the open ones and the ended ones until their outcome was told, and each
-pair's epoch, never the membership itself.
+is open, so the book stores the open invitations, the calls that ended without a seat until their inviter was told,
+and each pair's epoch, never the membership itself.
 """
 
 import math
@@ -92,8 +92,8 @@ class InvitationId(OpaqueId):
 
 @dataclass(frozen=True)
 class OpenInvitation:
-    """An invitation as stored: its owner and inviter are the people it is bound to and go once its outcome was kept.
-    It stands until `expires_at`."""
+    """An invitation as stored, with the owner and inviter it is bound to. It stands until `expires_at` and goes when
+    the call ends; only the inviter stays, in the entry's ended call, until the outcome was told."""
 
     id: str
     expires_at: datetime
@@ -677,8 +677,8 @@ def standings_of(
     now: datetime,
 ) -> tuple[Standing, ...]:
     """Every table the agent holds a chair at or has an open invitation to, from one read; the read forgets an
-    invitation of the agent that ran out and was told long enough by `now`, and reads each table it holds a chair at
-    again for its chairs and whether a hand was dealt, to state it as `standing_state_at` does.
+    ended call of the agent that was told long enough by `now`, and an invitation that ran out, and reads each table
+    it holds a chair at again for its chairs and whether a hand was dealt, to state it as `standing_state_at` does.
     """
     with transactions.begin() as transaction:
         entries = transaction.locked_book_entries_of(agent_account)
