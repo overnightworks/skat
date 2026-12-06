@@ -106,6 +106,14 @@ def idle_changes() -> ResourceChanges:
     return ResourceChanges(InMemoryAgentPlace())
 
 
+class DeadChanges(ResourceChanges):
+    """Resource changes whose subscription has failed for good."""
+
+    @property
+    def dead(self) -> bool:
+        return True
+
+
 def publish_nowhere(_topic: Topic) -> None:
     """Tells no other pod."""
 

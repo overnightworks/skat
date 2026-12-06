@@ -15,7 +15,7 @@ from webauth.dependencies import session_id_from_request
 from skat.host.app import Clocks, create_app, end_with_sigterm
 from skat.table.records import Actor, CreateTable, EndReason, SitDown, TableId
 from skat.table.service import TableService
-from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, HOME_PATH
+from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, HEALTH_LIVE_PATH, HOME_PATH
 from skat.web.paused import PAUSED_TABLES_PATH
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.secret_files import StartRefusedError
@@ -23,7 +23,7 @@ from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import FakeTableStore, in_memory_tables
-from tests.support.idle_presence import IdleScheduler
+from tests.support.idle_presence import DeadChanges, IdleScheduler
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.in_memory_stores import in_memory_stores, single_pod
@@ -305,6 +305,39 @@ class TestCreateApp:
             pass
 
         assert [line["error_type"] for line in lines_of(lines, "stream_lapses.stopped")] == ["RuntimeError"]
+
+    @pytest.mark.parametrize("method", ["GET", "HEAD"])
+    def test_a_pod_whose_resource_changes_are_dead_answers_the_liveness_probe_with_503(self, sign_in_settings, method):
+        app = create_app(
+            sign_in_settings().settings,
+            page_build=FIXTURE_DIRECTORY,
+            tables=in_memory_tables(),
+            rule_sets=in_memory_rule_sets(),
+            stores=in_memory_stores(),
+            resource_changes=DeadChanges,
+            **single_pod(),
+        )
+
+        with TestClient(app) as client:
+            assert client.request(method, HEALTH_LIVE_PATH).status_code == 503
+
+    @pytest.mark.parametrize("method", ["GET", "HEAD"])
+    def test_a_pod_whose_lapse_service_ended_answers_the_liveness_probe_with_503(self, sign_in_settings, method):
+        class LapseServiceEnds(InMemoryAgentPlace):
+            async def serve_lapses(self, handle):
+                raise RuntimeError("the lapse service ends")
+
+        app = create_app(
+            sign_in_settings().settings,
+            page_build=FIXTURE_DIRECTORY,
+            tables=in_memory_tables(),
+            rule_sets=in_memory_rule_sets(),
+            stores=in_memory_stores(),
+            **single_pod(place_store=LapseServiceEnds()),
+        )
+
+        with TestClient(app) as client:
+            assert client.request(method, HEALTH_LIVE_PATH).status_code == 503
 
     def test_the_lapses_of_agents_leases_stop_being_served_before_the_presence_stops(self, sign_in_settings):
         order = []
