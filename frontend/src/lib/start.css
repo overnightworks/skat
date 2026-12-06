@@ -195,13 +195,19 @@ body {
     min-height: 0;
 }
 
+/* What the list scrolls into view stops above the sticky new-table button, whose height the padding spells out. */
 .start-body {
+    --foot-top: 20px;
+    --foot-button: 60px;
+    --foot-bottom: 24px;
+
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-bottom: calc(var(--foot-top) + var(--foot-button) + var(--foot-bottom));
 }
 
 /* The block's stacking level, which holds the opening sheet, is 2, so a tall sheet covers whatever scrolls under it; a short lobby leaves it the space above, so it still stands at the screen's foot. */
@@ -215,7 +221,7 @@ body {
     display: flex;
     flex: none;
     justify-content: center;
-    padding: 20px 24px 24px;
+    padding: var(--foot-top) 24px var(--foot-bottom);
     background: linear-gradient(to top, var(--fade) 46%, transparent);
 }
 
@@ -532,6 +538,11 @@ body {
     font-size: 15px;
     font-weight: 600;
     text-align: center;
+}
+
+/* The answer to a sit stands under the table that was tapped, or under the lists once that table left them. */
+.lobby-answer {
+    margin-top: var(--gap);
 }
 
 .lobby-card {
@@ -979,7 +990,7 @@ body {
 
 /* On the start page the button is as the scenes draw it: a little larger than the one a table page offers. */
 .start-body .start-main .new-table button {
-    height: 60px;
+    height: var(--foot-button);
     padding: 0 30px 0 24px;
 }
 
