@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import TableId
-from tests.support.migrations import upgrade_to
+from tests.support.migrations import held_at, upgrade_to
 
 pytestmark = pytest.mark.postgres
 
@@ -18,11 +18,12 @@ STORED_INVITATION = (
 @pytest.fixture
 def before_the_upgrade(unmigrated_engine):
     """A database at 0037 holding a table with an invitation to an agent."""
-    upgrade_to(unmigrated_engine, "0037")
-    with unmigrated_engine.begin() as connection:
-        connection.execute(text("INSERT INTO tables (id, version) VALUES (:table, 1)"), {"table": TABLE})
-        connection.execute(text(STORED_INVITATION), {"table": TABLE})
-    return unmigrated_engine
+    return held_at(
+        unmigrated_engine,
+        "0037",
+        text("INSERT INTO tables (id, version) VALUES (:table, 1)").bindparams(table=TABLE),
+        text(STORED_INVITATION).bindparams(table=TABLE),
+    )
 
 
 def test_an_invitation_stored_before_the_upgrade_reads_as_one_that_ran_out_when_it_has_ended(before_the_upgrade):
