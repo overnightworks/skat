@@ -127,7 +127,8 @@ def test_a_person_not_known_yes_is_told_in_the_lobby_where_she_says_yes(
     choice_url = refused_choice_url(guest, sit_key.click)
 
     alert = guest.get_by_role("alert")
-    expect(alert).to_have_text(NOT_KNOWN_YES)
+    # innerText follows the layout, so it keeps the words around the link in one flowing sentence.
+    expect(alert).to_have_js_property("innerText", NOT_KNOWN_YES)
     expect(alert.get_by_role("link")).to_have_attribute("href", choice_url)
 
 

@@ -326,7 +326,8 @@
             </section>
         {/if}
         {#if sitRefusalLine !== null}
-            <p class="lobby-quiet" role="alert"><SeatRefusalText line={sitRefusalLine} /></p>
+            <!-- One span keeps the sentence and its link a single item of the flex line, so it flows as prose. -->
+            <p class="lobby-quiet" role="alert"><span><SeatRefusalText line={sitRefusalLine} /></span></p>
         {:else if sitFailed}
             <p class="lobby-quiet" role="alert">{words["lobby.sitFailed"]}</p>
         {/if}
