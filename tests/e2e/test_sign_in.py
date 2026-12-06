@@ -91,7 +91,10 @@ def test_a_forged_or_expired_session_cookie_is_treated_as_no_session(
         lifetime_ago = config.wall_clock() - config.session_lifetime.idle_seconds - EXPIRED_SECONDS_AGO
         opened_back_then = replace(config, wall_clock=lambda: lifetime_ago)
         member = signed_in_member(e2e_server.stores, opened_back_then)
-        cookies = member.session.browser_cookies(LOOPBACK_HOST)
+        # The browser drops a cookie whose expiry has passed, so it holds this one until a
+        # lifetime from now: only the server's own expiry check can then refuse the session.
+        still_held_until = int(config.wall_clock()) + config.session_lifetime.absolute_max_age_seconds
+        cookies = [cookie | {"expires": still_held_until} for cookie in member.session.browser_cookies(LOOPBACK_HOST)]
     else:
         cookies = [
             {
