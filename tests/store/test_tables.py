@@ -603,8 +603,9 @@ class TestDealNext:
         identifier = TableId(table_id)
         everyone = nullcontext(streaming(ALL_THREE))
 
+        steps = failing.server_steps()
         with pytest.raises(ConnectionError):
-            failing.server_steps().deal_next(identifier, everyone)
+            steps.deal_next(identifier, everyone)
 
         assert read(transactions, table_id) == before
         assert count(engine, "hand_cards") == 0

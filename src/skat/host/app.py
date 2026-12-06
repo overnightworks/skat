@@ -645,19 +645,8 @@ def create_app(
     presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
-    app = _new_app(
-        _serving(
-            settings,
-            tables,
-            steps,
-            presence,
-            scheduler,
-            stores.sessions,
-            rounds,
-            shared_wakes,
-            wakes,
-        )
-    )
+    serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
+    app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready)
     _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
     membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
@@ -669,5 +658,4 @@ def create_app(
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate)
-
     return app

@@ -228,8 +228,9 @@ class TestTheFreeing:
 
         presence = unknown_presence()
 
+        steps = service.server_steps()
         with pytest.raises(PresenceUnknownError):
-            service.server_steps().free_held_chair(table_id, LEAVER.account_id, presence)
+            steps.free_held_chair(table_id, LEAVER.account_id, presence)
 
         assert occupants(service, table_id) == ["Anna", "Ben", None]
         assert holds(engine) == {(table_id.value, LEAVER.account_id)}

@@ -119,8 +119,9 @@ def test_an_end_whose_store_fails_after_it_writes_leaves_the_table_live_with_all
     failing = TableService(FaultyTableTransactions(transactions, end_failure=ConnectionError("lost")))
     nobody_connected = nullcontext(streaming())
 
+    steps = failing.server_steps()
     with pytest.raises(ConnectionError):
-        failing.server_steps().end_empty_table(table_id, nobody_connected, POSTGRES_EMPTY_SECONDS)
+        steps.end_empty_table(table_id, nobody_connected, POSTGRES_EMPTY_SECONDS)
 
     assert rows_of(engine, table_id.value) == before
     assert isinstance(stored(transactions, table_id.value), TableRecord)

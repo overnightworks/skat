@@ -515,8 +515,9 @@ class TestFreeHeldChair:
         failing = TableService(FaultyTableTransactions(store, save_failure=ConnectionError("lost")))
         held_table, presence = TableId(table_id), absent()
 
+        steps = failing.server_steps()
         with pytest.raises(ConnectionError):
-            failing.server_steps().free_held_chair(held_table, VISITOR.account_id, presence)
+            steps.free_held_chair(held_table, VISITOR.account_id, presence)
 
         assert store.tables == written_tables
         assert store.holds == written_holds
@@ -601,8 +602,9 @@ class TestDealNext:
         identifier = TableId(table_id)
         everyone = nullcontext(streaming(ALL_THREE))
 
+        steps = failing.server_steps()
         with pytest.raises(ConnectionError):
-            failing.server_steps().deal_next(identifier, everyone)
+            steps.deal_next(identifier, everyone)
 
         assert store.tables == written
 

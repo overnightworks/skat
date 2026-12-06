@@ -196,8 +196,9 @@ class TestNewSeries:
         table_id = TableId(ended_series)
         sources = nullcontext(streaming(ALL_THREE))
 
+        steps = failing.server_steps()
         with pytest.raises(ConnectionError):
-            failing.server_steps().deal_next(table_id, sources)
+            steps.deal_next(table_id, sources)
 
         assert read(transactions, ended_series) == before
         assert (row_count(engine, game_list), row_count(engine, hand_cards)) == (1, 0)

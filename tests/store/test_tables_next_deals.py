@@ -124,8 +124,9 @@ class TestThePause:
             asked.append(seated)
             raise RosterCannotSayError
 
+        steps = service.server_steps()
         with pytest.raises(RosterCannotSayError):
-            service.server_steps().deal_after_pause(passed_in_table, cannot_say)
+            steps.deal_after_pause(passed_in_table, cannot_say)
 
         assert (asked, version_of(stored, transactions, passed_in_table), pause_rows(engine)) == (
             [ALL_THREE],
