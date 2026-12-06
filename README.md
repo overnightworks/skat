@@ -47,7 +47,7 @@ Every setting is an environment variable. The secrets are read from the files na
 | `SKAT_PAUSED_TABLE_DAYS` | `90` | How many days after its last deal or step of play a table on which a hand was dealt ends by itself, as each paused entry's `ends_at` names; Skat checks at its start and every hour, and a table that ends keeps every finished game in the history. A positive whole number, at most 36500. |
 | `SKAT_ENDED_TABLE_DAYS` | `7` | How many days after its end an ended table's link names why it ended; Skat checks at its start and every hour, then deletes a table with no finished game together with its create receipt, so its link reads „Tisch nicht gefunden“, and clears the name of the opener who closed a table with games before „Aufhören“ replaced the close, whose link then reads „Tisch geschlossen“. A positive whole number, at most 36500. |
 | `SKAT_STREAMS_PER_ACCOUNT` | `12` | How many lobby and table streams one account may hold open at once; one more gets a 429 before anything is held open, and closing a stream frees its slot. A positive whole number. |
-| `SKAT_HOST` | `0.0.0.0` | The listen address. |
+| `SKAT_HOST` | `127.0.0.1` | The listen address; the deployment sets `0.0.0.0` so that the container listens on every interface. |
 | `SKAT_PORT` | `8080` | The listen port. |
 | `LOG_LEVEL` | `info` | The root logging threshold, read by [logline](https://github.com/overnightworks/logline): `debug`, `info`, `warning`, `error` or `critical`, in any letter case; Skat refuses to start on anything else. Request lines stay at `info` whatever it is set to. |
 | `SERVICE_VERSION` | unset | The `version` of every log line. The image sets it to its release. |

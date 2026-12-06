@@ -20,7 +20,7 @@ from skat.store.redis_clients import WAKE_KEY_PREFIX
 from skat.table.asking import ASK_AGAIN_AFTER, ASKS_AGAIN
 from skat.table.member_place import TABLE_PLACE_KIND
 from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
-from tests.support.polling import POLL_SECONDS, poll_until
+from tests.support.polling import poll_until
 from tests.support.sign_in_settings import TEST_ISSUER
 
 if TYPE_CHECKING:
@@ -71,8 +71,7 @@ class AgentPulses:
                 ready_within=timedelta(seconds=FOLLOWING_WITHIN_SECONDS),
             ):
                 self._following.set()
-                while not self._stopping.is_set():  # noqa: ASYNC110 - a thread's flag, not an event of this loop
-                    await asyncio.sleep(POLL_SECONDS)
+                await asyncio.to_thread(self._stopping.wait)
         finally:
             await client.aclose()
 
