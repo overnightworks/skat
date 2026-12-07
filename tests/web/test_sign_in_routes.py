@@ -52,7 +52,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from httpx2 import Response
-    from webauth.single_process_stores import SingleProcessAccountStore, SingleProcessSessionStore
+    from webauth_testing.single_process_stores import SingleProcessAccountStore, SingleProcessSessionStore
 
 RETURN_TO_QUERY = SIGN_IN_PATHS.login_redirect.redirect_query_param
 SESSION_COOKIE = "__Host-session_id"
