@@ -1,0 +1,8 @@
+claim_id = "ec3f5997d89445268dcb025d1ce066b8"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "9205c6fa38c9776fa276785c9627763e687bd871"
+branch = "claude/issue-1307-reactions-held-answers-redis"
+scope = ["docs/ARCHITECTURE.md", "src/skat/host", "src/skat/store/held_answers.py", "src/skat/store/reactions.py", "src/skat/store/redis_clients.py", "src/skat/table/reacting.py", "src/skat/web"]
+opened_commit = "e70dfdf704eea02e1c99340aac6d0579fde532d2"
+whole_reason = "PR #1199's reaction move and the held answers share one Redis seam and one create_app change; split, the second half would rewire the same routes and pods again."
