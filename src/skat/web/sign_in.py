@@ -12,7 +12,6 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from logline import StepTimer
 from webauth.config import SessionLifetime, WebAuthConfig, WebAuthSettingError
-from webauth.https_client import fetch_provider_metadata_over_https
 from webauth.oidc import OidcClientConfig, ProviderMetadataFetch, TokenRequestPost, discover_oidc_client_config
 from webauth.policies import CsrfPolicy
 from webauth.ports import SessionRecordStore
@@ -108,14 +107,7 @@ class IssuerRefusal(StrEnum):
     ERROR_STATUS = "error_status"
 
 
-@dataclass(frozen=True, kw_only=True)
-class SkatIssuerCalls(IssuerCalls):
-    """The calls to the issuer: webauth's three and the one that reads its metadata document at start."""
-
-    fetch_provider_metadata: ProviderMetadataFetch = fetch_provider_metadata_over_https
-
-
-ISSUER_OVER_HTTPS = SkatIssuerCalls()
+ISSUER_OVER_HTTPS = IssuerCalls()
 
 SETTING_OF_REFUSED_FIELD = {
     "issuer": "oidc_issuer",
@@ -129,7 +121,7 @@ SETTING_OF_REFUSED_FIELD = {
 def build_sign_in_configs(
     settings: ServerSettings,
     rate_limits: RateLimitBackend,
-    issuer_calls: SkatIssuerCalls,
+    issuer_calls: IssuerCalls,
     wall_clock: WallClock = time.time,
 ) -> SignInConfigs:
     client_secret = read_secret_file(settings.oidc_client_secret_file, "oidc_client_secret_file")

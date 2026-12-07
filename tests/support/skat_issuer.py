@@ -10,9 +10,10 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from agents.mcp_wire import MCP_ENDPOINT_PATH
+from webauth.web_auth import IssuerCalls
 from webauth_testing import FakeIssuer
 
-from skat.web.sign_in import SignInConfigs, SkatIssuerCalls, build_sign_in_configs
+from skat.web.sign_in import SignInConfigs, build_sign_in_configs
 from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.sign_in_settings import (
     AGENT_GROUP,
@@ -59,8 +60,8 @@ class SkatIssuer(FakeIssuer):
         self.before_exchange = self._park_held_grant
 
     @property
-    def calls(self) -> SkatIssuerCalls:
-        return SkatIssuerCalls(
+    def calls(self) -> IssuerCalls:
+        return IssuerCalls(
             post_token_request=self.post_token_request,
             fetch_key_set=self.fetch_key_set,
             fetch_provider_metadata=self.fetch_provider_metadata,
@@ -69,7 +70,7 @@ class SkatIssuer(FakeIssuer):
     def discovery_document(self) -> dict[str, object]:
         return json.loads(self.fetch_provider_metadata(self._realm_issuer))
 
-    def serving(self, **members: object) -> SkatIssuerCalls:
+    def serving(self, **members: object) -> IssuerCalls:
         """The calls of this issuer, whose discovery document has the given members in place of its own."""
         served = json.dumps({**self.discovery_document(), **members}).encode()
         return replace(self.calls, fetch_provider_metadata=lambda _url: served)
@@ -134,10 +135,10 @@ def _discovery_document(issuer: str) -> bytes:
     return FakeIssuer(issuer=issuer, client_id=TEST_REALM.client_id).fetch_provider_metadata(issuer)
 
 
-def discovery_calls(issuer: str = TEST_ISSUER) -> SkatIssuerCalls:
+def discovery_calls(issuer: str = TEST_ISSUER) -> IssuerCalls:
     """Calls whose discovery answers for the issuer at `issuer`, for a start that signs nobody in."""
     document = _discovery_document(issuer)
-    return SkatIssuerCalls(fetch_provider_metadata=lambda _url: document)
+    return IssuerCalls(fetch_provider_metadata=lambda _url: document)
 
 
 def configs_built_from(settings: ServerSettings) -> SignInConfigs:
