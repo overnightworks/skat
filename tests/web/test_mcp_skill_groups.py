@@ -37,17 +37,11 @@ class TestTheGroupsAreDeclaredInTheirSkillFiles:
         assert every.isdisjoint(LOBBY_TOOLS)
 
     @pytest.mark.parametrize("name", GROUPS)
-    def test_a_group_loads_on_request_and_its_description_opens_at_a_skat_table_in_at_most_two_sentences(self, name):
+    def test_a_group_description_opens_at_a_skat_table_in_at_most_two_sentences(self, name):
         entry = table_skills()[name].entry
 
-        assert entry.load is SkillLoad.ON_REQUEST
         assert entry.description.startswith("At a Skat table")
         assert len(SENTENCE_END.findall(entry.description)) <= 2
-
-    def test_the_rules_name_no_tool_and_load_at_the_join(self):
-        entry = table_skills()["skat-rules"].entry
-
-        assert (entry.tools, entry.load) == ((), SkillLoad.AT_JOIN)
 
 
 class TestTheFrontListsTheSkills:

@@ -17,6 +17,7 @@ from enum import StrEnum
 from functools import cache
 from importlib.resources import files
 from operator import attrgetter
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from agents.mcp_server import Caller, McpPersonFront, OfferedTools, PersonTool, route_tools
@@ -37,7 +38,7 @@ from webauth.middleware.bearer_gate import (
 from webauth.policies import AuthorizedParties
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Collection, Iterable
+    from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
 
     from agents.mcp_server import PersonRequest
     from agents.tools import JsonObject
@@ -222,13 +223,13 @@ SEATED_TOOLS: Final = (
 
 
 @cache
-def table_skills() -> dict[str, SkillFile]:
+def table_skills() -> Mapping[str, SkillFile]:
     """The skills the front serves by name: the packaged directories of `skills`, each a single `SKILL.md` named for
     its skill. A skill that names tools in `metadata.tools` is a group of them, loaded on request; the core is every
     seated tool no skill names.
     """
     directories = sorted((files("skat.web") / "skills").iterdir(), key=attrgetter("name"))
-    return {each.name: load_skill(each) for each in directories if each.is_dir()}
+    return MappingProxyType({each.name: load_skill(each) for each in directories if each.is_dir()})
 
 
 def skills_naming(tools: Iterable[str]) -> list[str]:
