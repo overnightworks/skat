@@ -1,5 +1,5 @@
 claim_id = "900f26d3c8694b18babe48e259e8e0d5"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
 role = "builder"
 base = "3e57d7417285fc6d9f9c77e8ad0fb82935ce6067"
 branch = "claude/issue-1273-one-trick-row-locator"
