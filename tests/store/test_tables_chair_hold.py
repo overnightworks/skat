@@ -95,6 +95,12 @@ def table_id(service):
     return undealt_table(service, "held")
 
 
+@pytest.fixture
+def clock():
+    """The times the timed service stamps, newest last."""
+    return [datetime(2026, 11, 3, 12, 0, tzinfo=UTC)]
+
+
 class TestALeave:
     @pytest.mark.parametrize("newest_wins", [True, False], ids=["a leave", "a lapse where no hold exists"])
     def test_a_leave_and_a_lapse_where_no_hold_exists_store_a_deadline_one_hold_from_now(
@@ -183,15 +189,13 @@ class TestALeave:
         ids=["a watcher who sits down meanwhile keeps its invitation", "a member who stands up meanwhile ends it"],
     )
     def test_a_leave_decides_on_the_seating_a_command_it_waited_for_committed(
-        self, service, engine, transactions, table_id, owner, chairs_meanwhile, invitation_stays_open
+        self, timed_service, clock, engine, transactions, table_id, owner, chairs_meanwhile, invitation_stays_open
     ):
-        invitation = OpenInvitation(
-            "invitation-1", datetime.now(UTC) + timedelta(hours=1), owner.account_id, OPENER.account_id
-        )
+        invitation = OpenInvitation("invitation-1", clock[-1] + timedelta(hours=1), owner.account_id, OPENER.account_id)
         with transactions.begin() as transaction:
             transaction.save_book_entry(BookEntry(table_id, MOZART.account_id, invitation=invitation))
         leave = WorkInAThread(
-            lambda: service.server_steps().note_leave(table_id, owner.account_id, HOLD_SECONDS, newest_wins=True)
+            lambda: timed_service.server_steps().note_leave(table_id, owner.account_id, HOLD_SECONDS, newest_wins=True)
         )
         with transactions.begin() as command:
             record = command.locked_table(table_id)
