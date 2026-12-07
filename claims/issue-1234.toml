@@ -1,0 +1,8 @@
+claim_id = "e769f5da0a56428889277201c237f06a"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "8968287fc4486c98a7ed37223fc3ea3737e2b1e0"
+branch = "claude/issue-1234-kontra-decline-after-kontra"
+scope = ["src/skat/engine/kontra.py", "tests/engine"]
+opened_commit = "43ed18a8420db8853fa336da510b73264aea4a1d"
+whole_reason = "One engine rule and its tests."
