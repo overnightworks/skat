@@ -14,7 +14,14 @@ from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bock import BockTable
 from tests.e2e.support.declaring import reload_and_wait
-from tests.e2e.support.lampe import course_tricks, result_course, sheet_failure, weiter_key
+from tests.e2e.support.lampe import (
+    any_number_in,
+    course_tricks,
+    result_course,
+    sheet_failure,
+    trick_rows,
+    weiter_key,
+)
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
 from tests.e2e.support.series import SHEET_ROUTE, server_error, sheet_skat_pairs
@@ -32,17 +39,12 @@ TRICKS = 10
 CARDS = 30
 CARDS_AFTER_ONE_TRICK = 3
 CARDS_IN_THE_SKAT = 2
-SKAT_EYES = re.compile(re.escape(text(SOURCE_LANGUAGE, "result.eyes", points="9")).replace("9", r"\d+"))
-# A trick's row by its name, apart from the end line a course may close with, as a Ramsch of a random deal does when
-# one seat took every trick.
-TRICK_ROW = re.compile(
-    "^" + re.escape(text(SOURCE_LANGUAGE, "table.sheetTrick", number="9")).replace("9", r"\d+") + "$"
-)
+SKAT_EYES = re.compile(any_number_in("result.eyes", "points"))
 
 
 def expect_the_course_to_hold_every_trick(person: Page, names: list[str]) -> None:
     """Ten tricks, each with its three cards named by who played them."""
-    tricks = result_course(person).get_by_role("listitem", name=TRICK_ROW)
+    tricks = trick_rows(result_course(person))
     expect(tricks).to_have_count(TRICKS)
     for number in range(TRICKS):
         for name in names:

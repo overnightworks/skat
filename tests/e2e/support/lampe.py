@@ -471,6 +471,25 @@ def course_tricks(scope: Scope) -> Locator:
     return result_course(scope).get_by_role("listitem")
 
 
+# Stands in a catalog sentence for the number the page fills in.
+_NUMBER_GAP = "\n"
+
+
+def any_number_in(key: str, field: str) -> str:
+    """The pattern of the catalog sentence `key` with any number where its `field` stands."""
+    before, after = text(SOURCE_LANGUAGE, key, **{field: _NUMBER_GAP}).split(_NUMBER_GAP)
+    return re.escape(before) + r"\d+" + re.escape(after)
+
+
+# A trick's row by its whole name, so an end line a course may close with stays out.
+_TRICK_ROW = re.compile(f"^{any_number_in('table.sheetTrick', 'number')}$")
+
+
+def trick_rows(course: Locator) -> Locator:
+    """The rows of the tricks inside a game's course, in the order played, without its end line."""
+    return course.get_by_role("listitem", name=_TRICK_ROW)
+
+
 # Where each part of the card stands inside it; a row's parts inside the row.
 RESULT_LINES = {
     ResultLine.HEADING: "h2",

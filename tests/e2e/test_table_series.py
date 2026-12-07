@@ -10,6 +10,7 @@ from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.early_end import request, seat_notice
+from tests.e2e.support.lampe import trick_rows
 from tests.e2e.support.looks import next_series_sheet
 from tests.e2e.support.passed_in_series import (
     CHANGE,
@@ -93,7 +94,6 @@ ANSWER_CLOCK = with_anything_in_its_gap(text(SOURCE_LANGUAGE, "table.answerClock
 ANSWER_BY = with_anything_in_its_gap(text(SOURCE_LANGUAGE, "table.answerClock", time=GAP))
 # The line that tells whose given „Neue Serie“ a save takes back.
 TAKES_BACK = with_anything_in_its_gap(text(SOURCE_LANGUAGE, "table.nextSeriesTakeBack", names=GAP))
-TRICK = with_anything_in_its_gap(text(SOURCE_LANGUAGE, "table.sheetTrick", number=GAP))
 PUT_BY = with_anything_in_its_gap(text(SOURCE_LANGUAGE, "table.sheetPutBy", name=GAP))
 
 
@@ -207,7 +207,7 @@ def test_a_game_of_the_list_opens_with_every_seat_and_every_trick_and_the_way_ba
     person = table.pages[1]
     sheet = open_the_game(person)
 
-    tricks = sheet.get_by_role("listitem", name=TRICK)
+    tricks = trick_rows(sheet)
     expect(tricks).to_have_count(TRICKS_IN_A_GAME)
     # Every card of a trick names the seat that played it, and every trick the seat that took it.
     expect(tricks.get_by_role("img")).to_have_count(TRICKS_IN_A_GAME * (PLAYS_IN_A_TRICK + 1))
