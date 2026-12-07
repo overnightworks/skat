@@ -1,8 +1,0 @@
-claim_id = "4e15255f010c49bbaa705b2810a36a70"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "aa86eab2df6c7abcb11b75ee105db3baa4b6de88"
-branch = "claude/issue-1246-e2e-races"
-scope = ["frontend/src", "src/skat", "tests"]
-opened_commit = "1bb780dae21bfbe328168f84a84ff5ececd1920d"
-whole_reason = "One kind of defect across several tests; each fix is small and shares the reproduction harness."
