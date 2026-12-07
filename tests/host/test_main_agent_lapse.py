@@ -106,6 +106,7 @@ def test_a_lapse_of_an_agents_lease_stores_the_hold_and_wait_and_frees_the_chair
         "the freed chair",
     )
     wait_until(lambda: sum(place_publications(pods)) > 0, "the signal to the agent")
+    wait_until(lambda: sum(lapse_lines(pods)) > 0, "the lease lapse's line")
     assert sorted(lapse_lines(pods)) == [0, 1]
     assert sorted(place_publications(pods))[0] == 0
     assert held_accounts(pods, table_id) == set()
