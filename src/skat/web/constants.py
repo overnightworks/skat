@@ -1,11 +1,5 @@
 from webauth.sign_in_routes import SignInPaths
 
-
-def _served(path: str | None) -> str:
-    """The path of a sign-in route Skat serves; webauth's defaults name every one."""
-    return next(served for served in (path,) if served is not None)
-
-
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
@@ -23,10 +17,10 @@ ACCOUNT_CONSOLE_PATH = "/account"
 SIGN_IN_PATHS = SignInPaths()
 AUTH_START_PATH = SIGN_IN_PATHS.start
 AUTH_CALLBACK_PATH = SIGN_IN_PATHS.callback
-LOGOUT_PATH = _served(SIGN_IN_PATHS.logout)
-BACKCHANNEL_LOGOUT_PATH = _served(SIGN_IN_PATHS.backchannel_logout)
+LOGOUT_PATH = SIGN_IN_PATHS.logout_path
+BACKCHANNEL_LOGOUT_PATH = SIGN_IN_PATHS.backchannel_logout_path
 # Answers 204 to a request whose session the gate admits, else the gate's 401.
-AUTH_SESSION_PATH = _served(SIGN_IN_PATHS.session)
+AUTH_SESSION_PATH = SIGN_IN_PATHS.session_path
 LOGIN_PATH = "/login"
 # The sign-in page a table framed by the call opens; the call mode is the agreed marker of such a table address.
 CALL_SIGN_IN_PATH = "/login/call"
