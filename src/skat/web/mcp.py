@@ -6,14 +6,18 @@ every middleware and every check of the route applies to it as to a browser; the
 gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
 that follows it, and not with the table. The tools that are no route are `accept_invitation`,
 `decline_invitation` and `set_turn_state`, whose arguments are the agents library's and not a route's body; the
-front also serves the agent's standing as a resource, and the rules of Skat as its one skill.
+front also serves the agent's standing as a resource, and its skills: the rules of Skat and the three on-request
+groups of the tools a table rarely needs.
 """
 
 import json
 import warnings
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cache
 from importlib.resources import files
+from operator import attrgetter
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from agents.mcp_server import Caller, McpPersonFront, OfferedTools, PersonTool, route_tools
@@ -34,7 +38,7 @@ from webauth.middleware.bearer_gate import (
 from webauth.policies import AuthorizedParties
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Collection
+    from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
 
     from agents.mcp_server import PersonRequest
     from agents.tools import JsonObject
@@ -44,8 +48,6 @@ if TYPE_CHECKING:
 
     from skat.web.member_place import MemberFront
     from skat.web.settings import RealmSettings
-
-RULES_SKILL_NAME: Final = "skat-rules"
 
 READ_TABLE_TOOL: Final = "read_table"
 READ_SERIES_LIST_TOOL: Final = "read_series_list"
@@ -220,11 +222,20 @@ SEATED_TOOLS: Final = (
 )
 
 
-def rules_skill() -> SkillFile:
-    """The rules of Skat as this app plays them, the one skill the front serves; its text is the packaged `SKILL.md`
-    of the directory named `RULES_SKILL_NAME`.
+@cache
+def table_skills() -> Mapping[str, SkillFile]:
+    """The skills the front serves by name: the packaged directories of `skills`, each a single `SKILL.md` named for
+    its skill. A skill that names tools in `metadata.tools` is a group of them, loaded on request; the core is every
+    seated tool no skill names.
     """
-    return load_skill(files("skat.web") / "skills" / RULES_SKILL_NAME)
+    directories = sorted((files("skat.web") / "skills").iterdir(), key=attrgetter("name"))
+    return MappingProxyType({each.name: load_skill(each) for each in directories if each.is_dir()})
+
+
+def skills_naming(tools: Iterable[str]) -> list[str]:
+    """The names of the skills whose tools include any of `tools`, in the order the front lists them."""
+    wanted = set(tools)
+    return [name for name, skill in table_skills().items() if wanted.intersection(skill.entry.tools)]
 
 
 type IsSeated = Callable[[Principal], Awaitable[bool]]
@@ -350,7 +361,7 @@ def mount_mcp(
         resources=member.resources,
         changes=member.changes,
         offered_tools=offered_tools_by(member.seated, frozenset(each.declaration.name for each in served_tools)),
-        skills=(rules_skill(),),
+        skills=tuple(table_skills().values()),
         admitted=hear_agent,
     )
     # No methods named, so every method reaches the front, which refuses all but POST itself.

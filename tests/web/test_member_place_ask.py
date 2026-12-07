@@ -105,6 +105,19 @@ REQUESTS = [
     ),
     pytest.param(asks.an_open_play_is_asked, {"kind": "open_play", "seat": SEAT[FOREHAND]}, id="an-open-play"),
 ]
+# The skill each scene's ask names, where one of its tools is in a group; every other ask names none.
+SKILL_NAMED = {
+    "a-give-up-request": "skat-endings",
+    "a-give-up-offer": "skat-endings",
+    "a-shortening-request": "skat-endings",
+    "an-open-play-request": "skat-endings",
+    "the-ramsch-stage": "skat-ramsch",
+    "the-ramsch-stage-with-the-grand-hand": "skat-ramsch",
+    "the-ramsch-put-back": "skat-ramsch",
+    "the-series-end": "skat-series",
+    "an-end-proposal": "skat-series",
+}
+SKILLS_NAMED = [pytest.param(scene, SKILL_NAMED.get(name), id=name) for name, scene, _, _ in SCENES]
 TOOLS_ASKED = [pytest.param(scene, tool, id=f"{name}-{tool}") for name, scene, _, tools in SCENES for tool in tools]
 
 
@@ -205,6 +218,12 @@ class TestTheStateIsTheAsk:
             tools,
         )
         assert {"chairs", "hand", "options"}.isdisjoint(view["state"])
+
+    @pytest.mark.parametrize(("scene", "skill"), SKILLS_NAMED)
+    def test_it_names_the_skill_of_a_tool_it_names_and_no_skill_otherwise(self, skat, agent, scene, skill):
+        table = scene(skat, agent)
+
+        assert agent.view(table.table_id)["state"].get("skills") == (None if skill is None else [skill])
 
     def test_a_bid_that_no_value_can_raise_names_no_next_bid(self, skat, agent):
         table = asks.a_bid_is_due_above_every_value(skat, agent)
