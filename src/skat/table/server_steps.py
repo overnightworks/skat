@@ -97,9 +97,9 @@ class ServerSteps:
         """Store the account's chair hold as due `hold_seconds` from now: when `newest_wins` in place of an earlier
         one, the newest leave on any pod winning, else only where the account has no hold at the table. A watcher, an
         ended table or a forgotten one stores nothing. The leave reads only whether the account sits at the table,
-        under the table's row lock in share mode, so the leaves at one table never wait for each other while a command
-        there waits for them. A watcher has no chair to hold, so its leave is the last stream's end and ends the
-        invitations bound to it at once; a seated account's are ended when its hold frees.
+        under the table's row lock in share mode: the leaves at one table share that row lock, so none waits for
+        another there, while a command waits for them. A watcher has no chair to hold, so its leave is the last
+        stream's end and ends the invitations bound to it at once; a seated account's are ended when its hold frees.
         """
         ended: frozenset[str] = frozenset()
         with self._transactions.begin() as transaction:
