@@ -106,6 +106,7 @@ def open_in_language(
             **{
                 **browser_context_args,
                 "locale": language,
+                "reduced_motion": "reduce",
                 "extra_http_headers": {"X-Forwarded-For": address},
                 **device,
             }
@@ -242,15 +243,23 @@ class Surface:
     allow_overflow: Mapping[str, str] = field(default_factory=dict[str, str])
 
 
+THE_LOBBY_BADGE = {".lobby-badge": "The count of the waiting tables sits on the corner of the lobby key's round face."}
 THE_LOBBY_OVERFLOWS = {
     ".lobby-row": "A seat's nameplate hangs over the seat's edges, and the outer seats' plates over the row's, into the"
     " card's padding.",
-    ".lobby-face": "The count of the tables that wait sits on the corner of the face's round key.",
+    **THE_LOBBY_BADGE,
 }
-# The room holds every region of the table, so the element check stops at it; the page-wide finding still holds.
 THE_TABLE_OVERFLOWS = {
-    ".room": "The table lays its chairs' marks and coasters, the card fans, the turned skat and stamp and the lamp over"
-    " the edges of their boxes, and the room clips at the window, so the page never scrolls sideways.",
+    **THE_LOBBY_BADGE,
+    ".menu-key": "The menu key's tap target reaches past its round glass on each side.",
+    ".felt .lamp": "The lamp stands on the felt's edge and reaches past it.",
+    ".skat-card": "The skat's two cards lie turned, so their corners reach past the skat's box.",
+    ".chair:is(:nth-child(1), :nth-child(2))": "On a wide screen the far chairs stand past the stage's edges over the"
+    " felt's round ends, where the scenes draw them.",
+    ".chair .mark": "A chair's marks hang over its edges.",
+    ".chair .coaster": "A chair's result coaster lies over its corner.",
+    ".own-hand .card": "The hand fans its cards, so the outer ones turn past the hand's box.",
+    ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
 SURFACES = [
