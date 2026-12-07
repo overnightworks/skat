@@ -1,0 +1,8 @@
+claim_id = "f30819d60370417687bdbbffc8c4a5ac"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "c44fbd996b6fcb60b06b8b98c474c0d3920fdeea"
+branch = "claude/issue-1266-leave-locks-what-it-changes"
+scope = ["src/skat/store", "src/skat/table", "tests"]
+opened_commit = "83a13b2b305e1dd41261079ee5a6c7e91a8f5b39"
+whole_reason = "One transaction across the table service and its store, with their tests."
