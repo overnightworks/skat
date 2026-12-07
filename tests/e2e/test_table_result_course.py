@@ -15,9 +15,10 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bock import BockTable
 from tests.e2e.support.declaring import reload_and_wait
 from tests.e2e.support.lampe import (
-    any_number_in,
+    ANY_NUMBER,
     course_tricks,
     result_course,
+    sentence_pattern,
     sheet_failure,
     trick_rows,
     weiter_key,
@@ -39,7 +40,7 @@ TRICKS = 10
 CARDS = 30
 CARDS_AFTER_ONE_TRICK = 3
 CARDS_IN_THE_SKAT = 2
-SKAT_EYES = re.compile(any_number_in("result.eyes", "points"))
+SKAT_EYES = re.compile(sentence_pattern("result.eyes", "points", ANY_NUMBER))
 
 
 def expect_the_course_to_hold_every_trick(person: Page, names: list[str]) -> None:
