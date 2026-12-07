@@ -1,0 +1,8 @@
+claim_id = "b3d5a1cda9ad4e12973bef5cda53b9ee"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "7155b558a4ff5c11525fab5fd9abbe056277314d"
+branch = "claude/issue-1263-agents-0-105"
+scope = ["pyproject.toml", "tests/support", "uv.lock"]
+opened_commit = "6377e33650ec14be634918d45a8c3f914c5ea4b6"
+whole_reason = "A pin move and the one test-support import it moves."
