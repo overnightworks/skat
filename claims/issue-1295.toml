@@ -1,8 +1,0 @@
-claim_id = "cd83f2fbc2584460999e893fcb2482dd"
-agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
-role = "builder"
-base = "14f061f11c78f9551e3ba3572776c5024fc1b836"
-branch = "claude/issue-1295-webauth-0-59-issuer-calls"
-scope = ["pyproject.toml", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/web/sign_in.py", "tests/support/skat_issuer.py", "uv.lock"]
-opened_commit = "592f4c7d22c9b1cdb4cbcc451600e989d3f58816"
-whole_reason = "One pin move and the predecessor seam it retires, with its callers."
