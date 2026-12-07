@@ -1,0 +1,8 @@
+claim_id = "caa37f4e48de486f9f3f49645e74521b"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "1aee3a5a50c59ddece34f50fef992d18d8935842"
+branch = "claude/issue-1282-pytest-split"
+scope = [".github/workflows/ci.yml", "Makefile", "pyproject.toml", "tests/conftest.py", "tests/e2e/conftest.py", "tests/support", "uv.lock"]
+opened_commit = "9155a895914ffea7dd40da703359f7c0f770ea60"
+whole_reason = "One shard selector replaced across its workflow, hook and dependency."
