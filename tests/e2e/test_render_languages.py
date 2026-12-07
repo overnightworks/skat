@@ -24,7 +24,7 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
-from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookies
+from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
     expect_the_table_shown,
@@ -111,7 +111,7 @@ def open_in_language(
             }
         )
         contexts.append(context)
-        context.add_cookies(playwright_cookies(member.session, e2e_server.config, e2e_server.host))
+        context.add_cookies(member.session.browser_cookies(e2e_server.host))
         return record_page_errors(context.new_page(), page_errors)
 
     yield open_page
