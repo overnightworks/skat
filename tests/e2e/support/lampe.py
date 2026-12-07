@@ -98,8 +98,9 @@ _DEALT = re.compile(
 
 
 def chairs(scope: Scope) -> Locator:
-    """The table's chairs, the only groups of the main landmark that carry a seat."""
-    return scope.get_by_role("main", name=TABLE).get_by_role("group").and_(scope.locator(f"[{SEAT_ATTRIBUTE}]"))
+    """The table's chairs, the only groups of the room that carry a seat; the room is found by its look, not by its
+    landmark's name, which reads in the page's language."""
+    return scope.locator("main[data-look='lampe']").get_by_role("group").and_(scope.locator(f"[{SEAT_ATTRIBUTE}]"))
 
 
 def chair(scope: Scope, seat: int) -> Locator:

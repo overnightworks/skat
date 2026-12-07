@@ -5,8 +5,10 @@ of its region, one per look that draws it, to `on_its_look`, which picks the pag
 `open_person` recorded for its browser context, never the look a test runs on, so a test may hold pages of both.
 """
 
+import json
 from dataclasses import dataclass
 from enum import StrEnum
+from string import Template
 from typing import TYPE_CHECKING
 from weakref import WeakKeyDictionary
 
@@ -184,12 +186,40 @@ class RegionNotDrawnError(AssertionError):
     """A helper read a page whose look does not draw the helper's region yet."""
 
 
+# The device switch of the look under construction, set before the page's own scripts run. A whole settings record a
+# test stores keeps the switch on; a record that names the switch, as the page writes one after its person flipped it,
+# stands as written.
+NEW_LOOK_SWITCH_SCRIPT = Template("""(() => {
+    const key = $key;
+    const withSwitch = (text) => {
+        let record = null;
+        try {
+            record = JSON.parse(text ?? "null");
+        } catch {
+            // A record the page cannot read either gives way to one with the switch alone.
+        }
+        return JSON.stringify({ [$field]: true, ...(typeof record === "object" ? record : null) });
+    };
+    try {
+        const store = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name, value) {
+            store.call(this, name, name === key ? withSwitch(value) : value);
+        };
+        localStorage.setItem(key, localStorage.getItem(key));
+    } catch {
+        // A document without storage, like an empty tab, shows no table.
+    }
+})();""").substitute(key=json.dumps(SETTINGS_KEY), field=json.dumps(NEW_LOOK_SWITCH_FIELD))
+
+
 _look_of_context: WeakKeyDictionary[BrowserContext, Look] = WeakKeyDictionary()
 
 
 def show_on(context: BrowserContext, look: Look) -> None:
     """Every page of `context` shows the table on `look`."""
     _look_of_context[context] = look
+    if look is not Look.TODAY:
+        context.add_init_script(NEW_LOOK_SWITCH_SCRIPT)
 
 
 def look_of(scope: Scope | Locator) -> Look:

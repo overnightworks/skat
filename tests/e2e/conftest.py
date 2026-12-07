@@ -1,6 +1,5 @@
 import gc
 import json
-from string import Template
 from typing import TYPE_CHECKING, Any, Unpack
 
 import pytest
@@ -20,7 +19,7 @@ from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
 from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import Staging, deal_playing_table
-from tests.e2e.support.looks import NEW_LOOK_SWITCH_FIELD, SETTINGS_KEY, Family, Look, show_on
+from tests.e2e.support.looks import Family, Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import (
@@ -257,31 +256,6 @@ FAMILIES_ON = {
         }
     ),
 }
-
-# The device switch of the look under construction, set before the page's own scripts run. A whole settings record a
-# test stores keeps the switch on; a record that names the switch, as the page writes one after its person flipped it,
-# stands as written.
-NEW_LOOK_SWITCH_SCRIPT = Template("""(() => {
-    const key = $key;
-    const withSwitch = (text) => {
-        let record = null;
-        try {
-            record = JSON.parse(text ?? "null");
-        } catch {
-            // A record the page cannot read either gives way to one with the switch alone.
-        }
-        return JSON.stringify({ [$field]: true, ...(typeof record === "object" ? record : null) });
-    };
-    try {
-        const store = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (name, value) {
-            store.call(this, name, name === key ? withSwitch(value) : value);
-        };
-        localStorage.setItem(key, localStorage.getItem(key));
-    } catch {
-        // A document without storage, like an empty tab, shows no table.
-    }
-})();""").substitute(key=json.dumps(SETTINGS_KEY), field=json.dumps(NEW_LOOK_SWITCH_FIELD))
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
@@ -579,8 +553,6 @@ def open_person(
         contexts.append(context)
         context.add_init_script(path=RECORDING_AUDIO_SCRIPT)
         show_on(context, look)
-        if look is not Look.TODAY:
-            context.add_init_script(NEW_LOOK_SWITCH_SCRIPT)
         browser_coverage.watch(context)
         context.on("requestfailed", note_failed_request)
         page = context.new_page()
