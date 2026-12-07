@@ -574,3 +574,19 @@ def test_a_panel_without_room_scrolls_and_says_there_is_more_until_its_end(
 
     expect(more).to_be_hidden()
     assert page_errors == []
+
+
+def test_the_rows_keep_their_place_when_the_more_strip_goes_away(
+    table: PlayingTable, open_person: Callable[..., Page], page_errors: list[str]
+) -> None:
+    watcher = open_at(open_person, page_errors, table, viewport={"width": 390, "height": 420}, is_mobile=True)
+    open_the_panel(watcher)
+    rows = panel_of(watcher).locator(".sound-body")
+    expect(panel_of(watcher).get_by_text(MORE, exact=True)).to_be_visible()
+    height_with_strip = (rows.bounding_box() or {})["height"]
+
+    panel_of(watcher).get_by_role("switch").last.scroll_into_view_if_needed()
+
+    expect(panel_of(watcher).get_by_text(MORE, exact=True)).to_be_hidden()
+    assert (rows.bounding_box() or {})["height"] == height_with_strip
+    assert page_errors == []

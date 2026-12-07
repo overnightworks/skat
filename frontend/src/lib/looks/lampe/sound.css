@@ -165,15 +165,18 @@
     display: block;
 }
 
-/* Where the rows run past the panel's room, this strip says there is more below. */
+/* Where the rows run past the panel's room, this strip lies over their foot and says there is more below; it takes no room, so showing or hiding it moves no row, and it takes no tap. */
 [data-look="lampe"] .sound-more {
-    flex: none;
+    position: absolute;
+    inset: auto 0 0;
     display: none;
     align-items: center;
     justify-content: center;
     height: 32px;
     border-top: 1px solid var(--hud-line);
     border-radius: 0 0 16px 16px;
+    background: inherit;
+    pointer-events: none;
     color: var(--ink-2);
 }
 

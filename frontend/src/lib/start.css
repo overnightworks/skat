@@ -7119,9 +7119,10 @@ body {
     border-top: 1px solid var(--glass);
 }
 
-/* Where the rows run past the panel's room, this strip says there is more below. */
+/* Where the rows run past the panel's room, this strip lies over their foot and says there is more below; it takes no room, so showing or hiding it moves no row, and it takes no tap. */
 .room .sound-more {
-    flex: none;
+    position: absolute;
+    inset: auto 0 0;
     display: none;
     align-items: center;
     justify-content: center;
@@ -7129,6 +7130,8 @@ body {
     height: 32px;
     border-top: 1px solid var(--glass);
     border-radius: 0 0 12px 12px;
+    background: inherit;
+    pointer-events: none;
     font-size: 13px;
     font-weight: 600;
     color: var(--on-stage-soft);
