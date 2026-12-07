@@ -3,28 +3,24 @@ meanwhile ends, because it cannot vouch for who is present, while new requests a
 
 import json
 from contextlib import suppress
+from dataclasses import replace
 from http import HTTPStatus
 
 import httpx2
 import pytest
 from webauth.config import installed_web_auth_config
 
-from skat.host.app import PodLinks, create_app
-from skat.store.redis_clients import (
-    shared_place_store,
-    shared_rate_limits,
-    shared_stream_leases,
-    shared_wake_channel,
-)
+from skat.host.app import create_app
 from skat.table.records import Actor, CreateTable, SitDown
 from skat.web.constants import ACCOUNT_PATH, HEALTH_PATH
-from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
+from tests.support.held_roster import HeldRosterReads
 from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import FIXTURE_DIRECTORY
+from tests.support.redis import pod_links
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
@@ -43,6 +39,8 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
     stores = in_memory_stores()
     tables = in_memory_tables()
     redis = relay_in_front_of(redis_url)
+    shared = pod_links(redis.url)
+    roster = HeldRosterReads(shared.stream_leases)
     process_ended: list[bool] = []
     app = create_app(
         settings,
@@ -52,13 +50,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
         rule_sets=in_memory_rule_sets(),
         stores=stores,
         heartbeat_seconds=HEARTBEAT_SECONDS,
-        pods=PodLinks(
-            rate_limits=shared_rate_limits(redis.url),
-            wake_channel=shared_wake_channel(redis.url),
-            place_store=shared_place_store(redis.url),
-            stream_leases=shared_stream_leases(redis.url, lasts=STREAM_LEASE_LASTS),
-            end_process=lambda: process_ended.append(True),
-        ),
+        pods=replace(shared, stream_leases=roster, end_process=lambda: process_ended.append(True)),
     )
     config = installed_web_auth_config(app)
     owner = signed_in_member(stores, config)
@@ -76,8 +68,13 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
             events = unnamed_event_data(stream.iter_lines())
             before = json.loads(next(events))
 
+            # The stream's own arrival wake comes back from Redis and starts a read; one whose roster read passed
+            # before the cut would rightly show the sit, so the cut waits until the stream's next read waits for it.
+            roster.hold()
+            assert roster.held.wait(STARTED_WITHIN_SECONDS)
             redis.sever()
             tables.sit(Actor(guest.account.id, "Guest"), SitDown("take-a-seat", table.id, 2), streaming())
+            roster.release()
             after: list[str] = []
             with suppress(httpx2.TransportError):
                 after.extend(events)
@@ -85,6 +82,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
             refused = httpx2.get(f"{base_url}{ACCOUNT_PATH}", timeout=STARTED_WITHIN_SECONDS)
             healthy = httpx2.get(f"{base_url}{HEALTH_PATH}", timeout=STARTED_WITHIN_SECONDS)
     finally:
+        roster.release()
         server.should_exit = True
         thread.join(timeout=STARTED_WITHIN_SECONDS)
 
