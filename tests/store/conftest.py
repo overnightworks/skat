@@ -6,6 +6,7 @@ import pytest
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.service import TableService
+from tests.support.seated_tables import WAITING_SINCE
 from tests.support.series_store import read
 
 
@@ -39,8 +40,14 @@ def service(transactions):
 
 
 @pytest.fixture
+def clock():
+    """The times the timed service stamps, newest last; a test appends the next time it wants stamped."""
+    return [WAITING_SINCE]
+
+
+@pytest.fixture
 def timed_service(transactions, clock):
-    """A service stamping the last time of the module's `clock` list."""
+    """A service stamping the last time of the `clock` list."""
     return TableService(transactions, random_source=random.Random(8), now=lambda: clock[-1])  # noqa: S311 - a seeded source makes the deal reproducible
 
 
