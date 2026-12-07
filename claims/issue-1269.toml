@@ -1,0 +1,8 @@
+claim_id = "e27a733763364afc8ff79232f631c37a"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "c34bcc82e4065175be4a4a8f3b430efab69d580b"
+branch = "claude/issue-1269-design-0-48-narrow-room"
+scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "pyproject.toml", "tests/e2e/test_render_languages.py", "uv.lock"]
+opened_commit = "1a72af38f6393fdff5271a8162de63e159a18871"
+whole_reason = "A pin move and the one allowance it lets narrow."
