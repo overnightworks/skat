@@ -98,7 +98,9 @@ class TestATableCommandLine:
 
         table_id = pods.table_opened_by(pods.first, cookie)
 
-        creations = [line for line in pods.first.log_lines("table_command.ended") if line["command"] == "create-table"]
+        creations = pods.first.log_lines_within(
+            "table_command.ended", matching=lambda line: line["command"] == "create-table"
+        )
         assert creations[-1]["table_id"] == table_id
 
 

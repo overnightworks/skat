@@ -129,7 +129,7 @@ class TestAProcessWhoseRevisionTheDatabaseNoLongerServes:
         deployment.migrate_as("later")
 
         assert checkout_process.becomes_unready_within(UNREADY_DEADLINE_SECONDS)
-        (changed,) = checkout_process.log_lines("database_readiness.changed")
+        (changed,) = checkout_process.log_lines_within("database_readiness.changed")
         assert (changed["was"], changed["now"]) == ("ready", "revision_not_served")
 
     def test_is_not_joined_by_a_process_that_starts_after_the_migration(self, deployment):
