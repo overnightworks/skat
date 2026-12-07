@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from tandem.testing import FakeWakeBus
 from webauth.rate_limit import SingleProcessRateLimitBackend
-from webauth.single_process_stores import SingleProcessStores
+from webauth_testing.single_process_stores import SingleProcessStores
 
 from skat.host.app import PodLinks
 from skat.web.sign_in import LoggingAuditSink

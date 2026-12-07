@@ -10,7 +10,7 @@ dependencies = [
     "overnightworks-agents[mcp-server,mcp-client,redis] @ git+https://github.com/overnightworks/agents@v0.106.0",
     "overnightworks-logline @ git+https://github.com/overnightworks/logline@v1.16.0",
     "overnightworks-tandem @ git+https://github.com/overnightworks/tandem@v0.19.0",
-    "overnightworks-webauth[redis,postgres] @ git+https://github.com/overnightworks/webauth@v0.57.0",
+    "overnightworks-webauth[redis,postgres] @ git+https://github.com/overnightworks/webauth@v0.58.0",
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
@@ -91,9 +91,8 @@ allowed-confusables = ["×"]
 runtime-evaluated-decorators = ["fastapi.APIRouter.api_route", "fastapi.APIRouter.get"]
 
 # import-linter names no submodule of an external package, so this is the rule that keeps webauth's single-process
-# stores and limiter, which live in one process's memory, out of Skat's code.
+# limiter, which lives in one process's memory, out of Skat's code.
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"webauth.single_process_stores".msg = "Accounts and sessions live in the database every pod shares: use skat.store.sign_in."
 "webauth.rate_limit.SingleProcessRateLimitBackend".msg = "Limits live in the Redis every pod shares: use skat.store.redis_clients."
 
 [tool.ruff.lint.per-file-ignores]
@@ -104,7 +103,7 @@ runtime-evaluated-decorators = ["fastapi.APIRouter.api_route", "fastapi.APIRoute
 "tests/**/*.py" = [
     "ANN",     # relax annotations in tests
     "ARG",     # allow unused arguments in fixtures
-    "TID251",  # the single-process stores and limiter are the unit tests' port fake
+    "TID251",  # the single-process limiter is the unit tests' port fake
 ]
 
 [tool.ruff.format]
@@ -241,7 +240,7 @@ dev = [
     "httpx2>=2.13.1",
     "import-linter>=2.3",
     "overnightworks-design[catalogs] @ git+https://github.com/overnightworks/design@v0.48.0",
-    "overnightworks-webauth-testing @ git+https://github.com/overnightworks/webauth@v0.57.0#subdirectory=packages/testing",
+    "overnightworks-webauth-testing @ git+https://github.com/overnightworks/webauth@v0.58.0#subdirectory=packages/testing",
     "pyjwt>=2.15.1",
     "pyright>=1.1.414",
     "pytest>=9.0.2",
