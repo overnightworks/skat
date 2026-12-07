@@ -33,11 +33,16 @@ CARDS = 30
 CARDS_AFTER_ONE_TRICK = 3
 CARDS_IN_THE_SKAT = 2
 SKAT_EYES = re.compile(re.escape(text(SOURCE_LANGUAGE, "result.eyes", points="9")).replace("9", r"\d+"))
+# A trick's row by its name, apart from the end line a course may close with, as a Ramsch of a random deal does when
+# one seat took every trick.
+TRICK_ROW = re.compile(
+    "^" + re.escape(text(SOURCE_LANGUAGE, "table.sheetTrick", number="9")).replace("9", r"\d+") + "$"
+)
 
 
 def expect_the_course_to_hold_every_trick(person: Page, names: list[str]) -> None:
     """Ten tricks, each with its three cards named by who played them."""
-    tricks = course_tricks(person)
+    tricks = result_course(person).get_by_role("listitem", name=TRICK_ROW)
     expect(tricks).to_have_count(TRICKS)
     for number in range(TRICKS):
         for name in names:
