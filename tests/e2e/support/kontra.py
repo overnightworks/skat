@@ -26,6 +26,15 @@ class KontraTable(DeclaringTable):
     options: ClassVar[Mapping[str, object]] = {"kontra": BIDDERS_ONLY_OPTIONS}
 
 
+def kontra_table(kontra_options: Mapping[str, object]) -> type[KontraTable]:
+    """The Kontra table whose rule is `kontra_options`."""
+
+    class OptionedKontraTable(KontraTable):
+        options: ClassVar[Mapping[str, object]] = {"kontra": kontra_options}
+
+    return OptionedKontraTable
+
+
 class ContestedTable(KontraTable):
     """The forehand holds at the first bid and drops out at the second; the rearhand passes at once."""
 

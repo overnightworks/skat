@@ -1,7 +1,7 @@
 """Skat in each further language: every surface passes design's render pass at each of its standard sizes."""
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, ClassVar, get_args
+from typing import TYPE_CHECKING, Any, get_args
 from urllib.parse import quote
 
 import pytest
@@ -23,7 +23,7 @@ from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
+from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
@@ -199,15 +199,14 @@ def table_while_the_declarer_declares(visit: Visit) -> Page:
     return reader
 
 
-class KontraTable(DeclaringTable):
-    """A table opened through the API with Kontra and Re."""
-
-    options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS}
-
-
 def table_in_play_with_a_kontra_said(visit: Visit) -> Page:
     table = deal_playing_table(
-        visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device, declaring=KontraTable
+        visit.open_person,
+        visit.server,
+        visit.member_of,
+        visit.page_errors,
+        visit.device,
+        declaring=kontra_table(KONTRA_OPTIONS),
     )
     say_kontra_as_an_opponent(table)
     seat = table.seat_at["middlehand"]
