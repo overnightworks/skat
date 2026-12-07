@@ -336,7 +336,7 @@ def at_the_table(table: TableRecord, connected_accounts: frozenset[str]) -> froz
 
 @dataclass(frozen=True)
 class SeatedAccounts:
-    """Who holds each occupied chair of a live table, with the version of the table that read them."""
+    """Who holds each occupied chair of a table, with the version of the table that read them."""
 
     version: int
     account_by_seat: Mapping[int, str]

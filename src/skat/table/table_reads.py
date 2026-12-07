@@ -37,11 +37,16 @@ class TableReads(GameListReads):
         return at_the_table(table, attendance.streams) if isinstance(table, TableRecord) else attendance.streams
 
     def seated_accounts(self, table_id: str) -> SeatedAccounts | None:
-        """Who holds each occupied chair of the live table, from one read; None for an ended table and a table that is
-        not there.
+        """Who holds each occupied chair of the table, from one read: nobody at an ended table; None for a table that
+        is not there.
         """
-        table = self._table_read(table_id)
-        return seated_accounts_of(table) if isinstance(table, TableRecord) else None
+        match self._table_read(table_id):
+            case TableRecord() as table:
+                return seated_accounts_of(table)
+            case EndedTable(version=version):
+                return SeatedAccounts(version, {})
+            case None:
+                return None
 
     def member_view(self, account_id: str, table_id: str, attendance: Attendance) -> MemberView | None:
         """The live table's view for the account that holds a chair there, with whether the table waits for it; None
