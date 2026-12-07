@@ -1,30 +1,23 @@
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from skat.engine.kontra import Word
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
+from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.result_card import result_card, result_value, signed
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
-
-
-class KontraTable(DeclaringTable):
-    """A table opened through the API with Kontra and Re, whose opener sits in chair 1."""
-
-    options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS}
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -35,7 +28,9 @@ def test_every_viewers_card_draws_the_kontra_word_and_the_score_the_answer_count
     page_errors: list[str],
     form_factor: dict[str, Any],
 ) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, declaring=KontraTable)
+    table = deal_playing_table(
+        open_person, e2e_server, member_of, page_errors, form_factor, declaring=kontra_table(KONTRA_OPTIONS)
+    )
     say_kontra_as_an_opponent(table)
     table.play_out(CARDS_IN_A_GAME)
 
