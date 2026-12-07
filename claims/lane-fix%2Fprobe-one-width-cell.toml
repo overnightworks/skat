@@ -1,7 +1,0 @@
-claim_id = "b9614f32f90845e0aded26fdeb062cb7"
-agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
-role = "builder"
-base = "7b7b8c097ce6194a29c27d5b178d480cbe6225c1"
-branch = "fix/probe-one-width-cell"
-scope = ["tests/e2e/conftest.py", "tests/e2e/support/people.py"]
-opened_commit = "d2b296e870d46dd9add652ac237db1c322cbf03e"
