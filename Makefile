@@ -1,4 +1,4 @@
-.PHONY: install lint wire wire-check words words-sync words-check contraction-order-check voice format test dead check run e2e frontend frontend-check
+.PHONY: install lint wire wire-check words words-sync words-check contraction-order-check voice format test dead check run e2e e2e-durations frontend frontend-check
 
 install:
 	uv sync --all-extras
@@ -41,6 +41,11 @@ test:
 
 e2e: frontend
 	scripts/test_stores.sh probe-run uv run pytest -m e2e --output test-results
+
+# The durations pytest-split balances the end-to-end shards by, as main's newest green CI run measured them.
+e2e-durations:
+	gh run download --name e2e-durations --dir tests/e2e \
+		"$$(gh run list --workflow ci.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
 
 dead:
 	uv run vulture src/skat

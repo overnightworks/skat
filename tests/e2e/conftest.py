@@ -1,6 +1,5 @@
 import gc
 import json
-from pathlib import Path
 from string import Template
 from typing import TYPE_CHECKING, Any, Unpack
 
@@ -32,7 +31,6 @@ from tests.e2e.support.server import (
     skat_on_new_database,
 )
 from tests.e2e.support.tables import wait_for_table_end
-from tests.support.shard_selection import select_shard
 from tests.support.signed_in import SignedInMember, new_account, signed_in_member
 
 if TYPE_CHECKING:
@@ -302,10 +300,6 @@ def pytest_itemcollected(item: pytest.Item) -> None:
     if item.get_closest_marker("e2e") is None:
         message = f"{item.path.name} has no e2e mark: set `pytestmark = pytest.mark.e2e` in it"
         raise pytest.UsageError(message)
-
-
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    select_shard(config, items, lambda path: path.is_relative_to(Path(__file__).parent))
 
 
 @pytest.fixture(scope="session")

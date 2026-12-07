@@ -134,6 +134,10 @@ addopts = [
     "--strict-config",
     "--durations=0",
     "--durations-min=1",
+    # pytest-split cuts --splits groups by stored durations, assigning each test to the group with the least sum so far;
+    # tests the file lacks count as its average.
+    "--splitting-algorithm=least_duration",
+    "--durations-path=tests/e2e/durations.json",
 ]
 markers = [
     "e2e: browser end-to-end tests",
@@ -247,4 +251,5 @@ dev = [
     "ruff>=0.17.0",
     "trustme>=1.2.1,<2",
     "vulture>=2.15",
+    "pytest-split>=0.11.0",
 ]
