@@ -1,6 +1,6 @@
 """The clients of the Redis every pod shares: the limits webauth spends, the channel tandem wakes the pods on, the
-leases that count who watches a table, the reactions thrown at tables, and the place store agents keeps its listen
-record, its leases and its members' facts in.
+leases that count who watches a table, the reactions thrown at tables, the held answers of who may call agents, and the
+place store agents keeps its listen record, its leases and its members' facts in.
 """
 
 from datetime import timedelta
@@ -15,6 +15,7 @@ from redis.retry import Retry
 from tandem import Leases, WakeChannel
 from webauth.rate_limit import RedisRateLimitBackend
 
+from skat.store.held_answers import RedisHeldAnswers
 from skat.store.reactions import RedisReactionLog
 
 RATE_LIMIT_KEY_PREFIX: Final = "skat:rate"
@@ -84,3 +85,8 @@ def shared_place_store(redis_url: str) -> RedisPlaceStore:
 def shared_reactions(redis_url: str) -> RedisReactionLog:
     """The reactions thrown at each table and each account's recent throws, shared by every pod."""
     return RedisReactionLog(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX)
+
+
+def shared_held_answers(redis_url: str) -> RedisHeldAnswers:
+    """The answers of who may call agents, held for each session and shared by every pod."""
+    return RedisHeldAnswers(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX)

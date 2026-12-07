@@ -195,3 +195,22 @@ def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other_and_both_sha
     }
     assert [answer.status_code for answer in more] == [200] * (REACTIONS_PER_WINDOW - 1)
     assert (refused.status_code, refused.json()["reason"]) == (429, "too-fast")
+
+
+def test_an_answer_held_on_one_pod_for_who_may_call_agents_is_the_one_the_other_pod_shows(pods):
+    felix = felix_of(pods[0], pods[0].issuer)
+    opened = httpx2.post(
+        f"{pods[0].base_url}{TABLES_PATH}",
+        json={"command_id": "command-open", "series_length": 3},
+        headers={"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"},
+        timeout=STARTED_WITHIN_SECONDS,
+    )
+    table_id = opened.json()["id"]
+
+    with felix_watching(pods[0], felix, table_id):
+        shown_on_first = agents_at(pods[0], felix, table_id)["shown"]
+        # The issuer now says no; only a pod that reads it again would show that.
+        pods[0].issuer.subject_claims[felix.id]["groups"] = []
+        shown_on_second = agents_at(pods[1], felix, table_id)["shown"]
+
+    assert (shown_on_first, shown_on_second) == (True, True)

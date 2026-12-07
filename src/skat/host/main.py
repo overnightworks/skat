@@ -12,6 +12,7 @@ from sqlalchemy.engine import make_url
 from skat.host.app import PodLinks, create_app
 from skat.store.migrate import ReadinessProbe, create_store_engine, migrate, require_served_revision
 from skat.store.redis_clients import (
+    shared_held_answers,
     shared_place_store,
     shared_rate_limits,
     shared_reactions,
@@ -179,6 +180,7 @@ def _run(
             place_store=shared_place_store(settings.redis_url),
             stream_leases=shared_stream_leases(settings.redis_url, lasts=presence_timers.stream_lease_lasts),
             reactions=shared_reactions(settings.redis_url),
+            held_answers=shared_held_answers(settings.redis_url),
             timers=presence_timers,
         ),
         issuer_calls=issuer_calls,

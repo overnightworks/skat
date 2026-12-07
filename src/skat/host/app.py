@@ -89,6 +89,7 @@ if TYPE_CHECKING:
     from skat.table.rules import Attendance
     from skat.table.server_steps import EndAnswerLapse, ServerSteps
     from skat.table.service import TableService
+    from skat.web.calling import HeldAnswers
     from skat.web.presence_roster import StreamLeases
     from skat.web.settings import ServerSettings
     from skat.web.sign_in import ExpirableSessions
@@ -142,10 +143,10 @@ def end_with_sigterm() -> None:
 class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
-    with its name and owner, the leases that count who watches which table, the reactions thrown at tables, how a pod
-    stops itself when the wake channel cannot be heard, and the timers of the presence they all run. `sharing_list`
-    reads the list of who said yes to agents, as the pod holds it now (None while it has no valid list); no source
-    means the app has not adopted the admission.
+    with its name and owner, the leases that count who watches which table, the reactions thrown at tables, the held
+    answers of who may call agents, how a pod stops itself when the wake channel cannot be heard, and the timers of
+    the presence they all run. `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None
+    while it has no valid list); no source means the app has not adopted the admission.
     """
 
     rate_limits: RateLimitBackend
@@ -153,6 +154,7 @@ class PodLinks:
     place_store: AgentPlaceStore
     stream_leases: StreamLeases
     reactions: ReactionLog
+    held_answers: HeldAnswers
     end_process: Callable[[], None] = end_with_sigterm
     sharing_list: Callable[[], SharingList | None] | None = None
     timers: PresenceTimers = PRODUCTION_TIMERS
@@ -221,10 +223,10 @@ def _caller_membership(
     relying_party: OidcRelyingParty,
     sign_in_configs: SignInConfigs,
     stores: SignInPorts,
-    clock: Callable[[], float],
+    held_answers: HeldAnswers,
 ) -> CallerMembership:
     groups = SessionGroups(relying_party, sessions_entry(stores), sign_in_configs.web_auth)
-    return CallerMembership(groups, sign_in_configs.web_auth, relying_party.issuer, clock)
+    return CallerMembership(groups, sign_in_configs.web_auth, relying_party.issuer, held_answers)
 
 
 def _agent_roster(
@@ -632,7 +634,12 @@ def create_app(
     rounds: ServerRounds = STANDARD_ROUNDS,
     resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
+    wakes: WakeList | None = None,
+    presence: Presence | None = None,
 ) -> FastAPI:
+    """The app of one pod. `wakes` and `presence` default to the ones this pod builds over `pods` and `tables`; a
+    caller that hands its own gets routes, streams and timers over those.
+    """
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
     pages = load_built_pages(page_build)
     looks = read_look_manifests(page_build)
@@ -646,17 +653,20 @@ def create_app(
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
     scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
-    wakes = WakeList(shared_wakes.publish)
+    wakes = WakeList(shared_wakes.publish) if wakes is None else wakes
     slots = StreamSlots(settings.streams_per_account)
     steps = tables.server_steps()
-    presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
+    if presence is None:
+        presence = _presence(
+            settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer
+        )
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
     app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready, presence.alive)
     _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
-    membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
+    membership = _caller_membership(relying_party, sign_in_configs, stores, pods.held_answers)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
