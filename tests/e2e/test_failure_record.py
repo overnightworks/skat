@@ -116,14 +116,18 @@ def test_a_page_whose_route_handler_raised_is_recorded_as_unreadable(
     e2e_server: RunningServer,
     member_of: Callable[[Page], SignedInMember],
     failure_record: FailureRecord,
+    expected_request_failures: list[str],
 ) -> None:
     anna, _, path = watching_with_a_second_viewer(open_person, e2e_server, member_of)
+    expected_request_failures.append(f"{e2e_server.base_url}{path}-unexpected")
 
-    def refuse_to_answer(_route: Route) -> None:
+    def refuse_to_answer(route: Route) -> None:
+        # A handler that only raises leaves the request pending forever, so nothing marks that it ran.
+        route.abort()
         raise AssertionError("a request this test did not expect")
 
     anna.route(f"**{path}-unexpected", refuse_to_answer)
-    anna.evaluate("path => { fetch(path); }", f"{path}-unexpected")
+    anna.evaluate("path => fetch(path).catch(() => undefined)", f"{path}-unexpected")
 
     assert re.search(r"^state now: unreadable \(AssertionError\)$", failure_record.render(), re.MULTILINE)
 
