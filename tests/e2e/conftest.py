@@ -301,7 +301,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     cells: dict[str, list[pytest.Item]] = {}
     for item in items:
         function = getattr(item, "originalname", item.name)
-        cells.setdefault(f"{item.path.name}::{function}", []).append(item)
+        params = getattr(getattr(item, "callspec", None), "params", {})
+        other = ",".join(f"{key}={params[key]!r}" for key in sorted(params) if key not in {"look", "form_factor"})
+        cells.setdefault(f"{item.path.name}::{function}[{other}]", []).append(item)
     kept = set()
     for function, own in cells.items():
         own.sort(key=lambda item: item.name)
