@@ -2,7 +2,7 @@
 version alone, outlives a move saved beside it, goes with the seat and is read only while its account sits there.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
@@ -10,7 +10,7 @@ from skat.store.schema import chairs
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import StandUp
 from skat.table.rules import STAND_UP, with_occupant
-from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table
+from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, WAITING_SINCE, seated_table
 from tests.support.table_rows import (
     WorkInAThread,
     chair_columns,
@@ -24,13 +24,6 @@ MEMBER = SEATED[1]
 MEMBERS_SEAT = 2
 OPENERS_SEAT = 1
 STEP_SECONDS = 5
-STATED_AT = datetime(2026, 11, 19, 12, tzinfo=UTC)
-
-
-@pytest.fixture
-def clock():
-    """The times the service stamps, newest last; a test appends the next time it wants stamped."""
-    return [STATED_AT]
 
 
 @pytest.fixture
@@ -137,8 +130,8 @@ def test_the_index_reads_tell_the_statement_times_of_a_table_while_their_account
     assert times_of(transactions, of_the_table) == ()
     timed_service.set_turn_state(MEMBER.account_id, table_id.value, "busy", False)
 
-    assert times_of(transactions, of_the_table) == (STATED_AT,)
-    assert times_of(transactions, of_the_members_tables) == (STATED_AT,)
+    assert times_of(transactions, of_the_table) == (WAITING_SINCE,)
+    assert times_of(transactions, of_the_members_tables) == (WAITING_SINCE,)
 
     put_another_account_in_the_chair(engine, table_id.value, MEMBERS_SEAT)
 
@@ -151,11 +144,11 @@ def test_a_statement_stamped_earlier_than_another_chairs_still_changes_the_state
     def of_the_table(transaction):
         return transaction.versions_of([table_id])
 
-    clock.append(STATED_AT + timedelta(seconds=10))
+    clock.append(WAITING_SINCE + timedelta(seconds=10))
     timed_service.set_turn_state(OPENER.account_id, table_id.value, "busy", False)
     after_the_opener = times_of(transactions, of_the_table)
 
-    clock.append(STATED_AT)
+    clock.append(WAITING_SINCE)
     timed_service.set_turn_state(MEMBER.account_id, table_id.value, "busy", False)
 
     assert times_of(transactions, of_the_table) != after_the_opener
@@ -164,4 +157,4 @@ def test_a_statement_stamped_earlier_than_another_chairs_still_changes_the_state
 def test_the_statement_time_is_stored_as_given(timed_service, transactions, stored, table_id):
     timed_service.set_turn_state(MEMBER.account_id, table_id.value, None, True)
 
-    assert statement_of(stored, transactions, table_id).stated_at == STATED_AT
+    assert statement_of(stored, transactions, table_id).stated_at == WAITING_SINCE

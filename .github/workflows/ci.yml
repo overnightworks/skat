@@ -16,9 +16,11 @@ concurrency:
 jobs:
   unit-shard:
     name: Unit shard ${{ matrix.shard }}
-    # One runner per shard, each keeping every fourth test by node id. The whole suite took 5 to 9.5 minutes on one
-    # runner. With four shards the slowest took 3 min 26 s (run 46157240506), under half of the 15-minute timeout; a shard
-    # that nears half of its timeout calls for another runner.
+    # One runner per shard; pytest-split hands each its group of the suite, and with no stored durations for the unit
+    # tests the groups hold equal counts. Every shard shuffles with the run's id as its seed: the groups are cut from the
+    # shuffled order, so only one seed across the shards keeps them a partition of the suite. The whole suite took 5 to
+    # 9.5 minutes on one runner. With four shards the slowest took 3 min 26 s (run 46157240506), under half of the
+    # 15-minute timeout; a shard that nears half of its timeout calls for another runner.
     strategy:
       fail-fast: false
       matrix:
@@ -90,11 +92,13 @@ jobs:
       - name: Test with coverage
         env:
           COVERAGE_FILE: .coverage.unit-${{ matrix.shard }}
-          SKAT_SHARD: ${{ matrix.shard }}
-          SKAT_SHARDS: ${{ strategy.job-total }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
           SKAT_TEST_REDIS_URL: redis://localhost:6379/0
-        run: coverage run -m pytest -n auto --durations=20 -m "not e2e"
+        run: >-
+          coverage run -m pytest -n auto --durations=20 -m "not e2e"
+          --splits "${SHARDS}" --group "$((SHARD + 1))" --randomly-seed "${GITHUB_RUN_ID}"
 
       - name: Upload the unit coverage data
         if: ${{ !cancelled() }}
@@ -159,7 +163,9 @@ jobs:
     # so only more runners shorten the chain; a shard that nears the step limit calls for another runner. The count keeps
     # the slowest shard's median at about 400 s, so the chain stays under ten minutes. A shard builds the page itself and
     # converts its own browser coverage with the source maps of that build, so the coverage belongs to the page it ran
-    # against. The first run records no trace: a shard whose tests failed runs the failed ones once more with traces and
+    # against. pytest-split balances the groups by the durations in tests/e2e/durations.json, under one seed as the unit
+    # shards; each shard stores what its tests took, and the End-to-end job joins them for `make e2e-durations`. The
+    # first run records no trace: a shard whose tests failed runs the failed ones once more with traces and
     # stays red.
     strategy:
       fail-fast: false
@@ -222,11 +228,24 @@ jobs:
         timeout-minutes: 10
         env:
           COVERAGE_FILE: .coverage.e2e-${{ matrix.shard }}
-          SKAT_SHARD: ${{ matrix.shard }}
-          SKAT_SHARDS: ${{ strategy.job-total }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
           SKAT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@localhost:5432/postgres
           SKAT_BROWSER_COVERAGE_DIR: ${{ runner.temp }}/browser-coverage-raw
-        run: coverage run -m pytest -m e2e -n auto --durations=20 --screenshot only-on-failure --output test-results
+        # --clean-durations makes the stored file hold only this shard's tests, read before they ran.
+        run: >-
+          coverage run -m pytest -m e2e -n auto --durations=20 --screenshot only-on-failure --output test-results
+          --splits "${SHARDS}" --group "$((SHARD + 1))" --randomly-seed "${GITHUB_RUN_ID}"
+          --store-durations --clean-durations
+
+      - name: Upload the end-to-end durations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-durations-${{ matrix.shard }}
+          path: tests/e2e/durations.json
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload the end-to-end coverage data
         if: ${{ !cancelled() }}
@@ -307,6 +326,24 @@ jobs:
         env:
           SHARDS_RESULT: ${{ needs.e2e-shard.result }}
         run: test "${SHARDS_RESULT}" = success
+
+      - name: Fetch the end-to-end durations
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: e2e-durations-*
+          path: e2e-durations
+
+      # The shards ran disjoint tests, so their durations join without a conflict.
+      - name: Join the end-to-end durations
+        run: jq --sort-keys --slurp --indent 4 add e2e-durations/*/durations.json > durations.json
+
+      - name: Upload the joined end-to-end durations
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-durations
+          path: durations.json
+          if-no-files-found: error
+          retention-days: 30
 
   coverage:
     name: Coverage
