@@ -1,0 +1,8 @@
+claim_id = "d1e0fde9af9f461b94a5f09b0ea87769"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "4acac5b668d2d180c5318aee9492e804c7e5100d"
+branch = "claude/issue-1306-felix-refusal-schneider"
+scope = ["src/skat/store/migrations/versions", "tests/store/test_migrate_operator_set.py"]
+opened_commit = "277ae4fb8b73045243b5109409f2317547a45d40"
+whole_reason = "One migration file and its test."
