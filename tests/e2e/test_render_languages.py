@@ -1,11 +1,11 @@
-"""Skat in each further language: no key, function or object shows as text and `<html lang>` names the language, at
-the phone and the desktop width."""
+"""Skat in each further language: every surface passes design's render pass at each of its standard sizes."""
 
-import re
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, get_args
 from urllib.parse import quote
 
 import pytest
+from design.testing import STANDARD_SIZES, assert_render_pass
 from design.words import text as kit_text
 from playwright.sync_api import Page, expect
 
@@ -22,9 +22,9 @@ from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, Key, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
-from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, say_kontra_as_an_opponent
-from tests.e2e.support.people import FORM_FACTORS, PERSON_ADDRESS_BASE, person_address_offsets
+from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
     expect_the_table_shown,
@@ -39,6 +39,7 @@ from tests.support.played_game import CARDS_IN_A_GAME
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
 
+    from design.testing import Size
     from playwright.sync_api import Browser, BrowserContext
 
     from skat.web.words import Language
@@ -48,22 +49,45 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 FURTHER_LANGUAGES: list[Language] = [language for language in LANGUAGES if language != SOURCE_LANGUAGE]
+SIZES = [pytest.param(size, id=f"{size['width']}x{size['height']}") for size in STANDARD_SIZES]
+CATALOG_KEYS: tuple[str, ...] = get_args(Key.__value__)
 FORGED_CALLBACK = f"{AUTH_CALLBACK_PATH}?state=forged&code=x"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
-CATALOG_KEYS: tuple[str, ...] = get_args(Key.__value__)
-# The first line of a function's source and the text of an object that was never turned into words.
-SOURCE_OF_A_FUNCTION = re.compile(r"=>|\bfunction\b\s*\(")
-OBJECT_NEVER_TURNED_INTO_WORDS = "[object Object]"
+A_NAME_THAT_FILLS_ITS_PLATE = "bartholomaeus-reichenbach"
 
 
-def assert_renders_in(person: Page, language: Language) -> None:
-    """The page declares the language and shows words: no catalog key, no object and no function's source."""
-    document = person.get_by_role("document")
-    expect(document).to_have_attribute("lang", language)
-    shown = document.inner_text()
-    assert [key for key in CATALOG_KEYS if key in shown] == []
-    assert OBJECT_NEVER_TURNED_INTO_WORDS not in shown
-    assert SOURCE_OF_A_FUNCTION.search(shown) is None
+@dataclass(frozen=True)
+class Visit:
+    """One person's way to a surface: in one language, at one size."""
+
+    open_person: Callable[..., Page]
+    open_in_language: Callable[..., Page]
+    server: RunningServer
+    member_of: Callable[[Page], SignedInMember]
+    page_errors: list[str]
+    language: Language
+    size: Size
+
+    @property
+    def device(self) -> dict[str, Any]:
+        return {"viewport": self.size}
+
+    def open_signed_out(self, *, console: bool = True) -> Page:
+        return record_page_errors(
+            self.open_person(signed_in=False, locale=self.language, **self.device), self.page_errors, console=console
+        )
+
+    def open_signed_in(self, *, console: bool = True) -> Page:
+        return record_page_errors(
+            self.open_person(locale=self.language, **self.device), self.page_errors, console=console
+        )
+
+    def read_the_table(self, member: SignedInMember, table_id: str) -> Page:
+        """The table as a member who sits at it reads it in the language, in a context of its own."""
+        reader = self.open_in_language(member, self.language, self.device)
+        reader.goto(f"{self.server.base_url}{TABLE_PAGE_PREFIX}{table_id}")
+        expect_the_table_shown(reader)
+        return reader
 
 
 @pytest.fixture
@@ -76,14 +100,14 @@ def open_in_language(
     """A page of a person who already sits at a table, in a language: the same account in a context of its own."""
     contexts: list[BrowserContext] = []
 
-    def open_page(member: SignedInMember, language: Language, form_factor: dict[str, Any]) -> Page:
+    def open_page(member: SignedInMember, language: Language, device: dict[str, Any]) -> Page:
         address = str(PERSON_ADDRESS_BASE + next(person_address_offsets))
         context = browser.new_context(
             **{
                 **browser_context_args,
                 "locale": language,
                 "extra_http_headers": {"X-Forwarded-For": address},
-                **form_factor,
+                **device,
             }
         )
         contexts.append(context)
@@ -95,106 +119,83 @@ def open_in_language(
         context.close()
 
 
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-@pytest.mark.parametrize(
-    ("path", "status", "action_key"),
-    [
-        pytest.param(LOGIN_PATH, 200, "signIn.logIn", id="signed-out"),
-        pytest.param(CALL_SIGN_IN_PATH, 200, "signIn.logIn", id="call"),
-        pytest.param(FORGED_CALLBACK, 403, "signIn.tryAgain", id="login-failed"),
-        pytest.param(NO_ACCESS_PATH, 200, "signIn.logOut", id="no-access"),
-    ],
-)
-def test_each_sign_in_page_reads_in_the_language_the_browser_asks_for(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-    path: str,
-    status: int,
-    action_key: str,
-) -> None:
-    person = record_page_errors(
-        open_person(signed_in=False, locale=language, **form_factor), page_errors, console=status == 200
-    )
+def sign_in_page(path: str, status: int, action_key: str) -> Callable[[Visit], Page]:
+    """A sign-in page as the server renders it, ready once its one action reads in the language."""
 
-    response = person.goto(f"{e2e_server.base_url}{path}")
+    def open_it(visit: Visit) -> Page:
+        person = visit.open_signed_out(console=status == 200)
+        response = person.goto(f"{visit.server.base_url}{path}")
+        assert response is not None
+        assert response.status == status
+        expect(person).to_have_title(text(visit.language, "app.name"))
+        action = kit_text(visit.language, action_key)
+        expect(
+            person.get_by_role("link", name=action, exact=True).or_(
+                person.get_by_role("button", name=action, exact=True)
+            )
+        ).to_have_count(1)
+        for key in ("legal.imprint", "legal.privacy", "legal.terms"):
+            expect(person.get_by_role("link", name=text(visit.language, key))).to_have_count(1)
+        return person
 
-    assert response is not None
-    assert response.status == status
-    expect(person).to_have_title(text(language, "app.name"))
-    action = kit_text(language, action_key)
-    expect(
-        person.get_by_role("link", name=action, exact=True).or_(person.get_by_role("button", name=action, exact=True))
-    ).to_have_count(1)
-    for key in ("legal.imprint", "legal.privacy", "legal.terms"):
-        expect(person.get_by_role("link", name=text(language, key))).to_have_count(1)
-    assert_renders_in(person, language)
+    return open_it
 
 
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_the_call_sign_in_page_hydrates_in_the_language_the_browser_asks_for(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-) -> None:
+def hydrated_call_sign_in_page(visit: Visit) -> Page:
     table_path = f"{TABLE_PAGE_PREFIX}{'0' * 32}"
-    person = record_page_errors(open_person(signed_in=False, locale=language, **form_factor), page_errors)
-
-    person.goto(f"{e2e_server.base_url}{CALL_SIGN_IN_PATH}?{RETURN_PATH_QUERY_NAME}={quote(table_path, safe='')}")
-
+    person = visit.open_signed_out()
+    person.goto(f"{visit.server.base_url}{CALL_SIGN_IN_PATH}?{RETURN_PATH_QUERY_NAME}={quote(table_path, safe='')}")
     # Only the page's script knows the table, so its sign-in address carries the return path once it has hydrated.
-    expect(person.get_by_role("link", name=kit_text(language, "signIn.logIn"), exact=True)).to_have_attribute(
+    expect(person.get_by_role("link", name=kit_text(visit.language, "signIn.logIn"), exact=True)).to_have_attribute(
         "href", f"{AUTH_START_PATH}?{RETURN_PATH_QUERY_NAME}={quote(table_path, safe='')}"
     )
-    assert_renders_in(person, language)
+    return person
 
 
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_the_start_page_reads_in_the_language_the_browser_asks_for(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SignedInMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-) -> None:
-    # An open table, so the page shows the words of a lobby entry too.
-    opener = open_person()
-    open_table_with_options(opener, e2e_server, RawSession(e2e_server, member_of(opener)), {})
-    person = record_page_errors(open_person(locale=language, **form_factor), page_errors)
-
-    person.goto(f"{e2e_server.base_url}/")
-
-    expect(person.get_by_role("button", name=text(language, "start.newTable"))).to_be_visible()
-    assert_renders_in(person, language)
+def start_page_with_an_open_table(visit: Visit) -> Page:
+    # An open table, so the page shows the words of a lobby entry too, with a name that fills the nameplate of the
+    # row's last chair, so that plate hangs over the row's edge.
+    opener = visit.open_person()
+    path = open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
+    sitter = visit.open_person(username=A_NAME_THAT_FILLS_ITS_PLATE)
+    watch(sitter, visit.server, path)
+    sit_in(sitter, 3)
+    person = visit.open_signed_in()
+    person.goto(f"{visit.server.base_url}/")
+    expect(person.get_by_role("button", name=text(visit.language, "start.newTable"))).to_be_visible()
+    expect(person.get_by_text(A_NAME_THAT_FILLS_ITS_PLATE).first).to_be_attached()
+    return person
 
 
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_the_error_page_reads_in_the_language_the_browser_asks_for(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-) -> None:
-    person = record_page_errors(open_person(locale=language, **form_factor), page_errors, console=False)
+def error_page(visit: Visit) -> Page:
+    person = visit.open_signed_in(console=False)
     person.route(
-        f"{e2e_server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}",
-        lambda route: route.fulfill(response=route.fetch(url=f"{e2e_server.base_url}/")),
+        f"{visit.server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}",
+        lambda route: route.fulfill(response=route.fetch(url=f"{visit.server.base_url}/")),
     )
+    person.goto(f"{visit.server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}")
+    expect(person.get_by_text(text(visit.language, "app.pageNotFound"))).to_be_visible()
+    return person
 
-    person.goto(f"{e2e_server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}")
 
-    expect(person.get_by_text(text(language, "app.pageNotFound"))).to_be_visible()
-    assert_renders_in(person, language)
+def table_while_bidding(visit: Visit) -> Page:
+    opener = record_page_errors(visit.open_person(username=DEFAULT_OPENER, **visit.device), visit.page_errors)
+    path = open_new_table(opener, visit.server)
+    for seat, username in zip((2, 3), DEFAULT_JOINERS, strict=True):
+        joiner = record_page_errors(visit.open_person(username=username, **visit.device), visit.page_errors)
+        watch(joiner, visit.server, path)
+        sit_in(joiner, seat)
+    reader = visit.read_the_table(visit.member_of(opener), table_id_of(path))
+    expect(reader.get_by_text(text(visit.language, "table.bidding"))).to_be_visible()
+    return reader
+
+
+def table_while_the_declarer_declares(visit: Visit) -> Page:
+    table = DeclaringTable(visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device)
+    table.declare_through_the_api(action="take")
+    reader = visit.read_the_table(visit.member_of(table.declarer), table.table_id)
+    expect(reader.get_by_role("button", name=text(visit.language, "declare.putBack"))).to_be_visible()
+    return reader
 
 
 class KontraTable(DeclaringTable):
@@ -203,136 +204,86 @@ class KontraTable(DeclaringTable):
     options: ClassVar[Mapping[str, object]] = {"kontra": KONTRA_OPTIONS}
 
 
-def read_the_table_in(
-    open_in_language: Callable[..., Page],
-    server: RunningServer,
-    member: SignedInMember,
-    language: Language,
-    form_factor: dict[str, Any],
-    table_id: str,
-) -> Page:
-    reader = open_in_language(member, language, form_factor)
-    reader.goto(f"{server.base_url}{TABLE_PAGE_PREFIX}{table_id}")
-    expect_the_table_shown(reader)
+def table_in_play_with_a_kontra_said(visit: Visit) -> Page:
+    table = deal_playing_table(
+        visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device, declaring=KontraTable
+    )
+    say_kontra_as_an_opponent(table)
+    seat = table.seat_at["middlehand"]
+    reader = visit.read_the_table(visit.member_of(table.pages[seat]), table.declaring.table_id)
+    expect(reader.get_by_text(text(visit.language, "kontra.kontra"), exact=False).first).to_be_visible()
     return reader
 
 
+def table_on_a_result(*, waiting: bool) -> Callable[[Visit], Page]:
+    """A played-out table on its result, with the forehand's weiter bar waiting for the others where `waiting`."""
+
+    def open_it(visit: Visit) -> Page:
+        table = deal_playing_table(visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device)
+        table.play_out(CARDS_IN_A_GAME)
+        seat = table.seat_at["forehand"]
+        if waiting:
+            table.ready_through_the_api(seat)
+        reader = visit.read_the_table(visit.member_of(table.pages[seat]), table.declaring.table_id)
+        expect(old_surface.result_card(reader)).to_be_visible()
+        if waiting:
+            expect(reader.get_by_text(text(visit.language, "table.waitingFor", names="").strip()).first).to_be_visible()
+        return reader
+
+    return open_it
+
+
+@dataclass(frozen=True)
+class Surface:
+    """A surface that opens itself and awaits its own ready sign, and the regions of it that may overflow, each with
+    the reason it may."""
+
+    open: Callable[[Visit], Page]
+    allow_overflow: Mapping[str, str] = field(default_factory=dict[str, str])
+
+
+THE_LOBBY_OVERFLOWS = {
+    ".lobby-row": "A seat's nameplate hangs over the seat's edges, and the outer seats' plates over the row's, into the"
+    " card's padding.",
+    ".lobby-face": "The count of the tables that wait sits on the corner of the face's round key.",
+}
+# The room holds every region of the table, so the element check stops at it; the page-wide finding still holds.
+THE_TABLE_OVERFLOWS = {
+    ".room": "The table lays its chairs' marks and coasters, the card fans, the turned skat and stamp and the lamp over"
+    " the edges of their boxes, and the room clips at the window, so the page never scrolls sideways.",
+}
+
+SURFACES = [
+    pytest.param(Surface(sign_in_page(LOGIN_PATH, 200, "signIn.logIn")), id="signed-out"),
+    pytest.param(Surface(sign_in_page(CALL_SIGN_IN_PATH, 200, "signIn.logIn")), id="call"),
+    pytest.param(Surface(sign_in_page(FORGED_CALLBACK, 403, "signIn.tryAgain")), id="login-failed"),
+    pytest.param(Surface(sign_in_page(NO_ACCESS_PATH, 200, "signIn.logOut")), id="no-access"),
+    pytest.param(Surface(hydrated_call_sign_in_page), id="call-hydrated"),
+    pytest.param(Surface(start_page_with_an_open_table, THE_LOBBY_OVERFLOWS), id="start"),
+    pytest.param(Surface(error_page), id="page-not-found"),
+    pytest.param(Surface(table_while_bidding, THE_TABLE_OVERFLOWS), id="table-bidding"),
+    pytest.param(Surface(table_while_the_declarer_declares, THE_TABLE_OVERFLOWS), id="table-declaring"),
+    pytest.param(Surface(table_in_play_with_a_kontra_said, THE_TABLE_OVERFLOWS), id="table-kontra"),
+    pytest.param(Surface(table_on_a_result(waiting=False), THE_TABLE_OVERFLOWS), id="table-result"),
+    pytest.param(Surface(table_on_a_result(waiting=True), THE_TABLE_OVERFLOWS), id="table-weiter-bar-waiting"),
+]
+
+
 @pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_a_table_reads_in_the_language_while_bidding(
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("surface", SURFACES)
+def test_each_surface_passes_the_render_pass_in_each_further_language(
     open_person: Callable[..., Page],
     open_in_language: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
-    form_factor: dict[str, Any],
+    surface: Surface,
+    size: Size,
     language: Language,
 ) -> None:
-    opener = record_page_errors(open_person(username=DEFAULT_OPENER, **form_factor), page_errors)
-    path = open_new_table(opener, e2e_server)
-    for seat, username in zip((2, 3), DEFAULT_JOINERS, strict=True):
-        joiner = record_page_errors(open_person(username=username, **form_factor), page_errors)
-        watch(joiner, e2e_server, path)
-        sit_in(joiner, seat)
+    visit = Visit(open_person, open_in_language, e2e_server, member_of, page_errors, language, size)
 
-    reader = read_the_table_in(
-        open_in_language, e2e_server, member_of(opener), language, form_factor, table_id_of(path)
-    )
+    page = surface.open(visit)
 
-    expect(reader.get_by_text(text(language, "table.bidding"))).to_be_visible()
-    assert_renders_in(reader, language)
-
-
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_a_table_reads_in_the_language_while_the_declarer_declares(
-    open_person: Callable[..., Page],
-    open_in_language: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SignedInMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-) -> None:
-    table = DeclaringTable(open_person, e2e_server, member_of, page_errors, form_factor)
-    table.declare_through_the_api(action="take")
-
-    reader = read_the_table_in(
-        open_in_language, e2e_server, member_of(table.declarer), language, form_factor, table.table_id
-    )
-
-    expect(reader.get_by_role("button", name=text(language, "declare.putBack"))).to_be_visible()
-    assert_renders_in(reader, language)
-
-
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-def test_a_table_reads_in_the_language_in_play_with_a_kontra_said(
-    open_person: Callable[..., Page],
-    open_in_language: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SignedInMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-) -> None:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor, declaring=KontraTable)
-    say_kontra_as_an_opponent(table)
-    seat = table.seat_at["middlehand"]
-
-    reader = read_the_table_in(
-        open_in_language,
-        e2e_server,
-        member_of(table.pages[seat]),
-        language,
-        form_factor,
-        table.declaring.table_id,
-    )
-
-    expect(reader.get_by_text(text(language, "kontra.kontra"), exact=False).first).to_be_visible()
-    assert_renders_in(reader, language)
-
-
-def played_out_table(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SignedInMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-) -> PlayingTable:
-    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, form_factor)
-    table.play_out(CARDS_IN_A_GAME)
-    return table
-
-
-@pytest.mark.parametrize("language", FURTHER_LANGUAGES)
-@pytest.mark.parametrize("form_factor", FORM_FACTORS)
-@pytest.mark.parametrize("waiting", [False, True], ids=["result", "weiter-bar-waiting"])
-def test_a_table_reads_in_the_language_on_a_result_and_with_the_weiter_bar_waiting(
-    open_person: Callable[..., Page],
-    open_in_language: Callable[..., Page],
-    e2e_server: RunningServer,
-    member_of: Callable[[Page], SignedInMember],
-    page_errors: list[str],
-    form_factor: dict[str, Any],
-    language: Language,
-    waiting: bool,
-) -> None:
-    table = played_out_table(open_person, e2e_server, member_of, page_errors, form_factor)
-    seat = table.seat_at["forehand"]
-    if waiting:
-        table.ready_through_the_api(seat)
-
-    reader = read_the_table_in(
-        open_in_language,
-        e2e_server,
-        member_of(table.pages[seat]),
-        language,
-        form_factor,
-        table.declaring.table_id,
-    )
-
-    expect(old_surface.result_card(reader)).to_be_visible()
-    if waiting:
-        expect(reader.get_by_text(text(language, "table.waitingFor", names="").strip()).first).to_be_visible()
-    assert_renders_in(reader, language)
+    assert_render_pass(page, language=language, keys=CATALOG_KEYS, allow_overflow=surface.allow_overflow.keys())
