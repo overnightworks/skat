@@ -1,0 +1,8 @@
+claim_id = "b4500d4f73414eeda6a6fddf9f82cf64"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "3e57d7417285fc6d9f9c77e8ad0fb82935ce6067"
+branch = "claude/issue-1268-ended-table-no-failed-request"
+scope = ["frontend/src", "src/skat/web", "tests/e2e"]
+opened_commit = "3e26dbd27b1ef723f0882e3d6e32ad89ceca7882"
+whole_reason = "One race across the page, its route and the test that ends a table under it."
