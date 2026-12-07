@@ -1,7 +1,0 @@
-claim_id = "6fa2fe888e7d4b588be0e7863fbf6ba1"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "92ac53e35ff74178445b8e8614c45dfb86888e35"
-branch = "claude/issue-1278-failure-record-waits"
-scope = ["tests/e2e/support/failure_record.py", "tests/e2e/test_failure_record.py"]
-opened_commit = "893d3c57b1ca34b54d6e831820a2666d14116009"
