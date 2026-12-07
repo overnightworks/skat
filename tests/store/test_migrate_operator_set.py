@@ -3,6 +3,7 @@ from dataclasses import replace
 import pytest
 
 from skat.engine.bock import BockOptions, BockOverlap, BockTrigger
+from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.store.migrations.operator_set import install_operator_set
 from skat.table.records import GiveUpOptions, RuleSetId, TableOptions
 from skat.table.rule_sets import SWITCH_ON_OPTIONS, RuleSet
@@ -79,8 +80,16 @@ class TestTheRefusalVariantOfFelix:
 
     @pytest.fixture
     def felix_before(self):
-        """Felix as the operator holds it, with give-up rules the revision names none of."""
-        return replace(SWITCH_ON_OPTIONS, give_up=GiveUpOptions(partner_agrees=True, any_time=True))
+        """Felix as the operator holds it after deleting and saving it again: other Kontra, Bock and running-points
+        values than the revision that first wrote it, and give-up rules the revision names none of.
+        """
+        return replace(
+            SWITCH_ON_OPTIONS,
+            show_running_points=True,
+            kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.FIRST_CARD),
+            bock=BockOptions(frozenset({BockTrigger.SCHWARZ}), BockOverlap.MULTIPLY),
+            give_up=GiveUpOptions(partner_agrees=True, any_time=True),
+        )
 
     @pytest.fixture
     def felix_after(self, felix_before):

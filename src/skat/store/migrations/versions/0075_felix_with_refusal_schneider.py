@@ -2,7 +2,7 @@
 on.
 
 The account id comes from the config attributes `migrate` sets; a deployment that names no operator changes nothing.
-Every other option keeps the value „Felix“ holds.
+Only that column is named: every other option keeps the value „Felix“ holds.
 """
 
 from alembic import context, op
@@ -13,20 +13,7 @@ revision = "0075"
 down_revision = "0074"
 
 SET_NAME = "Felix"
-OPTIONS = {
-    "show_running_points": False,
-    "kontra_sayer": "bidders-only",
-    "kontra_reach": "up-to-hirsch",
-    "kontra_deadline": "own-card",
-    "bock_triggers": ["lost-after-kontra", "re", "sixty-sixty", "won-grand-hand"],
-    "bock_overlap": "append",
-    "ramsch_occasion": "passed-in",
-    "ramsch_scoring": "points",
-    "ramsch_jungfrau": "doubles-loser",
-    "ramsch_durchmarsch": "wins-120",
-    "ramsch_pushing": "jacks-stay",
-    "give_up_refusing_costs_schneider": True,
-}
+OPTIONS = {"give_up_refusing_costs_schneider": True}
 
 
 def _install(operator_account_id: str) -> None:
