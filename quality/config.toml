@@ -5,36 +5,6 @@ mandatory_jobs = ["Lint and test", "End-to-end", "Coverage", "Frontend", "Image"
 [languages]
 render_pass = "End-to-end"
 
-[[gate.loosened]]
-what = 'import contract "The table core imports no framework, driver or adapter" changes forbidden_modules'
-item = "overnightworks/skat#275"
-date = 2026-11-10
-reason = "the agent runtime library is renamed to agents, so the contract forbids the new module name in place of agent_runtime_client"
-
-[[gate.loosened]]
-what = 'import contract "The table core imports no framework, driver or adapter" ignores skat.table.** -> agents.calling'
-item = "overnightworks/agents#1073"
-date = 2026-11-22
-reason = "the operator ruled agents.calling and agents.member into app cores (agents#1073 line 1 A)"
-
-[[gate.loosened]]
-what = 'import contract "The table core imports no framework, driver or adapter" ignores skat.table.** -> agents.member'
-item = "overnightworks/agents#1073"
-date = 2026-11-22
-reason = "the operator ruled agents.calling and agents.member into app cores (agents#1073 line 1 A)"
-
-[[gate.loosened]]
-what = 'import contract "The table core imports no framework, driver or adapter" ignores skat.table.** -> agents.sharing'
-item = "overnightworks/skat#948"
-date = 2026-12-04
-reason = "the operator ruled that a person not known yes and an agent never share a place (personas#387 line 1 A, admitted into the table core by skat#948 line 1 A of 2026-12-04), and the table core decides it through agents.sharing and agents.turn's principal"
-
-[[gate.loosened]]
-what = 'import contract "The table core imports no framework, driver or adapter" ignores skat.table.** -> agents.turn'
-item = "overnightworks/skat#948"
-date = 2026-12-04
-reason = "the operator ruled that a person not known yes and an agent never share a place (personas#387 line 1 A, admitted into the table core by skat#948 line 1 A of 2026-12-04), and the table core decides it through agents.sharing and agents.turn's principal"
-
 [[size.generated]]
 path = "frontend/src/lib/words/de.ts"
 job = "Lint and test"
@@ -55,24 +25,6 @@ job = "Lint and test"
 item = "overnightworks/skat#484"
 date = 2026-11-13
 reason = "written by design-catalogs from the language catalogs and proven byte for byte by make words-check, which make lint in Lint and test runs"
-
-[[gate.loosened]]
-what = 'secret allowance adds generic-api-key in tests/web/test_call_person_keys.py · sha256 6b6e35d2426e'
-item = "overnightworks/skat#756"
-date = 2026-11-21
-reason = "the person key vector both servers check their derivation against is a public hash of public example values, no secret"
-
-[[gate.loosened]]
-what = 'size baseline adds file_lines frontend/src/lib/start.css 9840'
-item = "overnightworks/skat#843"
-date = 2026-11-23
-reason = "quality v0.25.0 measures script and CSS files; the operator ruled this adoption path on quality#884"
-
-[[gate.loosened]]
-what = 'size baseline adds ccn frontend/src/routes/(start)/t/[id]/+page.svelte presentTable 18'
-item = "overnightworks/skat#843"
-date = 2026-11-23
-reason = "quality v0.25.0 measures script and CSS files; the operator ruled this adoption path on quality#884"
 
 [[secrets.allow]]
 rule = "generic-api-key"
