@@ -298,21 +298,22 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Probe: each flow function keeps one cell of its look and width cells, picked by a stable hash of its name."""
+    cell_ids = {"today", "lampe", "360", "390", "1280", "desktop", "phone"}
     cells: dict[str, list[pytest.Item]] = {}
     for item in items:
-        function = getattr(item, "originalname", item.name)
-        params = getattr(getattr(item, "callspec", None), "params", {})
-        other = ",".join(f"{key}={params[key]!r}" for key in sorted(params) if key not in {"look", "form_factor"})
-        cells.setdefault(f"{item.path.name}::{function}[{other}]", []).append(item)
+        if "tests/e2e/" not in item.nodeid:
+            continue
+        callspec = getattr(item, "callspec", None)
+        rest = [part for part in (callspec.id.split("-") if callspec else []) if part not in cell_ids]
+        cells.setdefault(f"{item.path.name}::{getattr(item, 'originalname', item.name)}[{'-'.join(rest)}]", []).append(item)
     kept = set()
     for function, own in cells.items():
         own.sort(key=lambda item: item.name)
         kept.add(own[zlib.crc32(function.encode()) % len(own)].nodeid)
-    dropped = [item for item in items if item.nodeid not in kept]
-    items[:] = [item for item in items if item.nodeid in kept]
-    metafunc_config = items[0].config if items else None
-    if metafunc_config is not None:
-        metafunc_config.hook.pytest_deselected(items=dropped)
+    dropped = [item for item in items if "tests/e2e/" in item.nodeid and item.nodeid not in kept]
+    items[:] = [item for item in items if item not in dropped]
+    if dropped:
+        dropped[0].config.hook.pytest_deselected(items=dropped)
 
 
 def pytest_itemcollected(item: pytest.Item) -> None:
