@@ -13,6 +13,7 @@ from skat.store.game_list import append_game_list
 from skat.store.schema import tables
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import OccupantKind
+from skat.web.calling import TABLE_AGENTS_SUFFIX
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.settings import DEFAULT_ENDED_TABLE_DAYS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
@@ -30,6 +31,7 @@ from tests.e2e.support.series import (
     standing_ai_mark,
 )
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS, skat_on_new_database
+from tests.e2e.support.table_menu import open_table_menu
 from tests.e2e.support.tables import (
     assert_never_reloaded,
     click_new_table,
@@ -38,7 +40,7 @@ from tests.e2e.support.tables import (
     open_new_table,
     sit_in,
     table_id_of,
-    watch_until_the_agents_are_read,
+    watch,
     watchers_of,
 )
 from tests.support.ended_tables import end_as_an_opener_closed_it
@@ -47,6 +49,8 @@ from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+
+    from playwright.sync_api import Route
 
     from skat.table.game_list import ListEntry
     from tests.e2e.support.server import RunningServer
@@ -84,6 +88,24 @@ def expect_the_unplayed_face(person: Page) -> None:
         expect(person.get_by_text(absent)).to_be_hidden()
 
 
+def dealt_and_watched(
+    opener: Page, second: Page, third: Page, watcher: Page, server: RunningServer
+) -> tuple[str, tuple[Page, ...]]:
+    """The path of a table the opener dealt with the second and third seated and the watcher at it, and its pages,
+    each on its stream.
+    """
+    path = open_new_table(opener, server)
+    for seat, person in ((2, second), (3, third)):
+        watch(person, server, path)
+        sit_in(person, seat)
+    watch(watcher, server, path)
+    expect(own_cards(opener).first).to_be_visible()
+    open_pages = (opener, second, third, watcher)
+    for person in open_pages:
+        expect(watchers_of(person)).to_have_text("1")
+    return path, open_pages
+
+
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_a_dealt_table_nobody_played_at_for_the_days_shows_its_end_to_every_open_page_and_on_its_old_link(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
@@ -92,16 +114,7 @@ def test_a_dealt_table_nobody_played_at_for_the_days_shows_its_end_to_every_open
         record_page_errors(open_person(username=name, **form_factor), page_errors)
         for name in ("anna", "ben", "cleo", "dora", "erik")
     )
-    path = open_new_table(anna, e2e_server)
-    for seat, person in ((2, ben), (3, cleo)):
-        watch_until_the_agents_are_read(person, e2e_server, path)
-        sit_in(person, seat)
-    watch_until_the_agents_are_read(dora, e2e_server, path)
-    expect(own_cards(anna).first).to_be_visible()
-    open_pages = (anna, ben, cleo, dora)
-    # A page asks for the table's agents when its stream brings its first table; the table ends only after all have.
-    for person in open_pages:
-        expect(watchers_of(person)).to_have_text("1")
+    path, open_pages = dealt_and_watched(anna, ben, cleo, dora, e2e_server)
     for person in open_pages:
         mark_page(person)
 
@@ -121,6 +134,39 @@ def test_a_dealt_table_nobody_played_at_for_the_days_shows_its_end_to_every_open
         open_old_link()
         expect_the_unplayed_face(person)
         assert requests == []
+
+
+def test_a_table_that_ends_while_its_pages_read_the_agents_answers_every_read_and_no_page_logs_a_failure(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    path, open_pages = dealt_and_watched(
+        *(
+            record_page_errors(open_person(username=name, **PHONE), page_errors)
+            for name in ("anna", "ben", "cleo", "dora")
+        ),
+        e2e_server,
+    )
+    reads_on_their_way: list[Route] = []
+
+    def hold(read: Route) -> None:
+        reads_on_their_way.append(read)
+
+    for person in open_pages:
+        person.route(f"**{TABLES_PATH}/*{TABLE_AGENTS_SUFFIX}", hold)
+        open_table_menu(person)
+
+    played_longer_ago_than_the_days(e2e_server, table_id_of(path))
+    for person in open_pages:
+        expect_the_unplayed_face(person)
+    for person in open_pages:
+        person.unroute_all()
+    assert reads_on_their_way
+    for read in reads_on_their_way:
+        read.continue_()
+
+    statuses = [answered.status for read in reads_on_their_way if (answered := read.request.response())]
+    assert statuses == [HTTPStatus.OK] * len(reads_on_their_way)
+    assert page_errors == []
 
 
 CLOSER_NAME = "Dora"
