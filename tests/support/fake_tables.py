@@ -1,6 +1,7 @@
 import copy
 import itertools
 import math
+import threading
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -67,9 +68,14 @@ class FakeTableStore:
         self.last_played_at: dict[str, datetime] = {}
         self.opener_names: dict[str, str] = {}
         self.book: dict[tuple[str, str], BookEntry] = {}
+        self._transaction_lock = threading.RLock()
 
     @contextmanager
     def begin(self) -> Iterator[FakeTableStore]:
+        with self._transaction_lock:
+            yield from self._transaction()
+
+    def _transaction(self) -> Iterator[FakeTableStore]:
         before = copy.deepcopy(
             (
                 self.tables,

@@ -13,11 +13,11 @@ import httpx2
 
 from skat.web.constants import HEALTH_PATH
 from tests.support.page_build import FIXTURE_DIRECTORY
-from tests.support.polling import first_within
+from tests.support.polling import first_within, poll_until
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
     from typing import IO
 
     from skat.web.presence_timers import PresenceTimers
@@ -30,6 +30,7 @@ START_DEADLINE_SECONDS = 60
 STOP_DEADLINE_SECONDS = 30
 MIGRATE_DEADLINE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 10
+LOG_DEADLINE_SECONDS = 10
 # What `skat serve` runs, on the tests' page build instead of the frontend's, its issuer's discovery answered by a
 # fake for the issuer the environment names.
 SERVE = (
@@ -178,9 +179,23 @@ class SkatProcess:
         return self._log_path.read_text(errors="replace")
 
     def log_lines(self, event: str) -> list[dict]:
-        """The JSON lines of this event that the process has written so far."""
-        lines = [json.loads(line) for line in self.output().splitlines() if line.startswith("{")]
+        """The JSON lines of this event that the process has completely written so far; a half-written last line is
+        not yet a line.
+        """
+        written = self.output()
+        complete = written[: written.rfind("\n") + 1]
+        lines = [json.loads(line) for line in complete.splitlines() if line.startswith("{")]
         return [line for line in lines if line.get("event") == event]
+
+    def log_lines_within(self, event: str, *, matching: Callable[[dict], bool] = bool) -> list[dict]:
+        """The JSON lines of this event that satisfy `matching`, once the process has written at least one; the test
+        fails when none is written within `LOG_DEADLINE_SECONDS`.
+        """
+        return poll_until(
+            lambda: [line for line in self.log_lines(event) if matching(line)],
+            within=LOG_DEADLINE_SECONDS,
+            what=f"the process to log {event}",
+        )
 
     def becomes_unready_within(self, seconds: float) -> bool:
         """Whether the readiness probe turns unready within `seconds`."""
