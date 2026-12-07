@@ -59,8 +59,12 @@ class ListeningAgent:
         assert self._acknowledged.wait(REQUEST_SECONDS), "the server never acknowledged the listen"
 
     async def _hold_the_session(self) -> None:
-        # The session takes a transport in place of a `verify` argument.
-        transport = httpx2.AsyncHTTPTransport(verify=loopback_certificate().client_context())
+        # The session takes a transport in place of a `verify` argument. Each call opens a connection of its own: the
+        # client and uvicorn both let an idle connection go after five seconds, and a call sent on one the server is
+        # closing just then gets no answer.
+        transport = httpx2.AsyncHTTPTransport(
+            verify=loopback_certificate().client_context(), limits=httpx2.Limits(max_keepalive_connections=0)
+        )
         async with open_member_session(self._url, lambda: SecretStr(self._token), transport=transport) as session:
             self._session = session
             self._opened.set()
