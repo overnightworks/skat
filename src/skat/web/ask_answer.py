@@ -49,6 +49,7 @@ from skat.web.mcp import (
     START_NEW_SERIES_TOOL,
     STOP_PLAYING_TOOL,
     TAKE_SKAT_TOOL,
+    skills_naming,
 )
 from skat.web.tables import (
     AuctionPlanAnswer,
@@ -112,7 +113,8 @@ class AskAnswer(BaseModel):
     the agent's own plan for the running auction, `nudger` the member that nudged it, `open_cards` the cards another
     seat has opened, `declaring` what `declare_game` accepts.
     `continues` is true while the agent's chair holds its standing word to continue after each result, which the ask of
-    the moment does not repeat.
+    the moment does not repeat. `skills` are the skills whose tools include one of `tools`, which the agent loads
+    before it calls that tool.
     """
 
     version: int
@@ -132,6 +134,7 @@ class AskAnswer(BaseModel):
     open_cards: list[OpenHandAnswer] | None = None
     declaring: DeclaringChoiceAnswer | None = None
     continues: bool = False
+    skills: list[str] = []
 
 
 class AfterActAnswer(BaseModel):
@@ -225,6 +228,7 @@ class _Asking:
             open_cards=self._open_cards(),
             declaring=declaring,
             continues=self._continues(),
+            skills=skills_naming(tools),
         )
 
     def _continues(self) -> bool:

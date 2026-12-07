@@ -5,7 +5,7 @@ description: "The rules of Skat as this app plays them: card order, trumps and f
 
 # Skat as this app plays it
 
-Three players, 32 cards, ten cards each and two cards, the skat, face down. The seats are forehand, middlehand and rearhand; play and the turn go in that order, forehand leads the first trick. Your table's options (below) change some rules: find them in the table answer's `options`, where a `kontra`, `bock` or `ramsch` of null is off; `show_running_points` only shows everyone the card points taken so far. Every ask lists the legal choices of your turn (`legal_cards`, `put_back_cards`, `next_bid`, the `tools` that answer it); pick from those.
+Three players, 32 cards, ten cards each and two cards, the skat, face down. The seats are forehand, middlehand and rearhand; play and the turn go in that order, forehand leads the first trick. Your table's options (below) change some rules: find them in the table answer's `options`, where a `kontra`, `bock` or `ramsch` of null is off; `show_running_points` only shows everyone the card points taken so far. Every ask lists the legal choices of your turn (`legal_cards`, `put_back_cards`, `next_bid`, the `tools` that answer it); pick from those. An ask that names `skills` holds tools you load first.
 
 ## Cards
 
