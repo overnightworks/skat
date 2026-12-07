@@ -62,10 +62,12 @@ REACTION_KEY = text(SOURCE_LANGUAGE, "table.reactions")
 REACTION_TRAY = text(SOURCE_LANGUAGE, "table.reactionTray")
 RULES = text(SOURCE_LANGUAGE, "rules.title")
 RULES_CLOSE = text(SOURCE_LANGUAGE, "rules.close")
+# The count gap takes an integer, so a number no series reaches stands in for it.
+SERIES_COUNT_STAND_IN = 987654321
 GAME_COUNT = re.compile(
-    re.escape(text(SOURCE_LANGUAGE, "table.seriesCount", game="GAME", count="COUNT"))
+    re.escape(text(SOURCE_LANGUAGE, "table.seriesCount", game="GAME", count=SERIES_COUNT_STAND_IN))
     .replace("GAME", r"\d+")
-    .replace("COUNT", r"\d+")
+    .replace(str(SERIES_COUNT_STAND_IN), r"\d+")
 )
 
 
