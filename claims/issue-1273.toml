@@ -1,0 +1,7 @@
+claim_id = "900f26d3c8694b18babe48e259e8e0d5"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "3e57d7417285fc6d9f9c77e8ad0fb82935ce6067"
+branch = "claude/issue-1273-one-trick-row-locator"
+scope = ["tests/e2e/support/lampe.py", "tests/e2e/test_table_result_course.py", "tests/e2e/test_table_series.py"]
+opened_commit = "64ee6beece6bc5836800a6e49bab4a285c5474a4"
