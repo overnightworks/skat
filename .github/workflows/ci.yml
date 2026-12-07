@@ -18,9 +18,9 @@ jobs:
     name: Unit shard ${{ matrix.shard }}
     # One runner per shard; pytest-split hands each its group of the suite, and with no stored durations for the unit
     # tests the groups hold equal counts. Every shard shuffles with the run's id as its seed: the groups are cut from the
-    # shuffled order, so only one seed across the shards keeps them a partition of the suite. The whole suite took 5 to 9.5 minutes on one
-    # runner. With four shards the slowest took 3 min 26 s (run 46157240506), under half of the 15-minute timeout; a shard
-    # that nears half of its timeout calls for another runner.
+    # shuffled order, so only one seed across the shards keeps them a partition of the suite. The whole suite took 5 to
+    # 9.5 minutes on one runner. With four shards the slowest took 3 min 26 s (run 46157240506), under half of the
+    # 15-minute timeout; a shard that nears half of its timeout calls for another runner.
     strategy:
       fail-fast: false
       matrix:
