@@ -2,7 +2,7 @@
 step, under the table's row lock, tells the agents once per due ask and moves the claim to the next ask.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import update
@@ -14,22 +14,15 @@ from skat.table.records import StandUp
 from skat.table.rules import STAND_UP
 from tests.support.attendance import streaming
 from tests.support.ended_tables import end_as_an_opener_closed_it
-from tests.support.seated_tables import MOZART, OPENER, SEATED, seated_table
+from tests.support.seated_tables import MOZART, OPENER, SEATED, WAITING_SINCE, seated_table
 from tests.support.table_rows import table_value
 
 pytestmark = pytest.mark.postgres
 
-OPENED_AT = datetime(2026, 12, 1, 9, tzinfo=UTC)
-FIRST_ASK = OPENED_AT + timedelta(seconds=ASK_AGAIN_AFTER)
-SECOND_ASK = OPENED_AT + timedelta(seconds=2 * ASK_AGAIN_AFTER)
+FIRST_ASK = WAITING_SINCE + timedelta(seconds=ASK_AGAIN_AFTER)
+SECOND_ASK = WAITING_SINCE + timedelta(seconds=2 * ASK_AGAIN_AFTER)
 EVERYONE = streaming(actor.account_id for actor in (*SEATED, MOZART))
 MOZART_ONLY = frozenset({MOZART.account_id})
-
-
-@pytest.fixture
-def clock():
-    """The times the service stamps, newest last; a test appends the next time it wants stamped."""
-    return [OPENED_AT]
 
 
 @pytest.fixture
@@ -82,7 +75,7 @@ class TestAPulseThatIsDue:
     def test_that_is_stale_after_the_release_before_moved_the_version_tells_nobody_and_waits_a_minute_from_the_wait(
         self, clock, timed_service, engine, awaited_table
     ):
-        moved_at = OPENED_AT + timedelta(seconds=100)
+        moved_at = WAITING_SINCE + timedelta(seconds=100)
         with engine.begin() as connection:
             connection.execute(update(tables).where(tables.c.id == awaited_table.value).values(waiting_since=moved_at))
         clock.append(moved_at + timedelta(seconds=30))
@@ -117,7 +110,7 @@ class TestAPulseThatIsDue:
 class TestAVersionMove:
     def test_at_a_table_no_agent_sits_at_leaves_no_claim(self, clock, timed_service, engine):
         table_id = seated_table(timed_service, "persons")
-        clock.append(OPENED_AT + timedelta(seconds=17))
+        clock.append(WAITING_SINCE + timedelta(seconds=17))
 
         timed_service.run(STAND_UP, OPENER, StandUp("stand-opener", table_id.value), EVERYONE)
 
@@ -125,9 +118,9 @@ class TestAVersionMove:
 
 
 def test_the_due_asks_are_the_tables_whose_claim_is_due_on_the_service_clock_earliest_first(clock, timed_service):
-    clock.append(OPENED_AT + timedelta(seconds=10))
+    clock.append(WAITING_SINCE + timedelta(seconds=10))
     claimed_later = seated_table(timed_service, "claimed-later", seats=2, people=(MOZART,))
-    clock.append(OPENED_AT)
+    clock.append(WAITING_SINCE)
     claimed_earlier = seated_table(timed_service, "claimed-earlier", seats=2, people=(MOZART,))
     assert timed_service.server_steps().due_asks() == ()
     clock.append(FIRST_ASK + timedelta(seconds=11))

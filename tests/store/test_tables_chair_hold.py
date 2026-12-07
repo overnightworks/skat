@@ -5,7 +5,7 @@ it, and the freeing, under the table's row lock, frees the chair once and drops 
 import threading
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
@@ -93,12 +93,6 @@ def unknown_presence():
 @pytest.fixture
 def table_id(service):
     return undealt_table(service, "held")
-
-
-@pytest.fixture
-def clock():
-    """The times the timed service stamps, newest last."""
-    return [datetime(2026, 11, 3, 12, 0, tzinfo=UTC)]
 
 
 class TestALeave:
