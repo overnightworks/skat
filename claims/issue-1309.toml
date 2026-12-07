@@ -1,0 +1,8 @@
+claim_id = "05f517c5f94e400b9c37188c232115bb"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "f283b7755dc789df86221a33dcbdbddac6482dbb"
+branch = "claude/issue-1309-quality-0-36-uv-sources"
+scope = [".github/dependabot.yml", ".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "pyproject.toml", "uv.lock"]
+opened_commit = "2fcee9de727ae5f4771efd0e45d96fdc437dfb8b"
+whole_reason = "One pin move and the pin form it demands, in the files that hold the pins."
