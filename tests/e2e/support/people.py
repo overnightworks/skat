@@ -1,22 +1,15 @@
 import http.client
 import itertools
 import json
-from http.cookies import SimpleCookie
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from agents.mcp_wire import MCP_ENDPOINT_PATH
-from starlette.responses import Response
-from webauth.cookies import issue_session_cookies
 
-from tests.e2e.support.server import LOOPBACK_HOST
 from tests.web.support.skat import mcp_message
 
 if TYPE_CHECKING:
-    from webauth.config import WebAuthConfig
-    from webauth_testing import SignedInSession
-
     from tests.e2e.support.server import RunningServer
 
 # Every e2e person gets an address of their own from this private range, as behind a proxy.
@@ -30,31 +23,6 @@ SMALL_PHONE = {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "ha
 
 FORM_FACTORS = [pytest.param(DESKTOP, id="desktop"), pytest.param(PHONE, id="phone")]
 WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
-
-
-def playwright_cookies(
-    session: SignedInSession, config: WebAuthConfig, domain: str = LOOPBACK_HOST
-) -> list[dict[str, Any]]:
-    """The browser's cookies of `session`, with the attributes webauth issues them with."""
-    response = Response()
-    issue_session_cookies(response, session.session_id, config)
-    jar: SimpleCookie = SimpleCookie()
-    for header in response.headers.getlist("set-cookie"):
-        jar.load(header)
-    # The URL form of add_cookies is refused for a __Host- name, so the cookie goes in by domain and path.
-    return [
-        {
-            "name": name,
-            "value": morsel.value,
-            "domain": domain,
-            "path": morsel["path"],
-            "secure": bool(morsel["secure"]),
-            "httpOnly": bool(morsel["httponly"]),
-            "sameSite": morsel["samesite"].capitalize(),
-            "expires": int(config.wall_clock()) + int(morsel["max-age"]),
-        }
-        for name, morsel in jar.items()
-    ]
 
 
 class McpAgent:

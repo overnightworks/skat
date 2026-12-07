@@ -46,7 +46,7 @@ from tests.e2e.support.call_frame import (
     table_url,
 )
 from tests.e2e.support.kit_words import kit_text
-from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, SMALL_PHONE, WIDTHS, playwright_cookies
+from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, SMALL_PHONE, WIDTHS
 from tests.e2e.support.sessions import end_sessions_of, holds_a_session
 from tests.e2e.support.table_menu import open_account_panel
 from tests.e2e.support.tables import open_new_table
@@ -289,7 +289,7 @@ def test_a_sign_in_finished_in_another_window_brings_the_table_when_the_sign_in_
     framed = frame_a_table()
     window = start_sign_in(framed)
     member = signed_in_member(signing_server.stores, signing_server.config)
-    framed.visitor.context.add_cookies(playwright_cookies(member.session, signing_server.config, signing_server.host))
+    framed.visitor.context.add_cookies(member.session.browser_cookies(signing_server.host))
 
     window.close()
 

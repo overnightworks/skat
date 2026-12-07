@@ -22,7 +22,7 @@ from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
 from tests.e2e.support.failure_record import FailureRecord
 from tests.e2e.support.hands import Staging, deal_playing_table
 from tests.e2e.support.looks import NEW_LOOK_SWITCH_FIELD, SETTINGS_KEY, Family, Look, show_on
-from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets, playwright_cookies
+from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import (
     EMPTY_TABLE_SECONDS,
@@ -521,7 +521,7 @@ def sign_in(
     if groups is not None:
         server.issuer.subject_claims[account.id]["groups"] = list(groups)
     member = signed_in_member(server.stores, server.config, account=account, refresh_token=refresh_token)
-    context.add_cookies(playwright_cookies(member.session, server.config, server.host))
+    context.add_cookies(member.session.browser_cookies(server.host))
     return member
 
 
