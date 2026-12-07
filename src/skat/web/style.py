@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -19,7 +20,9 @@ if TYPE_CHECKING:
 TABLE_STYLE_SUFFIX: Final = "/style"
 
 
-def create_style_router(tables: TableService, presence: Presence, styles: Sequence[str]) -> APIRouter:
+def create_style_router(
+    tables: TableService, presence: Presence, reactions: ReactionLog, styles: Sequence[str]
+) -> APIRouter:
     """The style route, admitting the `styles` the page build's looks announce."""
 
     class StyleRequest(CommandRequest):
@@ -35,4 +38,4 @@ def create_style_router(tables: TableService, presence: Presence, styles: Sequen
         """
         return StyleCommand(command_id=body.command_id, table_id=table_id, style=StyleId(body.style))
 
-    return command_router(tables, presence, choose_style)
+    return command_router(tables, presence, reactions, choose_style)

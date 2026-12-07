@@ -60,11 +60,11 @@ if TYPE_CHECKING:
     from skat.table.nudging import NudgeState
     from skat.table.playing import GiveUpView, PlayingView
     from skat.table.pushing import PushingView
+    from skat.table.reacting import ReactionLog, Thrown
     from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.views import AbortedView, ChairHand, CommandResult, HandView, PassedInView, TableView
     from skat.web.presence import Presence
-    from skat.web.reaction_log import Thrown
 
 TABLES_PATH: Final = "/api/tables"
 TABLE_PAGE_PREFIX: Final = "/t/"
@@ -671,6 +671,7 @@ COMMAND_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 async def command_answer(
     command: Callable[[Attendance], CommandResult | None],
     presence: Presence,
+    reactions: ReactionLog,
     table_id: str,
     response: Response,
     *,
@@ -694,7 +695,8 @@ async def command_answer(
         )
         return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
     presence.wake_table(table_id)
-    return answer_of(result.view, presence.reactions.shown(table_id))
+    shown = () if result.view.ended is not None else await reactions.shown(table_id)
+    return answer_of(result.view, shown)
 
 
 def _create_page_router(shell: PageShell) -> APIRouter:
@@ -710,7 +712,9 @@ def _create_page_router(shell: PageShell) -> APIRouter:
     return router
 
 
-def create_tables_router(tables: TableService, shell: PageShell, presence: Presence) -> APIRouter:
+def create_tables_router(
+    tables: TableService, shell: PageShell, presence: Presence, reactions: ReactionLog
+) -> APIRouter:
     router = APIRouter()
 
     @router.get(
@@ -733,7 +737,8 @@ def create_tables_router(tables: TableService, shell: PageShell, presence: Prese
         if view is None:
             logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
             raise HTTPException(status_code=404, detail="table not found")
-        return answer_of(view, presence.reactions.shown(table_id))
+        shown = () if view.ended is not None else await reactions.shown(table_id)
+        return answer_of(view, shown)
 
     router.include_router(_create_page_router(shell))
 

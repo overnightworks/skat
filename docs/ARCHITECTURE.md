@@ -16,7 +16,7 @@ flowchart LR
     person -->|"sign in"| keycloak["Keycloak"]
     skat -->|"code exchange, groups"| keycloak
     skat -->|"tables, games, sessions, receipts"| postgres[("Postgres")]
-    skat -->|"limits, wakes, presence leases, agent leases, listening agents"| redis[("Redis")]
+    skat -->|"limits, wakes, presence leases, agent leases, listening agents, reactions"| redis[("Redis")]
     person -.->|"legal links"| legal["hallucinai.de legal pages"]
 ```
 
@@ -166,7 +166,7 @@ Unit tests cover the logic, with a fake issuer for sign-in. Store and end-to-end
 
 - The expand and admit-then-write checks read the schema, not the meaning of data: review alone judges a column checked for its form only (`tables.style`), compound CHECKs (among them `played_open`, `abort_yes_seats`, the `give_up_*` relations on `hands` and an offer's relation to its ask, which only the writer holds, and the relations among a chair's nudge columns: all three set or none, the seats 1 to 3 without a NULL, never the chair's own), columns without a CHECK, a rewriting `UPDATE`, receipt payloads, wake addresses, Redis formats, and those of tandem, agents and webauth on a bump.
 - Each presence read lists every open stream's lease, as tandem has no roster per table; tandem, not Skat, emits `lease_roster_read.ended`, which shows its growth.
-- The reactions and the held answers of who may call agents live in one process: a restart forgets them. A Redis restart loses the queue of lapses, so a lease that lapses during the outage stamps its table only at the next resync of the wake channel or pod start. Two overlapping fresh group reads of one session rely on the issuer's refresh-token reuse: where the issuer refuses it, the second call answers `try-again` and writes nothing, and the first call's invitation stands.
+- The held answers of who may call agents live in one process: a restart forgets them. A Redis restart loses the queue of lapses, so a lease that lapses during the outage stamps its table only at the next resync of the wake channel or pod start. Two overlapping fresh group reads of one session rely on the issuer's refresh-token reuse: where the issuer refuses it, the second call answers `try-again` and writes nothing, and the first call's invitation stands.
 - A session's refresh and ID tokens are stored in plain text, because encrypting them needs a third secret on the same pod; a dump of `sessions` with the client secret mints access tokens until expiry.
 - Every agent call and sign-in entry takes one database-wide advisory lock, so they queue.
 - The host passes no list of who said yes to agents yet, so the app has not adopted the join condition and seats as before.
