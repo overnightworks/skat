@@ -56,6 +56,22 @@ SERVER_STOP_TIMEOUT_SECONDS = 10
 STORE_READ_SECONDS = 0.1
 
 
+def _debug_dump(server: Any) -> None:  # DEBUG-1246
+    import asyncio, io, os, sys, traceback
+    out = io.StringIO()
+    for ident, frame in sys._current_frames().items():
+        out.write(f"--- thread {ident}\n")
+        traceback.print_stack(frame, file=out)
+    loop = server.servers[0]._loop if server.servers else None
+    if loop is not None:
+        for task in asyncio.all_tasks(loop):
+            out.write(f"--- task {task!r}\n")
+            task.print_stack(file=out)
+    path = os.environ.get("DEBUG_1246_DIR", "/tmp") + f"/dump-{os.getpid()}-{time.time():.0f}.txt"
+    with open(path, "w") as dump:
+        dump.write(out.getvalue())
+
+
 def listening_loopback_socket(port: int = 0) -> socket.socket:
     """A socket listening on loopback, on a free port unless `port` is given.
 
@@ -255,6 +271,9 @@ class RunningServer:
         """
         self._server.should_exit = True
         while_stopping()
+        self._thread.join(timeout=2.5)
+        if self._thread.is_alive():
+            _debug_dump(self._server)
         self._thread.join(timeout=SERVER_STOP_TIMEOUT_SECONDS)
         assert not self._thread.is_alive(), f"Skat did not stop within {SERVER_STOP_TIMEOUT_SECONDS} seconds"
 
