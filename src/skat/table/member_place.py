@@ -21,7 +21,7 @@ from agents.member import (
 )
 
 from skat.table.auction_plans import sit_with_plans
-from skat.table.records import Chair, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
+from skat.table.records import Chair, EndedTable, Occupant, OpaqueId, TableId, TableRecord, TurnStatement
 from skat.table.rules import (
     free_seat_for,
     hand_was_dealt,
@@ -502,14 +502,14 @@ def offers_at(
     viewer_present: bool,
     viewer_is_member: bool,
     admission_at: Callable[[TableRecord], Admission | None],
-) -> TableOffers | None:
+) -> TableOffers | EndedTable | None:
     """Each call's offer and, from the same read of the table and the agents' rows, the offer of each seated agent no
-    call names, for the viewer's facts, with what the control shows; None when no live table has the id. The calls
-    read `admission_at` of the table as the admission of everyone present.
+    call names, for the viewer's facts, with what the control shows; what stays of the table when it ended, None when
+    no table has the id. The calls read `admission_at` of the table as the admission of everyone present.
     """
     with transactions.begin() as transaction:
         if not isinstance(table := transaction.table(table_id), TableRecord):
-            return None
+            return table
         entries = [transaction.locked_book_entry(table_id, call.agent_account) for call in calls]
     admission = admission_at(table)
     return table_offers_of(
