@@ -1,16 +1,18 @@
 import threading
+from contextlib import contextmanager
 from datetime import timedelta
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
-from sqlalchemy import delete, func, insert, select, text
+from sqlalchemy import TextClause, delete, event, func, insert, select, text
+from sqlalchemy.sql.util import find_tables
 
 from skat.store.schema import accounts, chair_holds, chairs, metadata, rule_sets, serving_revisions, sessions, tables
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 from tests.support.polling import first_within
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from sqlalchemy import Column
 
@@ -51,6 +53,26 @@ def rows_of(engine, table_id: str) -> dict[str, list[tuple[object, ...]]]:
             for each in metadata.sorted_tables
             if each not in {rule_sets, accounts, sessions, serving_revisions}
         }
+
+
+@contextmanager
+def store_tables_touched(engine) -> Iterator[set[str]]:
+    """The names of the store tables the statements run on the engine meanwhile read, lock or write, subqueries
+    included; a statement of raw SQL adds its text, since its tables cannot be told apart.
+    """
+    touched: set[str] = set()
+
+    def note(_connection, statement, *_arguments) -> None:
+        if isinstance(statement, TextClause):
+            touched.add(statement.text)
+        else:
+            touched.update(table.name for table in find_tables(statement, include_crud=True))
+
+    event.listen(engine, "before_execute", note)
+    try:
+        yield touched
+    finally:
+        event.remove(engine, "before_execute", note)
 
 
 def stored_value[Value](engine, column: Column[Value], table_id: str) -> Value | None:

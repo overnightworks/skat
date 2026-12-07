@@ -15,7 +15,13 @@ from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table, undealt_table
 from tests.support.stored_game import ENDED_AT, ended_at
-from tests.support.table_rows import WorkInAThread, hold_due_in, rows_of, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import (
+    WorkInAThread,
+    hold_due_in,
+    rows_of,
+    store_tables_touched,
+    wait_until_a_session_waits_for_a_lock,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -114,6 +120,48 @@ class TestALeave:
         service.server_steps().note_leave(TableId("0" * 32), LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
 
         assert holds(engine) == set()
+
+    @pytest.mark.parametrize(
+        ("leaver", "store_tables"),
+        [
+            (LEAVER, {"tables", "chairs", "chair_holds"}),
+            (SEATED[2], {"tables", "chairs", "chair_holds", "member_book"}),
+        ],
+        ids=["a seated member's leave", "a watcher's leave"],
+    )
+    def test_a_leave_reads_only_whether_the_account_sits_beside_the_rows_it_writes(
+        self, service, engine, table_id, leaver, store_tables
+    ):
+        with store_tables_touched(engine) as touched:
+            service.server_steps().note_leave(table_id, leaver.account_id, HOLD_SECONDS, newest_wins=True)
+
+        assert touched == store_tables
+
+    def test_a_leave_does_not_wait_for_another_leave_at_the_table(self, service, engine, transactions, table_id):
+        with transactions.begin() as other_leave:
+            other_leave.shared_seated(table_id, SEATED[0].account_id)
+            leave = WorkInAThread(
+                lambda: service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+            )
+            leave.start()
+            leave.join(STEP_SECONDS)
+            waited = leave.is_alive()
+        leave.join(STEP_SECONDS)
+
+        assert not waited
+        assert holds(engine) == {(table_id.value, LEAVER.account_id)}
+
+    def test_a_leave_waits_for_a_command_that_holds_the_table(self, service, engine, transactions, table_id):
+        leave = WorkInAThread(
+            lambda: service.server_steps().note_leave(table_id, LEAVER.account_id, HOLD_SECONDS, newest_wins=True)
+        )
+        with transactions.begin() as command:
+            command.locked_table(table_id)
+            leave.start()
+            wait_until_a_session_waits_for_a_lock(engine, leave)
+        leave.join(STEP_SECONDS)
+
+        assert holds(engine) == {(table_id.value, LEAVER.account_id)}
 
 
 class TestAnArrival:
