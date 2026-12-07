@@ -6,7 +6,15 @@ from redis import Redis
 from redis.asyncio import Redis as AsyncRedis
 from tandem.testing import settle_epoch
 
-from skat.store.redis_clients import WAKE_KEY_PREFIX
+from skat.host.app import PodLinks
+from skat.store.redis_clients import (
+    WAKE_KEY_PREFIX,
+    shared_place_store,
+    shared_rate_limits,
+    shared_stream_leases,
+    shared_wake_channel,
+)
+from skat.web.presence_timers import STREAM_LEASE_LASTS
 
 URL_ENVIRONMENT_VARIABLE = "SKAT_TEST_REDIS_URL"
 # agents keeps its keys under the app's key prefix and this suffix.
@@ -63,3 +71,13 @@ async def _settle_epochs(url: str, *key_prefixes: str) -> None:
 async def settle_lease_epochs(url: str) -> None:
     """Ends the restart grace of every lease the pods keep on the Redis at `url`: the streams' and the agents'."""
     await _settle_epochs(url, WAKE_KEY_PREFIX, AGENT_KEY_PREFIX)
+
+
+def pod_links(url: str) -> PodLinks:
+    """What a pod shares with the other pods over the Redis at `url`."""
+    return PodLinks(
+        rate_limits=shared_rate_limits(url),
+        wake_channel=shared_wake_channel(url),
+        place_store=shared_place_store(url),
+        stream_leases=shared_stream_leases(url, lasts=STREAM_LEASE_LASTS),
+    )

@@ -11,22 +11,15 @@ import httpx2
 import pytest
 from webauth.config import installed_web_auth_config
 
-from skat.host.app import PodLinks, create_app
-from skat.store.redis_clients import (
-    shared_place_store,
-    shared_rate_limits,
-    shared_stream_leases,
-    shared_wake_channel,
-)
+from skat.host.app import create_app
 from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
-from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import FIXTURE_DIRECTORY
-from tests.support.redis import settle_lease_epochs
+from tests.support.redis import pod_links, settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import new_account, signed_in_member
@@ -39,15 +32,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.redis
 
 NOVA = "agent-nova"
-
-
-def pod_links(redis_url):
-    return PodLinks(
-        rate_limits=shared_rate_limits(redis_url),
-        wake_channel=shared_wake_channel(redis_url),
-        place_store=shared_place_store(redis_url),
-        stream_leases=shared_stream_leases(redis_url, lasts=STREAM_LEASE_LASTS),
-    )
 
 
 def settled_leases(redis_url):
