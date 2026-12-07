@@ -158,7 +158,7 @@ def test_a_table_that_ends_while_its_pages_read_the_agents_answers_every_read_an
     played_longer_ago_than_the_days(e2e_server, table_id_of(path))
     for person in open_pages:
         expect_the_unplayed_face(person)
-    assert reads_on_their_way
+    assert {read.request.frame.page for read in reads_on_their_way} == set(open_pages)
     for read in list(reads_on_their_way):
         read.continue_()
     for person in open_pages:
