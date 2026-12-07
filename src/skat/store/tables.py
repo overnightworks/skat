@@ -528,6 +528,18 @@ class _PostgresTableTransaction:
         )
         return tuple(asks)
 
+    def shared_seated(self, table_id: TableId, account_id: str) -> bool | None:
+        self._holds_row = True
+        row = self._connection.execute(
+            select(tables.c.end_reason).where(tables.c.id == table_id.value).with_for_update(read=True)
+        ).one_or_none()
+        if row is None or row.end_reason is not None:
+            return None
+        # A second statement: under read committed, the locking one kept the snapshot it took before it waited for a
+        # command's commit, so it would read the chairs as they were before that command seated or unseated anyone.
+        seated = exists().where(chairs.c.table_id == table_id.value, chairs.c.account_id == account_id)
+        return self._connection.execute(select(seated)).scalar_one()
+
     def store_leave(self, table_id: TableId, account_id: str, hold_seconds: float, *, newest_wins: bool) -> None:
         seated = (
             select(

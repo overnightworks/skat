@@ -22,7 +22,6 @@ from skat.table.rules import (
     next_deal_due,
     presence_step,
     present_at,
-    seat_of,
     seated_accounts,
 )
 from skat.table.series_end import (
@@ -97,13 +96,14 @@ class ServerSteps:
     def note_leave(self, table_id: TableId, account_id: str, hold_seconds: float, *, newest_wins: bool) -> None:
         """Store the account's chair hold as due `hold_seconds` from now: when `newest_wins` in place of an earlier
         one, the newest leave on any pod winning, else only where the account has no hold at the table. A watcher, an
-        ended table or a forgotten one stores nothing. A watcher has no chair to hold, so its leave is the last
+        ended table or a forgotten one stores nothing. The leave reads only whether the account sits at the table,
+        under the table's row lock in share mode: the leaves at one table share that row lock, so none waits for
+        another there, while a command waits for them. A watcher has no chair to hold, so its leave is the last
         stream's end and ends the invitations bound to it at once; a seated account's are ended when its hold frees.
         """
         ended: frozenset[str] = frozenset()
         with self._transactions.begin() as transaction:
-            table = transaction.locked_table(table_id)
-            if table is not None and seat_of(table, account_id) is None:
+            if transaction.shared_seated(table_id, account_id) is False:
                 ended = self._end_invitations_of(transaction, table_id, account_id)
             transaction.store_leave(table_id, account_id, hold_seconds, newest_wins=newest_wins)
         self._tell(ended)

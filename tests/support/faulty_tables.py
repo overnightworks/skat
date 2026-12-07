@@ -147,6 +147,9 @@ class _FaultyTransaction:
     def live_end_asks(self) -> tuple[LiveAsk, ...]:
         return self._inner.live_end_asks()
 
+    def shared_seated(self, table_id: TableId, account_id: str) -> bool | None:
+        return self._inner.shared_seated(table_id, account_id)
+
     def store_leave(self, table_id: TableId, account_id: str, hold_seconds: float, *, newest_wins: bool) -> None:
         self._inner.store_leave(table_id, account_id, hold_seconds, newest_wins=newest_wins)
 

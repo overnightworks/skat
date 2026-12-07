@@ -20,7 +20,7 @@ from skat.table.records import (
     TableRecord,
     Visibility,
 )
-from skat.table.rules import CREATE_TABLE_COMMAND, STAND_UP, EmptyWait, played_series_of
+from skat.table.rules import CREATE_TABLE_COMMAND, STAND_UP, EmptyWait, played_series_of, seat_of
 from skat.table.series_end import series_asked_at
 from skat.table.service import TableService
 from skat.table.transactions import (
@@ -267,6 +267,12 @@ class FakeTableStore:
     def hold_due(self, table_id: str, account_id: str) -> None:
         """Store a hold of the account's chair whose deadline has passed, as a scenario's arrangement."""
         self.holds[table_id, account_id] = self.clock() - timedelta(seconds=1)
+
+    def shared_seated(self, table_id: TableId, account_id: str) -> bool | None:
+        table = self.locked_table(table_id)
+        if table is None:
+            return None
+        return seat_of(table, account_id) is not None
 
     def store_leave(self, table_id: TableId, account_id: str, hold_seconds: float, *, newest_wins: bool) -> None:
         if (newest_wins or (table_id.value, account_id) not in self.holds) and any(

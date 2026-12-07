@@ -152,6 +152,13 @@ class TableTransaction(MemberBook, Protocol):
 
     def add_receipt(self, receipt: Receipt) -> None: ...
 
+    def shared_seated(self, table_id: TableId, account_id: str) -> bool | None:
+        """Whether the account holds a chair at the live table, the table's row locked in share mode for the
+        transaction, so no command seats or unseats anyone there until the commit while other readers of the row go
+        on; None for an ended or forgotten table. It reads that row and the account's chair alone.
+        """
+        ...
+
     def store_leave(self, table_id: TableId, account_id: str, hold_seconds: float, *, newest_wins: bool) -> None:
         """Store the account's chair hold as due `hold_seconds` from now on the store's clock, in place of an earlier
         one when `newest_wins`, else only where the account has no hold at the table; nothing is stored unless the
