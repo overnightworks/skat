@@ -40,13 +40,10 @@ class TableReads(GameListReads):
         """Who holds each occupied chair of the table, from one read: nobody at an ended table; None for a table that
         is not there.
         """
-        match self._table_read(table_id):
-            case TableRecord() as table:
-                return seated_accounts_of(table)
-            case EndedTable(version=version):
-                return SeatedAccounts(version, {})
-            case None:
-                return None
+        table = self._table_read(table_id)
+        if isinstance(table, EndedTable):
+            return SeatedAccounts(table.version, {})
+        return seated_accounts_of(table) if isinstance(table, TableRecord) else None
 
     def member_view(self, account_id: str, table_id: str, attendance: Attendance) -> MemberView | None:
         """The live table's view for the account that holds a chair there, with whether the table waits for it; None
