@@ -106,6 +106,7 @@ def open_in_language(
             **{
                 **browser_context_args,
                 "locale": language,
+                "reduced_motion": "reduce",
                 "extra_http_headers": {"X-Forwarded-For": address},
                 **device,
             }
@@ -259,7 +260,6 @@ THE_TABLE_OVERFLOWS = {
     ".chair .coaster": "A chair's result coaster lies over its corner.",
     ".own-hand .card": "The hand fans its cards, so the outer ones turn past the hand's box.",
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
-    ".turnkey": "The key the table waits on pops once with a short scale past its row when it becomes pressable.",
 }
 
 SURFACES = [
