@@ -1,8 +1,0 @@
-claim_id = "0986b14517864970aeafc765fe225f3d"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "61fbb1ce032fb72e673115862a42b720247220e1"
-branch = "claude/issue-1242-webauth-0-57-browser-cookies"
-scope = ["frontend/src/lib/wire.ts", "pyproject.toml", "src/skat/web", "tests", "uv.lock"]
-opened_commit = "5600c3ca56d5727c4f060895eaed9cdcfa33e121"
-whole_reason = "A pin move, the sign-in path readers it renames and the one test helper it replaces land together."
