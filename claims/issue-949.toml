@@ -1,8 +1,0 @@
-claim_id = "d578f2a2d813409fb5631877815fbed0"
-agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
-role = "builder"
-base = "7b7b8c097ce6194a29c27d5b178d480cbe6225c1"
-branch = "claude/issue-949-rare-tools-behind-skills"
-scope = ["docs/ARCHITECTURE.md", "src/skat/web/ask_answer.py", "src/skat/web/mcp.py", "src/skat/web/skills", "tests/web"]
-opened_commit = "6706288b69b3774f774948a987e94b7aeb7b6bcf"
-whole_reason = "The skill declarations, the asks that name them and the proof through the real front are one change; a group no ask names leaves the agent unable to find its tools."
