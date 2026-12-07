@@ -1,0 +1,8 @@
+claim_id = "461afbed1a2f40f5b1c3039a4d018a7c"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "c44fbd996b6fcb60b06b8b98c474c0d3920fdeea"
+branch = "claude/issue-1265-limiter-test-no-read-in-flight"
+scope = ["tests/host", "tests/support"]
+opened_commit = "fcc0e05dde22c184df2c5af576e50d595cb92a7a"
+whole_reason = "one host test and the test support it needs"
