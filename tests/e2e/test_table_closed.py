@@ -147,12 +147,8 @@ def test_a_table_that_ends_while_its_pages_read_the_agents_answers_every_read_an
         e2e_server,
     )
     reads_on_their_way: list[Route] = []
-
-    def hold(read: Route) -> None:
-        reads_on_their_way.append(read)
-
     for person in open_pages:
-        person.route(f"**{TABLES_PATH}/*{TABLE_AGENTS_SUFFIX}", hold)
+        person.route(f"**{TABLES_PATH}/*{TABLE_AGENTS_SUFFIX}", reads_on_their_way.append)
         open_table_menu(person)
 
     played_longer_ago_than_the_days(e2e_server, table_id_of(path))
