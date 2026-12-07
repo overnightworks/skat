@@ -1,8 +1,0 @@
-claim_id = "0d5572922b7a4b82a629f46b37afebcc"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "afbb740005ba05588281805939bde5d91c07f719"
-branch = "claude/issue-1253-quality-0-35"
-scope = [".github/workflows", "quality"]
-opened_commit = "0124da091c060af7b5592fd370c73be0c5b83f22"
-whole_reason = "One gate pin across its workflow calls and the config and baseline it regenerates."
