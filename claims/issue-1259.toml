@@ -1,7 +1,0 @@
-claim_id = "36372e214caa4571af13006aa0ac1824"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "7155b558a4ff5c11525fab5fd9abbe056277314d"
-branch = "claude/issue-1259-inner-probe-run-wait"
-scope = ["AGENTS.md", "README.md", "scripts/test_stores.sh"]
-opened_commit = "0d7fae51cd83b827b32bcea6030dfba213b7165f"
