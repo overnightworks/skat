@@ -1,8 +1,5 @@
 # Measured by `quality check --fix`. Entries only ever go down.
 
-[file_lines]
-"frontend/src/lib/start.css" = 9838
-
 [clones."src/skat/store/migrations/versions/0003_hands.py"]
 _one_of = [["src/skat/store/migrations/versions/0004_auction.py", "_one_of"], ["src/skat/store/migrations/versions/0005_declaring.py", "_one_of"], ["src/skat/store/migrations/versions/0006_played_cards.py", "_one_of"], ["src/skat/store/migrations/versions/0007_game_list.py", "_one_of"], ["src/skat/store/migrations/versions/0027_pushing.py", "_one_of"]]
 
