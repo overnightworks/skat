@@ -1,8 +1,0 @@
-claim_id = "2e09405ea84f4639aa4353718a8555ce"
-agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
-role = "builder"
-base = "1aee3a5a50c59ddece34f50fef992d18d8935842"
-branch = "claude/issue-1279-agents-0-106"
-scope = ["pyproject.toml", "src/skat/table/member_place.py", "tests/table", "uv.lock"]
-opened_commit = "26a41229d01a4098109dcc371f6e39a7114e2f12"
-whole_reason = "A pin move and the one accept fact it renames, with the tests that prove the refusals unchanged."
