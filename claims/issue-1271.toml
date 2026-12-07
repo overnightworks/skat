@@ -1,0 +1,7 @@
+claim_id = "8ce00bd3fec84256894cb60188be3e00"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "bc720c0c89fd21582a276bddd920ec1bf498563b"
+branch = "claude/issue-1271-one-kontra-table"
+scope = ["tests/e2e/support/kontra.py", "tests/e2e/test_render_languages.py", "tests/e2e/test_table_kontra_result.py"]
+opened_commit = "12276d84b9f2d5fd8524c0724c677aac5f52f6b5"
