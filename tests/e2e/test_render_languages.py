@@ -53,6 +53,7 @@ SIZES = [pytest.param(size, id=f"{size['width']}x{size['height']}") for size in 
 CATALOG_KEYS: tuple[str, ...] = get_args(Key.__value__)
 FORGED_CALLBACK = f"{AUTH_CALLBACK_PATH}?state=forged&code=x"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
+A_NAME_THAT_FILLS_ITS_PLATE = "bartholomaeus-reichenbach"
 
 
 @dataclass(frozen=True)
@@ -152,12 +153,17 @@ def hydrated_call_sign_in_page(visit: Visit) -> Page:
 
 
 def start_page_with_an_open_table(visit: Visit) -> Page:
-    # An open table, so the page shows the words of a lobby entry too.
+    # An open table, so the page shows the words of a lobby entry too, with a name that fills the nameplate of the
+    # row's last chair, so that plate hangs over the row's edge.
     opener = visit.open_person()
-    open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
+    path = open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
+    sitter = visit.open_person(username=A_NAME_THAT_FILLS_ITS_PLATE)
+    watch(sitter, visit.server, path)
+    sit_in(sitter, 3)
     person = visit.open_signed_in()
     person.goto(f"{visit.server.base_url}/")
     expect(person.get_by_role("button", name=text(visit.language, "start.newTable"))).to_be_visible()
+    expect(person.get_by_text(A_NAME_THAT_FILLS_ITS_PLATE).first).to_be_attached()
     return person
 
 
@@ -237,7 +243,8 @@ class Surface:
 
 
 THE_LOBBY_OVERFLOWS = {
-    ".lobby-seat": "A seat's nameplate hangs over the seat's edges.",
+    ".lobby-row": "A seat's nameplate hangs over the seat's edges, and the outer seats' plates over the row's, into the"
+    " card's padding.",
     ".lobby-face": "The count of the tables that wait sits on the corner of the face's round key.",
 }
 # The room holds every region of the table, so the element check stops at it; the page-wide finding still holds.
