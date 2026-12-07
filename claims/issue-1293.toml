@@ -1,8 +1,0 @@
-claim_id = "20ddbd35644447daa204030d37932d0a"
-agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
-role = "builder"
-base = "7b7b8c097ce6194a29c27d5b178d480cbe6225c1"
-branch = "claude/issue-1293-webauth-0-58"
-scope = ["pyproject.toml", "tests/support/in_memory_stores.py", "tests/web/test_sign_in_routes.py", "uv.lock"]
-opened_commit = "ead57fcbf29c8569b6c49e44258372fcd2ac24b8"
-whole_reason = "One pin move and the two test imports and the ban it retires."
