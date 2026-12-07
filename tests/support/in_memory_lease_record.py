@@ -4,7 +4,8 @@ import time
 from functools import partial
 from typing import TYPE_CHECKING
 
-from agents.mcp_server import InMemoryPlaceStore, LeaseRenewal, LeaseRoster, LeaseStanding
+from agents.mcp_server import LeaseRenewal, LeaseRoster, LeaseStanding
+from agents.mcp_server.memory_place_store import InMemoryPlaceStore
 from agents.mcp_server.redis_place_store import CLAIM_FOR
 from agents.member import LEASE_SECONDS
 
