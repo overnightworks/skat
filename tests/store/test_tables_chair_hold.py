@@ -4,16 +4,27 @@ it, and the freeing, under the table's row lock, frees the chair once and drops 
 
 import threading
 from contextlib import contextmanager, nullcontext
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
 
 from skat.store.schema import chair_holds
+from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import TableId
 from skat.web.presence_roster import PresenceUnknownError
 from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
-from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table, undealt_table
+from tests.support.seated_tables import (
+    MOZART,
+    NOBODY_CONNECTED,
+    OPENER,
+    SEATED,
+    chairs_of,
+    seated_table,
+    undealt_table,
+)
 from tests.support.stored_game import ENDED_AT, ended_at
 from tests.support.table_rows import (
     WorkInAThread,
@@ -162,6 +173,36 @@ class TestALeave:
         leave.join(STEP_SECONDS)
 
         assert holds(engine) == {(table_id.value, LEAVER.account_id)}
+
+    @pytest.mark.parametrize(
+        ("owner", "chairs_meanwhile", "invitation_stays_open"),
+        [
+            (SEATED[2], chairs_of(*enumerate(SEATED, 1)), True),
+            (LEAVER, chairs_of((1, OPENER)), False),
+        ],
+        ids=["a watcher who sits down meanwhile keeps its invitation", "a member who stands up meanwhile ends it"],
+    )
+    def test_a_leave_decides_on_the_seating_a_command_it_waited_for_committed(
+        self, service, engine, transactions, table_id, owner, chairs_meanwhile, invitation_stays_open
+    ):
+        invitation = OpenInvitation(
+            "invitation-1", datetime.now(UTC) + timedelta(hours=1), owner.account_id, OPENER.account_id
+        )
+        with transactions.begin() as transaction:
+            transaction.save_book_entry(BookEntry(table_id, MOZART.account_id, invitation=invitation))
+        leave = WorkInAThread(
+            lambda: service.server_steps().note_leave(table_id, owner.account_id, HOLD_SECONDS, newest_wins=True)
+        )
+        with transactions.begin() as command:
+            record = command.locked_table(table_id)
+            command.save_table(replace(record, version=record.version + 1, chairs=chairs_meanwhile), played_at=None)
+            leave.start()
+            wait_until_a_session_waits_for_a_lock(engine, leave)
+        leave.join(STEP_SECONDS)
+
+        with transactions.begin() as transaction:
+            stays_open = transaction.locked_book_entry(table_id, MOZART.account_id).invitation == invitation
+        assert stays_open is invitation_stays_open
 
 
 class TestAnArrival:
