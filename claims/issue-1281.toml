@@ -1,0 +1,8 @@
+claim_id = "e8303525286949d683d39b8d54e10c24"
+agent = "Claude 85331864-f494-4bf3-be8d-c25adfbba342"
+role = "builder"
+base = "1aee3a5a50c59ddece34f50fef992d18d8935842"
+branch = "claude/issue-1281-one-clock-fixture"
+scope = ["tests/store"]
+opened_commit = "5eec46c899676dc5fab5510055fc14c4ba94d507"
+whole_reason = "the store tests' four clock copies and their one conftest"
