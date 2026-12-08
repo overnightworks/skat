@@ -108,19 +108,24 @@ def felix_watching(pod, felix, table_id) -> Iterator[None]:
         yield
 
 
-@pytest.mark.parametrize(("listens_on", "page_on"), [(0, 1), (1, 0)], ids=["listens-on-a", "listens-on-b"])
-def test_an_agent_listening_on_one_server_is_listed_and_called_through_the_other_with_the_key_it_gave(
-    pods, listens_on, page_on
-):
-    issuer = pods[0].issuer
-    felix = felix_of(pods[0], issuer)
+@pytest.fixture
+def felix_at_a_table(pods):
+    """Felix, who may add agents, and the id of the table he opened on the first pod."""
+    felix = felix_of(pods[0], pods[0].issuer)
     opened = httpx2.post(
         f"{pods[0].base_url}{TABLES_PATH}",
         json={"command_id": "command-open", "series_length": 3},
         headers={"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"},
         timeout=STARTED_WITHIN_SECONDS,
     )
-    table_id = opened.json()["id"]
+    return felix, opened.json()["id"]
+
+
+@pytest.mark.parametrize(("listens_on", "page_on"), [(0, 1), (1, 0)], ids=["listens-on-a", "listens-on-b"])
+def test_an_agent_listening_on_one_server_is_listed_and_called_through_the_other_with_the_key_it_gave(
+    pods, felix_at_a_table, listens_on, page_on
+):
+    felix, table_id = felix_at_a_table
     agent = ListeningAgent(pods[listens_on], felix.id, "Nova", NOVA)
     try:
         with felix_watching(pods[listens_on], felix, table_id):
@@ -140,15 +145,8 @@ def test_an_agent_listening_on_one_server_is_listed_and_called_through_the_other
     assert called.json()["rows"][0]["state"] == "inviting"
 
 
-def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other_and_both_share_the_rate_limit(pods):
-    felix = felix_of(pods[0], pods[0].issuer)
-    opened = httpx2.post(
-        f"{pods[0].base_url}{TABLES_PATH}",
-        json={"command_id": "command-open", "series_length": 3},
-        headers={"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"},
-        timeout=STARTED_WITHIN_SECONDS,
-    )
-    table_id = opened.json()["id"]
+def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other(pods, felix_at_a_table):
+    felix, table_id = felix_at_a_table
     reaction_headers = {"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"}
 
     with httpx2.stream(
@@ -170,22 +168,6 @@ def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other_and_both_sha
             reaction for raw in events for reaction in json.loads(raw)["reactions"] if reaction["number"] == 1
         )
 
-    more = [
-        httpx2.post(
-            f"{pods[index % 2].base_url}{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
-            json={"reaction": str(Reaction.CLAP)},
-            headers=reaction_headers,
-            timeout=STARTED_WITHIN_SECONDS,
-        )
-        for index in range(1, REACTIONS_PER_WINDOW)
-    ]
-    refused = httpx2.post(
-        f"{pods[1].base_url}{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
-        json={"reaction": str(Reaction.CLAP)},
-        headers=reaction_headers,
-        timeout=STARTED_WITHIN_SECONDS,
-    )
-
     assert thrown.status_code == 200
     assert received == {
         "number": 1,
@@ -193,19 +175,28 @@ def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other_and_both_sha
         "by_seat": 1,
         "by_name": first_view["chairs"][0]["occupant_name"],
     }
-    assert [answer.status_code for answer in more] == [200] * (REACTIONS_PER_WINDOW - 1)
-    assert (refused.status_code, refused.json()["reason"]) == (429, "too-fast")
 
 
-def test_an_answer_held_on_one_pod_for_who_may_call_agents_is_the_one_the_other_pod_shows(pods):
-    felix = felix_of(pods[0], pods[0].issuer)
-    opened = httpx2.post(
-        f"{pods[0].base_url}{TABLES_PATH}",
-        json={"command_id": "command-open", "series_length": 3},
-        headers={"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"},
-        timeout=STARTED_WITHIN_SECONDS,
-    )
-    table_id = opened.json()["id"]
+def test_the_reaction_limit_of_a_person_is_spent_across_both_pods(pods, felix_at_a_table):
+    felix, table_id = felix_at_a_table
+    reaction_headers = {"cookie": felix.cookie, "origin": TEST_PUBLIC_ORIGIN, "accept": "application/json"}
+
+    answers = [
+        httpx2.post(
+            f"{pods[index % 2].base_url}{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
+            json={"reaction": str(Reaction.CLAP)},
+            headers=reaction_headers,
+            timeout=STARTED_WITHIN_SECONDS,
+        )
+        for index in range(REACTIONS_PER_WINDOW + 1)
+    ]
+
+    assert [answer.status_code for answer in answers] == [200] * REACTIONS_PER_WINDOW + [429]
+    assert answers[-1].json()["reason"] == "too-fast"
+
+
+def test_an_answer_held_on_one_pod_for_who_may_call_agents_is_the_one_the_other_pod_shows(pods, felix_at_a_table):
+    felix, table_id = felix_at_a_table
 
     with felix_watching(pods[0], felix, table_id):
         shown_on_first = agents_at(pods[0], felix, table_id)["shown"]
