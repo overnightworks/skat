@@ -1,6 +1,5 @@
 """The table's menu: every table matter that is not the game's next decision lies behind its key."""
 
-from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
 from playwright.sync_api import Page, expect
@@ -8,12 +7,9 @@ from playwright.sync_api import Page, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.hands import read
-from tests.e2e.support.looks import AGENTS_PANEL, Family, Look, look_of, on_its_look, show_on
-from tests.e2e.support.tables import until_the_agents_are_read
+from tests.e2e.support.looks import AGENTS_PANEL, Family, Look, look_of, on_its_look, record_look
 
 if TYPE_CHECKING:
-    from contextlib import AbstractContextManager
-
     from playwright.sync_api import FrameLocator, Locator
 
 MENU_KEY = old_surface.MENU_KEY
@@ -32,26 +28,16 @@ NEW_LOOK = text(SOURCE_LANGUAGE, "table.newLook")
 TODAY_BESIDE_THE_MENU = (4, 4)
 
 
-def _until_the_menu_has_read(person: Page | FrameLocator) -> AbstractContextManager[None]:
-    """Both menus read the agents when they open; a frame holds no page of its own to wait on."""
-    return until_the_agents_are_read(person) if isinstance(person, Page) else nullcontext()
-
-
 def menu_key(person: Page | FrameLocator) -> Locator:
     """The key that opens the table's menu."""
     return on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.menu_key, Look.LAMPE: lampe.menu_key})(person)
 
 
 def open_table_menu(person: Page | FrameLocator) -> Locator:
-    """The table's menu with its key tapped open; an open one stays open.
-
-    Opening the menu reads the agents anew; a page waits for that answer, which a table closed meanwhile would
-    answer 404 and the browser would log.
-    """
+    """The table's menu with its key tapped open; an open one stays open."""
     menu = on_its_look(person, Family.SEATS, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
     if not menu.is_visible():
-        with _until_the_menu_has_read(person):
-            menu_key(person).click()
+        menu_key(person).click()
     expect(menu).to_be_visible()
     return menu
 
@@ -90,7 +76,7 @@ def switch_the_look(person: Page, look: Look) -> None:
     else:
         open_table_menu(person)
     person.get_by_role("switch", name=NEW_LOOK).click()
-    show_on(person.context, look)
+    record_look(person.context, look)
 
 
 def agents_panel(person: Page | FrameLocator) -> Locator:

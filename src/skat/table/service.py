@@ -94,6 +94,7 @@ if TYPE_CHECKING:
 
     from skat.table.member_place import CallFacts
     from skat.table.nudging import NudgeRequest
+    from skat.table.records import EndedTable
     from skat.table.transactions import TableTransaction, TableTransactions
 
 __all__ = ["CommandIdReusedError", "CommandResult", "TableService"]
@@ -343,7 +344,7 @@ class TableService(LobbyReads, TableReads):
         viewer_account: str,
         viewer_present: bool,
         viewer_is_member: bool,
-    ) -> TableOffers | None:
+    ) -> TableOffers | EndedTable | None:
         """Each call's offer, each seated agent's and what the control shows; see `offers_at`."""
         return offers_at(
             self._transactions,

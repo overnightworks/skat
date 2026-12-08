@@ -164,6 +164,13 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
         assert read_control(skat, felix, "not-a-table").status_code == 404
         assert read_control(skat, felix, "0" * 32).status_code == 404
 
+    def test_a_table_that_ended_answers_the_control_hidden_with_no_row(self, skat, issuer, felix, table_id):
+        with listening(skat, issuer, felix, "Nova", NOVA):
+            end_the_table_nobody_is_at(skat.store, skat.tables, table_id)
+            answer = read_control(skat, felix, table_id)
+
+        assert (answer.status_code, answer.json()) == (200, {"shown": False, "full": False, "rows": []})
+
 
 @pytest.mark.usefixtures("watching")
 class TestACallInvitesTheAgent(CallingTable):
