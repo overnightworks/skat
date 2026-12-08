@@ -607,6 +607,11 @@ def reaction_answer_of(view: TableView, thrown: Thrown) -> ReactionAnswer:
     return ReactionAnswer(number=thrown.number, reaction=thrown.reaction, by_seat=seat, by_name=by_name)
 
 
+async def shown_reactions(reactions: ReactionLog, view: TableView) -> tuple[Thrown, ...]:
+    """The reactions a table's answer carries: none once the table has ended."""
+    return () if view.ended is not None else await reactions.shown(view.id)
+
+
 def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
     nudges = nudge_states(view)
     return TableAnswer(
@@ -695,8 +700,7 @@ async def command_answer(
         )
         return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
     presence.wake_table(table_id)
-    shown = () if result.view.ended is not None else await reactions.shown(table_id)
-    return answer_of(result.view, shown)
+    return answer_of(result.view, await shown_reactions(reactions, result.view))
 
 
 def _create_page_router(shell: PageShell) -> APIRouter:
@@ -737,8 +741,7 @@ def create_tables_router(
         if view is None:
             logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
             raise HTTPException(status_code=404, detail="table not found")
-        shown = () if view.ended is not None else await reactions.shown(table_id)
-        return answer_of(view, shown)
+        return answer_of(view, await shown_reactions(reactions, view))
 
     router.include_router(_create_page_router(shell))
 

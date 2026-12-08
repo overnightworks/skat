@@ -21,7 +21,7 @@ from skat.table.records import TableId
 from skat.table.rules import NOBODY
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
-from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, actor_for, actor_of, answer_of
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, actor_for, actor_of, answer_of, shown_reactions
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
@@ -146,7 +146,7 @@ class TableSource:
         if view is None:
             message = f"table {self._table_id} vanished while a stream watched it"
             raise RuntimeError(message)
-        reactions = () if view.ended is not None else await self._reactions.shown(self._table_id)
+        reactions = await shown_reactions(self._reactions, view)
         self._read_standing = (view.version, stated, nudged, attendance.streams, leased)
         if self._first_read and view.ended is None:
             await self._ask_for_next_deal(view)
