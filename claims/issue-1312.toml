@@ -1,0 +1,8 @@
+claim_id = "9711c788b9504adcbe15dc255b6e3845"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "832fb1c38abf848f119f02bcf2b68acff647722c"
+branch = "claude/issue-1312-immer-weiter-for-people"
+scope = ["frontend/src/lib/catalogs", "frontend/src/lib/looks/lampe", "frontend/src/lib/table", "frontend/src/lib/wire.ts", "frontend/src/lib/words", "src/skat/table/member_view.py", "src/skat/table/ready.py", "src/skat/table/views.py", "src/skat/web/ready.py", "src/skat/web/words.py"]
+opened_commit = "ea4b4cbfaf18f41e3f7a53d963c4496c6072a217"
+whole_reason = "One player word from engine refusal to the drawn switch; split, either half has no caller."
