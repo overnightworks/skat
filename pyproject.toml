@@ -7,10 +7,10 @@ requires-python = ">=3.15"
 dependencies = [
     "alembic>=1.16",
     "fastapi>=0.123.7",
-    "overnightworks-agents[mcp-server,mcp-client,redis] @ git+https://github.com/overnightworks/agents@v0.106.0",
-    "overnightworks-logline @ git+https://github.com/overnightworks/logline@v1.16.0",
-    "overnightworks-tandem @ git+https://github.com/overnightworks/tandem@v0.19.0",
-    "overnightworks-webauth[redis,postgres] @ git+https://github.com/overnightworks/webauth@v0.59.0",
+    "overnightworks-agents[mcp-server,mcp-client,redis]",
+    "overnightworks-logline",
+    "overnightworks-tandem",
+    "overnightworks-webauth[redis,postgres]",
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
@@ -27,6 +27,14 @@ skat = "skat.host.main:main"
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
+[tool.uv.sources]
+overnightworks-agents = { git = "https://github.com/overnightworks/agents", tag = "v0.106.0" }
+overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v0.48.0" }
+overnightworks-logline = { git = "https://github.com/overnightworks/logline", tag = "v1.16.0" }
+overnightworks-tandem = { git = "https://github.com/overnightworks/tandem", tag = "v0.19.0" }
+overnightworks-webauth = { git = "https://github.com/overnightworks/webauth", tag = "v0.59.0" }
+overnightworks-webauth-testing = { git = "https://github.com/overnightworks/webauth", tag = "v0.59.0", subdirectory = "packages/testing" }
+
 [tool.uv]
 # The overnightworks libraries are built from their git tags; a named package
 # overrides a global --no-build, so every other package still installs as a wheel.
@@ -40,9 +48,6 @@ no-binary-package = [
 ]
 # Their build backends run with these exact tools, as hatchling is pinned above.
 build-constraint-dependencies = ["setuptools==84.2.1", "wheel==0.48.0"]
-
-[tool.hatch.metadata]
-allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/skat"]
@@ -239,8 +244,8 @@ dev = [
     "cryptography>=50.0.2",
     "httpx2>=2.13.1",
     "import-linter>=2.3",
-    "overnightworks-design[catalogs] @ git+https://github.com/overnightworks/design@v0.48.0",
-    "overnightworks-webauth-testing @ git+https://github.com/overnightworks/webauth@v0.59.0#subdirectory=packages/testing",
+    "overnightworks-design[catalogs]",
+    "overnightworks-webauth-testing",
     "pyjwt>=2.15.1",
     "pyright>=1.1.414",
     "pytest>=9.0.2",
