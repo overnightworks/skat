@@ -22,6 +22,8 @@ YOUR_TURN = text(SOURCE_LANGUAGE, "lobby.chipYourTurn")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # What Chromium requires of an installable app's icons.
 REQUIRED_ICON_SIZES = {192, 512}
+# The display modes Chromium accepts for an installable app.
+INSTALLABLE_DISPLAY_MODES = {"standalone", "minimal-ui", "fullscreen"}
 
 
 def png_size(image: bytes) -> int:
@@ -57,8 +59,8 @@ def test_the_page_links_a_manifest_whose_icons_are_served(
     assert response.headers["content-type"] == "application/manifest+json"
     manifest = response.json()
     assert manifest["name"] == APP_NAME
-    assert manifest["display"] == "standalone"
-    assert manifest["start_url"] == "/"
+    assert manifest["display"] in INSTALLABLE_DISPLAY_MODES
+    assert person.request.get(f"{e2e_server.base_url}{manifest['start_url']}").ok
     sizes = set()
     for icon in manifest["icons"]:
         image = person.request.get(f"{e2e_server.base_url}{icon['src']}")
