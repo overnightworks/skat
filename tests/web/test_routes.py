@@ -155,9 +155,6 @@ class TestInstallFiles:
         assert response.status_code == 200
         assert response.headers["content-type"] == content_type
 
-    def test_the_session_gate_keeps_the_manifest_behind_the_sign_in(self, client):
-        assert client.get(MANIFEST_PATH, follow_redirects=False).status_code != 200
-
     def test_a_page_build_without_the_manifest_is_refused(self, tmp_path):
         build = tmp_path / "build"
         shutil.copytree(FIXTURE_DIRECTORY, build)

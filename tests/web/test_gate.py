@@ -23,6 +23,7 @@ from skat.web.constants import (
     HEALTH_PATH,
     LOGIN_PATH,
     LOGOUT_PATH,
+    MANIFEST_PATH,
     NO_ACCESS_PATH,
 )
 from skat.web.words import SOURCE_LANGUAGE
@@ -202,6 +203,10 @@ class TestSignedOut:
     def test_a_build_file_outside_the_immutable_directory_and_every_other_page_stay_behind_the_sign_in(
         self, application, path
     ):
+        assert application.get(path, **FETCH_ACCEPT).status_code == 401
+
+    @pytest.mark.parametrize("path", [MANIFEST_PATH, "/icon-192.png", "/icon-512.png"])
+    def test_the_install_files_stay_behind_the_sign_in(self, application, path):
         assert application.get(path, **FETCH_ACCEPT).status_code == 401
 
     def test_the_version_file_is_public_because_the_page_asks_for_it_on_every_focus(self, application):
