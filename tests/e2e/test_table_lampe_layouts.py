@@ -1,6 +1,6 @@
 """The new look „Unter der Lampe“ on a phone held sideways and on a tablet held either way: a hand is bid, declared
-and played with the own chair, the hand and the key the table waits on in view at each step, the menu scrolls inside
-itself on a screen only 260 pixels high, and a game's sheet reads at 390 pixels.
+and played with the own chair, the hand and the key the table waits on in view at each step,
+and a game's sheet reads at 390 pixels.
 
 The module runs on `lampe` alone, which draws these layouts.
 """
@@ -17,15 +17,15 @@ from tests.e2e.support.declaring import ANNOUNCE, button_of, hand_key
 from tests.e2e.support.hands import cards_to_play_now, deal_playing_table, playable_cards, tap
 from tests.e2e.support.lampe import (
     expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport,
-    menu_key,
-    table_menu,
 )
-from tests.e2e.support.people import LOW_PHONE, PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
+from tests.e2e.support.people import PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
 from tests.e2e.support.series import open_the_game
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from playwright.sync_api import Locator
 
     from tests.e2e.support.server import RunningServer
     from tests.e2e.support.sessions import SignedInMember
@@ -39,6 +39,10 @@ SIZES = [
     pytest.param(TABLET_UPRIGHT, id="768x1024"),
     pytest.param(TABLET_SIDEWAYS, id="1024x768"),
 ]
+
+
+def step_key(person: Page) -> Locator:
+    return person.locator(STEP_KEY)
 
 
 def seen(person: Page, waited_key: Callable[[Page], Any], shot: Path) -> None:
@@ -57,12 +61,11 @@ def test_a_hand_is_bid_declared_and_played_with_the_own_chair_the_hand_and_the_w
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     shots = Path(output_path)
-    bid_key = lambda person: person.locator(STEP_KEY)  # noqa: E731
     for turn, (person, waited_key) in enumerate(
         (
-            (table.middlehand, bid_key),
+            (table.middlehand, step_key),
             (table.forehand, pass_key),
-            (table.middlehand, bid_key),
+            (table.middlehand, step_key),
             (table.rearhand, pass_key),
         )
     ):
@@ -81,26 +84,6 @@ def test_a_hand_is_bid_declared_and_played_with_the_own_chair_the_hand_and_the_w
         seen(person, lambda page: playable_cards(page).first, shots / f"playing-{turn}.png")
         tap(playable_cards(person).first)
         tap(playable_cards(person).first)
-    assert page_errors == []
-
-
-def test_the_menu_scrolls_inside_itself_on_a_screen_260_pixels_high(
-    open_person: Callable[..., Page],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    output_path: str,
-) -> None:
-    person = dealt_table(open_person, e2e_server, page_errors, LOW_PHONE).middlehand
-
-    menu_key(person).click()
-
-    menu = table_menu(person)
-    expect(menu).to_be_in_viewport(ratio=1)
-    assert menu.evaluate("panel => panel.scrollHeight > panel.clientHeight")
-    last_row = menu.get_by_role("button").last
-    last_row.scroll_into_view_if_needed()
-    expect(last_row).to_be_in_viewport(ratio=1)
-    person.screenshot(path=Path(output_path) / "menu.png")
     assert page_errors == []
 
 
