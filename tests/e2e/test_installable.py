@@ -46,6 +46,7 @@ def test_the_page_links_a_manifest_whose_icons_are_served(
     open_person: Callable[..., Page], e2e_server: RunningServer
 ) -> None:
     person = open_person(username="anna")
+    person.goto(f"{e2e_server.base_url}/")
     link = person.locator('link[rel="manifest"]')
     expect(link).to_have_attribute("href", MANIFEST_PATH)
     expect(link).to_have_attribute("crossorigin", "use-credentials")
