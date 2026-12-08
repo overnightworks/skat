@@ -97,10 +97,14 @@ _DEALT = re.compile(
 )
 
 
+def room(scope: Scope) -> Locator:
+    """The room, found by its look and not by its landmark's name, which reads in the page's language."""
+    return scope.locator("main[data-look='lampe']")
+
+
 def chairs(scope: Scope) -> Locator:
-    """The table's chairs, the only groups of the room that carry a seat; the room is found by its look, not by its
-    landmark's name, which reads in the page's language."""
-    return scope.locator("main[data-look='lampe']").get_by_role("group").and_(scope.locator(f"[{SEAT_ATTRIBUTE}]"))
+    """The table's chairs, the only groups of the room that carry a seat."""
+    return room(scope).get_by_role("group").and_(scope.locator(f"[{SEAT_ATTRIBUTE}]"))
 
 
 def chair(scope: Scope, seat: int) -> Locator:
@@ -626,7 +630,7 @@ def trick_for_you(scope: Scope) -> Locator:
 
 def room_in_motion(scope: Scope) -> Locator:
     """The room, once the page runs a motion set; it names none after the device asked for less."""
-    return scope.locator("main[data-look='lampe'][data-motion]")
+    return room(scope).and_(scope.locator("[data-motion]"))
 
 
 def announcement(scope: Scope) -> Locator:

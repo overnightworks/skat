@@ -24,6 +24,7 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
+from tests.e2e.support.lampe import room
 from tests.e2e.support.looks import Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
@@ -261,10 +262,7 @@ THE_TABLE_OVERFLOWS = {
     ".lobby-key": "The count of the waiting tables rides the lobby key's corner in lampe's surface.",
     ".portrait": "The stamp a chair's Kontra or Re word leaves and the cowbell of a nudge hang over the portrait's"
     " edges.",
-    ".chair": "In lampe's surface the stamp of a Kontra or Re word hangs over its chair's edge.",
-    ".stage": "The hand fans its cards past the screen's edge on a phone, and the stage holds the hand.",
-    ".holding": "The hand fans its cards about a point below them, so the outer ones turn past the hand's box and, on a"
-    " phone, the screen's edge.",
+    ".seat-stamp": "In lampe's surface the stamp of a Kontra or Re word hangs over its chair's edge.",
     ".skat-card": "The skat's two cards lie turned, so their corners reach past the skat's box.",
     ".chair:is(:nth-child(1), :nth-child(2))": "On a wide screen the far chairs stand past the stage's edges over the"
     " felt's round ends, where the scenes draw them.",
@@ -313,6 +311,6 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     page = surface.open(visit)
 
     if surface.on_the_table:
-        expect(page.locator("main[data-look='lampe']")).to_have_count(int(look is Look.LAMPE))
+        expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
     assert_render_pass(page, language=language, keys=CATALOG_KEYS, allow_overflow=surface.allow_overflow.keys())
