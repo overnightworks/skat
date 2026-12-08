@@ -259,9 +259,9 @@ THE_TABLE_OVERFLOWS = {
     ".menu-key": "The menu key's tap target reaches past its round glass on each side.",
     ".lamp": "The lamp stands on the felt's edge and reaches past it, and the pool of light under it is wider than the"
     " lamp itself.",
-    ".lobby-key": "The count of the waiting tables rides the lobby key's corner in lampe's surface.",
-    ".portrait": "The stamp a chair's Kontra or Re word leaves and the cowbell of a nudge hang over the portrait's"
-    " edges.",
+    ".lobby-key > b": "The count of the waiting tables rides the lobby key's corner in lampe's surface.",
+    ".chair[data-turn='true'] .portrait": "The brass ring and the pool of light of the chair on turn reach past its"
+    " portrait.",
     ".seat-stamp": "In lampe's surface the stamp of a Kontra or Re word hangs over its chair's edge.",
     ".skat-card": "The skat's two cards lie turned, so their corners reach past the skat's box.",
     ".chair:is(:nth-child(1), :nth-child(2))": "On a wide screen the far chairs stand past the stage's edges over the"
