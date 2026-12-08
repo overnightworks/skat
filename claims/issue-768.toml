@@ -1,0 +1,8 @@
+claim_id = "dc23416696154b4dad862cec59b60296"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "b536c8e79ffd24ea1963503d311c5fb681ed38c5"
+branch = "claude/issue-768-after-taking-the-skat-the-declarer-sees"
+scope = ["frontend/src", "src/skat/table", "src/skat/web", "tests"]
+opened_commit = "0dd931cbfb748ec09ab57f81b662bf7f1f46c886"
+whole_reason = "One fact from the declarer's view through its mark on the hand and the browser test that proves it."
