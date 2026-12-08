@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.hands import read
-from tests.e2e.support.looks import AGENTS_PANEL, Family, Look, look_of, on_its_look, show_on
+from tests.e2e.support.looks import AGENTS_PANEL, Family, Look, look_of, on_its_look, record_look
 
 if TYPE_CHECKING:
     from playwright.sync_api import FrameLocator, Locator
@@ -76,7 +76,7 @@ def switch_the_look(person: Page, look: Look) -> None:
     else:
         open_table_menu(person)
     person.get_by_role("switch", name=NEW_LOOK).click()
-    show_on(person.context, look)
+    record_look(person.context, look)
 
 
 def agents_panel(person: Page | FrameLocator) -> Locator:

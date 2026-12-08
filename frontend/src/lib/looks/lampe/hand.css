@@ -20,62 +20,66 @@
     z-index: 6;
     height: calc(var(--peek) + env(safe-area-inset-bottom));
     container-type: inline-size;
-    /* The step between two cards: they overlap by a third, and squeeze until the ten cards fit the width. */
+    /* How far the outer card's top corner swings out of its place, lifted: it turns about a point 1.7 card heights
+       below its top. */
+    --swing: calc((var(--card-height) * 1.7 + var(--lift)) * sin(calc((var(--cards) - 1) / 2 * var(--fan))));
+    /* The step between two cards: they overlap by a third, and squeeze until the ten cards, turned, fit the width. */
     --step: min(
         calc(var(--card-width) * 0.62),
-        calc((100cqw - var(--card-width) - 16 * var(--u)) / max(1, var(--n) - 1))
+        calc((100cqw - var(--card-width) - 2 * var(--swing) - 16 * var(--u)) / max(1, var(--cards) - 1))
     );
-    --span: calc(var(--card-width) + (var(--n) - 1) * var(--step));
+    --span: calc(var(--card-width) + (var(--cards) - 1) * var(--step));
 }
 
 /* The scene says how many cards the hand holds and each card's place is its child number, so a card knows its place
-   in the fan without a style of its own. */
+   in the fan without a style of its own. The count is not called --n: the page registers that name as a property that
+   does not inherit, so a card would read it as 0. */
 [data-look="lampe"] .holding[data-count="1"] {
-    --n: 1;
+    --cards: 1;
 }
 
 [data-look="lampe"] .holding[data-count="2"] {
-    --n: 2;
+    --cards: 2;
 }
 
 [data-look="lampe"] .holding[data-count="3"] {
-    --n: 3;
+    --cards: 3;
 }
 
 [data-look="lampe"] .holding[data-count="4"] {
-    --n: 4;
+    --cards: 4;
 }
 
 [data-look="lampe"] .holding[data-count="5"] {
-    --n: 5;
+    --cards: 5;
 }
 
 [data-look="lampe"] .holding[data-count="6"] {
-    --n: 6;
+    --cards: 6;
 }
 
 [data-look="lampe"] .holding[data-count="7"] {
-    --n: 7;
+    --cards: 7;
 }
 
 [data-look="lampe"] .holding[data-count="8"] {
-    --n: 8;
+    --cards: 8;
 }
 
 [data-look="lampe"] .holding[data-count="9"] {
-    --n: 9;
+    --cards: 9;
 }
 
 [data-look="lampe"] .holding[data-count="10"] {
-    --n: 10;
+    --cards: 10;
 }
 
 [data-look="lampe"] .holding[data-count="11"] {
-    --n: 11;
+    --cards: 11;
 }
 
 [data-look="lampe"] .holding[data-count="12"] {
-    --n: 12;
+    --cards: 12;
 }
 
 [data-look="lampe"] .held:nth-child(1) {
@@ -127,7 +131,7 @@
 }
 
 [data-look="lampe"] .held {
-    --turn: calc((var(--i) - (var(--n) - 1) / 2) * var(--fan));
+    --turn: calc((var(--i) - (var(--cards) - 1) / 2) * var(--fan));
     --rise: 0px;
     position: absolute;
     top: calc(var(--rise) * -1);
