@@ -623,7 +623,7 @@ def drawn_hand(table: TableRecord, random_source: random.Random) -> NewHand:
 def _chair_dealt_in(chair: Chair, *, starts_series: bool) -> Chair:
     """The chair at a deal: not ready; a person's „immer weiter“ ends with its series, an agent's stays."""
     person_ends_the_word = starts_series and chair.occupant is not None and not chair.occupant.is_agent
-    return replace(chair, ready=False, continues=chair.continues and not person_ends_the_word)
+    return copy.replace(chair, ready=False, continues=chair.continues and not person_ends_the_word)
 
 
 def dealt_next(table: TableRecord, new_hand: NewHand) -> TableRecord:
