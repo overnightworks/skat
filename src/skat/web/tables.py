@@ -311,14 +311,16 @@ class PushingAnswer(BaseModel):
 
 
 class HandAnswer(BaseModel):
-    """`waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to aborting it
-    (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the Ramsch's play
-    has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that multiplies the
-    Ramsch's score by; `abortable` is true when a chair of the hand is open.
+    """`from_skat` is those of `own_cards` the declarer took from the skat, named to him alone until he has put two
+    cards back; `waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to
+    aborting it (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the
+    Ramsch's play has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that
+    multiplies the Ramsch's score by; `abortable` is true when a chair of the hand is open.
     """
 
     dealer_seat: int
     own_cards: list[CardAnswer]
+    from_skat: list[CardAnswer]
     skat_count: int
     auction: AuctionAnswer
     declaring: DeclaringAnswer | None
@@ -574,6 +576,7 @@ def hand_answer_of(hand: HandView | None) -> HandAnswer | None:
     return HandAnswer(
         dealer_seat=hand.dealer_seat,
         own_cards=[card_answer_of(card) for card in hand.own_cards],
+        from_skat=[card_answer_of(card) for card in hand.from_skat],
         skat_count=hand.skat_count,
         auction=auction_answer_of(hand.auction),
         declaring=declaring_answer_of(hand.declaring),

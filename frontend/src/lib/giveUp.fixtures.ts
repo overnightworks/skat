@@ -91,6 +91,7 @@ export function tableWith(mine: number, request: GiveUp | null, changes: TableCh
         hand: {
             dealer_seat: 3,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: changes.waiting ?? null,
             abort: null,

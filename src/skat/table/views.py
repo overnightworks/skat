@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from skat.engine.bidding import PassedIn
-from skat.engine.cards import DECK
 from skat.engine.deal import next_dealer, positions_from
+from skat.engine.declaration import Stage
 from skat.engine.narrowing import present
 from skat.engine.ramsch import RamschPlaying
 from skat.engine.tricks import Playing
@@ -11,6 +11,7 @@ from skat.table.auction import AuctionView, auction_view_of
 from skat.table.awaiting import turn_seat_of
 from skat.table.bock import BockView, bock_view_of
 from skat.table.declaring import DeclaringView, declaring_view_of
+from skat.table.game_cards import in_deck_order
 from skat.table.game_list import (
     RamschResultView,
     ResultView,
@@ -95,6 +96,9 @@ class ChairView:
 class HandView:
     """The running hand as one viewer may see it: the dealer, their own cards in deck order, the skat's count.
 
+    `from_skat` is those of the own cards the viewer took from the skat as the declarer, in deck order, from the take
+    until two cards lie back; no other viewer is named one.
+
     `waiting_seat` is the open seat the hand waits for, the same for every viewer; while it is set the hand offers no
     step: no card to play, no value to bid, no word to say.
 
@@ -109,6 +113,7 @@ class HandView:
 
     dealer_seat: int
     own_cards: tuple[Card, ...]
+    from_skat: tuple[Card, ...]
     skat_count: int
     auction: AuctionView
     declaring: DeclaringView | None
@@ -228,6 +233,11 @@ def _skat_count(deal: Deal, state: Declaring | None, stage: Pushing | None) -> i
     return len(deal.skat if stage is None else stage.deal.skat)
 
 
+def _skat_in_a_hand(deal: Deal, state: Declaring | None) -> frozenset[Card]:
+    """The skat's cards while the declarer holds them among his twelve: from the take until two cards lie back."""
+    return frozenset(deal.skat) if state is not None and state.stage is Stage.DISCARDING else frozenset()
+
+
 def _acting_positions(
     viewer_positions: frozenset[Position], waiting_seat: int | None, waits_for_an_answer: bool
 ) -> frozenset[Position]:
@@ -264,7 +274,8 @@ def _hand_views(table: TableRecord, viewer_account_id: str) -> tuple[HandView | 
     pushes = 0 if stage is None else stage.pushes
     hand_view = HandView(
         dealer,
-        tuple(card for card in DECK if card in own_cards),
+        in_deck_order(own_cards),
+        in_deck_order(own_cards & _skat_in_a_hand(table.hand, state)),
         _skat_count(table.hand, state, stage),
         auction_view_of(table, viewer_account_id, dealer, waiting=waiting_seat is not None),
         declaring_view_of(
@@ -420,7 +431,8 @@ def view_of(
     The watchers are the connected accounts without a chair, each counted once. A chair is away when its occupant is not
     the viewer and has no connected stream; nothing is stored for it. While a hand runs, every chair shows its position
     and card count, and only the viewer's own cards are named: the declarer's hold the skat from the take to the
-    put-back, and an ouvert game's cards, or a declarer's after an opponent refused his shortening, are open to all. The
+    put-back, when his view alone says which of them came from it, and an ouvert game's cards, or a declarer's after an
+    opponent refused his shortening, are open to all. The
     skat is otherwise a count. While a game is played, the cards and counts are those still held, and played cards are
     shown only in the trick in progress and the last completed one. Between hands the view says whether the last hand
     was passed in or aborted by a vote and, while three chairs are occupied and the series goes on, who deals next;

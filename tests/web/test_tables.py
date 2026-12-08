@@ -488,6 +488,7 @@ class TestStandUp:
 HAND_KEYS = {
     "dealer_seat",
     "own_cards",
+    "from_skat",
     "skat_count",
     "auction",
     "declaring",

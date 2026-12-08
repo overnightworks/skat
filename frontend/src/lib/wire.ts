@@ -478,6 +478,7 @@ export type GiveUpOptionsAnswer = {
 export type HandAnswer = {
     dealer_seat: number;
     own_cards: CardAnswer[];
+    from_skat: CardAnswer[];
     skat_count: number;
     auction: AuctionAnswer;
     declaring: DeclaringAnswer | null;

@@ -372,6 +372,7 @@ describe("what the others see while the declarer decides", () => {
         hand: {
             dealer_seat: FOREHAND,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,
@@ -536,6 +537,7 @@ describe("the marks while a chair of the running hand is open", () => {
         hand: {
             dealer_seat: FOREHAND,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: REARHAND,
             abort: null,
