@@ -215,9 +215,14 @@ NEW_LOOK_SWITCH_SCRIPT = Template("""(() => {
 _look_of_context: WeakKeyDictionary[BrowserContext, Look] = WeakKeyDictionary()
 
 
-def show_on(context: BrowserContext, look: Look) -> None:
-    """Every page of `context` shows the table on `look`."""
+def record_look(context: BrowserContext, look: Look) -> None:
+    """Every page of `context` shows the table on `look`, as its person switched it; no script is installed."""
     _look_of_context[context] = look
+
+
+def show_on(context: BrowserContext, look: Look) -> None:
+    """Every page of a fresh `context` shows the table on `look`, its device switch set before the page's scripts."""
+    record_look(context, look)
     if look is not Look.TODAY:
         context.add_init_script(NEW_LOOK_SWITCH_SCRIPT)
 
