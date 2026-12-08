@@ -33,7 +33,7 @@ from webauth.oidc_login import AccessTokenRefusal
 
 from skat.engine.narrowing import present
 from skat.table.member_place import CallFacts, EndedRow
-from skat.table.records import SendAway, TableId
+from skat.table.records import EndedTable, SendAway, TableId
 from skat.table.service import CommandIdReusedError
 from skat.web.mcp import Exclusion, excluded
 from skat.web.tables import TABLES_PATH, CommandRequest, actor_of
@@ -343,9 +343,9 @@ class _Calling:
             self.tables.accounts_at_the_table, table_id, await self.presence.attendance(table_id.value)
         )
 
-    async def _offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> _Offers:
+    async def _offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> _Offers | EndedTable:
         """Every agent of the control, the roster's first and then the seated agents it does not hold, from one read of
-        the table.
+        the table; what stays of the table when it ended.
         """
         viewer = actor_of(request).account_id
         attendance = await self.presence.attendance(table_id.value)
@@ -374,6 +374,8 @@ class _Calling:
         )
         if offers is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
+        if isinstance(offers, EndedTable):
+            return offers
         listed = [
             _Offered(account, entry.key, entry.name, offer)
             for (account, entry), offer in zip(listening.items(), offers.listed, strict=True)
@@ -384,10 +386,21 @@ class _Calling:
         ]
         return _Offers(listed + seated, calls, offers.control, attendance)
 
+    async def _live_offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> _Offers:
+        """The control's agents for an act, which an ended table refuses as one that is not there."""
+        offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
+        if isinstance(offered, EndedTable):
+            raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
+        return offered
+
     async def control_of(self, request: Request, table_id: TableId) -> AgentControlAnswer:
         viewer_present = actor_of(request).account_id in await self._at_the_table(table_id)
         viewer_is_member = viewer_present and await self.membership.displayed(request)
         offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
+        if isinstance(offered, EndedTable):
+            # A page's read races the table's end, which reaches the page through its stream: the read is answered,
+            # not refused, so the browser logs no failed request for an end the person did not cause.
+            return AgentControlAnswer(shown=False, full=False, rows=[])
         rows = [row for agent in offered.rows if (row := _row_of(agent))]
         return AgentControlAnswer(shown=offered.control.shown, full=offered.control.full, rows=rows)
 
@@ -395,7 +408,7 @@ class _Calling:
         """What the call comes to. The cheap checks run first with the person counted a member, so a double tap, a full
         table or an absent owner cost no read of the issuer; the membership that grants the write is the fresh one.
         """
-        offered = await self._offered(request, table_id, viewer_is_member=True)
+        offered = await self._live_offered(request, table_id, viewer_is_member=True)
         chosen = next((agent for agent in offered.rows if agent.key == key), None)
         if chosen is None:
             return core.ControlRefusal.AGENT_UNAVAILABLE
@@ -459,7 +472,7 @@ class _Calling:
         """The agent of the key exactly when core answers `here` for it; the person's own refusals keep their
         tokens and any other answer, an agent that holds no chair here, is `agent-unavailable`, never a call's reason.
         """
-        offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
+        offered = await self._live_offered(request, table_id, viewer_is_member=viewer_is_member)
         chosen = next((agent for agent in offered.rows if agent.key == key), None)
         if chosen is None:
             return core.ControlRefusal.AGENT_UNAVAILABLE
@@ -555,7 +568,7 @@ def create_calling_router(
     )
     async def read_agents(table_id: str, request: Request, response: Response) -> AgentControlAnswer:
         """The viewer's control for calling agents: whether it is shown, and a row for each agent the viewer may call,
-        has called and is waiting for, or may send away.
+        has called and is waiting for, or may send away. A table that ended shows no control and has no row.
         """
         response.headers["Cache-Control"] = "no-store"
         return await calling.control_of(request, _table_of(table_id))

@@ -49,12 +49,12 @@ def create_call_router(call_origin: str | None, issuer: str, tables: TableServic
 
     @router.get(
         TABLES_PATH + "/{table_id}" + TABLE_PERSON_KEYS_SUFFIX,
-        responses={404: {"description": "No live table has this id."}},
+        responses={404: {"description": "No table has this id."}},
         openapi_extra=excluded(Exclusion.CALL_FRAME),
     )
     async def read_person_keys(table_id: TableIdInPath, response: Response) -> PersonKeysAnswer:
-        """The version of the live table and the person key of the account in each occupied chair, in seat order. A
-        free chair has no entry, and no account is named.
+        """The version of the table and the person key of the account in each occupied chair, in seat order. A free
+        chair has no entry, a table that ended has none, and no account is named.
         """
         response.headers["Cache-Control"] = "no-store"
         seated = await run_in_threadpool(tables.seated_accounts, table_id)
