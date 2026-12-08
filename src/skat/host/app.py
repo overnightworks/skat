@@ -633,11 +633,7 @@ def create_app(
     rounds: ServerRounds = STANDARD_ROUNDS,
     resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
-    presence: Presence | None = None,
 ) -> FastAPI:
-    """The app of one pod. `presence` defaults to the one this pod builds over `pods` and `tables`; a caller that
-    hands its own gets routes, streams and timers over it and its wakes.
-    """
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
     pages = load_built_pages(page_build)
     looks = read_look_manifests(page_build)
@@ -653,19 +649,8 @@ def create_app(
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     slots = StreamSlots(settings.streams_per_account)
     steps = tables.server_steps()
-    if presence is None:
-        presence = _presence(
-            settings,
-            tables,
-            steps,
-            clocks.chair,
-            scheduler,
-            WakeList(shared_wakes.publish),
-            pods,
-            changes,
-            relying_party.issuer,
-        )
-    wakes = presence.wakes
+    wakes = WakeList(shared_wakes.publish)
+    presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
