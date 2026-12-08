@@ -28,6 +28,7 @@ from skat.web.tables import (
 from skat.web.wakes import AccountTopic, OpenTablesTopic
 
 if TYPE_CHECKING:
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
     from skat.web.wakes import WakeList
@@ -68,7 +69,9 @@ def stand_up(table_id: TableIdInPath, body: CommandRequest) -> StandUp:
     return StandUp(command_id=body.command_id, table_id=table_id)
 
 
-def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeList, choice_url: str) -> APIRouter:
+def _create_chairs_router(
+    tables: TableService, presence: Presence, reactions: ReactionLog, wakes: WakeList, choice_url: str
+) -> APIRouter:
     router = APIRouter()
 
     @router.post(
@@ -88,7 +91,7 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
         # The link is the person's own: an agent refused a seat cannot say yes for anyone.
         link = choice_url if actor.kind is OccupantKind.PERSON else None
         answer = await command_answer(
-            partial(tables.sit, actor, command), presence, table_id, response, choice_url=link
+            partial(tables.sit, actor, command), presence, reactions, table_id, response, choice_url=link
         )
         # A sit while a result is pending marks the sitter ready, which may complete the marks.
         if isinstance(answer, TableAnswer):
@@ -101,11 +104,13 @@ def _create_chairs_router(tables: TableService, presence: Presence, wakes: WakeL
                 presence.end_answer_watch.watch(table_id, END_ANSWER_SECONDS)
         return answer
 
-    stand_up.add_to(router, tables, presence)
+    stand_up.add_to(router, tables, presence, reactions)
     return router
 
 
-def create_seating_router(tables: TableService, presence: Presence, wakes: WakeList, choice_url: str) -> APIRouter:
+def create_seating_router(
+    tables: TableService, presence: Presence, reactions: ReactionLog, wakes: WakeList, choice_url: str
+) -> APIRouter:
     """The routes that open a table and take or leave its chairs; `choice_url` is where a person refused a chair for
     not having said yes to agents is told to say it.
     """
@@ -147,5 +152,5 @@ def create_seating_router(tables: TableService, presence: Presence, wakes: WakeL
         view = present(view)
         return answer_of(view)
 
-    router.include_router(_create_chairs_router(tables, presence, wakes, choice_url))
+    router.include_router(_create_chairs_router(tables, presence, reactions, wakes, choice_url))
     return router

@@ -7,8 +7,10 @@ from webauth_testing.single_process_stores import SingleProcessStores
 
 from skat.host.app import PodLinks
 from skat.web.sign_in import LoggingAuditSink
+from tests.support.in_memory_held_answers import InMemoryHeldAnswers
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.in_memory_leases import InMemoryLeases
+from tests.support.in_memory_reactions import InMemoryReactionLog
 
 if TYPE_CHECKING:
     from webauth.ports import AuditSink
@@ -33,5 +35,7 @@ def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -
         wake_channel=FakeWakeBus().pod(),
         place_store=InMemoryAgentPlace(**lease_clock, store_timer=store_timer),
         stream_leases=InMemoryLeases(),
+        reactions=InMemoryReactionLog(**lease_clock),
+        held_answers=InMemoryHeldAnswers(**lease_clock),
     )
     return {"pods": replace(links, **overrides)}

@@ -184,7 +184,7 @@ class TestAPersonKnownYesAndAnAgentSitTogether:
 class TestACallRefusedWhereAPersonSits(CallingTable):
     @pytest.fixture
     def skat(self, hold, issuer, time, changes, served):
-        yield from running_skat(hold, issuer, time, resource_changes=changes.wired, pod={"sharing_list": served})
+        yield from running_skat(hold, issuer, time, pod={"resource_changes": changes.wired, "sharing_list": served})
 
     @pytest.fixture
     def felix(self, skat, issuer, served):

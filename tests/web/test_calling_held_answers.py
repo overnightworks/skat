@@ -9,6 +9,7 @@ from starlette.requests import Request
 from webauth.oidc_login import AccessTokenRefusal, AccessTokenRefusalReason
 
 from skat.web.calling import AGENT_ADDERS_GROUP, DISPLAY_REFUSAL_HOLD, CallerMembership
+from tests.support.in_memory_held_answers import InMemoryHeldAnswers
 from tests.support.signed_in import signed_in_member
 from tests.web.support.calling import call, listening, only_row, person, read_control, refresh_grants
 from tests.web.support.changes import RecordedChanges
@@ -23,7 +24,12 @@ def changes():
 
 
 @pytest.fixture
-def skat(hold, issuer, time, changes):
+def held_answers(time):
+    return InMemoryHeldAnswers(time.clock)
+
+
+@pytest.fixture
+def skat(hold, issuer, time, changes, held_answers):
     issuer.revoke_refresh_tokens = False
     skat = Skat(
         lambda: hold,
@@ -31,7 +37,7 @@ def skat(hold, issuer, time, changes):
         chair_clock=time.clock,
         chair_scheduler=time,
         now=time.moment,
-        resource_changes=changes.wired,
+        pod={"held_answers": held_answers, "resource_changes": changes.wired},
     )
     with skat.client:
         yield skat
@@ -96,8 +102,8 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
 
         assert (shown, refresh_grants(issuer)) == (False, 2)
 
-    def test_a_restarted_app_holds_no_answer_and_lists_an_agent_after_its_next_listen(
-        self, skat, issuer, hold, felix, table_id
+    def test_a_restarted_app_keeps_the_held_answer_and_lists_an_agent_after_its_next_listen(
+        self, skat, issuer, hold, held_answers, felix, table_id
     ):
         with listening(skat, issuer, felix, "Nova", NOVA):
             only_row(skat, felix, table_id)
@@ -106,7 +112,7 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
             store=skat.store,
             stores=skat.stores,
             issuer_calls=issuer.calls,
-            resource_changes=RecordedChanges().wired,
+            pod={"held_answers": held_answers, "resource_changes": RecordedChanges().wired},
         )
 
         with restarted.client, streams_of(restarted, table_id, [(felix.headers, None)]):
@@ -118,7 +124,7 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
             {"shown": True, "full": False, "rows": []},
             ["Nova"],
         )
-        assert refresh_grants(issuer) == 2
+        assert refresh_grants(issuer) == 1
 
 
 class FakeGroups:
@@ -157,16 +163,18 @@ class TestAnAnswerHeldForTheSessionCap:
         return [0.0]
 
     @pytest.fixture
+    def held_answers(self, now):
+        return InMemoryHeldAnswers(lambda: now[0])
+
+    @pytest.fixture
     def cap(self, skat):
         return skat.config.session_lifetime.absolute_max_age_seconds
 
     @pytest.fixture
-    def membership(self, skat, groups, now):
-        return CallerMembership(groups, skat.config, "an-issuer", lambda: now[0])
+    def membership(self, skat, groups, held_answers):
+        return CallerMembership(groups, skat.config, "an-issuer", held_answers)
 
-    def test_is_dropped_at_the_next_control_read_of_anyone_once_the_cap_has_passed(
-        self, skat, membership, groups, now, cap
-    ):
+    def test_is_read_again_once_the_cap_has_passed(self, skat, membership, groups, now, cap):
         ended, _ = request_of(skat)
         other, _ = request_of(skat)
         displayed(membership, ended)
@@ -203,7 +211,7 @@ class TestARefusedRead:
     @pytest.mark.parametrize("reason", list(AccessTokenRefusalReason))
     def test_answers_no_member_at_the_display_and_is_handed_on_by_a_call_whatever_the_reason(self, skat, reason):
         groups = FakeGroups(AccessTokenRefusal(reason))
-        held = CallerMembership(groups, skat.config, "an-issuer", lambda: 0.0)
+        held = CallerMembership(groups, skat.config, "an-issuer", InMemoryHeldAnswers(lambda: 0.0))
         request, _ = request_of(skat)
 
         assert displayed(held, request) == [False]

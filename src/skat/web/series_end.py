@@ -8,6 +8,7 @@ from skat.web.tables import CommandRequest, TableIdInPath  # noqa: TC001 - FastA
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
     from skat.web.tables import TableAnswer
@@ -45,5 +46,5 @@ def refuse_to_end_series(table_id: TableIdInPath, body: CommandRequest) -> Serie
     return SeriesEndCommand(command_id=body.command_id, table_id=table_id)
 
 
-def create_series_end_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, agree_to_end_series, refuse_to_end_series)
+def create_series_end_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, agree_to_end_series, refuse_to_end_series)

@@ -8,6 +8,7 @@ from tests.support.attendance import streaming
 from tests.support.ended_tables import end_the_table
 from tests.support.fake_tables import in_memory_tables
 from tests.support.idle_presence import AGENT_FACTS, idle_presence
+from tests.support.in_memory_reactions import InMemoryReactionLog
 from tests.support.seated_tables import BEN, OPENER
 from tests.web.support.skat import UNKNOWN_ID
 from tests.web.support.streams import (
@@ -202,6 +203,7 @@ class TestTheTableSourceMoves:
             presence = idle_presence()
             source = TableSource(
                 presence,
+                InMemoryReactionLog(),
                 reader(service, table_id),
                 version_reader(service, table_id),
                 leased_reader(service, table_id),

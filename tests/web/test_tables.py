@@ -5,7 +5,6 @@ import pytest
 from skat.engine.bidding import Awaiting
 from skat.engine.cards import Rank, Suit
 from skat.engine.deal import Position, positions_from
-from skat.table.service import TableService
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.declaring import TABLE_DECLARING_TAKE_SUFFIX
 from skat.web.kontra import TABLE_KONTRA_SUFFIX
@@ -18,7 +17,6 @@ from skat.web.playing import (
 )
 from skat.web.presence import Presence
 from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX
-from skat.web.seating import create_seating_router
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX
 from skat.web.style import TABLE_STYLE_SUFFIX
 from skat.web.table_tokens import AWAITING_TOKENS, POSITION_TOKENS, RANK_TOKENS, SUIT_TOKENS
@@ -27,7 +25,6 @@ from skat.web.tables import (
     TABLE_SIT_SUFFIX,
     TABLE_STAND_SUFFIX,
     TABLES_PATH,
-    create_tables_router,
 )
 from skat.web.wakes import AccountTopic
 from tests.support.faulty_tables import FaultyTableTransactions
@@ -39,12 +36,11 @@ from tests.support.idle_presence import (
     idle_end_answers,
     idle_hold,
     idle_next_deal,
-    idle_presence,
     idle_wakes,
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.support.page_build import fixture_pages, fixture_styles, served_shell
+from tests.support.page_build import fixture_styles, served_shell
 from tests.support.payload_cards import (
     CARDS_BY_SEAT,
     DEALER_SEAT,
@@ -55,7 +51,7 @@ from tests.support.payload_cards import (
 )
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import card, card_body
-from tests.web.support.skat import FETCH, NAVIGATION, UNKNOWN_ID, read
+from tests.web.support.skat import FETCH, NAVIGATION, UNKNOWN_ID, Skat, read
 
 
 class TestCreateTable:
@@ -73,9 +69,9 @@ class TestCreateTable:
             (3, None, False),
         ]
 
-    def test_wakes_the_account_of_the_opener_after_the_commit(self, skat):
+    def test_wakes_the_account_of_the_opener_after_the_commit(self, skat, wake_list):
         headers, opener = skat.member()
-        heard = counting_account_wakes(skat, opener)
+        heard = counting_account_wakes(wake_list, opener)
 
         skat.create(headers)
 
@@ -213,14 +209,14 @@ def stand_after_sitting(skat, headers, table_id):
 
 
 class RecordingPresence(Presence):
-    def __init__(self):
+    def __init__(self, wakes):
         super().__init__(
             idle_hold(),
             idle_next_deal(),
             idle_empty_table(),
             idle_ask_pulse(),
             idle_agent_leases(),
-            idle_wakes(),
+            wakes,
             InMemoryLeases(),
             idle_end_answers(),
             tell_no_standing,
@@ -233,26 +229,27 @@ class RecordingPresence(Presence):
         super().wake_table(table_id)
 
 
-def answering_first(skat, tables, presence, wakes=None):
-    """Route requests through tables and seating routers that have this service, presence and wake list, ahead of
-    the composed ones.
-    """
-    composed = list(skat.app.router.routes)
-    skat.app.include_router(
-        create_seating_router(tables, presence, wakes or idle_wakes(), "https://issuer.test.invalid/account")
-    )
-    skat.app.include_router(create_tables_router(tables, fixture_pages().shell, presence))
-    skat.app.router.routes[:] = skat.app.router.routes[len(composed) :] + composed
-
-
-def counting_account_wakes(skat, *accounts):
-    """Seating routers over a wake list in which one stream listens to each account; returns what each hears."""
-    wakes = idle_wakes()
+def counting_account_wakes(wakes, *accounts):
+    """One stream on `wakes` listens to each account; returns what each hears."""
     heard = {account.id: [] for account in accounts}
     for account in accounts:
         wakes.register([AccountTopic(account.id)], lambda account=account: heard[account.id].append(1))
-    answering_first(skat, TableService(skat.store), idle_presence(wakes), wakes)
     return heard
+
+
+@pytest.fixture
+def wake_list():
+    return idle_wakes()
+
+
+@pytest.fixture
+def presence(wake_list):
+    return RecordingPresence(wake_list)
+
+
+@pytest.fixture
+def skat(sign_in_settings, wake_list, presence):
+    return Skat(sign_in_settings, presence=presence)
 
 
 @pytest.fixture
@@ -280,11 +277,9 @@ class TestSitDown:
     @pytest.mark.parametrize(
         "act", [pytest.param(sit_at_seat_two, id="sit"), pytest.param(stand_after_sitting, id="stand")]
     )
-    def test_answers_an_occupant_with_a_connected_stream_as_present(self, skat, table, act):
+    def test_answers_an_occupant_with_a_connected_stream_as_present(self, skat, presence, table, act):
         table_id, owner = table
         headers, _ = skat.member()
-        presence = idle_presence()
-        answering_first(skat, TableService(skat.store), presence)
         asyncio.run(presence.subscribe(table_id, owner.id, lambda: None))
 
         answer = act(skat, headers, table_id)
@@ -363,57 +358,58 @@ class TestSitDown:
         assert skat.store.tables == {}
         assert skat.store.receipts == {}
 
-    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, table):
+    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, presence, table):
         table_id, _ = table
         headers, _ = skat.member()
-        presence = RecordingPresence()
-        answering_first(skat, TableService(skat.store), presence)
+        presence.woken.clear()
 
         skat.sit(headers, table_id, 2)
 
         assert presence.woken == [table_id]
 
-    def test_a_refusal_changes_nothing_and_wakes_nobody(self, skat, table):
+    def test_a_refusal_changes_nothing_and_wakes_nobody(self, skat, presence, table):
         table_id, _ = table
         headers, _ = skat.member()
-        presence = RecordingPresence()
-        answering_first(skat, TableService(skat.store), presence)
+        presence.woken.clear()
 
         skat.sit(headers, table_id, 1)
 
         assert presence.woken == []
 
-    def test_wakes_the_account_of_the_sitter_and_no_other_after_the_commit(self, skat, table):
+    def test_wakes_the_account_of_the_sitter_and_no_other_after_the_commit(self, skat, wake_list, table):
         table_id, owner = table
         headers, sitter = skat.member()
-        heard = counting_account_wakes(skat, sitter, owner)
+        heard = counting_account_wakes(wake_list, sitter, owner)
 
         skat.sit(headers, table_id, 2)
 
         assert heard == {sitter.id: [1], owner.id: []}
 
-    def test_a_refusal_wakes_no_account(self, skat, table):
+    def test_a_refusal_wakes_no_account(self, skat, wake_list, table):
         table_id, _ = table
         headers, sitter = skat.member()
-        heard = counting_account_wakes(skat, sitter)
+        heard = counting_account_wakes(wake_list, sitter)
 
         skat.sit(headers, table_id, 1)
 
         assert heard == {sitter.id: []}
 
-    def test_a_failing_transaction_writes_and_publishes_nothing(self, skat, table):
+    def test_a_failing_transaction_writes_and_publishes_nothing(self, skat, sign_in_settings, table):
         table_id, _ = table
-        headers, _ = skat.member()
-        presence = RecordingPresence()
-
-        faulty = TableService(FaultyTableTransactions(skat.store, receipt_failure=RuntimeError("connection lost")))
-        answering_first(skat, faulty, presence)
+        failing_presence = RecordingPresence(idle_wakes())
+        failing = Skat(
+            sign_in_settings,
+            store=FaultyTableTransactions(skat.store, receipt_failure=RuntimeError("connection lost")),
+            stores=skat.stores,
+            presence=failing_presence,
+        )
+        headers, _ = failing.member()
         before = (dict(skat.store.tables), dict(skat.store.receipts))
 
         with pytest.raises(RuntimeError, match="connection lost"):
-            skat.sit(headers, table_id, 2)
+            failing.sit(headers, table_id, 2)
 
-        assert presence.woken == []
+        assert failing_presence.woken == []
         state = (skat.store.tables, skat.store.receipts)
         assert state == before
 
@@ -473,12 +469,11 @@ class TestStandUp:
 
         assert skat.stand(headers, UNKNOWN_ID).status_code == 404
 
-    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, table):
+    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, presence, table):
         table_id, _ = table
         headers, _ = skat.member()
         skat.sit(headers, table_id, 2)
-        presence = RecordingPresence()
-        answering_first(skat, TableService(skat.store), presence)
+        presence.woken.clear()
 
         skat.stand(headers, table_id, command_id="command-stand")
 
