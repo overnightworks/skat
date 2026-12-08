@@ -1,8 +1,0 @@
-claim_id = "910d3a553096409cb04242d8597003c7"
-agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
-role = "builder"
-base = "14f061f11c78f9551e3ba3572776c5024fc1b836"
-branch = "claude/issue-1270-render-pass-lampe-look"
-scope = ["frontend/src/lib/looks/lampe/hand.css", "tests/e2e/support", "tests/e2e/test_render_languages.py"]
-opened_commit = "f71ddd019dafd2163e2cd34b9a3acd775cbb1a2e"
-whole_reason = "One fixture and the shared look helper it reuses."
