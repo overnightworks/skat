@@ -199,14 +199,18 @@ class TestSignedOut:
         assert response.status_code == 200
         assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
-    @pytest.mark.parametrize("path", ["/_app/env.js", "/_app/immutable", "/"])
-    def test_a_build_file_outside_the_immutable_directory_and_every_other_page_stay_behind_the_sign_in(
-        self, application, path
-    ):
-        assert application.get(path, **FETCH_ACCEPT).status_code == 401
-
-    @pytest.mark.parametrize("path", [MANIFEST_PATH, "/icon-192.png", "/icon-512.png"])
-    def test_the_install_files_stay_behind_the_sign_in(self, application, path):
+    @pytest.mark.parametrize(
+        "path",
+        [
+            pytest.param("/_app/env.js", id="build file outside the immutable directory"),
+            pytest.param("/_app/immutable", id="immutable directory itself"),
+            pytest.param("/", id="start page"),
+            pytest.param(MANIFEST_PATH, id="manifest"),
+            pytest.param("/icon-192.png", id="small icon"),
+            pytest.param("/icon-512.png", id="large icon"),
+        ],
+    )
+    def test_every_file_and_page_that_is_not_public_stays_behind_the_sign_in(self, application, path):
         assert application.get(path, **FETCH_ACCEPT).status_code == 401
 
     def test_the_version_file_is_public_because_the_page_asks_for_it_on_every_focus(self, application):
