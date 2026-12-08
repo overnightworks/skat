@@ -131,8 +131,8 @@ def decide_ready(table: TableRecord, actor: Actor, command: ReadyCommand) -> Dec
 
 def decide_continues(table: TableRecord, actor: Actor) -> Decision:
     """The actor's chair continues after each result from now on: no chair, then the word stands until it is taken
-    back or the chair changes hands. A result that is pending counts at once, as a sitter's does, unless the series is
-    over.
+    back, the chair changes hands or the next series is dealt. A result that is pending counts at once, as a
+    sitter's does, unless the series is over.
 
     A chair that already continues stays as it is, with no new version.
     """
