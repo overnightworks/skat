@@ -110,7 +110,7 @@ class CallingTable:
 
     @pytest.fixture
     def skat(self, hold, issuer, time, changes):
-        yield from running_skat(hold, issuer, time, resource_changes=changes.wired)
+        yield from running_skat(hold, issuer, time, pod={"resource_changes": changes.wired})
 
     @pytest.fixture
     def felix(self, skat, issuer):

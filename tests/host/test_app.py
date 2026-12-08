@@ -325,7 +325,7 @@ class TestCreateApp:
     @pytest.mark.parametrize(
         "dead_pod",
         [
-            pytest.param(lambda: {"resource_changes": DeadChanges, **single_pod()}, id="resource-changes-dead"),
+            pytest.param(lambda: single_pod(resource_changes=DeadChanges), id="resource-changes-dead"),
             pytest.param(lambda: single_pod(place_store=LapseServiceEnds()), id="lapse-service-ended"),
         ],
     )

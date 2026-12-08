@@ -138,14 +138,20 @@ def end_with_sigterm() -> None:
     signal.raise_signal(signal.SIGTERM)
 
 
+def _agent_changes(store: PlaceStore) -> ResourceChanges:
+    """The changes the pods tell their listening agents through `store`."""
+    return ResourceChanges(store)
+
+
 @dataclass(frozen=True, kw_only=True)
 class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
     with its name and owner, the leases that count who watches which table, the reactions thrown at tables, the held
     answers of who may call agents, how a pod stops itself when the wake channel cannot be heard, and the timers of
-    the presence they all run. `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None
-    while it has no valid list); no source means the app has not adopted the admission.
+    the presence they all run. `resource_changes` makes the changes the pods tell their agents over the place store.
+    `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None while it has no valid
+    list); no source means the app has not adopted the admission.
     """
 
     rate_limits: RateLimitBackend
@@ -157,6 +163,7 @@ class PodLinks:
     end_process: Callable[[], None] = end_with_sigterm
     sharing_list: Callable[[], SharingList | None] | None = None
     timers: PresenceTimers = PRODUCTION_TIMERS
+    resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes
 
 
 def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
@@ -235,11 +242,6 @@ def _agent_roster(
     sign_in_configs: SignInConfigs,
 ) -> AgentRoster:
     return AgentRoster(changes.listeners, relying_party.issuer, leases, sign_in_configs.web_auth.signing_key)
-
-
-def _agent_changes(store: PlaceStore) -> ResourceChanges:
-    """The changes the pods tell their listening agents through `store`."""
-    return ResourceChanges(store)
 
 
 def _telling_agents(tables: TableService, changes: ResourceChanges, issuer: str) -> TableService:
@@ -631,9 +633,12 @@ def create_app(
     clocks: Clocks = STANDARD_CLOCKS,
     chair_scheduler: Scheduler | None = None,
     rounds: ServerRounds = STANDARD_ROUNDS,
-    resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
+    presence: Presence | None = None,
 ) -> FastAPI:
+    """The app of one pod. `presence` defaults to the one this pod builds over `pods` and `tables`; a caller that
+    hands its own gets routes, streams and timers over it and its wakes.
+    """
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
     pages = load_built_pages(page_build)
     looks = read_look_manifests(page_build)
@@ -641,7 +646,7 @@ def create_app(
     auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
     relying_party = auth.relying_party
 
-    changes = resource_changes(pods.place_store)
+    changes = pods.resource_changes(pods.place_store)
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _admitting(_telling_agents(tables, changes, relying_party.issuer), pods.sharing_list, relying_party.issuer)
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
@@ -649,8 +654,19 @@ def create_app(
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     slots = StreamSlots(settings.streams_per_account)
     steps = tables.server_steps()
-    wakes = WakeList(shared_wakes.publish)
-    presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
+    if presence is None:
+        presence = _presence(
+            settings,
+            tables,
+            steps,
+            clocks.chair,
+            scheduler,
+            WakeList(shared_wakes.publish),
+            pods,
+            changes,
+            relying_party.issuer,
+        )
+    wakes = presence.wakes
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)

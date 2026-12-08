@@ -51,6 +51,5 @@ def _one_pod(shared, changes, hold, issuer, time):
         time,
         store=shared.tables,
         stores=shared.stores,
-        pod=shared.pod_links(),
-        resource_changes=changes.wired,
+        pod={**shared.pod_links(), "resource_changes": changes.wired},
     )

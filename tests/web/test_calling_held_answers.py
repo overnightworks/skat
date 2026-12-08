@@ -37,8 +37,7 @@ def skat(hold, issuer, time, changes, held_answers):
         chair_clock=time.clock,
         chair_scheduler=time,
         now=time.moment,
-        resource_changes=changes.wired,
-        pod={"held_answers": held_answers},
+        pod={"held_answers": held_answers, "resource_changes": changes.wired},
     )
     with skat.client:
         yield skat
@@ -113,8 +112,7 @@ class TestTheDisplayReadsTheGroupsOncePerSession:
             store=skat.store,
             stores=skat.stores,
             issuer_calls=issuer.calls,
-            resource_changes=RecordedChanges().wired,
-            pod={"held_answers": held_answers},
+            pod={"held_answers": held_answers, "resource_changes": RecordedChanges().wired},
         )
 
         with restarted.client, streams_of(restarted, table_id, [(felix.headers, None)]):
