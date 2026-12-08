@@ -89,10 +89,11 @@ class TestImmerWeiter:
         end_the_first_game(server.store, table_id, 2)
         says_word(server, people[0][0], table_id, TABLE_CONTINUES_SUFFIX, "continues-0001")
 
-        answer = weiter(server, people[2][0], table_id)
+        with streams_of(server, table_id, people[:3]):
+            answer = weiter(server, people[2][0], table_id)
+            after = server.store.tables[table_id]
 
         assert answer.status_code == 200, answer.text
-        after = server.store.tables[table_id]
         assert (after.hand is not None, [chair.continues for chair in after.chairs]) == (True, [True, False, False])
 
     def test_taking_the_word_back_brings_the_weiter_of_the_chair_back(self, server, seated):
