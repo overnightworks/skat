@@ -249,7 +249,7 @@ def presence(wakes):
 
 @pytest.fixture
 def skat(sign_in_settings, wakes, presence):
-    return Skat(sign_in_settings, wakes=wakes, presence=presence)
+    return Skat(sign_in_settings, presence=presence)
 
 
 @pytest.fixture
