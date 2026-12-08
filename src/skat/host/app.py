@@ -338,7 +338,7 @@ def _presence(
     steps: ServerSteps,
     clock: Callable[[], float],
     scheduler: Scheduler,
-    wakes: WakeList,
+    shared_wakes: SharedWakes,
     pods: PodLinks,
     changes: ResourceChanges,
     issuer: str,
@@ -349,7 +349,7 @@ def _presence(
         _empty_table(settings, steps),
         _ask_pulse(steps, view_changed_signal(changes, issuer)),
         _agent_leases(tables, pods.place_store, issuer),
-        wakes,
+        WakeList(shared_wakes.publish),
         pods.stream_leases,
         _end_answers(steps),
         _standing_signal(tables),
@@ -656,15 +656,7 @@ def create_app(
     steps = tables.server_steps()
     if presence is None:
         presence = _presence(
-            settings,
-            tables,
-            steps,
-            clocks.chair,
-            scheduler,
-            WakeList(shared_wakes.publish),
-            pods,
-            changes,
-            relying_party.issuer,
+            settings, tables, steps, clocks.chair, scheduler, shared_wakes, pods, changes, relying_party.issuer
         )
     wakes = presence.wakes
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)

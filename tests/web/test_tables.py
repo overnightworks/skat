@@ -69,9 +69,9 @@ class TestCreateTable:
             (3, None, False),
         ]
 
-    def test_wakes_the_account_of_the_opener_after_the_commit(self, skat, wakes):
+    def test_wakes_the_account_of_the_opener_after_the_commit(self, skat, wake_list):
         headers, opener = skat.member()
-        heard = counting_account_wakes(wakes, opener)
+        heard = counting_account_wakes(wake_list, opener)
 
         skat.create(headers)
 
@@ -238,17 +238,17 @@ def counting_account_wakes(wakes, *accounts):
 
 
 @pytest.fixture
-def wakes():
+def wake_list():
     return idle_wakes()
 
 
 @pytest.fixture
-def presence(wakes):
-    return RecordingPresence(wakes)
+def presence(wake_list):
+    return RecordingPresence(wake_list)
 
 
 @pytest.fixture
-def skat(sign_in_settings, wakes, presence):
+def skat(sign_in_settings, wake_list, presence):
     return Skat(sign_in_settings, presence=presence)
 
 
@@ -376,19 +376,19 @@ class TestSitDown:
 
         assert presence.woken == []
 
-    def test_wakes_the_account_of_the_sitter_and_no_other_after_the_commit(self, skat, wakes, table):
+    def test_wakes_the_account_of_the_sitter_and_no_other_after_the_commit(self, skat, wake_list, table):
         table_id, owner = table
         headers, sitter = skat.member()
-        heard = counting_account_wakes(wakes, sitter, owner)
+        heard = counting_account_wakes(wake_list, sitter, owner)
 
         skat.sit(headers, table_id, 2)
 
         assert heard == {sitter.id: [1], owner.id: []}
 
-    def test_a_refusal_wakes_no_account(self, skat, wakes, table):
+    def test_a_refusal_wakes_no_account(self, skat, wake_list, table):
         table_id, _ = table
         headers, sitter = skat.member()
-        heard = counting_account_wakes(wakes, sitter)
+        heard = counting_account_wakes(wake_list, sitter)
 
         skat.sit(headers, table_id, 1)
 
