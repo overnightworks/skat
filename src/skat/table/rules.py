@@ -420,9 +420,9 @@ def hand_ended(before: TableRecord, after: TableRecord) -> bool:
 def dealt(table: TableRecord, new_hand: NewHand, *, version: int) -> TableRecord:
     """The table with a new hand: its dealer, its cards, an empty auction, no chair ready and one more deal counted
     in its series; at a series' end this deal is the next series' first, so the list empties, the count starts at
-    one, the series' number rises and its length and options are the saved next settings, else the last series'. A deal
-    clears the end proposal, the early end, the minute of „Neue Serie“ and the saved settings. Every deal goes through
-    here.
+    one, the series' number rises, its length and options are the saved next settings, else the last series', and a
+    person's standing word to continue ends. A deal clears the end proposal, the early end, the minute of
+    „Neue Serie“ and the saved settings. Every deal goes through here.
     """
     starts_series = series_over(table)
     series = table.series
@@ -444,7 +444,7 @@ def dealt(table: TableRecord, new_hand: NewHand, *, version: int) -> TableRecord
     return TableRecord(
         id=table.id,
         version=version,
-        chairs=tuple(replace(chair, ready=False) for chair in table.chairs),
+        chairs=tuple(_chair_dealt_in(chair, starts_series=starts_series) for chair in table.chairs),
         dealer=new_hand.dealer,
         hand=new_hand.hand,
         progress=HandProgress(),
@@ -618,6 +618,12 @@ def drawn_hand(table: TableRecord, random_source: random.Random) -> NewHand:
     """
     dealer = draw_dealer(random_source) if table.dealer is None else next_dealer(table.dealer)
     return NewHand(dealer, deal(random_source))
+
+
+def _chair_dealt_in(chair: Chair, *, starts_series: bool) -> Chair:
+    """The chair at a deal: not ready; a person's „immer weiter“ ends with its series, an agent's stays."""
+    person_ends_the_word = starts_series and chair.occupant is not None and not chair.occupant.is_agent
+    return replace(chair, ready=False, continues=chair.continues and not person_ends_the_word)
 
 
 def dealt_next(table: TableRecord, new_hand: NewHand) -> TableRecord:

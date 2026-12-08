@@ -251,6 +251,22 @@ class TestDecideStopContinuing:
         assert (decision.refusal, decision.table) == (Refusal.NOT_SEATED, table)
 
 
+class TestTheWordAtANewSeries:
+    @staticmethod
+    def the_next_series_dealt(table: TableRecord) -> TableRecord:
+        return dealt_next(table, drawn_hand(table, random.Random(3)))  # noqa: S311 - a seeded source makes the deal reproducible
+
+    def test_a_person_s_word_does_not_carry_into_the_next_series(self):
+        table = decide_continues(at_the_end(), BEN).table
+
+        assert chairs_that_continue(self.the_next_series_dealt(table)) == []
+
+    def test_an_agent_s_word_stays_through_the_next_series(self):
+        table = decide_continues(with_agents(at_the_end(), 1, 2, 3), BEN).table
+
+        assert chairs_that_continue(self.the_next_series_dealt(table)) == [2]
+
+
 def new_series(series: int = 1, settings: int = 0) -> NewSeriesCommand:
     return NewSeriesCommand(command_id="command-new-series", table_id="0" * 32, series=series, settings=settings)
 
