@@ -1,4 +1,5 @@
 import re
+import shutil
 from typing import ClassVar
 
 import pytest
@@ -7,11 +8,11 @@ from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException
 from webauth.policies import SecurityHeadersPolicy, default_content_security_policy
 
-from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH
-from skat.web.routes import create_router, unknown_address_handler
+from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH, MANIFEST_PATH
+from skat.web.routes import PageBuildRefusedError, create_router, load_built_pages, unknown_address_handler
 from skat.web.sign_in import build_web_auth
 from tests.support.in_memory_stores import in_memory_stores
-from tests.support.page_build import fixture_pages, served_shell
+from tests.support.page_build import FIXTURE_DIRECTORY, fixture_pages, served_shell
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.skat_issuer import configs_built_from, discovery_calls
 
@@ -131,6 +132,36 @@ class TestAppAssets:
         response = client.get(f"{APP_ASSET_PATH}/{asset}")
         assert response.status_code == 200
         assert content_type in response.headers["content-type"]
+
+
+class TestInstallFiles:
+    @pytest.fixture
+    def ungated_client(self, database, pod):
+        application = FastAPI()
+        application.include_router(create_router(fixture_pages(), database, pod))
+        return TestClient(application)
+
+    @pytest.mark.parametrize(
+        ("path", "content_type"),
+        [
+            (MANIFEST_PATH, "application/manifest+json"),
+            ("/icon-192.png", "image/png"),
+            ("/icon-512.png", "image/png"),
+        ],
+    )
+    def test_serves_the_manifest_and_the_icons_with_their_types(self, ungated_client, path, content_type):
+        response = ungated_client.get(path)
+
+        assert response.status_code == 200
+        assert response.headers["content-type"] == content_type
+
+    def test_a_page_build_without_the_manifest_is_refused(self, tmp_path):
+        build = tmp_path / "build"
+        shutil.copytree(FIXTURE_DIRECTORY, build)
+        (build / "manifest.webmanifest").unlink()
+
+        with pytest.raises(PageBuildRefusedError, match=re.escape("manifest.webmanifest")):
+            load_built_pages(build)
 
 
 class TestHeadRequests:

@@ -87,6 +87,7 @@ FAMILY_OF_MODULE = {
     "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
     "test_collection": frozenset(),
     "test_failure_record": frozenset({Family.SEATS}),
+    "test_installable": frozenset({Family.SEATS}),
     "test_lobby": frozenset({Family.SEATS, Family.FRAME}),
     "test_lobby_during_outage": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_my_tables": frozenset({Family.SEATS, Family.FRAME}),

@@ -4,7 +4,7 @@ import type { SeatRefusalLine } from "#lib/seatRefusal.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
 import type { AuctionWord, Chair, Hand, Options, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf } from "./auction.ts";
-import { chairScenes, seatsOnTurn } from "./chairs.ts";
+import { chairScenes, seatsOnTurn, viewerIsOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
 import { REACTION_TOKENS } from "#lib/wire.ts";
@@ -106,6 +106,27 @@ describe("seatsOnTurn", () => {
 
     it("names nobody between hands", () => {
         expect(seatsOnTurn(BETWEEN_HANDS)).toEqual([]);
+    });
+});
+
+describe("viewerIsOnTurn", () => {
+    const turn = MIDDLEHAND;
+    const awaiting = inHand({ auction: auctionWith({ turn_seat: turn, facing_seat: FOREHAND, awaiting: "bid" }) });
+    const viewerAt = (seat: number): Table => {
+        const seated = awaiting.chairs.map((chair) => ({ ...chair, is_mine: chair.seat === seat }));
+        return { ...awaiting, chairs: seated };
+    };
+
+    it("holds while the table waits on the viewer's chair", () => {
+        expect(viewerIsOnTurn(viewerAt(turn))).toBe(true);
+    });
+
+    it("does not hold while the table waits on another chair", () => {
+        expect(viewerIsOnTurn(viewerAt((turn + 1) % 3))).toBe(false);
+    });
+
+    it("does not hold for a viewer without a chair", () => {
+        expect(viewerIsOnTurn(viewerAt(-1))).toBe(false);
     });
 });
 
