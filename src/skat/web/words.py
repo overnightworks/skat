@@ -263,6 +263,7 @@ type Key = Literal[
     'play.commandFailed',
     'play.swipeHint',
     'play.handName',
+    'play.fromSkat',
     'play.followSuit',
     'play.followTrump',
     'play.aheadTag',
@@ -876,6 +877,7 @@ type MessageKey = Literal[
     'play.commandFailed',
     'play.swipeHint',
     'play.handName',
+    'play.fromSkat',
     'play.followSuit',
     'play.followTrump',
     'play.aheadTag',
@@ -1556,6 +1558,7 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'play.commandFailed': 'Das hat nicht geklappt',
         'play.swipeHint': 'Nochmal tippen oder hochwischen spielt die Karte',
         'play.handName': 'Deine Hand',
+        'play.fromSkat': '{card}, aus dem Skat',
         'play.followSuit': '{suit} bedienen',
         'play.followTrump': 'Trumpf bedienen',
         'play.aheadTag': 'fällt gleich',
@@ -2224,6 +2227,7 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'play.commandFailed': 'That did not work',
         'play.swipeHint': 'Tap again or swipe up to play the card',
         'play.handName': 'Your hand',
+        'play.fromSkat': '{card}, from the skat',
         'play.followSuit': 'Follow {suit}',
         'play.followTrump': 'Follow trump',
         'play.aheadTag': 'Falls soon',
@@ -2798,37 +2802,41 @@ class _Values28(TypedDict):
 
 
 class _Values29(TypedDict):
-    suit: str
+    card: str
 
 
 class _Values30(TypedDict):
-    reason: str
+    suit: str
 
 
 class _Values31(TypedDict):
-    game: str
+    reason: str
 
 
 class _Values32(TypedDict):
+    game: str
+
+
+class _Values33(TypedDict):
     rank: str
     suit: str
 
 
-class _Values33(TypedDict):
+class _Values34(TypedDict):
     level: str
     name: str
 
 
-class _Values34(TypedDict):
+class _Values35(TypedDict):
     rules: str
     set: str
 
 
-class _Values35(TypedDict):
+class _Values36(TypedDict):
     set: str
 
 
-class _Values36(TypedDict):
+class _Values37(TypedDict):
     triggers: str
 
 
@@ -3637,7 +3645,7 @@ def message(
 @overload
 def message(
     key: Literal[
-        'play.followSuit',
+        'play.fromSkat',
     ],
     /,
     **values: Unpack[_Values29],
@@ -3645,10 +3653,18 @@ def message(
 @overload
 def message(
     key: Literal[
-        'play.aheadNotAllowed',
+        'play.followSuit',
     ],
     /,
     **values: Unpack[_Values30],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'play.aheadNotAllowed',
+    ],
+    /,
+    **values: Unpack[_Values31],
 ) -> Message: ...
 @overload
 def message(
@@ -3658,7 +3674,7 @@ def message(
         'game.ouvertHandName',
     ],
     /,
-    **values: Unpack[_Values31],
+    **values: Unpack[_Values32],
 ) -> Message: ...
 @overload
 def message(
@@ -3666,7 +3682,7 @@ def message(
         'game.cardName',
     ],
     /,
-    **values: Unpack[_Values32],
+    **values: Unpack[_Values33],
 ) -> Message: ...
 @overload
 def message(
@@ -3674,7 +3690,7 @@ def message(
         'table.refusedDemands',
     ],
     /,
-    **values: Unpack[_Values33],
+    **values: Unpack[_Values34],
 ) -> Message: ...
 @overload
 def message(
@@ -3682,7 +3698,7 @@ def message(
         'start.savedNameWith',
     ],
     /,
-    **values: Unpack[_Values34],
+    **values: Unpack[_Values35],
 ) -> Message: ...
 @overload
 def message(
@@ -3690,7 +3706,7 @@ def message(
         'start.savedNameAdjusted',
     ],
     /,
-    **values: Unpack[_Values35],
+    **values: Unpack[_Values36],
 ) -> Message: ...
 @overload
 def message(
@@ -3698,7 +3714,7 @@ def message(
         'rules.bockTriggers',
     ],
     /,
-    **values: Unpack[_Values36],
+    **values: Unpack[_Values37],
 ) -> Message: ...
 def message(key: MessageKey, /, **values: str | int) -> Message:
     return message_of(key, values)

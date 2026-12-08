@@ -15,7 +15,8 @@
     // the hand, with the card's back over its face for the part of the way it is carried face down. Off
     // turn, while a hand is in play, every card is a toggle key that chooses it ahead (a tap on another moves the
     // choice, a second tap takes it back): the chosen card stands raised with its tag, and the play row says it falls
-    // once the viewer is on turn.
+    // once the viewer is on turn. A card the viewer took from the skat carries the skat's tag for as long as the scene
+    // marks it; its name says the same, so the tag is a picture only.
     const {
         hand,
         follow,
@@ -113,6 +114,9 @@
                         <span class="face-key" role="img" aria-label={entry.name}>
                             <CardFace card={entry.card} />
                         </span>
+                    {/if}
+                    {#if entry.fromSkat}
+                        <span class="skat-tag" aria-hidden="true">{words["table.sheetSkat"]}</span>
                     {/if}
                     <span class="rear" aria-hidden="true" {@attach marks(held, "rear")}></span>
                 </span>

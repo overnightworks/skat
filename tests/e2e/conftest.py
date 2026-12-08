@@ -210,6 +210,7 @@ FAMILY_OF_MODULE = {
     # Chairs make the module lampe-only: the Skatblock is the new look's list; what both looks share of the list is in
     # `test_table_game_sheet` and `test_table_series`.
     "test_table_skatblock": frozenset({Family.CHAIRS, Family.RESULT, Family.SERIES}),
+    "test_table_skat_tag": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.SKAT_TAG}),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME, Family.SETTINGS}),
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.PAGE_STATES}),
@@ -226,7 +227,7 @@ FAMILY_OF_MODULE = {
 # the slam of the Kontra and Re stamp.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family)
-    - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD, Family.JUMP_AHEAD},
+    - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD, Family.JUMP_AHEAD, Family.SKAT_TAG},
     Look.LAMPE: frozenset(
         {
             Family.AGENTS,
@@ -249,6 +250,7 @@ FAMILIES_ON = {
             Family.EARLY_END,
             Family.CARD_AHEAD,
             Family.JUMP_AHEAD,
+            Family.SKAT_TAG,
             Family.PUSH,
             Family.SETTINGS,
             Family.THROWN,

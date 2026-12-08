@@ -246,6 +246,31 @@
     }
 }
 
+/* A card the viewer took from the skat carries a brass tag on its left edge, which the next card's overlap leaves in
+   sight, until two cards lie back. The tag lies inside the card and under its back, so a card carried face down into
+   the hand shows it only once its face shows. */
+[data-look="lampe"] .skat-tag {
+    position: absolute;
+    left: 0;
+    top: 40%;
+    padding: calc(6 * var(--u)) calc(2 * var(--u));
+    font-family: var(--font-body);
+    font-size: calc(10 * var(--u));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    /* The word reads upwards along the edge: set downwards and turned over, so the corners rounded here are the
+       two that point into the card. */
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    border-radius: calc(5 * var(--u)) 0 0 calc(5 * var(--u));
+    color: var(--ink-dark);
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+    box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+}
+
 [data-look="lampe"] .held.dragging {
     z-index: 60;
     transition: none;

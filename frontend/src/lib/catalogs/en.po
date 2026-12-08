@@ -1095,6 +1095,10 @@ msgctxt "play.handName"
 msgid "Deine Hand"
 msgstr "Your hand"
 
+msgctxt "play.fromSkat"
+msgid "{card}, aus dem Skat"
+msgstr "{card}, from the skat"
+
 msgctxt "play.followSuit"
 msgid "{suit} bedienen"
 msgstr "Follow {suit}"
