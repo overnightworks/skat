@@ -786,3 +786,12 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     LIST_FAILURE: list_failure,
     AGENTS_PANEL: agents_panel,
 }
+
+
+def expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport(scope: Scope, waited_key: Locator) -> None:
+    """The own chair, the own hand with its outermost cards and the key the table waits on lie inside the screen."""
+    expect(own_chair(scope)).to_be_in_viewport(ratio=1)
+    expect(own_hand(scope)).to_be_in_viewport(ratio=1)
+    expect(own_cards(scope).first).to_be_in_viewport()
+    expect(own_cards(scope).last).to_be_in_viewport()
+    expect(waited_key).to_be_in_viewport(ratio=1)

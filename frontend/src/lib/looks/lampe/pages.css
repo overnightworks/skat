@@ -102,7 +102,7 @@
     outline-offset: calc(3 * var(--u));
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .page-plate {
         top: calc(250 * var(--u));
     }

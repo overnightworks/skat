@@ -559,7 +559,7 @@
 }
 
 /* On a desktop the sheet stands in the middle between the two far chairs. */
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .result {
         top: calc(84 * var(--u));
         width: calc(560 * var(--u));
