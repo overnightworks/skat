@@ -491,6 +491,71 @@
     color: var(--ink-3);
 }
 
+/* The „immer weiter“ switch stands left of the key at the sheet's foot. */
+[data-look="lampe"] .result .actions {
+    display: flex;
+    align-items: center;
+    gap: calc(12 * var(--u));
+    margin: 0 calc(12 * var(--u)) calc(12 * var(--u));
+}
+
+[data-look="lampe"] .result .actions :is(.weiter, .waiting) {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+[data-look="lampe"] .result .switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+    font-size: calc(14 * var(--u));
+    font-weight: 700;
+    color: var(--ink-2);
+    cursor: pointer;
+}
+
+[data-look="lampe"] .result .switch input {
+    position: absolute;
+    opacity: 0;
+}
+
+[data-look="lampe"] .result .switch span {
+    position: relative;
+    flex: none;
+    width: calc(42 * var(--u));
+    height: calc(26 * var(--u));
+    border-radius: calc(13 * var(--u));
+    background: rgba(255, 240, 210, 0.15);
+    transition: background 0.2s;
+}
+
+[data-look="lampe"] .result .switch span::after {
+    content: "";
+    position: absolute;
+    top: calc(3 * var(--u));
+    left: calc(3 * var(--u));
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+    border-radius: 50%;
+    background: var(--ink);
+    transition: transform 0.2s;
+}
+
+[data-look="lampe"] .result .switch input:checked + span {
+    background: var(--brass);
+}
+
+[data-look="lampe"] .result .switch input:checked + span::after {
+    transform: translateX(calc(16 * var(--u)));
+}
+
+[data-look="lampe"] .result .switch input:focus-visible + span {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(2 * var(--u));
+}
+
 /* The one clear action, brass, at the sheet's foot. */
 [data-look="lampe"] :is(.result, .series-end) .weiter,
 [data-look="lampe"] :is(.result, .series-end) .waiting {

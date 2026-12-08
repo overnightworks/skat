@@ -46,7 +46,7 @@ import { markAhead, sendCard, tapCard } from "./playTalk.svelte.ts";
 import { back, closeList, openGame, openList } from "./seriesList.svelte.ts";
 import { sendStep, stepIsUnderWay } from "./stepSent.svelte.ts";
 import { changeableSettingsOf } from "#lib/series.ts";
-import { weiter } from "../../routes/(start)/seriesCommands.ts";
+import { sayContinues, weiter } from "../../routes/(start)/seriesCommands.ts";
 import { cancelNextSeries, openNextSeries, saveNextSeries } from "./nextSeries.svelte.ts";
 
 /** What a person may do at the table through a look. */
@@ -177,6 +177,8 @@ export interface SurfaceIntents extends TableIntents {
     pushing: PushIntents;
     /** „Weiter“, or „Neue Serie“ after the series' last game: the person is ready for the next deal. */
     weiter: () => void;
+    /** „immer weiter“ on or off: the person's chair continues after each result by itself, or is asked for „Weiter“ again. */
+    always: (on: boolean) => void;
     /** The table's link goes to the clipboard, and the table says whether it did. */
     copyLink: () => void;
     /** The table's link goes to the device's share sheet where the browser offers one, else to the clipboard, and the table says so. */
@@ -386,6 +388,9 @@ export function surfaceIntents(table: Table): SurfaceIntents {
         pushing: pushIntents(table),
         weiter: () => {
             void sendStep(table, weiter(table.id, table));
+        },
+        always: (on) => {
+            void sendSeatCommand(sayContinues(table.id, on));
         },
         copyLink: () => {
             void copyLinkAndSay(table.id);

@@ -7,10 +7,10 @@
     import Eyes from "./Eyes.svelte";
 
     // The end of a game as one sheet on the felt: the word and the score first, then the game with its tags, the eyes,
-    // the reckoning step by step and each seat's gain, then the game's course trick by trick, and under them the key
+    // the reckoning step by step and each seat's gain, then the game's course trick by trick, and under them the switch that says „Weiter“ for every result and the key
     // that goes on. The look decides nothing: every line, its order of steps and the state of the key come from the
     // scene, and the sheet holds no live region because the table says the result once through its announcement.
-    const { result, intents }: { result: ResultScene; intents: Pick<SurfaceIntents, "weiter"> } = $props();
+    const { result, intents }: { result: ResultScene; intents: Pick<SurfaceIntents, "weiter" | "always"> } = $props();
 
     const card = $derived(result.card);
     const view = $derived(card.view);
@@ -198,17 +198,34 @@
 
     {#if result.weiter !== null}
         {@const weiter = result.weiter}
-        {#if weiter.kind === "tap"}
-            <button type="button" class="weiter" disabled={!weiter.pressable} onclick={intents.weiter}>
-                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {weiter.word} compiles to a `?? ""` branch no word can take -->
-                {`${weiter.word}`}
-            </button>
-        {:else}
-            <p class="waiting">
-                <span>{weiter.text}</span>
-                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            </p>
-        {/if}
+        <div class="actions">
+            {#if result.always !== null}
+                <label class="switch">
+                    <input
+                        type="checkbox"
+                        checked={result.always.on}
+                        onchange={(event) => {
+                            intents.always(event.currentTarget.checked);
+                        }}
+                    />
+                    <span aria-hidden="true"></span>
+                    {result.always.name}
+                </label>
+            {/if}
+            {#if weiter.kind === "tap"}
+                <button type="button" class="weiter" disabled={!weiter.pressable} onclick={intents.weiter}>
+                    <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7" />
+                    </svg>
+                    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {weiter.word} compiles to a `?? ""` branch no word can take -->
+                    {`${weiter.word}`}
+                </button>
+            {:else}
+                <p class="waiting">
+                    <span>{weiter.text}</span>
+                    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                </p>
+            {/if}
+        </div>
     {/if}
 </section>

@@ -17,6 +17,7 @@ from skat.table.ready import (
     decide_continues,
     decide_new_series,
     decide_ready,
+    decide_stop_continuing,
     new_series_payload,
     next_settings_payload,
     ready_payload,
@@ -172,13 +173,10 @@ class TestDecideContinues:
 
         assert (chairs_that_continue(decision.table), ready_seats(decision.table)) == ([2], [])
 
-    def test_a_person_s_chair_is_refused_and_changes_nothing(self):
-        table = pending()
+    def test_a_person_s_chair_continues_as_an_agent_s_does(self):
+        decision = decide_continues(pending(1), BEN)
 
-        decision = decide_continues(table, BEN)
-
-        assert decision.refusal is Refusal.NOT_AN_AGENT
-        assert decision.table == table
+        assert (chairs_that_continue(decision.table), ready_seats(decision.table)) == ([2], [1, 2])
 
     def test_the_word_said_at_a_pending_result_readies_the_proposer_of_a_standing_end_proposal_too(self):
         table = replace(agents_pending(), series=Series(6, 2))
@@ -208,6 +206,49 @@ class TestDecideContinues:
         table = decide_continues(agents_pending(1, 2, 3), BEN).table
 
         assert chairs_that_continue(dealt_next(table, drawn_hand(table, random.Random(2)))) == [2]  # noqa: S311 - a seeded source makes the deal reproducible
+
+
+class TestDecideStopContinuing:
+    def test_takes_back_the_word_of_the_actors_chair_and_bumps_the_version_once(self):
+        table = decide_continues(pending(), BEN).table
+
+        decision = decide_stop_continuing(table, BEN)
+
+        assert (decision.refusal, chairs_that_continue(decision.table)) == (None, [])
+        assert decision.table.version == table.version + 1
+
+    def test_brings_back_the_chair_s_weiter_while_a_result_is_pending(self):
+        table = decide_continues(pending(1), BEN).table
+
+        decision = decide_stop_continuing(table, BEN)
+
+        assert ready_seats(decision.table) == [1]
+
+    def test_keeps_the_mark_of_a_series_that_is_over(self):
+        table = replace(
+            at_the_end(),
+            chairs=tuple(
+                replace(chair, continues=chair.seat == 2, ready=chair.seat == 2) for chair in at_the_end().chairs
+            ),
+        )
+
+        decision = decide_stop_continuing(table, BEN)
+
+        assert (chairs_that_continue(decision.table), ready_seats(decision.table)) == ([], [2])
+
+    def test_a_chair_that_does_not_continue_is_accepted_and_changes_nothing(self):
+        table = pending(2)
+
+        decision = decide_stop_continuing(table, BEN)
+
+        assert (decision.refusal, decision.table) == (None, table)
+
+    def test_a_viewer_without_a_chair_is_not_seated_and_changes_nothing(self):
+        table = pending()
+
+        decision = decide_stop_continuing(table, DORA)
+
+        assert (decision.refusal, decision.table) == (Refusal.NOT_SEATED, table)
 
 
 def new_series(series: int = 1, settings: int = 0) -> NewSeriesCommand:

@@ -161,6 +161,8 @@ FAMILY_OF_MODULE = {
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.LAST_TRICK, Family.RESULT}),
+    # Chairs make the module lampe-only: the switch is drawn on the new look's result card alone.
+    "test_table_always_continue": frozenset({Family.CHAIRS, Family.HAND, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
     "test_table_nudge": frozenset({Family.REACTIONS}),

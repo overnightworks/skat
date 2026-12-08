@@ -247,3 +247,21 @@ describe("the Weiter key", () => {
         expect(resultScene(last, input())?.weiter).toMatchObject({ kind: "tap", word: words["table.newSeries"] });
     });
 });
+
+describe("the „immer weiter“ switch", () => {
+    it("is none for a watcher and after the series' last game", () => {
+        const last = { ...table(1, {}), series: seriesAt({ over: true }) };
+
+        expect([resultScene(table(NOBODY, {}), input())?.always, resultScene(last, input())?.always]).toEqual([
+            null,
+            null,
+        ]);
+    });
+
+    it.each([
+        ["off while the chair holds no word", {}, false],
+        ["on while the chair holds the word", { 1: { continues: true } }, true],
+    ])("stands %s", (_name, changes, on) => {
+        expect(resultScene(table(1, {}, changes), input())?.always).toEqual({ name: words["table.always"], on });
+    });
+});
