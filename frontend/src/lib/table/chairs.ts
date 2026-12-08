@@ -39,6 +39,12 @@ export function seatsOnTurn(table: Table): readonly number[] {
     return seat === undefined || seat === null ? [] : [seat];
 }
 
+/** Whether the table waits on the viewer's own chair; a watcher without a chair is never waited on. */
+export function viewerIsOnTurn(table: Table): boolean {
+    const own = table.chairs.find((chair) => chair.is_mine);
+    return own !== undefined && seatsOnTurn(table).includes(own.seat);
+}
+
 function statesThinking(stated: NonNullable<Chair["turn_state"]>): stated is Thinking {
     return stated.thinking_seconds_left !== null;
 }

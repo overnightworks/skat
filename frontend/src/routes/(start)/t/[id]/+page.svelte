@@ -112,6 +112,7 @@
         tapFreeChair,
     } from "#lib/table/chairTalk.svelte.ts";
     import { auctionEnded, auctionWon, resetAuctionWon } from "#lib/table/auctionWon.svelte.ts";
+    import { viewerIsOnTurn } from "#lib/table/chairs.ts";
     import { askedChair } from "#lib/table/choice.ts";
     import { connection } from "#lib/table/connection.svelte.ts";
     import { lobbyWaiting } from "#lib/table/lobbyKey.svelte.ts";
@@ -314,8 +315,7 @@
 </script>
 
 <svelte:head>
-    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
-    <title>{`${words["app.name"]}`}</title>
+    <title>{outcome?.kind === "table" && viewerIsOnTurn(outcome.table) ? words["lobby.chipYourTurn"] : words["app.name"]}</title>
 </svelte:head>
 
 {#snippet factor({ text }: { text: string })}<b>{text}</b>{/snippet}

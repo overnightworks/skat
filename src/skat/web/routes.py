@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, cast
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from fastapi import APIRouter, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from webauth.page_shell import PageBuildError, PageShell, SignInPageAddresses
 
@@ -17,6 +17,7 @@ from skat.web.constants import (
     HEALTH_PATH,
     HOME_PATH,
     LOGIN_PATH,
+    MANIFEST_PATH,
     NO_ACCESS_PATH,
 )
 from skat.web.languages import APP_LANGUAGES, language_of_request
@@ -32,6 +33,13 @@ if TYPE_CHECKING:
 
 BUILD_DIRECTORY = Path(__file__).parent / "build"
 READ_METHODS = ["GET", "HEAD"]
+# The files of the build's root that the installed app needs, each with the type it is served as. The page links the
+# manifest with credentials, so the session gate keeps them behind the sign-in.
+INSTALL_FILES = {
+    MANIFEST_PATH: "application/manifest+json",
+    "/icon-192.png": "image/png",
+    "/icon-512.png": "image/png",
+}
 # The first path segments that answer machines: an unknown address below them keeps its plain 404.
 _MACHINE_SEGMENTS = frozenset({"api", MCP_ENDPOINT_PATH.strip("/"), HEALTH_PATH.strip("/"), APP_ASSET_PATH.strip("/")})
 
@@ -45,6 +53,7 @@ class BuiltPages:
     """What `make frontend` wrote, read once at the start: the shell, the sign-in pages and the framed call sign-in
     page, with what their policy and the session gate take from them."""
 
+    build: Path
     shell: PageShell
     sign_in: BuiltSignInPages
     framed: FramedSignInPage
@@ -60,9 +69,15 @@ class BuiltPages:
 
 def load_built_pages(build: Path) -> BuiltPages:
     """Reads the build once; a page is served in the language the request's session and browser ask for."""
+    missing = [path for path in INSTALL_FILES if not (build / path.lstrip("/")).is_file()]
+    if missing:
+        raise PageBuildRefusedError(
+            f"The page build under {build} is refused: it lacks {', '.join(missing)}; run make frontend"
+        )
     try:
         shell = PageShell.load(build, APP_LANGUAGES, language_of=language_of_request)
         return BuiltPages(
+            build=build,
             shell=shell,
             sign_in=shell.load_sign_in_pages(SignInPageAddresses(signed_out=LOGIN_PATH, no_access=NO_ACCESS_PATH)),
             framed=shell.load_framed_sign_in_page(CALL_SIGN_IN_PATH),
@@ -86,6 +101,13 @@ def unknown_address_handler(pages: BuiltPages) -> Callable[[Request, Exception],
     return answer
 
 
+def _install_file(file: Path, media_type: str) -> Callable[[], Response]:
+    def serve() -> Response:
+        return FileResponse(file, media_type=media_type)
+
+    return serve
+
+
 def create_router(
     pages: BuiltPages, database_ready: Callable[[], Awaitable[bool]], pod_alive: Callable[[], bool]
 ) -> APIRouter:
@@ -106,6 +128,14 @@ def create_router(
     @router.api_route(HOME_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.BROWSER_PAGE))
     def home_page(request: Request) -> Response:
         return pages.shell.page(request)
+
+    for path, media_type in INSTALL_FILES.items():
+        router.add_api_route(
+            path,
+            _install_file(pages.build / path.lstrip("/"), media_type),
+            methods=READ_METHODS,
+            openapi_extra=excluded(Exclusion.BROWSER_PAGE),
+        )
 
     # APIRouter.mount takes an app; include_router carries a Mount over.
     router.routes.append(pages.shell.asset_mount)
