@@ -31,6 +31,7 @@ describe("the table's seats and link", () => {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     });
 
     afterEach(() => {

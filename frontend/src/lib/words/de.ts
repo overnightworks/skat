@@ -129,6 +129,7 @@ export type Words = {
     readonly "table.openForAll": string;
     readonly "table.sideYou": string;
     readonly "table.weiter": string;
+    readonly "table.always": string;
     readonly "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => string;
     readonly "table.seriesList": string;
     readonly "table.seriesListTitle": string;
@@ -803,6 +804,7 @@ export const words: Words = {
     "table.openForAll": "Offen für alle",
     "table.sideYou": "Du",
     "table.weiter": "Weiter",
+    "table.always": "immer weiter",
     "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => "Spiel " + gaps.game + " von " + numberFormat.format(gaps.count),
     "table.seriesList": "Liste der Spiele",
     "table.seriesListTitle": "Spiele",

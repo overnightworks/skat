@@ -34,6 +34,7 @@ READY_COMMAND: Final = "ready"
 NEW_SERIES_COMMAND: Final = "new-series"
 NEXT_SETTINGS_COMMAND: Final = "next-series-settings"
 CONTINUES_COMMAND: Final = "continues"
+STOP_CONTINUING_COMMAND: Final = "stop-continuing"
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,9 @@ class ReadyCommand:
 
 @dataclass(frozen=True)
 class ContinuesCommand:
-    """An agent's standing word that its chair continues after each result; the chair comes from the session."""
+    """A seated member's standing word that its chair continues after each result, or the word taking it back; the chair
+    comes from the session.
+    """
 
     command_id: str
     table_id: str
@@ -127,21 +130,34 @@ def decide_ready(table: TableRecord, actor: Actor, command: ReadyCommand) -> Dec
 
 
 def decide_continues(table: TableRecord, actor: Actor) -> Decision:
-    """The agent's chair continues after each result from now on: no chair, not an agent, then the word stands until
-    the chair changes hands. A result that is pending counts at once, as a sitter's does, unless the series is over.
+    """The actor's chair continues after each result from now on: no chair, then the word stands until it is taken
+    back, the chair changes hands or the next series is dealt. A result that is pending counts at once, as a
+    sitter's does, unless the series is over.
 
     A chair that already continues stays as it is, with no new version.
     """
     chair = seat_of(table, actor.account_id)
     if chair is None or chair.occupant is None:
         return Decision(table, Refusal.NOT_SEATED)
-    if not chair.occupant.is_agent:
-        return Decision(table, Refusal.NOT_AN_AGENT)
     if chair.continues:
         return Decision(table)
-    chairs = tuple(replace(each, continues=True) if each.seat == chair.seat else each for each in table.chairs)
-    word_said = copy.replace(table, version=table.version + 1, chairs=chairs)
+    word_said = _with_chair(table, chair, continues=True)
     return Decision(ready_continuing(word_said) if result_pending(table) else word_said)
+
+
+def decide_stop_continuing(table: TableRecord, actor: Actor) -> Decision:
+    """The actor's chair no longer continues by itself: no chair, then the word is gone. While a result is pending
+    and the series goes on, the chair's „Weiter“ goes with it, so the table waits for the actor's tap again.
+
+    A chair that does not continue stays as it is, with no new version.
+    """
+    chair = seat_of(table, actor.account_id)
+    if chair is None or chair.occupant is None:
+        return Decision(table, Refusal.NOT_SEATED)
+    if not chair.continues:
+        return Decision(table)
+    waits_for_tap = result_pending(table) and not series_over(table)
+    return Decision(_with_chair(table, chair, continues=False, ready=chair.ready and not waits_for_tap))
 
 
 def ready_continuing(table: TableRecord) -> TableRecord:
@@ -219,6 +235,9 @@ MARK_READY: Final[CommandKind[ReadyCommand]] = command_kind(READY_COMMAND, ready
 CONTINUE_AFTER_RESULTS: Final[CommandKind[ContinuesCommand]] = command_kind(
     CONTINUES_COMMAND, table_payload, lambda table, actor, _command: decide_continues(table, actor)
 )
+STOP_CONTINUING: Final[CommandKind[ContinuesCommand]] = command_kind(
+    STOP_CONTINUING_COMMAND, table_payload, lambda table, actor, _command: decide_stop_continuing(table, actor)
+)
 NEW_SERIES: Final[CommandKind[NewSeriesCommand]] = clocked_command_kind(
     NEW_SERIES_COMMAND, new_series_payload, decide_new_series
 )
@@ -232,3 +251,9 @@ def _marked(table: TableRecord, chair: Chair) -> Decision:
         return Decision(table)
     chairs = tuple(replace(each, ready=True) if each.seat == chair.seat else each for each in table.chairs)
     return Decision(copy.replace(table, version=table.version + 1, chairs=chairs))
+
+
+def _with_chair(table: TableRecord, chair: Chair, *, continues: bool, ready: bool | None = None) -> TableRecord:
+    changed = replace(chair, continues=continues, ready=chair.ready if ready is None else ready)
+    chairs = tuple(changed if each.seat == chair.seat else each for each in table.chairs)
+    return copy.replace(table, version=table.version + 1, chairs=chairs)

@@ -7,6 +7,7 @@ from skat.table.ready import (
     MARK_READY,
     NEW_SERIES,
     NEXT_SETTINGS,
+    STOP_CONTINUING,
     ContinuesCommand,
     NewSeriesCommand,
     NextSettingsCommand,
@@ -19,6 +20,8 @@ from skat.web.mcp import (
     CONTINUE_AFTER_EVERY_RESULT_MARK,
     CONTINUE_AFTER_RESULT_MARK,
     START_NEW_SERIES_MARK,
+    Exclusion,
+    excluded,
 )
 from skat.web.table_options import OptionsRequest, SeriesLengthRequest, table_options_of
 from skat.web.tables import CommandRequest, TableIdInPath
@@ -32,8 +35,10 @@ if TYPE_CHECKING:
 
 # „Weiter“ after a result: `TABLES_PATH/{table_id}` plus this.
 TABLE_READY_SUFFIX: Final = "/ready"
-# An agent's standing word to continue after each result: `TABLES_PATH/{table_id}` plus this.
+# A member's standing word to continue after each result: `TABLES_PATH/{table_id}` plus this.
 TABLE_CONTINUES_SUFFIX: Final = "/continues"
+# The word taking it back: `TABLES_PATH/{table_id}` plus this.
+TABLE_STOP_CONTINUING_SUFFIX: Final = "/stop-continuing"
 # „Neue Serie“ after a series' end: `TABLES_PATH/{table_id}` plus this.
 TABLE_NEW_SERIES_SUFFIX: Final = "/new-series"
 # The next series' settings after a series' end: `TABLES_PATH/{table_id}` plus this.
@@ -102,6 +107,14 @@ def continue_after_every_result(table_id: TableIdInPath, body: CommandRequest) -
     return ContinuesCommand(command_id=body.command_id, table_id=table_id)
 
 
+@command_route(TABLE_STOP_CONTINUING_SUFFIX, STOP_CONTINUING, excluded(Exclusion.PERSON_SWITCH), then=None)
+def stop_continuing_after_every_result(table_id: TableIdInPath, body: CommandRequest) -> ContinuesCommand:
+    """Take back the word to continue after every result: your chair is asked for „Weiter“ again, and a „Weiter“ it
+    already gave for a result that stands goes with the word.
+    """
+    return ContinuesCommand(command_id=body.command_id, table_id=table_id)
+
+
 @command_route(TABLE_NEXT_SETTINGS_SUFFIX, NEXT_SETTINGS, CHANGE_NEXT_SERIES_SETTINGS_MARK)
 def change_next_series_settings(table_id: TableIdInPath, body: NextSettingsRequest) -> NextSettingsCommand:
     """Change what the next series is played with, after a series has ended: `series_length` games (a multiple of
@@ -129,5 +142,11 @@ def start_new_series(table_id: TableIdInPath, body: NewSeriesRequest) -> NewSeri
 
 def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
     return command_router(
-        tables, presence, tap_weiter, continue_after_every_result, start_new_series, change_next_series_settings
+        tables,
+        presence,
+        tap_weiter,
+        continue_after_every_result,
+        stop_continuing_after_every_result,
+        start_new_series,
+        change_next_series_settings,
     )

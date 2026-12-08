@@ -31,6 +31,7 @@ describe("what the declaring stage asks of this viewer", () => {
             nudge: null,
             turn_state: null,
             keep_days: null,
+            continues: false,
         }));
     const bidWon = { seat: 2, value: 20 };
     const tableWith = (declaring: Declaring | null, mine: number): Table => ({
