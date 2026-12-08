@@ -240,7 +240,7 @@ class TestAFirstCardTable:
         assert refused.json()["reason"] == Refusal.NOT_SEATED
         assert stored(skat)[0] == before[0]
 
-    def test_an_agent_opponent_that_answers_after_the_first_card_is_refused_as_too_late(self, skat, agent):
+    def test_an_agent_opponent_left_with_no_word_by_the_others_kontra_is_refused_its_no_word(self, skat, agent):
         table = self.first_card_table(skat, agent, REARHAND)
         table.declared_hand_game()
         skat.client.cookies.clear()
@@ -253,7 +253,7 @@ class TestAFirstCardTable:
         refused = agent.take_step(SAY_NO_WORD_TOOL, table, command_id="agent-late-0001")
 
         assert refused.is_error
-        assert refused.json()["reason"] == KontraRefusal.TOO_LATE
+        assert refused.json()["reason"] == KontraRefusal.NOT_YOUR_WORD
         assert stored(skat)[0] == before[0]
 
     def say_kontra(self, agent, table):
