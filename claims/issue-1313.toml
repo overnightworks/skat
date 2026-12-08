@@ -1,0 +1,8 @@
+claim_id = "706fa8009744479080a3ef9ad9a024f7"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "832fb1c38abf848f119f02bcf2b68acff647722c"
+branch = "claude/issue-1313-installable-your-turn-title"
+scope = ["frontend/src/app.html", "frontend/src/lib/catalogs", "frontend/src/lib/table", "frontend/src/lib/words", "frontend/src/routes/(start)/t/[id]/+page.svelte", "frontend/static", "src/skat/host/app.py", "src/skat/web/words.py"]
+opened_commit = "d6556d0479bf96cc6d0b91bf147bb09891f1c929"
+whole_reason = "The manifest, its icons and the title are one installable surface."
