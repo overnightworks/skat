@@ -11,6 +11,7 @@ from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, Invitatio
 from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, EndedRow, SeatedOffer
 from skat.table.records import (
     CreateTable,
+    EndedTable,
     HandProgress,
     OccupantKind,
     SeatHeld,
@@ -176,10 +177,13 @@ class TestOffersAtATable:
     def test_a_table_that_is_not_live_has_no_offers(self, scene, table_id):
         assert self.offers(scene, MOZART, table_id=table_id) is None
 
-    def test_a_table_that_ended_has_no_offers(self, scene):
+    def test_a_table_that_ended_has_no_offers_and_answers_what_stays_of_it(self, scene):
         scene.service.server_steps().end_empty_table(TableId(scene.table_id), nullcontext(streaming()), 0)
 
-        assert self.offers(scene, MOZART) is None
+        ended = self.offers(scene, MOZART)
+
+        assert isinstance(ended, EndedTable)
+        assert ended.id == TableId(scene.table_id)
 
     def test_a_seated_agent_the_calls_do_not_name_is_answered_with_its_chairs_name_and_a_here_offer(self, scene):
         scene.sit(MOZART, 2)

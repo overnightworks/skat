@@ -1,7 +1,6 @@
 import json
 import re
 import uuid
-from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -20,7 +19,7 @@ from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, on_its_look
 from tests.support.polling import poll_until
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Iterable, Mapping
 
     from playwright.sync_api import Page, Request
 
@@ -110,15 +109,6 @@ def open_table_with_options(
     return path
 
 
-@contextmanager
-def until_the_agents_are_read(person: Page) -> Iterator[None]:
-    """Waits, once the block has run, for the page's first read of the agents, which the page makes once its stream
-    brings the first table; a read still on its way when the table ends is answered 404 and the browser logs that.
-    """
-    with person.expect_response(lambda response: urlsplit(response.url).path.endswith(TABLE_AGENTS_SUFFIX)):
-        yield
-
-
 def save_rule_set(session: RawSession, name: str, options: dict[str, object]) -> None:
     """A rule set saved through the API in the person's own session, as an agent or another page would save it."""
     session.post(RULE_SETS_PATH, {"name": name, "options": options})
@@ -136,11 +126,6 @@ def table_answer(person: Page, server: RunningServer, table_id: str) -> dict[str
 def watch(person: Page, server: RunningServer, path: str) -> None:
     person.goto(f"{server.base_url}{path}")
     expect_the_table_shown(person)
-
-
-def watch_until_the_agents_are_read(person: Page, server: RunningServer, path: str) -> None:
-    with until_the_agents_are_read(person):
-        watch(person, server, path)
 
 
 def call_through_the_api(person: Page, server: RunningServer, path: str, agent_name: str, seconds: float) -> None:

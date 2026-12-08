@@ -25,7 +25,7 @@ from skat.table.auction_plans import AUCTION_STEP
 from skat.table.hand_state import game_of, pushing_of
 from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.pushing import PUSHING_STEP, PushingCommand, PushingKind
-from skat.table.records import RamschOccasion, RamschSetting, RuleSetId, TableId, TableOptions
+from skat.table.records import GiveUpOptions, RamschOccasion, RamschSetting, RuleSetId, TableId, TableOptions
 from skat.table.rule_sets import SWITCH_ON_OPTIONS, RuleSet
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -62,8 +62,13 @@ def felix_without_pushing():
 
 @pytest.fixture
 def felix_options(felix_without_pushing):
+    """The set a migration to head leaves: the pushing rule added and the give-up variant switched on."""
     ramsch = felix_without_pushing.ramsch
-    return replace(felix_without_pushing, ramsch=replace(ramsch, pushing=PushingRule.JACKS_STAY))
+    return replace(
+        felix_without_pushing,
+        ramsch=replace(ramsch, pushing=PushingRule.JACKS_STAY),
+        give_up=GiveUpOptions(refusing_costs_schneider=True),
+    )
 
 
 @pytest.fixture
@@ -121,7 +126,7 @@ def test_the_start_values_of_a_switched_on_rule_are_the_options_the_migrated_fel
     migrate(unmigrated_engine, operator_account_id=operator_account_id)
 
     [felix] = sets_of(unmigrated_engine, operator_account_id)
-    assert (felix.name, felix.options) == (set_name, SWITCH_ON_OPTIONS)
+    assert (felix.name, replace(felix.options, give_up=SWITCH_ON_OPTIONS.give_up)) == (set_name, SWITCH_ON_OPTIONS)
 
 
 def test_another_name_of_the_account_and_another_accounts_felix_stay_untouched(
