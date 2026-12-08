@@ -110,8 +110,8 @@ describe("seatsOnTurn", () => {
 });
 
 describe("viewerIsOnTurn", () => {
-    const awaiting = inHand({ waiting_seat: null });
-    const turn = seatsOnTurn(awaiting)[0] as number;
+    const turn = MIDDLEHAND;
+    const awaiting = inHand({ auction: auctionWith({ turn_seat: turn, facing_seat: FOREHAND, awaiting: "bid" }) });
     const viewerAt = (seat: number): Table => {
         const seated = awaiting.chairs.map((chair) => ({ ...chair, is_mine: chair.seat === seat }));
         return { ...awaiting, chairs: seated };
