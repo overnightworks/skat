@@ -315,7 +315,11 @@
 </script>
 
 <svelte:head>
-    <title>{outcome?.kind === "table" && viewerIsOnTurn(outcome.table) ? words["lobby.chipYourTurn"] : words["app.name"]}</title>
+    <title
+        >{outcome?.kind === "table" && viewerIsOnTurn(outcome.table)
+            ? words["lobby.chipYourTurn"]
+            : words["app.name"]}</title
+    >
 </svelte:head>
 
 {#snippet factor({ text }: { text: string })}<b>{text}</b>{/snippet}
