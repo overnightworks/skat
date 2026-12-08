@@ -8,6 +8,7 @@ from agents.tools import AGENT_TOOL_EXTENSION, ToolExclusion, read_decision
 
 from skat.web.call import TABLE_PERSON_KEYS_SUFFIX, person_key
 from skat.web.tables import TABLES_PATH
+from tests.support.ended_tables import end_the_table_nobody_is_at
 from tests.support.sign_in_settings import TEST_ISSUER
 from tests.web.support.agent import SUBJECT, owners_table
 from tests.web.support.skat import FETCH, Skat
@@ -118,6 +119,16 @@ class TestThePersonKeysRoute:
     @pytest.mark.parametrize("table", ["not-a-table", "00112233445566778899aabbccddeeff"])
     def test_an_unknown_table_answers_not_found(self, skat, owner, table):
         assert read_person_keys(skat, owner[0], table).status_code == 404
+
+    def test_a_table_that_ended_answers_a_newer_version_and_no_key(self, skat, owner, table_id):
+        headers, _account = owner
+        before = read_person_keys(skat, headers, table_id).json()
+
+        end_the_table_nobody_is_at(skat.store, skat.tables, table_id)
+        answer = read_person_keys(skat, headers, table_id)
+
+        assert (answer.status_code, answer.json()["keys"]) == (200, [])
+        assert answer.json()["version"] > before["version"]
 
     def test_the_agents_bearer_is_refused(self, skat, issuer, table_id):
         token = issuer.agent_token(SUBJECT)
