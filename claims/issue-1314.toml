@@ -1,0 +1,8 @@
+claim_id = "db638fe7b2b649d4a3de146d9c7c2fbf"
+agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+role = "builder"
+base = "832fb1c38abf848f119f02bcf2b68acff647722c"
+branch = "claude/issue-1314-lampe-sideways-and-tablet"
+scope = ["frontend/src/lib/looks/lampe", "tests/e2e/support/lampe.py"]
+opened_commit = "14b2b177e5d15b3b30dd56ff186a5e1cc641fed5"
+whole_reason = "One look's layout across three viewport shapes; split by size, each lane would retune the same rules."
