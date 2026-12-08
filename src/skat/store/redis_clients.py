@@ -4,7 +4,7 @@ place store agents keeps its listen record, its leases and its members' facts in
 """
 
 from datetime import timedelta
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from agents.mcp_server.redis_place_store import RedisPlaceStore
 from redis import Redis
@@ -17,6 +17,9 @@ from webauth.rate_limit import RedisRateLimitBackend
 
 from skat.store.held_answers import RedisHeldAnswers
 from skat.store.reactions import RedisReactionLog
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 RATE_LIMIT_KEY_PREFIX: Final = "skat:rate"
 WAKE_KEY_PREFIX: Final = "skat"
@@ -82,9 +85,11 @@ def shared_place_store(redis_url: str) -> RedisPlaceStore:
     return RedisPlaceStore(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX)
 
 
-def shared_reactions(redis_url: str) -> RedisReactionLog:
-    """The reactions thrown at each table and each account's recent throws, shared by every pod."""
-    return RedisReactionLog(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX)
+def shared_reactions(redis_url: str, *, clock: Callable[[], float] | None = None) -> RedisReactionLog:
+    """The reactions thrown at each table and each account's recent throws, shared by every pod. Without `clock`,
+    Redis's own clock decides every window.
+    """
+    return RedisReactionLog(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX, clock=clock)
 
 
 def shared_held_answers(redis_url: str) -> RedisHeldAnswers:

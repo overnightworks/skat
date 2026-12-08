@@ -192,7 +192,7 @@ class AgentRoster:
         return core.row_key(self._signing_key, account_id)
 
 
-class HeldAnswers(Protocol):  # pragma: no cover - a port's method bodies are signatures
+class HeldAnswers(Protocol):
     """The answers held for sessions, which every pod reads and which lapse on their own."""
 
     async def held(self, session_id: str) -> bool | None:

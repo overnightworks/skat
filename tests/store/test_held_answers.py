@@ -1,7 +1,6 @@
 """Two pods sharing one real Redis hold one answer per session, which lapses on Redis's own expiry."""
 
 import asyncio
-import time
 
 import pytest
 
@@ -11,6 +10,7 @@ pytestmark = pytest.mark.redis
 
 SESSION = "session-of-anna"
 LAPSES_AFTER_SECONDS = 0.2
+POLLS_AT_MOST = 50
 
 
 def test_an_answer_held_by_one_pod_is_read_by_the_other_and_replaced_by_either(redis_url):
@@ -29,8 +29,9 @@ def test_an_answer_lapses_by_itself_once_its_seconds_have_passed(redis_url):
     async def scenario():
         pods = shared_held_answers(redis_url)
         await pods.hold(SESSION, is_member=True, seconds=LAPSES_AFTER_SECONDS)
-        deadline = time.monotonic() + 10
-        while await pods.held(SESSION) is not None and time.monotonic() < deadline:  # noqa: ASYNC110
+        for _ in range(POLLS_AT_MOST):
+            if await pods.held(SESSION) is None:
+                break
             await asyncio.sleep(LAPSES_AFTER_SECONDS)
         return await pods.held(SESSION)
 

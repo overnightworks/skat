@@ -68,7 +68,7 @@ class Thrown:
     by_seat: int | None
 
 
-class ReactionLog(Protocol):  # pragma: no cover - a port's method bodies are signatures
+class ReactionLog(Protocol):
     """What each table's streams show of the reactions, and the throws each person made lately."""
 
     async def throw(self, table_id: str, account_id: str, reaction: str, by_seat: int | None) -> int | None:
