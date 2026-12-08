@@ -29,7 +29,7 @@ from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.routes import BUILD_DIRECTORY
 from skat.web.secret_files import read_secret_file
 from skat.web.settings import DatabaseSettings, ServerSettings, from_environment
-from skat.web.sign_in import ISSUER_OVER_HTTPS, LoggingAuditSink, SkatIssuerCalls
+from skat.web.sign_in import ISSUER_OVER_HTTPS, LoggingAuditSink
 
 if TYPE_CHECKING:
     import socket
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
     from sqlalchemy import Engine
+    from webauth.web_auth import IssuerCalls
 
 
 log = structlog.get_logger()
@@ -123,7 +124,7 @@ def main(
     run_server: Callable[..., None] = serve,
     build_directory: Path = BUILD_DIRECTORY,
     presence_timers: PresenceTimers = PRODUCTION_TIMERS,
-    issuer_calls: SkatIssuerCalls = ISSUER_OVER_HTTPS,
+    issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
 ) -> None:
     command = command_line_parser().parse_args(arguments).command
     logline.configure("skat")
@@ -158,7 +159,7 @@ def _run(
     run_server: Callable[..., None],
     build_directory: Path,
     presence_timers: PresenceTimers,
-    issuer_calls: SkatIssuerCalls,
+    issuer_calls: IssuerCalls,
 ) -> None:
     if command == "migrate":
         database = from_environment(DatabaseSettings)

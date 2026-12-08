@@ -380,29 +380,9 @@ def answered_in(
             FIRST_CARD,
             MIDDLEHAND_DECLARES,
             ((FOREHAND, KONTRA), (REARHAND, DECLINE)),
-            2,
+            NOT_YOUR_WORD,
             True,
-            id="4-decline-after-a-kontra-awaits-the-declarer",
-        ),
-        pytest.param(
-            ANY,
-            KONTRA_RE,
-            FIRST_CARD,
-            MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, RE)),
-            4,
-            False,
-            id="5-re",
-        ),
-        pytest.param(
-            ANY,
-            KONTRA_RE,
-            FIRST_CARD,
-            MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, DECLINE)),
-            2,
-            False,
-            id="6-declarer-declines",
+            id="4-decline-after-a-kontra-by-the-opponent-left-with-no-word-is-refused",
         ),
         pytest.param(
             ANY,
@@ -520,7 +500,7 @@ def answered_in(
             UP_TO_HIRSCH,
             FIRST_CARD,
             MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, RE)),
+            ((FOREHAND, KONTRA), (MIDDLEHAND, RE)),
             4,
             True,
             id="10-supra-is-awaited",
@@ -530,7 +510,7 @@ def answered_in(
             UP_TO_HIRSCH,
             FIRST_CARD,
             MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, RE), (FOREHAND, DECLINE)),
+            ((FOREHAND, KONTRA), (MIDDLEHAND, RE), (FOREHAND, DECLINE)),
             4,
             False,
             id="10-supra-declined",
@@ -540,7 +520,7 @@ def answered_in(
             UP_TO_HIRSCH,
             FIRST_CARD,
             MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, RE), (FOREHAND, SUPRA)),
+            ((FOREHAND, KONTRA), (MIDDLEHAND, RE), (FOREHAND, SUPRA)),
             8,
             True,
             id="10-hirsch-is-awaited",
@@ -550,7 +530,7 @@ def answered_in(
             UP_TO_HIRSCH,
             FIRST_CARD,
             MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, RE), (FOREHAND, SUPRA), (MIDDLEHAND, DECLINE)),
+            ((FOREHAND, KONTRA), (MIDDLEHAND, RE), (FOREHAND, SUPRA), (MIDDLEHAND, DECLINE)),
             8,
             False,
             id="10-hirsch-declined",
@@ -560,7 +540,7 @@ def answered_in(
             UP_TO_HIRSCH,
             FIRST_CARD,
             MIDDLEHAND_DECLARES,
-            ((FOREHAND, KONTRA), (REARHAND, DECLINE), (MIDDLEHAND, RE), (FOREHAND, SUPRA), (MIDDLEHAND, HIRSCH)),
+            ((FOREHAND, KONTRA), (MIDDLEHAND, RE), (FOREHAND, SUPRA), (MIDDLEHAND, HIRSCH)),
             16,
             False,
             id="10-hirsch",
@@ -601,6 +581,27 @@ def test_the_first_lead_waits_on_the_positions_that_owe_a_word(
     _, refusal, awaiting = answered_in(options_of(sayer, KONTRA_RE, FIRST_CARD), MIDDLEHAND_DECLARES, events)
     assert refusal is None
     assert awaiting == awaited
+
+
+@pytest.mark.parametrize(
+    "events",
+    [
+        pytest.param((), id="before-a-word"),
+        pytest.param(((FOREHAND, DECLINE),), id="after-a-decline"),
+        pytest.param(((FOREHAND, KONTRA),), id="after-a-kontra"),
+        pytest.param(((FOREHAND, KONTRA), (MIDDLEHAND, RE)), id="once-the-reach-is-met"),
+    ],
+)
+@pytest.mark.parametrize("position", list(Position))
+def test_a_decline_succeeds_only_for_a_position_the_table_awaits(
+    events: tuple[object, ...], position: Position
+) -> None:
+    options = options_of(ANY, KONTRA_RE, FIRST_CARD)
+    doubling, _, awaited = answered_in(options, MIDDLEHAND_DECLARES, events)
+    outcome = decline(doubling, options, playing_with(MIDDLEHAND), bidders_of(MIDDLEHAND_DECLARES), position)
+    assert (outcome.refusal is None) is (position in awaited)
+    if outcome.refusal is not None:
+        assert outcome.doubling == doubling
 
 
 def test_a_refused_word_leaves_the_doubling_as_it_was() -> None:

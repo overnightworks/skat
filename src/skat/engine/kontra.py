@@ -196,7 +196,7 @@ def _decline_refusal(
     if playing.result is not None:
         return KontraRefusal.OVER
     answers = position is _answerer(doubling, options, declarer) and position not in doubling.declined
-    is_undecided_opponent = position in _undecided_opponents(doubling, declarer)
+    is_undecided_opponent = doubling.kontra_by is None and position in _undecided_opponents(doubling, declarer)
     if options.deadline is not KontraDeadline.FIRST_CARD or not (answers or is_undecided_opponent):
         return KontraRefusal.NOT_YOUR_WORD
     if is_undecided_opponent and options.sayer is KontraSayer.BIDDERS_ONLY and position not in bidders:
