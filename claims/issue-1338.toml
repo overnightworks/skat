@@ -1,0 +1,8 @@
+claim_id = "deb07f81d2234973af32ef703e690583"
+agent = "Claude b4799027-111c-47c3-a805-88f775bb88eb"
+role = "builder"
+base = "b536c8e79ffd24ea1963503d311c5fb681ed38c5"
+branch = "claude/issue-1338-skat-takes-agents-0-108-0-the-mcp-sdk-na"
+scope = ["pyproject.toml", "src/skat/host/app.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "src/skat/web/presence.py", "tests/store/test_redis_clients_place_store.py", "tests/support/idle_presence.py", "tests/web/support/changes.py", "uv.lock"]
+opened_commit = "3a33616005318479ef647146606eeef5a2451ec2"
+whole_reason = "One release migration: the pin and the imports it breaks move together."
