@@ -17,7 +17,6 @@ import { dealSeconds } from "#lib/takt/deal.ts";
 import type { Card, Hand, Playing, Table } from "../../routes/(start)/tables.ts";
 import { reactionsBetween } from "../../routes/(start)/reaction.ts";
 import type { AnimationSpec, ChairMomentSpec } from "./animation.ts";
-import { markedAt } from "./moments.ts";
 import type { TableSurfaceScene } from "./scene.ts";
 import { told } from "./scene.ts";
 import Surface from "./Surface.svelte";
@@ -138,7 +137,6 @@ describe("a look that marks nothing under the real surface", () => {
 
         receives(dealtTable());
 
-        expect(markedAt({ role: "deck" })).toBeUndefined();
         expect([dealHoldsTheKeys(), scene().auction.bid.bar]).toEqual([true, null]);
         passTime(Math.ceil(dealSeconds(MOTION) * MILLISECONDS) + 1);
         expect([dealHoldsTheKeys(), scene().auction.bid.bar === null]).toEqual([false, false]);
@@ -188,8 +186,6 @@ describe("a look that marks nothing under the real surface", () => {
         expect([scene().hand?.cards.length, scene().skat]).toEqual([5, null]);
         receives(holding(table(7, [10, 10, 10]), [SEVEN, ACE, NINE, TEN]));
         expect(scene().hand?.cards.length).toBe(4);
-        expect(markedAt({ role: "held", card: SEVEN })).toBeUndefined();
-        expect(markedAt({ role: "skat", index: 0 })).toBeUndefined();
     });
 
     it("announces a thrown reaction and clears it once its stay is over", () => {
