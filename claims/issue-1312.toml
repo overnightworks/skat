@@ -1,5 +1,5 @@
 claim_id = "9711c788b9504adcbe15dc255b6e3845"
-agent = "Claude 0153a94d-08dc-4f3f-b3b1-7004a85413f1"
+agent = "Claude b4799027-111c-47c3-a805-88f775bb88eb"
 role = "builder"
 base = "832fb1c38abf848f119f02bcf2b68acff647722c"
 branch = "claude/issue-1312-immer-weiter-for-people"
