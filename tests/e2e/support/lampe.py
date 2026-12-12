@@ -793,11 +793,15 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
 }
 
 
+OUTERMOST_CARD_IN_VIEW = 0.7
+
+
 def expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport(scope: Scope, waited_key: Locator) -> None:
-    """The own chair, the own hand with its outermost cards and the key the table waits on lie inside the screen."""
+    """The own chair, the own hand, the key the table waits on and the greater part of each outermost card lie inside the
+    screen: a hand shows the top of its cards over the screen's foot, so a card is never whole in view."""
     expect(own_chair(scope)).to_be_in_viewport(ratio=1)
     expect(own_hand(scope)).to_be_in_viewport(ratio=1)
-    expect(own_cards(scope).first).to_be_in_viewport(ratio=1)
-    expect(own_cards(scope).last).to_be_in_viewport(ratio=1)
+    expect(own_cards(scope).first).to_be_in_viewport(ratio=OUTERMOST_CARD_IN_VIEW)
+    expect(own_cards(scope).last).to_be_in_viewport(ratio=OUTERMOST_CARD_IN_VIEW)
     expect(waited_key).to_be_in_viewport(ratio=1)
     expect_the_own_chair_in_view(scope)
