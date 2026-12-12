@@ -10,6 +10,7 @@ import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.deal import skat_cards_of
 from tests.e2e.support.declaring import (
     CARDS_AFTER_THE_TAKE,
     CARDS_IN_A_HAND,
@@ -19,7 +20,8 @@ from tests.e2e.support.declaring import (
     reload_and_wait,
     take_key,
 )
-from tests.e2e.support.hands import card_in_hand, faces_of, own_cards, own_hand, tap
+from tests.e2e.support.hands import card_in_hand, drawn_cards_of, faces_of, own_cards, own_hand, tap
+from tests.e2e.support.lampe import TABLE
 from tests.e2e.support.motion import CARRIED, motion_played, watch_the_motion
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.turn_key import let_it_move
@@ -40,7 +42,8 @@ IN_SIGHT_ON_ITS_CARD = """(tag) => {
 
 
 def skat_tags(person: Page) -> Locator:
-    return own_hand(person).get_by_text(SKAT_TAG, exact=True)
+    """The tags on `person`'s table. Beside the table the page's route announcer says the app's name, the same word."""
+    return person.get_by_role("main", name=TABLE).get_by_text(SKAT_TAG, exact=True)
 
 
 def tagged_cards(person: Page) -> Locator:
@@ -69,14 +72,17 @@ def test_the_declarer_alone_sees_the_two_cards_from_the_skat_tagged_until_two_li
     expect(own_cards(declarer)).to_have_count(CARDS_AFTER_THE_TAKE)
     expect_the_skat_tagged(table)
     for onlooker in (*table.others, table.watcher):
-        expect(onlooker.get_by_text(SKAT_TAG, exact=True)).to_have_count(0)
+        expect(skat_cards_of(onlooker)).to_have_count(0)
+        expect(skat_tags(onlooker)).to_have_count(0)
 
     reload_and_wait(declarer)
     expect(own_cards(declarer)).to_have_count(CARDS_AFTER_THE_TAKE)
     expect_the_skat_tagged(table)
 
-    for dealt in sorted(faces_of(declarer) - table.skat())[:2]:
-        tap(card_in_hand(declarer, dealt))
+    # From the left: a picked card stands raised over the strip of the card to its left.
+    dealt = [card for card in drawn_cards_of(own_hand(declarer)) if card not in table.skat()]
+    for card in dealt[:2]:
+        tap(card_in_hand(declarer, card))
     button_of(declarer, PUT_BACK).click()
     expect(own_cards(declarer)).to_have_count(CARDS_IN_A_HAND)
     assert table.skat() <= faces_of(declarer)
