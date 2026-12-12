@@ -76,9 +76,23 @@ export function placeAt(anchor: Anchor): Place | undefined {
     return element && placeOf(element);
 }
 
-/** The box the element marked for `anchor` is drawn in now, as the page shows it; nothing while no look marks it. */
-export function boxAt(anchor: Anchor): DOMRect | undefined {
-    return marked.get(keyOf(anchor))?.getBoundingClientRect();
+/** Where an element stands on the page as plain numbers: its top-left corner and its size. */
+export interface Box {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/**
+ * The box the element marked for `anchor`, or for one `part` of it, is drawn in now, as the page shows it; nothing
+ * while no look marks it.
+ */
+export function boxAt(anchor: Anchor, part?: Part): Box | undefined {
+    const element = marked.get(keyOf(anchor, part));
+    if (element === undefined) return undefined;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { left, top, width, height };
 }
 
 /** What is marked for `anchor`, or for one `part` of it; nothing while no look marks it. */

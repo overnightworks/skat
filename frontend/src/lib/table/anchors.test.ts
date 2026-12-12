@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { drawnAt, mark, takeAllAway } from "./anchors.fixtures.ts";
-import { marks, partAt, placeAt, type Anchor } from "./anchors.ts";
+import { boxAt, marks, partAt, placeAt, type Anchor } from "./anchors.ts";
 
 const SLOT: Anchor = { role: "trick-slot", seat: 1 };
 const PLACE = { x: 200, y: 300, width: 64, turn: 0 };
@@ -39,6 +39,16 @@ describe("a place a look marks", () => {
         expect(placeAt(anchor)).toBeUndefined();
         expect(partAt(anchor)).toBeUndefined();
         expect(partAt(SLOT, "card")).toBeUndefined();
+    });
+
+    it("answers the plain box of what is marked for it and for each part of it", () => {
+        mark(drawnAt(PLACE), SLOT);
+        mark(drawnAt({ ...PLACE, width: 20 }), SLOT, "shade");
+
+        expect(boxAt(SLOT)).toEqual({ left: 168, top: 268, width: 64, height: 64 });
+        expect(boxAt(SLOT, "shade")).toEqual({ left: 190, top: 290, width: 20, height: 20 });
+        expect(boxAt(SLOT, "card")).toBeUndefined();
+        expect(boxAt({ role: "deck" })).toBeUndefined();
     });
 
     it("answers where the dealer's deck lies, of which a table has one", () => {

@@ -1,8 +1,8 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { grumblingAt } from "#lib/bell.svelte.ts";
-    import { lookUnderConstruction } from "#lib/looks/registry.ts";
+    import type { SurfaceLook } from "#lib/looks/look.ts";
     import { seatRefusalLine } from "#lib/seatRefusal.ts";
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
     import {
@@ -67,17 +67,23 @@
     // `seatedAgents` are what the page's stream brought, which the agents list follows; the page stays the stream's one
     // owner.
     const {
+        look,
         face,
         kitWords,
         streamedVersion,
         seatedAgents,
-    }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
+    }: {
+        look: SurfaceLook;
+        face: Face;
+        kitWords: KitWords;
+        streamedVersion: number | null;
+        seatedAgents: string;
+    } = $props();
 
-    const look = lookUnderConstruction;
     const shown = $derived(face.kind === "table" ? face.table : null);
     const thrown = reactionMoments({
         flying: flyingEmotes,
-        specs: look.reactions,
+        specs: untrack(() => look.reactions),
         table: () => shown,
         motion: motionOnStage,
     });
@@ -162,7 +168,7 @@
     });
 
     chairMoments({
-        specs: look.chairMoments,
+        specs: untrack(() => look.chairMoments),
         table: () => shown,
         chairs: () => chairs,
         coasterTaps: () => tapCounts().coaster ?? 0,
