@@ -48,13 +48,29 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-/* A desktop's sheet, on which the table stands free in the room with the chairs at its sides. */
-@media (min-width: 960px) {
+/* A screen held sideways takes the desktop's sheet, on which the table stands free in the room with the chairs at its
+   sides: a phone's height shrinks it to the unit its sideways screen allows, and a tablet's grows it. */
+@media (orientation: landscape) {
     [data-look="lampe"] {
         --sheet-width: 1280;
         --sheet-height: 800;
-        --unit-floor: 0.75px;
+        --unit-floor: 0.4px;
         --tilt: 27deg;
+    }
+}
+
+/* A tablet is squarer than the sheets of a phone and of a desktop: its sheet takes its own proportions, so the room fills
+   the width and the cards grow with it instead of leaving bands at the sides. */
+@media (orientation: portrait) and (min-aspect-ratio: 3/5) {
+    [data-look="lampe"] {
+        --sheet-width: 520;
+    }
+}
+
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+    [data-look="lampe"] {
+        --sheet-width: 1100;
+        --sheet-height: 825;
     }
 }
 
@@ -373,7 +389,7 @@
     pointer-events: auto;
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .lamp {
         display: block;
     }

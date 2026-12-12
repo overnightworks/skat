@@ -649,14 +649,14 @@
 
 /* A watcher sees the cards of the chair at the near side too. On a phone they lie in a row of their own under the name,
    so the plate keeps the width of the bar for its words. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .chair[data-place="near"]:has(> :is(.backs, .open-hand)) {
         grid-template-columns: auto 1fr auto;
         grid-template-areas: "portrait plate plate" "backs backs pile";
     }
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .chair[data-place="left"],
     [data-look="lampe"] .chair[data-place="right"] {
         top: calc(300 * var(--u));

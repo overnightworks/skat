@@ -363,7 +363,7 @@
 }
 
 /* On a desktop the panel stands lower. */
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"]:has(.holding) :is(.bid, .declare) {
         bottom: calc(var(--peek) + var(--lift) + 20 * var(--u) + env(safe-area-inset-bottom));
     }
@@ -473,7 +473,7 @@
     font-weight: 600;
 }
 
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .summary .game {
         gap: calc(5 * var(--u));
     }
@@ -512,7 +512,7 @@
 }
 
 /* On a desktop the cards grow with the room, and the felt begins lower, under the lamp. */
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] {
         --peek: calc(124 * var(--u));
         --lift: calc(42 * var(--u));

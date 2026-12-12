@@ -21,6 +21,12 @@ PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touc
 
 SMALL_PHONE = {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "has_touch": True}
 
+# A phone and a tablet held sideways, a tablet held upright, and a phone with its keyboard up, whose screen is lowest.
+PHONE_SIDEWAYS = {"viewport": {"width": 844, "height": 390}, "is_mobile": True, "has_touch": True}
+TABLET_UPRIGHT = {"viewport": {"width": 768, "height": 1024}, "is_mobile": True, "has_touch": True}
+TABLET_SIDEWAYS = {"viewport": {"width": 1024, "height": 768}, "is_mobile": True, "has_touch": True}
+LOW_PHONE = {"viewport": {"width": 360, "height": 260}, "is_mobile": True, "has_touch": True}
+
 FORM_FACTORS = [pytest.param(DESKTOP, id="desktop"), pytest.param(PHONE, id="phone")]
 WIDTHS = [pytest.param(SMALL_PHONE, id="360"), pytest.param(PHONE, id="390"), pytest.param(DESKTOP, id="1280")]
 

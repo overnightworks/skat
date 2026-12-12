@@ -18,7 +18,7 @@ from tests.e2e.support.browser import (
     wait_until_sent_requests_are_reported,
 )
 from tests.e2e.support.page_states import not_found_heading
-from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.people import LOW_PHONE, PHONE, WIDTHS
 from tests.e2e.support.server import EMPTY_TABLE_SECONDS, ENDS_WITHIN_SECONDS
 from tests.e2e.support.table_menu import ACCOUNT
 from tests.e2e.support.tables import (
@@ -46,7 +46,6 @@ LEGAL_NAMES = [text(SOURCE_LANGUAGE, key) for key in LEGAL_LINKS]
 TOO_MANY_STREAMS = text(SOURCE_LANGUAGE, "table.tooManyStreams")
 UNKNOWN_ID = "0" * 32
 ALMOST_WHOLE = 0.95
-VERY_SHORT_SCREEN = {"viewport": {"width": 360, "height": 260}, "is_mobile": True, "has_touch": True}
 LOAD_FAILED = text(SOURCE_LANGUAGE, "table.loadFailed")
 LOAD_FAILED_HINT = text(SOURCE_LANGUAGE, "table.loadFailedHint")
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
@@ -155,7 +154,7 @@ def test_the_page_states_keep_their_sentence_and_the_way_on_in_reach_on_a_very_s
     state: str,
 ) -> None:
     # The 404 and the 500 the browser logs for the table request are console errors, so only script errors are recorded.
-    person = record_page_errors(open_person(username="anna", **VERY_SHORT_SCREEN), page_errors, console=False)
+    person = record_page_errors(open_person(username="anna", **LOW_PHONE), page_errors, console=False)
     path = f"{TABLE_PAGE_PREFIX}{UNKNOWN_ID}" if state == "unknown table" else ended_table_path
     if state == "failed load":
         person.route(

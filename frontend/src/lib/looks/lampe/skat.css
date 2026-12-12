@@ -76,7 +76,7 @@
     transform: rotate(-9deg);
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .skat {
         --skat-card-width: calc(48 * var(--u));
         top: calc(370 * var(--u));
