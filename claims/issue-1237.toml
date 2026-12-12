@@ -1,0 +1,8 @@
+claim_id = "724d5d6ae048432cbe2353a7faa8d0fe"
+agent = "Claude b4799027-111c-47c3-a805-88f775bb88eb"
+role = "builder"
+base = "b536c8e79ffd24ea1963503d311c5fb681ed38c5"
+branch = "claude/issue-1237-the-surface-contract-lets-a-non-dom-look"
+scope = ["docs/ARCHITECTURE.md", "frontend/eslint.config.js", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/Surface.svelte.test.ts", "frontend/src/lib/table/anchors.test.ts", "frontend/src/lib/table/anchors.ts", "frontend/src/lib/table/chairMoments.svelte.ts", "frontend/src/lib/table/moments.test.ts", "frontend/src/lib/table/moments.ts", "frontend/src/routes/(start)/t/[id]/+page.svelte"]
+opened_commit = "c1f1ec4854956b776c087cbf7fcf0d6702c1fbb3"
+whole_reason = "Passing look as a prop, closing the partAt element leak with its ESLint rule, and proving a mark-less look at Surface.svelte form one cohesive normal-risk seam slice."
