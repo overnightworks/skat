@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, NoReturn, cast
 
 import structlog
-from agents.mcp_server import AgentPlaceStore, PlaceStore, ResourceChanges
+from agents.mcp_server.listen import ResourceChanges
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -77,7 +77,7 @@ if TYPE_CHECKING:
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
     from pathlib import Path
 
-    from agents.mcp_server import MemberLeases
+    from agents.mcp_server import AgentPlaceStore, MemberLeases, PlaceStore
     from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
     from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
