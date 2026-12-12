@@ -97,19 +97,18 @@ export function handScene(
     declaring: Pick<DeclareTalk, "game" | "picked"> = NOTHING_DECLARED,
     ahead: Card | null = null,
 ): HandScene | null {
-    const own = table.hand?.own_cards ?? [];
-    if (own.length === 0) return null;
-    const taken = table.hand?.from_skat ?? [];
+    const hand = table.hand;
+    if (hand === null || hand.own_cards.length === 0) return null;
     const game = declaring.game ?? gamePlayed(table);
     const legal = cardsToPlay(table) ?? [];
     const pushPicking = pushStage(table) === "discarding";
     const picking = pushPicking || declarerStage(table) === "discarding";
-    const allowed = pushPicking ? table.hand?.pushing?.put_back_cards : undefined;
+    const allowed = pushPicking ? hand.pushing?.put_back_cards : undefined;
     const marking = isMarking(table);
     return {
         name: words["play.handName"],
-        cards: inHandOrder(own, game).map((card) => {
-            const fromSkat = includesCard(taken, card);
+        cards: inHandOrder(hand.own_cards, game).map((card) => {
+            const fromSkat = includesCard(hand.from_skat, card);
             return {
                 card,
                 name: nameInHand(card, fromSkat),
