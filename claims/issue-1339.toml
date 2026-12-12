@@ -1,0 +1,8 @@
+claim_id = "c05d6ebfffc24525a9fab3f60b2169c2"
+agent = "Claude b4799027-111c-47c3-a805-88f775bb88eb"
+role = "builder"
+base = "b536c8e79ffd24ea1963503d311c5fb681ed38c5"
+branch = "claude/issue-1339-on-the-new-look-the-bidding-table-fits-a"
+scope = ["frontend/src/lib/looks/lampe", "frontend/src/lib/table/BidControl.svelte"]
+opened_commit = "2c244b02911a5971e90849b11b92e9ba39e63318"
+whole_reason = "One overflow on lampe's bidding table; the element that grows may sit in the look or in the bid control it draws."
