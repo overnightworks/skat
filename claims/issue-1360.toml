@@ -1,7 +1,0 @@
-claim_id = "c8c91761fe16401082614e16f6f96e21"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "106673df360a76b28ed17388520b6a686ae70bd7"
-branch = "claude/issue-1360-on-today-s-table-the-bid-chips-fit-a-390"
-scope = ["frontend/src/lib/start.css", "frontend/src/lib/table/BidControl.svelte"]
-opened_commit = "1d525c48df56b7ffd29646e257000c7bb15a3eec"
