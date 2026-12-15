@@ -177,12 +177,13 @@ class TestThePresenceTimerLine:
             next_run(timers, timer)
 
         first, recovery = lines_of(lines, EVENT)
-        assert (first["timer"], first["outcome"], first["level"], first["failed_run_count"]) == (
+        assert (first["timer"], first["outcome"], first["level"], first["reason"]) == (
             timer,
             Outcome.FAILED,
             "warning",
-            1,
+            "step_failed",
         )
+        assert "failed_run_count" not in first
         assert (recovery["timer"], recovery["outcome"], recovery["level"], recovery["failed_run_count"]) == (
             timer,
             Outcome.OK,
