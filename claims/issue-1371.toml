@@ -1,8 +1,0 @@
-claim_id = "d2dff9054aa44058ad4384492e214f59"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "69692f8cc0d3e4d7a4e46da59783bff51887d06a"
-branch = "claude/issue-1371-a-seated-agent-is-shown-a-short-rules-co"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "src/skat/web/auction.py", "src/skat/web/declaring.py", "src/skat/web/game_list.py", "src/skat/web/kontra.py", "src/skat/web/nudging.py", "src/skat/web/paused.py", "src/skat/web/playing.py", "src/skat/web/reacting.py", "src/skat/web/ready.py", "src/skat/web/rule_sets.py", "src/skat/web/seating.py", "src/skat/web/skills", "src/skat/web/tables.py"]
-opened_commit = "f6d9ea8dcc6181eb09fa7d2b5371171b99253e87"
-whole_reason = "The seated list is one prompt whose size one test pins; splitting it would release two prompt changes for one measurement."
