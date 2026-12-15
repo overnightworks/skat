@@ -1,8 +1,0 @@
-claim_id = "5d024c5b7bf14bb48608c1e0cce14891"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "106673df360a76b28ed17388520b6a686ae70bd7"
-branch = "claude/issue-1355-the-agents-panel-s-here-rows-show-each-a"
-scope = ["frontend/src/lib/looks/lampe/controls.css", "frontend/src/lib/table/AgentsList.svelte", "frontend/src/lib/table/AgentsList.svelte.test.ts", "frontend/src/lib/table/TableMenu.svelte", "frontend/src/lib/table/TableMenu.svelte.test.ts", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/scene.ts", "tests/e2e/support/lampe.py", "tests/e2e/support/table_menu.py", "tests/e2e/test_agent_turn_state.py"]
-opened_commit = "02c161a73d562c5c70f9b901346613829d2deb71"
-whole_reason = "The chair's streamed value, the scene that carries it, the list that draws it and the e2e drive that proves it are one thread: the list reads the value from the scene, so no part ships without the others."
