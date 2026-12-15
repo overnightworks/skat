@@ -1,4 +1,4 @@
-from agents.mcp_server import ResourceChanges
+from agents.mcp_server.listen import ResourceChanges
 from webauth.ports import AgentFacts
 
 from skat.web.end_answers import EndAnswers

@@ -20,7 +20,9 @@ from operator import attrgetter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from agents.mcp_server import Caller, McpPersonFront, OfferedTools, PersonTool, route_tools
+from agents.mcp_server import Caller, OfferedTools, PersonTool
+from agents.mcp_server.person import McpPersonFront
+from agents.mcp_server.routes import route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from agents.skills import SkillFile, load_skill
