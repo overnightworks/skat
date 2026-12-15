@@ -39,7 +39,7 @@ from tests.e2e.support.tables import (
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
 
     from design.testing import Size
     from playwright.sync_api import Browser, BrowserContext
@@ -272,9 +272,30 @@ THE_TABLE_OVERFLOWS = {
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
-# Regions whose sentence carries a typed name, and the skat's label that ends in the plural "cards": the
-# German possessive "{name}s" matches any English text that ends in an s.
-USER_CONTENT = (".chair", ".game", ".game-name", ".skat")
+# The one text of each region carries the name a player typed: the game line names the declarer.
+USER_CONTENT = (".game-name", ".game > span")
+
+# Findings the render pass raises on skat's own English text until design#530 narrows what a gap matches: the German
+# possessive "{name}s" equals any English text ending in an s. The chair's label holds a typed name beside skat's words
+# and the skat's label holds none, so neither region can be named user content.
+KNOWN_FINDINGS = frozenset({'text of "de" in aria-label: div.chair', 'text of "de" in aria-label: div.skat'})
+
+
+def assert_render_pass_but_for_known_findings(page: Page, language: Language, allow_overflow: Iterable[str]) -> None:
+    try:
+        assert_render_pass(
+            page,
+            language=language,
+            keys=CATALOG_KEYS,
+            words=WORDS,
+            allow_overflow=allow_overflow,
+            user_content=USER_CONTENT,
+        )
+    except AssertionError as findings:
+        unknown = [line for line in str(findings).splitlines()[1:] if line.removeprefix("- ") not in KNOWN_FINDINGS]
+        if unknown:
+            raise
+
 
 SURFACES = [
     pytest.param(Surface(sign_in_page(LOGIN_PATH, 200, "signIn.logIn")), id="signed-out"),
@@ -317,11 +338,4 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     if surface.on_the_table:
         expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
-    assert_render_pass(
-        page,
-        language=language,
-        keys=CATALOG_KEYS,
-        words=WORDS,
-        allow_overflow=surface.allow_overflow.keys(),
-        user_content=USER_CONTENT,
-    )
+    assert_render_pass_but_for_known_findings(page, language, surface.allow_overflow.keys())
