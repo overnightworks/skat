@@ -194,6 +194,23 @@ describe("cardOf", () => {
         expect(cardOf(tableOf({ chairs }), NOW, 0).seats.map((seat) => seat.agent)).toEqual([true, false, false]);
     });
 
+    it("carries the outcome the chair states for its agent and none where none is stated", () => {
+        const chairs = [
+            chairOf(0, {
+                occupant_kind: "agent",
+                turn_state: { stopped: "budget_spent", thinking_seconds_left: null },
+            }),
+            chairOf(1, { occupant_kind: "agent", turn_state: { stopped: null, thinking_seconds_left: 30 } }),
+            chairOf(2, { occupant_kind: "agent" }),
+        ];
+
+        expect(cardOf(tableOf({ chairs }), NOW, 0).seats.map((seat) => seat.stopped)).toEqual([
+            "budget_spent",
+            null,
+            null,
+        ]);
+    });
+
     describe("away marks", () => {
         it("marks every chair the stream marks away", () => {
             const chairs = [chairOf(0, { is_away: true }), chairOf(1), chairOf(2, { is_mine: true })];

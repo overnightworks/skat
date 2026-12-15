@@ -843,6 +843,26 @@ body {
     font-weight: 600;
 }
 
+/* The kit's part is set small and wraps inside the plate, in the plate's ink, so it never widens the plate past its chair. */
+.lobby-stopped {
+    --text-muted: rgba(43, 29, 5, 0.72);
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+}
+
+.lobby-plate .lobby-stopped .turn-state {
+    gap: 3px;
+    font-size: 9.5px;
+    line-height: 1.2;
+}
+
+.lobby-plate .lobby-stopped .turn-state svg {
+    width: 10px;
+    height: 10px;
+}
+
 .lobby-coaster {
     position: absolute;
     top: -10px;
@@ -6534,7 +6554,6 @@ body {
     line-height: 1.2;
     text-align: center;
     text-wrap: balance;
-    overflow-wrap: anywhere;
 }
 
 .room .copy:disabled {

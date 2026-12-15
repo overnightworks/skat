@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
     import { resolve } from "$app/paths";
-    import { AiMark, type KitWords } from "overnightworks-design";
+    import { AiMark, TurnState, type KitWords } from "overnightworks-design";
     import { onMount, type Snippet } from "svelte";
     import { seatRefusalLine, type SeatRefusal } from "#lib/seatRefusal.ts";
     import AgentSparkle from "#lib/ui/AgentSparkle.svelte";
@@ -155,6 +155,9 @@
         <b>
             {seat.name}{#if seat.agent}<AiMark />{/if}
         </b>
+        {#if seat.stopped !== null}
+            <span class="lobby-stopped"><TurnState outcome={seat.stopped} words={kitWords} /></span>
+        {/if}
         {#if seat.hold !== null}
             <small title={seat.hold.title}>{seat.hold.note}</small>
         {/if}

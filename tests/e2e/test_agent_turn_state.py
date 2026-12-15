@@ -18,6 +18,7 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.lampe import agent_row_turn_state, stopped_line, thinking_eyes
 from tests.e2e.support.listening_agent import ListeningAgent
+from tests.e2e.support.lobby import open_card, own_entry
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import open_agents_panel
 from tests.e2e.support.tables import (
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from agents.member import Standing
+    from playwright.sync_api import Locator
 
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
@@ -63,6 +65,7 @@ class SeatedAgent:
     agent: ListeningAgent
     place: Standing
     seat: int
+    owner_name: str
 
     @property
     def viewers(self) -> tuple[Page, Page]:
@@ -86,9 +89,8 @@ def seated(
     """
     form = getattr(request, "param", DESKTOP)
     number = next(owner_numbers)
-    owner = record_page_errors(
-        open_person(username=f"owner-of-nova-{number}", groups=(AGENT_ADDERS_GROUP,), **form), page_errors
-    )
+    owner_name = f"owner-of-nova-{number}"
+    owner = record_page_errors(open_person(username=owner_name, groups=(AGENT_ADDERS_GROUP,), **form), page_errors)
     path = open_new_table(owner, e2e_server)
     third = record_page_errors(open_person(username="ben", **form), page_errors)
     watch(third, e2e_server, path)
@@ -103,7 +105,7 @@ def seated(
         agent.accept(place)
         chairs = table_answer(owner, e2e_server, table_id_of(path))["chairs"]
         seat = next(chair["seat"] for chair in chairs if chair["occupant_name"] == AGENT_NAME)
-        yield SeatedAgent(owner, watcher, agent, place, seat)
+        yield SeatedAgent(owner, watcher, agent, place, seat, owner_name)
     finally:
         agent.close()
 
@@ -166,4 +168,48 @@ def test_the_agents_panels_here_row_shows_the_outcome_its_agent_stated_until_it_
     seated.state()
 
     expect(agent_row_turn_state(seated.owner, AGENT_NAME)).to_have_count(0)
+    assert page_errors == []
+
+
+def agents_entry(person: Page, seated: SeatedAgent, *, sitting: bool) -> Locator:
+    """The table's entry on the start page: the owner's own, the watcher's open one."""
+    return own_entry(person, seated.owner_name) if sitting else open_card(person, seated.owner_name)
+
+
+def agents_lobby_line(entry: Locator) -> Locator:
+    """The line under the agent's name on its plate in the entry."""
+    return entry.locator(".lobby-seat").filter(has_text=AGENT_NAME).locator(".lobby-stopped")
+
+
+def expect_the_plates_to_hold_their_words_and_leave_each_other_alone(entry: Locator) -> None:
+    assert not entry.locator(".lobby-stopped").evaluate_all(f"lines => lines.some({WORDS_REACH_PAST_THEIR_PLATE})")
+    edges = entry.locator(".lobby-plate").evaluate_all(
+        "plates => plates.map(plate => plate.getBoundingClientRect()).map(({left, right}) => [left, right])"
+    )
+    edges.sort()
+    assert all(before[1] <= after[0] for before, after in itertools.pairwise(edges))
+
+
+@pytest.mark.parametrize("seated", WIDTHS, indirect=True)
+def test_the_lobby_shows_the_outcome_an_agent_stated_under_its_name_at_its_seat_for_every_viewer_until_it_answers_again(
+    seated: SeatedAgent, e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    sitters = ((seated.owner, True), (seated.watcher, False))
+    for person, _ in sitters:
+        person.goto(f"{e2e_server.base_url}/")
+    for person, sitting in sitters:
+        expect(agents_entry(person, seated, sitting=sitting)).to_be_visible()
+        expect(agents_lobby_line(agents_entry(person, seated, sitting=sitting))).to_have_count(0)
+
+    seated.state(stopped=StopOutcome.BUDGET_SPENT)
+
+    for person, sitting in sitters:
+        entry = agents_entry(person, seated, sitting=sitting)
+        expect(agents_lobby_line(entry)).to_have_text(BUDGET_SPENT)
+        expect_the_plates_to_hold_their_words_and_leave_each_other_alone(entry)
+
+    seated.state()
+
+    for person, sitting in sitters:
+        expect(agents_lobby_line(agents_entry(person, seated, sitting=sitting))).to_have_count(0)
     assert page_errors == []
