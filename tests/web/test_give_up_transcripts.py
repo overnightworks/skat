@@ -18,8 +18,14 @@ import pytest
 from skat.engine.deal import Position
 from skat.web.call import CALL_ORIGIN_PATH, CallOrigin
 from skat.web.calling import TABLE_AGENTS_SUFFIX
-from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_DECLINE_SUFFIX, TABLE_GIVE_UP_SUFFIX
-from skat.web.tables import TABLES_PATH, TableAnswer
+from skat.web.game_list import TABLE_LIST_SUFFIX
+from skat.web.playing import (
+    TABLE_GIVE_UP_AGREE_SUFFIX,
+    TABLE_GIVE_UP_DECLINE_SUFFIX,
+    TABLE_GIVE_UP_SUFFIX,
+    TABLE_SHORTEN_SUFFIX,
+)
+from skat.web.tables import TABLE_STAND_SUFFIX, TABLES_PATH, TableAnswer
 from tests.web.support.giving_up import SEAT
 from tests.web.support.playing import Table
 from tests.web.support.skat import event_streams_of, read_the_first_events
@@ -53,30 +59,45 @@ class Scenario:
     options: dict | None
     setup: tuple[Move, ...]
     stages: tuple[tuple[Move, ...], ...]
+    played: tuple = AFTER_TWO_TRICKS
 
 
 ASK = Move(MIDDLEHAND, TABLE_GIVE_UP_SUFFIX)
 ASK_BY_PAGE = Move(MIDDLEHAND, TABLE_GIVE_UP_SUFFIX, by_page=True)
-NO_FROM = {FOREHAND: Move(FOREHAND, TABLE_GIVE_UP_DECLINE_SUFFIX, by_page=True)}
+CARD = Move(FOREHAND)
+NO_BY = {position: Move(position, TABLE_GIVE_UP_DECLINE_SUFFIX, by_page=True) for position in (FOREHAND, REARHAND)}
+YES_BY = {position: Move(position, TABLE_GIVE_UP_AGREE_SUFFIX, by_page=True) for position in (FOREHAND, REARHAND)}
+OPPONENT_ASKS = Move(FOREHAND, TABLE_GIVE_UP_SUFFIX)
+GIVE_UP_BY_THE_OPPONENT = Move(FOREHAND, TABLE_GIVE_UP_SUFFIX, by_page=True)
 SCENARIOS = {
     "declarer-asks": Scenario(None, (), ((ASK_BY_PAGE,),)),
-    "a-no": Scenario(None, (ASK,), ((NO_FROM[FOREHAND],),)),
-    "two-nos": Scenario(
-        None,
-        (ASK,),
-        ((NO_FROM[FOREHAND],), (Move(REARHAND, TABLE_GIVE_UP_DECLINE_SUFFIX, by_page=True),)),
-    ),
+    "a-no": Scenario(None, (ASK,), ((NO_BY[FOREHAND],),)),
+    "request-with-a-no": Scenario(None, (ASK, Move(FOREHAND, TABLE_GIVE_UP_DECLINE_SUFFIX)), ()),
+    "two-nos": Scenario(None, (ASK,), ((NO_BY[FOREHAND],), (NO_BY[REARHAND],))),
     "after-two-nos": Scenario(
-        None,
-        (ASK, Move(FOREHAND, TABLE_GIVE_UP_DECLINE_SUFFIX), Move(REARHAND, TABLE_GIVE_UP_DECLINE_SUFFIX)),
-        (),
+        None, (ASK, Move(FOREHAND, TABLE_GIVE_UP_DECLINE_SUFFIX), Move(REARHAND, TABLE_GIVE_UP_DECLINE_SUFFIX)), ()
     ),
-    "a-card-took-the-request-back": Scenario(
-        None,
-        (ASK,),
-        ((Move(FOREHAND), Move(REARHAND, TABLE_GIVE_UP_AGREE_SUFFIX, by_page=True)),),
+    "a-yes-after-a-no-from-the-one-who-said-no": Scenario(None, (ASK,), ((NO_BY[FOREHAND],), (YES_BY[FOREHAND],))),
+    "a-yes-after-a-no-from-the-other": Scenario(None, (ASK,), ((NO_BY[FOREHAND],), (YES_BY[REARHAND],))),
+    "a-chair-changes-hands": Scenario(None, (ASK,), ((NO_BY[FOREHAND],), (Move(MIDDLEHAND, TABLE_STAND_SUFFIX),))),
+    "a-card-after-a-no": Scenario(None, (ASK,), ((NO_BY[FOREHAND],), (CARD,))),
+    "a-card-took-the-request-back": Scenario(None, (ASK,), ((CARD, YES_BY[REARHAND]),)),
+    "a-card-played": Scenario(None, (), ((CARD,),)),
+    "opponent-asks": Scenario(PARTNER_AGREES, (OPPONENT_ASKS,), ()),
+    "partner-agrees": Scenario(PARTNER_AGREES, (OPPONENT_ASKS,), ((YES_BY[REARHAND],),)),
+    "partner-declines": Scenario(PARTNER_AGREES, (OPPONENT_ASKS,), ((NO_BY[REARHAND],),)),
+    "ten-cards": Scenario(None, (), ((ASK_BY_PAGE,),), played=()),
+    "nine-cards": Scenario(None, (), ((ASK_BY_PAGE,),), played=HERZ_GAME[:3]),
+    "opponent-gives-up-at-once": Scenario(None, (), ((GIVE_UP_BY_THE_OPPONENT,),)),
+    "opponent-taps-while-the-request-stands": Scenario(None, (ASK,), ((GIVE_UP_BY_THE_OPPONENT,),)),
+    "declarer-gives-up-after-the-opponent-asked": Scenario(
+        PARTNER_AGREES, (), ((OPPONENT_ASKS, Move(MIDDLEHAND, TABLE_GIVE_UP_SUFFIX, by_page=True)),)
     ),
-    "opponent-asks": Scenario(PARTNER_AGREES, (Move(FOREHAND, TABLE_GIVE_UP_SUFFIX),), ()),
+    "declarer-shortens-after-the-opponent-asked": Scenario(
+        PARTNER_AGREES, (), ((OPPONENT_ASKS, Move(MIDDLEHAND, TABLE_SHORTEN_SUFFIX, by_page=True)),)
+    ),
+    "a-chair-left-open": Scenario(None, (), ((Move(FOREHAND, TABLE_STAND_SUFFIX),),)),
+    "a-request-with-the-running-points": Scenario({"show_running_points": True}, (ASK,), ()),
 }
 
 
@@ -90,9 +111,12 @@ class Recording:
         self.reads: dict[str, dict] = {}
         self.stages: list[list[dict]] = []
 
-    def read(self, path: str) -> None:
+    def read(self, path: str, *, found: bool = True) -> None:
+        """The viewer's answer to a read of `path`; with `found` false, a table that has no such page leaves it out."""
         self.table.skat.client.cookies.clear()
         answer = self.table.skat.client.get(path, headers=self.headers)
+        if not found and answer.status_code == 404:
+            return
         assert answer.status_code == 200, answer.text
         self.reads[path] = {"status": answer.status_code, "body": answer.json()}
 
@@ -110,7 +134,10 @@ class Recording:
 def play(table: Table, move: Move, version: int):
     """The move's answer; a card is the holder's, whoever the move names."""
     if move.suffix is None:
-        return table.send(table.at[move.position], HERZ_GAME[len(table.record.progress.plays)], version=version)
+        played = HERZ_GAME[len(table.record.progress.plays)]
+        return table.send(table.at[table.holder_of(played)], played, version=version)
+    if move.suffix == TABLE_STAND_SUFFIX:
+        return table.skat.stand(table.at[move.position], table.table_id, command_id=table.fresh_id())
     return table.act(move.suffix, table.at[move.position], body={"version": version})
 
 
@@ -150,7 +177,7 @@ def transcripts_of(skat, name: str) -> dict[str, dict]:
     table = Table(skat, options=scenario.options)
     named(table)
     table.declared_hand_game()
-    table.played_out(AFTER_TWO_TRICKS)
+    table.played_out(scenario.played)
     for move in scenario.setup:
         assert play(table, move, table.record.version).status_code == 200
     people = people_of(table)
@@ -177,6 +204,8 @@ def transcripts_of(skat, name: str) -> dict[str, dict]:
             exchanges = {role: [] for role in ROLES}
             for move in stage:
                 answer = play(table, move, seen)
+                if not move.by_page:
+                    assert answer.status_code == 200, answer.text
                 if move.by_page:
                     role = next(role for role, position in ROLES.items() if position == move.position)
                     exchanges[role].append(
@@ -192,6 +221,9 @@ def transcripts_of(skat, name: str) -> dict[str, dict]:
             for (role, recording), events in zip(recordings.items(), streams, strict=True):
                 pushed = [] if table.record.version == seen else the_events_up_to(events, table.record.version)
                 recording.stages.append([*exchanges[role], *pushed])
+    for recording in recordings.values():
+        recording.read(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}")
+        recording.read(f"{TABLES_PATH}/{table.table_id}{TABLE_LIST_SUFFIX}/1", found=False)
     return {role: recording.document(name, people) for role, recording in recordings.items()}
 
 
