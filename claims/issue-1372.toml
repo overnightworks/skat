@@ -1,7 +1,0 @@
-claim_id = "110a77ab77de4d93b10b51856c9a4f88"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "69692f8cc0d3e4d7a4e46da59783bff51887d06a"
-branch = "claude/issue-1372-skat-takes-agents-v0-110-0-and-passes-ca"
-scope = ["pyproject.toml", "src/skat/web/calling.py", "uv.lock"]
-opened_commit = "22cc04e9626f13277aa5f598801d755505f7b0c8"
