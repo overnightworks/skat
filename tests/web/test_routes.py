@@ -163,6 +163,16 @@ class TestInstallFiles:
         with pytest.raises(PageBuildRefusedError, match=re.escape("manifest.webmanifest")):
             load_built_pages(build)
 
+    def test_a_page_build_with_the_install_files_but_without_the_shell_is_refused_and_names_the_build_command(
+        self, tmp_path
+    ):
+        build = tmp_path / "build"
+        shutil.copytree(FIXTURE_DIRECTORY, build)
+        (build / "index.html").unlink()
+
+        with pytest.raises(PageBuildRefusedError, match=r"index\.html.*make frontend"):
+            load_built_pages(build)
+
 
 class TestHeadRequests:
     @pytest.mark.parametrize("path", [HOME_PATH, HEALTH_PATH])
