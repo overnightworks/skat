@@ -11,6 +11,7 @@ the three on-request groups of the tools a table rarely needs.
 """
 
 import json
+import logging
 import warnings
 from copy import deepcopy
 from dataclasses import dataclass
@@ -23,13 +24,14 @@ from typing import TYPE_CHECKING, Final, cast
 
 from agents.mcp_server import Caller, OfferedTools, PersonTool
 from agents.mcp_server.person import McpPersonFront
+from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.mcp_server.routes import route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from agents.skills import SkillFile, load_skill
 from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_agent_tool
-from logline import set_route
-from pydantic import BaseModel
+from logline import StepTimer, set_route
+from pydantic import BaseModel, ValidationError
 from starlette.requests import HTTPConnection
 from starlette.routing import Route
 from webauth.middleware.bearer_gate import (
@@ -54,6 +56,8 @@ if TYPE_CHECKING:
 
     from skat.web.member_place import MemberFront
     from skat.web.settings import RealmSettings
+
+_LOGGER = logging.getLogger(__name__)
 
 READ_TABLE_TOOL: Final = "read_table"
 READ_SERIES_LIST_TOOL: Final = "read_series_list"
@@ -264,6 +268,38 @@ def _with(content: str, told: JsonObject) -> str:
     return json.dumps({**json.loads(content), **told}, separators=(",", ":"), ensure_ascii=False)
 
 
+class CallNotRun(StrEnum):
+    """Why a table move's tool call failed before it became a table command."""
+
+    INVALID_ARGUMENTS = "invalid-arguments"
+    ROUTE_REFUSED = "route-refused"
+    ROUTE_FAILED = "route-failed"
+
+
+class _InvalidFields(BaseModel):
+    """The route's answer to a body that did not validate: a list of the fields at fault."""
+
+    detail: list[object]
+
+
+def _not_run_reason(outcome: ToolOutcome) -> CallNotRun:
+    """Why the call failed with no refusal named: the arguments the front could not map to the route, the fields the
+    route found invalid, another refusal of the route, such as an unknown table, or the route's own failure, an answer
+    that does not parse as JSON.
+    """
+    if outcome.content == ARGUMENTS_REFUSED_TEXT:
+        return CallNotRun.INVALID_ARGUMENTS
+    try:
+        json.loads(outcome.content)
+    except json.JSONDecodeError:
+        return CallNotRun.ROUTE_FAILED
+    try:
+        _InvalidFields.model_validate_json(outcome.content)
+    except ValidationError:
+        return CallNotRun.ROUTE_REFUSED
+    return CallNotRun.INVALID_ARGUMENTS
+
+
 def _is_refusal(outcome: ToolOutcome) -> bool:
     """Whether the failed `outcome` is a route's refusal, a JSON object that names its `reason`."""
     try:
@@ -285,6 +321,13 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
         outcome = await tool.handler(request, arguments)
         if outcome.is_error:
             if not _is_refusal(outcome):
+                step = StepTimer("tool_not_run.ended", _LOGGER, tool_name=name)
+                reason = _not_run_reason(outcome)
+                if reason is CallNotRun.ROUTE_FAILED:
+                    step.fail(reason)
+                else:
+                    step.refuse(reason)
+                step.end()
                 return outcome
             told = await member.after_refusal(request.caller, str(arguments["table_id"]))
             return ToolOutcome(_with(outcome.content, told), is_error=True)
