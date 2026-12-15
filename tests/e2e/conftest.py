@@ -156,6 +156,8 @@ FAMILY_OF_MODULE = {
     "test_table_kontra": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
     "test_table_kontra_first": frozenset({Family.DEAL, Family.HAND, Family.KONTRA}),
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
+    # Chairs make the module lampe-only: the key's pulse is the new look's.
+    "test_table_kontra_pulse": frozenset({Family.CHAIRS, Family.KONTRA}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
     "test_table_kontra_stamp": frozenset({Family.HAND, Family.KONTRA, Family.REACTIONS}),
     # The stamp that leaves the felt is today's moment, so the module goes with today's surface.
