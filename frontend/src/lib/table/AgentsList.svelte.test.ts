@@ -511,7 +511,7 @@ describe("the agents' list in the table menu", () => {
             }
 
             expect(seen).toEqual([null, kitWords["turnState.busy"], kitWords["turnState.unavailable"], null]);
-            expect(fetcher.mock.calls.length).toBe(reads);
+            expect(fetcher.mock.calls).toHaveLength(reads);
         });
     });
 });
