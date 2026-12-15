@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
+import type { TurnOutcome } from "overnightworks-design";
 import { loadKitWords, type KitWords } from "overnightworks-design/words";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import AgentsList from "#lib/table/AgentsList.svelte";
@@ -53,6 +54,7 @@ describe("the agents' list in the table menu", () => {
         streamedVersion: number | null;
         seatedAgents: string;
         watchers: number;
+        stopped: Record<string, TurnOutcome>;
         open: boolean;
         shown: boolean;
     }>({
@@ -60,6 +62,7 @@ describe("the agents' list in the table menu", () => {
         streamedVersion: null,
         seatedAgents: "",
         watchers: 0,
+        stopped: {},
         open: false,
         shown: false,
     });
@@ -69,6 +72,7 @@ describe("the agents' list in the table menu", () => {
             streamedVersion,
             seatedAgents: "",
             watchers: 0,
+            stopped: {},
             open,
             shown: false,
             scene: { tableId: TABLE_ID },
@@ -88,6 +92,9 @@ describe("the agents' list in the table menu", () => {
                 },
                 get watchers() {
                     return table.watchers;
+                },
+                get stopped() {
+                    return table.stopped;
                 },
                 get open() {
                     return table.open;
@@ -467,5 +474,44 @@ describe("the agents' list in the table menu", () => {
         expect(shown[0]).toContain(kitWords["agent.notAllowed"]);
         expect(shown[1]).toBe(1);
         expect([list(), table.shown]).toEqual([null, false]);
+    });
+
+    describe("a here row's stated outcome", () => {
+        const here = { ...row, state: "here" };
+        const turnState = () => list()?.querySelector(".turn-state")?.textContent;
+
+        it("shows the kit's part for the agent of its name that states an outcome, and nothing for another", async () => {
+            server({ control: { shown: true, rows: [here, { ...here, key: "key-luna", name: "Luna" }] } });
+            await show(1, true);
+
+            table.stopped = { Nova: "budget_spent" };
+            await settle();
+            flushSync();
+
+            expect([list()?.querySelectorAll(".turn-state").length, turnState()]).toEqual([
+                1,
+                kitWords["turnState.budgetSpent"],
+            ]);
+        });
+
+        it("follows a change of the stated outcome without another read", async () => {
+            const fetcher = server({ control: { shown: true, rows: [here] } });
+            await show(1, true);
+            const reads = fetcher.mock.calls.length;
+
+            const seen: (string | null | undefined)[] = [
+                list()?.querySelector(".turn-state") === null ? null : turnState(),
+            ];
+            const changes: Record<string, TurnOutcome>[] = [{ Nova: "busy" }, { Nova: "unavailable" }, {}];
+            for (const stopped of changes) {
+                table.stopped = stopped;
+                await settle();
+                flushSync();
+                seen.push(list()?.querySelector(".turn-state") === null ? null : turnState());
+            }
+
+            expect(seen).toEqual([null, kitWords["turnState.busy"], kitWords["turnState.unavailable"], null]);
+            expect(fetcher.mock.calls).toHaveLength(reads);
+        });
     });
 });

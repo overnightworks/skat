@@ -276,6 +276,17 @@ export interface AgentsScene {
     readonly watchers: number;
     /** The server shows the agents control to the viewer, so the row and the chair's key stand. */
     readonly shown: boolean;
+    /** The stopped outcome each seated agent states, by the agent's name; an agent that states none is absent. */
+    readonly stopped: Readonly<Record<string, TurnOutcome>>;
+}
+
+/** The stopped outcome each agent on a chair states, by the agent's name, so a row of the list follows the chair. */
+function stoppedOutcomes(chairs: readonly ChairScene[]): Readonly<Record<string, TurnOutcome>> {
+    return Object.fromEntries(
+        chairs.flatMap(({ sitter }) =>
+            sitter.kind === "agent" && sitter.stopped !== null ? [[sitter.name, sitter.stopped]] : [],
+        ),
+    );
 }
 
 /** The whole table for a look that draws the whole surface. */
@@ -470,7 +481,7 @@ export function surfaceScene(
         declaringPlaque: declaringPlaqueOf(table, auctionWon),
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
-        agents: { ...agents, tableId: table.id, watchers: table.watchers },
+        agents: { ...agents, tableId: table.id, watchers: table.watchers, stopped: stoppedOutcomes(chairs) },
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
         series: seriesScene(table, series),
         seriesEnd: seriesEndScene(table, result.sentFrom, nextSeries),

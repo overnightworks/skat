@@ -227,6 +227,11 @@ def agents_panel(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=AGENTS)
 
 
+def agent_row_turn_state(scope: Scope, name: str) -> Locator:
+    """The part the agents panel's row of the agent `name` shows for the outcome its runner stated."""
+    return agents_panel(scope).locator(".agent", has_text=name).locator(".turn-state")
+
+
 def chairs_out(scope: Scope) -> Locator:
     """The chairs that are out of the auction."""
     return chairs(scope).and_(scope.locator("[data-out='true']"))
