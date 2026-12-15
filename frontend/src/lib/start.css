@@ -6554,6 +6554,7 @@ body {
     line-height: 1.2;
     text-align: center;
     text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .room .copy:disabled {
