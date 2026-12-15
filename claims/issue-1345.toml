@@ -1,8 +1,0 @@
-claim_id = "00b8d9a94b524718b9f81aad415a14b0"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "b536c8e79ffd24ea1963503d311c5fb681ed38c5"
-branch = "claude/issue-1345-skat-takes-logline-v1-20-0-background-ru"
-scope = ["pyproject.toml", "src/skat/web/presence_line.py", "src/skat/web/run_line.py", "uv.lock"]
-opened_commit = "4685b4ea07217877b2813235c0758f369b5b727f"
-whole_reason = "Taking logline v1.20.0 and moving RunLine and its one streak reader to FailedRuns is one change; split, the pin bump has no caller."
