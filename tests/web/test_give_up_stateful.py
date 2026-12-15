@@ -2,7 +2,7 @@
 changes nothing, an accepted one is one version, a card takes a standing request back, and answers are
 never refused by their own asker."""
 
-from hypothesis import HealthCheck, settings
+from hypothesis import settings
 from hypothesis.stateful import RuleBasedStateMachine, invariant, precondition, rule, run_state_machine_as_test
 from hypothesis.strategies import sampled_from
 
@@ -76,6 +76,5 @@ def test_give_up_sequences_keep_the_ruled_sentences(sign_in_settings):
             deadline=None,
             max_examples=10,
             stateful_step_count=8,
-            suppress_health_check=list(HealthCheck),
         ),
     )
