@@ -71,6 +71,8 @@
     [data-look="lampe"] {
         --sheet-width: 1100;
         --sheet-height: 825;
+        /* The narrower sheet leaves the result sheet less room beside the far chairs, enough for its course columns. */
+        --far-chairs-room: 300;
     }
 }
 
