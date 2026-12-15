@@ -77,8 +77,8 @@ TABLE_STAND_SUFFIX: Final = "/stand"
 COMMAND_ID_PATTERN: Final = r"^[A-Za-z0-9_-]{8,64}$"
 
 # The inputs every move of a table shares. A tool's schema carries these descriptions with it, so they are the one
-# place the command id, the table id and the version are explained, and they stay short.
-TableIdInPath = Annotated[str, Path(description="The table's id.")]
+# place the command id and the version are explained, and they stay short; every turn message names its table.
+TableIdInPath = Annotated[str, Path()]
 CommandId = Annotated[
     str,
     Field(
@@ -86,7 +86,7 @@ CommandId = Annotated[
         description="Resend to retry; a refused step needs a new id.",
     ),
 ]
-TableVersion = Annotated[int, Field(strict=True, description="The table's version: the ask's, else read_table's.")]
+TableVersion = Annotated[int, Field(strict=True, description="The ask's `version`, else read_table's.")]
 
 
 class CommandRequest(BaseModel):
@@ -422,8 +422,6 @@ class TableAnswer(BaseModel):
 
 
 class CardChoice(CardAnswer):
-    """A card."""
-
     model_config = ConfigDict(extra="forbid")
 
 
@@ -733,13 +731,9 @@ def create_tables_router(
         openapi_extra=READ_TABLE_MARK,
     )
     async def read_table(table_id: TableIdInPath, request: Request, response: Response) -> TableAnswer:
-        """Read one Skat table by its id: what the caller's own chair may see.
-
-        The answer holds the table's `id`, `version`, its `chairs` (`occupant_name`, `is_mine`, `ready`, `nudge`),
-        `options`, `series` with its `standings`, `series_number` (the table's series, 1 for a table with no `series`),
-        `result` and `ended`, and the caller's `hand`: `own_cards`, and while it runs `auction`, `declaring`, `pushing`
-        and `playing` (with `legal_cards`). `hand.waiting_seat` is the open chair a running hand waits for, `hand.abort`
-        the proposal to abort it. A 404 means no table has this id.
+        """Read a Skat table as your chair sees it: `version`, the `chairs`, your `hand` (`own_cards` and, while they
+        run, `auction`, `declaring`, `pushing`, `playing`), `options`, `series`, `result`. It is the fallback when you
+        have lost track: the ask already names what your move needs.
         """
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.

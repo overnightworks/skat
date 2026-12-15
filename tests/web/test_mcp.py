@@ -137,7 +137,7 @@ class TestTools:
 
     @pytest.mark.parametrize(
         ("shared_input", "rule_phrase"),
-        [("command_id", "command id"), ("table_id", "table id"), ("version", "come from")],
+        [("command_id", "command id"), ("version", "come from")],
     )
     def test_a_shared_input_is_explained_by_its_field_and_by_no_move_description(
         self, agent, shared_input, rule_phrase

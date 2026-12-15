@@ -46,11 +46,9 @@ class ReactionThrownAnswer(BaseModel):
 
 def _description(objects: Sequence[str]) -> str:
     """The text of the throw, which an agent reads as the tool's description."""
-    emotes = ", ".join(emote.value for emote in Reaction)
     return (
-        "Throw a reaction at the table, for everyone at it to see and hear; it changes nothing at the table. You may "
-        f"throw it while you sit at the table. The reaction is an emote ({emotes}) or an object a tap sets off "
-        f"({', '.join(objects)})."
+        "Throw a reaction at the table, for everyone at it to see and hear; it changes nothing at the table. You must "
+        f"sit at the table. {', '.join(objects)} are objects a tap sets off; every other reaction is an emote."
     )
 
 

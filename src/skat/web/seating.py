@@ -63,8 +63,8 @@ async def _free_chair(presence: Presence, answer: TableAnswer) -> None:  # NOSON
 
 @command_route(TABLE_STAND_SUFFIX, STAND_UP, STAND_UP_MARK, then=_free_chair)
 def stand_up(table_id: TableIdInPath, body: CommandRequest) -> StandUp:
-    """Leave your own chair at a Skat table; it keeps its number and becomes free. While a hand runs, the hand waits
-    for a sitter, and until it ends you may sit again only in the chair you left.
+    """Leave your own chair; it keeps its number and becomes free. A running hand waits for a sitter, and until it
+    ends you may sit again only in the chair you left.
     """
     return StandUp(command_id=body.command_id, table_id=table_id)
 

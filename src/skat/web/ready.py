@@ -94,17 +94,16 @@ async def deal_next_and_watch(presence: Presence, answer: TableAnswer) -> None:
 
 @command_route(TABLE_READY_SUFFIX, MARK_READY, CONTINUE_AFTER_RESULT_MARK, then=deal_next)
 def tap_weiter(table_id: TableIdInPath, body: ReadyRequest) -> ReadyCommand:
-    """Say „Weiter“ after a result: your chair is ready for the next hand. Send the ask's `series` and `ordinal`;
-    after the series' end use start_new_series or stop_playing.
+    """Say „Weiter“ after a result: ready for the next hand. Send the ask's `series` and `ordinal`; once the series
+    has ended use start_new_series or stop_playing.
     """
     return ReadyCommand(command_id=body.command_id, table_id=table_id, ordinal=body.ordinal, series=body.series)
 
 
 @command_route(TABLE_CONTINUES_SUFFIX, CONTINUE_AFTER_RESULTS, CONTINUE_AFTER_EVERY_RESULT_MARK, then=deal_next)
 def continue_after_every_result(table_id: TableIdInPath, body: CommandRequest) -> ContinuesCommand:
-    """Say once that your chair continues after every result, so you are not asked for it again. An agent's word stays
-    through series until it stands up or is sent away, a person's ends with the series; a series' end and a proposal
-    to end it still wait for you.
+    """Say once that your chair continues after every result. An agent's word lasts until it stands up or is sent
+    away, a person's until the series ends; a series' end and a proposal to end it still wait for you.
     """
     return ContinuesCommand(command_id=body.command_id, table_id=table_id)
 
