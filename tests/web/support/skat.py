@@ -225,15 +225,6 @@ def unnamed_lines(lines):
             named = False
 
 
-def read_the_first_round(lines):
-    """Reads the first view and the event attention that follows it; the server then idles at its wake, so a
-    stream closed afterwards is gone at once."""
-    next(line for line in lines if line.startswith("data: "))
-    assert next(lines, "") == ""
-    assert next(lines) == "event: attention"
-    next(lines)
-
-
 def events_of(lines):
     """The events of an event stream as (name, data) pairs, the unnamed ones under `message`; heartbeats are skipped."""
     name, data = "message", None
@@ -266,7 +257,8 @@ def event_streams_of(server, table_id, people, *, opened=lambda events: None):
 
 
 def read_the_first_events(events):
-    """The view and the attention count a stream opens with, as (name, data) pairs."""
+    """The view and the attention count a stream opens with, as (name, data) pairs; the server then idles at its wake,
+    so a stream closed afterwards is gone at once."""
     first = list(itertools.islice(events, 2))
     assert [name for name, _ in first] == ["message", "attention"]
     return first
