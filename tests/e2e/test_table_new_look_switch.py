@@ -10,7 +10,7 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.lampe import account_panel, table_menu
 from tests.e2e.support.looks import Look
-from tests.e2e.support.people import DESKTOP, SMALL_PHONE
+from tests.e2e.support.people import DESKTOP, LOW_PHONE, SMALL_PHONE
 from tests.e2e.support.style import STYLES, give_the_table_its_style
 from tests.e2e.support.table_menu import (
     NEW_LOOK,
@@ -36,8 +36,6 @@ RULES = text(SOURCE_LANGUAGE, "rules.title")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
-# A phone with its keyboard up, which leaves the menu less height than its rows need.
-VERY_SHORT_SCREEN = {"width": 360, "height": 260}
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -142,9 +140,11 @@ def test_every_row_of_the_new_looks_menu_can_be_reached_on_a_very_short_screen_w
 ) -> None:
     anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **SMALL_PHONE), page_errors)
     open_new_table(anna, e2e_server)
-    anna.set_viewport_size(VERY_SHORT_SCREEN)
+    anna.set_viewport_size(LOW_PHONE["viewport"])
     menu = open_table_menu(anna)
 
+    expect(menu).to_be_in_viewport(ratio=1)
+    assert menu.evaluate("panel => panel.scrollHeight > panel.clientHeight")
     for name in (STAND_UP, ACCOUNT):
         row = menu.get_by_role("button", name=name)
         row.scroll_into_view_if_needed()

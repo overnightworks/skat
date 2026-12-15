@@ -80,7 +80,7 @@
 
 /* A phone's header holds the key's mark alone, as the picture draws it, and the Bock round's games to come ride the key's
    corner as the lobby key's count does, so the menu stays within the screen; the desktop's header writes both out. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .series-keys {
         position: relative;
     }
