@@ -232,7 +232,7 @@
 }
 
 /* On a phone the right chair's light ends at the room's edge, where it is cut anyway, so it never widens the stage. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .chair[data-turn="true"][data-place="right"] .portrait::after {
         inset: calc(-1 * var(--glow)) calc(-1 * var(--edge)) calc(-1 * var(--glow)) calc(-1 * var(--glow));
         border-radius: 0;
