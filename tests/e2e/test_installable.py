@@ -67,6 +67,6 @@ def test_the_page_links_a_manifest_whose_icons_are_served(
         assert image.ok
         assert image.headers["content-type"] == icon["type"]
         size = png_size(image.body())
-        assert f"{size}x{size}" == icon["sizes"]
+        assert icon["sizes"] == f"{size}x{size}"
         sizes.add(size)
     assert sizes >= REQUIRED_ICON_SIZES
