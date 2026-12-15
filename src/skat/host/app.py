@@ -338,7 +338,7 @@ def _presence(
     steps: ServerSteps,
     clock: Callable[[], float],
     scheduler: Scheduler,
-    shared_wakes: SharedWakes,
+    wakes: WakeList,
     pods: PodLinks,
     changes: ResourceChanges,
     issuer: str,
@@ -349,7 +349,7 @@ def _presence(
         _empty_table(settings, steps),
         _ask_pulse(steps, view_changed_signal(changes, issuer)),
         _agent_leases(tables, pods.place_store, issuer),
-        WakeList(shared_wakes.publish),
+        wakes,
         pods.stream_leases,
         _end_answers(steps),
         _standing_signal(tables),
@@ -634,11 +634,7 @@ def create_app(
     chair_scheduler: Scheduler | None = None,
     rounds: ServerRounds = STANDARD_ROUNDS,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
-    presence: Presence | None = None,
 ) -> FastAPI:
-    """The app of one pod. `presence` defaults to the one this pod builds over `pods` and `tables`; a caller that
-    hands its own gets routes, streams and timers over it and its wakes.
-    """
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
     pages = load_built_pages(page_build)
     looks = read_look_manifests(page_build)
@@ -652,13 +648,10 @@ def create_app(
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
     scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
+    wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
     steps = tables.server_steps()
-    if presence is None:
-        presence = _presence(
-            settings, tables, steps, clocks.chair, scheduler, shared_wakes, pods, changes, relying_party.issuer
-        )
-    wakes = presence.wakes
+    presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
     serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)

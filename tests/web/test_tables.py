@@ -1,6 +1,5 @@
-import asyncio
-
 import pytest
+from tandem.testing import FakeWakeBus
 
 from skat.engine.bidding import Awaiting
 from skat.engine.cards import Rank, Suit
@@ -15,7 +14,6 @@ from skat.web.playing import (
     TABLE_GIVE_UP_SUFFIX,
     TABLE_THROW_DOWN_SUFFIX,
 )
-from skat.web.presence import Presence
 from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX
 from skat.web.series_end import TABLE_SERIES_END_AGREE_SUFFIX, TABLE_SERIES_END_REFUSE_SUFFIX
 from skat.web.style import TABLE_STYLE_SUFFIX
@@ -26,20 +24,8 @@ from skat.web.tables import (
     TABLE_STAND_SUFFIX,
     TABLES_PATH,
 )
-from skat.web.wakes import AccountTopic
+from skat.web.wakes import AccountTopic, TableTopic
 from tests.support.faulty_tables import FaultyTableTransactions
-from tests.support.idle_presence import (
-    idle_agent_leases,
-    idle_ask_pulse,
-    idle_changes,
-    idle_empty_table,
-    idle_end_answers,
-    idle_hold,
-    idle_next_deal,
-    idle_wakes,
-    tell_no_standing,
-)
-from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.page_build import fixture_styles, served_shell
 from tests.support.payload_cards import (
     CARDS_BY_SEAT,
@@ -51,7 +37,8 @@ from tests.support.payload_cards import (
 )
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import card, card_body
-from tests.web.support.skat import FETCH, NAVIGATION, UNKNOWN_ID, Skat, read
+from tests.web.support.skat import FETCH, NAVIGATION, UNKNOWN_ID, Skat, read, streams_of
+from tests.web.support.wake_pods import observing
 
 
 class TestCreateTable:
@@ -69,13 +56,13 @@ class TestCreateTable:
             (3, None, False),
         ]
 
-    def test_wakes_the_account_of_the_opener_after_the_commit(self, skat, wake_list):
+    def test_wakes_the_account_of_the_opener_after_the_commit(self, skat, other_pod):
         headers, opener = skat.member()
-        heard = counting_account_wakes(wake_list, opener)
+        listen(skat, other_pod, opener=AccountTopic(opener.id))
 
         skat.create(headers)
 
-        assert heard == {opener.id: [1]}
+        assert heard(skat, other_pod) == {"opener": 1}
 
     def test_answers_a_retry_with_the_same_table(self, skat):
         headers, _ = skat.member()
@@ -208,48 +195,32 @@ def stand_after_sitting(skat, headers, table_id):
     return skat.stand(headers, table_id, command_id="command-act")
 
 
-class RecordingPresence(Presence):
-    def __init__(self, wakes):
-        super().__init__(
-            idle_hold(),
-            idle_next_deal(),
-            idle_empty_table(),
-            idle_ask_pulse(),
-            idle_agent_leases(),
-            wakes,
-            InMemoryLeases(),
-            idle_end_answers(),
-            tell_no_standing,
-            idle_changes(),
-        )
-        self.woken = []
-
-    def wake_table(self, table_id):
-        self.woken.append(table_id)
-        super().wake_table(table_id)
-
-
-def counting_account_wakes(wakes, *accounts):
-    """One stream on `wakes` listens to each account; returns what each hears."""
-    heard = {account.id: [] for account in accounts}
-    for account in accounts:
-        wakes.register([AccountTopic(account.id)], lambda account=account: heard[account.id].append(1))
-    return heard
+@pytest.fixture
+def bus():
+    return FakeWakeBus()
 
 
 @pytest.fixture
-def wake_list():
-    return idle_wakes()
+def skat(sign_in_settings, bus):
+    return Skat(sign_in_settings, pod={"wake_channel": bus.pod()})
 
 
 @pytest.fixture
-def presence(wake_list):
-    return RecordingPresence(wake_list)
+def other_pod(skat, bus):
+    """A second pod on the wake channel of `skat`, following it on the loop of the app, which the client enters."""
+    with skat.client, observing(skat.client, bus.pod()) as pod:
+        yield pod
 
 
-@pytest.fixture
-def skat(sign_in_settings, wake_list, presence):
-    return Skat(sign_in_settings, presence=presence)
+def listen(skat, pod, **topics):
+    """`pod` hears each topic under its name, from the wakes that have arrived by now on."""
+    skat.client.portal.call(pod.settled)
+    for name, topic in topics.items():
+        skat.client.portal.call(pod.listen, name, topic)
+
+
+def heard(skat, pod):
+    return skat.client.portal.call(pod.settled)
 
 
 @pytest.fixture
@@ -277,12 +248,13 @@ class TestSitDown:
     @pytest.mark.parametrize(
         "act", [pytest.param(sit_at_seat_two, id="sit"), pytest.param(stand_after_sitting, id="stand")]
     )
-    def test_answers_an_occupant_with_a_connected_stream_as_present(self, skat, presence, table, act):
+    def test_answers_an_occupant_with_a_connected_stream_as_present(self, skat, table, act):
         table_id, owner = table
+        owner_headers, _ = skat.member(owner)
         headers, _ = skat.member()
-        asyncio.run(presence.subscribe(table_id, owner.id, lambda: None))
 
-        answer = act(skat, headers, table_id)
+        with skat.client, streams_of(skat, table_id, [(owner_headers, owner)]):
+            answer = act(skat, headers, table_id)
 
         assert answer.json()["chairs"][0]["is_away"] is False
 
@@ -358,58 +330,63 @@ class TestSitDown:
         assert skat.store.tables == {}
         assert skat.store.receipts == {}
 
-    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, presence, table):
+    @pytest.mark.parametrize(
+        ("before", "act"),
+        [
+            pytest.param(lambda skat, headers, table_id: None, sit_at_seat_two, id="sit"),
+            pytest.param(
+                lambda skat, headers, table_id: skat.sit(headers, table_id, 2),
+                lambda skat, headers, table_id: skat.stand(headers, table_id, command_id="command-act"),
+                id="stand",
+            ),
+        ],
+    )
+    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, other_pod, table, before, act):
         table_id, _ = table
         headers, _ = skat.member()
-        presence.woken.clear()
+        before(skat, headers, table_id)
+        listen(skat, other_pod, table=TableTopic(table_id))
 
-        skat.sit(headers, table_id, 2)
+        act(skat, headers, table_id)
 
-        assert presence.woken == [table_id]
+        assert heard(skat, other_pod) == {"table": 1}
 
-    def test_a_refusal_changes_nothing_and_wakes_nobody(self, skat, presence, table):
+    def test_a_refusal_changes_nothing_and_wakes_nobody(self, skat, other_pod, table):
         table_id, _ = table
-        headers, _ = skat.member()
-        presence.woken.clear()
+        headers, sitter = skat.member()
+        listen(skat, other_pod, table=TableTopic(table_id), sitter=AccountTopic(sitter.id))
 
         skat.sit(headers, table_id, 1)
 
-        assert presence.woken == []
+        assert heard(skat, other_pod) == {}
 
-    def test_wakes_the_account_of_the_sitter_and_no_other_after_the_commit(self, skat, wake_list, table):
+    def test_wakes_the_account_of_the_sitter_and_no_other_after_the_commit(self, skat, other_pod, table):
         table_id, owner = table
         headers, sitter = skat.member()
-        heard = counting_account_wakes(wake_list, sitter, owner)
+        listen(skat, other_pod, sitter=AccountTopic(sitter.id), owner=AccountTopic(owner.id))
 
         skat.sit(headers, table_id, 2)
 
-        assert heard == {sitter.id: [1], owner.id: []}
+        assert heard(skat, other_pod) == {"sitter": 1}
 
-    def test_a_refusal_wakes_no_account(self, skat, wake_list, table):
+    def test_a_failing_transaction_writes_and_publishes_nothing(self, skat, bus, sign_in_settings, table):
         table_id, _ = table
-        headers, sitter = skat.member()
-        heard = counting_account_wakes(wake_list, sitter)
-
-        skat.sit(headers, table_id, 1)
-
-        assert heard == {sitter.id: []}
-
-    def test_a_failing_transaction_writes_and_publishes_nothing(self, skat, sign_in_settings, table):
-        table_id, _ = table
-        failing_presence = RecordingPresence(idle_wakes())
         failing = Skat(
             sign_in_settings,
             store=FaultyTableTransactions(skat.store, receipt_failure=RuntimeError("connection lost")),
             stores=skat.stores,
-            presence=failing_presence,
+            pod={"wake_channel": bus.pod()},
         )
-        headers, _ = failing.member()
+        headers, sitter = failing.member()
         before = (dict(skat.store.tables), dict(skat.store.receipts))
 
-        with pytest.raises(RuntimeError, match="connection lost"):
-            failing.sit(headers, table_id, 2)
+        with failing.client, observing(failing.client, bus.pod()) as observer:
+            listen(failing, observer, table=TableTopic(table_id), sitter=AccountTopic(sitter.id))
+            with pytest.raises(RuntimeError, match="connection lost"):
+                failing.sit(headers, table_id, 2)
+            published = heard(failing, observer)
 
-        assert failing_presence.woken == []
+        assert published == {}
         state = (skat.store.tables, skat.store.receipts)
         assert state == before
 
@@ -468,16 +445,6 @@ class TestStandUp:
         headers, _ = skat.member()
 
         assert skat.stand(headers, UNKNOWN_ID).status_code == 404
-
-    def test_wakes_every_stream_of_the_table_after_the_commit(self, skat, presence, table):
-        table_id, _ = table
-        headers, _ = skat.member()
-        skat.sit(headers, table_id, 2)
-        presence.woken.clear()
-
-        skat.stand(headers, table_id, command_id="command-stand")
-
-        assert presence.woken == [table_id]
 
 
 HAND_KEYS = {
