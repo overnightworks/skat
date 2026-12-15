@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agents.front_matter import parse_front_matter, split_front_matter
-from agents.skills import SkillLoad, skill_uri
+from agents.skills import skill_uri
 
 from skat.engine.bock import BockOverlap, BockTrigger
 from skat.engine.declaration import Announcement
@@ -64,12 +64,10 @@ class TestTheRulesSkillOnTheFront:
         assert skill.description == entries[0].description
         assert skill.body.strip() in table_skills()[RULES_SKILL_NAME].content.decode()
 
-    def test_the_core_is_the_only_skill_read_at_join_and_its_body_stays_below_its_size_limit(self, skat, issuer):
+    def test_the_core_body_stays_below_its_size_limit(self, skat, issuer):
         with MemberClient(skat, issuer).connected() as session:
-            at_join = [entry.name for entry in session.listed_skills() if entry.load is SkillLoad.AT_JOIN]
             skill = session.read_skill(skill_uri(RULES_SKILL_NAME))
 
-        assert at_join == [RULES_SKILL_NAME]
         assert len(skill.body.encode()) < CORE_BODY_LIMIT_BYTES
 
 

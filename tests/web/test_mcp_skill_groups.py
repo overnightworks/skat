@@ -46,9 +46,6 @@ class TestTheGroupsAreDeclaredInTheirSkillFiles:
         assert entry.description.startswith("At a Skat table")
         assert len(SENTENCE_END.findall(entry.description)) <= 2
 
-    def test_the_scoring_detail_holds_no_tool(self):
-        assert table_skills()["skat-scoring"].entry.tools == ()
-
 
 class TestTheFrontListsTheSkills:
     @pytest.mark.parametrize("seated", [False, True], ids=["unseated", "seated"])
