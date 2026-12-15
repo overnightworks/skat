@@ -49,6 +49,10 @@ def weiter(ordinal: int = 2, command_id: str = "command-weiter", series: int = 1
     return ReadyCommand(command_id=command_id, table_id="0" * 32, ordinal=ordinal, series=series)
 
 
+def the_next_deal(table: TableRecord) -> TableRecord:
+    return dealt_next(table, drawn_hand(table, random.Random(2)))  # noqa: S311 - a seeded source makes the deal reproducible
+
+
 class TestDecideReady:
     def test_marks_only_the_actors_chair_and_bumps_the_version_once(self):
         decision = decide_ready(pending(), ANNA, weiter())
@@ -205,7 +209,7 @@ class TestDecideContinues:
     def test_the_word_stays_through_the_next_deal(self):
         table = decide_continues(agents_pending(1, 2, 3), BEN).table
 
-        assert chairs_that_continue(dealt_next(table, drawn_hand(table, random.Random(2)))) == [2]  # noqa: S311 - a seeded source makes the deal reproducible
+        assert chairs_that_continue(the_next_deal(table)) == [2]
 
 
 class TestDecideStopContinuing:
@@ -252,19 +256,15 @@ class TestDecideStopContinuing:
 
 
 class TestTheWordAtANewSeries:
-    @staticmethod
-    def the_next_series_dealt(table: TableRecord) -> TableRecord:
-        return dealt_next(table, drawn_hand(table, random.Random(3)))  # noqa: S311 - a seeded source makes the deal reproducible
-
     def test_a_person_s_word_does_not_carry_into_the_next_series(self):
         table = decide_continues(at_the_end(), BEN).table
 
-        assert chairs_that_continue(self.the_next_series_dealt(table)) == []
+        assert chairs_that_continue(the_next_deal(table)) == []
 
     def test_an_agent_s_word_stays_through_the_next_series(self):
         table = decide_continues(with_agents(at_the_end(), 1, 2, 3), BEN).table
 
-        assert chairs_that_continue(self.the_next_series_dealt(table)) == [2]
+        assert chairs_that_continue(the_next_deal(table)) == [2]
 
 
 def new_series(series: int = 1, settings: int = 0) -> NewSeriesCommand:
