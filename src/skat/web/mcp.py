@@ -281,7 +281,7 @@ class _InvalidFields(BaseModel):
 def _not_run_reason(outcome: ToolOutcome) -> CallNotRun:
     """Why the call failed with no refusal named: the arguments the front could not map to the route, the fields the
     route found invalid, another refusal of the route, such as an unknown table, or the route's own failure, an answer
-    that is no JSON object.
+    that does not parse as JSON.
     """
     if outcome.content == ARGUMENTS_REFUSED_TEXT:
         return CallNotRun.INVALID_ARGUMENTS
