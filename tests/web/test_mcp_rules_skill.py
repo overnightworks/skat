@@ -1,4 +1,6 @@
-"""The rules of Skat are a skill the front serves, and its text names every game and option the app plays."""
+"""The rules of Skat are skills the front serves: a short core read at join, and the detail on request. Together their
+text names every game and option the app plays.
+"""
 
 import dataclasses
 import re
@@ -6,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agents.front_matter import parse_front_matter, split_front_matter
-from agents.skills import skill_uri
+from agents.skills import SkillLoad, skill_uri
 
 from skat.engine.bock import BockOverlap, BockTrigger
 from skat.engine.declaration import Announcement
@@ -25,6 +27,8 @@ if TYPE_CHECKING:
 skat = pytest.fixture(name="skat")(running_skat)
 
 RULES_SKILL_NAME = "skat-rules"
+# The core sits in every agent's history after its read, so its body is held below a limit set above the measured size.
+CORE_BODY_LIMIT_BYTES = 3_700
 
 TOKEN_ENUMS = (
     BockOverlap,
@@ -60,15 +64,23 @@ class TestTheRulesSkillOnTheFront:
         assert skill.description == entries[0].description
         assert skill.body.strip() in table_skills()[RULES_SKILL_NAME].content.decode()
 
+    def test_the_core_is_the_only_skill_read_at_join_and_its_body_stays_below_its_size_limit(self, skat, issuer):
+        with MemberClient(skat, issuer).connected() as session:
+            at_join = [entry.name for entry in session.listed_skills() if entry.load is SkillLoad.AT_JOIN]
+            skill = session.read_skill(skill_uri(RULES_SKILL_NAME))
 
-class TestTheRulesTextNamesWhatTheAppPlays:
-    @pytest.fixture(name="text")
-    def text_fixture(self):
-        return table_skills()[RULES_SKILL_NAME].content.decode().lower()
+        assert at_join == [RULES_SKILL_NAME]
+        assert len(skill.body.encode()) < CORE_BODY_LIMIT_BYTES
 
+
+class TestTheSkillsTogetherNameWhatTheAppPlays:
     @pytest.fixture(name="cased_text")
     def cased_text_fixture(self):
-        return table_skills()[RULES_SKILL_NAME].content.decode()
+        return "\n".join(skill.content.decode() for skill in table_skills().values())
+
+    @pytest.fixture(name="text")
+    def text_fixture(self, cased_text):
+        return cased_text.lower()
 
     @pytest.mark.parametrize("enum", TOKEN_ENUMS, ids=lambda enum: enum.__name__)
     def test_it_names_every_token_of_a_table_option(self, text, enum):

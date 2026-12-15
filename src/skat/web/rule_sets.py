@@ -59,7 +59,7 @@ def create_rule_sets_router(rule_sets: RuleSetService) -> APIRouter:
 
     @router.get(RULE_SETS_PATH, openapi_extra=READ_RULE_SETS_MARK)
     async def read_rule_sets(request: Request, response: Response) -> RuleSetsAnswer:
-        """Read your saved rule sets, ordered by name: each with its id, its name and the table options it holds."""
+        """Read your saved rule sets by name: each with its id, name and table options."""
         response.headers.update(NO_STORE)
         held = await run_in_threadpool(rule_sets.sets, actor_of(request))
         return RuleSetsAnswer(sets=[rule_set_answer_of(each) for each in held])

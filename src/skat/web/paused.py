@@ -60,9 +60,8 @@ def create_paused_router(tables: TableService, paused_table_days: int) -> APIRou
 
     @router.get(PAUSED_TABLES_PATH, openapi_extra=READ_PAUSED_TABLES_MARK)
     async def read_paused_tables(request: Request, response: Response) -> PausedTablesAnswer:
-        """Read the tables where a hand was dealt and you hold a chair: each with its id for read_table, its chairs,
-        totals, game number, whose move or result it waits for and when it ends, the soonest end first. No card is in
-        it.
+        """Read the tables where you hold a chair and a hand was dealt, soonest end first: each with its id for
+        read_table, chairs, totals, game number, whose move or result it waits for and when it ends. No card is in it.
         """
         response.headers["Cache-Control"] = "no-store"
         entries = await run_in_threadpool(tables.paused_tables, actor_of(request), paused_table_days)

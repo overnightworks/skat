@@ -2,6 +2,7 @@
 token is offered every tool.
 """
 
+import json
 from contextlib import nullcontext
 
 import pytest
@@ -42,6 +43,7 @@ from skat.web.mcp import (
     TABLE_COMMAND_TOOLS,
     TAKE_SKAT_TOOL,
     THROW_REACTION_TOOL,
+    table_skills,
 )
 from skat.web.member_place import (
     ACCEPT_INVITATION_DECLARATION,
@@ -56,20 +58,29 @@ from tests.web.support.member_client import TOOLS_CHANGED, MemberClient
 from tests.web.support.playing import MIDDLEHAND, REARHAND, card, card_body
 from tests.web.support.skat import running_skat, stored, streams_of
 
-READS = {READ_TABLE_TOOL, READ_SERIES_LIST_TOOL, READ_PAUSED_TABLES_TOOL, READ_RULE_SETS_TOOL}
-SEATED = READS | {
-    STAND_UP_TOOL,
-    NUDGE_SEAT_TOOL,
-    CONTINUE_AFTER_EVERY_RESULT_TOOL,
-    THROW_REACTION_TOOL,
+RUNNER_TOOLS = {
     ACCEPT_INVITATION_DECLARATION.name,
     DECLINE_INVITATION_DECLARATION.name,
     SET_TURN_STATE_DECLARATION.name,
 }
+READS = {READ_TABLE_TOOL, READ_SERIES_LIST_TOOL, READ_PAUSED_TABLES_TOOL, READ_RULE_SETS_TOOL}
+SEATED = (
+    READS
+    | {
+        STAND_UP_TOOL,
+        NUDGE_SEAT_TOOL,
+        CONTINUE_AFTER_EVERY_RESULT_TOOL,
+        THROW_REACTION_TOOL,
+    }
+    | RUNNER_TOOLS
+)
 MOVE_TOOLS = TABLE_COMMAND_TOOLS - {NUDGE_SEAT_TOOL, CONTINUE_AFTER_EVERY_RESULT_TOOL}
 NOT_OFFERED = "the tool is not offered now"
 # The seated list leads every request of an agent: its size in bytes is held below a limit set above the measured size.
-SEATED_LIST_LIMIT_BYTES = 35_300
+# The tools no skill names are shown to the agent without a load, so their count and size are held apart.
+SEATED_LIST_LIMIT_BYTES = 32_600
+SHOWN_TOOLS_LIMIT = 18
+SHOWN_TOOLS_LIMIT_BYTES = 10_300
 
 
 skat = pytest.fixture(name="skat")(running_skat)
@@ -102,6 +113,14 @@ class TestTheListStaysTheSameThroughAGame:
 
         assert answer.json()["result"]["tools"]
         assert len(answer.content) < SEATED_LIST_LIMIT_BYTES
+
+    def test_the_tools_no_skill_names_stay_below_their_count_and_size_limits(self, agent, middlehand_auction):
+        tools = agent.request("tools/list").json()["result"]["tools"]
+
+        grouped = {name for skill in table_skills().values() for name in skill.entry.tools}
+        shown = [tool for tool in tools if tool["name"] not in grouped | RUNNER_TOOLS]
+        assert len(shown) <= SHOWN_TOOLS_LIMIT
+        assert len(json.dumps(shown, separators=(",", ":"), ensure_ascii=False).encode()) < SHOWN_TOOLS_LIMIT_BYTES
 
     def test_a_person_is_offered_every_tool_and_so_a_tool_of_every_moment(
         self, skat, issuer, agent, middlehand_auction

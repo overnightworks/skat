@@ -6,8 +6,8 @@ every middleware and every check of the route applies to it as to a browser; the
 gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
 that follows it, and not with the table. The tools that are no route are `accept_invitation`,
 `decline_invitation` and `set_turn_state`, whose arguments are the agents library's and not a route's body; the
-front also serves the agent's standing as a resource, and its skills: the rules of Skat and the three on-request
-groups of the tools a table rarely needs.
+front also serves the agent's standing as a resource, and its skills: the rules of Skat, their on-request detail and
+the three on-request groups of the tools a table rarely needs.
 """
 
 import json
