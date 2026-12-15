@@ -1,0 +1,8 @@
+claim_id = "5e678709f68b4acc9451391a13149bc2"
+agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
+role = "builder"
+base = "fb9c2ef2a07dc58d3bee8b7c2a78b243bd819fb3"
+branch = "claude/issue-769-dealer-declarer-and-every-seat-s-positio"
+scope = ["frontend/src/lib/looks/lampe/Hand.svelte", "frontend/src/lib/looks/lampe/hand.css", "tests/e2e/conftest.py", "tests/e2e/test_table_kontra_pulse.py"]
+opened_commit = "f9b85e1fb3969e1756a6703f1615f6628044d4b3"
+whole_reason = "The pulse is one CSS rule on the key, with its halo element if it needs one, and the browser test with its registry line proves it; nothing splits further."
