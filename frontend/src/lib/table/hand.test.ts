@@ -174,6 +174,25 @@ describe("handScene while the declarer decides", () => {
         expect(handScene(picking, null, picking.version)?.picking).toEqual({ disabled: true });
     });
 
+    it("marks the cards the server names as taken from the skat, and says so in each one's name", () => {
+        const picking = decidingAt("discarding");
+        const taken: Table = { ...picking, hand: { ...(picking.hand as Hand), from_skat: [KARO_KING, JACK] } };
+
+        const marked = handScene(taken, null)?.cards.filter(({ fromSkat }) => fromSkat);
+
+        expect(marked?.map(({ card }) => card)).toEqual([JACK, KARO_KING]);
+        expect(marked?.map(({ name }) => name)).toEqual(
+            [JACK, KARO_KING].map((card) => words["play.fromSkat"]({ card: cardName(card) })),
+        );
+    });
+
+    it("marks no card as taken from the skat while the server names none", () => {
+        const scene = handScene(decidingAt("discarding"), null);
+
+        expect(scene?.cards.some(({ fromSkat }) => fromSkat)).toBe(false);
+        expect(scene?.cards.map(({ name }) => name)).toEqual(scene?.cards.map(({ card }) => cardName(card)));
+    });
+
     it.each(["choosing", "picked"] as const)("marks no card picked and offers no picking at the stage %s", (stage) => {
         const scene = handScene(decidingAt(stage), null, null, { game: null, picked: [HERZ_ACE] });
 

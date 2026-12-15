@@ -263,6 +263,7 @@ export type Words = {
     readonly "play.commandFailed": string;
     readonly "play.swipeHint": string;
     readonly "play.handName": string;
+    readonly "play.fromSkat": (gaps: { readonly card: string }) => string;
     readonly "play.followSuit": (gaps: { readonly suit: string }) => string;
     readonly "play.followTrump": string;
     readonly "play.aheadTag": string;
@@ -986,6 +987,7 @@ export const words: Words = {
     "play.commandFailed": "Das hat nicht geklappt",
     "play.swipeHint": "Nochmal tippen oder hochwischen spielt die Karte",
     "play.handName": "Deine Hand",
+    "play.fromSkat": (gaps: { readonly card: string }) => gaps.card + ", aus dem Skat",
     "play.followSuit": (gaps: { readonly suit: string }) => gaps.suit + " bedienen",
     "play.followTrump": "Trumpf bedienen",
     "play.aheadTag": "fällt gleich",

@@ -60,11 +60,11 @@ if TYPE_CHECKING:
     from skat.table.nudging import NudgeState
     from skat.table.playing import GiveUpView, PlayingView
     from skat.table.pushing import PushingView
+    from skat.table.reacting import ReactionLog, Thrown
     from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.views import AbortedView, ChairHand, CommandResult, HandView, PassedInView, TableView
     from skat.web.presence import Presence
-    from skat.web.reaction_log import Thrown
 
 TABLES_PATH: Final = "/api/tables"
 TABLE_PAGE_PREFIX: Final = "/t/"
@@ -311,14 +311,16 @@ class PushingAnswer(BaseModel):
 
 
 class HandAnswer(BaseModel):
-    """`waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to aborting it
-    (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the Ramsch's play
-    has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that multiplies the
-    Ramsch's score by; `abortable` is true when a chair of the hand is open.
+    """`from_skat` is those of `own_cards` the declarer took from the skat, named to him alone until he has put two
+    cards back; `waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to
+    aborting it (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the
+    Ramsch's play has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that
+    multiplies the Ramsch's score by; `abortable` is true when a chair of the hand is open.
     """
 
     dealer_seat: int
     own_cards: list[CardAnswer]
+    from_skat: list[CardAnswer]
     skat_count: int
     auction: AuctionAnswer
     declaring: DeclaringAnswer | None
@@ -574,6 +576,7 @@ def hand_answer_of(hand: HandView | None) -> HandAnswer | None:
     return HandAnswer(
         dealer_seat=hand.dealer_seat,
         own_cards=[card_answer_of(card) for card in hand.own_cards],
+        from_skat=[card_answer_of(card) for card in hand.from_skat],
         skat_count=hand.skat_count,
         auction=auction_answer_of(hand.auction),
         declaring=declaring_answer_of(hand.declaring),
@@ -605,6 +608,11 @@ def reaction_answer_of(view: TableView, thrown: Thrown) -> ReactionAnswer:
     seat = thrown.by_seat
     by_name = None if seat is None else view.chairs[seat - 1].occupant_name
     return ReactionAnswer(number=thrown.number, reaction=thrown.reaction, by_seat=seat, by_name=by_name)
+
+
+async def shown_reactions(reactions: ReactionLog, view: TableView) -> tuple[Thrown, ...]:
+    """The reactions a table's answer carries: none once the table has ended."""
+    return () if view.ended is not None else await reactions.shown(view.id)
 
 
 def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
@@ -671,6 +679,7 @@ COMMAND_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 async def command_answer(
     command: Callable[[Attendance], CommandResult | None],
     presence: Presence,
+    reactions: ReactionLog,
     table_id: str,
     response: Response,
     *,
@@ -694,7 +703,7 @@ async def command_answer(
         )
         return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
     presence.wake_table(table_id)
-    return answer_of(result.view, presence.reactions.shown(table_id))
+    return answer_of(result.view, await shown_reactions(reactions, result.view))
 
 
 def _create_page_router(shell: PageShell) -> APIRouter:
@@ -710,7 +719,9 @@ def _create_page_router(shell: PageShell) -> APIRouter:
     return router
 
 
-def create_tables_router(tables: TableService, shell: PageShell, presence: Presence) -> APIRouter:
+def create_tables_router(
+    tables: TableService, shell: PageShell, presence: Presence, reactions: ReactionLog
+) -> APIRouter:
     router = APIRouter()
 
     @router.get(
@@ -733,7 +744,7 @@ def create_tables_router(tables: TableService, shell: PageShell, presence: Prese
         if view is None:
             logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
             raise HTTPException(status_code=404, detail="table not found")
-        return answer_of(view, presence.reactions.shown(table_id))
+        return answer_of(view, await shown_reactions(reactions, view))
 
     router.include_router(_create_page_router(shell))
 

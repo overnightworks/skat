@@ -9,8 +9,10 @@ from tandem.testing import settle_epoch
 from skat.host.app import PodLinks
 from skat.store.redis_clients import (
     WAKE_KEY_PREFIX,
+    shared_held_answers,
     shared_place_store,
     shared_rate_limits,
+    shared_reactions,
     shared_stream_leases,
     shared_wake_channel,
 )
@@ -80,4 +82,6 @@ def pod_links(url: str) -> PodLinks:
         wake_channel=shared_wake_channel(url),
         place_store=shared_place_store(url),
         stream_leases=shared_stream_leases(url, lasts=STREAM_LEASE_LASTS),
+        reactions=shared_reactions(url),
+        held_answers=shared_held_answers(url),
     )
