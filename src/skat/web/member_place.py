@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Final
 
 import anyio.from_thread
 import structlog
-from agents.mcp_server import PersonRequest, PersonTool, ResourceChanges
+from agents.mcp_server import PersonRequest, PersonTool
 from agents.member import (
     ACCEPT_INVITATION_TOOL,
     DECLINE_INVITATION_TOOL,
@@ -81,7 +81,9 @@ from skat.web.tables import actor_for
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable, Mapping
 
-    from agents.mcp_server import Caller, MemberResources
+    from agents.mcp_server import Caller
+    from agents.mcp_server.listen import ResourceChanges
+    from agents.mcp_server.resources import MemberResources
     from agents.tools import JsonObject
 
     from skat.engine.cards import Card

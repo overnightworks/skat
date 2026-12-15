@@ -8,7 +8,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn
 
 import structlog
-from agents.mcp_server import MemberLeases, ResourceChanges
+from agents.mcp_server import MemberLeases
 from agents.member import MemberFacts
 from agents.turn import Principal
 
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from concurrent.futures import Future
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
 
+    from agents.mcp_server.listen import ResourceChanges
     from tandem import Lapse
     from webauth.ports import AgentFacts
 
