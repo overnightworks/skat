@@ -73,5 +73,5 @@ class TimerRuns:
         return TimerRun(line, step, lambda: self._forget_unless_failing(key, line))
 
     def _forget_unless_failing(self, key: tuple[str, ...], line: RunLine) -> None:
-        if not line.failed_run_count:
+        if not line.failing:
             self._lines.pop(key, None)

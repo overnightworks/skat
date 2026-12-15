@@ -99,7 +99,7 @@
         tellOnStage,
         trickIsMoving,
     } from "#lib/stage.svelte.ts";
-    import { lookOf } from "#lib/looks/registry.ts";
+    import { lookOf, lookUnderConstruction } from "#lib/looks/registry.ts";
     import {
         answerQuestion,
         chairTalk,
@@ -353,7 +353,7 @@
 {/snippet}
 
 {#if currentSettings().newLook && face !== null}
-    <Surface {face} kitWords={data.kitWords} {streamedVersion} {seatedAgents} />
+    <Surface look={lookUnderConstruction} {face} kitWords={data.kitWords} {streamedVersion} {seatedAgents} />
 {:else}
     <div
         class="room"
