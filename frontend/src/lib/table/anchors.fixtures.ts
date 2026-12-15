@@ -94,6 +94,13 @@ export function mark(element: Element, anchor: Anchor, part?: Part): () => void 
     return unmark;
 }
 
+/** Marks `element` as a backdrop a call cuts its windows out of, as a look's attachment does; the answer takes the mark away. */
+export function markBackdrop(element: HTMLElement): () => void {
+    const unmark = marks({ role: "backdrop" })(element) as () => void;
+    unmarking.push(unmark);
+    return unmark;
+}
+
 /** Takes away everything a test drew and every mark it made. */
 export function takeAllAway(): void {
     for (const unmark of unmarking.splice(0)) unmark();

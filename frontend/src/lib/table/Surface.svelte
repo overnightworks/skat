@@ -24,6 +24,7 @@
     import Announcement from "./Announcement.svelte";
     import { auctionWon } from "./auctionWon.svelte.ts";
     import { bidSentence } from "./bidChoice.svelte.ts";
+    import { call } from "./call.svelte.ts";
     import { chairMoments } from "./chairMoments.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
@@ -119,9 +120,16 @@
                       reactions: thrown,
                       agents: { streamedVersion, seatedAgents, shown: agentsPanel.shown },
                       nudging,
+                      call,
                   },
               )
-            : pageScene(face.state, connection.sentence, lobbyWaiting.count, { list: seriesList, sheet: openedSheet }),
+            : pageScene(
+                  face.state,
+                  connection.sentence,
+                  lobbyWaiting.count,
+                  { list: seriesList, sheet: openedSheet },
+                  call.framed,
+              ),
     );
 
     const tableScene = $derived(scene.page === null ? scene : null);

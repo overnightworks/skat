@@ -59,6 +59,8 @@
     display: block;
     --size: calc(60 * var(--u));
     --glow: calc(46 * var(--u));
+    /* How a call draws its video in the portrait's box. */
+    --call-tile-shape: round;
     width: var(--size);
     height: var(--size);
 }
@@ -246,6 +248,21 @@
 
 [data-look="lampe"] .chair[data-away="true"] .portrait {
     opacity: 0.45;
+}
+
+/* A call shows its video in the portrait of a chair it placed, where the room is cut out: the portrait fills nothing, its
+   ring stays outside the box, and the turn's light, which would tint the video, goes. */
+[data-look="lampe"] .chair[data-see-through] .avatar {
+    background: none;
+    color: transparent;
+}
+
+[data-look="lampe"] .chair[data-see-through] svg.agent {
+    visibility: hidden;
+}
+
+[data-look="lampe"] .chair[data-see-through] .portrait::after {
+    display: none;
 }
 
 [data-look="lampe"] .card {

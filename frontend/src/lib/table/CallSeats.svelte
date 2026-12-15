@@ -19,9 +19,13 @@
         type SeatKeys,
         type TileReading,
     } from "#lib/callSeats.ts";
+    import { clipBackdrops, tileAt } from "./anchors.ts";
+    import { call, endCall, placeKeys, showThrough } from "./call.svelte.ts";
 
     // The framed table's side of the call: it greets the call, tells it where each chair's tile lies, takes its answer
-    // `placed` and makes the chairs the call placed see-through. It draws nothing itself; the rules are in callSeats.ts.
+    // `placed` and makes the chairs the call placed see-through: it tells the page's state which chairs are, and cuts the
+    // windows out of the backdrops a look marks. It draws nothing itself; the rules are in callSeats.ts, the reads and the
+    // clips in anchors.ts and the state in call.svelte.ts.
     // Who sits and which version the keys must match follow the newest table the stream brought, at once; the table the
     // page shows may lag behind it while an auction is told or a closing waits, and only the tiles are read from that.
     // The keys are read again for every version of that table, one request at a time. While the keys are older than the
@@ -33,15 +37,12 @@
         tableId,
         outcome,
         newest,
-        ongreeted,
     }: {
         tableId: string;
         /** What the page shows: the table it has, or that none is there. */
         outcome: Outcome | null;
         /** The newest table the page has received, shown or not, or null while it has none. */
         newest: Table | null;
-        /** Runs once, at the call's first valid hello. */
-        ongreeted: () => void;
     } = $props();
 
     const table = $derived(shownTable(outcome));
@@ -49,12 +50,8 @@
     // The chairs of a live table; an ended table has none to tell, and the call hears that, as it does of a gone one.
     const view = $derived(newest !== null && newest.ended === null ? newest : null);
     const closed = $derived(missing || (newest !== null && view === null));
-    const CHAIRS = ".room .chair[data-seat]";
     const host = browserCallHost();
-    const clipsWritten = new WeakMap<Element, string>();
     let channel: CallChannel | null = null;
-    let greeted = $state(false);
-    let placed: ReadonlySet<string> = new Set();
     let posted: readonly PostedSeat[] = [];
     let postedText = "";
     let fullPostWanted = false;
@@ -66,33 +63,14 @@
     const reads = { running: false, again: false, leaving: false };
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const corner = (text: string): number => (text.endsWith("px") ? Number.parseFloat(text) : Number.NaN);
-
     function readTiles(chairs: Table["chairs"], read: SeatKeys): TileReading[] {
-        const readings: TileReading[] = [];
-        for (const chair of document.querySelectorAll<HTMLElement>(CHAIRS)) {
-            const seat = Number(chair.dataset.seat);
-            const key = read.keys.get(seat);
-            const facts = chairs.find((each) => each.seat === seat);
-            const tile = chair.querySelector<HTMLElement>(".tile");
-            if (key === undefined || facts === undefined || tile === null) continue;
-            const rect = tile.getBoundingClientRect();
-            const style = getComputedStyle(tile);
-            readings.push({
-                seat,
-                key,
-                occupancy: occupancyOf(facts),
-                rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
-                shape: style.getPropertyValue("--call-tile-shape").trim(),
-                radii: {
-                    tl: corner(style.borderTopLeftRadius),
-                    tr: corner(style.borderTopRightRadius),
-                    br: corner(style.borderBottomRightRadius),
-                    bl: corner(style.borderBottomLeftRadius),
-                },
-            });
-        }
-        return readings;
+        return chairs.flatMap((facts) => {
+            const key = read.keys.get(facts.seat);
+            const tile = tileAt(facts.seat);
+            return key === undefined || tile === undefined
+                ? []
+                : [{ seat: facts.seat, key, occupancy: occupancyOf(facts), ...tile }];
+        });
     }
 
     function post(seats: readonly PostedSeat[]): void {
@@ -107,19 +85,10 @@
 
     function paintHoles(current: Table | null): void {
         const occupancyNow = occupancyBySeat(current?.chairs ?? []);
-        const open = openSeats({ posted, placed, occupancyNow, keysNow: keys?.keys ?? new Map() });
-        const openSeatNumbers = new Set(open.map(({ seat }) => seat));
-        for (const chair of document.querySelectorAll<HTMLElement>(CHAIRS)) {
-            chair.toggleAttribute("data-see-through", openSeatNumbers.has(Number(chair.dataset.seat)));
-        }
+        const open = openSeats({ posted, placed: call.placed, occupancyNow, keysNow: keys?.keys ?? new Map() });
         const holes = open.map(({ entry }) => entry);
-        for (const backdrop of document.querySelectorAll<HTMLElement>("[data-call-backdrop]")) {
-            const clip = holes.length === 0 ? "" : holesPath(backdrop.getBoundingClientRect(), holes);
-            if (clip === (clipsWritten.get(backdrop) ?? "")) continue;
-            clipsWritten.set(backdrop, clip);
-            if (clip === "") backdrop.style.removeProperty("clip-path");
-            else backdrop.style.setProperty("clip-path", clip);
-        }
+        showThrough(new Set(open.map(({ seat }) => seat)));
+        clipBackdrops((owner) => (holes.length === 0 ? "" : holesPath(owner, holes)));
     }
 
     // The boxes go out only while the keys are those of the view's version; a failed read or a table that ended or is
@@ -136,7 +105,7 @@
     }
 
     function runFrames(): void {
-        if (frame !== undefined || !greeted || document.visibilityState !== "visible") return;
+        if (frame !== undefined || !call.greeted || document.visibilityState !== "visible") return;
         frame = requestAnimationFrame(() => {
             frame = undefined;
             flush();
@@ -170,12 +139,9 @@
     }
 
     function hello(first: boolean): void {
-        placed = new Set();
+        placeKeys(new Set());
         fullPostWanted = true;
-        if (first) {
-            greeted = true;
-            ongreeted();
-        }
+        if (first) call.greeted = true;
         runFrames();
     }
 
@@ -196,7 +162,7 @@
             {
                 onHello: hello,
                 onPlaced: (placedKeys) => {
-                    placed = acceptedPlacements(placedKeys, posted);
+                    placeKeys(acceptedPlacements(placedKeys, posted));
                 },
             },
         );
@@ -207,6 +173,7 @@
             document.removeEventListener("visibilitychange", seeWhetherVisible);
             if (frame !== undefined) cancelAnimationFrame(frame);
             clearTimeout(retryTimer);
+            endCall();
         };
     });
 
@@ -215,6 +182,6 @@
     // a chair whose re-read key is not the posted one shuts when the read lands.
     const version = $derived(view?.version ?? null);
     $effect(() => {
-        if (greeted && version !== null) untrack(() => void readKeys());
+        if (call.greeted && version !== null) untrack(() => void readKeys());
     });
 </script>
