@@ -6,6 +6,8 @@ import logging
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from logline import FailedRuns
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -22,32 +24,30 @@ class RunFailure(StrEnum):
 
 
 class RunLine:
-    """Writes the lines of the runs of one background job, and counts the runs that failed one after the other."""
+    """Writes the lines of the runs of one background job; its `FailedRuns` keeps the streak of failed runs."""
 
     def __init__(self) -> None:
-        self.failed_run_count = 0
+        self._failed_runs = FailedRuns()
+
+    @property
+    def failing(self) -> bool:
+        """Whether a streak of failed runs is open."""
+        return self._failed_runs.failing
 
     def written(
         self, step: StepTimer, counts: Mapping[str, int], *, failed: bool, failure: Exception | None = None
     ) -> None:
         """Ends the run's `step`, or leaves it unwritten. A failed run writes its line only when it is the first of its
-        streak, as a warning that names the type of `failure` when there is one; the run after a streak writes its line
-        with the streak's length, whatever it did.
+        streak, as a warning with its `reason` that names the type of `failure` when there is one; the run that ends a
+        streak writes its line with the streak's length, whatever it did; any other run writes its line only when it
+        did work.
         """
         step.add(**counts)
         if failed:
-            self.failed_run_count += 1
-            if self.failed_run_count == 1:
-                step.add(failed_run_count=1)
-                step.fail(RunFailure.STEP_FAILED)
-                step.handled()
+            if self._failed_runs.fail(step, RunFailure.STEP_FAILED):
                 if failure is None:
                     step.end()
                 else:
-                    # logline names a failure's type only from the exception that ends the step's block.
-                    step.__exit__(type(failure), failure, failure.__traceback__)
-            return
-        if self.failed_run_count or any(counts.values()):
-            step.add(failed_run_count=self.failed_run_count)
+                    step.end_failed(failure)
+        elif self._failed_runs.recover(step) or any(counts.values()):
             step.end()
-        self.failed_run_count = 0

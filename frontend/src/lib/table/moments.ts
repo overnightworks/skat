@@ -87,9 +87,9 @@ export function shakeAt(anchor: Anchor, { track, seconds, startsAfter }: Shake, 
 }
 
 /**
- * What a look marked for `anchor` now, as an identity alone, so a moment can play once on each thing marked; nothing
- * while no look marks it.
+ * What a look marked for `anchor`, or for one `part` of it, now, as an identity alone, so a moment can play once on
+ * each thing marked; nothing while no look marks it.
  */
-export function markedAt(anchor: Anchor): object | undefined {
-    return partAt(anchor);
+export function markedAt(anchor: Anchor, part?: Part): object | undefined {
+    return partAt(anchor, part);
 }
