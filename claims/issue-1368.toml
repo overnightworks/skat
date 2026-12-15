@@ -1,7 +1,0 @@
-claim_id = "f039319b59a841d9bce9b6396ad81a05"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "85e0a4cc80edceafdc4084e2595101d8363c38ec"
-branch = "claude/issue-1368-a-refused-table-command-s-log-line-names"
-scope = ["src/skat/table/command_log.py", "src/skat/table/service.py", "src/skat/web/mcp.py"]
-opened_commit = "7dc034ff69dec1fa1178354b2ca7352e01b7ba8a"
