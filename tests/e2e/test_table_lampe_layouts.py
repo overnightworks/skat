@@ -18,6 +18,8 @@ from tests.e2e.support.hands import cards_to_play_now, deal_playing_table, playa
 from tests.e2e.support.lampe import (
     OUTERMOST_CARD_IN_VIEW,
     expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport,
+    result_card,
+    result_course,
 )
 from tests.e2e.support.people import PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
 from tests.e2e.support.series import open_the_game
@@ -110,4 +112,26 @@ def test_a_games_sheet_reads_at_390_pixels(
 
     expect(sheet).to_be_in_viewport()
     person.screenshot(path=Path(output_path) / "game-sheet.png")
+    assert page_errors == []
+
+
+def test_a_result_on_a_tablet_held_sideways_reads_its_course_whole(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SignedInMember],
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    table = deal_playing_table(open_person, e2e_server, member_of, page_errors, TABLET_SIDEWAYS)
+    table.play_out(CARDS_IN_A_GAME)
+    person = table.pages[table.declarer_seat]
+
+    expect(result_course(person)).to_be_visible()
+
+    card = result_card(person).bounding_box()
+    course = result_course(person).bounding_box()
+    assert card is not None
+    assert course is not None
+    assert course["x"] + course["width"] <= card["x"] + card["width"]
+    person.screenshot(path=Path(output_path) / "result.png")
     assert page_errors == []

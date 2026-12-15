@@ -601,3 +601,11 @@
         padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u));
     }
 }
+
+/* A tablet's sheet is narrower than a desktop's, so the sheet with the game's course keeps the width its two columns need
+   and stands over the inner edge of the far chairs. */
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+    [data-look="lampe"] .result:has(.course-part) {
+        max-width: calc(100% - 300 * var(--u));
+    }
+}
