@@ -38,7 +38,7 @@ from tests.e2e.support.tables import (
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from design.testing import Size
 
@@ -240,13 +240,37 @@ THE_TABLE_OVERFLOWS = {
 # The one element that carries a name a player typed: the game line names the declarer to an opponent.
 USER_CONTENT = (".typed-name",)
 
-# The render pass reads the German possessive "{name}s" as any text ending in an s, so on every other page it reports
-# skat's own labels ("Skat, 2 cards") as German until design#530 narrows what a gap matches. That one template is left
-# out of the words the pass compares; every other text of every language is still compared.
-COMPARED_WORDS = {
-    language: {key: word for key, word in words.items() if (language, key) != (SOURCE_LANGUAGE, "table.possessive")}
+# The render pass reads the German possessive "{name}s" as any text ending in an s, so it reports skat's own English
+# chair and skat labels ("Anna, 2 cards", "Skat, 2 cards") as German until design#530 narrows what a gap matches. They
+# join typed names and counts into one text, so no catalog template covers them and neither region is user content.
+# Every text is compared once without that template, so a German text in those labels still fails, and once with it,
+# where only these two findings are let pass, so the template still finds a German possessive on every other place.
+POSSESSIVE_KEY = "table.possessive"
+POSSESSIVE_FINDINGS = frozenset({'text of "de" in aria-label: div.chair', 'text of "de" in aria-label: div.skat'})
+WORDS_WITHOUT_THE_POSSESSIVE = {
+    language: {key: word for key, word in words.items() if (language, key) != (SOURCE_LANGUAGE, POSSESSIVE_KEY)}
     for language, words in WORDS.items()
 }
+
+
+def assert_render_pass_of_each_text(page: Page, language: Language, allow_overflow: Iterable[str]) -> None:
+    def assert_render_pass_with(words: Mapping[Language, Mapping[Key, str | Mapping[str, str]]]) -> None:
+        assert_render_pass(
+            page,
+            language=language,
+            keys=CATALOG_KEYS,
+            words=words,
+            allow_overflow=allow_overflow,
+            user_content=USER_CONTENT,
+        )
+
+    assert_render_pass_with(WORDS_WITHOUT_THE_POSSESSIVE)
+    try:
+        assert_render_pass_with(WORDS)
+    except AssertionError as findings:
+        listed = str(findings).splitlines()[1:]
+        if any(line.removeprefix("- ") not in POSSESSIVE_FINDINGS for line in listed):
+            raise
 
 
 SURFACES = [
@@ -290,11 +314,4 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     if surface.on_the_table:
         expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
-    assert_render_pass(
-        page,
-        language=language,
-        keys=CATALOG_KEYS,
-        words=COMPARED_WORDS,
-        allow_overflow=surface.allow_overflow.keys(),
-        user_content=USER_CONTENT,
-    )
+    assert_render_pass_of_each_text(page, language, surface.allow_overflow.keys())
