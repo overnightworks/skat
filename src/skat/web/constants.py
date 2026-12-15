@@ -4,6 +4,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
 HOME_PATH = "/"
+MANIFEST_PATH = "/manifest.webmanifest"
 HEALTH_PATH = "/health"
 HEALTH_LIVE_PATH = f"{HEALTH_PATH}/live"
 # The edge probes, open without a session and outside the request limits and the Redis outage refusal.
