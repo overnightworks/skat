@@ -4,6 +4,7 @@ import structlog.testing
 from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
+from fastapi import HTTPException
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Declared, Hold, Pass
 from skat.engine.deal import Position, seats_from
@@ -11,6 +12,7 @@ from skat.engine.tricks import CardPlayed, PlayRefusal
 from skat.table.auction import AuctionAction
 from skat.table.hand_state import auction_of
 from skat.table.records import Refusal
+from skat.table.service import TableService
 from skat.web.auction import TABLE_AUCTION_HOLD_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.declaring import TABLE_DECLARING_TAKE_SUFFIX
 from skat.web.game_list import TABLE_LIST_SUFFIX
@@ -696,6 +698,24 @@ class TestAuctionSteps:
 
         (line,) = lines_of(lines, "tool_not_run.ended")
         assert (line["tool_name"], line["outcome"], line["reason"]) == (tool, logline.Outcome.REFUSED, reason)
+
+    def test_a_step_whose_route_gives_no_usable_answer_writes_a_failed_line_with_the_tool_and_route_failed(
+        self, agent, middlehand_auction, capsys, monkeypatch
+    ):
+        def broken(*_arguments, **_keywords):
+            raise HTTPException(status_code=500)
+
+        monkeypatch.setattr(TableService, "run", broken)
+
+        with logged(capsys) as lines:
+            agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-broken")
+
+        (line,) = lines_of(lines, "tool_not_run.ended")
+        assert (line["tool_name"], line["outcome"], line["reason"]) == (
+            AUCTION_PASS_TOOL,
+            logline.Outcome.FAILED,
+            CallNotRun.ROUTE_FAILED,
+        )
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
         table = forehand_auction

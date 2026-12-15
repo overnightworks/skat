@@ -269,6 +269,7 @@ class CallNotRun(StrEnum):
 
     INVALID_ARGUMENTS = "invalid-arguments"
     ROUTE_REFUSED = "route-refused"
+    ROUTE_FAILED = "route-failed"
 
 
 class _InvalidFields(BaseModel):
@@ -278,11 +279,16 @@ class _InvalidFields(BaseModel):
 
 
 def _not_run_reason(outcome: ToolOutcome) -> CallNotRun:
-    """Why the call failed with no refusal named: the arguments the front could not map to the route or the fields the
-    route found invalid, else another refusal of the route, such as an unknown table.
+    """Why the call failed with no refusal named: the arguments the front could not map to the route, the fields the
+    route found invalid, another refusal of the route, such as an unknown table, or the route's own failure, an answer
+    that is no JSON object.
     """
     if outcome.content == ARGUMENTS_REFUSED_TEXT:
         return CallNotRun.INVALID_ARGUMENTS
+    try:
+        json.loads(outcome.content)
+    except json.JSONDecodeError:
+        return CallNotRun.ROUTE_FAILED
     try:
         _InvalidFields.model_validate_json(outcome.content)
     except ValidationError:
@@ -312,7 +318,11 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
         if outcome.is_error:
             if not _is_refusal(outcome):
                 step = StepTimer("tool_not_run.ended", _LOGGER, tool_name=name)
-                step.refuse(_not_run_reason(outcome))
+                reason = _not_run_reason(outcome)
+                if reason is CallNotRun.ROUTE_FAILED:
+                    step.fail(reason)
+                else:
+                    step.refuse(reason)
                 step.end()
                 return outcome
             told = await member.after_refusal(request.caller, str(arguments["table_id"]))
