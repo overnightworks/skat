@@ -3702,6 +3702,7 @@ body {
 }
 
 .room .bid-chips {
+    flex-wrap: wrap;
     gap: 4px;
 }
 

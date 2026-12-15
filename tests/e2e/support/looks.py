@@ -44,6 +44,7 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
+    `BID_CHIPS` is today's row of bid chips, which no look under construction draws.
     `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
     today's surface draws them until the new look has variants.
     `THROWN` is the tray of emotes and a throw from it: drawn on the felt, told and played on every page.
@@ -80,6 +81,7 @@ class Family(StrEnum):
     KONTRA = "Kontra and Re"
     EARLY_END = "early ends and open cards"
     RULE_CHIPS = "rule chips"
+    BID_CHIPS = "bid chips"
     RESULT = "result"
     SERIES = "series"
     SERIES_END = "series end"

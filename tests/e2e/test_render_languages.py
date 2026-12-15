@@ -25,8 +25,7 @@ from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, Declari
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
 from tests.e2e.support.lampe import room
-from tests.e2e.support.looks import Look, show_on
-from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
+from tests.e2e.support.looks import Look
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
     expect_the_table_shown,
@@ -39,10 +38,9 @@ from tests.e2e.support.tables import (
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Mapping
 
     from design.testing import Size
-    from playwright.sync_api import Browser, BrowserContext
 
     from skat.web.words import Language
     from tests.e2e.support.server import RunningServer
@@ -90,39 +88,6 @@ class Visit:
         reader.goto(f"{self.server.base_url}{TABLE_PAGE_PREFIX}{table_id}")
         expect_the_table_shown(reader)
         return reader
-
-
-@pytest.fixture
-def open_in_language(
-    browser: Browser,
-    browser_context_args: dict[str, Any],
-    e2e_server: RunningServer,
-    page_errors: list[str],
-    look: Look,
-) -> Iterator[Callable[..., Page]]:
-    """A page of a person who already sits at a table, in a language, on the test's look: the same account in a context
-    of its own."""
-    contexts: list[BrowserContext] = []
-
-    def open_page(member: SignedInMember, language: Language, device: dict[str, Any]) -> Page:
-        address = str(PERSON_ADDRESS_BASE + next(person_address_offsets))
-        context = browser.new_context(
-            **{
-                **browser_context_args,
-                "locale": language,
-                "reduced_motion": "reduce",
-                "extra_http_headers": {"X-Forwarded-For": address},
-                **device,
-            }
-        )
-        contexts.append(context)
-        show_on(context, look)
-        context.add_cookies(member.session.browser_cookies(e2e_server.host))
-        return record_page_errors(context.new_page(), page_errors)
-
-    yield open_page
-    for context in contexts:
-        context.close()
 
 
 def sign_in_page(path: str, status: int, action_key: str) -> Callable[[Visit], Page]:
