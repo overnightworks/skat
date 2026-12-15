@@ -63,10 +63,12 @@ class Pod:
         arrived = asyncio.Event()
         marker = TableTopic("settled-marker")
         registration = self.wake_list.register([marker], arrived.set)
-        self.shared.publish(marker)
-        async with asyncio.timeout(ARRIVAL_SECONDS):
-            await arrived.wait()
-        self.wake_list.unregister(registration)
+        try:
+            self.shared.publish(marker)
+            async with asyncio.timeout(ARRIVAL_SECONDS):
+                await arrived.wait()
+        finally:
+            self.wake_list.unregister(registration)
         return dict(self.woken)
 
     async def arrival_of(self, name, count=1):
