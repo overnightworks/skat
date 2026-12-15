@@ -16,9 +16,10 @@ from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.kit_words import kit_text
-from tests.e2e.support.lampe import stopped_line, thinking_eyes
+from tests.e2e.support.lampe import agent_row_turn_state, stopped_line, thinking_eyes
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, WIDTHS
+from tests.e2e.support.table_menu import open_agents_panel
 from tests.e2e.support.tables import (
     call_through_the_api,
     chair_of,
@@ -148,3 +149,21 @@ def test_the_mark_of_thinking_ends_on_a_page_once_its_clock_has_counted_the_seco
     expect(thinking_eyes(seated.watcher, seated.seat)).to_have_count(0)
     expect(chair_of(seated.watcher, seated.seat)).not_to_have_accessible_name(SAYS_IT_THINKS)
     expect(thinking_eyes(seated.owner, seated.seat)).to_have_count(1)
+
+
+@pytest.mark.parametrize("seated", WIDTHS, indirect=True)
+def test_the_agents_panels_here_row_shows_the_outcome_its_agent_stated_until_it_answers_again(
+    seated: SeatedAgent, page_errors: list[str]
+) -> None:
+    open_agents_panel(seated.owner)
+    expect(agent_row_turn_state(seated.owner, AGENT_NAME)).to_have_count(0)
+
+    seated.state(stopped=StopOutcome.BUDGET_SPENT)
+
+    expect(agent_row_turn_state(seated.owner, AGENT_NAME)).to_have_text(BUDGET_SPENT)
+    assert not agent_row_turn_state(seated.owner, AGENT_NAME).evaluate(WORDS_REACH_PAST_THEIR_PLATE)
+
+    seated.state()
+
+    expect(agent_row_turn_state(seated.owner, AGENT_NAME)).to_have_count(0)
+    assert page_errors == []

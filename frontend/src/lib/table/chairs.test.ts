@@ -576,6 +576,7 @@ describe("surfaceScene", () => {
                 seatedAgents: "",
                 watchers: BETWEEN_HANDS.watchers,
                 shown: false,
+                stopped: {},
             },
             declaring: null,
             series: null,
@@ -608,7 +609,26 @@ describe("surfaceScene", () => {
 
         const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { agents });
 
-        expect(scene.agents).toEqual({ ...agents, tableId: BETWEEN_HANDS.id, watchers: BETWEEN_HANDS.watchers });
+        expect(scene.agents).toEqual({
+            ...agents,
+            tableId: BETWEEN_HANDS.id,
+            watchers: BETWEEN_HANDS.watchers,
+            stopped: {},
+        });
+    });
+
+    it("carries the stopped outcome of each seated agent that states one, by its name", () => {
+        const seats = withChair(
+            withChair(BETWEEN_HANDS, MIDDLEHAND, {
+                occupant_name: "Karl",
+                occupant_kind: "agent",
+                turn_state: { stopped: "budget_spent", thinking_seconds_left: null },
+            }),
+            FOREHAND,
+            { occupant_name: "Nova", occupant_kind: "agent", turn_state: null },
+        );
+
+        expect(surfaceScene(seats, {}, SAID).agents.stopped).toEqual({ Karl: "budget_spent" });
     });
 
     it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {

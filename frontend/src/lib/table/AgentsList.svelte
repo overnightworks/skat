@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from "svelte";
-    import { AgentControl, type AgentControlRefusal, type KitWords } from "overnightworks-design";
+    import { AgentControl, type AgentControlRefusal, type KitWords, type TurnOutcome } from "overnightworks-design";
     import { words } from "#lib/words.ts";
     import {
         followAgents,
@@ -15,6 +15,8 @@
     // `streamedVersion` is the version of the latest table the page's stream brought, null before the first: the first
     // one means the viewer has a stream on the table, which the control needs, and each later one is read only while
     // the menu is open or when the agents seated changed, which can show the list to an owner or take it away.
+    // `stopped` is the outcome each seated agent states, by name, which the here row of the same name draws as the kit's
+    // part; it is the chairs' own word, so a row follows the table without a read. Today's surface passes none.
     // `watchers` is how many people watch without a chair: an owner who comes to the table lists his agent without any
     // change of the table, so an open menu follows that count too.
     let {
@@ -22,6 +24,7 @@
         streamedVersion,
         seatedAgents,
         watchers,
+        stopped = {},
         kitWords,
         open,
         shown = $bindable(),
@@ -30,6 +33,7 @@
         streamedVersion: number | null;
         seatedAgents: string;
         watchers: number;
+        stopped?: Readonly<Record<string, TurnOutcome>>;
         kitWords: KitWords;
         open: boolean;
         shown: boolean;
@@ -52,7 +56,15 @@
 
     const stateOf = (row: AgentRow) =>
         row.state === "ended" ? `ended ${row.outcome} ${String(row.may_call_again)}` : row.state;
-    const rows = $derived(control.rows.filter((row) => dropped[row.key] !== stateOf(row)));
+    const rows = $derived(
+        control.rows
+            .filter((row) => dropped[row.key] !== stateOf(row))
+            .map((row) =>
+                row.state === "here" && Object.hasOwn(stopped, row.name)
+                    ? { ...row, turnState: stopped[row.name] }
+                    : row,
+            ),
+    );
 
     function dropAtOutcomeEnd(key: string) {
         const row = control.rows.find((candidate) => candidate.key === key);
