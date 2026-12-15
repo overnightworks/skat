@@ -58,6 +58,7 @@
     position: relative;
     display: block;
     --size: calc(60 * var(--u));
+    --glow: calc(46 * var(--u));
     width: var(--size);
     height: var(--size);
 }
@@ -211,8 +212,7 @@
 }
 
 /* The chair on turn stands in the lamp's light inside a brass ring; the ring and the word carry the turn, the light
-   only follows them. On a phone the right chair's light ends at the room's edge, where it is cut anyway, so it never
-   widens the stage. */
+   only follows them. */
 [data-look="lampe"] .chair[data-turn="true"] .portrait::before {
     content: "";
     position: absolute;
@@ -225,17 +225,19 @@
 [data-look="lampe"] .chair[data-turn="true"] .portrait::after {
     content: "";
     position: absolute;
-    inset: calc(-46 * var(--u));
+    inset: calc(-1 * var(--glow));
     z-index: -1;
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(var(--lamp-light), 0.34), transparent);
 }
 
+/* On a phone the right chair's light ends at the room's edge, where it is cut anyway, so it never widens the stage. */
 @media (max-width: 959px) {
     [data-look="lampe"] .chair[data-turn="true"][data-place="right"] .portrait::after {
-        inset: calc(-46 * var(--u)) calc(-1 * var(--edge)) calc(-46 * var(--u)) calc(-46 * var(--u));
+        inset: calc(-1 * var(--glow)) calc(-1 * var(--edge)) calc(-1 * var(--glow)) calc(-1 * var(--glow));
+        border-radius: 0;
         background: radial-gradient(
-            circle calc(var(--size) / 2 + 46 * var(--u)) at calc(var(--size) / 2 + 46 * var(--u)) 50%,
+            circle calc(var(--size) / 2 + var(--glow)) at calc(var(--size) / 2 + var(--glow)) 50%,
             rgba(var(--lamp-light), 0.34),
             transparent
         );
