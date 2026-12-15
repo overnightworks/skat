@@ -51,6 +51,7 @@ describe("what the declaring stage asks of this viewer", () => {
         hand: {
             dealer_seat: 1,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,
@@ -108,6 +109,7 @@ describe("the auction's value while declaring", () => {
         hand: {
             dealer_seat: 1,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,

@@ -31,7 +31,7 @@ from tests.e2e.support.declaring import (
 )
 from tests.e2e.support.hands import PlayingTable, faces_of, own_card_keys, own_cards, tap
 from tests.e2e.support.looks import Look, look_of
-from tests.e2e.support.motion import motion_played, watch_the_motion
+from tests.e2e.support.motion import CARRIED, SKAT_BACK, SLIDES, motion_played, watch_the_motion
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import result_card
 from tests.e2e.support.tables import own_chair_of
@@ -143,11 +143,6 @@ def test_the_winner_takes_the_skat_puts_two_back_and_declares_with_a_reload_at_e
     reload_and_wait(declarer)
     expect_no_controls(declarer)
     assert page_errors == []
-
-
-# The pieces the new look moves, as the page names what it plays on: a held card that slides to its place, a card
-# carried into the hand, and a back of the skat.
-SLIDES, CARRIED, SKAT_BACK = "slides", "flies", "skat-back"
 
 
 def expect_moved(person: Page, *pieces: str) -> None:

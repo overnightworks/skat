@@ -368,6 +368,7 @@ const translated = {
     "play.commandFailed": "That did not work",
     "play.swipeHint": "Tap again or swipe up to play the card",
     "play.handName": "Your hand",
+    "play.fromSkat": (gaps: { readonly card: string }) => gaps.card + ", from the skat",
     "play.followSuit": (gaps: { readonly suit: string }) => "Follow " + gaps.suit,
     "play.followTrump": "Follow trump",
     "play.aheadTag": "Falls soon",

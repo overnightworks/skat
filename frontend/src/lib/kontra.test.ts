@@ -51,6 +51,7 @@ function table(version: number, playingKontra: Kontra | null | "no hand"): Table
     const hand: Hand = {
         dealer_seat: 3,
         own_cards: [],
+        from_skat: [],
         skat_count: 2,
         waiting_seat: null,
         abort: null,
