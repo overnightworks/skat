@@ -24,7 +24,7 @@ flowchart LR
 
 ## 2. Building Block View
 
-Each pod is one process serving the static SvelteKit build through webauth's page shell, the JSON routes, the server-sent-event streams and the MCP front. It refuses to start without the page build and the looks it announces, its settings, a subscription to the wakes and a database that lists its revision as served.
+Each pod is one process serving the static SvelteKit build through webauth's page shell, the JSON routes, the server-sent-event streams and the MCP front. It refuses to start without the page build and the looks it announces, its settings, a subscription to the wakes and a database that lists its revision as served. It also serves the build's web manifest and its two icons, which make Skat installable: the page links the manifest with credentials, so they stay behind the session, and a build without them is refused. Skat installs without a service worker; it holds no offline copy.
 
 ```mermaid
 flowchart TB
