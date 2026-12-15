@@ -1,8 +1,0 @@
-claim_id = "a3ffc3b8ed3247a093b7e016d4564517"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "fb9c2ef2a07dc58d3bee8b7c2a78b243bd819fb3"
-branch = "claude/issue-1379-on-the-new-look-the-header-summary-names"
-scope = ["frontend/src/lib/looks/lampe/Plaque.svelte", "frontend/src/lib/result.ts", "frontend/src/lib/table/summary.test.ts", "frontend/src/lib/table/summary.ts", "tests/e2e/conftest.py", "tests/e2e/support/early_end.py", "tests/e2e/test_table_give_up_refusal.py", "tests/e2e/test_table_lampe_refusal.py"]
-opened_commit = "52169ef72e044a0d23d2f97645a6bd9c9b55b3f0"
-whole_reason = "One header word, its owner beside the result card's, and the drive that proves it on the new look share the refusal's fixtures."
