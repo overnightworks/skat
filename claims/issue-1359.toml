@@ -1,8 +1,0 @@
-claim_id = "fc0bdae565b54891ba14fb5f2dd13c3c"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "659bf1d4dbc955a09be81a99362898e072b3e768"
-branch = "claude/issue-1359-the-lobby-s-seat-names-show-each-agent-s"
-scope = ["frontend/src/lib/start.css", "frontend/src/routes/(start)/Lobby.svelte", "frontend/src/routes/(start)/lobby.test.ts", "frontend/src/routes/(start)/lobby.ts", "tests/e2e/test_agent_turn_state.py"]
-opened_commit = "e405fbc1792ca47720c6f642bcb2c6ff03e7704f"
-whole_reason = "One lobby seat plate gains the kit's TurnState line from data the lobby answer already carries; the card field, its draw, its spacing and its drive prove nothing alone."
