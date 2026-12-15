@@ -22,7 +22,8 @@ class TestTheTableSweepLine:
                 client.portal.call(tick)
 
         (line,) = lines_of(lines, EVENT)
-        assert (line["outcome"], line["ended_table_count"], line["failed_run_count"]) == (Outcome.OK, 1, 0)
+        assert (line["outcome"], line["ended_table_count"]) == (Outcome.OK, 1)
+        assert "failed_run_count" not in line
 
     def test_a_run_that_finds_nothing_to_do_writes_no_line(self, unplayed, capsys):
         with TestClient(unplayed.app()) as client:
@@ -58,7 +59,8 @@ class TestTheTableSweepLine:
                 client.portal.call(tick)
 
         first, recovery = lines_of(lines, EVENT)
-        assert (first["outcome"], first["level"], first["failed_run_count"]) == (Outcome.FAILED, "warning", 1)
+        assert (first["outcome"], first["level"], first["reason"]) == (Outcome.FAILED, "warning", "step_failed")
+        assert "failed_run_count" not in first
         assert (recovery["outcome"], recovery["level"], recovery["failed_run_count"]) == (Outcome.OK, "info", 3)
         assert recovery["ended_table_count"] == 1
         assert "account-anna" not in str(lines_of(lines, EVENT))
