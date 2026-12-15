@@ -1,7 +1,0 @@
-claim_id = "35d2aec2298647aba9f5eb042941847b"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "cd68ef93d163e697709ec5f6ea7f4e4ff7d13e49"
-branch = "claude/issue-1361-skat-takes-agents-v0-109-0-the-lease-lap"
-scope = ["pyproject.toml", "tests/support/in_memory_lease_record.py", "uv.lock"]
-opened_commit = "59ba5c0c078508b9e8f1b0050b150df02b768d71"
