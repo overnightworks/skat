@@ -18,6 +18,7 @@ from skat.web.table_options import GiveUpOptionsAnswer, KontraOptionsAnswer, Opt
 from skat.web.tables import TABLE_SIT_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.lobby import open_card, own_entry, title_of
 from tests.e2e.support.lobby_stream import EVENT_STREAM, open_table_answer, serve_stream, stream_of
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import menu_button
@@ -66,20 +67,6 @@ ENGLISH: Language = "en"
 def name_at(base: str, form_factor: dict[str, Any]) -> str:
     """An account name no other width of this test uses, so each run's table has its own title."""
     return f"{base}{form_factor['viewport']['width']}"
-
-
-def title_of(owner: str, language: Language = SOURCE_LANGUAGE) -> str:
-    return text(language, "lobby.titleSibilant" if owner.endswith("s") else "lobby.title", name=owner)
-
-
-def own_entry(person: Page, owner: str) -> Locator:
-    """The entry of the table `owner` opened among the person's own tables, which is the link that opens it."""
-    return person.get_by_role("link", name=text(SOURCE_LANGUAGE, "lobby.openTable", title=title_of(owner)))
-
-
-def open_card(person: Page, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:
-    """The entry of the open table `owner` opened, which is no link."""
-    return person.get_by_role("article").filter(has=person.get_by_role("heading", name=title_of(owner, language)))
 
 
 def sit_buttons_of(card: Locator, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:

@@ -194,6 +194,20 @@ describe("cardOf", () => {
         expect(cardOf(tableOf({ chairs }), NOW, 0).seats.map((seat) => seat.agent)).toEqual([true, false, false]);
     });
 
+    it.each([
+        [
+            "carries the stopped outcome the chair states",
+            { stopped: "budget_spent", thinking_seconds_left: null },
+            "budget_spent",
+        ],
+        ["carries none when only thinking is stated", { stopped: null, thinking_seconds_left: 30 }, null],
+        ["carries none when nothing is stated", undefined, null],
+    ] as const)("%s for its agent", (_name, turnState, expected) => {
+        const chairs = [chairOf(0, { occupant_kind: "agent", ...(turnState ? { turn_state: turnState } : {}) })];
+
+        expect(cardOf(tableOf({ chairs }), NOW, 0).seats[0]?.stopped).toBe(expected);
+    });
+
     describe("away marks", () => {
         it("marks every chair the stream marks away", () => {
             const chairs = [chairOf(0, { is_away: true }), chairOf(1), chairOf(2, { is_mine: true })];

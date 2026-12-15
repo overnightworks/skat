@@ -3,10 +3,13 @@ refusal's own code and never what the person said or did.
 """
 
 import itertools
+import random
 
 import pytest
 from logline import Outcome, current_traceparent, unit_trace
 
+from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.command_log import CommandNotRun
 from skat.table.records import CreateTable, Refusal, SitDown, StopPlaying, TableId
 from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
@@ -19,7 +22,7 @@ from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.log_lines import lines_of, logged
 from tests.support.seated_tables import SEATED
 
-OPENER, VISITOR, _ = SEATED
+OPENER, VISITOR, THIRD = SEATED
 EVENT = "table_command.ended"
 
 
@@ -28,7 +31,10 @@ def store():
     return FakeTableStore()
 
 
-service = pytest.fixture(name="service")(numbered_service)
+@pytest.fixture
+def service(store):
+    # Seed 7 makes seat 2 the first dealer, so seat 1 opens the auction.
+    return numbered_service(store, random.Random(7))  # noqa: S311 - a seeded source makes the deal reproducible in tests
 
 
 class TestTableCommandLine:
@@ -49,6 +55,43 @@ class TestTableCommandLine:
 
         (line,) = lines_of(lines, EVENT)
         assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.SEAT_TAKEN)
+
+    @pytest.mark.parametrize(
+        ("sender", "seat", "on_turn"),
+        [(OPENER, 1, True), (VISITOR, 2, False)],
+        ids=["a-seat-on-turn", "a-seat-not-on-turn"],
+    )
+    def test_a_stale_command_writes_the_seat_the_versions_and_whether_the_seat_is_on_turn(
+        self, service, store, table_id, capsys, sender, seat, on_turn
+    ):
+        service.sit(VISITOR, SitDown("command-sit-visitor", table_id, 2), streaming())
+        service.sit(THIRD, SitDown("command-sit-third", table_id, 3), streaming())
+        stale = AuctionCommand("command-pass", table_id, 1, AuctionAction.PASS, None)
+
+        with logged(capsys) as lines:
+            service.run(AUCTION_STEP, sender, stale, streaming())
+
+        (line,) = lines_of(lines, EVENT)
+        assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.STALE_VERSION)
+        assert (line["seat"], line["sent_version"], line["table_version"], line["on_turn"]) == (
+            seat,
+            1,
+            store.tables[table_id].version,
+            on_turn,
+        )
+
+    def test_a_refused_command_sent_again_under_its_id_writes_the_same_facts(self, service, store, table_id, capsys):
+        service.sit(VISITOR, SitDown("command-sit-visitor", table_id, 2), streaming())
+        service.sit(THIRD, SitDown("command-sit-third", table_id, 3), streaming())
+        stale = AuctionCommand("command-pass", table_id, 1, AuctionAction.PASS, None)
+        service.run(AUCTION_STEP, OPENER, stale, streaming())
+
+        with logged(capsys) as lines:
+            service.run(AUCTION_STEP, OPENER, stale, streaming())
+
+        (line,) = lines_of(lines, EVENT)
+        assert (line["reason"], line["seat"], line["sent_version"]) == (Refusal.STALE_VERSION, 1, 1)
+        assert line["table_version"] == store.tables[table_id].version
 
     def test_a_command_for_no_table_is_refused_and_logs_no_id_the_client_wrote(self, service, capsys):
         with logged(capsys) as lines:

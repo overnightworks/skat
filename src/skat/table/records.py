@@ -2,7 +2,7 @@ import re
 import secrets
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Protocol, Self
+from typing import TYPE_CHECKING, Final, Protocol, Self, runtime_checkable
 
 from skat.engine.bidding import BidRefusal
 from skat.engine.deal import SEATS
@@ -745,6 +745,14 @@ class AddressedCommand(Protocol):
 
     @property
     def table_id(self) -> str: ...
+
+
+@runtime_checkable
+class VersionedCommand(AddressedCommand, Protocol):
+    """A request that names the table version it was made against."""
+
+    @property
+    def version(self) -> int: ...
 
 
 @dataclass(frozen=True)

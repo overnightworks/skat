@@ -158,12 +158,16 @@ FAMILY_OF_MODULE = {
     "test_table_kontra": frozenset({Family.HAND, Family.TRICK, Family.KONTRA, Family.FRAME}),
     "test_table_kontra_first": frozenset({Family.DEAL, Family.HAND, Family.KONTRA}),
     "test_table_kontra_keys": frozenset({Family.KONTRA, Family.FRAME}),
+    # Chairs make the module lampe-only: the key's pulse is the new look's.
+    "test_table_kontra_pulse": frozenset({Family.CHAIRS, Family.KONTRA}),
     "test_table_kontra_result": frozenset({Family.KONTRA, Family.RESULT}),
     "test_table_kontra_stamp": frozenset({Family.HAND, Family.KONTRA, Family.REACTIONS}),
     # The stamp that leaves the felt is today's moment, so the module goes with today's surface.
     "test_table_kontra_stamp_leaves": frozenset({Family.HAND, Family.KONTRA, Family.STAMP_LEAVES}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
+    # Chairs make the module lampe-only: the header summary is the new look's.
+    "test_table_lampe_refusal": frozenset({Family.CHAIRS, Family.HAND, Family.TRICK, Family.EARLY_END}),
     # Chairs make the module lampe-only: the layouts are the new look's.
     "test_table_lampe_layouts": frozenset(
         {Family.CHAIRS, Family.AUCTION, Family.DECISION, Family.GAME_ROW, Family.HAND, Family.RESULT, Family.SERIES}

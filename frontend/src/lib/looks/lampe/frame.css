@@ -273,6 +273,14 @@
         margin-left: 0;
     }
 
+    [data-look="lampe"] .badge {
+        min-width: 0;
+    }
+
+    [data-look="lampe"] .summary .game {
+        flex-wrap: wrap;
+    }
+
     [data-look="lampe"] .tools {
         gap: calc(4 * var(--u));
     }
