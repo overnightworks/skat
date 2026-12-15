@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
-# A deal whose middlehand has two three-digit suit values, which overflowed the chip row before the fix.
+# A deal whose middlehand reaches two three-digit suit values: its chips are wider than a phone's row unless the row wraps.
 WIDE_CHIPS_DEAL_SEED = 2974
 THREE_DIGITS = 100
 
@@ -26,7 +26,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(random_source=AlwaysTheSa
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_bid_chips_of_the_widest_hand_fit_a_phone_without_scrolling_sideways_in_each_language(
+def test_the_bid_chips_of_a_hand_with_two_three_digit_values_fit_a_phone_without_scrolling_sideways_in_each_language(
     open_person: Callable[..., Page],
     open_in_language: Callable[..., Page],
     member_of: Callable[[Page], SignedInMember],
