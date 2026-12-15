@@ -3,5 +3,5 @@ agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
 role = "builder"
 base = "2787ec7d4d16142d406aac83eee2c4bab700095b"
 branch = "fix/ahead-of-caller-581"
-scope = [".aco/ahead-of-caller.toml"]
+scope = [".aco/ahead-of-caller.toml", "frontend/src/routes/(start)/tables.ts"]
 opened_commit = "ff1150e75d6d64ba370614a46caf7aff737fdec0"
