@@ -311,14 +311,16 @@ class PushingAnswer(BaseModel):
 
 
 class HandAnswer(BaseModel):
-    """`waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to aborting it
-    (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the Ramsch's play
-    has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that multiplies the
-    Ramsch's score by; `abortable` is true when a chair of the hand is open.
+    """`from_skat` is those of `own_cards` the declarer took from the skat, named to him alone until he has put two
+    cards back; `waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to
+    aborting it (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the
+    Ramsch's play has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that
+    multiplies the Ramsch's score by; `abortable` is true when a chair of the hand is open.
     """
 
     dealer_seat: int
     own_cards: list[CardAnswer]
+    from_skat: list[CardAnswer]
     skat_count: int
     auction: AuctionAnswer
     declaring: DeclaringAnswer | None
@@ -361,7 +363,8 @@ class ChairAnswer(BaseModel):
     hand and left it, while it stays open; `is_mine_to_return` is true only on the chair of the running hand that the
     viewer stood up from, open or taken since: the one chair they may sit in again; `nudge` is null on every chair the
     table does not wait for; `keep_days` is the days the agent at the chair keeps what it remembers of its stay, null
-    when it named none or a person sits there.
+    when it named none or a person sits there; `continues` is true on the viewer's own chair while its standing word to
+    continue after each result stands, and false on every other.
     """
 
     seat: int
@@ -377,6 +380,7 @@ class ChairAnswer(BaseModel):
     nudge: NudgeAnswer | None
     turn_state: TurnStateAnswer | None = None
     keep_days: int | None = None
+    continues: bool = False
 
 
 class NextDealerAnswer(BaseModel):
@@ -574,6 +578,7 @@ def hand_answer_of(hand: HandView | None) -> HandAnswer | None:
     return HandAnswer(
         dealer_seat=hand.dealer_seat,
         own_cards=[card_answer_of(card) for card in hand.own_cards],
+        from_skat=[card_answer_of(card) for card in hand.from_skat],
         skat_count=hand.skat_count,
         auction=auction_answer_of(hand.auction),
         declaring=declaring_answer_of(hand.declaring),
@@ -632,6 +637,7 @@ def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
                 nudge=nudge_answer_of(view, nudges.get(c.seat)),
                 turn_state=turn_state_answer_of(c.turn_state),
                 keep_days=c.keep_days,
+                continues=c.continues,
             )
             for c in view.chairs
         ],

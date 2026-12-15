@@ -509,17 +509,23 @@ KEPT_WITH_THE_SKAT = (*MIDDLEHAND_CARDS[2:], *SKAT_CARDS)
 
 @dataclass(frozen=True)
 class Moment:
-    """A point in a hand and what its answer holds; `declarer_cards` are the middlehand's, who wins here."""
+    """A point in a hand and what its answer holds; `declarer_cards` are the middlehand's, who wins here, and
+    `from_skat` those of them the answer names to him alone as taken from the skat.
+    """
 
     reach: Callable[[DeclaringTable], None]
     stage: str | None = None
     declarer_cards: tuple[object, ...] = MIDDLEHAND_CARDS
+    from_skat: tuple[object, ...] = ()
     skat_count: int = SKAT_SIZE_ON_THE_TABLE
     declaration: dict[str, object] | None = None
     open_cards: tuple[object, ...] = ()
 
     def own_cards_of(self, viewer):
         return self.declarer_cards if viewer == DECLARER else viewer.dealt
+
+    def from_skat_of(self, viewer):
+        return self.from_skat if viewer == DECLARER else ()
 
     def declaring(self):
         if self.stage is None:
@@ -590,7 +596,7 @@ DECLARED = "declared"
 MOMENTS = {
     "auction-running": Moment(auction_running),
     "won-choosing": Moment(won_at_twenty, stage="choosing"),
-    "after-the-take": Moment(taken, stage="discarding", declarer_cards=TWELVE, skat_count=0),
+    "after-the-take": Moment(taken, stage="discarding", declarer_cards=TWELVE, from_skat=SKAT_CARDS, skat_count=0),
     "put-back-two-dealt": Moment(put_back_two_of_the_dealt, stage=PICKED, declarer_cards=KEPT_WITH_THE_SKAT),
     "put-back-the-skat": Moment(put_back_the_skat, stage=PICKED),
     "declared": Moment(declared, stage=DECLARED, declarer_cards=KEPT_WITH_THE_SKAT, declaration=declared_body()),
@@ -622,6 +628,7 @@ def assert_holds_the_moment(raw, moment, viewer):
     own = moment.own_cards_of(viewer)
     assert hand["declaring"] == moment.declaring()
     assert hand["own_cards"] == [card_body(card) for card in own]
+    assert hand["from_skat"] == [card_body(card) for card in moment.from_skat_of(viewer)]
     assert hand["skat_count"] == moment.skat_count
     assert [chair["hand"]["card_count"] for chair in body["chairs"]] == [
         len(moment.declarer_cards),

@@ -250,7 +250,7 @@
 }
 
 /* The points under the game's name make the badge taller, so a phone's two other chairs stand lower, clear of it. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"]:has(.top .eyes) .chair:is([data-place="left"], [data-place="right"]) {
         top: calc(100 * var(--u));
     }
@@ -258,7 +258,7 @@
 
 /* A phone's header holds the lobby key, the badge and five keys in 360 pixels, so the keys stand close and shrink to the
    smallest size a thumb can still hit; what the badge cannot hold wraps. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .top {
         left: calc(6 * var(--u));
         right: calc(6 * var(--u));

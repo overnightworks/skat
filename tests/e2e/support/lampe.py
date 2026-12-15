@@ -87,6 +87,7 @@ LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
+ALWAYS = text(SOURCE_LANGUAGE, "table.always")
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
 _OWN = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.sideYou'))}(,|$)")
@@ -525,6 +526,11 @@ def weiter_key(scope: Scope) -> Locator:
     return result_card(scope).get_by_role("button", name=WEITER, exact=True)
 
 
+def always_switch(scope: Scope) -> Locator:
+    """The „immer weiter“ switch beside the key under the result sheet."""
+    return result_card(scope).get_by_role("checkbox", name=ALWAYS, exact=True)
+
+
 def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
     """The chairs whose name tells that their sitter tapped „Weiter“, or the chair at `seat` when it does."""
     ready = scope.get_by_role("main", name=TABLE).get_by_role("group", name=READY_MARK)
@@ -791,3 +797,22 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     LIST_FAILURE: list_failure,
     AGENTS_PANEL: agents_panel,
 }
+
+
+OUTERMOST_CARD_IN_VIEW = 0.7
+
+
+def expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport(
+    scope: Scope, waited_key: Locator, *, waited_key_in_view: float = 1
+) -> None:
+    """The own chair, the hand, the waited key and most of each outermost card lie inside the screen.
+
+    A hand shows the top of its cards over the screen's foot, so a card is never whole in view: a waited key
+    that is a card of the hand passes `OUTERMOST_CARD_IN_VIEW` as its share.
+    """
+    expect(own_chair(scope)).to_be_in_viewport(ratio=1)
+    expect(own_hand(scope)).to_be_in_viewport(ratio=1)
+    expect(own_cards(scope).first).to_be_in_viewport(ratio=OUTERMOST_CARD_IN_VIEW)
+    expect(own_cards(scope).last).to_be_in_viewport(ratio=OUTERMOST_CARD_IN_VIEW)
+    expect(waited_key).to_be_in_viewport(ratio=waited_key_in_view)
+    expect_the_own_chair_in_view(scope)

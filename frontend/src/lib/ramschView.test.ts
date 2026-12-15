@@ -30,6 +30,7 @@ function chairs(mine: number): Table["chairs"] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 
@@ -77,6 +78,7 @@ function ramsch(mine: number, changes: Partial<Hand>): Table {
         hand: {
             dealer_seat: NOVA,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,

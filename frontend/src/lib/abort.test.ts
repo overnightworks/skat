@@ -22,6 +22,7 @@ function chairs(mine: number, open: number | null): Chair[] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 
@@ -45,6 +46,7 @@ function tableWith(mine: number, open: number | null, yes: number[] | null): Tab
         hand: {
             dealer_seat: 3,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: open,
             abort: yes,

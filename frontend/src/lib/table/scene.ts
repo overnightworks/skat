@@ -74,7 +74,15 @@ export type { PushScene } from "./pushing.ts";
 export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
-export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
+export type {
+    AlwaysSwitch,
+    DecidingCard,
+    DecidingScene,
+    ResultCard,
+    ResultInput,
+    ResultScene,
+    WeiterKey,
+} from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
 export type { FeltCard, LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";

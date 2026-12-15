@@ -6,6 +6,9 @@ if TYPE_CHECKING:
 
     from playwright.sync_api import Locator, Page
 
+# The pieces the new look moves in a hand, as the page names what it plays on: a held card that slides to its place, a
+# card carried into the hand, and a back of the skat.
+SLIDES, CARRIED, SKAT_BACK = "slides", "flies", "skat-back"
 # A laid card's slot as the scenes draw it, turned and in its place. The card itself lies off it by its own lie, so what
 # the layout promises about a card's place is measured on the slot.
 FELT_SLOT = ".trick .laid .hang"
