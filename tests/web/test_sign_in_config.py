@@ -3,7 +3,7 @@ import traceback
 
 import pytest
 from webauth.config import WebAuthSettingError, installed_web_auth_config
-from webauth.https_client import ProviderMetadataFetchError
+from webauth.issuer_exchange import ProviderMetadataFetchError
 from webauth.oidc import OidcDiscoveryError
 
 from skat.host.app import create_app

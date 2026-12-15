@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from fastapi import APIRouter
 
     from skat.engine.cards import Card
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -77,5 +78,5 @@ def declare_grand_hand(table_id: TableIdInPath, body: _PushingRequest) -> Pushin
     return body.command_of(table_id, PushingKind.GRAND_HAND)
 
 
-def create_pushing_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, take, put_back, push, declare_grand_hand)
+def create_pushing_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, take, put_back, push, declare_grand_hand)

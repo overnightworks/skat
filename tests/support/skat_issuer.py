@@ -10,8 +10,8 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from agents.mcp_wire import MCP_ENDPOINT_PATH
+from webauth.testing import FakeIssuer
 from webauth.web_auth import IssuerCalls
-from webauth_testing import FakeIssuer
 
 from skat.web.sign_in import SignInConfigs, build_sign_in_configs
 from tests.support.in_memory_stores import in_process_rate_limits

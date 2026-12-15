@@ -576,8 +576,8 @@ catalogs = [
 
 [[package]]
 name = "overnightworks-logline"
-version = "1.20.0"
-source = { git = "https://github.com/overnightworks/logline?tag=v1.20.0#780f968e54d7036f55fc1988918056c81d9aaf86" }
+version = "1.21.0"
+source = { git = "https://github.com/overnightworks/logline?tag=v1.21.0#7049f1c69cd3b6ecb131ca4d4b9da66925eec378" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "structlog" },
@@ -610,7 +610,6 @@ dev = [
     { name = "httpx2" },
     { name = "import-linter" },
     { name = "overnightworks-design", extra = ["catalogs"] },
-    { name = "overnightworks-webauth-testing" },
     { name = "pyjwt" },
     { name = "pyright" },
     { name = "pytest" },
@@ -628,9 +627,9 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
     { name = "fastapi", specifier = ">=0.123.7" },
     { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.108.0" },
-    { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.20.0" },
+    { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.21.0" },
     { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?tag=v0.19.0" },
-    { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.59.0" },
+    { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.60.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pydantic-settings", specifier = ">=2.7" },
@@ -647,7 +646,6 @@ dev = [
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "import-linter", specifier = ">=2.3" },
     { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.48.0" },
-    { name = "overnightworks-webauth-testing", git = "https://github.com/overnightworks/webauth?subdirectory=packages%2Ftesting&tag=v0.59.0" },
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.0.2" },
@@ -671,8 +669,8 @@ dependencies = [
 
 [[package]]
 name = "overnightworks-webauth"
-version = "0.59.0"
-source = { git = "https://github.com/overnightworks/webauth?tag=v0.59.0#5f1e967e43641dc89df3fb9423eb3c4693524d34" }
+version = "0.60.0"
+source = { git = "https://github.com/overnightworks/webauth?tag=v0.60.0#8a20835945a6b18cf5e16e35b4a17b098c57cc95" }
 dependencies = [
     { name = "anyio" },
     { name = "cryptography" },
@@ -690,17 +688,6 @@ postgres = [
 ]
 redis = [
     { name = "redis" },
-]
-
-[[package]]
-name = "overnightworks-webauth-testing"
-version = "0.59.0"
-source = { git = "https://github.com/overnightworks/webauth?subdirectory=packages%2Ftesting&tag=v0.59.0#5f1e967e43641dc89df3fb9423eb3c4693524d34" }
-dependencies = [
-    { name = "cryptography" },
-    { name = "overnightworks-webauth" },
-    { name = "pydantic" },
-    { name = "pyjwt", extra = ["crypto"] },
 ]
 
 [[package]]

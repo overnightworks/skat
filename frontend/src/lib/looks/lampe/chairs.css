@@ -33,6 +33,7 @@
 
 [data-look="lampe"] .chair[data-place="right"] {
     right: calc(10 * var(--u));
+    --edge: calc(10 * var(--u));
     grid-template-columns: 1fr auto;
     grid-template-areas: "plate portrait" "backs backs" "pile pile";
     justify-items: end;
@@ -56,8 +57,10 @@
     grid-area: portrait;
     position: relative;
     display: block;
-    width: calc(60 * var(--u));
-    height: calc(60 * var(--u));
+    --size: calc(60 * var(--u));
+    --glow: calc(46 * var(--u));
+    width: var(--size);
+    height: var(--size);
 }
 
 /* A far chair's portrait stands at the top of its row, however many rows its plate grows by, so the stamp on it and the
@@ -222,10 +225,23 @@
 [data-look="lampe"] .chair[data-turn="true"] .portrait::after {
     content: "";
     position: absolute;
-    inset: calc(-46 * var(--u));
+    inset: calc(-1 * var(--glow));
     z-index: -1;
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(var(--lamp-light), 0.34), transparent);
+}
+
+/* On a phone the right chair's light ends at the room's edge, where it is cut anyway, so it never widens the stage. */
+@media (max-width: 959px) {
+    [data-look="lampe"] .chair[data-turn="true"][data-place="right"] .portrait::after {
+        inset: calc(-1 * var(--glow)) calc(-1 * var(--edge)) calc(-1 * var(--glow)) calc(-1 * var(--glow));
+        border-radius: 0;
+        background: radial-gradient(
+            circle calc(var(--size) / 2 + var(--glow)) at calc(var(--size) / 2 + var(--glow)) 50%,
+            rgba(var(--lamp-light), 0.34),
+            transparent
+        );
+    }
 }
 
 [data-look="lampe"] .chair[data-away="true"] .portrait {
@@ -683,8 +699,7 @@
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .portrait {
-        width: calc(88 * var(--u));
-        height: calc(88 * var(--u));
+        --size: calc(88 * var(--u));
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .avatar {
