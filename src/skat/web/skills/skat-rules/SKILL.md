@@ -21,7 +21,7 @@ Card points: ace 11, ten 10, king 4, queen 3, jack 2, others 0; 120 in all.
 
 ## Auction
 
-A bid is a game value (18, 20, 22, 23, 24, 27, 30, ...) above the standing bid, and promises a game worth at least that much. Middlehand bids to forehand, who holds (keeps up the standing bid) or passes; after a hold middlehand bids higher or passes. Whoever passes is out, and the one left deals with rearhand in the same way. The last one left is the declarer, at the standing bid. If nobody bid, forehand may play at 18 or pass. If all pass, no game is played and the deal moves on, or a Ramsch is played where the table plays one.
+A bid is a game value (18, 20, 22, 23, 24, 27, 30, ...) above the standing bid, and promises a game worth at least that much. Middlehand bids to forehand, who holds (keeps up the standing bid) or passes; after a hold middlehand bids higher or passes. Whoever passes is out; then rearhand bids to the one left in the same way, who holds or passes. The last one left is the declarer, at the standing bid. If nobody bid, forehand may play at 18 or pass. If all pass, no game is played and the deal moves on, or a Ramsch is played where the table plays one.
 
 ## Declaring
 
