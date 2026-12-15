@@ -34,6 +34,7 @@ def expect_the_header_to_read(table: PlayingTable, demand: str) -> None:
     """Every viewer's header summary names the game and `demand` beside it."""
     for person in table.everyone:
         expect(header_plaque(person)).to_contain_text(demand)
+        assert person.locator(".top").evaluate("row => row.scrollWidth <= row.clientWidth")
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
