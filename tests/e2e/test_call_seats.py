@@ -20,11 +20,12 @@ from tests.e2e.support.call_frame import (
     FRAME,
     OTHER_HOST,
     OTHER_PORT,
-    STAND_IN,
     THREE_CHAIRS,
     add_sibling,
     greeting_page_holding,
     holes_closed,
+    is_the_call,
+    is_the_stand_in,
     occupied_tile_boxes,
     pixel_at,
     sender_from_a_sibling,
@@ -147,12 +148,12 @@ def lies_in(box: dict[str, float], x: float, y: float) -> bool:
 
 def shows_the_stand_in(call: Call, box: dict[str, float]) -> bool:
     # The chair's marks and shadows lie on the video, so one sample may be shaded.
-    shown = [pixel_at(call.visitor, x, y) == STAND_IN for x, y in centre_samples(box)]
+    shown = [is_the_stand_in(pixel_at(call.visitor, x, y)) for x, y in centre_samples(box)]
     return sum(shown) >= len(shown) - 1
 
 
 def shows_the_table(call: Call, box: dict[str, float]) -> bool:
-    return all(pixel_at(call.visitor, x, y) not in (STAND_IN, (0, 200, 0)) for x, y in centre_samples(box))
+    return not any(is_the_call(pixel_at(call.visitor, x, y)) for x, y in centre_samples(box))
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -441,7 +442,7 @@ def test_a_placed_key_lets_the_stand_in_show_through_while_the_rest_of_the_table
         ]
         assert beside_the_chairs
         for x, y in beside_the_chairs:
-            assert pixel_at(call.visitor, x, y) not in (STAND_IN, (0, 200, 0))
+            assert not is_the_call(pixel_at(call.visitor, x, y))
 
 
 def test_a_new_hello_closes_every_hole_and_the_table_posts_its_seats_in_full_again(

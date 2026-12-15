@@ -115,7 +115,11 @@ addEventListener("message", (event) => {
 
 # Behind the transparent frame: a colour no part of the table has, so a pixel shows what lies under it.
 BEHIND_THE_FRAME = "rgb(0, 200, 0)"
+BEHIND_THE_FRAME_PIXEL = (0, 200, 0)
 STAND_IN = (255, 0, 255)
+# What the page lays over the call (a panel's shadow, a glow, a mark) shades a pixel by far less than the table's own
+# colours differ from the two the call shows.
+SHADE_TOLERANCE = 48
 _CALL_PAGE_STYLE = f"<style>html {{ color-scheme: dark; background: {BEHIND_THE_FRAME}; }}</style>"
 FRAME_FILLING_THE_SCREEN = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1;color-scheme:dark"
 # The boxes hopin's stage gives a Skat table under its 116 px top, on a desktop and on a phone.
@@ -184,6 +188,20 @@ def pixel_at(page: Page, x: float, y: float) -> tuple[int, int, int]:
 
 
 PNG_RGBA = 6
+
+
+def _near(pixel: tuple[int, int, int], colour: tuple[int, int, int]) -> bool:
+    return all(abs(seen - shown) <= SHADE_TOLERANCE for seen, shown in zip(pixel, colour, strict=True))
+
+
+def is_the_stand_in(pixel: tuple[int, int, int]) -> bool:
+    """The pixel shows the call's stand-in video, maybe shaded by what the page lays over it."""
+    return _near(pixel, STAND_IN)
+
+
+def is_the_call(pixel: tuple[int, int, int]) -> bool:
+    """The pixel shows the call, the stand-in video or what lies behind the frame, and not the table."""
+    return is_the_stand_in(pixel) or _near(pixel, BEHIND_THE_FRAME_PIXEL)
 
 
 def _png_chunks(png: bytes, kind: bytes) -> Iterator[bytes]:

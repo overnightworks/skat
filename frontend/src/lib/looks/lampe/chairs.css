@@ -50,7 +50,16 @@
     grid-template-areas: "portrait plate backs pile";
     padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
     border-radius: calc(28 * var(--u));
+}
+
+/* The bar is a childless backdrop behind the chair's content, so a call can cut the portrait's window out of it alone. */
+[data-look="lampe"] .pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
     background: var(--plate);
+    pointer-events: none;
 }
 
 [data-look="lampe"] .portrait {

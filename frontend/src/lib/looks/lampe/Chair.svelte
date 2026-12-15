@@ -88,6 +88,9 @@
     data-out={chair.auction.out}
     data-held={chair.held}
 >
+    {#if chair.place === "near"}
+        <span class="pill" aria-hidden="true" {@attach marks({ role: "backdrop" })}></span>
+    {/if}
     <span class="portrait" aria-hidden="true" {@attach marks(self)}>
         {#if sitter.kind === "free"}
             <span class="free">
