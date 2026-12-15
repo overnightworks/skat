@@ -39,7 +39,7 @@ from tests.e2e.support.tables import (
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import Callable, Iterator, Mapping
 
     from design.testing import Size
     from playwright.sync_api import Browser, BrowserContext
@@ -275,26 +275,13 @@ THE_TABLE_OVERFLOWS = {
 # The one element that carries a name a player typed: the game line names the declarer to an opponent.
 USER_CONTENT = (".typed-name",)
 
-# Findings the render pass raises on skat's own English text until design#530 narrows what a gap matches: the German
-# possessive "{name}s" equals any English text ending in an s. The chair's label holds a typed name beside skat's words
-# and the skat's label holds none, so neither region can be named user content.
-KNOWN_FINDINGS = frozenset({'text of "de" in aria-label: div.chair', 'text of "de" in aria-label: div.skat'})
-
-
-def assert_render_pass_but_for_known_findings(page: Page, language: Language, allow_overflow: Iterable[str]) -> None:
-    try:
-        assert_render_pass(
-            page,
-            language=language,
-            keys=CATALOG_KEYS,
-            words=WORDS,
-            allow_overflow=allow_overflow,
-            user_content=USER_CONTENT,
-        )
-    except AssertionError as findings:
-        unknown = [line for line in str(findings).splitlines()[1:] if line.removeprefix("- ") not in KNOWN_FINDINGS]
-        if unknown:
-            raise
+# The render pass reads the German possessive "{name}s" as any text ending in an s, so on every other page it reports
+# skat's own labels ("Skat, 2 cards") as German until design#530 narrows what a gap matches. That one template is left
+# out of the words the pass compares; every other text of every language is still compared.
+COMPARED_WORDS = {
+    language: {key: word for key, word in words.items() if (language, key) != (SOURCE_LANGUAGE, "table.possessive")}
+    for language, words in WORDS.items()
+}
 
 
 SURFACES = [
@@ -338,4 +325,11 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     if surface.on_the_table:
         expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
-    assert_render_pass_but_for_known_findings(page, language, surface.allow_overflow.keys())
+    assert_render_pass(
+        page,
+        language=language,
+        keys=CATALOG_KEYS,
+        words=COMPARED_WORDS,
+        allow_overflow=surface.allow_overflow.keys(),
+        user_content=USER_CONTENT,
+    )
