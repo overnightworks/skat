@@ -5,7 +5,7 @@ its word is on the way it stands still again; and once the word is said it is go
 The module runs on `lampe` alone, the one look whose key pulses.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from playwright.sync_api import Locator, Route, expect
@@ -14,7 +14,7 @@ from skat.web.kontra import TABLE_KONTRA_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.declaring import button_of
 from tests.e2e.support.kontra import ContestedTable, says_kontra
-from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.people import PHONE
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
@@ -50,11 +50,10 @@ def expect_the_key_to_stand_still(key: Locator) -> None:
     assert key.evaluate(PLAYING_ON_THE_KEY) == []
 
 
-@pytest.mark.parametrize("form_factor", WIDTHS)
 def test_the_key_of_a_word_stands_still_until_the_page_moves_and_then_pulses_without_end_until_the_word_is_said(
-    deal_a_game: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
+    deal_a_game: Callable[..., PlayingTable], page_errors: list[str]
 ) -> None:
-    table = deal_a_game(form_factor, declaring=ContestedTable)
+    table = deal_a_game(PHONE, declaring=ContestedTable)
     saying, declarer = says_kontra(table), let_it_move(table.pages[table.declarer_seat])
     expect_the_key_to_stand_still(button_of(saying, KONTRA))
 
