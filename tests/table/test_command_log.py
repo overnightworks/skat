@@ -3,6 +3,7 @@ refusal's own code and never what the person said or did.
 """
 
 import itertools
+import random
 
 import pytest
 from logline import Outcome, current_traceparent, unit_trace
@@ -30,7 +31,9 @@ def store():
     return FakeTableStore()
 
 
-service = pytest.fixture(name="service")(numbered_service)
+@pytest.fixture
+def service(store):
+    return numbered_service(store, random.Random(7))  # noqa: S311 - a seeded source makes seat 2 the first dealer, so seat 1 opens the auction
 
 
 class TestTableCommandLine:
