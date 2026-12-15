@@ -7,9 +7,10 @@
     import Eyes from "./Eyes.svelte";
 
     // The end of a game as one sheet on the felt: the word and the score first, then the game with its tags, the eyes,
-    // the reckoning step by step and each seat's gain, then the game's course trick by trick, and under them the switch that says „Weiter“ for every result and the key
-    // that goes on. The look decides nothing: every line, its order of steps and the state of the key come from the
-    // scene, and the sheet holds no live region because the table says the result once through its announcement.
+    // the reckoning step by step and each seat's gain, then the game's course trick by trick, and under them the
+    // switch that says „Weiter“ for every result and the key that goes on. The look decides nothing: every line, its
+    // order of steps and the state of the key come from the scene, and the sheet holds no live region because the
+    // table says the result once through its announcement.
     const { result, intents }: { result: ResultScene; intents: Pick<SurfaceIntents, "weiter" | "always"> } = $props();
 
     const card = $derived(result.card);

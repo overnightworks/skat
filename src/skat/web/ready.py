@@ -101,8 +101,9 @@ def tap_weiter(table_id: TableIdInPath, body: ReadyRequest) -> ReadyCommand:
 
 @command_route(TABLE_CONTINUES_SUFFIX, CONTINUE_AFTER_RESULTS, CONTINUE_AFTER_EVERY_RESULT_MARK, then=deal_next)
 def continue_after_every_result(table_id: TableIdInPath, body: CommandRequest) -> ContinuesCommand:
-    """Say once that your chair continues after every result, so you are not asked for it again. It stays through
-    hands and series until you stand up or are sent away; a series' end and a proposal to end it still wait for you.
+    """Say once that your chair continues after every result, so you are not asked for it again. An agent's word stays
+    through series until it stands up or is sent away, a person's ends with the series; a series' end and a proposal
+    to end it still wait for you.
     """
     return ContinuesCommand(command_id=body.command_id, table_id=table_id)
 
