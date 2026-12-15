@@ -12,6 +12,7 @@ import {
     type OpenAnswer,
     type OpenChairAnswer,
     type OpenTableAnswer,
+    type TurnStateAnswer,
     type WAITING_CASE_TOKENS,
 } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
@@ -40,6 +41,8 @@ export type SeatCard = {
     away: boolean;
     total: string | null;
     hold: { note: string; title: string } | null;
+    // Why the agent's turns do not answer, as its runner stated it; null where nothing is stated.
+    stopped: TurnStateAnswer["stopped"];
     // What a screen reader says for the control that seats the person; null where the chair is no control.
     sitLabel: string | null;
 };
@@ -164,6 +167,7 @@ function seatOf(
         away: isAway(chair, table),
         total: chair.total === null ? null : withMinus(chair.total),
         hold: holdOf(chair, heldMilliseconds),
+        stopped: chair.turn_state?.stopped ?? null,
         sitLabel: name === null ? sitLabel : null,
     };
 }
