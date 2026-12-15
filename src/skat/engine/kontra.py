@@ -47,6 +47,8 @@ class KontraOptions:
 
 
 class Word(StrEnum):
+    """The words in the order they are said; each doubles the score once more."""
+
     KONTRA = "kontra"
     RE = "re"
     SUPRA = "supra"

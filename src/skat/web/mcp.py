@@ -12,13 +12,14 @@ the three on-request groups of the tools a table rarely needs.
 
 import json
 import warnings
+from copy import deepcopy
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cache
 from importlib.resources import files
 from operator import attrgetter
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
 from agents.mcp_server import Caller, OfferedTools, PersonTool
 from agents.mcp_server.person import McpPersonFront
@@ -38,6 +39,9 @@ from webauth.middleware.bearer_gate import (
     resource_person,
 )
 from webauth.policies import AuthorizedParties
+
+from skat.engine.kontra import Word
+from skat.table.records import PlanMode
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
@@ -305,6 +309,20 @@ def offered_tools_by(is_seated: IsSeated, every_tool: frozenset[str]) -> Offered
     return offered
 
 
+# These domain types document themselves for the code that reads them; a tool's schema carries a type's description
+# with every request field of it, and the ask already names the choice, so the shown tools leave it out.
+_TYPES_DESCRIBED_ONLY_IN_CODE: Final = (Word, PlanMode)
+
+
+def _document_for_tools(document: JsonObject) -> JsonObject:
+    """A copy of the route document whose tool schemas carry no description of the domain types that name it."""
+    shaped = deepcopy(document)
+    schemas = cast("JsonObject", cast("JsonObject", shaped["components"])["schemas"])
+    for each in _TYPES_DESCRIBED_ONLY_IN_CODE:
+        cast("JsonObject", schemas[each.__name__]).pop("description")
+    return shaped
+
+
 @dataclass(frozen=True)
 class McpAccess:
     """What the host installs for /mcp: the front its lifespan runs, and the gate that admits it."""
@@ -334,7 +352,7 @@ def mount_mcp(
         # A route for GET and HEAD gives both operations one id, which the tool generator never reads.
         warnings.filterwarnings("ignore", message="Duplicate Operation ID", category=UserWarning)
         document = app.openapi()
-    tools = route_tools(document, app, mark_route=MarkedRoute)
+    tools = route_tools(_document_for_tools(document), app, mark_route=MarkedRoute)
     resource = ProtectedResource(
         url=f"{public_origin}{MCP_ENDPOINT_PATH}",
         scope=realm.mcp_scope,

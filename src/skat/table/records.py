@@ -392,6 +392,8 @@ class FormerHolder:
 
 
 class PlanMode(StrEnum):
+    """What the auction does for a seat above its limit: a fixed limit passes for it, an ask limit awaits it."""
+
     FIXED = "fixed"
     ASK = "ask"
 
