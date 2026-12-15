@@ -24,6 +24,8 @@ from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
+from tests.e2e.support.lampe import room
+from tests.e2e.support.looks import Look, show_on
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
@@ -96,8 +98,10 @@ def open_in_language(
     browser_context_args: dict[str, Any],
     e2e_server: RunningServer,
     page_errors: list[str],
+    look: Look,
 ) -> Iterator[Callable[..., Page]]:
-    """A page of a person who already sits at a table, in a language: the same account in a context of its own."""
+    """A page of a person who already sits at a table, in a language, on the test's look: the same account in a context
+    of its own."""
     contexts: list[BrowserContext] = []
 
     def open_page(member: SignedInMember, language: Language, device: dict[str, Any]) -> Page:
@@ -112,6 +116,7 @@ def open_in_language(
             }
         )
         contexts.append(context)
+        show_on(context, look)
         context.add_cookies(member.session.browser_cookies(e2e_server.host))
         return record_page_errors(context.new_page(), page_errors)
 
@@ -240,6 +245,7 @@ class Surface:
 
     open: Callable[[Visit], Page]
     allow_overflow: Mapping[str, str] = field(default_factory=dict[str, str])
+    on_the_table: bool = False
 
 
 THE_LOBBY_BADGE = {".lobby-badge": "The count of the waiting tables sits on the corner of the lobby key's round face."}
@@ -251,7 +257,12 @@ THE_LOBBY_OVERFLOWS = {
 THE_TABLE_OVERFLOWS = {
     **THE_LOBBY_BADGE,
     ".menu-key": "The menu key's tap target reaches past its round glass on each side.",
-    ".felt .lamp": "The lamp stands on the felt's edge and reaches past it.",
+    ".lamp": "The lamp stands on the felt's edge and reaches past it, and the pool of light under it is wider than the"
+    " lamp itself.",
+    ".lobby-key > b": "The count of the waiting tables rides the lobby key's corner in lampe's surface.",
+    ".chair[data-turn='true'] .portrait": "The brass ring and the pool of light of the chair on turn reach past its"
+    " portrait.",
+    ".seat-stamp": "In lampe's surface the stamp of a Kontra or Re word hangs over its chair's edge.",
     ".skat-card": "The skat's two cards lie turned, so their corners reach past the skat's box.",
     ".chair:is(:nth-child(1), :nth-child(2))": "On a wide screen the far chairs stand past the stage's edges over the"
     " felt's round ends, where the scenes draw them.",
@@ -269,11 +280,15 @@ SURFACES = [
     pytest.param(Surface(hydrated_call_sign_in_page), id="call-hydrated"),
     pytest.param(Surface(start_page_with_an_open_table, THE_LOBBY_OVERFLOWS), id="start"),
     pytest.param(Surface(error_page), id="page-not-found"),
-    pytest.param(Surface(table_while_bidding, THE_TABLE_OVERFLOWS), id="table-bidding"),
-    pytest.param(Surface(table_while_the_declarer_declares, THE_TABLE_OVERFLOWS), id="table-declaring"),
-    pytest.param(Surface(table_in_play_with_a_kontra_said, THE_TABLE_OVERFLOWS), id="table-kontra"),
-    pytest.param(Surface(table_on_a_result(waiting=False), THE_TABLE_OVERFLOWS), id="table-result"),
-    pytest.param(Surface(table_on_a_result(waiting=True), THE_TABLE_OVERFLOWS), id="table-weiter-bar-waiting"),
+    pytest.param(Surface(table_while_bidding, THE_TABLE_OVERFLOWS, on_the_table=True), id="table-bidding"),
+    pytest.param(
+        Surface(table_while_the_declarer_declares, THE_TABLE_OVERFLOWS, on_the_table=True), id="table-declaring"
+    ),
+    pytest.param(Surface(table_in_play_with_a_kontra_said, THE_TABLE_OVERFLOWS, on_the_table=True), id="table-kontra"),
+    pytest.param(Surface(table_on_a_result(waiting=False), THE_TABLE_OVERFLOWS, on_the_table=True), id="table-result"),
+    pytest.param(
+        Surface(table_on_a_result(waiting=True), THE_TABLE_OVERFLOWS, on_the_table=True), id="table-weiter-bar-waiting"
+    ),
 ]
 
 
@@ -289,9 +304,13 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     surface: Surface,
     size: Size,
     language: Language,
+    look: Look,
 ) -> None:
     visit = Visit(open_person, open_in_language, e2e_server, member_of, page_errors, language, size)
 
     page = surface.open(visit)
+
+    if surface.on_the_table:
+        expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
     assert_render_pass(page, language=language, keys=CATALOG_KEYS, allow_overflow=surface.allow_overflow.keys())
