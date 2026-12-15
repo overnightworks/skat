@@ -221,7 +221,7 @@ class TestACallRefusedWhereAPersonSits(CallingTable):
             assert (refused.status_code, refused.json()) == (409, {"reason": ControlRefusal.TRY_AGAIN})
             assert invitations_of(nova) == []
 
-    def test_an_accept_refused_as_not_everyone_agreed_shows_the_caller_the_row_ended_so(
+    def test_an_accept_refused_as_not_everyone_agreed_shows_the_caller_the_row_ended_so_that_keeps_its_call_again_key(
         self, skat, issuer, felix, table_id
     ):
         with listening(skat, issuer, felix, "Nova", "agent-nova") as nova:
@@ -235,5 +235,5 @@ class TestACallRefusedWhereAPersonSits(CallingTable):
 
             assert refused.json() == refused_with(AcceptInvitationRefusal.NOT_EVERYONE_AGREED)
             assert [(row["key"], row["state"], row["outcome"], row["may_call_again"]) for row in rows] == [
-                (key, "ended", "not-everyone-agreed", False)
+                (key, "ended", "not-everyone-agreed", True)
             ]

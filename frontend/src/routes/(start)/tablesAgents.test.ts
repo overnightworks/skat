@@ -17,6 +17,7 @@ describe("the key of the agents that sit", () => {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     });
     const tableOf = (...chairs: Chair[]): Table => ({
         id: TABLE_ID,

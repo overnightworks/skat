@@ -44,6 +44,7 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
+    `BID_CHIPS` is today's row of bid chips, which no look under construction draws.
     `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
     today's surface draws them until the new look has variants.
     `THROWN` is the tray of emotes and a throw from it: drawn on the felt, told and played on every page.
@@ -54,6 +55,7 @@ class Family(StrEnum):
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `JUMP_AHEAD` is a value chosen before the turn that is said at once as the next bid: only lampe draws it.
+    `SKAT_TAG` is the tag on the cards the declarer took from the skat, until two lie back: only lampe draws it.
     `THINKS_CHIP` is the presumed „denkt“ at an agent's chair in the Ramsch's stage, which only today's surface draws.
     `SERIES` is the series' count, the Bock round's games to come, the list of games and a game's sheet; `SERIES_END`
     the standings, the series' end and the next series' sheet. `NEWEST_FIRST` is today's list, which puts the newest
@@ -75,9 +77,11 @@ class Family(StrEnum):
     LAST_TRICK = "last trick"
     CARD_AHEAD = "card ahead"
     JUMP_AHEAD = "jump ahead"
+    SKAT_TAG = "the tag on the cards taken from the skat"
     KONTRA = "Kontra and Re"
     EARLY_END = "early ends and open cards"
     RULE_CHIPS = "rule chips"
+    BID_CHIPS = "bid chips"
     RESULT = "result"
     SERIES = "series"
     SERIES_END = "series end"

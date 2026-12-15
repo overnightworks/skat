@@ -531,6 +531,10 @@ msgctxt "table.weiter"
 msgid "Weiter"
 msgstr "Continue"
 
+msgctxt "table.always"
+msgid "immer weiter"
+msgstr "Always continue"
+
 msgctxt "table.seriesCount"
 msgid "Spiel {game} von {count}"
 msgstr "Game {game} of {count}"
@@ -1094,6 +1098,10 @@ msgstr "Tap again or swipe up to play the card"
 msgctxt "play.handName"
 msgid "Deine Hand"
 msgstr "Your hand"
+
+msgctxt "play.fromSkat"
+msgid "{card}, aus dem Skat"
+msgstr "{card}, from the skat"
 
 msgctxt "play.followSuit"
 msgid "{suit} bedienen"

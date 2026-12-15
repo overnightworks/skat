@@ -67,6 +67,12 @@ export type WeiterKey =
     | { readonly kind: "tap"; readonly word: string; readonly pressable: boolean }
     | { readonly kind: "wait"; readonly text: string };
 
+/** The „immer weiter“ switch beside the key: `on` is the word the person's chair holds. */
+export interface AlwaysSwitch {
+    readonly name: string;
+    readonly on: boolean;
+}
+
 /** The card of a game's end as every viewer reads it, with the key that goes on; none for a watcher's key. */
 export interface ResultScene {
     /** The card's region name. */
@@ -84,6 +90,8 @@ export interface ResultScene {
     /** The table is saying `sentence` now. */
     readonly said: boolean;
     readonly weiter: WeiterKey | null;
+    /** The switch that says „Weiter“ after every result; none for a watcher and after the series' last game. */
+    readonly always: AlwaysSwitch | null;
 }
 
 function decidingOf({ trick, declarerWon }: DecidingTrick): DecidingScene {
@@ -136,6 +144,12 @@ export function weiterKeyOf(table: Table, sentFrom: number | null): WeiterKey | 
     };
 }
 
+function alwaysOf(table: Table): AlwaysSwitch | null {
+    const own = table.chairs.find((chair) => chair.is_mine);
+    if (own === undefined || seriesOver(table)) return null;
+    return { name: words["table.always"], on: own.continues };
+}
+
 /**
  * The result's scene; none while no result stands, while the standings take its place and while a proposal to end the
  * series asks the table. After a refusal the card returns with „Weiter“, where today's page hides it.
@@ -154,5 +168,6 @@ export function resultScene(table: Table, input: ResultInput): ResultScene | nul
         sentence: sentenceOf(card),
         said: input.said === ordinal,
         weiter: weiterKeyOf(table, input.sentFrom),
+        always: alwaysOf(table),
     };
 }

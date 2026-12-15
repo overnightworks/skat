@@ -48,6 +48,7 @@ export function chairsWithCards(cards: [number, number, number]): Chair[] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 
@@ -127,6 +128,7 @@ export function table(
         hand: {
             dealer_seat: REARHAND,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,

@@ -13,6 +13,7 @@ from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
+from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.browser_coverage import BrowserCoverage
 from tests.e2e.support.deal_pause import HeldDealPause
 from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
@@ -35,8 +36,9 @@ from tests.support.signed_in import SignedInMember, new_account, signed_in_membe
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from playwright.sync_api import BrowserContext, Page, Request
+    from playwright.sync_api import Browser, BrowserContext, Page, Request
 
+    from skat.web.words import Language
     from tests.e2e.support.hands import PlayingTable
 
 PAGE_NAVIGATED_AWAY = "net::ERR_ABORTED"
@@ -49,7 +51,7 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 # at a seat, which every look serves. A new module names its regions here, or its collection fails.
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
-    "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS}),
+    "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS, Family.AGENTS}),
     "test_call_frame": frozenset(
         {
             Family.SEATS,
@@ -114,6 +116,7 @@ FAMILY_OF_MODULE = {
     "test_table_abort": frozenset({Family.HAND, Family.EARLY_END, Family.FRAME}),
     "test_table_bid_reconnect": frozenset({Family.AUCTION, Family.PAGE_STATES}),
     "test_table_bid_jump": frozenset({Family.DEAL, Family.AUCTION, Family.HAND, Family.FRAME, Family.JUMP_AHEAD}),
+    "test_table_bid_chips": frozenset({Family.AUCTION, Family.BID_CHIPS}),
     "test_table_bid_scale": frozenset({Family.AUCTION}),
     "test_table_bidding": frozenset({Family.DEAL, Family.AUCTION, Family.HAND, Family.FRAME}),
     "test_table_bock": frozenset({Family.HAND, Family.KONTRA, Family.RESULT, Family.SERIES}),
@@ -160,7 +163,13 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_stamp_leaves": frozenset({Family.HAND, Family.KONTRA, Family.STAMP_LEAVES}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
+    # Chairs make the module lampe-only: the layouts are the new look's.
+    "test_table_lampe_layouts": frozenset(
+        {Family.CHAIRS, Family.AUCTION, Family.DECISION, Family.GAME_ROW, Family.HAND, Family.RESULT, Family.SERIES}
+    ),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.LAST_TRICK, Family.RESULT}),
+    # Chairs make the module lampe-only: the switch is drawn on the new look's result card alone.
+    "test_table_always_continue": frozenset({Family.CHAIRS, Family.HAND, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
     "test_table_nudge": frozenset({Family.REACTIONS}),
@@ -211,6 +220,7 @@ FAMILY_OF_MODULE = {
     # Chairs make the module lampe-only: the Skatblock is the new look's list; what both looks share of the list is in
     # `test_table_game_sheet` and `test_table_series`.
     "test_table_skatblock": frozenset({Family.CHAIRS, Family.RESULT, Family.SERIES}),
+    "test_table_skat_tag": frozenset({Family.DEAL, Family.AUCTION, Family.DECLARING, Family.HAND, Family.SKAT_TAG}),
     "test_table_sound_settings": frozenset({Family.HAND, Family.TRICK, Family.FRAME, Family.SETTINGS}),
     "test_table_stand_key_arms": frozenset({Family.SEATS}),
     "test_table_stand_mid_hand": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.PAGE_STATES}),
@@ -227,7 +237,7 @@ FAMILY_OF_MODULE = {
 # the slam of the Kontra and Re stamp.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family)
-    - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD, Family.JUMP_AHEAD},
+    - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD, Family.JUMP_AHEAD, Family.SKAT_TAG},
     Look.LAMPE: frozenset(
         {
             Family.AGENTS,
@@ -250,6 +260,7 @@ FAMILIES_ON = {
             Family.EARLY_END,
             Family.CARD_AHEAD,
             Family.JUMP_AHEAD,
+            Family.SKAT_TAG,
             Family.PUSH,
             Family.SETTINGS,
             Family.THROWN,
@@ -498,6 +509,39 @@ def sign_in(
 def look() -> Look:
     """The surface a test's pages show the table on; a module off the table opens none."""
     return Look.TODAY
+
+
+@pytest.fixture
+def open_in_language(
+    browser: Browser,
+    browser_context_args: dict[str, Any],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    look: Look,
+) -> Iterator[Callable[..., Page]]:
+    """A page of a person who already sits at a table, in a language, on the test's look: the same account in a context
+    of its own."""
+    contexts: list[BrowserContext] = []
+
+    def open_page(member: SignedInMember, language: Language, device: dict[str, Any]) -> Page:
+        address = str(PERSON_ADDRESS_BASE + next(person_address_offsets))
+        context = browser.new_context(
+            **{
+                **browser_context_args,
+                "locale": language,
+                "reduced_motion": "reduce",
+                "extra_http_headers": {"X-Forwarded-For": address},
+                **device,
+            }
+        )
+        contexts.append(context)
+        show_on(context, look)
+        context.add_cookies(member.session.browser_cookies(e2e_server.host))
+        return record_page_errors(context.new_page(), page_errors)
+
+    yield open_page
+    for context in contexts:
+        context.close()
 
 
 def close_after_routes_finish(contexts: list[BrowserContext]) -> None:

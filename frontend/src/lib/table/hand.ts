@@ -18,7 +18,7 @@ import { gamePlayed, inHandOrder, isTrump, playingSuit } from "./trumps.ts";
 /** One card of the own hand with what a look draws of it. */
 export interface HandCard {
     readonly card: Card;
-    /** The card's accessible name. */
+    /** The card's accessible name, which says of a card from the skat that it is one. */
     readonly name: string;
     readonly trump: boolean;
     /** It is the viewer's turn and the rules let this card go. */
@@ -31,6 +31,8 @@ export interface HandCard {
     readonly picked: boolean | null;
     /** The rules let it go back as the skat; false for a card a Ramsch's put-back keeps in the hand. */
     readonly mayPick: boolean;
+    /** The viewer took it from the skat and has yet to put two cards back. */
+    readonly fromSkat: boolean;
 }
 
 /** The words the viewer may say now: the key's label, and while the first card waits on her, the label that gives it up. */
@@ -95,26 +97,30 @@ export function handScene(
     declaring: Pick<DeclareTalk, "game" | "picked"> = NOTHING_DECLARED,
     ahead: Card | null = null,
 ): HandScene | null {
-    const own = table.hand?.own_cards ?? [];
-    if (own.length === 0) return null;
+    const hand = table.hand;
+    if (hand === null || hand.own_cards.length === 0) return null;
     const game = declaring.game ?? gamePlayed(table);
     const legal = cardsToPlay(table) ?? [];
     const pushPicking = pushStage(table) === "discarding";
     const picking = pushPicking || declarerStage(table) === "discarding";
-    const allowed = pushPicking ? table.hand?.pushing?.put_back_cards : undefined;
+    const allowed = pushPicking ? hand.pushing?.put_back_cards : undefined;
     const marking = isMarking(table);
     return {
         name: words["play.handName"],
-        cards: inHandOrder(own, game).map((card) => ({
-            card,
-            name: cardName(card),
-            trump: isTrump(card, game),
-            playable: includesCard(legal, card),
-            lifted: isCard(lifted, card),
-            ahead: isCard(ahead, card),
-            picked: picking ? includesCard(declaring.picked, card) : null,
-            mayPick: mayPick({ allowed }, card),
-        })),
+        cards: inHandOrder(hand.own_cards, game).map((card) => {
+            const fromSkat = includesCard(hand.from_skat, card);
+            return {
+                card,
+                name: nameInHand(card, fromSkat),
+                trump: isTrump(card, game),
+                playable: includesCard(legal, card),
+                lifted: isCard(lifted, card),
+                ahead: isCard(ahead, card),
+                picked: picking ? includesCard(declaring.picked, card) : null,
+                mayPick: mayPick({ allowed }, card),
+                fromSkat,
+            };
+        }),
         kontra: kontraKeys(table, sentFrom),
         held: handHeld(table),
         picking: picking ? { disabled: sentFrom === table.version } : null,
@@ -127,6 +133,11 @@ export function handScene(
 function isMarking(table: Table): boolean {
     const turnSeat = playingOf(table)?.turn_seat;
     return turnSeat !== undefined && turnSeat !== mineSeat(table);
+}
+
+function nameInHand(card: Card, fromSkat: boolean): string {
+    const name = cardName(card);
+    return fromSkat ? words["play.fromSkat"]({ card: name }) : name;
 }
 
 function isCard(chosen: Card | null, card: Card): boolean {

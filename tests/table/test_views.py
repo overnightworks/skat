@@ -5,7 +5,7 @@ import pytest
 from skat.engine.bidding import Awaiting, Bid, Pass
 from skat.engine.cards import DECK, Card, Rank, Suit
 from skat.engine.deal import Deal, Position
-from skat.engine.declaration import Announcement, Declaration, Declare, Stage, TakeSkat
+from skat.engine.declaration import Announcement, Declaration, Declare, PutBack, Stage, TakeSkat
 from skat.engine.games import GameKind
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word
 from skat.engine.value import Matadors
@@ -288,6 +288,48 @@ class TestDeclaringInTheHand:
         assert view.hand.own_cards == (*MIDDLEHAND_CARDS, *KNOWN_DEAL.skat)
         assert view.hand.skat_count == 0
         assert view.hand.declaring.stage is Stage.DISCARDING
+
+    @pytest.mark.parametrize(
+        ("viewer", "named"),
+        [
+            pytest.param(ANNA, KNOWN_DEAL.skat, id="the-declarer"),
+            pytest.param(BEN, (), id="an-opponent"),
+            pytest.param(CLEO, (), id="the-other-opponent"),
+            pytest.param(DORA, (), id="a-watcher"),
+        ],
+    )
+    def test_only_the_declarer_is_named_the_cards_he_took_from_the_skat(self, viewer, named):
+        table = replace(seated_table(2, KNOWN_DEAL), progress=middlehand_won(TakeSkat()))
+
+        view = view_of(table, viewer, frozenset({DORA}))
+
+        assert view.hand.from_skat == named
+
+    def test_the_cards_from_the_skat_are_listed_in_deck_order(self):
+        shuffled = replace(KNOWN_DEAL, skat=tuple(reversed(KNOWN_DEAL.skat)))
+        table = replace(seated_table(2, shuffled), progress=middlehand_won(TakeSkat()))
+
+        view = view_of(table, ANNA, NOBODY_CONNECTED)
+
+        assert view.hand.from_skat == KNOWN_DEAL.skat
+
+    @pytest.mark.parametrize(
+        "steps",
+        [
+            pytest.param((), id="before-the-take"),
+            pytest.param((TakeSkat(), PutBack(MIDDLEHAND_CARDS[:2])), id="once-two-dealt-cards-lie-back"),
+            pytest.param((TakeSkat(), PutBack(KNOWN_DEAL.skat)), id="once-the-skat-lies-back"),
+            pytest.param(
+                (Declare(GameKind.GRAND, hand=True, ouvert=False, announcement=Announcement.NONE),), id="in-a-hand-game"
+            ),
+        ],
+    )
+    def test_the_declarer_is_named_no_card_from_the_skat_but_while_he_holds_twelve(self, steps):
+        table = replace(seated_table(2, KNOWN_DEAL), progress=middlehand_won(*steps))
+
+        view = view_of(table, ANNA, NOBODY_CONNECTED)
+
+        assert view.hand.from_skat == ()
 
     def test_the_declarers_open_cards_are_listed_in_deck_order(self):
         shuffled = replace(KNOWN_DEAL, middlehand=tuple(reversed(MIDDLEHAND_CARDS)))

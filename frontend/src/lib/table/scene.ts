@@ -74,7 +74,15 @@ export type { PushScene } from "./pushing.ts";
 export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
-export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
+export type {
+    AlwaysSwitch,
+    DecidingCard,
+    DecidingScene,
+    ResultCard,
+    ResultInput,
+    ResultScene,
+    WeiterKey,
+} from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
 export type { FeltCard, LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
@@ -268,6 +276,17 @@ export interface AgentsScene {
     readonly watchers: number;
     /** The server shows the agents control to the viewer, so the row and the chair's key stand. */
     readonly shown: boolean;
+    /** The stopped outcome each seated agent states, by the agent's name; an agent that states none is absent. */
+    readonly stopped: Readonly<Record<string, TurnOutcome>>;
+}
+
+/** The stopped outcome each agent on a chair states, by the agent's name, so a row of the list follows the chair. */
+function stoppedOutcomes(chairs: readonly ChairScene[]): Readonly<Record<string, TurnOutcome>> {
+    return Object.fromEntries(
+        chairs.flatMap(({ sitter }) =>
+            sitter.kind === "agent" && sitter.stopped !== null ? [[sitter.name, sitter.stopped]] : [],
+        ),
+    );
 }
 
 /** The whole table for a look that draws the whole surface. */
@@ -462,7 +481,7 @@ export function surfaceScene(
         declaringPlaque: declaringPlaqueOf(table, auctionWon),
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
-        agents: { ...agents, tableId: table.id, watchers: table.watchers },
+        agents: { ...agents, tableId: table.id, watchers: table.watchers, stopped: stoppedOutcomes(chairs) },
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
         series: seriesScene(table, series),
         seriesEnd: seriesEndScene(table, result.sentFrom, nextSeries),

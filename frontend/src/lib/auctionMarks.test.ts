@@ -195,6 +195,7 @@ function chair(seat: number, changes: Partial<Chair> = {}): Chair {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
         ...changes,
     };
 }
@@ -291,6 +292,7 @@ describe("the scene of a passed-in hand", () => {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
         ...changes,
     });
     const all = [chairOf(FOREHAND), chairOf(MIDDLEHAND), chairOf(REARHAND)];
@@ -347,6 +349,7 @@ describe("what the others see while the declarer decides", () => {
             nudge: null,
             turn_state: null,
             keep_days: null,
+            continues: false,
             ...(seat === MIDDLEHAND ? changes : {}),
         }));
     const tableAt = (
@@ -372,6 +375,7 @@ describe("what the others see while the declarer decides", () => {
         hand: {
             dealer_seat: FOREHAND,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,
@@ -521,6 +525,7 @@ describe("the marks while a chair of the running hand is open", () => {
             nudge: null,
             turn_state: null,
             keep_days: null,
+            continues: false,
         })),
         watchers: 0,
         series_number: 1,
@@ -536,6 +541,7 @@ describe("the marks while a chair of the running hand is open", () => {
         hand: {
             dealer_seat: FOREHAND,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: REARHAND,
             abort: null,
