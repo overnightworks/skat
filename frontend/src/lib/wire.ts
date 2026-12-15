@@ -46,6 +46,8 @@ export const TABLE_LIST_SUFFIX = "/list";
 export const TABLE_KONTRA_SUFFIX = "/kontra";
 export const TABLE_NO_WORD_SUFFIX = "/kontra/no-word";
 export const TABLE_READY_SUFFIX = "/ready";
+export const TABLE_CONTINUES_SUFFIX = "/continues";
+export const TABLE_STOP_CONTINUING_SUFFIX = "/stop-continuing";
 export const TABLE_NEW_SERIES_SUFFIX = "/new-series";
 export const TABLE_NEXT_SETTINGS_SUFFIX = "/next-settings";
 export const TABLE_STYLE_SUFFIX = "/style";
@@ -387,6 +389,7 @@ export type ChairAnswer = {
     nudge: NudgeAnswer | null;
     turn_state: TurnStateAnswer | null;
     keep_days: number | null;
+    continues: boolean;
 };
 export type ChairHandAnswer = {
     position: (typeof POSITION_TOKENS)[number];

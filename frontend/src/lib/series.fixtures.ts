@@ -19,6 +19,7 @@ export function chairs(mine: number, ready: number[] = []): Chair[] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 

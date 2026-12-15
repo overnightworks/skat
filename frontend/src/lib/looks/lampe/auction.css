@@ -270,7 +270,7 @@
     opacity: 0.5;
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .plaque-row,
     [data-look="lampe"] .plaque-row:has(> .standing) {
         --plaque-row: calc(226 * var(--u));
@@ -327,7 +327,7 @@
         0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(0, 0, 0, 0.6);
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] :is(.bid, .declare) {
         left: 50%;
         right: auto;
@@ -736,7 +736,7 @@
 }
 
 /* A phone's header has no room for the lamp beside a line that says who bids or plays, and that line wraps. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .badge:has(.says) > svg {
         display: none;
     }

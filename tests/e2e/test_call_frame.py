@@ -30,7 +30,7 @@ from tests.e2e.support.call_frame import (
 from tests.e2e.support.early_end import CARDS_AFTER_TWO_TRICKS, request
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
-from tests.e2e.support.people import SMALL_PHONE
+from tests.e2e.support.people import PHONE_SIDEWAYS, SMALL_PHONE
 from tests.e2e.support.table_menu import menu_button, open_agents_panel
 from tests.e2e.support.tables import open_new_table, table_answer, table_id_of
 
@@ -46,7 +46,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 HTTP_FORBIDDEN = 403
-LANDSCAPE_PHONE = {"viewport": {"width": 844, "height": 390}, "is_mobile": True, "has_touch": True}
 # The call page sizes its frame: the screen's width and the height its own page leaves (676 of 740 px, 326 of 390 px).
 SMALL_FRAME = "width:360px;height:676px"
 LANDSCAPE_FRAME = "width:844px;height:326px"
@@ -206,7 +205,7 @@ def test_the_agents_panel_in_a_landscape_frame_offers_both_agents_without_scroll
     page_errors: list[str],
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-landscape", groups=(AGENT_ADDERS_GROUP,), server=framing_server, **LANDSCAPE_PHONE),
+        open_person(username="felix-landscape", groups=(AGENT_ADDERS_GROUP,), server=framing_server, **PHONE_SIDEWAYS),
         page_errors,
     )
     path = open_new_table(felix, framing_server)

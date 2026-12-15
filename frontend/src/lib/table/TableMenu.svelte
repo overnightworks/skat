@@ -267,6 +267,7 @@
                     streamedVersion={table.agents.streamedVersion}
                     seatedAgents={table.agents.seatedAgents}
                     watchers={table.agents.watchers}
+                    stopped={table.agents.stopped}
                     {kitWords}
                     open={open || agentsPanel.open}
                     bind:shown={agentsPanel.shown}

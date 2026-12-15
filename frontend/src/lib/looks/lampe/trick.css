@@ -286,7 +286,7 @@
     border-radius: calc(6 * var(--u));
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .last-key {
         right: calc(28 * var(--u));
         bottom: calc(24 * var(--u));

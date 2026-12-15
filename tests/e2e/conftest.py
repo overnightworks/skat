@@ -49,7 +49,7 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 # at a seat, which every look serves. A new module names its regions here, or its collection fails.
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
-    "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS}),
+    "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS, Family.AGENTS}),
     "test_call_frame": frozenset(
         {
             Family.SEATS,
@@ -159,7 +159,13 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_stamp_leaves": frozenset({Family.HAND, Family.KONTRA, Family.STAMP_LEAVES}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
+    # Chairs make the module lampe-only: the layouts are the new look's.
+    "test_table_lampe_layouts": frozenset(
+        {Family.CHAIRS, Family.AUCTION, Family.DECISION, Family.GAME_ROW, Family.HAND, Family.RESULT, Family.SERIES}
+    ),
     "test_table_last_trick": frozenset({Family.DEAL, Family.HAND, Family.TRICK, Family.LAST_TRICK, Family.RESULT}),
+    # Chairs make the module lampe-only: the switch is drawn on the new look's result card alone.
+    "test_table_always_continue": frozenset({Family.CHAIRS, Family.HAND, Family.RESULT}),
     "test_table_locked_chair": frozenset({Family.SEATS}),
     "test_table_new_look_switch": frozenset({Family.CHAIRS}),
     "test_table_nudge": frozenset({Family.REACTIONS}),

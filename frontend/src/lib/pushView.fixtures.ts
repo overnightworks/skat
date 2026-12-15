@@ -24,6 +24,7 @@ function chairs(mine: number): Chair[] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 
