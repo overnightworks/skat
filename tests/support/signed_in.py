@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING
 from pydantic import SecretStr
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
-from webauth_testing import signed_in_session
+from webauth.testing import signed_in_session
 
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
 if TYPE_CHECKING:
     from webauth.config import WebAuthConfig
     from webauth.ports import UserRecord
-    from webauth_testing import SignedInSession
+    from webauth.testing import SignedInSession
 
     from skat.web.sign_in import SignInPorts
 
