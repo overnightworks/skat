@@ -7,7 +7,14 @@ import TableMenu from "#lib/table/TableMenu.svelte";
 import { words } from "#lib/words.ts";
 
 const TABLE_ID = "b".repeat(32);
-const NO_AGENTS = { tableId: TABLE_ID, streamedVersion: null, seatedAgents: "", watchers: 0, shown: false };
+const NO_AGENTS = {
+    tableId: TABLE_ID,
+    streamedVersion: null,
+    seatedAgents: "",
+    watchers: 0,
+    shown: false,
+    stopped: {},
+};
 
 // The server's answer to the agents' read: the control shown to the viewer or not.
 function controlShown(shown: boolean): void {
