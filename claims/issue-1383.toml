@@ -1,0 +1,7 @@
+claim_id = "609b1822bd1a4dd28cf47753fd01ffe8"
+agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
+role = "builder"
+base = "6e701edfcf07f1df0ca1bccc39ad28c411e9969f"
+branch = "claude/issue-1383-skat-s-mcp-layer-tells-a-route-s-own-fai"
+scope = ["pyproject.toml", "src/skat/web/mcp.py", "uv.lock"]
+opened_commit = "92351d27dd347d15540d9233ccf8388d85430a0f"
