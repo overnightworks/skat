@@ -21,7 +21,7 @@ from skat.table.records import TableId
 from skat.table.rules import NOBODY
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
-from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, actor_for, actor_of, answer_of
+from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH, actor_for, actor_of, answer_of, shown_reactions
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
@@ -29,13 +29,13 @@ if TYPE_CHECKING:
 
     from webauth.ports import SessionRecordStore
 
+    from skat.table.reacting import ReactionLog, Thrown
     from skat.table.records import Actor
     from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.transactions import TableVersion
     from skat.table.views import TableView
     from skat.web.presence import Presence, Subscription
-    from skat.web.reaction_log import Thrown
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -112,6 +112,7 @@ class TableSource:
     def __init__(
         self,
         presence: Presence,
+        reactions: ReactionLog,
         read_view: Callable[[Actor, Attendance], Awaitable[TableView | None]],
         read_version: Callable[[], Awaitable[TableVersion | None]],
         read_leased: Callable[[frozenset[str]], Awaitable[frozenset[str]]],
@@ -119,6 +120,7 @@ class TableSource:
         account_id: str,
     ) -> None:
         self._presence = presence
+        self._reactions = reactions
         self._read_view = read_view
         self._read_version = read_version
         self._read_leased = read_leased
@@ -144,7 +146,7 @@ class TableSource:
         if view is None:
             message = f"table {self._table_id} vanished while a stream watched it"
             raise RuntimeError(message)
-        reactions = self._presence.reactions.shown(self._table_id)
+        reactions = await shown_reactions(self._reactions, view)
         self._read_standing = (view.version, stated, nudged, attendance.streams, leased)
         if self._first_read and view.ended is None:
             await self._ask_for_next_deal(view)
@@ -410,6 +412,7 @@ async def _read_table_view(
 def _table_sources(
     tables: TableService,
     presence: Presence,
+    reactions: ReactionLog,
     attention_of: Callable[[str, str], StreamSource],
     table_id: str,
     account_id: str,
@@ -417,6 +420,7 @@ def _table_sources(
     return [
         TableSource(
             presence,
+            reactions,
             partial(_read_table_view, tables, table_id),
             partial(_read_version, tables, table_id),
             partial(_read_leased, tables, table_id),
@@ -447,6 +451,7 @@ async def _table_items(
 def create_streams_router(
     tables: TableService,
     presence: Presence,
+    reactions: ReactionLog,
     sessions: SessionRecordStore,
     slots: StreamSlots,
     heartbeat_seconds: float,
@@ -489,7 +494,7 @@ def create_streams_router(
             return stream_probe_response()
         admit = session_admission(request, sessions)
 
-        sources = partial(_table_sources, tables, presence, attention_of, table_id, opened_as.account_id)
+        sources = partial(_table_sources, tables, presence, reactions, attention_of, table_id, opened_as.account_id)
         messages = messages_with_end_log(
             _table_items(first_view, sources, admit, presence, heartbeat_seconds),
             lambda: presence.stopped,
