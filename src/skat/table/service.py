@@ -92,6 +92,7 @@ if TYPE_CHECKING:
         Invitation,
         Standing,
     )
+    from logline import StepTimer
 
     from skat.table.member_place import CallFacts
     from skat.table.nudging import NudgeRequest
@@ -466,27 +467,28 @@ class TableService(LobbyReads, TableReads):
         refusal's line carries the seat, `sent_version` and the table's version.
         """
         with command_step(command, table_id) as timed:
-
-            def decide_noting_refusal(table: TableRecord) -> Decision:
-                decision = decide(table)
-                if decision.refusal is not None:
-                    refusal_facts(timed, table, actor, sent_version)
-                return decision
-
-            arguments = (
-                actor,
-                attendance,
-                table_id,
-                command_id,
-                command,
-                payload,
-                decide_noting_refusal,
-                after_accepted,
+            return noted(
+                timed,
+                retried_on_duplicate_receipt(
+                    lambda: self._run_command_once(
+                        timed,
+                        sent_version,
+                        actor,
+                        attendance,
+                        table_id,
+                        command_id,
+                        command,
+                        payload,
+                        decide,
+                        after_accepted,
+                    )
+                ),
             )
-            return noted(timed, retried_on_duplicate_receipt(lambda: self._run_command_once(*arguments)))
 
     def _run_command_once(
         self,
+        timed: StepTimer,
+        sent_version: int | None,
         actor: Actor,
         attendance: Attendance,
         table_id: str,
@@ -523,6 +525,8 @@ class TableService(LobbyReads, TableReads):
                     transaction.add_receipt(command_receipt(actor, command_id, command, payload, decision))
             else:
                 decision = replayed_decision(replay, command, payload)
+            if decision.refusal is not None:
+                refusal_facts(timed, table, actor, sent_version)
             present = present_at(decision.table, attendance)
             result = CommandResult(
                 view_of(decision.table, actor.account_id, present, self._now()), decision.refusal, decision.holder

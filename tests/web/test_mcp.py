@@ -662,18 +662,27 @@ class TestAuctionSteps:
         assert answer.text == ARGUMENTS_REFUSED_TEXT
         assert stored(skat) == before
 
+    @pytest.mark.parametrize(
+        ("changes", "reason"),
+        [
+            pytest.param({"stray": 1}, CallNotRun.INVALID_ARGUMENTS, id="an argument the tool does not take"),
+            pytest.param({"version": "not-a-version"}, CallNotRun.INVALID_ARGUMENTS, id="a wrongly typed argument"),
+            pytest.param({"value": VALID_BIDS[1], "reuse": True}, CallNotRun.ROUTE_REFUSED, id="a reused command id"),
+        ],
+    )
     def test_a_step_refused_before_it_is_a_table_command_writes_a_line_with_the_tool_and_the_reason(
-        self, agent, middlehand_auction, capsys
+        self, agent, middlehand_auction, capsys, changes, reason
     ):
+        table = middlehand_auction
+        if changes.pop("reuse", False):
+            agent.take_step(AUCTION_BID_TOOL, table, command_id="agent-step-reused", value=VALID_BIDS[0])
+        tool = AUCTION_BID_TOOL if "value" in changes else AUCTION_PASS_TOOL
+
         with logged(capsys) as lines:
-            agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-stray", stray=1)
+            agent.take_step(tool, table, command_id="agent-step-reused", **changes)
 
         (line,) = lines_of(lines, "tool_not_run.ended")
-        assert (line["tool_name"], line["outcome"], line["reason"]) == (
-            AUCTION_PASS_TOOL,
-            logline.Outcome.REFUSED,
-            CallNotRun.INVALID_ARGUMENTS,
-        )
+        assert (line["tool_name"], line["outcome"], line["reason"]) == (tool, logline.Outcome.REFUSED, reason)
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
         table = forehand_auction

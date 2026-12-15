@@ -66,6 +66,19 @@ class TestTableCommandLine:
         assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.STALE_VERSION)
         assert (line["seat"], line["sent_version"], line["table_version"]) == (1, 1, store.tables[table_id].version)
 
+    def test_a_refused_command_sent_again_under_its_id_writes_the_same_facts(self, service, store, table_id, capsys):
+        service.sit(VISITOR, SitDown("command-sit-visitor", table_id, 2), streaming())
+        service.sit(THIRD, SitDown("command-sit-third", table_id, 3), streaming())
+        stale = AuctionCommand("command-pass", table_id, 1, AuctionAction.PASS, None)
+        service.run(AUCTION_STEP, OPENER, stale, streaming())
+
+        with logged(capsys) as lines:
+            service.run(AUCTION_STEP, OPENER, stale, streaming())
+
+        (line,) = lines_of(lines, EVENT)
+        assert (line["reason"], line["seat"], line["sent_version"]) == (Refusal.STALE_VERSION, 1, 1)
+        assert line["table_version"] == store.tables[table_id].version
+
     def test_a_command_for_no_table_is_refused_and_logs_no_id_the_client_wrote(self, service, capsys):
         with logged(capsys) as lines:
             service.sit(VISITOR, SitDown("command-sit", "not-a-table-id", 1), streaming())
