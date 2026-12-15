@@ -1,7 +1,0 @@
-claim_id = "94950fa0dc8c463786b7a9c885bab029"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "106673df360a76b28ed17388520b6a686ae70bd7"
-branch = "claude/issue-1354-skat-takes-logline-v1-21-0-a-malformed-t"
-scope = ["pyproject.toml", "uv.lock"]
-opened_commit = "7db9b288ba9390cf7a725ee843683139a3072911"
