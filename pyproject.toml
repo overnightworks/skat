@@ -253,4 +253,5 @@ dev = [
     "ruff>=0.17.0",
     "trustme>=1.2.1,<2",
     "vulture>=2.15",
+    "hypothesis>=6.174.1",
 ]

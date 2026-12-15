@@ -35,7 +35,7 @@ from tests.web.support.presence import (
     run,
     streams_of,
 )
-from tests.web.support.skat import FakeTime, advance, read_the_first_round
+from tests.web.support.skat import FakeTime, advance, events_of, read_the_first_events
 
 
 @pytest.fixture
@@ -216,7 +216,7 @@ class TestFinishingWrites:
 def leaves_the_table(server, table_id, headers):
     """The member opens the table's stream, reads its first round and closes it, which starts their hold."""
     with server.client.stream("GET", f"{TABLES_PATH}/{table_id}{TABLE_EVENTS_SUFFIX}", headers=headers) as stream:
-        read_the_first_round(stream.iter_lines())
+        read_the_first_events(events_of(stream.iter_lines()))
         stream.close()
     server.client.cookies.clear()
 

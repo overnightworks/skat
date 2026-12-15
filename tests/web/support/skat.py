@@ -225,32 +225,50 @@ def unnamed_lines(lines):
             named = False
 
 
-def read_the_first_round(lines):
-    """Reads the first view and the event attention that follows it; the server then idles at its wake, so a
-    stream closed afterwards is gone at once."""
-    next(line for line in lines if line.startswith("data: "))
-    assert next(lines, "") == ""
-    assert next(lines) == "event: attention"
-    next(lines)
+def events_of(lines):
+    """The events of an event stream as (name, data) pairs, the unnamed ones under `message`; heartbeats are skipped."""
+    name, data = "message", None
+    for line in lines:
+        if line == "":
+            if data is not None:
+                yield name, data
+            name, data = "message", None
+        elif line.startswith("event: "):
+            name = line.removeprefix("event: ")
+        elif line.startswith("data: "):
+            data = line.removeprefix("data: ")
 
 
 @contextmanager
-def streams_of(server, table_id, people):
-    """One open stream per person; yields each stream's decoded messages, its first view already read."""
+def event_streams_of(server, table_id, people, *, opened=lambda events: None):
+    """One open stream per person; yields each stream's events as (name, data) pairs. `opened` reads from a stream's
+    events once it is open, before the next person's opens."""
     with ExitStack() as open_streams:
         decoded = []
         for headers, _ in people:
             stream = open_streams.enter_context(
                 server.client.stream("GET", f"{TABLES_PATH}/{table_id}{TABLE_EVENTS_SUFFIX}", headers=headers)
             )
-            lines = stream.iter_lines()
-            read_the_first_round(lines)
-            messages = (
-                json.loads(line.removeprefix("data: ")) for line in unnamed_lines(lines) if line.startswith("data: ")
-            )
+            events = events_of(stream.iter_lines())
+            opened(events)
             server.client.cookies.clear()
-            decoded.append(messages)
+            decoded.append(events)
         yield decoded
+
+
+def read_the_first_events(events):
+    """The view and the attention count a stream opens with, as (name, data) pairs; the server then idles at its wake,
+    so a stream closed afterwards is gone at once."""
+    first = list(itertools.islice(events, 2))
+    assert [name for name, _ in first] == ["message", "attention"]
+    return first
+
+
+@contextmanager
+def streams_of(server, table_id, people):
+    """One open stream per person; yields each stream's decoded messages, its first view already read."""
+    with event_streams_of(server, table_id, people, opened=read_the_first_events) as streams:
+        yield [(json.loads(data) for name, data in events if name == "message") for events in streams]
 
 
 def mcp_message(method, params=None):
