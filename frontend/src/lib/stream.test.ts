@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStream, type StreamOptions } from "./stream.ts";
 import { STREAM_HEARTBEAT_SECONDS } from "#lib/wire.ts";
+import { FakeEventSource } from "../testing/fakeEventSource.ts";
 
 const STREAM_PATH = "/api/things/a/events";
 const SIGNED_OUT = 401;
@@ -8,31 +9,6 @@ const NOT_FOUND = 404;
 const TOO_MANY = 429;
 const LOST_CONNECTION = 500;
 const HEARTBEAT_MILLISECONDS = STREAM_HEARTBEAT_SECONDS * 1000;
-
-class FakeEventSource {
-    static opened: FakeEventSource[] = [];
-    static openedAt: number[] = [];
-    onerror: (() => void) | null = null;
-    readonly listeners = new Map<string, (event: MessageEvent<string>) => void>();
-    close = vi.fn();
-    constructor(readonly url: string) {
-        FakeEventSource.opened.push(this);
-        FakeEventSource.openedAt.push(Date.now());
-    }
-    addEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
-        this.listeners.set(type, listener);
-    }
-    send(type: string, data: string) {
-        this.listeners.get(type)?.({ data } as MessageEvent<string>);
-    }
-    // The connection's own event of that name, which the browser fires with no data.
-    connect(type: string) {
-        this.listeners.get(type)?.(new Event(type) as MessageEvent<string>);
-    }
-    fail() {
-        this.onerror?.();
-    }
-}
 
 const visibility = {
     visibilityState: "visible" as "visible" | "hidden",
