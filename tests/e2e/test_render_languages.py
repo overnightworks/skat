@@ -18,7 +18,7 @@ from skat.web.constants import (
     RETURN_PATH_QUERY_NAME,
 )
 from skat.web.tables import TABLE_PAGE_PREFIX
-from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, Key, text
+from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, WORDS, Key, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
@@ -272,6 +272,10 @@ THE_TABLE_OVERFLOWS = {
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
+# Regions whose sentence carries a typed name, and the skat's label that ends in the plural "cards": the
+# German possessive "{name}s" matches any English text that ends in an s.
+USER_CONTENT = (".chair", ".game", ".game-name", ".skat")
+
 SURFACES = [
     pytest.param(Surface(sign_in_page(LOGIN_PATH, 200, "signIn.logIn")), id="signed-out"),
     pytest.param(Surface(sign_in_page(CALL_SIGN_IN_PATH, 200, "signIn.logIn")), id="call"),
@@ -313,4 +317,11 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     if surface.on_the_table:
         expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
-    assert_render_pass(page, language=language, keys=CATALOG_KEYS, allow_overflow=surface.allow_overflow.keys())
+    assert_render_pass(
+        page,
+        language=language,
+        keys=CATALOG_KEYS,
+        words=WORDS,
+        allow_overflow=surface.allow_overflow.keys(),
+        user_content=USER_CONTENT,
+    )
