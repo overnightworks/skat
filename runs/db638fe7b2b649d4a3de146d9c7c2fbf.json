@@ -290,6 +290,11 @@
         "sample": "none",
         "recut": false
       }
+    },
+    {
+      "run": "ce1d2e8dc9534738b9000f5148a921d1-3",
+      "start_tip": "690272d5e1c70e33ee14d04c3db44fe0cb4548fe",
+      "follows": true
     }
   ]
 }
