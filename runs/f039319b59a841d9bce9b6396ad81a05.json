@@ -104,6 +104,11 @@
         "sample": "none",
         "recut": false
       }
+    },
+    {
+      "run": "494ba004d6f94cb0b70f7cb371eca27f",
+      "start_tip": "25ff71da7533355efe9f42e2b37989a66632e5d7",
+      "follows": true
     }
   ]
 }
