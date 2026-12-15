@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from fastapi import APIRouter
 
     from skat.engine.declaration import DeclaringStep
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -72,5 +73,5 @@ def declare(table_id: TableIdInPath, body: DeclareRequest) -> DeclaringCommand:
     return body.command_of(table_id, step)
 
 
-def create_declaring_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, take, put_back, declare)
+def create_declaring_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, take, put_back, declare)

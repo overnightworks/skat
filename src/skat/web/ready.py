@@ -26,6 +26,7 @@ from skat.web.tables import CommandRequest, TableIdInPath
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
     from skat.web.tables import TableAnswer
@@ -127,7 +128,13 @@ def start_new_series(table_id: TableIdInPath, body: NewSeriesRequest) -> NewSeri
     return NewSeriesCommand(command_id=body.command_id, table_id=table_id, series=body.series, settings=body.settings)
 
 
-def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
+def create_ready_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
     return command_router(
-        tables, presence, tap_weiter, continue_after_every_result, start_new_series, change_next_series_settings
+        tables,
+        presence,
+        reactions,
+        tap_weiter,
+        continue_after_every_result,
+        start_new_series,
+        change_next_series_settings,
     )

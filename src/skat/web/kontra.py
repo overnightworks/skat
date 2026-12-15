@@ -9,6 +9,7 @@ from skat.web.tables import CommandRequest, TableIdInPath, TableVersion
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -47,5 +48,5 @@ def say_no_word(table_id: TableIdInPath, body: NoWordRequest) -> KontraCommand:
     return KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=None)
 
 
-def create_kontra_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, say_kontra, say_no_word)
+def create_kontra_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, say_kontra, say_no_word)

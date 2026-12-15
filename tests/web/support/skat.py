@@ -381,7 +381,7 @@ def issuer_skat(hold, issuer):
 
 def changing_skat(hold, issuer, time, changes):
     """`running_skat` whose resource changes are the recorded ones, for a fixture named `skat`."""
-    yield from running_skat(hold, issuer, time, resource_changes=changes.wired)
+    yield from running_skat(hold, issuer, time, pod={"resource_changes": changes.wired})
 
 
 class IssuerSkat:

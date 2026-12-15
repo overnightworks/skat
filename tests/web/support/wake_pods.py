@@ -1,8 +1,8 @@
 import asyncio
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, contextmanager
 from typing import TYPE_CHECKING
 
-from skat.web.wakes import SharedWakes, WakeList
+from skat.web.wakes import SharedWakes, TableTopic, WakeList
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -56,12 +56,35 @@ class Pod:
 
         return self.wake_list.register(topics, wake)
 
+    async def settled(self):
+        """What this pod has heard once every wake published before this call has arrived: the pod publishes a
+        marker of its own and waits for it, and the bus delivers in the order of publication.
+        """
+        arrived = asyncio.Event()
+        marker = TableTopic("settled-marker")
+        registration = self.wake_list.register([marker], arrived.set)
+        try:
+            self.shared.publish(marker)
+            async with asyncio.timeout(ARRIVAL_SECONDS):
+                await arrived.wait()
+        finally:
+            self.wake_list.unregister(registration)
+        return dict(self.woken)
+
     async def arrival_of(self, name, count=1):
         """Returns once `name` has been woken `count` times, or fails after a generous bound."""
         async with asyncio.timeout(ARRIVAL_SECONDS):
             while self.woken.get(name, 0) < count:
                 self._arrived.clear()
                 await self._arrived.wait()
+
+
+@contextmanager
+def observing(client, channel: WakeChannel):
+    """A pod on `channel` following it on the loop of the entered `client`, so it hears what the app there publishes."""
+    pod = Pod(channel)
+    with client.portal.wrap_async_context_manager(pod.following()):
+        yield pod
 
 
 def run_pods(channels: Sequence[WakeChannel], scenario: Callable[..., Awaitable[None]]) -> None:

@@ -1,3 +1,4 @@
+import asyncio
 import json
 from contextlib import nullcontext
 
@@ -5,6 +6,7 @@ import pytest
 from logline import REQUEST_EVENT, Outcome
 
 from skat.table.game_list import Standing
+from skat.table.reacting import Reaction
 from skat.table.records import EndReason, TableId
 from skat.table.views import EndedView
 from skat.web.ended_answer import ended_answer_of
@@ -30,6 +32,7 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
+from tests.support.in_memory_reactions import InMemoryReactionLog
 from tests.support.log_lines import lines_of, logged
 from tests.support.seated_tables import BEN
 from tests.web.support.skat import Skat, streams_of, unnamed_lines
@@ -82,6 +85,16 @@ class TestAStreamOnAnEndingTable:
             return ended
 
         assert run_on_a_loop_of_its_own(scenario()).ended is not None
+
+    def test_a_stream_that_reads_an_ended_table_shows_no_reaction_thrown_before_it_ended(self, service, table_id):
+        reactions = InMemoryReactionLog()
+        asyncio.run(reactions.throw(table_id, "account-of-ben", Reaction.FIRE, 2))
+        end_for_nobody(service, table_id)
+
+        async def scenario():
+            return await next_view(stream_of(idle_presence(), service, BEN, table_id, reactions=reactions))
+
+        assert run_on_a_loop_of_its_own(scenario()).reactions == []
 
 
 class TestTheStreamRoute:
