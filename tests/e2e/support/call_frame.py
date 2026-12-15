@@ -3,22 +3,26 @@
 import json
 import struct
 import zlib
+from contextlib import contextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from skat.web.constants import CALL_MODE, MODE_QUERY_NAME
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
+from tests.e2e.support.browser_coverage import served_from
+from tests.e2e.support.hands import read
 from tests.e2e.support.kit_words import kit_text
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.looks import HOLES_CLOSED, TILE_BOXES, WATCH_THE_HOLES
 from tests.e2e.support.server import FRAME_SITE, loopback_sign_in, running_skat
 from tests.e2e.support.tables import open_new_table
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator, Iterator
     from pathlib import Path
 
     from playwright.sync_api import Frame, FrameLocator, Page
 
+    from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
 
 # One site, as hopin and Skat share one in production: a frame of another site gets no session cookie.
@@ -38,7 +42,6 @@ CALL_FRAME_ATTRIBUTES = (
     'allow="" referrerpolicy="no-referrer"'
 )
 FRAME = "#stage"
-CHAIR = old_surface.CHAIR
 THREE_CHAIRS = 3
 
 
@@ -199,18 +202,9 @@ def new_table(open_person: Callable[..., Page], server: RunningServer) -> str:
     return open_new_table(open_person(server=server), server)
 
 
-def occupied_tile_boxes(frame: FrameLocator) -> list[dict[str, float]]:
-    """The tiles of the occupied chairs in the frame, in seat order, as the call is told about them."""
-    return on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.occupied_tile_boxes})(frame)
-
-
-def watch_the_holes(frame: FrameLocator) -> None:
-    """From now on the frame's page records each chair whose hole stops being see-through."""
-    on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.watch_the_holes})(frame)
-
-
-def holes_closed(frame: FrameLocator) -> list[int]:
-    return on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.holes_closed})(frame)
+occupied_tile_boxes: Callable[[FrameLocator], list[dict[str, float]]] = partial(read, reader=TILE_BOXES)
+watch_the_holes: Callable[[FrameLocator], None] = partial(read, reader=WATCH_THE_HOLES)
+holes_closed: Callable[[FrameLocator], list[int]] = partial(read, reader=HOLES_CLOSED)
 
 
 def assert_page_fits_its_width(scope: Page | FrameLocator) -> None:
@@ -230,3 +224,27 @@ def call_label(name: str) -> str:
 
 def sits_note(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.agentSits", name=name)
+
+
+RECORDED_READIES = 'window.messages.filter((message) => message?.type === "ready").length'
+
+
+@contextmanager
+def in_the_greeting_call(
+    visitor: Page, browser_coverage: BrowserCoverage, server: RunningServer, address: str, *, greets: bool = False
+) -> Generator[Frame]:
+    page = greeting_page_holding(address, server.base_url, greets_every_ready=greets)
+    with served_from(CALL_ORIGIN, visitor, browser_coverage, page):
+        visitor.goto(f"{CALL_ORIGIN}/")
+        handle = visitor.locator(FRAME).element_handle()
+        frame = handle.content_frame()
+        assert frame is not None
+        yield frame
+
+
+def messages_of_the_frame(visitor: Page) -> list[Any]:
+    return visitor.evaluate("window.messages")
+
+
+def wait_for_ready(visitor: Page, readies: int = 1) -> None:
+    visitor.wait_for_function(f"{RECORDED_READIES} >= {readies}")

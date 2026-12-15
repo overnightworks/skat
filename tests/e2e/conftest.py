@@ -52,13 +52,14 @@ EXPECTATION_MILLISECONDS = (NEXT_DEAL_PAUSE_SECONDS + PAUSE_SWEEP_EVERY_SECONDS 
 FAMILY_OF_MODULE = {
     "test_agent_plays": frozenset({Family.SEATS, Family.TRICK, Family.KONTRA}),
     "test_agent_turn_state": frozenset({Family.CHAIRS, Family.SEATS, Family.AGENTS}),
+    "test_call_bar": frozenset({Family.SEATS, Family.CALL_PAGE}),
     "test_call_frame": frozenset(
         {
             Family.SEATS,
             Family.TRICK,
             Family.KONTRA,
             Family.EARLY_END,
-            Family.CALL,
+            Family.CALL_PAGE,
             Family.FRAME,
             Family.PAGE_STATES,
             Family.AGENTS,
@@ -75,7 +76,7 @@ FAMILY_OF_MODULE = {
             Family.LAST_TRICK,
             Family.RESULT,
             Family.THROWN,
-            Family.CALL,
+            Family.CALL_PAGE,
             Family.FRAME,
             Family.PAGE_STATES,
             Family.SETTINGS,
@@ -83,7 +84,7 @@ FAMILY_OF_MODULE = {
         }
     ),
     "test_call_seats": frozenset({Family.SEATS, Family.AUCTION, Family.CALL, Family.FRAME, Family.PAGE_STATES}),
-    "test_call_sign_in": frozenset({Family.CALL, Family.FRAME, Family.PAGE_STATES}),
+    "test_call_sign_in": frozenset({Family.CALL_PAGE, Family.FRAME, Family.PAGE_STATES}),
     "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.AGENTS}),
     "test_chair_hold": frozenset({Family.SEATS}),
     "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
@@ -241,6 +242,7 @@ FAMILIES_ON = {
     Look.LAMPE: frozenset(
         {
             Family.AGENTS,
+            Family.CALL,
             Family.CHAIRS,
             Family.SEATS,
             Family.HAND,

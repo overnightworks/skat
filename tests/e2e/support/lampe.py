@@ -27,6 +27,7 @@ from tests.e2e.support.looks import (
     FELT_FACES,
     GAME_LIST,
     GAME_SHEET,
+    HOLES_CLOSED,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
     LIST_FAILURE,
@@ -57,15 +58,19 @@ from tests.e2e.support.looks import (
     STANDING_TOTAL,
     STRIP_POINT,
     TAKER_DOTS,
+    TILE_BOXES,
     TRICK_COUNT,
+    WATCH_THE_HOLES,
     Reader,
     ResultLine,
     cards_drawn,
     game_list,
     game_sheet,
+    holes_closed,
     sheet_skat_pairs,
     sheet_taker_dots,
     sheet_trick_count,
+    watch_the_holes,
 )
 from tests.e2e.support.standing_row import standing_ai_mark, standing_place, standing_total
 
@@ -130,6 +135,22 @@ def thinking_eyes(scope: Scope, seat: int) -> Locator:
 def stopped_line(scope: Scope, seat: int) -> Locator:
     """The line under the name of the agent at `seat` that says why its turns do not answer."""
     return chair(scope, seat).locator(".stopped")
+
+
+# The portraits of the occupied chairs in seat order, as the call is told about them.
+_OCCUPIED_PORTRAIT_BOXES = """chairs => chairs
+    .filter((chair) => chair.querySelector(".portrait .avatar, .portrait svg.agent"))
+    .sort((first, second) => first.dataset.seat - second.dataset.seat)
+    .map((chair) => {
+        const rect = chair.querySelector(".portrait").getBoundingClientRect();
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+    })"""
+
+
+def tile_boxes(scope: Scope) -> list[dict[str, float]]:
+    """The box of each occupied chair's portrait, in seat order."""
+    boxes: list[dict[str, float]] = chairs(scope).evaluate_all(_OCCUPIED_PORTRAIT_BOXES)
+    return boxes
 
 
 def own_chair(scope: Scope) -> Locator:
@@ -801,6 +822,9 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     NEWEST_CLOSED_GAME: newest_closed_game,
     LIST_FAILURE: list_failure,
     AGENTS_PANEL: agents_panel,
+    TILE_BOXES: tile_boxes,
+    WATCH_THE_HOLES: watch_the_holes,
+    HOLES_CLOSED: holes_closed,
 }
 
 

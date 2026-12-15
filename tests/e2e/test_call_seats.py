@@ -13,11 +13,10 @@ from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import SKAT_CARD, BiddingTable, position_of, step, word_said_by
+from tests.e2e.support.bidding import BiddingTable, position_of, step, word_said_by
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
-    CHAIR,
     FRAME,
     OTHER_HOST,
     OTHER_PORT,
@@ -33,9 +32,10 @@ from tests.e2e.support.call_frame import (
     table_url,
     watch_the_holes,
 )
+from tests.e2e.support.deal import skat_cards_of
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import chair_of, open_new_table, plate_of, sit_in, table_id_of, watch
+from tests.e2e.support.tables import chair_of, chairs_of, open_new_table, plate_of, sit_in, table_id_of, watch
 from tests.support.ended_tables import end_as_an_opener_closed_it
 
 if TYPE_CHECKING:
@@ -91,7 +91,7 @@ def the_call(
     with served_from(CALL_ORIGIN, visitor, browser_coverage, page):
         visitor.evaluate("url => location.assign(url)", f"{CALL_ORIGIN}/")
         table = visitor.frame_locator(FRAME)
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
         visitor.wait_for_function("window.messages.length >= 1")
         yield Call(visitor, table, path, tuple(others))
 
@@ -307,7 +307,7 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
     open_person: Callable[..., Page], browser_coverage: BrowserCoverage, framing_server: RunningServer
 ) -> None:
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True) as call:
-        expect(call.table.locator(SKAT_CARD)).to_have_count(2)
+        expect(skat_cards_of(call.table)).to_have_count(2)
         wait_for_seat_messages(call, 1)
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         boxes = posted_boxes(call)
@@ -352,7 +352,7 @@ def test_a_bid_step_reads_the_keys_again_and_a_chair_whose_key_differs_closes_it
 ) -> None:
     """A successor of the same name and kind leaves the view's occupancy as it was; only the re-read key tells."""
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True) as call:
-        expect(call.table.locator(SKAT_CARD)).to_have_count(2)
+        expect(skat_cards_of(call.table)).to_have_count(2)
         wait_for_seat_messages(call, 1)
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         boxes = posted_boxes(call)
@@ -532,7 +532,7 @@ def test_a_page_that_leaves_the_table_answers_no_further_hello_with_seats(
             PostgresTableTransactions(framing_server.engine), table_id_of(call.path), datetime.now(UTC), None
         )
         # The open stream's next heartbeat reads the table a silent minute ended: the page leaves.
-        call.table.locator(CHAIR).first.wait_for(state="detached")
+        chairs_of(call.table).first.wait_for(state="detached")
         call.visitor.evaluate(TWO_FRAMES)
         posted_before = len(seat_messages(call))
 
