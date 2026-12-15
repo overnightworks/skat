@@ -48,6 +48,7 @@ export function chairsWithCards(cards: [number, number, number]): Chair[] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 

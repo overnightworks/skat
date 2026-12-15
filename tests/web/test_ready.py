@@ -7,7 +7,12 @@ from skat.engine.deal import Position, next_dealer
 from skat.table.records import HandProgress, Refusal
 from skat.web.paused import PAUSED_TABLES_PATH
 from skat.web.presence_line import PresenceTimer
-from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_READY_SUFFIX
+from skat.web.ready import (
+    TABLE_CONTINUES_SUFFIX,
+    TABLE_NEW_SERIES_SUFFIX,
+    TABLE_READY_SUFFIX,
+    TABLE_STOP_CONTINUING_SUFFIX,
+)
 from skat.web.tables import TABLES_PATH
 from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT, seated_three
@@ -39,6 +44,20 @@ def weiter(server, headers, table_id, *, command_id=WEITER_COMMAND_ID, ordinal=F
     return answer
 
 
+def says_word(server, headers, table_id, suffix, command_id):
+    answer = server.client.post(
+        f"{TABLES_PATH}/{table_id}{suffix}",
+        json={"command_id": command_id},
+        headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
+    )
+    server.client.cookies.clear()
+    return answer
+
+
+def standing_words(view):
+    return [chair["continues"] for chair in view["chairs"]]
+
+
 def marks(view):
     return [chair["ready"] for chair in view["chairs"]]
 
@@ -48,6 +67,52 @@ def stored_marks(server, table_id):
 
 
 seated = pytest.fixture(name="seated")(three_seated_and_a_watcher)
+
+
+class TestImmerWeiter:
+    def test_a_person_s_word_marks_the_chair_ready_at_a_pending_result_and_shows_to_its_sitter_alone(
+        self, server, seated
+    ):
+        table_id, people = seated
+        end_the_first_game(server.store, table_id)
+
+        answer = says_word(server, people[0][0], table_id, TABLE_CONTINUES_SUFFIX, "continues-0001")
+
+        assert answer.status_code == 200, answer.text
+        assert (marks(answer.json()), standing_words(answer.json())) == ([True, False, False], [True, False, False])
+        assert stored_marks(server, table_id) == [True, False, False]
+        another_view = says_word(server, people[1][0], table_id, TABLE_CONTINUES_SUFFIX, "continues-0002").json()
+        assert standing_words(another_view) == [False, True, False]
+
+    def test_the_last_other_tap_deals_the_next_hand_and_the_word_stays_for_the_chair(self, server, seated):
+        table_id, people = seated
+        end_the_first_game(server.store, table_id, 2)
+        says_word(server, people[0][0], table_id, TABLE_CONTINUES_SUFFIX, "continues-0001")
+
+        with streams_of(server, table_id, people[:3]):
+            answer = weiter(server, people[2][0], table_id)
+            after = server.store.tables[table_id]
+
+        assert answer.status_code == 200, answer.text
+        assert (after.hand is not None, [chair.continues for chair in after.chairs]) == (True, [True, False, False])
+
+    def test_taking_the_word_back_brings_the_weiter_of_the_chair_back(self, server, seated):
+        table_id, people = seated
+        end_the_first_game(server.store, table_id)
+        says_word(server, people[0][0], table_id, TABLE_CONTINUES_SUFFIX, "continues-0001")
+
+        answer = says_word(server, people[0][0], table_id, TABLE_STOP_CONTINUING_SUFFIX, "stop-0001")
+
+        assert answer.status_code == 200, answer.text
+        assert (marks(answer.json()), standing_words(answer.json())) == ([False] * 3, [False] * 3)
+
+    def test_a_watcher_s_word_is_refused_as_not_seated(self, server, seated):
+        table_id, people = seated
+        end_the_first_game(server.store, table_id)
+
+        answer = says_word(server, people[3][0], table_id, TABLE_CONTINUES_SUFFIX, "continues-0003")
+
+        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NOT_SEATED)
 
 
 class TestWeiter:

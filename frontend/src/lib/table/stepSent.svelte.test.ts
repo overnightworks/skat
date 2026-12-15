@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { table } from "#lib/result.fixtures.ts";
-import { TABLE_READY_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
+import { TABLE_CONTINUES_SUFFIX, TABLE_READY_SUFFIX, TABLE_STOP_CONTINUING_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import type { Outcome, Table } from "../../routes/(start)/tables.ts";
 import { chairTalk, resetChairTalk } from "./chairTalk.svelte.ts";
 import { surfaceIntents } from "./intents.ts";
@@ -54,5 +54,17 @@ describe("the step under way", () => {
         expect(path).toBe(`${TABLES_PATH}/${SENT_FROM.id}${TABLE_READY_SUFFIX}`);
         expect(JSON.parse(init.body)).toMatchObject({ ordinal: SENT_FROM.result?.ordinal, series: 1 });
         expect(stepIsUnderWay(SENT_FROM)).toBe(true);
+    });
+
+    it.each([
+        ["says the standing word", true, TABLE_CONTINUES_SUFFIX],
+        ["takes it back", false, TABLE_STOP_CONTINUING_SUFFIX],
+    ])("switches „immer weiter“: %s without holding the Weiter key off", (_name, on, suffix) => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(SENT_FROM)));
+
+        surfaceIntents(SENT_FROM).always(on);
+
+        expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe(`${TABLES_PATH}/${SENT_FROM.id}${suffix}`);
+        expect(stepIsUnderWay(SENT_FROM)).toBe(false);
     });
 });

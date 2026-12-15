@@ -185,6 +185,7 @@ const translated = {
     "table.openForAll": "Open to all",
     "table.sideYou": "You",
     "table.weiter": "Continue",
+    "table.always": "Always continue",
     "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => "Game " + gaps.game + " of " + numberFormat.format(gaps.count),
     "table.seriesList": "List of games",
     "table.seriesListTitle": "Games",
