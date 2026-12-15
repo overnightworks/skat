@@ -25,6 +25,7 @@ from tests.e2e.support.tables import (
     call_through_the_api,
     chair_of,
     open_new_table,
+    open_start_page,
     sit_in,
     table_answer,
     table_id_of,
@@ -196,7 +197,7 @@ def test_the_lobby_shows_the_outcome_an_agent_stated_under_its_name_at_its_seat_
 ) -> None:
     sitters = ((seated.owner, True), (seated.watcher, False))
     for person, _ in sitters:
-        person.goto(f"{e2e_server.base_url}/")
+        open_start_page(person, e2e_server)
     for person, sitting in sitters:
         expect(agents_entry(person, seated, sitting=sitting)).to_be_visible()
         expect(agents_lobby_line(agents_entry(person, seated, sitting=sitting))).to_have_count(0)
