@@ -494,19 +494,14 @@ describe("the agents' list in the table menu", () => {
             ]);
         });
 
-        it("shows nothing extra while no outcome is stated", async () => {
-            server({ control: { shown: true, rows: [here] } });
-            await show(1, true);
-
-            expect(list()?.querySelector(".turn-state")).toBeNull();
-        });
-
         it("follows a change of the stated outcome without another read", async () => {
             const fetcher = server({ control: { shown: true, rows: [here] } });
             await show(1, true);
             const reads = fetcher.mock.calls.length;
 
-            const seen: (string | null | undefined)[] = [];
+            const seen: (string | null | undefined)[] = [
+                list()?.querySelector(".turn-state") === null ? null : turnState(),
+            ];
             const changes: Record<string, TurnOutcome>[] = [{ Nova: "busy" }, { Nova: "unavailable" }, {}];
             for (const stopped of changes) {
                 table.stopped = stopped;
@@ -515,7 +510,7 @@ describe("the agents' list in the table menu", () => {
                 seen.push(list()?.querySelector(".turn-state") === null ? null : turnState());
             }
 
-            expect(seen).toEqual([kitWords["turnState.busy"], kitWords["turnState.unavailable"], null]);
+            expect(seen).toEqual([null, kitWords["turnState.busy"], kitWords["turnState.unavailable"], null]);
             expect(fetcher.mock.calls.length).toBe(reads);
         });
     });
