@@ -1,8 +1,0 @@
-claim_id = "50deecfdafb848f48867c3d8beffc981"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
-role = "builder"
-base = "106673df360a76b28ed17388520b6a686ae70bd7"
-branch = "claude/issue-1353-flow-pilot-prove-test-table-give-up-in-p"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "frontend/src/lib/stream.test.ts", "frontend/src/routes/(start)/t/[id]/giveUp.replay.spec.ts", "frontend/src/testing", "frontend/tsconfig.json", "frontend/vitest.browser.config.ts", "pyproject.toml", "uv.lock"]
-opened_commit = "9da0e96520339d9cc1ef87cf66470498cafe0711"
-whole_reason = "One non-destructive flow-pilot pairing backend wire-transcript tests with their Vitest Browser Mode consumer and mutant parity proof."
