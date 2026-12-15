@@ -269,7 +269,7 @@ class TestARestartAndALapsedLease:
             chair_clock=restarted_time.clock,
             chair_scheduler=restarted_time,
             now=restarted_time.moment,
-            resource_changes=changes.wired,
+            pod={"resource_changes": changes.wired},
         )
         with restarted.client:
             returned = Agent(restarted, issuer, agent.subject)
@@ -301,7 +301,7 @@ class TestARestartAndALapsedLease:
             chair_clock=restarted_time.clock,
             chair_scheduler=restarted_time,
             now=restarted_time.moment,
-            resource_changes=changes.wired,
+            pod={"resource_changes": changes.wired},
         )
         with restarted.client:
             returned = Agent(restarted, issuer, agent.subject)

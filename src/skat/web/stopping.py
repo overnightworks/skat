@@ -15,6 +15,7 @@ from skat.web.tables import (
 )
 
 if TYPE_CHECKING:
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 TABLE_STOP_PLAYING_SUFFIX: Final = "/stop-playing"
 
 
-def create_stopping_router(tables: TableService, presence: Presence) -> APIRouter:
+def create_stopping_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
     """The route on which a seated person ends the table at the series' end."""
     router = APIRouter()
 
@@ -39,11 +40,12 @@ def create_stopping_router(tables: TableService, presence: Presence) -> APIRoute
         lobby. It is the answer to „Neue Serie“ for a seat that does not want to play on.
         """
         command = StopPlaying(command_id=body.command_id, table_id=table_id)
-        answer = await command_answer(
-            lambda _connected: tables.stop_playing(actor_of(request), command), presence, table_id, response
+        return await command_answer(
+            lambda _connected: tables.stop_playing(actor_of(request), command),
+            presence,
+            reactions,
+            table_id,
+            response,
         )
-        if isinstance(answer, TableAnswer) and answer.ended is not None:
-            presence.table_ended(table_id)
-        return answer
 
     return router

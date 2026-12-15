@@ -10,6 +10,7 @@ from skat.table.records import AddressedCommand, CommandKind
 from skat.web.tables import COMMAND_RESPONSES, TABLES_PATH, TableAnswer, actor_of, command_answer
 
 if TYPE_CHECKING:
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -20,7 +21,7 @@ class RouteAdder(Protocol):
     """A route that registers itself on a router; it hides the route's command and request types, so a module lists
     routes of different kinds side by side."""
 
-    def add_to(self, router: APIRouter, tables: TableService, presence: Presence) -> None: ...
+    def add_to(self, router: APIRouter, tables: TableService, presence: Presence, reactions: ReactionLog) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ class CommandRoute[C: AddressedCommand, R: BaseModel]:
     then: AfterAnswer | None
     command_of: Callable[[str, R], C]
 
-    def add_to(self, router: APIRouter, tables: TableService, presence: Presence) -> None:
+    def add_to(self, router: APIRouter, tables: TableService, presence: Presence, reactions: ReactionLog) -> None:
         async def endpoint(
             command: Annotated[C, Depends(self.command_of)], request: Request, response: Response
         ) -> Response | TableAnswer:
@@ -44,6 +45,7 @@ class CommandRoute[C: AddressedCommand, R: BaseModel]:
             answer = await command_answer(
                 lambda attendance: tables.run(self.kind, actor, command, attendance),
                 presence,
+                reactions,
                 command.table_id,
                 response,
             )
@@ -70,8 +72,8 @@ def command_route[C: AddressedCommand, R: BaseModel](
     return lambda command_of: CommandRoute(suffix, kind, mark, then, command_of)
 
 
-def command_router(tables: TableService, presence: Presence, *routes: RouteAdder) -> APIRouter:
+def command_router(tables: TableService, presence: Presence, reactions: ReactionLog, *routes: RouteAdder) -> APIRouter:
     router = APIRouter()
     for route in routes:
-        route.add_to(router, tables, presence)
+        route.add_to(router, tables, presence, reactions)
     return router

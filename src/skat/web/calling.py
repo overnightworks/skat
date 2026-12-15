@@ -18,7 +18,7 @@ call or a send-away reads the person's groups fresh at the act.
 
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 import structlog
 from agents import calling as core
@@ -192,21 +192,23 @@ class AgentRoster:
         return core.row_key(self._signing_key, account_id)
 
 
-@dataclass(frozen=True)
-class _Held:
-    """A session's answer, and until when it holds on the membership clock: a read's answer for as long as a session can
-    stand, a refusal's for the refusal's hold.
-    """
+class HeldAnswers(Protocol):
+    """The answers held for sessions, which every pod reads and which lapse on their own."""
 
-    is_member: bool
-    until: float
+    async def held(self, session_id: str) -> bool | None:
+        """Whether the session's person is a member, as held; None when no answer is held."""
+        ...
+
+    async def hold(self, session_id: str, *, is_member: bool, seconds: float) -> None:
+        """Hold the answer for the session for `seconds`, replacing the one held."""
+        ...
 
 
 class CallerMembership:
     """Whether a session's person counts as a member of the calling group: one held answer per session for the display,
     and a fresh read of the issuer at each call, which replaces what is held. An answer is held for the session cap,
-    the longest a session stands. A read the issuer refused is held as "no" for `DISPLAY_REFUSAL_HOLD` at the display
-    and replaces nothing at a call.
+    the longest a session stands, so it lapses with the session. A read the issuer refused is held as "no" for
+    `DISPLAY_REFUSAL_HOLD` at the display and replaces nothing at a call.
     """
 
     def __init__(
@@ -214,51 +216,42 @@ class CallerMembership:
         groups: SessionGroups,
         web_auth: WebAuthConfig,
         admission_issuer: str,
-        clock: Callable[[], float],
+        held_answers: HeldAnswers,
     ) -> None:
         self._groups = groups
         self._web_auth = web_auth
         self._admission = AdmissionConfig(
             bound_issuer=admission_issuer, login_group=GroupPath(AGENT_ADDERS_GROUP), admin_group=NoAdmins.IN_THIS_APP
         )
-        self._clock = clock
-        self._held: dict[str, _Held] = {}
+        self._held_answers = held_answers
 
     async def displayed(self, request: Request) -> bool:
-        """The held answer, read once for the session when none is held; also drops every answer held out."""
-        self._drop_held_out_answers()
+        """The held answer, read once for the session when none is held."""
         session_id = self._session_id(request)
-        held = self._held.get(session_id)
+        held = await self._held_answers.held(session_id)
         if held is not None:
-            return held.is_member
+            return held
         answer = await self._groups.of_session(session_id)
         if isinstance(answer, AccessTokenRefusal):
-            self._held[session_id] = _Held(False, self._clock() + DISPLAY_REFUSAL_HOLD.total_seconds())
+            await self._held_answers.hold(session_id, is_member=False, seconds=DISPLAY_REFUSAL_HOLD.total_seconds())
             return False
-        return self._hold(session_id, answer)
+        return await self._hold(session_id, answer)
 
     async def fresh(self, request: Request) -> bool | AccessTokenRefusal:
         """The issuer's answer now; a membership read replaces the held answer, a refusal leaves it as it is."""
         session_id = self._session_id(request)
         answer = await self._groups.of_session(session_id)
-        return answer if isinstance(answer, AccessTokenRefusal) else self._hold(session_id, answer)
+        return answer if isinstance(answer, AccessTokenRefusal) else await self._hold(session_id, answer)
 
-    def _hold(self, session_id: str, groups: Collection[str]) -> bool:
+    async def _hold(self, session_id: str, groups: Collection[str]) -> bool:
         is_member = app_role(groups, self._admission) is not None
         session_cap = self._web_auth.session_lifetime.absolute_max_age_seconds
-        self._held[session_id] = _Held(is_member, self._clock() + session_cap)
+        await self._held_answers.hold(session_id, is_member=is_member, seconds=session_cap)
         return is_member
 
     def _session_id(self, request: Request) -> str:
         # The session gate refuses a request without a session before a route runs.
         return present(session_id_from_request(request, self._web_auth))
-
-    def _drop_held_out_answers(self) -> None:
-        """Drops the answers whose hold has run out. A session cannot outlive the cap its answer was held for, so no
-        session is read to tell an ended one.
-        """
-        now = self._clock()
-        self._held = {session_id: held for session_id, held in self._held.items() if now < held.until}
 
 
 def _facts_of(

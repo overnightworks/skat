@@ -40,6 +40,7 @@ from skat.web.tables import (
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -163,10 +164,11 @@ def throw_down_cards(table_id: TableIdInPath, body: ThrowDownRequest) -> ThrowDo
     return ThrowDownCommand(command_id=body.command_id, table_id=table_id, version=body.version)
 
 
-def create_playing_router(tables: TableService, presence: Presence) -> APIRouter:
+def create_playing_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
     return command_router(
         tables,
         presence,
+        reactions,
         play_card,
         give_up_game,
         shorten_game,
