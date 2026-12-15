@@ -11,6 +11,7 @@ from agents.skills import SkillLoad
 from skat.web.mcp import LOBBY_TOOLS, SEATED_TOOLS, table_skills
 from tests.web.support.member_client import MemberClient
 from tests.web.support.skat import running_skat
+from tests.web.support.skill_groups import tools_named_by_skills
 
 skat = pytest.fixture(name="skat")(running_skat)
 
@@ -30,14 +31,10 @@ class TestTheGroupsAreDeclaredInTheirSkillFiles:
         assert len(every) == len(set(every))
 
     def test_every_grouped_tool_is_a_seated_tool(self):
-        every = set(itertools.chain.from_iterable(grouped_tools().values()))
-
-        assert every <= SEATED_TOOLS
+        assert tools_named_by_skills() <= SEATED_TOOLS
 
     def test_no_grouped_tool_is_a_lobby_tool(self):
-        every = set(itertools.chain.from_iterable(grouped_tools().values()))
-
-        assert every.isdisjoint(LOBBY_TOOLS)
+        assert tools_named_by_skills().isdisjoint(LOBBY_TOOLS)
 
     @pytest.mark.parametrize("name", ON_REQUEST)
     def test_an_on_request_skill_description_opens_at_a_skat_table_in_at_most_two_sentences(self, name):

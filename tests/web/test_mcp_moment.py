@@ -117,7 +117,8 @@ class TestTheListStaysTheSameThroughAGame:
     def test_the_tools_no_skill_names_stay_below_their_count_and_size_limits(self, agent, middlehand_auction):
         tools = agent.request("tools/list").json()["result"]["tools"]
 
-        shown = [tool for tool in tools if tool["name"] not in tools_named_by_skills() | RUNNER_TOOLS]
+        hidden = tools_named_by_skills() | RUNNER_TOOLS
+        shown = [tool for tool in tools if tool["name"] not in hidden]
         assert len(shown) <= SHOWN_TOOLS_LIMIT
         assert len(json.dumps(shown, separators=(",", ":"), ensure_ascii=False).encode()) < SHOWN_TOOLS_LIMIT_BYTES
 
