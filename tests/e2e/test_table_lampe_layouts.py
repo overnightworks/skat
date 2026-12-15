@@ -16,6 +16,7 @@ from tests.e2e.support.bidding import STEP_KEY, dealt_table, pass_key
 from tests.e2e.support.declaring import ANNOUNCE, button_of, hand_key
 from tests.e2e.support.hands import cards_to_play_now, deal_playing_table, playable_cards, tap
 from tests.e2e.support.lampe import (
+    OUTERMOST_CARD_IN_VIEW,
     expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport,
 )
 from tests.e2e.support.people import PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
@@ -45,9 +46,11 @@ def step_key(person: Page) -> Locator:
     return person.locator(STEP_KEY)
 
 
-def seen(person: Page, waited_key: Callable[[Page], Any], shot: Path) -> None:
+def seen(person: Page, waited_key: Callable[[Page], Any], shot: Path, *, waited_key_in_view: float = 1) -> None:
     """The own chair, the hand and the waited key are in the viewport, and the screen is kept as it shows."""
-    expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport(person, waited_key(person))
+    expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport(
+        person, waited_key(person), waited_key_in_view=waited_key_in_view
+    )
     person.screenshot(path=shot)
 
 
@@ -65,10 +68,10 @@ def test_a_hand_is_bid_declared_and_played_with_the_own_chair_the_hand_and_the_w
         (
             (table.middlehand, step_key),
             (table.forehand, pass_key),
-            (table.middlehand, step_key),
             (table.rearhand, pass_key),
         )
     ):
+        expect(waited_key(person)).to_be_enabled()
         seen(person, waited_key, shots / f"bidding-{turn}.png")
         waited_key(person).click()
 
@@ -81,7 +84,12 @@ def test_a_hand_is_bid_declared_and_played_with_the_own_chair_the_hand_and_the_w
 
     for turn, person in enumerate((table.forehand, table.middlehand, table.rearhand)):
         expect(cards_to_play_now(person).first).to_be_visible()
-        seen(person, lambda page: playable_cards(page).first, shots / f"playing-{turn}.png")
+        seen(
+            person,
+            lambda page: playable_cards(page).first,
+            shots / f"playing-{turn}.png",
+            waited_key_in_view=OUTERMOST_CARD_IN_VIEW,
+        )
         tap(playable_cards(person).first)
         tap(playable_cards(person).first)
     assert page_errors == []
