@@ -163,6 +163,8 @@ FAMILY_OF_MODULE = {
     "test_table_kontra_stamp_leaves": frozenset({Family.HAND, Family.KONTRA, Family.STAMP_LEAVES}),
     # Chairs make the module lampe-only: it proves what lampe draws before the regions of the modules it folds into.
     "test_table_lampe_hand": frozenset({Family.CHAIRS, Family.HAND, Family.KONTRA, Family.LAST_TRICK}),
+    # Chairs make the module lampe-only: the header summary is the new look's.
+    "test_table_lampe_refusal": frozenset({Family.CHAIRS, Family.HAND, Family.TRICK, Family.EARLY_END}),
     # Chairs make the module lampe-only: the layouts are the new look's.
     "test_table_lampe_layouts": frozenset(
         {Family.CHAIRS, Family.AUCTION, Family.DECISION, Family.GAME_ROW, Family.HAND, Family.RESULT, Family.SERIES}

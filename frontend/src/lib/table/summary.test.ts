@@ -47,6 +47,18 @@ describe("summaryScene", () => {
         });
     });
 
+    it("reads the level a refusal demands instead of the announcement", () => {
+        const announced: Declaring = {
+            ...declaring("herz"),
+            declaration: { game: "herz", hand: true, ouvert: false, announcement: "schneider" },
+        };
+
+        expect(summaryScene(gameInPlay({}, announced))?.announcement).toBe(words["game.announcedSchneider"]);
+        expect(summaryScene(gameInPlay({ playing: playing({ demanded: "schwarz" }) }, announced))?.announcement).toBe(
+            words["result.demandedSchwarz"],
+        );
+    });
+
     it("gives Null no suit sign", () => {
         expect(summaryScene(gameInPlay({}, declaring("null")))?.sign).toBeNull();
     });
