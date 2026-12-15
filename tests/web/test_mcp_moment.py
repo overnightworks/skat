@@ -43,7 +43,6 @@ from skat.web.mcp import (
     TABLE_COMMAND_TOOLS,
     TAKE_SKAT_TOOL,
     THROW_REACTION_TOOL,
-    table_skills,
 )
 from skat.web.member_place import (
     ACCEPT_INVITATION_DECLARATION,
@@ -57,6 +56,7 @@ from tests.web.support.calling import a_person
 from tests.web.support.member_client import TOOLS_CHANGED, MemberClient
 from tests.web.support.playing import MIDDLEHAND, REARHAND, card, card_body
 from tests.web.support.skat import running_skat, stored, streams_of
+from tests.web.support.skill_groups import tools_named_by_skills
 
 RUNNER_TOOLS = {
     ACCEPT_INVITATION_DECLARATION.name,
@@ -117,8 +117,7 @@ class TestTheListStaysTheSameThroughAGame:
     def test_the_tools_no_skill_names_stay_below_their_count_and_size_limits(self, agent, middlehand_auction):
         tools = agent.request("tools/list").json()["result"]["tools"]
 
-        grouped = {name for skill in table_skills().values() for name in skill.entry.tools}
-        shown = [tool for tool in tools if tool["name"] not in grouped | RUNNER_TOOLS]
+        shown = [tool for tool in tools if tool["name"] not in tools_named_by_skills() | RUNNER_TOOLS]
         assert len(shown) <= SHOWN_TOOLS_LIMIT
         assert len(json.dumps(shown, separators=(",", ":"), ensure_ascii=False).encode()) < SHOWN_TOOLS_LIMIT_BYTES
 
