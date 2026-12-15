@@ -27,6 +27,7 @@ let closeTable = (): void => {};
 afterEach(() => {
     closeTable();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
 });
 
 async function viewing(scenario: string, role: string, viewport: Viewport) {
