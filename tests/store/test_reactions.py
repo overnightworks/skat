@@ -3,8 +3,9 @@
 import asyncio
 
 import pytest
+from redis import Redis
 
-from skat.store.redis_clients import shared_reactions
+from skat.store.redis_clients import WAKE_KEY_PREFIX, shared_reactions
 from skat.table.reacting import (
     REACTION_SHOWN_AT_MOST,
     REACTION_SHOWN_SECONDS,
@@ -132,3 +133,17 @@ class TestReactionWindowsOnControlledClock:
 
         shown = asyncio.run(scenario())
         assert [thrown.number for thrown in shown] == list(range(3, REACTION_SHOWN_AT_MOST + 3))
+
+
+def test_every_key_a_throw_leaves_lapses_within_its_window(redis_url):
+    asyncio.run(shared_reactions(redis_url).throw(TABLE_A, "anna", Reaction.CHEERS, 2))
+
+    with Redis.from_url(redis_url) as redis:
+        lapse_in_ms = {
+            key.decode().split(":")[-2]: redis.pttl(key) for key in redis.scan_iter(f"{WAKE_KEY_PREFIX}:reactions:*")
+        }
+
+    assert set(lapse_in_ms) == {"account", "table", "seq"}
+    assert 0 < lapse_in_ms["account"] <= REACTION_WINDOW_SECONDS * 1000
+    assert 0 < lapse_in_ms["table"] <= REACTION_SHOWN_SECONDS * 1000
+    assert lapse_in_ms["seq"] > 0

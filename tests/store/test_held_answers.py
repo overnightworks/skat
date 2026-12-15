@@ -3,14 +3,14 @@
 import asyncio
 
 import pytest
+from redis import Redis
 
-from skat.store.redis_clients import shared_held_answers
+from skat.store.redis_clients import WAKE_KEY_PREFIX, shared_held_answers
 
 pytestmark = pytest.mark.redis
 
 SESSION = "session-of-anna"
-LAPSES_AFTER_SECONDS = 0.2
-POLLS_AT_MOST = 50
+LAPSES_AFTER_SECONDS = 30
 
 
 def test_an_answer_held_by_one_pod_is_read_by_the_other_and_replaced_by_either(redis_url):
@@ -25,14 +25,11 @@ def test_an_answer_held_by_one_pod_is_read_by_the_other_and_replaced_by_either(r
     assert asyncio.run(scenario()) == (None, True, False)
 
 
-def test_an_answer_lapses_by_itself_once_its_seconds_have_passed(redis_url):
-    async def scenario():
-        pods = shared_held_answers(redis_url)
-        await pods.hold(SESSION, is_member=True, seconds=LAPSES_AFTER_SECONDS)
-        for _ in range(POLLS_AT_MOST):
-            if await pods.held(SESSION) is None:
-                break
-            await asyncio.sleep(LAPSES_AFTER_SECONDS)
-        return await pods.held(SESSION)
+def test_an_answer_lapses_by_redis_expiry_within_its_seconds(redis_url):
+    asyncio.run(shared_held_answers(redis_url).hold(SESSION, is_member=True, seconds=LAPSES_AFTER_SECONDS))
 
-    assert asyncio.run(scenario()) is None
+    with Redis.from_url(redis_url) as redis:
+        (key,) = redis.scan_iter(f"{WAKE_KEY_PREFIX}:calling:held:*")
+        lapse_in_ms = redis.pttl(key)
+
+    assert 0 < lapse_in_ms <= LAPSES_AFTER_SECONDS * 1000
