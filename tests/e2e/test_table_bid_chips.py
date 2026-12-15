@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
-# A deal whose middlehand reaches four suit values of which two have three digits: the widest chip row a seat holds.
+# A deal whose middlehand has two three-digit suit values, which overflowed the chip row before the fix.
 WIDE_CHIPS_DEAL_SEED = 2974
 THREE_DIGITS = 100
 
