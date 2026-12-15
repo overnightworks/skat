@@ -33,7 +33,8 @@ def store():
 
 @pytest.fixture
 def service(store):
-    return numbered_service(store, random.Random(7))  # noqa: S311 - a seeded source makes seat 2 the first dealer, so seat 1 opens the auction
+    # Seed 7 makes seat 2 the first dealer, so seat 1 opens the auction.
+    return numbered_service(store, random.Random(7))  # noqa: S311 - a seeded source makes the deal reproducible in tests
 
 
 class TestTableCommandLine:
