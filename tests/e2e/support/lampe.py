@@ -87,6 +87,7 @@ LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
+ALWAYS = text(SOURCE_LANGUAGE, "table.always")
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
 _OWN = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.sideYou'))}(,|$)")
@@ -523,6 +524,11 @@ RESULT_LINES = {
 
 def weiter_key(scope: Scope) -> Locator:
     return result_card(scope).get_by_role("button", name=WEITER, exact=True)
+
+
+def always_switch(scope: Scope) -> Locator:
+    """The „immer weiter“ switch beside the key under the result sheet."""
+    return result_card(scope).get_by_role("checkbox", name=ALWAYS, exact=True)
 
 
 def ready_marks(scope: Scope, seat: int | None = None) -> Locator:

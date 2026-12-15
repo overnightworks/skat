@@ -1,5 +1,11 @@
 import { nextSettingsRevisionOf, seriesOver } from "#lib/series.ts";
-import { TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX, TABLE_READY_SUFFIX } from "#lib/wire.ts";
+import {
+    TABLE_CONTINUES_SUFFIX,
+    TABLE_NEW_SERIES_SUFFIX,
+    TABLE_NEXT_SETTINGS_SUFFIX,
+    TABLE_READY_SUFFIX,
+    TABLE_STOP_CONTINUING_SUFFIX,
+} from "#lib/wire.ts";
 import { post, type OptionsRequest, type Outcome, type Table } from "./tables.ts";
 
 // A table opened without a series has none and counts as the first series, as the server counts it.
@@ -10,6 +16,12 @@ export function seriesNumberOf(table: Pick<Table, "series">): number {
 // „Weiter“ names the result and the series it saw, so a tap on a result or series that has since been replaced is refused.
 export function markReady(id: string, commandId: string, ordinal: number, series: number): Promise<Outcome> {
     return post(id, TABLE_READY_SUFFIX, { command_id: commandId, ordinal, series });
+}
+
+// „immer weiter“ on is the standing word to continue after each result, off takes it back; neither names a result,
+// since the word is the chair's and not one result's.
+export function sayContinues(id: string, on: boolean): Promise<Outcome> {
+    return post(id, on ? TABLE_CONTINUES_SUFFIX : TABLE_STOP_CONTINUING_SUFFIX, { command_id: crypto.randomUUID() });
 }
 
 // „Neue Serie“ names the series it saw as „Weiter“ does, so a tap on a series that has since been replaced is refused,

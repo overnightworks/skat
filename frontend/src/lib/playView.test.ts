@@ -45,6 +45,7 @@ function chairs(mine: number, positions: Record<number, Position> = POSITIONS): 
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 

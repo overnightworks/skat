@@ -30,6 +30,7 @@ function chairs(mine: number): Table["chairs"] {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 
