@@ -7,6 +7,7 @@
     import { motionInForce } from "#lib/settings.svelte.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import Confetti from "#lib/ui/Confetti.svelte";
+    import GameLine from "#lib/ui/GameLine.svelte";
     import OutcomeSeal from "#lib/ui/OutcomeSeal.svelte";
     import PointsBar from "#lib/ui/PointsBar.svelte";
     import { words } from "#lib/words.ts";
@@ -71,7 +72,7 @@
             {#if view.suit !== null}
                 {@render suitMark(view.suit)}
             {/if}
-            <span>{view.gameLine}</span>
+            <span><GameLine parts={view.gameLineParts} /></span>
         </span>
         {#if view.stamp !== null}
             <span class="stamp">
