@@ -663,20 +663,33 @@ class TestAuctionSteps:
         assert stored(skat) == before
 
     @pytest.mark.parametrize(
-        ("changes", "reason"),
+        ("tool", "changes", "reuses_id", "reason"),
         [
-            pytest.param({"stray": 1}, CallNotRun.INVALID_ARGUMENTS, id="an argument the tool does not take"),
-            pytest.param({"version": "not-a-version"}, CallNotRun.INVALID_ARGUMENTS, id="a wrongly typed argument"),
-            pytest.param({"value": VALID_BIDS[1], "reuse": True}, CallNotRun.ROUTE_REFUSED, id="a reused command id"),
+            pytest.param(
+                AUCTION_PASS_TOOL,
+                {"stray": 1},
+                False,
+                CallNotRun.INVALID_ARGUMENTS,
+                id="an argument the tool does not take",
+            ),
+            pytest.param(
+                AUCTION_PASS_TOOL,
+                {"version": "not-a-version"},
+                False,
+                CallNotRun.INVALID_ARGUMENTS,
+                id="a wrongly typed argument",
+            ),
+            pytest.param(
+                AUCTION_BID_TOOL, {"value": VALID_BIDS[1]}, True, CallNotRun.ROUTE_REFUSED, id="a reused command id"
+            ),
         ],
     )
     def test_a_step_refused_before_it_is_a_table_command_writes_a_line_with_the_tool_and_the_reason(
-        self, agent, middlehand_auction, capsys, changes, reason
+        self, agent, middlehand_auction, capsys, tool, changes, reuses_id, reason
     ):
         table = middlehand_auction
-        if changes.pop("reuse", False):
+        if reuses_id:
             agent.take_step(AUCTION_BID_TOOL, table, command_id="agent-step-reused", value=VALID_BIDS[0])
-        tool = AUCTION_BID_TOOL if "value" in changes else AUCTION_PASS_TOOL
 
         with logged(capsys) as lines:
             agent.take_step(tool, table, command_id="agent-step-reused", **changes)
