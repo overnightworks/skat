@@ -18,7 +18,8 @@ if TYPE_CHECKING:
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
-# A deal whose middlehand reaches two three-digit suit values: its chips are wider than a phone's row unless the row wraps.
+# A deal whose middlehand reaches two three-digit suit values:
+# its chips are wider than a phone's row unless the row wraps.
 WIDE_CHIPS_DEAL_SEED = 2974
 THREE_DIGITS = 100
 
