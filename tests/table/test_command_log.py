@@ -7,6 +7,8 @@ import itertools
 import pytest
 from logline import Outcome, current_traceparent, unit_trace
 
+from skat.table.auction import AuctionAction, AuctionCommand
+from skat.table.auction_plans import AUCTION_STEP
 from skat.table.command_log import CommandNotRun
 from skat.table.records import CreateTable, Refusal, SitDown, StopPlaying, TableId
 from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
@@ -19,7 +21,7 @@ from tests.support.faulty_tables import FaultyTableTransactions
 from tests.support.log_lines import lines_of, logged
 from tests.support.seated_tables import SEATED
 
-OPENER, VISITOR, _ = SEATED
+OPENER, VISITOR, THIRD = SEATED
 EVENT = "table_command.ended"
 
 
@@ -49,6 +51,20 @@ class TestTableCommandLine:
 
         (line,) = lines_of(lines, EVENT)
         assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.SEAT_TAKEN)
+
+    def test_a_stale_command_writes_the_seat_the_version_it_sent_and_the_version_the_table_was_at(
+        self, service, store, table_id, capsys
+    ):
+        service.sit(VISITOR, SitDown("command-sit-visitor", table_id, 2), streaming())
+        service.sit(THIRD, SitDown("command-sit-third", table_id, 3), streaming())
+        stale = AuctionCommand("command-pass", table_id, 1, AuctionAction.PASS, None)
+
+        with logged(capsys) as lines:
+            service.run(AUCTION_STEP, OPENER, stale, streaming())
+
+        (line,) = lines_of(lines, EVENT)
+        assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.STALE_VERSION)
+        assert (line["seat"], line["sent_version"], line["table_version"]) == (1, 1, store.tables[table_id].version)
 
     def test_a_command_for_no_table_is_refused_and_logs_no_id_the_client_wrote(self, service, capsys):
         with logged(capsys) as lines:

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final, Self
 from agents import calling as core
 
 from skat.table import auction_plans
-from skat.table.command_log import command_step, noted
+from skat.table.command_log import command_step, noted, refusal_facts
 from skat.table.ending import end_unplayed_table, forget_ended_tables, stop_playing, unplayed_tables
 from skat.table.lobby import LobbyReads
 from skat.table.member_place import (
@@ -44,6 +44,7 @@ from skat.table.records import (
     StopPlaying,
     TableId,
     TableRecord,
+    VersionedCommand,
 )
 from skat.table.rules import (
     CREATE_TABLE_COMMAND,
@@ -238,6 +239,7 @@ class TableService(LobbyReads, TableReads):
             kind.name,
             kind.payload(command),
             lambda table: kind.decide(table, actor, command, self._now),
+            sent_version=command.version if isinstance(command, VersionedCommand) else None,
         )
 
     def send_away(
@@ -458,10 +460,29 @@ class TableService(LobbyReads, TableReads):
         payload: str,
         decide: Callable[[TableRecord], Decision],
         after_accepted: Callable[[TableTransaction, TableRecord], None] | None = None,
+        sent_version: int | None = None,
     ) -> CommandResult | None:
-        """Run the command once; `after_accepted` writes more inside the transaction, after an accepted first run."""
-        arguments = (actor, attendance, table_id, command_id, command, payload, decide, after_accepted)
+        """Run the command once; `after_accepted` writes more inside the transaction, after an accepted first run. A
+        refusal's line carries the seat, `sent_version` and the table's version.
+        """
         with command_step(command, table_id) as timed:
+
+            def decide_noting_refusal(table: TableRecord) -> Decision:
+                decision = decide(table)
+                if decision.refusal is not None:
+                    refusal_facts(timed, table, actor, sent_version)
+                return decision
+
+            arguments = (
+                actor,
+                attendance,
+                table_id,
+                command_id,
+                command,
+                payload,
+                decide_noting_refusal,
+                after_accepted,
+            )
             return noted(timed, retried_on_duplicate_receipt(lambda: self._run_command_once(*arguments)))
 
     def _run_command_once(

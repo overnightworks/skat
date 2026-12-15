@@ -55,9 +55,11 @@ from skat.web.mcp import (
     TAKE_SKAT_TOOL,
     THROW_DOWN_CARDS_TOOL,
     THROW_REACTION_TOOL,
+    CallNotRun,
 )
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
+from tests.support.log_lines import lines_of, logged
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import agent_account_id, person_passes, person_steps
@@ -659,6 +661,19 @@ class TestAuctionSteps:
         assert answer.is_error
         assert answer.text == ARGUMENTS_REFUSED_TEXT
         assert stored(skat) == before
+
+    def test_a_step_refused_before_it_is_a_table_command_writes_a_line_with_the_tool_and_the_reason(
+        self, agent, middlehand_auction, capsys
+    ):
+        with logged(capsys) as lines:
+            agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-stray", stray=1)
+
+        (line,) = lines_of(lines, "tool_not_run.ended")
+        assert (line["tool_name"], line["outcome"], line["reason"]) == (
+            AUCTION_PASS_TOOL,
+            logline.Outcome.REFUSED,
+            CallNotRun.INVALID_ARGUMENTS,
+        )
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
         table = forehand_auction
