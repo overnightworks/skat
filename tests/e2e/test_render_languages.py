@@ -272,8 +272,8 @@ THE_TABLE_OVERFLOWS = {
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
-# The one text of each region carries the name a player typed: the game line names the declarer.
-USER_CONTENT = (".game-name", ".game > span")
+# The one element that carries a name a player typed: the game line names the declarer to an opponent.
+USER_CONTENT = (".typed-name",)
 
 # Findings the render pass raises on skat's own English text until design#530 narrows what a gap matches: the German
 # possessive "{name}s" equals any English text ending in an s. The chair's label holds a typed name beside skat's words

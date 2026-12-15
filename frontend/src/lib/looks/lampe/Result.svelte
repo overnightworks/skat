@@ -2,6 +2,7 @@
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import type { ResultScene } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
+    import GameLine from "#lib/ui/GameLine.svelte";
     import { words } from "#lib/words.ts";
     import Course from "./Course.svelte";
     import Eyes from "./Eyes.svelte";
@@ -53,7 +54,7 @@
                     {#if card.view.suit !== null}
                         {@render suitSign(card.view.suit)}
                     {/if}
-                    <span class="game-name">{card.view.gameLine}</span>
+                    <span class="game-name"><GameLine parts={card.view.gameLineParts} /></span>
                     {#if card.view.stamp !== null}
                         {@const stamp = card.view.stamp}
                         <span class="stamp">

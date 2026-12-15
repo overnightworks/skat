@@ -110,15 +110,19 @@ describe("the card's words and sides for each viewer", () => {
     });
 
     it.each([
-        { viewer: "the declarer", mine: 2, gameLine: words["game.kreuz"] },
-        { viewer: "an opponent", mine: 1, gameLine: `player 2, ${words["game.kreuz"]}` },
-        { viewer: "a watcher", mine: NOBODY, gameLine: words["game.kreuz"] },
-    ])("names the declarer on the game line for $viewer only when it is not their own game", ({ mine, gameLine }) => {
-        const view = resultView(table(mine, {}));
+        { viewer: "the declarer", mine: 2, gameLine: words["game.kreuz"], typed: [] },
+        { viewer: "an opponent", mine: 1, gameLine: `player 2, ${words["game.kreuz"]}`, typed: ["player 2"] },
+        { viewer: "a watcher", mine: NOBODY, gameLine: words["game.kreuz"], typed: [] },
+    ])(
+        "names the declarer on the game line for $viewer only when it is not their own game",
+        ({ mine, gameLine, typed }) => {
+            const view = resultView(table(mine, {}));
 
-        expect(view.suit).toBe("kreuz");
-        expect(view.gameLine).toBe(gameLine);
-    });
+            expect(view.suit).toBe("kreuz");
+            expect(view.gameLine).toBe(gameLine);
+            expect(view.gameLineParts.filter((part) => part.typed).map((part) => part.text)).toEqual(typed);
+        },
+    );
 
     it.each(["grand", "null"] as const)("gives a %s game no trump suit", (game) => {
         expect(resultView(table(2, { game })).suit).toBeNull();

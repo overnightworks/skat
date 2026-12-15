@@ -39,6 +39,7 @@ export type ListLine = { side: string; steps: string[]; share: string | null };
 // The word stamped beside the game's name: „Aufgegeben“, „Abgekürzt“ and „Offen gespielt“ carry the face of whoever ended
 // the game while they sit there, „Überreizt“ has none.
 export type Stamp = { word: string; face: string | null };
+export type GameLinePart = { text: string; typed: boolean };
 export type ResultView = {
     word: string;
     // The mark's shape: a tick when the word is good news for this viewer, a cross when it is not.
@@ -49,6 +50,8 @@ export type ResultView = {
     gameWord: string;
     // The game's name with its levels; an opponent's line names whose game it was first.
     gameLine: string;
+    // The same line in pieces, so a surface can set the declarer's typed name apart from skat's own words.
+    gameLineParts: readonly GameLinePart[];
     // The announcement that was missed, said as the line under the result.
     missed: string | null;
     chips: Chip[];
@@ -294,6 +297,22 @@ function isSnug(result: Result): boolean {
     );
 }
 
+// The opponent's sentence in pieces, wherever the language puts the declarer's name and the game: each gap stands in
+// its own piece, so the typed name is the only piece that is not skat's own.
+const DECLARER_SLOT = "\uE000";
+const GAME_SLOT = "\uE001";
+function opponentGameLineParts(declarer: string, game: string): GameLinePart[] {
+    const line = words["result.opponentGameLine"]({ declarer: DECLARER_SLOT, game: GAME_SLOT });
+    return line
+        .split(/([\uE000\uE001])/)
+        .filter((piece) => piece !== "")
+        .map((piece) =>
+            piece === DECLARER_SLOT
+                ? { text: declarer, typed: true }
+                : { text: piece === GAME_SLOT ? game : piece, typed: false },
+        );
+}
+
 // The card reads only what the server counted: the sides, the ticks and the glow follow its answer.
 export function resultView(table: Table): ResultView {
     const result = declaredResult(table) as Result;
@@ -305,15 +324,15 @@ export function resultView(table: Table): ResultView {
     const good = resultIsGood(result, chairs);
     const word = resultWord(result, own, good, declarerName);
     const name = gameLabel(result).name;
+    const gameLineParts =
+        own !== undefined && !isDeclarer ? opponentGameLineParts(declarerName, name) : [{ text: name, typed: false }];
     return {
         word,
         good,
         suit: isSuitGame(result.game) ? result.game : null,
         gameWord: result.game === "null" ? name : gameWord(result.game),
-        gameLine:
-            own !== undefined && !isDeclarer
-                ? words["result.opponentGameLine"]({ declarer: declarerName, game: name })
-                : name,
+        gameLine: gameLineParts.map((part) => part.text).join(""),
+        gameLineParts,
         missed: result.announcement_missed
             ? (MISSED_DEMAND_WORDS[result.demanded] ?? MISSED_WORDS[result.announcement])
             : null,
