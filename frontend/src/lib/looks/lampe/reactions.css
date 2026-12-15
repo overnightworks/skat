@@ -306,7 +306,7 @@
 }
 
 /* A desktop's far chair is a column around its middle: its coaster and its line stand in the middle too. */
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .chair:is([data-place="left"], [data-place="right"]) .taps {
         justify-content: center;
     }

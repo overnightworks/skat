@@ -77,6 +77,7 @@ function ramsch(mine: number, changes: Partial<Hand>): Table {
         hand: {
             dealer_seat: NOVA,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,
