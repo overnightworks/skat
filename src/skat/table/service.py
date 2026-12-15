@@ -525,12 +525,12 @@ class TableService(LobbyReads, TableReads):
                     transaction.add_receipt(command_receipt(actor, command_id, command, payload, decision))
             else:
                 decision = replayed_decision(replay, command, payload)
-            if decision.refusal is not None:
-                refusal_facts(timed, table, actor, sent_version)
             present = present_at(decision.table, attendance)
             result = CommandResult(
                 view_of(decision.table, actor.account_id, present, self._now()), decision.refusal, decision.holder
             )
+            if decision.refusal is not None:
+                refusal_facts(timed, table, actor, sent_version, result.view.hand)
         self._tell_seats(told)
         self._tell(reseated)
         self._tell_view(identifier, viewers)

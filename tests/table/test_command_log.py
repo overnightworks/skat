@@ -52,19 +52,29 @@ class TestTableCommandLine:
         (line,) = lines_of(lines, EVENT)
         assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.SEAT_TAKEN)
 
-    def test_a_stale_command_writes_the_seat_the_version_it_sent_and_the_version_the_table_was_at(
-        self, service, store, table_id, capsys
+    @pytest.mark.parametrize(
+        ("sender", "seat", "on_turn"),
+        [(OPENER, 1, True), (VISITOR, 2, False)],
+        ids=["a-seat-on-turn", "a-seat-not-on-turn"],
+    )
+    def test_a_stale_command_writes_the_seat_the_versions_and_whether_the_seat_is_on_turn(
+        self, service, store, table_id, capsys, sender, seat, on_turn
     ):
         service.sit(VISITOR, SitDown("command-sit-visitor", table_id, 2), streaming())
         service.sit(THIRD, SitDown("command-sit-third", table_id, 3), streaming())
         stale = AuctionCommand("command-pass", table_id, 1, AuctionAction.PASS, None)
 
         with logged(capsys) as lines:
-            service.run(AUCTION_STEP, OPENER, stale, streaming())
+            service.run(AUCTION_STEP, sender, stale, streaming())
 
         (line,) = lines_of(lines, EVENT)
         assert (line["outcome"], line["reason"]) == (Outcome.REFUSED, Refusal.STALE_VERSION)
-        assert (line["seat"], line["sent_version"], line["table_version"]) == (1, 1, store.tables[table_id].version)
+        assert (line["seat"], line["sent_version"], line["table_version"], line["on_turn"]) == (
+            seat,
+            1,
+            store.tables[table_id].version,
+            on_turn,
+        )
 
     def test_a_refused_command_sent_again_under_its_id_writes_the_same_facts(self, service, store, table_id, capsys):
         service.sit(VISITOR, SitDown("command-sit-visitor", table_id, 2), streaming())
