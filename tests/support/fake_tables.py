@@ -382,10 +382,12 @@ def in_memory_tables() -> TableService:
     return TableService(FakeTableStore())
 
 
-def numbered_service(store):
-    """A service on `store` whose tables are numbered from 1, for a fixture named `service`."""
+def numbered_service(store, random_source=None):
+    """A service on `store` whose tables are numbered from 1 and whose draws come from `random_source`, for a fixture
+    named `service`.
+    """
     numbers = itertools.count(1)
-    return TableService(store, new_table_id=lambda: TableId(f"{next(numbers):032x}"))
+    return TableService(store, new_table_id=lambda: TableId(f"{next(numbers):032x}"), random_source=random_source)
 
 
 class ServiceScene:
