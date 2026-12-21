@@ -54,6 +54,8 @@ CATALOG_KEYS: tuple[str, ...] = get_args(Key.__value__)
 FORGED_CALLBACK = f"{AUTH_CALLBACK_PATH}?state=forged&code=x"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
 A_NAME_THAT_FILLS_ITS_PLATE = "bartholomaeus-reichenbach"
+# A typed name the German possessive reads as German, so the start page always holds one.
+A_NAME_THAT_ENDS_IN_AN_S = "agnes"
 
 
 @dataclass(frozen=True)
@@ -126,7 +128,7 @@ def hydrated_call_sign_in_page(visit: Visit) -> Page:
 def start_page_with_an_open_table(visit: Visit) -> Page:
     # An open table, so the page shows the words of a lobby entry too, with a name that fills the nameplate of the
     # row's last chair, so that plate hangs over the row's edge.
-    opener = visit.open_person()
+    opener = visit.open_person(username=A_NAME_THAT_ENDS_IN_AN_S)
     path = open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
     sitter = visit.open_person(username=A_NAME_THAT_FILLS_ITS_PLATE)
     watch(sitter, visit.server, path)
@@ -134,7 +136,8 @@ def start_page_with_an_open_table(visit: Visit) -> Page:
     person = visit.open_signed_in()
     person.goto(f"{visit.server.base_url}/")
     expect(person.get_by_role("button", name=text(visit.language, "start.newTable"))).to_be_visible()
-    expect(person.get_by_text(A_NAME_THAT_FILLS_ITS_PLATE).first).to_be_attached()
+    for name in (A_NAME_THAT_ENDS_IN_AN_S, A_NAME_THAT_FILLS_ITS_PLATE):
+        expect(person.get_by_text(name, exact=True).first).to_be_attached()
     return person
 
 
@@ -237,7 +240,8 @@ THE_TABLE_OVERFLOWS = {
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
-# The one element that carries a name a player typed: the game line names the declarer to an opponent.
+# The one element that carries a name a player typed: the game line naming the declarer to an opponent, and another
+# person's lobby nameplate.
 USER_CONTENT = (".typed-name",)
 
 # The render pass reads the German possessive "{name}s" as any text ending in an s, so it reports skat's own English
