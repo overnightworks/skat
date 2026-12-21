@@ -23,7 +23,6 @@ from tests.e2e.support.call_frame import (
     table_url,
     wait_for_ready,
 )
-from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.tables import SIT_DOWN, chair_of, chairs_of, plate_of, sit_in
 
@@ -41,9 +40,7 @@ SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
 OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
 VALID_HELLO = {"v": 1, "type": "hello", "attachment": 1, "attempt": None}
-LOG_IN = kit_text("signIn.logIn")
 MEGABYTE = 1_000_000
-RECORDED_READIES = 'window.messages.filter((message) => message?.type === "ready").length'
 
 
 @pytest.fixture(scope="module")

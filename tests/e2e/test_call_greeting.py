@@ -3,12 +3,9 @@ from typing import TYPE_CHECKING
 import pytest
 from playwright.sync_api import expect
 
-from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     FRAME,
-    OTHER_HOST,
-    OTHER_PORT,
     THREE_CHAIRS,
     in_the_greeting_call,
     messages_of_the_frame,
@@ -30,13 +27,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
-YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
-VALID_HELLO = {"v": 1, "type": "hello", "attachment": 1, "attempt": None}
 LOG_IN = kit_text("signIn.logIn")
-MEGABYTE = 1_000_000
-RECORDED_READIES = 'window.messages.filter((message) => message?.type === "ready").length'
 
 
 @pytest.fixture(scope="module")
