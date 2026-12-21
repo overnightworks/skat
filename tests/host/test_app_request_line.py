@@ -5,6 +5,7 @@ import pytest
 import structlog.testing
 from fastapi.testclient import TestClient
 from logline import Outcome
+from logline.testing import captured
 from webauth.config import installed_web_auth_config
 
 from skat.host.app import create_app
@@ -14,7 +15,6 @@ from skat.web.tables import TABLE_READ_REFUSED_EVENT, TABLES_PATH
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
-from tests.support.log_lines import logged
 from tests.support.page_build import FIXTURE_DIRECTORY, IMMUTABLE_FILE
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import signed_in_member
@@ -54,10 +54,6 @@ def browser(app):
     )
 
 
-def request_lines_of(logs):
-    return [log for log in logs if log["event"] == logline.REQUEST_EVENT]
-
-
 class TestRequestLine:
     def test_names_the_signed_in_person_and_the_client_behind_the_trusted_proxy(self, app, stores, browser):
         member = signed_in_member(stores, installed_web_auth_config(app))
@@ -65,7 +61,7 @@ class TestRequestLine:
         with structlog.testing.capture_logs() as logs:
             browser.get(ACCOUNT_PATH, headers={"cookie": member.session.cookie_header})
 
-        (line,) = request_lines_of(logs)
+        (line,) = logs.request_lines()
         assert (line["sub"], line["ip"], line["status"]) == (member.account.id, FORWARDED_CLIENT, 200)
 
     @pytest.mark.parametrize("path", [ACCOUNT_PATH, LOGIN_PATH])
@@ -73,7 +69,7 @@ class TestRequestLine:
         with structlog.testing.capture_logs() as logs:
             browser.get(path)
 
-        (line,) = request_lines_of(logs)
+        (line,) = logs.request_lines()
         assert (line["sub"], line["ip"]) == (None, FORWARDED_CLIENT)
 
     def test_names_the_peer_and_ignores_the_forwarded_header_of_a_peer_no_proxy_setting_trusts(self, app):
@@ -87,35 +83,35 @@ class TestRequestLine:
         with structlog.testing.capture_logs() as logs:
             stranger.get(LOGIN_PATH)
 
-        (line,) = request_lines_of(logs)
+        (line,) = logs.request_lines()
         assert line["ip"] == UNTRUSTED_PEER
 
     def test_names_the_forwarded_client_on_a_request_the_stack_refuses_before_the_app(self, browser):
         with structlog.testing.capture_logs() as logs:
             answer = browser.get(REFUSED_PATH)
 
-        (line,) = request_lines_of(logs)
+        (line,) = logs.request_lines()
         assert (answer.status_code, line["status"], line["ip"]) == (HTTPStatus.BAD_REQUEST, 400, FORWARDED_CLIENT)
 
     def test_names_the_asset_mount_pattern_as_the_route_never_the_asset_path(self, browser):
         with structlog.testing.capture_logs() as logs:
             answer = browser.get(IMMUTABLE_FILE)
 
-        (line,) = request_lines_of(logs)
+        (line,) = logs.request_lines()
         assert (answer.status_code, line["route"]) == (200, APP_ASSET_PATH)
 
     def test_a_refused_read_writes_its_refusal_line_on_the_request_lines_trace_and_leaves_the_request_line_alone(
-        self, app, stores, browser, capsys
+        self, app, stores, browser
     ):
         member = signed_in_member(stores, installed_web_auth_config(app))
         unknown = TableId.random().value
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             answer = browser.get(f"{TABLES_PATH}/{unknown}", headers={"cookie": member.session.cookie_header})
 
-        (request,) = request_lines_of(lines)
+        (request,) = logs.request_lines()
         assert (answer.status_code, request["status"]) == (404, 404)
-        assert [line["event"] for line in lines if line.get("trace_id") == request["trace_id"]] == [
+        assert [line["event"] for line in logs.all() if line.get("trace_id") == request["trace_id"]] == [
             TABLE_READ_REFUSED_EVENT,
             logline.REQUEST_EVENT,
         ]

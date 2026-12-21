@@ -3,6 +3,7 @@ import asyncio
 import pytest
 import structlog
 from logline import current_traceparent, unit_trace
+from logline.testing import captured
 from structlog.testing import capture_logs
 from tandem import StoreError
 from tandem.testing import FakeWakeBus
@@ -11,7 +12,6 @@ from skat.web import wakes as wakes_module
 from skat.web.secret_files import StartRefusedError
 from skat.web.wakes import AccountTopic, OpenTablesTopic, TableTopic
 from tests.support.idle_presence import idle_wakes
-from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import Wakes
 from tests.web.support.wake_pods import ARRIVAL_SECONDS, Pod, run_pods
 
@@ -113,7 +113,7 @@ class TestSharedWakes:
 
         between_pods(scenario)
 
-    def test_a_wake_is_handled_in_the_trace_of_the_request_that_sent_it(self, capsys):
+    def test_a_wake_is_handled_in_the_trace_of_the_request_that_sent_it(self):
         sent_in = []
 
         async def scenario(first, second):
@@ -125,12 +125,12 @@ class TestSharedWakes:
                 first.wake_list.wake(FIRST_TABLE)
             await second.arrival_of("second")
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             between_pods(scenario)
 
-        assert [line["trace_id"] for line in lines_of(lines, HANDLED)] == sent_in
+        assert [line["trace_id"] for line in logs.events(HANDLED)] == sent_in
 
-    def test_a_wake_sent_outside_any_trace_is_handled_in_a_trace_of_its_own(self, capsys):
+    def test_a_wake_sent_outside_any_trace_is_handled_in_a_trace_of_its_own(self):
         async def scenario(first, second):
             second.wake_list.register([FIRST_TABLE], lambda: structlog.get_logger().info(HANDLED))
             second.listen("second", FIRST_TABLE)
@@ -138,10 +138,10 @@ class TestSharedWakes:
             first.wake_list.wake(FIRST_TABLE)
             await second.arrival_of("second")
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             between_pods(scenario)
 
-        (line,) = lines_of(lines, HANDLED)
+        (line,) = logs.events(HANDLED)
         assert line["trace_id"]
 
     def test_a_wake_that_arrives_wakes_locally_and_is_published_no_more(self):

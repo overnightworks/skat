@@ -10,6 +10,7 @@ import pytest
 import structlog.testing
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from logline.testing import captured
 from pydantic import SecretStr
 from webauth.admission import AppRole
 from webauth.config import WebAuthConfig, web_auth_config
@@ -43,7 +44,6 @@ from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, text
 from tests.support.end_session_page import EndSessionPage
 from tests.support.in_memory_stores import in_memory_stores, in_process_rate_limits
-from tests.support.log_lines import lines_of, logged
 from tests.support.page_build import fixture_pages, served_page
 from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN, SignInSettings
 from tests.support.skat_issuer import SkatIssuer
@@ -515,23 +515,21 @@ class TestLogs:
         ("groups", "endpoint_is_down", "reason"),
         [([], False, "not-a-member"), ([LOGIN_GROUP], True, "token-endpoint-failed")],
     )
-    def test_a_refusal_logs_one_line_with_its_reason_and_no_identity(
-        self, harness, capsys, groups, endpoint_is_down, reason
-    ):
+    def test_a_refusal_logs_one_line_with_its_reason_and_no_identity(self, harness, groups, endpoint_is_down, reason):
         harness.issuer.token_endpoint_down = endpoint_is_down
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             harness.sign_in_through(harness.browser(), groups=groups)
-        refusals = lines_of(lines, "sign_in.refused")
+        refusals = logs.events("sign_in.refused")
         assert [log["reason"] for log in refusals] == [reason]
         assert SUBJECT not in json.dumps(refusals)
         assert USERNAME not in json.dumps(refusals)
 
-    def test_a_client_secret_with_a_carriage_return_shows_as_a_refused_token_request(self, make_harness, capsys):
+    def test_a_client_secret_with_a_carriage_return_shows_as_a_refused_token_request(self, make_harness):
         harness = make_harness(windows_line_ending=True)
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             response = harness.sign_in_through(harness.browser())
         assert_refused(harness, response)
-        assert [(log["reason"], log["idp_error"]) for log in lines_of(lines, "sign_in.refused")] == [
+        assert [(log["reason"], log["idp_error"]) for log in logs.events("sign_in.refused")] == [
             ("token-request-refused", "unauthorized_client")
         ]
 

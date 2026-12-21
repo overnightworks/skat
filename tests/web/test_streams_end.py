@@ -4,6 +4,7 @@ from contextlib import nullcontext
 
 import pytest
 from logline import REQUEST_EVENT, Outcome
+from logline.testing import captured
 
 from skat.table.game_list import Standing
 from skat.table.reacting import Reaction
@@ -33,7 +34,6 @@ from tests.support.idle_presence import (
 )
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.in_memory_reactions import InMemoryReactionLog
-from tests.support.log_lines import lines_of, logged
 from tests.support.seated_tables import BEN
 from tests.web.support.skat import Skat, streams_of, unnamed_lines
 from tests.web.support.streams import (
@@ -257,8 +257,8 @@ async def idle():
     yield IDLE_HEARTBEAT
 
 
-def ended_lines(lines):
-    return lines_of(lines, "stream.ended")
+def ended_lines(logs):
+    return logs.events("stream.ended")
 
 
 class TestTheEndLogOfAStream:
@@ -270,84 +270,82 @@ class TestTheEndLogOfAStream:
             pytest.param(idle, True, Outcome.OK, None, id="shutdown"),
         ],
     )
-    def test_a_stream_that_ends_by_itself_logs_one_line_with_how_it_ended(
-        self, capsys, items, stopped, outcome, reason
-    ):
+    def test_a_stream_that_ends_by_itself_logs_one_line_with_how_it_ended(self, items, stopped, outcome, reason):
         async def scenario():
             return [message async for message in messages_with_end_log(items(), lambda: stopped, StreamKind.LOBBY)]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run_on_a_loop_of_its_own(scenario())
 
-        assert [(line["outcome"], line.get("reason")) for line in ended_lines(lines)] == [(outcome, reason)]
+        assert [(line["outcome"], line.get("reason")) for line in ended_lines(logs)] == [(outcome, reason)]
 
-    def test_a_stream_whose_producer_raises_logs_the_exception_type_and_passes_the_error_on(self, capsys):
+    def test_a_stream_whose_producer_raises_logs_the_exception_type_and_passes_the_error_on(self):
         async def scenario():
             return [message async for message in messages_with_end_log(failing(), lambda: False, StreamKind.LOBBY)]
 
         producer_run = scenario()
 
-        with logged(capsys) as lines, pytest.raises(ProducerFailedError):
+        with captured("skat") as logs, pytest.raises(ProducerFailedError):
             run_on_a_loop_of_its_own(producer_run)
 
-        assert [(line["outcome"], line["error_type"]) for line in ended_lines(lines)] == [
+        assert [(line["outcome"], line["error_type"]) for line in ended_lines(logs)] == [
             (Outcome.FAILED, "ProducerFailedError")
         ]
 
-    def test_a_stream_closed_from_outside_logs_a_cancelled_end(self, capsys):
+    def test_a_stream_closed_from_outside_logs_a_cancelled_end(self):
         async def scenario():
             stream = messages_with_end_log(idle(), lambda: False, StreamKind.LOBBY)
             await anext(stream)
             await stream.aclose()
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run_on_a_loop_of_its_own(scenario())
 
-        assert [line["outcome"] for line in ended_lines(lines)] == [Outcome.CANCELLED]
+        assert [line["outcome"] for line in ended_lines(logs)] == [Outcome.CANCELLED]
 
-    def test_the_line_names_the_kind_the_table_and_the_duration_and_nothing_a_stream_sent(self, capsys):
+    def test_the_line_names_the_kind_the_table_and_the_duration_and_nothing_a_stream_sent(self):
         async def scenario():
             stream = messages_with_end_log(ended_table(), lambda: False, StreamKind.TABLE, "table-id")
             return [message async for message in stream]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run_on_a_loop_of_its_own(scenario())
 
-        [line] = ended_lines(lines)
+        [line] = ended_lines(logs)
         assert (line["kind"], line["table_id"], line["duration_ms"] >= 0) == ("table", "table-id", True)
         assert "the end" not in str(line)
 
 
 class TestTheEndLogAtTheRoutes(EventsRoute):
     def test_an_ended_tables_stream_logs_one_ok_line_with_its_table_id_on_the_trace_of_its_request(
-        self, server, time, hold, capsys
+        self, server, time, hold
     ):
         headers, _ = server.member()
         table_id = server.create(headers).json()["id"]
         server.client.portal.call(time.advance, hold.settings.empty_table_seconds)
 
-        with logged(capsys) as lines, server.client.stream("GET", self.events(table_id), headers=headers) as answer:
+        with captured("skat") as logs, server.client.stream("GET", self.events(table_id), headers=headers) as answer:
             list(answer.iter_lines())
 
-        (line,) = ended_lines(lines)
-        (request,) = [each for each in lines_of(lines, REQUEST_EVENT) if each["route"].endswith(TABLE_EVENTS_SUFFIX)]
+        (line,) = ended_lines(logs)
+        (request,) = [each for each in logs.events(REQUEST_EVENT) if each["route"].endswith(TABLE_EVENTS_SUFFIX)]
         assert (line["kind"], line["table_id"], line["outcome"]) == ("table", table_id, Outcome.OK)
         assert line["trace_id"] == request["trace_id"] is not None
 
     @pytest.mark.parametrize("kind", [StreamKind.TABLE, StreamKind.LOBBY])
-    def test_a_stream_whose_session_ends_logs_one_refused_line(self, sign_in_settings, capsys, kind):
+    def test_a_stream_whose_session_ends_logs_one_refused_line(self, sign_in_settings, kind):
         skat = Skat(sign_in_settings, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
         headers, member = skat.member()
         table_id = skat.create(headers).json()["id"]
         skat.client.cookies.clear()
         path = LOBBY_EVENTS_PATH if kind is StreamKind.LOBBY else self.events(table_id)
 
-        with logged(capsys) as lines, skat.client.stream("GET", path, headers=headers) as answer:
+        with captured("skat") as logs, skat.client.stream("GET", path, headers=headers) as answer:
             stream = unnamed_lines(answer.iter_lines())
             next(stream)
             skat.stores.sessions.delete_for_user(member.id)
             list(stream)
 
-        assert [(line["kind"], line["outcome"], line["reason"]) for line in ended_lines(lines)] == [
+        assert [(line["kind"], line["outcome"], line["reason"]) for line in ended_lines(logs)] == [
             (kind.value, Outcome.REFUSED, StreamRefusal.ADMISSION_LOST)
         ]
