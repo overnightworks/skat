@@ -1,7 +1,0 @@
-claim_id = "84c093d5e3ce40f7b641ad747f3e77d0"
-agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
-role = "builder"
-base = "2787ec7d4d16142d406aac83eee2c4bab700095b"
-branch = "fix/ahead-of-caller-581"
-scope = [".aco/ahead-of-caller.toml", "frontend/src/routes/(start)/tables.ts"]
-opened_commit = "ff1150e75d6d64ba370614a46caf7aff737fdec0"
