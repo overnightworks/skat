@@ -129,7 +129,7 @@ class TestTheEmptySweep:
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
         assert failed_timers(logs) == [(PresenceTimer.EMPTY_TABLE_END, "warning")]
-        assert "anna" not in logs.text()
+        logs.assert_no_secret("anna")
         assert ends.calls == []
 
         run(time.advance(HOLD_SWEEP_EVERY_SECONDS))

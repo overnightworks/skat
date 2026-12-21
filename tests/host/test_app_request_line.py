@@ -54,6 +54,10 @@ def browser(app):
     )
 
 
+def request_lines_of(logs):
+    return [log for log in logs if log["event"] == logline.REQUEST_EVENT]
+
+
 class TestRequestLine:
     def test_names_the_signed_in_person_and_the_client_behind_the_trusted_proxy(self, app, stores, browser):
         member = signed_in_member(stores, installed_web_auth_config(app))
@@ -61,7 +65,7 @@ class TestRequestLine:
         with structlog.testing.capture_logs() as logs:
             browser.get(ACCOUNT_PATH, headers={"cookie": member.session.cookie_header})
 
-        (line,) = logs.request_lines()
+        (line,) = request_lines_of(logs)
         assert (line["sub"], line["ip"], line["status"]) == (member.account.id, FORWARDED_CLIENT, 200)
 
     @pytest.mark.parametrize("path", [ACCOUNT_PATH, LOGIN_PATH])
@@ -69,7 +73,7 @@ class TestRequestLine:
         with structlog.testing.capture_logs() as logs:
             browser.get(path)
 
-        (line,) = logs.request_lines()
+        (line,) = request_lines_of(logs)
         assert (line["sub"], line["ip"]) == (None, FORWARDED_CLIENT)
 
     def test_names_the_peer_and_ignores_the_forwarded_header_of_a_peer_no_proxy_setting_trusts(self, app):
@@ -83,21 +87,21 @@ class TestRequestLine:
         with structlog.testing.capture_logs() as logs:
             stranger.get(LOGIN_PATH)
 
-        (line,) = logs.request_lines()
+        (line,) = request_lines_of(logs)
         assert line["ip"] == UNTRUSTED_PEER
 
     def test_names_the_forwarded_client_on_a_request_the_stack_refuses_before_the_app(self, browser):
         with structlog.testing.capture_logs() as logs:
             answer = browser.get(REFUSED_PATH)
 
-        (line,) = logs.request_lines()
+        (line,) = request_lines_of(logs)
         assert (answer.status_code, line["status"], line["ip"]) == (HTTPStatus.BAD_REQUEST, 400, FORWARDED_CLIENT)
 
     def test_names_the_asset_mount_pattern_as_the_route_never_the_asset_path(self, browser):
         with structlog.testing.capture_logs() as logs:
             answer = browser.get(IMMUTABLE_FILE)
 
-        (line,) = logs.request_lines()
+        (line,) = request_lines_of(logs)
         assert (answer.status_code, line["route"]) == (200, APP_ASSET_PATH)
 
     def test_a_refused_read_writes_its_refusal_line_on_the_request_lines_trace_and_leaves_the_request_line_alone(

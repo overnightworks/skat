@@ -47,7 +47,7 @@ class TestTheEndAnswerRecovery:
 
         (line,) = logs.events(EVENT)
         assert line["error_type"] == "ConnectionError"
-        assert "account-anna" not in logs.text()
+        logs.assert_no_secret("account-anna")
 
     def test_a_stopped_server_asks_for_no_further_round(self, unplayed):
         async def serve_and_stop():

@@ -108,7 +108,7 @@ class TestPauseSweep:
 
         assert wakes.counts["anna"] == before
         assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
-        assert "anna" not in logs.text()
+        logs.assert_no_secret("anna")
         run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
         assert wakes.counts["anna"] == before + 1
 
@@ -151,7 +151,7 @@ class TestStoringThePause:
             run(holding.deal_soon(TABLE))
 
         assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL_WRITE, "warning")]
-        assert "anna" not in logs.text()
+        logs.assert_no_secret("anna")
         run(holding.deal_soon(TABLE))
         assert deals.paused == [TABLE]
 
@@ -188,7 +188,7 @@ class TestDealNow:
 
         assert wakes.counts["anna"] == before
         assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
-        assert "anna" not in logs.text()
+        logs.assert_no_secret("anna")
         assert (deals.deferred, time.pending) == ([TABLE], 0)
 
     def test_a_deal_that_cannot_be_stored_as_due_now_writes_a_second_streak_warning(self, holding, deals):
@@ -437,7 +437,7 @@ class TestNextHandComes:
 
                 assert store.tables[table_id] == passed_in
                 assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
-                assert "anna" not in logs.text()
+                logs.assert_no_secret("anna")
 
                 advance(server, time, PAUSE_SWEEP_EVERY_SECONDS)
 

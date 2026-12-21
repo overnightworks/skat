@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from logline.testing import LogLine, parse_lines
+
 import skat
 
 SOURCE_ROOT = Path(skat.__file__).parents[1]
@@ -16,7 +18,7 @@ WARNING_ENTRY = [
 ]
 
 
-def run_host(entry: list[str]) -> tuple[int, list[dict]]:
+def run_host(entry: list[str]) -> tuple[int, list[LogLine]]:
     finished = subprocess.run(  # noqa: S603 - the interpreter running the tests, with fixed arguments
         [sys.executable, *entry],
         env={"PATH": os.environ["PATH"], "PYTHONPATH": str(SOURCE_ROOT)},
@@ -26,7 +28,7 @@ def run_host(entry: list[str]) -> tuple[int, list[dict]]:
         timeout=120,
     )
     output = finished.stdout + finished.stderr
-    return finished.returncode, [json.loads(line) for line in output.splitlines() if line.strip()]
+    return finished.returncode, parse_lines(output)
 
 
 class TestHostLogsCrashesAndWarningsAsJsonLines:
