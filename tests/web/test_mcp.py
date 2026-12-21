@@ -5,6 +5,7 @@ from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from fastapi import HTTPException
+from fastapi.responses import PlainTextResponse
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Declared, Hold, Pass
 from skat.engine.deal import Position, seats_from
@@ -714,6 +715,34 @@ class TestAuctionSteps:
             AUCTION_PASS_TOOL,
             logline.Outcome.FAILED,
             CallNotRun.ROUTE_FAILED,
+        )
+
+    @pytest.mark.parametrize(
+        "answer_of_route",
+        [
+            pytest.param(lambda: PlainTextResponse("no such thing", status_code=404), id="a plain-text 404"),
+            pytest.param(lambda: PlainTextResponse("not allowed", status_code=422), id="a plain-text 422"),
+            pytest.param(lambda: (_ for _ in ()).throw(HTTPException(status_code=404)), id="a JSON 404 without reason"),
+        ],
+    )
+    def test_a_route_answer_that_is_no_refusal_passes_unchanged_and_writes_a_refused_line_with_route_refused(
+        self, agent, middlehand_auction, capsys, monkeypatch, answer_of_route
+    ):
+        async def answering(*_arguments, **_keywords):
+            return answer_of_route()
+
+        monkeypatch.setattr("skat.web.command_routes.command_answer", answering)
+
+        with logged(capsys) as lines:
+            answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-answered")
+
+        (line,) = lines_of(lines, "tool_not_run.ended")
+        assert answer.is_error
+        assert "ask" not in answer.text
+        assert (line["tool_name"], line["outcome"], line["reason"]) == (
+            AUCTION_PASS_TOOL,
+            logline.Outcome.REFUSED,
+            CallNotRun.ROUTE_REFUSED,
         )
 
     def test_a_step_out_of_turn_is_refused_as_not_your_turn(self, skat, agent, forehand_auction):
