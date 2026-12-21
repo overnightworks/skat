@@ -1,5 +1,5 @@
 claim_id = "7d071efe5e7e429181d46c34b7e948e8"
-agent = "Claude b5a2574d-1f8d-4d6d-a19a-93bf19c6d5d8"
+agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
 role = "builder"
 base = "2787ec7d4d16142d406aac83eee2c4bab700095b"
 branch = "claude/issue-1369-what-skat-tells-a-seated-agent-shrinks-a"
