@@ -42,10 +42,6 @@ class TestSayKontra:
         assert agent.read(kontra_table.table_id).json()["hand"]["playing"]["kontra"] == {
             "said": [{"seat": 3, "word": "kontra"}],
             "factor": 2,
-            "my_word": None,
-            "my_word_answered": False,
-            "first_card_waits_on": [],
-            "first_card_declined": [],
         }
         assert kontra_table.record.progress.words[0].position is FOREHAND
 
@@ -74,7 +70,7 @@ class TestSayNoWord:
 
         assert not answer.is_error, answer.text
         kontra = agent.read(kontra_table.table_id).json()["hand"]["playing"]["kontra"]
-        assert (kontra["my_word"], kontra["my_word_answered"], kontra["said"]) == ("kontra", True, [])
+        assert (kontra["my_word"], kontra["my_word_answered"], "said" in kontra) == ("kontra", True, False)
         assert [each.position for each in kontra_table.record.progress.no_words] == [FOREHAND]
 
 
@@ -87,7 +83,7 @@ class TestAFirstCardTable:
         return table
 
     def waits(self, agent, table):
-        return agent.read(table.table_id).json()["hand"]["playing"]["kontra"]["first_card_waits_on"]
+        return agent.read(table.table_id).json()["hand"]["playing"]["kontra"].get("first_card_waits_on", [])
 
     def person_answers_no_word(self, table, position):
         answer = table.act(TABLE_NO_WORD_SUFFIX, table.at[position])
@@ -175,7 +171,7 @@ class TestAFirstCardTable:
         assert not answered.is_error, answered.text
         assert not again.is_error, again.text
         assert late_kontra.json()["reason"] == KontraRefusal.NOT_YOUR_WORD
-        assert (kontra["my_word"], bool(kontra["first_card_waits_on"])) == (None, True)
+        assert (kontra.get("my_word"), bool(kontra["first_card_waits_on"])) == (None, True)
         assert table.record.progress.no_words == {NoWordSaid(FOREHAND, Word.KONTRA)}
 
     @pytest.mark.parametrize("declarer_answer", ["re", "no-word"])

@@ -100,12 +100,14 @@ ARGUMENTS = {
 }
 
 
-def answers(agent, table_id, view, tool=None):
-    """The agent calls `tool`, the first the ask names unless told, with the arguments the ask gives it."""
+def answers(agent, table_id, view, tool=None, **chosen):
+    """The agent calls `tool`, the first the ask names unless told, with the arguments the ask gives it and `chosen`
+    over them.
+    """
     ask = view["state"]
     named = tool or ask["tools"][0]
     assert named in ask["tools"], ask
-    return agent.call(named, table_id=table_id, command_id=fresh_command_id(), **ARGUMENTS[named](ask))
+    return agent.call(named, table_id=table_id, command_id=fresh_command_id(), **{**ARGUMENTS[named](ask), **chosen})
 
 
 def after_a_game(table, *, series_deals=1, ready=()):

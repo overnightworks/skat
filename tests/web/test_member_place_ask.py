@@ -6,7 +6,7 @@ plays a whole hand from its asks and the lines of its window.
 import pytest
 
 from skat.engine.deal import Position
-from skat.table.hand_state import auction_of, playing_of
+from skat.table.hand_state import auction_of, game_of
 from skat.web.declaration_tokens import AnnouncementToken
 from skat.web.mcp import (
     AGREE_TO_END_SERIES_TOOL,
@@ -36,6 +36,7 @@ from tests.support.stored_game import legal_card_of
 from tests.web.support import asks
 from tests.web.support.agent import agent_account_id, person_steps
 from tests.web.support.giving_up import SEAT
+from tests.web.support.ramsch_stage import POINTS, AgentRamschTable
 from tests.web.support.skat import AgentTable, issuer_skat
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -153,8 +154,8 @@ class TestTheViewRestsWhileTheTableWaitsForNothingFromTheAgent:
         answer = agent.read(rearhand_auction.table_id).json()
 
         assert len(answer["hand"]["own_cards"]) == 10
-        assert [chair["is_mine"] for chair in answer["chairs"]].count(True) == 1
-        assert answer["options"] is not None
+        assert [chair.get("is_mine", False) for chair in answer["chairs"]].count(True) == 1
+        assert "options" not in answer
 
 
 DECLARING_CHOICES = [
@@ -204,7 +205,7 @@ class TestTheDeclaringAskCarriesTheChoiceSet:
 
 class TestTheStateIsTheAsk:
     @pytest.mark.parametrize(("scene", "case", "tools"), ASKS)
-    def test_it_holds_the_version_the_case_and_the_tools_and_no_chairs_hand_or_options(
+    def test_it_holds_the_version_the_case_and_the_tools_and_no_chairs_or_options(
         self, skat, agent, scene, case, tools
     ):
         table = scene(skat, agent)
@@ -288,31 +289,98 @@ def cards_named(cards):
     return {f"{each['suit']} {each['rank']}" for each in cards}
 
 
-class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
-    def test_it_bids_takes_the_skat_puts_back_declares_and_plays_every_card_from_its_asks_and_lines(
-        self, agent, middlehand_auction
-    ):
-        table = middlehand_auction
-        named, asked_in, cards_played = [], [], 0
+def a_ramsch_is_played_by_every_pass(skat, agent):
+    return AgentRamschTable(skat, agent, {"ramsch": POINTS})
 
-        while CONTINUE_AFTER_RESULT_TOOL not in named:
+
+def the_grand_hand_is_declared_out_of_a_ramsch_deal(skat, agent):
+    table = asks.the_ramsch_stage_asks_with_the_grand_hand(skat, agent)
+    declared = asks.answers(agent, table.table_id, agent.view(table.table_id), RAMSCH_DECLARE_GRAND_HAND_TOOL)
+    assert declared.is_error is False
+    return table
+
+
+# Each hand the agent plays from its asks: how its table starts, the tools it prefers where it has a choice, what it
+# declares, and the game the table's answer shows in every card ask.
+HANDS = [
+    pytest.param(asks.a_bid_is_due, (), {}, "herz", id="a-declared-game"),
+    pytest.param(asks.a_bid_is_due, (), {"game": "null"}, "null", id="a-null"),
+    pytest.param(a_ramsch_is_played_by_every_pass, (AUCTION_PASS_TOOL,), {}, "ramsch", id="a-ramsch"),
+    pytest.param(
+        the_grand_hand_is_declared_out_of_a_ramsch_deal, (), {}, "grand", id="a-grand-hand-out-of-a-ramsch-deal"
+    ),
+]
+
+
+def is_the_table_answers_hand_and_game(table, position, ask):
+    """The ask's hand and game are the table answer's at the same version, read from the page's route."""
+    page = table.read_as(table.at[position]).json()
+    hand = page["hand"]
+    declaring = hand["declaring"]
+    game = {"ramsch": True} if hand["ramsch"] else {key: declaring[key] for key in ("declarer_seat", "declaration")}
+    return (ask["version"], ask["own_cards"], ask["game"]) == (page["version"], hand["own_cards"], game)
+
+
+def the_game_told_in(ask):
+    return "ramsch" if "ramsch" in ask["game"] else ask["game"]["declaration"]["game"]
+
+
+class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
+    @pytest.mark.parametrize(("scene", "prefers", "declares", "game"), HANDS)
+    def test_it_plays_every_card_from_its_asks_and_lines_and_each_card_ask_holds_the_hand_and_the_game_of_the_table(
+        self, skat, agent, scene, prefers, declares, game
+    ):
+        table = scene(skat, agent)
+        told_in, cards_played = set(), 0
+
+        while True:
             view = agent.view(table.table_id)
             if not view["awaits_you"]:
                 other_seat_acts(table)
                 continue
             ask = view["state"]
+            if ask["case"] == "result":
+                break
             held = cards_told_by(agent.window(table.table_id)["entries"])
             if PUT_BACK_CARDS_TOOL in ask["tools"]:
                 assert held == cards_named(ask["put_back_cards"])
             if PLAY_CARD_TOOL in ask["tools"]:
-                assert cards_named(ask["legal_cards"]) <= held
+                assert cards_named(ask["legal_cards"]) <= held == cards_named(ask["own_cards"])
+                assert is_the_table_answers_hand_and_game(table, MIDDLEHAND, ask)
+                told_in.add(the_game_told_in(ask))
                 cards_played += 1
-            asked_in.append(ask["case"])
-            named.append(ask["tools"][0])
-            assert asks.answers(agent, table.table_id, view).is_error is False
+            else:
+                assert {"own_cards", "game"}.isdisjoint(ask)
+            tool = next((each for each in ask["tools"] if each in prefers), ask["tools"][0])
+            chosen = declares if tool == DECLARE_GAME_TOOL else {}
+            assert asks.answers(agent, table.table_id, view, tool, **chosen).is_error is False
 
-        assert (named[0], cards_played) == (AUCTION_BID_TOOL, 10)
-        assert asked_in[-1] == "result"
+        assert (told_in, cards_played > 0) == ({game}, True)
+
+    @pytest.mark.parametrize(
+        ("scene", "position"),
+        [
+            pytest.param(
+                asks.the_first_card_waits_for_the_agents_word, FOREHAND, id="the-first-card-waits-for-his-word"
+            ),
+            pytest.param(asks.a_card_is_due, MIDDLEHAND, id="a-card"),
+        ],
+    )
+    def test_each_ask_of_a_card_turn_holds_the_hand_and_the_game_of_the_table(self, skat, agent, scene, position):
+        table = scene(skat, agent)
+
+        ask = agent.view(table.table_id)["state"]
+
+        assert ask["case"] == "turn"
+        assert is_the_table_answers_hand_and_game(table, position, ask)
+
+    def test_an_opponents_card_ask_names_the_declarer_as_the_table_answer_does(self, agent, forehand_auction):
+        table = forehand_auction
+        table.declared_grand_ouvert()
+
+        ask = agent.view(table.table_id)["state"]
+
+        assert is_the_table_answers_hand_and_game(table, FOREHAND, ask)
 
 
 def says_continue_after_every_result(agent, table):
@@ -383,7 +451,7 @@ class TestTheWordToContinueAfterEveryResult:
 
 def other_seat_acts(table):
     """The person on turn passes in the auction or plays the first card its game accepts."""
-    if playing_of(table.record) is None:
+    if game_of(table.record) is None:
         position = auction_of(table.record).actor
         table.passes(position)
         return

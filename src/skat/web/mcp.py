@@ -29,7 +29,7 @@ from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_T
 from agents.skills import SkillFile, load_skill
 from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_agent_tool
 from logline import set_route
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 from starlette.requests import HTTPConnection
 from starlette.routing import Route
 from webauth.middleware.bearer_gate import (
@@ -249,19 +249,40 @@ type IsSeated = Callable[[Principal], Awaitable[bool]]
 
 
 class CommandDoneAnswer(BaseModel):
-    """What a table command did for an agent: the tool, and the table's id and version after it.
+    """What a table command did for an agent: the tool, and the table's version after it.
 
-    The version is the one the agent's next command names.
+    The version is the one the agent's next command names; the turn message names the table.
     """
 
     done: str
-    table_id: str
     version: int
 
 
-def _with(content: str, told: JsonObject) -> str:
-    """The answer's JSON object `content` with the fields of `told` added after its own."""
-    return json.dumps({**json.loads(content), **told}, separators=(",", ":"), ensure_ascii=False)
+def _compact(answer: JsonValue) -> str:
+    return json.dumps(answer, separators=(",", ":"), ensure_ascii=False)
+
+
+def _is_empty(value: JsonValue) -> bool:
+    """Whether `value` is null, false or an empty string, list or object; a number is never empty, a score of 0 says
+    something.
+    """
+    return value is None or value is False or (isinstance(value, str | list | dict) and not value)
+
+
+def _without_empty(answer: JsonValue) -> JsonValue:
+    if isinstance(answer, list):
+        return [_without_empty(each) for each in answer]
+    if isinstance(answer, dict):
+        return _without_empty_members(answer)
+    return answer
+
+
+def _without_empty_members(answer: JsonObject) -> JsonObject:
+    """`answer` without the members that are null, false or empty, pruned from the inside out so an object that empties
+    goes too. A list keeps every element, so each stays at its position.
+    """
+    pruned = {key: _without_empty(member) for key, member in answer.items()}
+    return {key: member for key, member in pruned.items() if not _is_empty(member)}
 
 
 def _is_refusal(outcome: ToolOutcome) -> bool:
@@ -287,13 +308,36 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
             if not _is_refusal(outcome):
                 return outcome
             told = await member.after_refusal(request.caller, str(arguments["table_id"]))
-            return ToolOutcome(_with(outcome.content, told), is_error=True)
+            refusal = _without_empty_members(json.loads(outcome.content))
+            return ToolOutcome(_compact({**refusal, **told}), is_error=True)
         table = json.loads(outcome.content)
-        done = CommandDoneAnswer(done=name, table_id=table["id"], version=table["version"])
+        done = CommandDoneAnswer(done=name, version=table["version"])
         told = await member.after_act(request.caller, name, table["id"])
-        return ToolOutcome(_with(done.model_dump_json(), told), is_error=False)
+        return ToolOutcome(_compact({**done.model_dump(), **told}), is_error=False)
 
     return PersonTool(tool.declaration, handler)
+
+
+_LEFT_OUT_SENTENCE: Final = "A field it leaves out is null, false or empty."
+
+
+def _pruned_reading(tool: PersonTool) -> PersonTool:
+    """The table read as a seated agent gets it: the page's answer without its null, false and empty members, which the
+    description of the tool says once.
+    """
+    if tool.declaration.name != READ_TABLE_TOOL:
+        return tool
+
+    async def handler(request: PersonRequest, arguments: JsonObject) -> ToolOutcome:
+        outcome = await tool.handler(request, arguments)
+        if outcome.is_error:
+            return outcome
+        return ToolOutcome(_compact(_without_empty_members(json.loads(outcome.content))), is_error=False)
+
+    described = tool.declaration.model_copy(
+        update={"description": f"{tool.declaration.description} {_LEFT_OUT_SENTENCE}"}
+    )
+    return PersonTool(described, handler)
 
 
 def offered_tools_by(is_seated: IsSeated, every_tool: frozenset[str]) -> OfferedTools:
@@ -375,7 +419,7 @@ def mount_mcp(
         if facts is not None:
             await agent_heard(caller.principal.sub, facts)
 
-    served_tools = (*(_done_answering(each, member) for each in tools.tools), *member.tools)
+    served_tools = (*(_pruned_reading(_done_answering(each, member)) for each in tools.tools), *member.tools)
     front = McpPersonFront(
         served_tools,
         resolve_person=resolve_person,

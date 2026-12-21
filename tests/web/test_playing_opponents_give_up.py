@@ -638,8 +638,8 @@ class TestThroughTheMcpTools(IssuerSkat):
 
         assert not answer.is_error, answer.text
         playing = agent.read(table.table_id).json()["hand"]["playing"]
-        assert playing["give_up"] == {"asking_seat": 3, "declined_seat": None, "refusal_demands": None}
-        assert playing["legal_cards"] == []
+        assert playing["give_up"] == {"asking_seat": 3}
+        assert "legal_cards" not in playing
         assert table.act(TABLE_GIVE_UP_AGREE_SUFFIX, table.at[REARHAND]).status_code == 200
         assert ending_of(agent.read(table.table_id).json()["result"]) == ("given-up", 3)
 
@@ -656,6 +656,6 @@ class TestThroughTheMcpTools(IssuerSkat):
         answer = self.answer(agent, partner_asked, DECLINE_GIVE_UP_TOOL)
 
         assert not answer.is_error, answer.text
-        assert agent.read(partner_asked.table_id).json()["hand"]["playing"]["give_up"] is None
+        assert "give_up" not in agent.read(partner_asked.table_id).json()["hand"]["playing"]
         assert partner_asked.record.hand is not None
         assert partner_asked.read_as(partner_asked.at[FOREHAND]).json()["hand"]["playing"]["legal_cards"] != []

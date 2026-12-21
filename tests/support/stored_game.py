@@ -7,14 +7,14 @@ from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import Announcement, Declare
 from skat.engine.games import GameKind
 from skat.engine.play import legal_cards
-from skat.engine.ramsch import RamschPlaying, play_ramsch_card
+from skat.engine.ramsch import RAMSCH_PLAYS_AS, RamschPlaying, play_ramsch_card
 from skat.store.hand_log import StepKind, hand_steps
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_STEP
 from skat.table.declaring import DECLARING_STEP, DeclaringCommand
-from skat.table.hand_state import game_of, playing_of
+from skat.table.hand_state import game_of
 from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import Actor, Ending
 from skat.table.service import TableService
@@ -81,10 +81,11 @@ def seated_game(service, transactions, stored, options=None):
 
 
 def legal_card_of(record):
-    """The position on turn in the record's running game and the first card it may play."""
-    state = playing_of(record)
+    """The position on turn in the record's running game, a Ramsch included, and the first card it may play."""
+    state = game_of(record)
     first = state.current[0] if state.current else None
-    return state.turn, legal_cards(state.hands[state.turn], first, state.declared.declaration.kind)[0]
+    kind = RAMSCH_PLAYS_AS if isinstance(state, RamschPlaying) else state.declared.declaration.kind
+    return state.turn, legal_cards(state.hands[state.turn], first, kind)[0]
 
 
 class PlaysOfRecord:

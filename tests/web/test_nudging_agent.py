@@ -168,8 +168,8 @@ class TestTwoAgentsAtOneTable:
             {"revision": RESTING_REVISION, "awaits_you": False, "state": {}}
         ] * 2
         assert [nudge_shown for _, nudge_shown in (before, after)] == [
-            {"nudges": 0, "may_nudge": True, "by_name": None},
-            {"nudges": 1, "may_nudge": True, "by_name": None},
+            {"nudges": 0, "may_nudge": True},
+            {"nudges": 1, "may_nudge": True},
         ]
 
     def test_an_agent_nudges_through_the_tool_as_a_person_does(self, skat, time, awaited, other, table_id):
