@@ -216,9 +216,9 @@ def create_game_list_router(tables: TableService) -> APIRouter:
         openapi_extra=READ_SERIES_LIST_MARK,
     )
     async def read_series_list(table_id: str, response: Response) -> SeriesListAnswer:
-        """Read the finished games of a table's current series, in the order played, the same for every caller: each
-        entry has its `number` and `kind`, `declared` with the declarer, game, levels and `score` or `ramsch` with each
-        seat's `score`; scores include the Kontra words, Bock and pushes.
+        """Read the finished games of a table's current series in the order played, the same for every caller: each
+        has its `number` and `kind`, and `declared` or `ramsch` with the `score`, which includes Kontra, Bock and
+        pushes.
         """
         response.headers["Cache-Control"] = "no-store"
         entries = await run_in_threadpool(tables.series_list, table_id)

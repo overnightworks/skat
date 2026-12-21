@@ -106,7 +106,7 @@ class ThrowDownRequest(CommandRequest):
 
 @command_route(TABLE_CARD_SUFFIX, PLAY_CARD, PLAY_CARD_MARK)
 def play_card(table_id: TableIdInPath, body: PlayCardRequest) -> PlayCardCommand:
-    """Play one card from your hand on your turn; take it from the ask's `legal_cards`."""
+    """Play a card on your turn, one of the ask's `legal_cards`."""
     return PlayCardCommand(command_id=body.command_id, table_id=table_id, version=body.version, card=card_of(body))
 
 

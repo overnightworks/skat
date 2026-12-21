@@ -108,6 +108,16 @@ export const LEVEL_WORDS: Record<Level, string> = {
     ouvert: words["result.levelOuvert"],
 };
 
+const DEMANDED_WORDS: Record<Exclude<Announcement, "none">, string> = {
+    schneider: words["result.demandedSchneider"],
+    schwarz: words["result.demandedSchwarz"],
+};
+
+/** The level a refused give-up demands, as „… Pflicht“. */
+export function demandedWord(level: Exclude<Announcement, "none">): string {
+    return DEMANDED_WORDS[level];
+}
+
 // The announced level that only a demand reached reads as the demand: the declarer made no such announcement. A level the
 // declaration's own announcement reaches, and every other level, reads as it always did.
 export function levelWord(
@@ -115,9 +125,9 @@ export function levelWord(
     { announcement, demanded }: { announcement: Announcement; demanded: Announcement },
 ): string {
     if (level === "schneider_announced" && announcement === "none" && demanded !== "none")
-        return words["result.demandedSchneider"];
+        return demandedWord("schneider");
     if (level === "schwarz_announced" && demanded === "schwarz" && announcement !== "schwarz")
-        return words["result.demandedSchwarz"];
+        return demandedWord("schwarz");
     return LEVEL_WORDS[level];
 }
 
