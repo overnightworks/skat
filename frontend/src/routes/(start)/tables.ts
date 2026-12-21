@@ -111,7 +111,6 @@ export type {
     SidesAnswer as Sides,
     StandingAnswer as Standing,
     TakenAnswer as Taken,
-    TurnStateAnswer as TurnState,
 } from "#lib/wire.ts";
 export type Awaiting = (typeof AWAITING_TOKENS)[number];
 export type AuctionAction = (typeof AUCTION_ACTION_TOKENS)[number];
