@@ -3,6 +3,6 @@ agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
 role = "builder"
 base = "175fe2b116ff2d7faa27d1b21abe0f765b4212a6"
 branch = "claude/issue-1403-skat-pins-quality-v0-37-0"
-scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "src/skat/web/constants.py"]
+scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "Makefile", "pyproject.toml", "src/skat/web/constants.py", "src/skat/web/presence_roster.py", "src/skat/web/settings.py", "src/skat/web/wakes.py", "uv.lock"]
 opened_commit = "ad6a5f5d9c1908fc30aa62283d446656484d46d0"
 whole_reason = "One pin move: the release's new rows and the pin that brings them move together."
