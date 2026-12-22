@@ -1,0 +1,8 @@
+claim_id = "9a06c4fa123543afb53ff23c187a6ff5"
+agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
+role = "builder"
+base = "9d2436786c71e85b9925d1d935244cad3c4a6164"
+branch = "claude/issue-1397-s9a-a-failed-renewal-at-mcp-and-a-stoppi"
+scope = ["README.md", "src/skat/store/migrate.py", "src/skat/web/mcp.py", "src/skat/web/presence.py", "tests/host/test_main_pod_stopped.py", "tests/web/test_presence_agent_lease.py", "tests/web/test_presence_next_deal.py"]
+opened_commit = "8f60d95e6be9632a31ed513eaf29e1a8bbf899de"
+whole_reason = "Three small gaps before a second pod, read in one sitting and proven together with the replacement of one pod."
