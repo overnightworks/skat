@@ -14,7 +14,6 @@ from tests.e2e.support.call_frame import (
     CALL_HOST,
     CALL_ORIGIN,
     CALL_PORT,
-    CHAIR,
     FRAME,
     FRAME_REFUSED,
     HTTP_OK,
@@ -32,7 +31,7 @@ from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import PHONE_SIDEWAYS, SMALL_PHONE
 from tests.e2e.support.table_menu import menu_button, open_agents_panel
-from tests.e2e.support.tables import open_new_table, table_answer, table_id_of
+from tests.e2e.support.tables import chairs_of, open_new_table, table_answer, table_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -113,7 +112,7 @@ def test_a_table_stays_out_of_every_frame_but_the_configured_call_origins(
         visitor.goto(f"{origin}/")
 
     expect(visitor.locator(FRAME)).to_be_attached()
-    expect(visitor.frame_locator(FRAME).locator(CHAIR)).to_have_count(0)
+    expect(chairs_of(visitor.frame_locator(FRAME))).to_have_count(0)
 
 
 def test_the_call_origin_shows_the_table_signed_in_and_the_frame_reads_and_streams_as_the_page_does(
@@ -132,7 +131,7 @@ def test_the_call_origin_shows_the_table_signed_in_and_the_frame_reads_and_strea
             visitor.expect_response(lambda response: response.url == read_address + TABLE_EVENTS_SUFFIX) as stream,
         ):
             visitor.goto(f"{call_origin}/")
-        expect(visitor.frame_locator(FRAME).locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(visitor.frame_locator(FRAME))).to_have_count(THREE_CHAIRS)
 
     assert (read.value.status, stream.value.status) == (HTTP_OK, HTTP_OK)
 

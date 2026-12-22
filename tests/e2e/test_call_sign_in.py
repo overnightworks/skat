@@ -34,7 +34,6 @@ from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     CALL_PORT,
-    CHAIR,
     FRAME,
     FRAME_REFUSED,
     OTHER_HOST,
@@ -49,7 +48,7 @@ from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, SMALL_PHONE, WIDTHS
 from tests.e2e.support.sessions import end_sessions_of, holds_a_session
 from tests.e2e.support.table_menu import open_account_panel
-from tests.e2e.support.tables import open_new_table
+from tests.e2e.support.tables import chairs_of, open_new_table
 from tests.support.sign_in_settings import TEST_ISSUER
 from tests.support.signed_in import signed_in_member
 
@@ -184,7 +183,7 @@ def frame_a_table(
                 routed_starts=[],
             )
             if username is not None:
-                expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+                expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS)
             elif not script_withheld:
                 wait_for_script(framed)
             return framed
@@ -205,7 +204,7 @@ def test_a_signed_out_frame_signs_in_in_a_separate_window_that_closes_and_the_fr
     framed = frame_a_table(**form_factor)
     framed.route_sign_in(signing_server, username="anna")
     expect(framed.log_in).to_be_visible()
-    expect(framed.frame.locator(CHAIR)).to_have_count(0)
+    expect(chairs_of(framed.frame)).to_have_count(0)
     held_callbacks: list[Route] = []
     callback_released = Event()
     framed.visitor.context.route(
@@ -220,7 +219,7 @@ def test_a_signed_out_frame_signs_in_in_a_separate_window_that_closes_and_the_fr
     callback_released.set()
     for held in held_callbacks:
         held.continue_()
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert window.is_closed()
     assert framed.frame_address == table_url(signing_server, framed.path)
     assert framed.has_session()
@@ -293,7 +292,7 @@ def test_a_sign_in_finished_in_another_window_brings_the_table_when_the_sign_in_
 
     window.close()
 
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -337,7 +336,7 @@ def test_a_blocked_window_leaves_a_plain_link_whose_tab_signs_in_and_brings_the_
         framed.frame.get_by_role("link", name=OPEN_IN_TAB).click()
     expect(opened.value).to_have_url(f"{signing_server.base_url}{framed.path}")
 
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert framed.frame_address == table_url(signing_server, framed.path)
 
 
@@ -429,13 +428,13 @@ def test_a_legal_link_of_the_table_opens_the_central_page_in_a_new_tab_and_the_t
         else:
             visitor.goto(f"{signing_server.base_url}{path}")
             table = visitor
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
 
         with visitor.context.expect_page() as opened:
             open_account_panel(table).get_by_role("link", name=text(SOURCE_LANGUAGE, link_name), exact=True).click()
 
         assert opened.value.url == LEGAL_LINKS[link_name]
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
         if framed:
             assert visitor.frames[1].url == table_url(signing_server, path)
 
@@ -472,9 +471,9 @@ def test_a_framed_table_whose_session_ended_shows_the_sign_in_face_and_one_tap_b
     lose_the_session(framed, open_person, signing_server, "gina")
 
     expect_the_call_sign_in_face(framed)
-    expect(framed.frame.locator(CHAIR)).to_have_count(0)
+    expect(chairs_of(framed.frame)).to_have_count(0)
     window = start_sign_in(framed)
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert window.is_closed()
     assert framed.frame_address == table_url(signing_server, framed.path)
     assert framed.has_session()
@@ -502,7 +501,7 @@ def test_a_framed_table_whose_issuer_session_ended_too_signs_in_again_in_the_win
     framed.route_sign_in(signing_server, username="hugo")
     start_sign_in(framed)
 
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert framed.frame_address == table_url(signing_server, framed.path)
     assert [urlsplit(url).path for url in framed.sign_in_starts] == [AUTH_START_PATH]
 
@@ -593,7 +592,7 @@ def test_a_top_level_call_mode_table_whose_session_ended_signs_in_again_through_
     ben = record_page_errors(open_person(username="ben", **form_factor), page_errors, console=False)
     sign_in_starts = sign_in_at_issuer(ben, e2e_server, username="ben")
     ben.goto(table_url(e2e_server, path))
-    expect(ben.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(ben)).to_have_count(THREE_CHAIRS)
     ben.evaluate("window.sameDocument = true")
     end_sessions_of(e2e_server, "ben")
 
@@ -601,7 +600,7 @@ def test_a_top_level_call_mode_table_whose_session_ended_signs_in_again_through_
 
     ben.wait_for_function("() => window.sameDocument !== true")
     expect(ben).to_have_url(f"{e2e_server.base_url}{path}")
-    expect(ben.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(ben)).to_have_count(THREE_CHAIRS)
     assert [urlsplit(url).path for url in sign_in_starts] == [AUTH_START_PATH]
     return_path = f"{path}?{SIGNED_IN_AGAIN_QUERY_NAME}=1"
     assert parse_qs(urlsplit(sign_in_starts[0]).query) == {RETURN_PATH_QUERY_NAME: [return_path]}
@@ -630,7 +629,7 @@ def test_a_signed_out_top_level_call_mode_table_goes_through_the_start_route_and
     visitor.goto(address)
 
     expect(visitor).to_have_url(address)
-    expect(visitor.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(visitor)).to_have_count(THREE_CHAIRS)
     assert [parse_qs(urlsplit(url).query) for url in sign_in_starts] == [call_mode_return_path]
 
 
@@ -638,7 +637,7 @@ def test_a_framed_table_whose_stream_ends_without_a_refusal_says_so_and_comes_ba
     frame_a_table: Callable[..., FramedTable], signing_server: RunningServer
 ) -> None:
     framed = frame_a_table(username="ines", console=False)
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS)
     streams: list[str] = []
 
     def end_the_first_stream(route: Route) -> None:
@@ -660,6 +659,6 @@ def test_a_framed_table_whose_stream_ends_without_a_refusal_says_so_and_comes_ba
     reconnecting = framed.frame.get_by_role("status").filter(has_text=RECONNECTING)
     expect(reconnecting).to_be_visible(timeout=WAIT_MILLISECONDS)
     expect(reconnecting).to_be_hidden(timeout=WAIT_MILLISECONDS)
-    expect(framed.frame.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS)
     assert framed.visitor.frames[1].evaluate("window.sameDocument") is True
     assert framed.sign_in_starts == []

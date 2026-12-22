@@ -1,5 +1,6 @@
 <script lang="ts">
     import { BEACH_VIEWS, beachOf, type BeachSize } from "#lib/strandScene.ts";
+    import { marks } from "#lib/table/anchors.ts";
 
     // The two blessed frames, drawn behind the table: the phone's and the desktop's; the stylesheet shows the one that
     // fits the viewport. Each holds its own gradients, so no id stands twice in the page.
@@ -7,7 +8,7 @@
     const SIZES: readonly BeachSize[] = ["phone", "desktop"];
 </script>
 
-<div class="strand-scene" aria-hidden="true" data-call-backdrop>
+<div class="strand-scene" aria-hidden="true" {@attach marks({ role: "backdrop" })}>
     {#each SIZES as size (size)}
         {@const beach = beachOf(size)}
         {@const view = BEACH_VIEWS[size]}

@@ -9,7 +9,7 @@
     import { grumblingAt, ring, stopRinging } from "#lib/bell.svelte.ts";
     import { tableShowing, type Presenter } from "#lib/closingHand.ts";
     import { springsUp, stampBetween } from "#lib/cues.ts";
-    import { browserCallHost, callStartAddress, isFramedInCallMode, readCallOrigin } from "#lib/callFrame.ts";
+    import { browserCallHost, callStartAddress, readCallOrigin } from "#lib/callFrame.ts";
     import {
         answerGiveUp,
         giveUpAsk,
@@ -46,7 +46,6 @@
     import AwayMark from "#lib/ui/AwayMark.svelte";
     import CallKey from "#lib/ui/CallKey.svelte";
     import BackFan from "#lib/ui/BackFan.svelte";
-    import CallSeats from "#lib/ui/CallSeats.svelte";
     import DecidingPlaque from "#lib/ui/DecidingPlaque.svelte";
     import OpenHand from "#lib/ui/OpenHand.svelte";
     import OpenTag from "#lib/table/OpenTag.svelte";
@@ -132,6 +131,9 @@
     import { playedThisHand, resetPlayedThisHand, tellPlayedThisHand } from "#lib/table/playedThisHand.svelte.ts";
     import { seatRefusalLine } from "#lib/seatRefusal.ts";
     import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
+    import { marks as anchorMark } from "#lib/table/anchors.ts";
+    import { call } from "#lib/table/call.svelte.ts";
+    import CallSeats from "#lib/table/CallSeats.svelte";
     import Surface from "#lib/table/Surface.svelte";
     import { beatOf, receiveReactions, resetReactions, tapCounts } from "#lib/tableReactions.svelte.ts";
     import { armSound, soundForCues } from "#lib/tableSound.ts";
@@ -297,9 +299,8 @@
 
     const seated = $derived(outcome?.kind === "table" && outcome.table.chairs.some((chair) => chair.is_mine));
 
-    const callMode = isFramedInCallMode();
-    // The call's first valid greeting takes Skat's own bar away; a call that never greets leaves it.
-    let greeted = $state(false);
+    // The call's first valid greeting, which `call.greeted` tells, takes Skat's own bar away; a call that never greets leaves it.
+    const callMode = call.framed;
     // The Anruf key stands in the bottom strip of a seated player, only where the call app's origin is configured, and not inside a call, which already is one.
     let callOrigin: string | null = $state(null);
     const callAddress = $derived(callOrigin === null ? null : callStartAddress(callOrigin, id));
@@ -343,7 +344,7 @@
             onseries={() => {
                 seriesOpen = true;
             }}
-            count={greeted ? seriesCountText(table) : null}
+            count={call.greeted ? seriesCountText(table) : null}
             onstand={() => {
                 standFromTable(table);
             }}
@@ -357,6 +358,9 @@
     {/if}
 {/snippet}
 
+{#if callMode}
+    <CallSeats tableId={id} {outcome} newest={newestTable} />
+{/if}
 {#if currentSettings().newLook && face !== null}
     <Surface look={lookUnderConstruction} {face} kitWords={data.kitWords} {streamedVersion} {seatedAgents} />
 {:else}
@@ -368,15 +372,12 @@
         data-motion={motionInForce()}
         data-style={tableStyle()}
     >
-        <div class="room-paint" aria-hidden="true" data-call-backdrop></div>
-        {#if callMode}
-            <CallSeats tableId={id} {outcome} newest={newestTable} ongreeted={() => (greeted = true)} />
-        {/if}
+        <div class="room-paint" aria-hidden="true" {@attach anchorMark({ role: "backdrop" })}></div>
         <StyleScene style={outcome?.kind === "table" ? outcome.table.style : null} />
         <CardSprite />
         <TableBar
             {callMode}
-            {greeted}
+            greeted={call.greeted}
             attention={lobbyWaiting.count}
             connected={connection.connected}
             bind:rulesOpen
@@ -396,7 +397,7 @@
                 {@render tableMenu("bar")}
             {/snippet}
         </TableBar>
-        <main class="stage" class:stale={!connection.connected} class:after-drop={greeted}>
+        <main class="stage" class:stale={!connection.connected} class:after-drop={call.greeted}>
             {#if outcome?.kind === "table" && outcome.table.ended !== null}
                 <TableClosed ended={outcome.table.ended} />
             {:else if outcome?.kind === "table"}
@@ -516,7 +517,7 @@
                 {:else if !outcome.table.hand?.declaring}
                     <WaitingPlaque table={outcome.table} {passedIn} {waits} said={bidsSaid()} />
                 {/if}
-                <div class="felt-paint" aria-hidden="true" data-call-backdrop></div>
+                <div class="felt-paint" aria-hidden="true" {@attach anchorMark({ role: "backdrop" })}></div>
                 <div class="felt">
                     <look.renderer {look} scene={{ taps: tapCounts() }} {intents} />
                     <ThrownEmotes chairs={outcome.table.chairs} />
@@ -575,12 +576,18 @@
                             class:shaken={grumblingAt(chair.seat) !== null}
                             data-seat={chair.seat}
                             data-moving={chairMoving(chair.seat)}
+                            data-see-through={call.seeThrough.has(chair.seat) ? "" : undefined}
                         >
                             {#if chair.is_mine}
-                                <span class="bar-pill" aria-hidden="true" data-call-backdrop></span>
+                                <span class="bar-pill" aria-hidden="true" {@attach anchorMark({ role: "backdrop" })}
+                                ></span>
                             {/if}
                             {#if chair.occupant_name !== null}
-                                <span class="tile" class:agent={chair.occupant_kind === "agent"}>
+                                <span
+                                    class="tile"
+                                    class:agent={chair.occupant_kind === "agent"}
+                                    {@attach anchorMark({ role: "chair", seat: chair.seat })}
+                                >
                                     {#if chair.occupant_kind === "agent"}
                                         <span class="orb" aria-hidden="true">
                                             <AgentSparkle />

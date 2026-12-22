@@ -40,7 +40,6 @@
     inset: 0;
     overflow: clip;
     color: var(--ink);
-    background: var(--room-0);
     font-family: var(--font-body);
     font-size: calc(16 * var(--u));
     line-height: 1.25;
@@ -80,10 +79,18 @@
     box-sizing: border-box;
 }
 
+/* The room is the look's whole opaque ground: a call cuts its windows out of it, so nothing else behind the table paints. */
 [data-look="lampe"] .room {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse 95% 62% at 50% 38%, var(--room-2), var(--room-1) 48%, var(--room-0) 100%);
+    background: radial-gradient(ellipse 95% 62% at 50% 38%, var(--room-2), var(--room-1) 48%, var(--room-0) 100%)
+        var(--room-0);
+}
+
+/* A table framed in a call lies over the call's video, so the page is dark and transparent as the call's frame is: a
+   frame of another colour scheme than the page around it would get an opaque canvas. */
+:root:has([data-look="lampe"][data-framed="true"]) {
+    color-scheme: dark;
 }
 
 [data-look="lampe"] .wall {

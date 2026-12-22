@@ -43,6 +43,8 @@ class Family(StrEnum):
     """A region of the table surface: the part one slice draws on a look, with the readers that read it there.
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
+    `CALL` is the call's frame: the greeting and the chairs' boxes and see-through holes, which both looks draw.
+    `CALL_PAGE` is what the framed page itself shows of the call: its bar, menu and fit, which today's surface draws.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `BID_CHIPS` is today's row of bid chips, which no look under construction draws.
     `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
@@ -91,6 +93,7 @@ class Family(StrEnum):
     TODAYS_RESULT_CARD = "today's result card, read through the old surface's readers"
     THROWN = "thrown emotes"
     CALL = "call"
+    CALL_PAGE = "the framed page's own bar, menu and fit"
     FRAME = "frame"
     SETTINGS = "settings"
     STYLE = "the table's style chooser"
@@ -184,6 +187,9 @@ CLOSED_RANKS = Reader(Family.SERIES_END, "the ranks of an ended table")
 CLOSED_GAMES = Reader(Family.SERIES_END, "the keys of an ended table's games")
 NEWEST_CLOSED_GAME = Reader(Family.SERIES_END, "the key of an ended table's newest game")
 LIST_FAILURE = Reader(Family.SERIES, "the sentence of a list of games that could not be read")
+TILE_BOXES = Reader(Family.CALL, "the boxes of the occupied chairs' tiles, which the call is told")
+WATCH_THE_HOLES = Reader(Family.CALL, "the watch on the chairs that stop being see-through")
+HOLES_CLOSED = Reader(Family.CALL, "the seats of the chairs that stopped being see-through")
 
 
 class RegionNotDrawnError(AssertionError):
@@ -260,6 +266,44 @@ def cards_drawn(scope: Scope | Locator) -> list[tuple[str, str]]:
         "(faces) => faces.map((face) => [face.dataset.suit, face.dataset.rank])"
     )
     return [(suit, rank) for suit, rank in drawn]
+
+
+# Keeps on window.closedHoles the seat of each chair that stops being see-through, from now on; both looks mark such a
+# chair with the attribute and carry its seat.
+_WATCHING_THE_HOLES = """() => {
+    window.closedHoles = [];
+    new MutationObserver((records) => {
+        for (const { target } of records) {
+            if (!target.hasAttribute("data-see-through")) closedHoles.push(Number(target.dataset.seat));
+        }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-see-through"] });
+}"""
+
+
+def watch_the_holes(scope: Scope) -> None:
+    """From now on the page records on `window.closedHoles` each chair whose hole stops being see-through."""
+    scope.locator("body").evaluate(_WATCHING_THE_HOLES)
+
+
+_BOXES_OF_THE_OCCUPIED = """(chairs, [occupied, tile]) => chairs
+    .filter((chair) => chair.querySelector(occupied))
+    .sort((first, second) => first.dataset.seat - second.dataset.seat)
+    .map((chair) => {
+        const rect = chair.querySelector(tile).getBoundingClientRect();
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+    })"""
+
+
+def occupied_boxes(chairs: Locator, *, occupied: str, tile: str) -> list[dict[str, float]]:
+    """The box of the `tile` of each of `chairs` that has an `occupied` element, in seat order."""
+    boxes: list[dict[str, float]] = chairs.evaluate_all(_BOXES_OF_THE_OCCUPIED, [occupied, tile])
+    return boxes
+
+
+def holes_closed(scope: Scope) -> list[int]:
+    """The seats of the chairs that stopped being see-through since `watch_the_holes`."""
+    seats: list[int] = scope.locator("body").evaluate("() => closedHoles")
+    return seats
 
 
 SERIES_LIST = text(SOURCE_LANGUAGE, "table.seriesList")

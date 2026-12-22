@@ -180,13 +180,15 @@ class SkatProcess:
     def output(self) -> str:
         return self._log_path.read_text(errors="replace")
 
-    def log_lines(self, event: str) -> list[LogLine]:
-        """The JSON lines of this event that the process has completely written so far; a half-written last line is
-        not yet a line.
-        """
+    def lines(self) -> list[LogLine]:
+        """The JSON lines that the process has completely written so far; a half-written last line is not yet a line."""
         written = self.output()
         complete = written[: written.rfind("\n") + 1]
-        return LogStream(complete, strict=False).events(event)
+        return LogStream(complete, strict=False).all()
+
+    def log_lines(self, event: str) -> list[LogLine]:
+        """The completely written JSON lines of this event."""
+        return [line for line in self.lines() if line.get("event") == event]
 
     def log_lines_within(self, event: str, *, matching: Callable[[LogLine], bool] = bool) -> list[LogLine]:
         """The JSON lines of this event that satisfy `matching`, once the process has written at least one; the test

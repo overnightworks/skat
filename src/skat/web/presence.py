@@ -641,7 +641,7 @@ class Presence:
         """Ask for a table's next deal with no pause; the table's own rule decides under its row lock.
 
         A failure of any kind, not only a failed roster read, is logged and stored as the deal due now, which the next
-        sweep of any pod asks for again.
+        sweep of any pod asks for again; so is a deal not made once the presence has stopped.
         """
         run = self._timer_runs.start(PresenceTimer.NEXT_DEAL, table_id, table_id=table_id)
         try:
@@ -656,6 +656,8 @@ class Presence:
         run.succeeded()
         if dealt:
             self.wake_table(table_id)
+        elif self._stopped:
+            await self._store_deal(table_id, self._next_deal.defer)
 
     async def _store_deal(self, table_id: str, store: Callable[[str], Awaitable[None]]) -> None:
         run = self._timer_runs.start(PresenceTimer.NEXT_DEAL_WRITE, table_id, table_id=table_id)
