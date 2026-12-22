@@ -4,6 +4,8 @@ and the key the page of one gave calls the agent through the other.
 
 import asyncio
 import json
+import logging
+import time
 from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -15,6 +17,7 @@ from webauth.config import installed_web_auth_config
 from skat.host.app import create_app
 from skat.table.reacting import REACTIONS_PER_WINDOW, Reaction
 from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
+from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
 from skat.web.reacting import TABLE_REACTION_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
@@ -44,7 +47,7 @@ def settled_leases(redis_url):
 @pytest.fixture
 def pods(sign_in_settings, redis_url):
     """Two servers of one app over one set of accounts and tables and one Redis; each a `SimpleNamespace` of the
-    address and the issuer that signs the agents' tokens, which both trust.
+    address, the issuer that signs the agents' tokens, which both trust, and the running server with its thread.
     """
     settled_leases(redis_url)
     settings = sign_in_settings(host=LOOPBACK, port=free_port(), redis_url=redis_url)
@@ -73,6 +76,8 @@ def pods(sign_in_settings, redis_url):
                     issuer=issuer,
                     stores=stores,
                     config=installed_web_auth_config(app),
+                    server=server,
+                    thread=thread,
                 )
             )
         yield servers
@@ -143,6 +148,35 @@ def test_an_agent_listening_on_one_server_is_listed_and_called_through_the_other
     assert [(each["name"], each["key"]) for each in gave["rows"]] == [("Nova", row["key"])]
     assert (row["name"], row["state"], called.status_code) == ("Nova", "available", 200)
     assert called.json()["rows"][0]["state"] == "inviting"
+
+
+def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_listens_on_the_other(pods, felix_at_a_table):
+    felix, table_id = felix_at_a_table
+    stopping, staying = pods
+    errors = []
+    handler = logging.Handler(logging.ERROR)
+    handler.emit = errors.append
+    agent = ListeningAgent(stopping, felix.id, "Nova", NOVA)
+    # uvicorn's loggers do not propagate once its own logging is set up, so the handler goes on its logger.
+    logging.getLogger("uvicorn.error").addHandler(handler)
+    try:
+        began = time.monotonic()
+        stopping.server.should_exit = True
+        stopping.thread.join(STARTED_WITHIN_SECONDS)
+        stopped_after = time.monotonic() - began
+        completed = agent.listen_completed_within(STARTED_WITHIN_SECONDS)
+        with felix_watching(staying, felix, table_id):
+            between = agents_at(staying, felix, table_id)["rows"]
+            again = ListeningAgent(staying, felix.id, "Nova", NOVA)
+            again.close()
+    finally:
+        logging.getLogger("uvicorn.error").removeHandler(handler)
+        agent.close()
+
+    assert stopped_after < GRACEFUL_SHUTDOWN_SECONDS
+    assert [record.getMessage() for record in errors] == []
+    assert completed
+    assert [(row["name"], row["state"]) for row in between] == [("Nova", "available")]
 
 
 def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other(pods, felix_at_a_table):

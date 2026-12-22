@@ -46,6 +46,7 @@ class ListeningAgent:
         self._opened = threading.Event()
         self._acknowledged = threading.Event()
         self._woken = threading.Event()
+        self._completed = threading.Event()
         self._stopping = asyncio.Event()
         self._session: MemberSession
         self._stream: asyncio.Task[None] | None = None
@@ -81,6 +82,7 @@ class ListeningAgent:
                     self._woken.set()
                     async for _wake in wakes:
                         self._woken.set()
+                    self._completed.set()
             except Unreachable:
                 continue
 
@@ -89,6 +91,10 @@ class ListeningAgent:
 
     def _run(self, coroutine: Any) -> Any:
         return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(REQUEST_SECONDS)
+
+    def listen_completed_within(self, seconds: float) -> bool:
+        """Whether the server ended a listen as completed within `seconds`; a stream cut mid-answer counts not."""
+        return self._completed.wait(seconds)
 
     def invitation_within(self, page: Page, seconds: float) -> Standing:
         """The standing that holds the invitation: the agent reads its standing at each wake until one does. Between
