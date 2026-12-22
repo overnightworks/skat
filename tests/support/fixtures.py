@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from skat.store.migrate import create_store_engine
 from tests.support.database_relay import DatabaseRelay
 from tests.support.postgres import created_database, migrated_template
 from tests.support.redis import fresh_database_url
@@ -12,6 +13,8 @@ from tests.support.sign_in_settings import SignInSettings, build_sign_in_setting
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
+
+    from sqlalchemy import Engine
 
 
 @pytest.fixture
@@ -31,6 +34,14 @@ def database_url(postgres_template: str) -> Iterator[str]:
     """A migrated database of this test's own."""
     with created_database(postgres_template) as url:
         yield url
+
+
+@pytest.fixture
+def engine(database_url: str) -> Iterator[Engine]:
+    """A store engine on the test's migrated database."""
+    engine = create_store_engine(database_url)
+    yield engine
+    engine.dispose()
 
 
 @pytest.fixture

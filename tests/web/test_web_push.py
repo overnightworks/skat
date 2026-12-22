@@ -10,7 +10,6 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from logline.testing import captured
 from sqlalchemy import select
 
-from skat.store.migrate import create_store_engine
 from skat.store.schema import web_push_subscriptions
 from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -79,13 +78,6 @@ class Devices:
     def rows(self):
         with self.engine.connect() as connection:
             return connection.execute(select(web_push_subscriptions)).all()
-
-
-@pytest.fixture
-def engine(database_url):
-    engine = create_store_engine(database_url)
-    yield engine
-    engine.dispose()
 
 
 @pytest.fixture
