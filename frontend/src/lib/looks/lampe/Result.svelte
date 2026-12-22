@@ -111,7 +111,7 @@
                                     </span>
                                 {/if}
                             </span>
-                            <span class="player typed-name" aria-hidden="true">{dealt.player}</span>
+                            <span class="player" class:typed-name={dealt.typed} aria-hidden="true">{dealt.player}</span>
                         </span>
                     {/each}
                 </div>

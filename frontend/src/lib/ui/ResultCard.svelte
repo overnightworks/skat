@@ -98,7 +98,9 @@
                             <OutcomeSeal {seal} />
                         {/if}
                     </span>
-                    <span class="tag"><span class="dot typed-name" aria-hidden="true">{by.initial}</span></span>
+                    <span class="tag">
+                        <span class="dot" class:typed-name={by.typed} aria-hidden="true">{by.initial}</span>
+                    </span>
                 </li>
             {/each}
         </ul>

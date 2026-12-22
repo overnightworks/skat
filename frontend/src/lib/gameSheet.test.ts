@@ -13,7 +13,12 @@ describe("gameSheetView of a declared game", () => {
     it("counts the declarer against the opponents, each by the name stored with the game", () => {
         expect(view.count).toMatchObject({
             kind: "declared",
-            sides: { declarer: "Ben", opponents: expect.stringMatching(/Anna.*Cleo/u) as unknown },
+            sides: {
+                declarer: "Ben",
+                declarerTyped: true,
+                opponents: expect.stringMatching(/Anna.*Cleo/u) as unknown,
+                opponentsTyped: true,
+            },
             points: { declarer: 21, opponents: 99 },
         });
     });
