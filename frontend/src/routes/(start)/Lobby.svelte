@@ -202,7 +202,7 @@
                             {#if seat.agent}
                                 <span class="orb" aria-hidden="true"><AgentSparkle /></span>
                             {:else}
-                                <span class="initial" aria-hidden="true">{seat.initial}</span>
+                                <span class="initial typed-name" aria-hidden="true">{seat.initial}</span>
                             {/if}
                         </span>
                     </div>
