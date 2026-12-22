@@ -2,8 +2,8 @@
 
 Two clients share the person's session: `sticky` keeps every cookie it is answered, as a browser does, and `roaming`
 never sends the route cookie, so any pod may answer it. Both hold a table stream and probe every tick, they stand up
-and sit down in turn, and `roaming` reads the table's page, its files and the series list. The report holds codes and counts only.
-Exit 0 is green and 1 red; a green run proves a rollout only when the report says `rolled=yes`.
+and sit down in turn, and `roaming` reads the table's page, its files and the series list. The report holds codes and
+counts only. Exit 0 is green and 1 red; a green run proves a rollout only when the report says `rolled=yes`.
 """
 
 import argparse
@@ -218,11 +218,12 @@ class Journey:
                 self.counts.cuts += 1
             if not viewed:
                 raise RedError("step=stream code=no-view")
+            self.shown[index] = 0  # until the stream opened again shows its view
             ended_at = time.monotonic()
 
-    async def shown_by_both(self, version: int) -> None:
+    async def shown_by_both(self, version: int, *, within: float = VIEW_WITHIN_SECONDS) -> None:
         try:
-            async with asyncio.timeout(VIEW_WITHIN_SECONDS), self.changed:
+            async with asyncio.timeout(within), self.changed:
                 await self.changed.wait_for(lambda: min(self.shown) >= version)
         except TimeoutError:
             raise RedError("step=stream code=version-late") from None
@@ -326,6 +327,8 @@ class Journey:
                     rounds.create_task(self.end_in_time())
                 if self.seated:
                     await self.act()
+                # A stream still opening again has as long as any stream to show its view.
+                await self.shown_by_both(self.version, within=ANSWER_WITHIN_SECONDS)
                 for stream in followed:
                     stream.cancel()
         except Exception:

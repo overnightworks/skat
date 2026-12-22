@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING
 
 from scripts.live_journey import ROUTE_COOKIE
+from skat.web.tables import TABLE_EVENTS_SUFFIX
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.skat_process import LOOPBACK, REQUEST_TIMEOUT_SECONDS, STOP_DEADLINE_SECONDS
 
@@ -31,6 +32,9 @@ HOP_HEADERS = frozenset({"connection", "content-length", "transfer-encoding", "k
 class Fault(Enum):
     BAD_GATEWAY = auto()  # answered 502 without reaching a process
     ANSWER_LOST = auto()  # the process does the request, the client's connection closes unanswered
+    SILENT_STREAM = auto()  # a stream opens and never sends an event
+    # Armed by a request, these strike the first table view a stream is sent from then on.
+    STREAM_ENDS = auto()  # that stream ends after the view, and no stream opened from then on sends an event
 
 
 @dataclass
@@ -58,6 +62,7 @@ class TwoPodEdge(ThreadingHTTPServer):
         self._pods = [_Pod(process) for process in processes]
         self._turns: Counter[str] = Counter()
         self._arranged: list[_Arranged] = []
+        self._at_next_view: Fault | None = None
         self._streams: set[socket.socket] = set()
         self._changed = threading.Condition()
 
@@ -92,8 +97,19 @@ class TwoPodEdge(ThreadingHTTPServer):
                 if path.endswith(arranged.path_end):
                     if arranged.once:
                         self._arranged.remove(arranged)
+                    if arranged.fault is Fault.STREAM_ENDS:
+                        self._at_next_view = arranged.fault
+                        return None
                     return arranged.fault
             return None
+
+    def struck(self) -> Fault | None:
+        """The armed fault of the view about to be sent, which strikes this view alone."""
+        with self._changed:
+            fault, self._at_next_view = self._at_next_view, None
+            if fault is Fault.STREAM_ENDS:
+                self._arranged.append(_Arranged(Fault.SILENT_STREAM, TABLE_EVENTS_SUFFIX, once=False))
+            return fault
 
     @contextmanager
     def pod_for(self, path: str, route: str | None) -> Iterator[tuple[_Pod, bool]]:
@@ -145,6 +161,11 @@ class _Forwarder(BaseHTTPRequestHandler):
         if fault is Fault.BAD_GATEWAY:
             self._answer(502, [], b"")
             return
+        if fault is Fault.SILENT_STREAM:
+            self._head(200, [("Content-Type", "text/event-stream")], ("Transfer-Encoding", "chunked"))
+            self.rfile.read(1)  # returns once the client has gone
+            self.close_connection = True
+            return
         cookies = SimpleCookie(self.headers.get("cookie", ""))
         route = cookies[ROUTE_COOKIE].value if ROUTE_COOKIE in cookies else None
         with self.server.pod_for(self.path, route) as (pod, moved):
@@ -187,7 +208,10 @@ class _Forwarder(BaseHTTPRequestHandler):
         try:
             self._head(response.status, headers, ("Transfer-Encoding", "chunked"))
             while chunk := response.read1():
+                fault = self.server.struck() if chunk.startswith(b"data: ") else None
                 self.wfile.write(b"%X\r\n%s\r\n" % (len(chunk), chunk))
+                if fault is Fault.STREAM_ENDS:
+                    break
             self.wfile.write(b"0\r\n\r\n")
         except OSError, http.client.HTTPException:
             self.close_connection = True

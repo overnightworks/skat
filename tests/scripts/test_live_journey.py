@@ -87,10 +87,14 @@ class Drive:
     next_release: Path
     journeys: list[RunningJourney]
 
-    def start(self, span: float) -> RunningJourney:
+    def launch(self, span: float) -> RunningJourney:
         state = storage_state(self.directory / "state.json", self.cookie)
         journey = RunningJourney(self.directory, self.edge.origin, state, span)
         self.journeys.append(journey)
+        return journey
+
+    def start(self, span: float) -> RunningJourney:
+        journey = self.launch(span)
         journey.ready()
         return journey
 
@@ -196,6 +200,16 @@ def test_a_broken_moment_turns_the_run_red_and_names_it(drive, broken_by: Callab
 
     assert (status, line[: len(cause)]) == (1, cause)
     assert drive.cookie.partition("=")[2] not in line
+
+
+def test_a_stream_that_shows_no_view_again_after_the_last_act_turns_the_run_red(drive):
+    # A span of nothing leaves one act, the stand that ends the run.
+    drive.edge.arrange(Fault.STREAM_ENDS, TABLE_STAND_SUFFIX)
+
+    status, line = drive.launch(span=0).ended()
+
+    result = counted(line)
+    assert (status, result["result"], result["step"]) == (1, "red", "stream"), line
 
 
 @pytest.mark.parametrize(
