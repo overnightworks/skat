@@ -132,7 +132,7 @@ class TestMain:
         start_serving(serve_until_sigterm)
 
         (written,) = written_when_the_process_ends
-        lines = logline.testing.LogStream(written, strict=False).all()
+        lines = logline.testing.parse_lines(written)
         assert [line["event"] for line in lines if str(line["event"]).startswith("process.")] == [
             "process.started",
             "process.stopped",
