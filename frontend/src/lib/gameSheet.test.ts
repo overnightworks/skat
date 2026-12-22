@@ -18,6 +18,13 @@ describe("gameSheetView of a declared game", () => {
         });
     });
 
+    it("marks neither side nor a seat of a game stored without names, so skat's own word is compared", () => {
+        const nameless = gameSheetView({ ...GIVEN_UP_SHEET, seat_names: [null, null, null] }, null);
+
+        expect(nameless.count).toMatchObject({ sides: { declarerTyped: false, opponentsTyped: false } });
+        expect(nameless.seats.map((seat) => seat.typed)).toEqual([false, false, false]);
+    });
+
     it("names the declarer's seat by its number", () => {
         expect(view.count).toMatchObject({ kind: "declared", declarer: { seat: 2, name: "Ben" } });
     });

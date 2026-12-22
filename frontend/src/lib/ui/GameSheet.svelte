@@ -27,7 +27,7 @@
         role="img"
         aria-label={label ?? seat.name}
     >
-        <span class="typed-name">{seat.initial}</span>
+        <span class:typed-name={seat.typed}>{seat.initial}</span>
     </span>
 {/snippet}
 

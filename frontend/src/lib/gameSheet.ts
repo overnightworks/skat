@@ -80,7 +80,7 @@ export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetVie
                     : { label: words["table.sheetDurchmarsch"], by: seatOf(count.durchmarsch_seat) },
         };
     }
-    const opponents = seats.filter((seat) => seat.seat !== count.declarer_seat).map((seat) => seat.name);
+    const opponents = seats.filter((seat) => seat.seat !== count.declarer_seat);
     const ending = cards === null ? null : endingLabel(count.ending, cards.tricks.length);
     return {
         seats,
@@ -90,8 +90,8 @@ export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetVie
             sides: {
                 declarer: seatOf(count.declarer_seat).name,
                 declarerTyped: seatOf(count.declarer_seat).typed,
-                opponents: listFormat.format(opponents),
-                opponentsTyped: true,
+                opponents: listFormat.format(opponents.map((seat) => seat.name)),
+                opponentsTyped: opponents.every((seat) => seat.typed),
             },
             points: { declarer: count.declarer_points, opponents: count.opponents_points },
         },
