@@ -4,6 +4,7 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn, cast
 
 import structlog
@@ -407,7 +408,14 @@ def _include_stream_routers(
     app.include_router(
         create_lobby_router(tables, presence, wakes, sessions, slots, heartbeat_seconds, settings.paused_table_days)
     )
-    app.state.stop_streams = presence.stop
+
+
+def _end_streams(presence: Presence, changes: ResourceChanges) -> None:
+    """What a stop of the server ends, in one step of the event loop before the socket closes: the table and lobby
+    streams and the agents' listens.
+    """
+    presence.stop()
+    changes.end_listens()
 
 
 def _include_table_sub_routers(
@@ -666,6 +674,7 @@ def create_app(
     _include_stream_routers(
         app, settings, tables, presence, pods.reactions, wakes, slots, stores.sessions, heartbeat_seconds
     )
+    app.state.stop_streams = partial(_end_streams, presence, changes)
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
     auth.install(app, bearer=mcp.bearer_gate, people=None)

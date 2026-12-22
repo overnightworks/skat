@@ -36,7 +36,7 @@ REQUEST_SECONDS = 30
 class ListeningAgent:
     """The agent `name` of the person whose account is `owner_account`, with an account and a token of its own. It
     listens on its standing from its start until `close`, which ends the stream and joins the thread; close it before
-    the server stops.
+    the server stops, unless `leave_at_the_next_completion` has it leave when the stopping server ends its listen.
     """
 
     def __init__(self, server: RunningServer, owner_account: str, name: str, subject: str) -> None:
@@ -46,6 +46,8 @@ class ListeningAgent:
         self._opened = threading.Event()
         self._acknowledged = threading.Event()
         self._woken = threading.Event()
+        self._completed = threading.Event()
+        self._listens_again = True
         self._stopping = asyncio.Event()
         self._session: MemberSession
         self._stream: asyncio.Task[None] | None = None
@@ -81,6 +83,9 @@ class ListeningAgent:
                     self._woken.set()
                     async for _wake in wakes:
                         self._woken.set()
+                    self._completed.set()
+                    if not self._listens_again:
+                        return
             except Unreachable:
                 continue
 
@@ -89,6 +94,16 @@ class ListeningAgent:
 
     def _run(self, coroutine: Any) -> Any:
         return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(REQUEST_SECONDS)
+
+    def leave_at_the_next_completion(self) -> None:
+        """Ends the listening, instead of listening again, once the server next ends a listen as completed; for a
+        server that stops and so takes no further listen.
+        """
+        self._listens_again = False
+
+    def listen_completed_within(self, seconds: float) -> bool:
+        """Whether the server ended a listen as completed within `seconds`; a stream cut mid-answer counts not."""
+        return self._completed.wait(seconds)
 
     def invitation_within(self, page: Page, seconds: float) -> Standing:
         """The standing that holds the invitation: the agent reads its standing at each wake until one does. Between

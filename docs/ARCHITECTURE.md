@@ -104,6 +104,8 @@ A rolling update runs pods of two releases on one database, so shared data stays
 
 Redis holds nothing durable: its restart resets the limit windows and each pod re-reads its streams. While it cannot answer, every request but `/health` and `/health/live` gets a 503. `/health` reads only the database and is the readiness probe; `/health/live` is the liveness probe and reads neither: it answers 503 only once the presence reports the pod dead, that is the agents' lease lapse service ended unexpectedly or the resource-change subscription failed for good, which only a restart cures; a probe that read the database or Redis would restart every pod for an outage no restart cures.
 
+A stopping pod ends what would otherwise outlast its shutdown bound, in one step before its socket closes: every table and lobby stream, and every agent's listen at `/mcp`, which completes as at its time limit. `skat.host.app` alone says what that step ends. A page opens its stream again on another pod; an agent listens there again and counts as listening in between. Requests in flight then get a short bound to finish.
+
 ## 5. Crosscutting Concepts
 
 ### Trust
