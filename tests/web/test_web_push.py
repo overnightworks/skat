@@ -70,8 +70,11 @@ class Devices:
         assert answer.status_code == 200
         return answer.json()["id"]
 
+    def remove(self, headers, subscription_id):
+        return self.skat.client.delete(f"{SUBSCRIPTIONS}/{subscription_id}", headers=headers)
+
     def removed(self, headers, subscription_id):
-        return self.skat.client.delete(f"{SUBSCRIPTIONS}/{subscription_id}", headers=headers).status_code
+        return self.remove(headers, subscription_id).status_code
 
     def rows(self):
         with self.engine.connect() as connection:
@@ -211,6 +214,20 @@ class TestStoring:
 
         assert devices.removed(anna, subscription_id) == 404
         assert len(devices.rows()) == 1
+
+
+class TestNoStore:
+    def test_every_answer_of_both_routes_forbids_a_cache(self, devices):
+        anna, _ = devices.person()
+        stored = devices.store(anna, subscription())
+        answers = [
+            stored,
+            devices.store(anna, subscription("https://push.example.com/send/dev1ce")),
+            devices.remove(anna, stored.json()["id"]),
+            devices.remove(anna, stored.json()["id"]),
+        ]
+
+        assert [answer.headers.get("cache-control") for answer in answers] == ["no-store"] * len(answers)
 
 
 def endpoint(sent, case):
