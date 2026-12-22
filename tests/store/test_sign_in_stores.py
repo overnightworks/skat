@@ -67,13 +67,13 @@ def created_event(subject=SUBJECT):
     return AccountEvent(kind=AccountEventKind.USER_CREATED, actor_id=None, subject_id=subject, role="user")
 
 
-def new_session(entry, subject=SUBJECT, *, created_at=NOW, lifetime=LIFETIME, refresh_token="refresh-token"):
+def new_session(entry, subject=SUBJECT, *, created_at=NOW, lifetime=LIFETIME):
     return entry.sessions.create(
         subject,
         session_id=f"session-{uuid.uuid4().hex}",
         now=created_at,
         expires_at=created_at + lifetime,
-        refresh_token=SecretStr(refresh_token),
+        refresh_token=SecretStr("refresh-token"),
         id_token=SecretStr("id-token"),
         account_language="de",
         account_theme=AccountTheme.DARK,
