@@ -204,7 +204,9 @@ class TestDealNow:
         ]
         assert deals.deferred == []
 
-    def test_once_the_server_stopped_it_asks_with_none_connected_to_say_so(self, holding, deals):
+    def test_once_the_server_stopped_it_asks_with_none_connected_to_say_so_and_stores_the_deal_as_due_now(
+        self, holding, deals
+    ):
         connect(holding, TABLE, "anna", lambda: None)
         holding.stop()
         deals.dealt = False
