@@ -113,7 +113,10 @@ class SkatProcess:
         log: Path,
         source: Path = CHECKOUT_SOURCE,
         presence_timers: PresenceTimers | None = None,
+        build_directory: Path = FIXTURE_DIRECTORY,
     ) -> None:
+        # Read at every start, so a test starts a stopped process again as the next release.
+        self.build_directory = build_directory
         self._program = SERVE if presence_timers is None else SERVE_WITH_TIMERS.format(timers=presence_timers)
         self.port = free_port()
         self._environment = {
@@ -128,7 +131,7 @@ class SkatProcess:
     def start(self) -> None:
         self._log = self._log_path.open("ab")
         self._process = subprocess.Popen(  # noqa: S603 - the interpreter and the fixed program text are the test's own
-            [sys.executable, "-c", self._program, str(FIXTURE_DIRECTORY)],
+            [sys.executable, "-c", self._program, str(self.build_directory)],
             env=self._environment,
             cwd=REPOSITORY,
             stdout=self._log,

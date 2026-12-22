@@ -21,6 +21,7 @@ from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.presence_timers import PresenceTimers
 from skat.web.sign_in import LoggingAuditSink
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLES_PATH
+from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.postgres import created_database
 from tests.support.redis import fresh_database_url, settle_lease_epochs
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
@@ -275,9 +276,11 @@ class Pods:
 
 
 @contextmanager
-def running_pods(postgres_template: str, directory: Path, **settings: str | int) -> Iterator[Pods]:
+def running_pods(
+    postgres_template: str, directory: Path, *, build_directory: Path = FIXTURE_DIRECTORY, **settings: str | int
+) -> Iterator[Pods]:
     """Two started processes on a database and a Redis database of their own, with `settings` beside the test's
-    sign-in settings; the processes are killed at the end.
+    sign-in settings, serving the page build in `build_directory`; the processes are killed at the end.
     """
     with created_database(postgres_template) as database_url:
         redis_url = fresh_database_url()
@@ -289,7 +292,12 @@ def running_pods(postgres_template: str, directory: Path, **settings: str | int)
         )
         engine = create_store_engine(database_url)
         processes = [
-            SkatProcess(sign_in.environment, directory / f"pod-{name}.log", presence_timers=POD_TIMERS)
+            SkatProcess(
+                sign_in.environment,
+                directory / f"pod-{name}.log",
+                presence_timers=POD_TIMERS,
+                build_directory=build_directory,
+            )
             for name in ("first", "second")
         ]
         try:
