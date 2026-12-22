@@ -1,8 +1,0 @@
-claim_id = "7d071efe5e7e429181d46c34b7e948e8"
-agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
-role = "builder"
-base = "2787ec7d4d16142d406aac83eee2c4bab700095b"
-branch = "claude/issue-1369-what-skat-tells-a-seated-agent-shrinks-a"
-scope = ["docs/ARCHITECTURE.md", "src/skat/web/ask_answer.py", "src/skat/web/mcp.py", "src/skat/web/member_place.py", "src/skat/web/skills/skat-rules", "src/skat/web/tables.py"]
-opened_commit = "ab858d5c93e50d2469ed2eca3f4ecb49b760564b"
-whole_reason = "One answer shape: the ask, the act answer and the agent's table read are what he is told and change together against one measurement."
