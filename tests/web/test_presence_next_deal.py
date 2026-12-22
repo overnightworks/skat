@@ -207,10 +207,12 @@ class TestDealNow:
     def test_once_the_server_stopped_it_asks_with_none_connected_to_say_so(self, holding, deals):
         connect(holding, TABLE, "anna", lambda: None)
         holding.stop()
+        deals.dealt = False
 
         run(holding.deal_now(TABLE))
 
         assert deals.calls == [(TABLE, None)]
+        assert deals.deferred == [TABLE]
 
 
 class TestNextHandComes:
