@@ -2,8 +2,16 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from skat.store.migrate import migrate
-from tests.support.migrations import FixtureRevision, head_revision, served_revisions, upgrade_to, write_revisions
+from skat.store.migrate import MIGRATION_LOCK_KEY, migrate
+from tests.support.migrations import (
+    FixtureRevision,
+    applied_revisions,
+    head_revision,
+    served_revisions,
+    upgrade_to,
+    write_revisions,
+)
+from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.postgres
 
@@ -71,6 +79,17 @@ class TestTheRevisionsTheDatabaseServes:
         with pytest.raises(DBAPIError):
             upgrade_to(engine, "p2", extra_versions=tmp_path)
 
-        with engine.connect() as connection:
-            applied = connection.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
-        assert (served_revisions(engine), applied) == ({head_revision()}, [head_revision()])
+        assert (served_revisions(engine), applied_revisions(engine)) == ({head_revision()}, {head_revision()})
+
+    def test_a_run_that_waits_behind_a_newer_releases_run_decides_on_what_that_run_left(self, engine, tmp_path):
+        write_revisions(tmp_path, expanding("p1"))
+        waiting = WorkInAThread(lambda: migrate(engine))
+
+        with engine.begin() as newer_run:
+            newer_run.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
+            waiting.start()
+            wait_until_a_session_waits_for_a_lock(engine, waiting)
+            upgrade_to(engine, "p1", extra_versions=tmp_path)
+        waiting.join()
+
+        assert (applied_revisions(engine), served_revisions(engine)) == ({"p1"}, {head_revision(), "p1"})
