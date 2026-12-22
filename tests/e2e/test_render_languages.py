@@ -267,9 +267,9 @@ THE_TABLE_OVERFLOWS = {
 # another person's lobby nameplate and tile, and the table's chairs, plates, marks and result.
 USER_CONTENT = (".typed-name",)
 
-# The render pass reads the German possessive "{name}s" as any text ending in an s, so it reports skat's own English
-# chair and skat labels ("Anna, 2 cards", "Skat, 2 cards") as German until design#530 narrows what a gap matches. They
-# join typed names and counts into one text, so no catalog template covers them and neither region is user content.
+# The render pass reads the German possessive "{name}s" as any text ending in an s, so as long as a gap of the pass
+# matches any text it reports skat's own English chair and skat labels ("Anna, 2 cards", "Skat, 2 cards") as German.
+# They join typed names and counts into one text, so no catalog template covers them and neither region is user content.
 # Every text is compared once without that template, so a German text in those labels still fails, and once with it,
 # where only these two findings are let pass, so the template still finds a German possessive on every other place.
 POSSESSIVE_KEY = "table.possessive"
