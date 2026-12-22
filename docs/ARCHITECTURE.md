@@ -16,7 +16,7 @@ flowchart LR
     person -->|"sign in"| keycloak["Keycloak"]
     skat -->|"code exchange, groups"| keycloak
     skat -->|"tables, games, sessions, receipts"| postgres[("Postgres")]
-    skat -->|"limits, wakes, presence leases, agent leases, listening agents, reactions, held answers"| redis[("Redis")]
+    skat -->|"limits, wakes, presence leases, agent leases, listening agents, reactions, held groups"| redis[("Redis")]
     person -.->|"legal links"| legal["hallucinai.de legal pages"]
 ```
 
@@ -118,7 +118,7 @@ A stopping pod ends what would otherwise outlast its shutdown bound, in one step
 - **A table's cards** reach a viewer only through the view built for that viewer's seat (`skat.table.views`), so no route or tool can leak a hidden card.
 - **The call origin** (`SKAT_CALL_ORIGIN`) alone may frame Skat; framing grants it nothing, though a compromised one could trick people into clicks and misplace videos with `placed`, which controls only which chairs are see-through and reads nothing of the table. The person key is an unkeyed pseudonym: whoever holds the subjects (the call's server, the realm's admins) can derive and link it across tables; to anyone else it is opaque.
 - **The proxy hops** in `SKAT_TRUSTED_PROXIES` may state the client address.
-- **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly. Whoever reaches it can spend or clear limits, show a false agent name or owner, end an agent's lease or change what a control shows. The right to call rests on the owner read from there, so a false owner lets an invitation open to another's agent; it seats none, because the accept takes the owner from the agent's token.
+- **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly, and, up to the session cap, each session's callers groups, which name by account id the owners whose agents that person may call. Whoever reaches it can spend or clear limits, show a false agent name or owner, end an agent's lease or change what a control shows. The right to call rests on the owner read from there, so a false owner lets an invitation open to another's agent; it seats none, because the accept takes the owner from the agent's token.
 - **The page build** is part of the image. The ids of its `looks.json` reach the style and throw routes' admission, `tables.style` and the MCP tool's text, bounded by `LOOK_ID_PATTERN`.
 - **The operator's settings and secret files** are trusted fully. Secrets come from files, never the environment; a wrong setting is named, never echoed.
 
