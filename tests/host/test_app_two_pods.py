@@ -150,7 +150,9 @@ def test_an_agent_listening_on_one_server_is_listed_and_called_through_the_other
     assert called.json()["rows"][0]["state"] == "inviting"
 
 
-def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_listens_on_the_other(pods, felix_at_a_table):
+def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_listens_on_the_other(
+    pods, felix_at_a_table, caplog
+):
     felix, table_id = felix_at_a_table
     stopping, staying = pods
     errors = []
@@ -175,6 +177,7 @@ def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_liste
         agent.close()
 
     assert stopped_after < GRACEFUL_SHUTDOWN_SECONDS
+    errors += [record for record in caplog.get_records("call") if record.levelno >= logging.ERROR]
     assert [record.getMessage() for record in errors] == []
     assert completed
     assert [(row["name"], row["state"]) for row in between] == [("Nova", "available")]
