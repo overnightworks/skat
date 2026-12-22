@@ -3,6 +3,6 @@ agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
 role = "builder"
 base = "175fe2b116ff2d7faa27d1b21abe0f765b4212a6"
 branch = "claude/issue-1404-skat-stores-a-device-s-push-subscription"
-scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "pyproject.toml", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/web_push_subscriptions.py", "src/skat/web/mcp.py", "src/skat/web/web_push.py", "src/skat/web/web_push_target.py", "uv.lock"]
+scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "pyproject.toml", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/web_push_subscriptions.py", "src/skat/table/records.py", "src/skat/web/mcp.py", "src/skat/web/web_push.py", "src/skat/web/web_push_target.py", "uv.lock"]
 opened_commit = "1f4d727e5f31be5c8bb320f066d99ca100d9a9a3"
 whole_reason = "The table, its store, the two routes and their wiring are one stored fact that nothing can read or prove until all of them exist."
