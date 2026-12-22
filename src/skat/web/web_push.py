@@ -11,6 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from skat.table.records import WebPushSubscriptionId
 from skat.web.languages import language_of_request
 from skat.web.mcp import Exclusion, excluded
 from skat.web.tables import actor_of
@@ -33,7 +34,7 @@ class WebPushSubscriptions(Protocol):
         """
         ...
 
-    def remove(self, account_id: str, subscription_id: str) -> bool:
+    def remove(self, account_id: str, subscription_id: WebPushSubscriptionId) -> bool:
         """Remove the account's own subscription; False where the account holds none with this id."""
         ...
 
@@ -100,8 +101,9 @@ def create_web_push_router(subscriptions: WebPushSubscriptions) -> APIRouter:
         openapi_extra=excluded(Exclusion.DEVICE_SUBSCRIPTION),
     )
     async def remove_web_push_subscription(subscription_id: str, request: Request) -> Response:
-        removed = await run_in_threadpool(subscriptions.remove, actor_of(request).account_id, subscription_id)
-        if not removed:
+        parsed = WebPushSubscriptionId.parse(subscription_id)
+        account_id = actor_of(request).account_id
+        if parsed is None or not await run_in_threadpool(subscriptions.remove, account_id, parsed):
             raise HTTPException(status_code=404, detail="subscription not found", headers=NO_STORE)
         # The id is the stored one: the caller's text reaches no line unless a row had it.
         log.info("web_push_subscription.removed", subscription_id=subscription_id)

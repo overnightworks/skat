@@ -1,12 +1,12 @@
 """The browsers that turned web push on, one row each, at most `SUBSCRIPTIONS_PER_ACCOUNT` for an account."""
 
-import secrets
 from typing import TYPE_CHECKING, Final
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from skat.store.schema import web_push_subscriptions
+from skat.table.records import WebPushSubscriptionId
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import Engine
@@ -29,7 +29,7 @@ class PostgresWebPushSubscriptions:
         same transaction.
         """
         insertion = insert(web_push_subscriptions).values(
-            id=secrets.token_hex(16),
+            id=WebPushSubscriptionId.random().value,
             account_id=account_id,
             endpoint=endpoint,
             p256dh=p256dh,
@@ -56,11 +56,11 @@ class PostgresWebPushSubscriptions:
             connection.execute(delete(web_push_subscriptions).where(own, web_push_subscriptions.c.id.not_in(kept)))
         return subscription_id
 
-    def remove(self, account_id: str, subscription_id: str) -> bool:
+    def remove(self, account_id: str, subscription_id: WebPushSubscriptionId) -> bool:
         with self._engine.begin() as connection:
             removed = connection.execute(
                 delete(web_push_subscriptions).where(
-                    web_push_subscriptions.c.id == subscription_id,
+                    web_push_subscriptions.c.id == subscription_id.value,
                     web_push_subscriptions.c.account_id == account_id,
                 )
             )

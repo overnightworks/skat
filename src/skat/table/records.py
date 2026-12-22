@@ -75,6 +75,10 @@ class RuleSetId(OpaqueId):
     """The id of a saved rule set."""
 
 
+class WebPushSubscriptionId(OpaqueId):
+    """The id of a stored web push subscription."""
+
+
 @dataclass(frozen=True)
 class Actor:
     """The account behind a request, as the server resolved it; a client never names one.
