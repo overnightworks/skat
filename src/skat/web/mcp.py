@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 from agents.mcp_server import Caller, OfferedTools, PersonTool
 from agents.mcp_server.person import McpPersonFront
-from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT
+from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT, route_failed
 from agents.mcp_server.routes import route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
@@ -284,14 +284,12 @@ class _InvalidFields(BaseModel):
 
 def _not_run_reason(outcome: ToolOutcome) -> CallNotRun:
     """Why the call failed with no refusal named: the arguments the front could not map to the route, the fields the
-    route found invalid, another refusal of the route, such as an unknown table, or the route's own failure, an answer
-    that does not parse as JSON.
+    route found invalid, another refusal of the route, such as an unknown table, or the route's own failure, as the
+    library decides it.
     """
     if outcome.content == ARGUMENTS_REFUSED_TEXT:
         return CallNotRun.INVALID_ARGUMENTS
-    try:
-        json.loads(outcome.content)
-    except json.JSONDecodeError:
+    if route_failed(outcome):
         return CallNotRun.ROUTE_FAILED
     try:
         _InvalidFields.model_validate_json(outcome.content)
