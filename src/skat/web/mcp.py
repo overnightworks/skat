@@ -22,7 +22,7 @@ from operator import attrgetter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
-from agents.mcp_server import Caller, OfferedTools, PersonTool
+from agents.mcp_server import Caller, OfferedTools, PersonTool, PlaceStoreError
 from agents.mcp_server.person import McpPersonFront
 from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT, route_failed
 from agents.mcp_server.routes import route_tools
@@ -41,6 +41,7 @@ from webauth.middleware.bearer_gate import (
     resource_person,
 )
 from webauth.policies import AuthorizedParties
+from webauth.ports import StoreUnavailableError
 
 from skat.engine.kontra import Word
 from skat.table.records import PlanMode
@@ -48,7 +49,7 @@ from skat.table.records import PlanMode
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
 
-    from agents.mcp_server import PersonRequest
+    from agents.mcp_server import AdmittedCall, PersonRequest
     from agents.tools import JsonObject
     from fastapi import FastAPI
     from starlette.types import Scope
@@ -421,6 +422,26 @@ class McpAccess:
     bearer_gate: BearerGate
 
 
+def _hearing_agent(
+    agent_heard: Callable[[str, AgentFacts], Awaitable[None]],
+) -> AdmittedCall:
+    """What the front awaits for every admitted call: an agent's facts go to `agent_heard`."""
+
+    async def hear_agent(caller: Caller, scope: Scope) -> None:
+        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
+        nobody.
+        """
+        facts = resource_person(HTTPConnection(scope)).agent
+        if facts is None:
+            return
+        try:
+            await agent_heard(caller.principal.sub, facts)
+        except PlaceStoreError as failure:
+            raise StoreUnavailableError("the store of agents' leases cannot be reached") from failure
+
+    return hear_agent
+
+
 def mount_mcp(
     app: FastAPI,
     issuer: str,
@@ -434,9 +455,9 @@ def mount_mcp(
 
     The front serves only inside `running()`, which the host's lifespan enters. `agent_heard(account_id, facts)` is
     awaited once per request the front dispatches, for every admitted call of an agent, with the facts of its token; a
-    store that cannot keep the renewal makes the front answer 503. Beside the routes' tools the front serves the
-    member's accept tool, its standing as a resource and the changes that signal it; an agent is offered the lobby or
-    the seated tools.
+    store that cannot keep the renewal is webauth's outage, answered with its 503 and `Retry-After`. Beside the
+    routes' tools the front serves the member's accept tool, its standing as a resource and the changes that signal
+    it; an agent is offered the lobby or the seated tools.
     """
     with warnings.catch_warnings():
         # A route for GET and HEAD gives both operations one id, which the tool generator never reads.
@@ -457,14 +478,6 @@ def mount_mcp(
         person = resource_person(HTTPConnection(scope))
         return Caller(Principal(iss=issuer, sub=person.id), agent_account=person.agent is not None)
 
-    async def hear_agent(caller: Caller, scope: Scope) -> None:
-        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
-        nobody.
-        """
-        facts = resource_person(HTTPConnection(scope)).agent
-        if facts is not None:
-            await agent_heard(caller.principal.sub, facts)
-
     served_tools = (*(_done_answering(_answering_without_empty(each), member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
         served_tools,
@@ -473,7 +486,7 @@ def mount_mcp(
         changes=member.changes,
         offered_tools=offered_tools_by(member.seated, frozenset(each.declaration.name for each in served_tools)),
         skills=tuple(table_skills().values()),
-        admitted=hear_agent,
+        admitted=_hearing_agent(agent_heard),
     )
     # No methods named, so every method reaches the front, which refuses all but POST itself.
     app.router.routes.append(Route(MCP_ENDPOINT_PATH, endpoint=front))
