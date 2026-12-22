@@ -1,8 +1,0 @@
-claim_id = "2e826dc78fcf4a56bfd9af44d40d6024"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "73fbb32fc2e9ea285c8d2bba3c8eb1f260db3d0a"
-branch = "claude/issue-1380-l8a-1-the-call-glue-moves-to-lib-table-a"
-scope = ["docs/ARCHITECTURE.md", "frontend/src/lib/looks/lampe/Backdrop.svelte", "frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/room.css", "frontend/src/lib/table/CallSeats.svelte", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/anchors.test.ts", "frontend/src/lib/table/anchors.ts", "frontend/src/lib/table/call.svelte.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/ui/CallSeats.svelte", "frontend/src/lib/ui/StrandScene.svelte", "frontend/src/routes/(start)/t/[id]/+page.svelte", "tests/e2e/conftest.py", "tests/e2e/support/call_frame.py", "tests/e2e/support/lampe.py", "tests/e2e/support/old_surface.py", "tests/e2e/test_call_greeting.py", "tests/e2e/test_call_seats.py"]
-opened_commit = "c0d8dbd3baa0433304703313ce07608fe5c6bc7e"
-whole_reason = "One move of the call glue with the anchor reads and writes it needs, proven by the call modules on both looks; the header and fit are L8a-2."
