@@ -4,37 +4,37 @@ for its recovery, and none for a run that found nothing to do.
 
 from fastapi.testclient import TestClient
 from logline import Outcome
+from logline.testing import captured
 
 from skat.table.service import TableService
-from tests.support.log_lines import lines_of, logged
 from tests.support.unplayed_tables import UNPLAYED_DAYS, UnplayedTables
 
 EVENT = "table_sweep.ended"
 
 
 class TestTheTableSweepLine:
-    def test_a_run_that_ends_a_table_writes_one_line_with_its_count(self, unplayed, capsys):
+    def test_a_run_that_ends_a_table_writes_one_line_with_its_count(self, unplayed):
         unplayed.dealt("command-open")
         with TestClient(unplayed.app()) as client:
             ((_, tick),) = unplayed.scheduler.sweeps()
             unplayed.play_on(UNPLAYED_DAYS)
-            with logged(capsys) as lines:
+            with captured("skat") as logs:
                 client.portal.call(tick)
 
-        (line,) = lines_of(lines, EVENT)
+        (line,) = logs.events(EVENT)
         assert (line["outcome"], line["ended_table_count"]) == (Outcome.OK, 1)
         assert "failed_run_count" not in line
 
-    def test_a_run_that_finds_nothing_to_do_writes_no_line(self, unplayed, capsys):
+    def test_a_run_that_finds_nothing_to_do_writes_no_line(self, unplayed):
         with TestClient(unplayed.app()) as client:
             ((_, tick),) = unplayed.scheduler.sweeps()
-            with logged(capsys) as lines:
+            with captured("skat") as logs:
                 client.portal.call(tick)
 
-        assert lines_of(lines, EVENT) == []
+        assert logs.events(EVENT) == []
 
     def test_a_run_that_keeps_failing_writes_its_first_failure_and_its_recovery_with_the_runs_that_failed(
-        self, sign_in_settings, capsys
+        self, sign_in_settings
     ):
         class Unreadable(TableService):
             reading = True
@@ -50,7 +50,7 @@ class TestTheTableSweepLine:
         with TestClient(unplayed.app()) as client:
             Unreadable.reading = True
             unplayed.play_on(UNPLAYED_DAYS)
-            with logged(capsys) as lines:
+            with captured("skat") as logs:
                 for _ in range(3):
                     ((_, tick),) = unplayed.scheduler.sweeps()[-1:]
                     client.portal.call(tick)
@@ -58,9 +58,9 @@ class TestTheTableSweepLine:
                 ((_, tick),) = unplayed.scheduler.sweeps()[-1:]
                 client.portal.call(tick)
 
-        first, recovery = lines_of(lines, EVENT)
+        first, recovery = logs.events(EVENT)
         assert (first["outcome"], first["level"], first["reason"]) == (Outcome.FAILED, "warning", "step_failed")
         assert "failed_run_count" not in first
         assert (recovery["outcome"], recovery["level"], recovery["failed_run_count"]) == (Outcome.OK, "info", 3)
         assert recovery["ended_table_count"] == 1
-        assert "account-anna" not in str(lines_of(lines, EVENT))
+        assert "account-anna" not in str(logs.events(EVENT))

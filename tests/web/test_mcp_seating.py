@@ -30,7 +30,7 @@ def read_as(skat, headers, table_id):
 
 
 def chairs_of(view):
-    return [(chair["occupant_name"], chair["occupant_kind"]) for chair in view["chairs"]]
+    return [(chair.get("occupant_name"), chair.get("occupant_kind")) for chair in view["chairs"]]
 
 
 def with_the_agent(messages):
@@ -279,7 +279,7 @@ class TestStandUp:
         answer = agent.stand_up(table.table_id)
         read = agent.read(table.table_id).json()
 
-        names = [chair["former_holder_name"] for chair in read["chairs"]]
+        names = [chair.get("former_holder_name") for chair in read["chairs"]]
         assert [chair["former_holder_name"] for chair in answer.json()["chairs"]] == names
         assert names == [name if number == seat else None for number in (1, 2, 3)]
 
@@ -295,7 +295,7 @@ class TestStandUp:
         other = read_as(skat, table.at[Position.FOREHAND], table.table_id)
 
         assert [chair["is_mine_to_return"] for chair in answer.json()["chairs"]] == expected
-        assert [chair["is_mine_to_return"] for chair in read["chairs"]] == expected
+        assert [chair.get("is_mine_to_return", False) for chair in read["chairs"]] == expected
         assert not any(chair["is_mine_to_return"] for chair in other["chairs"])
 
     def test_an_agent_that_stood_up_during_a_hand_may_sit_only_in_its_own_chair_again(self, skat, agent):

@@ -5,6 +5,7 @@ a stream, and „Weiter“ is a tool.
 import pytest
 from agents.mcp_server import PlaceStoreError
 from agents.member import LEASE_SECONDS
+from logline.testing import captured
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
@@ -19,7 +20,6 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.idle_presence import AGENT_FACTS
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
-from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import SUBJECT, Agent, person_passes
@@ -209,7 +209,7 @@ class TestWhileTheLeaseRuns:
         agent.request("tools/list", token_changes={"agent_owner": PERSON_SUBJECT})
 
         chairs = agent.read(table_id).json()["chairs"]
-        assert {chair["seat"]: chair["is_away"] for chair in chairs}[1] is True
+        assert {chair["seat"]: chair.get("is_away", False) for chair in chairs}[1] is True
 
     def test_a_person_s_token_at_the_mcp_path_renews_no_lease_for_the_person(self, skat, time, issuer, undealt_table):
         _, table_id = undealt_table
@@ -220,7 +220,7 @@ class TestWhileTheLeaseRuns:
 
         chairs = Agent(skat, issuer).read(table_id).json()["chairs"]
         assert admitted.status_code == 200
-        assert {chair["seat"]: chair["is_away"] for chair in chairs}[1] is True
+        assert {chair["seat"]: chair.get("is_away", False) for chair in chairs}[1] is True
 
     def test_an_agent_token_is_admitted_at_the_ready_route_as_a_marked_route(self, skat, issuer):
         answer = skat.client.post(
@@ -303,7 +303,7 @@ class TestWhenTheLeaseLapses:
 
         view = agent.read(result_table.table_id).json()
 
-        assert [chair["is_mine"] for chair in view["chairs"]].count(True) == 1
+        assert [chair.get("is_mine", False) for chair in view["chairs"]].count(True) == 1
 
     def test_a_person_s_stream_that_closes_is_away_while_the_agent_is_not_and_both_chairs_are_kept(
         self, skat, time, agent, result_table, hold_seconds
@@ -328,7 +328,7 @@ class TestTheNextDeal:
 
         assert hand_of(result_table) is None
         assert view["result"]["ordinal"] == FIRST_RESULT
-        assert [chair["ready"] for chair in view["chairs"] if chair["is_mine"]] == [False]
+        assert [chair.get("ready", False) for chair in view["chairs"] if chair.get("is_mine")] == [False]
 
     def test_the_agent_saying_weiter_last_deals_at_once_and_a_retry_changes_nothing_twice(
         self, skat, agent, result_table
@@ -613,20 +613,20 @@ class TestWhenTheTablesCannotBeRead:
         store.tables_of = tables_of
 
     def test_a_failed_read_at_a_lapse_is_retried_and_loses_neither_the_wake_nor_the_hold(
-        self, skat, time, undealt_table, hold_seconds, capsys
+        self, skat, time, undealt_table, hold_seconds
     ):
         owner, table_id = undealt_table
         with streams_of(skat, table_id, [(owner, None)]) as (messages,):
             advance(skat, time, CALL_EVERY_SECONDS)
             self.failing_once(skat.store)
-            with logged(capsys) as lines:
+            with captured("skat") as logs:
                 advance(skat, time, LEASE_SECONDS - CALL_EVERY_SECONDS + 1)
             advance(skat, time, CHAIR_RELEASE_RETRY_SECONDS)
             woken = next(message for message in messages if message["chairs"][UNDEALT_AGENT_SEAT - 1]["is_away"])
 
             advance(skat, time, hold_seconds)
 
-        assert failed_timers(lines) == [(PresenceTimer.LEASE_LAPSE, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.LEASE_LAPSE, "warning")]
         assert woken["chairs"][UNDEALT_AGENT_SEAT - 1]["is_away"] is True
         assert UNDEALT_AGENT_SEAT not in occupied_seats(skat, table_id)
 

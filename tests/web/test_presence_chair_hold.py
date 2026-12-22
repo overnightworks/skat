@@ -3,6 +3,7 @@ arrival, and sweeps the due holds with a guard that frees only an account the ro
 """
 
 import pytest
+from logline.testing import captured
 
 from skat.web import presence as presence_module
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, Presence
@@ -19,7 +20,6 @@ from tests.support.idle_presence import (
     idle_wakes,
     tell_no_standing,
 )
-from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import (
     OTHER_TABLE,
     TABLE,
@@ -35,8 +35,8 @@ from tests.web.support.presence import (
 UNREACHABLE = ConnectionError("redis is unreachable")
 
 
-def error_types(lines, timer):
-    return [line.get("error_type") for line in lines_of(lines, EVENT) if line["timer"] == timer]
+def error_types(logs, timer):
+    return [line.get("error_type") for line in logs.events(EVENT) if line["timer"] == timer]
 
 
 def sweep(holding, time):
@@ -59,16 +59,16 @@ class TestTheFreeingGuard:
         holds.due_now = [(TABLE, "anna")]
 
     def test_the_freeing_guard_raises_presence_unknown_when_the_roster_cannot_be_read(
-        self, holding, holds, leases, time, due, capsys
+        self, holding, holds, leases, time, due
     ):
         leases.reading_fails = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             sweep(holding, time)
 
         assert (holds.calls, holds.outcomes) == ([(TABLE, "anna")], [])
-        assert failed_timers(lines) == [(PresenceTimer.CHAIR_RELEASE, "warning")]
-        assert error_types(lines, PresenceTimer.CHAIR_RELEASE) == ["PresenceUnknownError"]
+        assert failed_timers(logs) == [(PresenceTimer.CHAIR_RELEASE, "warning")]
+        assert error_types(logs, PresenceTimer.CHAIR_RELEASE) == ["PresenceUnknownError"]
 
     def test_the_freeing_guard_raises_presence_unknown_when_the_roster_is_unsettled_and_does_not_list_the_account(
         self, holding, holds, leases, time, due
@@ -182,16 +182,16 @@ class TestALeave:
         assert (holds.left, leases.holders) == ([(TABLE, "anna")], [])
 
     def test_a_leave_that_cannot_be_stored_is_logged_as_leave_write_and_stored_on_the_retry(
-        self, holding, holds, leases, time, capsys
+        self, holding, holds, leases, time
     ):
         subscription = connect(holding, TABLE, "anna", lambda: None)
         holds.leave_failures = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(holding.close(subscription))
         assert (holds.left, leases.holders) == ([], [])
-        assert failed_timers(lines) == [(PresenceTimer.LEAVE_WRITE, "warning")]
-        assert error_types(lines, PresenceTimer.LEAVE_WRITE) == ["ConnectionError"]
+        assert failed_timers(logs) == [(PresenceTimer.LEAVE_WRITE, "warning")]
+        assert error_types(logs, PresenceTimer.LEAVE_WRITE) == ["ConnectionError"]
 
         run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
         assert holds.left == [(TABLE, "anna")]
@@ -293,15 +293,15 @@ class TestAnArrival:
 
         assert run(holding.attendance(TABLE)).streams == frozenset()
 
-    def test_an_arrival_whose_hold_clear_fails_still_streams_and_logs_the_error_type(self, holding, holds, capsys):
+    def test_an_arrival_whose_hold_clear_fails_still_streams_and_logs_the_error_type(self, holding, holds):
         holds.clear_failures = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             connect(holding, TABLE, "anna", lambda: None)
 
         assert run(holding.attendance(TABLE)).streams == {"anna"}
-        assert failed_timers(lines) == [(PresenceTimer.HOLD_CLEAR, "warning")]
-        assert error_types(lines, PresenceTimer.HOLD_CLEAR) == ["ConnectionError"]
+        assert failed_timers(logs) == [(PresenceTimer.HOLD_CLEAR, "warning")]
+        assert error_types(logs, PresenceTimer.HOLD_CLEAR) == ["ConnectionError"]
 
 
 class TestTheSweep:
@@ -320,17 +320,17 @@ class TestTheSweep:
         assert wakes.counts == {"ben": before["ben"] + 1, "cleo": before["cleo"]}
 
     def test_a_due_hold_frees_nothing_while_the_roster_cannot_be_read_and_is_freed_at_a_later_sweep(
-        self, holding, holds, leases, time, capsys
+        self, holding, holds, leases, time
     ):
         holds.due_now = [(TABLE, "anna")]
         leases.reading_fails = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             sweep(holding, time)
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
         assert holds.outcomes == [True]
-        assert failed_timers(lines) == [(PresenceTimer.CHAIR_RELEASE, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.CHAIR_RELEASE, "warning")]
 
     def test_a_sweep_tick_stops_at_the_first_unknown_presence_and_the_next_tick_runs(
         self, holding, holds, leases, time
@@ -345,18 +345,18 @@ class TestTheSweep:
         assert holds.outcomes == [True, True]
 
     def test_a_failed_freeing_is_logged_with_its_error_type_and_tried_again_at_the_next_sweep(
-        self, holding, holds, time, capsys
+        self, holding, holds, time
     ):
         holds.due_now = [(TABLE, "anna"), (OTHER_TABLE, "ben")]
         holds.free_failures = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             sweep(holding, time)
             assert holds.outcomes == [True]
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
         assert holds.outcomes == [True, True]
-        assert error_types(lines, PresenceTimer.CHAIR_RELEASE)[0] == "ConnectionError"
+        assert error_types(logs, PresenceTimer.CHAIR_RELEASE)[0] == "ConnectionError"
 
     def test_a_stopped_presence_sweeps_no_more(self, holding, holds, time):
         holding.start_sweeps()

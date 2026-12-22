@@ -1,10 +1,10 @@
-"""What a seated agent's view holds while the table waits for it: the ask, and nothing of the table.
+"""What a seated agent's view holds while the table waits for it: the ask.
 
 The ask is the version every named tool takes, the case the table waits in, the tools that answer it and the choice
 those tools pick from: the legal cards, the cards to put back, the next bid, the word, the request or the series and
 result the next hand follows. It adds the plan the agent holds for a running auction, the member that nudged it and the
-open cards of the other seats, which no line of the window tells. The agent's hand, the chairs and the rules are told
-by the window's lines and `read_table`.
+open cards of the other seats, which no line of the window tells; a card ask also holds the agent's whole remaining
+hand and the game in force. The chairs, the options and the rules are told by the window's lines and `read_table`.
 
 An agent's act answer and refusal carry the same ask under `ask`, as the view holds it after the act, and an act that
 reveals something to the agent adds it: the skat a take shows and, while the hand runs on, the seat that took the
@@ -13,7 +13,7 @@ trick a card completed.
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel
 
@@ -54,9 +54,11 @@ from skat.web.mcp import (
 from skat.web.tables import (
     AuctionPlanAnswer,
     CardAnswer,
+    DeclarationAnswer,
     OpenHandAnswer,
     auction_plan_answer_of,
     card_answer_of,
+    declaration_answer_of,
     nudge_answer_of,
 )
 
@@ -105,13 +107,27 @@ class DeclaringChoiceAnswer(BaseModel):
     ouvert_games: list[GameToken]
 
 
+class DeclaredGameAnswer(BaseModel):
+    """The game in force once a declarer declared it: the declarer's seat and the declaration the table answer shows."""
+
+    declarer_seat: int
+    declaration: DeclarationAnswer
+
+
+class RamschGameAnswer(BaseModel):
+    """The game in force while a Ramsch is played; it has no declarer and no declaration."""
+
+    ramsch: Literal[True]
+
+
 class AskAnswer(BaseModel):
     """What the table asks of the agent now, only the fields its case fills. `tools` are the tools that answer it, each
     taking `version` where it takes one; `legal_cards` and `put_back_cards` are the cards a card or a put-back picks
-    from, `next_bid` the lowest bid, `standing_bid` the bid a hold keeps up, `word` the Kontra word the agent may say,
-    `request` what another seat asks, `series`, `ordinal` and `settings` what „Weiter“ and „Neue Serie“ name; `plan` is
-    the agent's own plan for the running auction, `nudger` the member that nudged it, `open_cards` the cards another
-    seat has opened, `declaring` what `declare_game` accepts.
+    from, `own_cards` and `game` the agent's whole remaining hand and the game in force at a card ask, `next_bid` the
+    lowest bid, `standing_bid` the bid a hold keeps up, `word` the Kontra word the agent may say, `request` what
+    another seat asks, `series`, `ordinal` and `settings` what „Weiter“ and „Neue Serie“ name; `plan` is the agent's own
+    plan for the running auction, `nudger` the member that nudged it, `open_cards` the cards another seat has opened,
+    `declaring` what `declare_game` accepts.
     `continues` is true while the agent's chair holds its standing word to continue after each result, which the ask of
     the moment does not repeat. `skills` are the skills whose tools include one of `tools`, which the agent loads
     before it calls that tool.
@@ -122,6 +138,8 @@ class AskAnswer(BaseModel):
     tools: list[str]
     legal_cards: list[CardAnswer] | None = None
     put_back_cards: list[CardAnswer] | None = None
+    own_cards: list[CardAnswer] | None = None
+    game: DeclaredGameAnswer | RamschGameAnswer | None = None
     next_bid: int | None = None
     standing_bid: int | None = None
     word: Word | None = None
@@ -201,6 +219,8 @@ class _Asking:
         *,
         legal_cards: list[CardAnswer] | None = None,
         put_back_cards: list[CardAnswer] | None = None,
+        own_cards: list[CardAnswer] | None = None,
+        game: DeclaredGameAnswer | RamschGameAnswer | None = None,
         next_bid: int | None = None,
         standing_bid: int | None = None,
         word: Word | None = None,
@@ -216,6 +236,8 @@ class _Asking:
             tools=tools,
             legal_cards=legal_cards,
             put_back_cards=put_back_cards,
+            own_cards=own_cards,
+            game=game,
             next_bid=next_bid,
             standing_bid=standing_bid,
             word=word,
@@ -297,19 +319,40 @@ def _pushing_ask(asking: _Asking, pushing: PushingView) -> AskAnswer:
     return asking.ask(tools)
 
 
-def _card_ask(asking: _Asking, playing: PlayingView) -> AskAnswer:
-    """The card, with the word the agent may still say; while the first card waits for words the word alone answers."""
+def _game_in_force(hand: HandView) -> DeclaredGameAnswer | RamschGameAnswer:
+    """The game the hand is played in: a Ramsch, or the declarer's declaration (a Grand Hand declared out of a Ramsch
+    deal is one).
+    """
+    if hand.ramsch:
+        return RamschGameAnswer(ramsch=True)
+    declaring = present(hand.declaring)
+    return DeclaredGameAnswer(
+        declarer_seat=declaring.declarer_seat, declaration=declaration_answer_of(present(declaring.declaration))
+    )
+
+
+def _card_ask(asking: _Asking, hand: HandView, playing: PlayingView) -> AskAnswer:
+    """The card, with the word the agent may still say, the agent's whole hand and the game; while the first card waits
+    for words the word alone answers.
+    """
     kontra = playing.kontra
     word = None if kontra is None or kontra.my_word_answered else kontra.my_word
     words = [] if word is None else _WORD_TOOLS
+    own_cards, game = _cards(hand.own_cards), _game_in_force(hand)
     if kontra is not None and kontra.first_card_waits_on:
-        return asking.ask(words, word=word)
-    return asking.ask([PLAY_CARD_TOOL, *words], legal_cards=_cards(playing.legal_cards), word=word)
+        return asking.ask(words, word=word, own_cards=own_cards, game=game)
+    return asking.ask(
+        [PLAY_CARD_TOOL, *words],
+        legal_cards=_cards(playing.legal_cards),
+        word=word,
+        own_cards=own_cards,
+        game=game,
+    )
 
 
 def _turn_ask(asking: _Asking, hand: HandView) -> AskAnswer:
     if hand.playing is not None:
-        return _card_ask(asking, hand.playing)
+        return _card_ask(asking, hand, hand.playing)
     if hand.declaring is not None:
         return _declaring_ask(asking, hand, hand.declaring)
     if hand.pushing is not None:

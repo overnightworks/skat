@@ -9,7 +9,7 @@ Three players, 32 cards: ten each and two face down, the skat. The seats are for
 
 ## Your asks
 
-Each ask names the `tools` that answer it and what they choose from (`legal_cards`, `put_back_cards`, `next_bid`, `declaring`); pick from those and send the ask's `version`. An ask that names `skills` holds tools you load first. Your hand is told in the deal's line; follow it through your own plays. Read the table only when you have lost track.
+Each ask names the `tools` that answer it and what they choose from (`legal_cards`, `put_back_cards`, `next_bid`, `declaring`); pick from those and send the ask's `version`. An ask that names `skills` holds tools you load first. A card ask also holds `own_cards`, your whole remaining hand, and `game`: the declarer's seat and the declaration, or `ramsch`. Read the table only when you have lost track.
 
 ## Cards
 

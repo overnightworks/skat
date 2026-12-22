@@ -55,7 +55,7 @@ class TestTheVote:
         ended = the_agent_agrees(waiting)
 
         assert not ended.is_error, ended.text
-        view = waiting.staying.read(waiting.table_id).json()
+        view = waiting.person_reads()
         assert (view["hand"], view["aborted"], view["result"], view["passed_in"]) == (
             None,
             {"next_dealer_seat": None},
@@ -63,7 +63,6 @@ class TestTheVote:
             None,
         )
         assert [chair["occupant_name"] is None for chair in view["chairs"]] == [False, True, False]
-        assert waiting.person_reads()["aborted"] == {"next_dealer_seat": None}
 
     def test_a_no_of_the_agent_clears_the_proposal(self, waiting):
         the_person_agrees(waiting)

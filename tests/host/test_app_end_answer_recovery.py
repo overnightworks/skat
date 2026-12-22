@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 from fastapi.testclient import TestClient
+from logline.testing import captured
 
 from skat.table.service import TableService
-from tests.support.log_lines import lines_of, logged
 from tests.support.unplayed_tables import UnplayedTables
 
 EVENT = "end_answers_read.failed"
@@ -36,18 +36,18 @@ def unplayed(sign_in_settings):
 
 
 class TestTheEndAnswerRecovery:
-    def test_a_failed_read_is_logged_by_its_type_and_the_next_round_is_asked_for(self, unplayed, capsys, monkeypatch):
+    def test_a_failed_read_is_logged_by_its_type_and_the_next_round_is_asked_for(self, unplayed, monkeypatch):
         with TestClient(unplayed.app()) as client:
             ((_, round_),) = unplayed.scheduler.recoveries()
             monkeypatch.setattr(Unreadable, "reading", True)
-            with logged(capsys) as lines:
+            with captured("skat") as logs:
                 client.portal.call(round_)
 
             assert len(unplayed.scheduler.recoveries()) == 2
 
-        (line,) = lines_of(lines, EVENT)
+        (line,) = logs.events(EVENT)
         assert line["error_type"] == "ConnectionError"
-        assert "account-anna" not in str(lines)
+        logs.assert_no_secret("account-anna")
 
     def test_a_stopped_server_asks_for_no_further_round(self, unplayed):
         async def serve_and_stop():

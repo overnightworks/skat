@@ -95,7 +95,7 @@ class TestTheAnswersSayTheHandWaits:
         ]
 
         assert [answer["hand"]["waiting_seat"] for answer in seen] == [SENT_SEAT] * 3
-        assert [answer["chairs"][SENT_SEAT - 1]["occupant_name"] for answer in seen] == [None] * 3
+        assert [answer["chairs"][SENT_SEAT - 1].get("occupant_name") for answer in seen] == [None] * 3
 
     def test_every_viewer_reads_the_name_the_chair_showed_before_as_its_former_holder(self, skat, issuer):
         table = WaitingTable(skat, issuer)
@@ -109,7 +109,7 @@ class TestTheAnswersSayTheHandWaits:
         ]
 
         assert name
-        assert [[chair["former_holder_name"] for chair in answer["chairs"]] for answer in seen] == [
+        assert [[chair.get("former_holder_name") for chair in answer["chairs"]] for answer in seen] == [
             [None, name, None]
         ] * 3
 
@@ -123,7 +123,7 @@ class TestTheAnswersSayTheHandWaits:
     def test_no_value_card_or_account_is_offered_in_the_answer(self, waiting):
         answer = waiting.staying.read(waiting.table_id).json()
 
-        assert answer["hand"]["auction"]["values"] == []
+        assert "values" not in answer["hand"]["auction"]
         assert waiting.person.id not in str(answer)
 
     def test_a_seated_agent_on_turn_is_not_awaited_and_is_again_once_a_sitter_joins(self, waiting):

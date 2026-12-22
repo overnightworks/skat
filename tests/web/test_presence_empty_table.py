@@ -1,11 +1,11 @@
 import asyncio
 
 import pytest
+from logline.testing import captured
 
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS
 from skat.web.presence_line import PresenceTimer
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
-from tests.support.log_lines import logged
 from tests.web.support.presence import (
     FAILURE_NAMING_AN_ACCOUNT,
     OTHER_TABLE,
@@ -120,32 +120,32 @@ class TestTheEmptySweep:
 
         assert (time.pending, ends.calls) == (0, [])
 
-    def test_a_failed_end_writes_the_streak_warning_and_the_next_sweep_asks_again(self, holding, time, ends, capsys):
+    def test_a_failed_end_writes_the_streak_warning_and_the_next_sweep_asks_again(self, holding, time, ends):
         ends.failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
         ends.due_now = [TABLE]
         holding.start_sweeps()
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
-        assert failed_timers(lines) == [(PresenceTimer.EMPTY_TABLE_END, "warning")]
-        assert "anna" not in str(lines)
+        assert failed_timers(logs) == [(PresenceTimer.EMPTY_TABLE_END, "warning")]
+        logs.assert_no_secret("anna")
         assert ends.calls == []
 
         run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
         assert ends.calls == [(TABLE, frozenset())]
 
     def test_a_failed_read_of_the_due_tables_writes_the_sweeps_streak_warning_and_the_next_sweep_reads_again(
-        self, holding, time, ends, capsys
+        self, holding, time, ends
     ):
         ends.due_failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
         ends.due_now = [TABLE]
         holding.start_sweeps()
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
-        assert (failed_timers(lines), ends.calls) == ([(PresenceTimer.EMPTY_SWEEP, "warning")], [])
+        assert (failed_timers(logs), ends.calls) == ([(PresenceTimer.EMPTY_SWEEP, "warning")], [])
         run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
         assert ends.calls == [(TABLE, frozenset())]
 
@@ -250,17 +250,17 @@ class TestTheStoredTimeSinceNobodyWasThere:
         assert wakes.counts["ben"] == before + 1
 
     def test_a_failed_leave_write_writes_the_streak_warning_and_is_retried_while_the_presence_runs(
-        self, noting, time, notes, capsys
+        self, noting, time, notes
     ):
         leaving = connect(noting, TABLE, "anna", lambda: None)
         notes.failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
         run(noting.close(leaving))
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(time.advance(0))
         run(time.advance(CHAIR_RELEASE_RETRY_SECONDS))
 
-        assert failed_timers(lines) == [(PresenceTimer.EMPTY_SINCE_WRITE, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.EMPTY_SINCE_WRITE, "warning")]
         assert notes.calls[-1] == (TABLE, frozenset())
 
     def test_a_retried_leave_write_notes_who_is_connected_when_it_runs_after_a_reconnect(self, noting, time, notes):

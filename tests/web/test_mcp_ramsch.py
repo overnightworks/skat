@@ -6,6 +6,7 @@ from skat.web.mcp import AUCTION_PASS_TOOL, CONTINUE_AFTER_RESULT_TOOL, OPEN_TAB
 from tests.web.support.playing import FOREHAND, MIDDLEHAND, PLAIN_HAND, REARHAND
 from tests.web.support.ramsch_stage import AgentRamschTable
 from tests.web.support.skat import issuer_skat
+from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
 RAMSCH = {
     "ramsch": {"occasion": "passed-in", "scoring": "points", "jungfrau": "doubles-loser", "durchmarsch": "wins-120"}
@@ -38,7 +39,7 @@ class TestAnAgentAtARamschTable:
                 table.accepted(played)
 
         result = agent.read(table.table_id).json()["result"]
-        assert result == table.result()
+        assert equals_the_page_where_it_holds_a_value(result, table.result())
         assert (result["kind"], result["ordinal"]) == ("ramsch", 1)
         tapped = agent.call(
             CONTINUE_AFTER_RESULT_TOOL,
@@ -48,4 +49,8 @@ class TestAnAgentAtARamschTable:
             series=1,
         )
         assert not tapped.is_error
-        assert [chair["ready"] for chair in agent.read(table.table_id).json()["chairs"]] == [True, False, False]
+        assert [chair.get("ready", False) for chair in agent.read(table.table_id).json()["chairs"]] == [
+            True,
+            False,
+            False,
+        ]

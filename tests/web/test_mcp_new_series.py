@@ -27,6 +27,10 @@ def start_new_series(agent, table, *, command_id="agent-new-series-0001", series
     )
 
 
+def ready_chairs(agent, table):
+    return [chair.get("ready", False) for chair in agent.read(table.table_id).json()["chairs"]]
+
+
 class TestStartNewSeries:
     @pytest.fixture
     def ended_series(self, skat, agent):
@@ -46,7 +50,7 @@ class TestStartNewSeries:
         answer = self.start(agent, table)
 
         assert not answer.is_error, answer.text
-        assert [chair["ready"] for chair in agent.read(table.table_id).json()["chairs"]] == [False, False, True]
+        assert ready_chairs(agent, table) == [False, False, True]
         assert [chair.ready for chair in table.record.chairs] == [False, False, True]
         assert len(table.record.game_list) == 3
 
@@ -135,17 +139,7 @@ class TestStartNewSeries:
 
     def assert_next_series_dealt(self, agent, table):
         view = agent.read(table.table_id).json()
-        assert view["series"] == {
-            "number": 2,
-            "game_number": 1,
-            "game_count": 3,
-            "over": False,
-            "standings": None,
-            "end_proposal": None,
-            "end_refused_seats": [],
-            "new_series_answer_by": None,
-            "next_settings": None,
-        }
+        assert view["series"] == {"number": 2, "game_number": 1, "game_count": 3}
         assert view["hand"] is not None
         assert table.record.game_list == ()
 
@@ -235,7 +229,7 @@ class TestChangeNextSeriesSettings:
         saved = change_next_settings(skat, table.at[MIDDLEHAND], table.table_id, "save-first", series_length=12)
 
         assert saved.status_code == 200
-        assert [chair["ready"] for chair in agent.read(table.table_id).json()["chairs"]] == [False, False, False]
+        assert ready_chairs(agent, table) == [False, False, False]
 
     def test_the_agents_tap_on_older_settings_is_a_failed_result_naming_the_reason(self, skat, agent, ended_series):
         table = ended_series

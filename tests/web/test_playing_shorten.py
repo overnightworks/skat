@@ -49,6 +49,7 @@ from tests.web.support.shortening import (
     shortens,
 )
 from tests.web.support.skat import AgentTable, HeldSkat, IssuerSkat, restarted, streams_of
+from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 # The declarer holds eight cards once he has played to the second trick.
@@ -521,7 +522,8 @@ class TestThroughTheMcpTools(IssuerSkat):
         return table
 
     def test_the_agent_declarer_shortens_with_a_demand_and_the_persons_yes_ends_the_game(self, agent, declarer_asked):
-        assert agent.read(declarer_asked.table_id).json()["hand"]["playing"]["shortening"] == asked(SCHNEIDER)
+        shortening = agent.read(declarer_asked.table_id).json()["hand"]["playing"]["shortening"]
+        assert equals_the_page_where_it_holds_a_value(shortening, asked(SCHNEIDER))
 
         both_say_yes(declarer_asked)
 
@@ -542,7 +544,9 @@ class TestThroughTheMcpTools(IssuerSkat):
         both_say_yes(table)
 
         result = agent.read(table.table_id).json()["result"]
-        assert {key: result[key] for key in expected} == expected
+        page = table.read_as(table.at[MIDDLEHAND]).json()["result"]
+        assert {key: page[key] for key in expected} == expected
+        assert equals_the_page_where_it_holds_a_value(result, page)
         assert ending_of(result) == ("shortened", SEAT[MIDDLEHAND])
         (entry,) = table.record.game_list
         assert entry.declarer_points == result["declarer_points"]
@@ -582,7 +586,7 @@ class TestThroughTheMcpTools(IssuerSkat):
 
         assert not answer.is_error, answer.text
         playing = agent.read(opponent_asked.table_id).json()["hand"]["playing"]
-        assert {key: playing[key] for key in view} == view
+        assert {key: playing.get(key) for key in view} == view
 
     @pytest.mark.parametrize(
         "earlier_yes",
@@ -610,7 +614,7 @@ class TestThroughTheMcpTools(IssuerSkat):
         played = agent.play(opponent_asked, HERZ_GAME[0], command_id="agent-move-0002")
 
         assert not played.is_error, played.text
-        assert agent.read(opponent_asked.table_id).json()["hand"]["playing"]["shortening"] is None
+        assert "shortening" not in agent.read(opponent_asked.table_id).json()["hand"]["playing"]
         opponent_asked.refused_act(TABLE_GIVE_UP_AGREE_SUFFIX, opponent_asked.at[REARHAND], Refusal.NO_REQUEST)
         late = agent.take_step(AGREE_TO_GIVE_UP_TOOL, opponent_asked, command_id="agent-answer-0004")
         assert late.is_error
@@ -624,7 +628,7 @@ class TestThroughTheMcpTools(IssuerSkat):
         declarer_asked.accepted(HERZ_GAME[0])
 
         view = agent.read(declarer_asked.table_id).json()["hand"]
-        assert (view["playing"]["shortening"], view["declaring"]["open_cards"]) == (None, [])
+        assert ("shortening" in view["playing"], "open_cards" in view["declaring"]) == (False, False)
 
     @pytest.mark.parametrize(
         ("tool", "reason"),
@@ -678,7 +682,7 @@ class TestThroughTheMcpTools(IssuerSkat):
         with after.client:
             returned = Agent(after, issuer)
             playing = returned.read(opponent_asked.table_id).json()["hand"]["playing"]
-            assert playing["shortening"] == asked(NONE, agreed)
+            assert equals_the_page_where_it_holds_a_value(playing["shortening"], asked(NONE, agreed))
             if not agent_says_yes_first:
                 agree = returned.take_step(AGREE_TO_GIVE_UP_TOOL, opponent_asked, command_id="agent-answer-0010")
                 assert not agree.is_error, agree.text

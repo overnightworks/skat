@@ -1,4 +1,3 @@
-import json
 import logging
 import secrets
 import signal
@@ -95,8 +94,7 @@ class TestMain:
 
         TestClient(server.runs[0]["app"]).get(LOGIN_PATH)
 
-        lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-        request_lines = [line for line in lines if line["event"] == logline.REQUEST_EVENT]
+        request_lines = logline.testing.LogStream(capsys.readouterr().out).request_lines()
         assert [(line["service"], line["status"]) for line in request_lines] == [("skat", 200)]
 
     @pytest.mark.redis
@@ -108,7 +106,7 @@ class TestMain:
         with TestClient(server.runs[0]["app"]):
             pass
 
-        events = [json.loads(line)["event"] for line in capsys.readouterr().out.splitlines()]
+        events = [line["event"] for line in logline.testing.parse_lines(capsys.readouterr().out)]
         assert [event for event in events if event.startswith("process.")] == [
             "process.started",
             "process.stopped",
@@ -134,7 +132,8 @@ class TestMain:
         start_serving(serve_until_sigterm)
 
         (written,) = written_when_the_process_ends
-        assert [json.loads(line)["event"] for line in written.splitlines() if "process." in line] == [
+        lines = logline.testing.parse_lines(written)
+        assert [line["event"] for line in lines if str(line["event"]).startswith("process.")] == [
             "process.started",
             "process.stopped",
         ]
@@ -318,13 +317,13 @@ class TestMigrate:
     ):
         main(["migrate"])
 
-        lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-        assert [line["event"] for line in lines if line["logger"].startswith("skat.")] == [
+        logs = logline.testing.LogStream(capsys.readouterr().out)
+        assert [line["event"] for line in logs.all(logger_prefix="skat.")] == [
             "process.started",
             "migration.ended",
             "process.stopped",
         ]
-        (migration,) = [line for line in lines if line["event"] == "migration.ended"]
+        (migration,) = logs.events("migration.ended")
         assert (migration["outcome"], migration["duration_ms"] >= 0) == (Outcome.OK, True)
 
     def test_hands_the_operator_account_setting_to_the_migration(self, only_the_database_setting, monkeypatch):
