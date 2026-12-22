@@ -31,7 +31,7 @@ export function greetedByCall(): void {
 
 /** The chairs that show the call's video through now; a frame that finds the same chairs changes nothing, so it wakes nothing. */
 export function showThrough(seats: ReadonlySet<number>): void {
-    for (const seat of [...seeThroughSeats]) if (!seats.has(seat)) seeThroughSeats.delete(seat);
+    for (const seat of seeThroughSeats) if (!seats.has(seat)) seeThroughSeats.delete(seat);
     for (const seat of seats) seeThroughSeats.add(seat);
 }
 

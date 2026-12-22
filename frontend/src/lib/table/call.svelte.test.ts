@@ -10,7 +10,7 @@ describe("the call the page lies framed in", () => {
     });
 
     it("shows the chairs through that the call placed, and shuts a chair that is no longer among them", () => {
-        showThrough(new Set([1, 3]));
+        showThrough(new Set([0, 1, 3]));
 
         showThrough(new Set([3, 2]));
 
