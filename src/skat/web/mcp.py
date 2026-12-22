@@ -22,7 +22,7 @@ from operator import attrgetter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
-from agents.mcp_server import Caller, OfferedTools, PersonTool
+from agents.mcp_server import Caller, OfferedTools, PersonTool, PlaceStoreError
 from agents.mcp_server.person import McpPersonFront
 from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT, route_failed
 from agents.mcp_server.routes import route_tools
@@ -41,6 +41,7 @@ from webauth.middleware.bearer_gate import (
     resource_person,
 )
 from webauth.policies import AuthorizedParties
+from webauth.ports import StoreUnavailableError
 
 from skat.engine.kontra import Word
 from skat.table.records import PlanMode
@@ -434,7 +435,7 @@ def mount_mcp(
 
     The front serves only inside `running()`, which the host's lifespan enters. `agent_heard(account_id, facts)` is
     awaited once per request the front dispatches, for every admitted call of an agent, with the facts of its token; a
-    store that cannot keep the renewal makes the front answer 503. Beside the routes' tools the front serves the
+    store that cannot keep the renewal is webauth's outage, answered with its 503 and `Retry-After`. Beside the routes' tools the front serves the
     member's accept tool, its standing as a resource and the changes that signal it; an agent is offered the lobby or
     the seated tools.
     """
@@ -462,8 +463,12 @@ def mount_mcp(
         nobody.
         """
         facts = resource_person(HTTPConnection(scope)).agent
-        if facts is not None:
+        if facts is None:
+            return
+        try:
             await agent_heard(caller.principal.sub, facts)
+        except PlaceStoreError as failure:
+            raise StoreUnavailableError("the store of agents' leases cannot be reached") from failure
 
     served_tools = (*(_done_answering(_answering_without_empty(each), member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
