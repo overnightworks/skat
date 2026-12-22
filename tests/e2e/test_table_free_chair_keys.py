@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.kit_words import kit_text
@@ -16,6 +15,7 @@ from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import agents_panel
 from tests.e2e.support.tables import SIT_DOWN, agent_mark_of, chair_of, open_new_table, plate_of, watch
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -84,7 +84,7 @@ def test_a_seated_person_shares_or_copies_the_link_from_a_free_chair_and_calls_a
     form_factor: dict[str, Any],
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-invites", groups=(AGENT_ADDERS_GROUP,), **form_factor), page_errors
+        open_person(username="felix-invites", groups=(A_CALLERS_GROUP,), **form_factor), page_errors
     )
     path = open_new_table(felix, e2e_server)
     felix.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=e2e_server.base_url)

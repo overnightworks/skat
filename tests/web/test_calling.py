@@ -4,18 +4,21 @@ import threading
 from datetime import datetime, timedelta
 
 import pytest
-from agents.calling import ControlRefusal
+from agents.calling import ControlRefusal, callers_group
 from agents.member import INVITATION_SECONDS
 
 from skat.table.member_place import ENDED_CALL_KEPT
 from skat.table.records import OccupantKind
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.ended_tables import end_the_table_nobody_is_at
+from tests.support.sign_in_settings import A_CALLERS_GROUP, AGENT_GROUP, MCP_GROUP
 from tests.web.support.agent import Agent
 from tests.web.support.calling import (
     CallingTable,
     call,
+    chair_two,
     invitations_of,
+    join_callers_of,
     listening,
     offer_of,
     only_row,
@@ -49,12 +52,15 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
         (row,) = answer.json()["rows"]
         assert (row["name"], row["state"], row["ends_in_seconds"]) == ("Nova", "available", None)
 
-    def test_the_control_stays_with_no_row_when_no_agent_listens(self, skat, felix, table_id):
+    def test_the_control_stays_with_no_row_when_no_agent_listens(self, skat, issuer, felix, table_id):
+        issuer.subject_claims[felix.id]["groups"] = [A_CALLERS_GROUP]
+
         assert read_control(skat, felix, table_id).json() == {"shown": True, "full": False, "rows": []}
 
     def test_a_member_at_a_table_whose_chairs_are_taken_sees_the_control_full_with_no_row(
         self, skat, issuer, felix, table_id
     ):
+        issuer.subject_claims[felix.id]["groups"] = [A_CALLERS_GROUP]
         with listening(skat, issuer, felix, "Nova", NOVA):
             seat_of_nobody_but(skat, table_id, 2)
             answer = read_control(skat, felix, table_id)
@@ -62,8 +68,9 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
         assert answer.json() == {"shown": True, "full": True, "rows": []}
 
     def test_a_member_at_a_table_whose_chairs_are_taken_sees_the_control_full_when_no_agent_listens(
-        self, skat, felix, table_id
+        self, skat, issuer, felix, table_id
     ):
+        issuer.subject_claims[felix.id]["groups"] = [A_CALLERS_GROUP]
         seat_of_nobody_but(skat, table_id, 2)
 
         assert read_control(skat, felix, table_id).json() == {"shown": True, "full": True, "rows": []}
@@ -74,19 +81,13 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
 
         assert answer.json()["full"] is False
 
-    def test_a_person_outside_the_group_sees_no_control(self, skat, issuer, felix, table_id):
-        outsider = person(skat, issuer, groups=())
-        with listening(skat, issuer, felix, "Nova", NOVA), streams_of(skat, table_id, [(outsider.headers, None)]):
-            answer = read_control(skat, outsider, table_id)
-
-        assert answer.json() == {"shown": False, "full": False, "rows": []}
-
     def test_a_person_without_a_stream_on_the_table_sees_no_control_and_costs_no_grant(
         self, skat, issuer, felix, table_id
     ):
         absent = person(skat, issuer)
 
-        with listening(skat, issuer, felix, "Nova", NOVA):
+        with listening(skat, issuer, absent, "Nova", NOVA) as nova:
+            nova.sit_down(table_id, 2)
             answer = read_control(skat, absent, table_id)
 
         assert (answer.json(), refresh_grants(issuer)) == ({"shown": False, "full": False, "rows": []}, 0)
@@ -106,6 +107,7 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
 
     def test_agents_of_two_owners_are_listed_alike(self, skat, issuer, felix, table_id):
         other = person(skat, issuer)
+        join_callers_of(issuer, felix, other)
         with (
             streams_of(skat, table_id, [(other.headers, None)]),
             listening(skat, issuer, felix, "Nova", NOVA),
@@ -114,6 +116,20 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
             rows = read_control(skat, felix, table_id).json()["rows"]
 
         assert sorted(row["name"] for row in rows) == ["Bach", "Nova"]
+
+    def test_a_persons_chair_under_a_listening_agents_account_draws_no_row_and_the_press_says_unavailable(
+        self, skat, issuer, felix, table_id
+    ):
+        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
+            key = only_row(skat, felix, table_id)["key"]
+            nova.offered_every_tool().sit_down(table_id, 2)
+
+            control = read_control(skat, felix, table_id)
+            answers = [call(skat, felix, table_id, key), send_away(skat, felix, table_id, key)]
+
+        assert chair_two(skat, table_id).kind is OccupantKind.PERSON
+        assert (control.status_code, control.json()["rows"]) == (200, [])
+        assert [answer.json() for answer in answers] == [{"reason": ControlRefusal.AGENT_UNAVAILABLE}] * 2
 
     def test_an_agent_seated_at_another_table_is_listed_here(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA) as nova:
@@ -218,7 +234,7 @@ class TestACallInvitesTheAgent(CallingTable):
     def test_another_member_at_the_table_sees_the_row_of_the_agent_that_accepted_as_here(
         self, skat, issuer, felix, table_id
     ):
-        other = person(skat, issuer)
+        other = person(skat, issuer, groups=(callers_group(felix.id),))
         with streams_of(skat, table_id, [(other.headers, None)]), listening(skat, issuer, felix, "Nova", NOVA) as nova:
             call(skat, felix, table_id, only_row(skat, felix, table_id)["key"])
             nova.accept(table_id, offer_of(nova))
@@ -235,7 +251,7 @@ class TestACallInvitesTheAgent(CallingTable):
         occupants = [chair.occupant.display_name for chair in skat.store.tables[table_id].chairs]
         assert occupants[1:] == ["Nova", "Bach"]
 
-    def test_a_repeated_call_writes_one_invitation_and_reads_the_issuer_once(self, skat, issuer, felix, table_id):
+    def test_a_repeated_call_writes_one_invitation_and_reads_the_issuer_once_each(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
             before = refresh_grants(issuer)
@@ -245,10 +261,10 @@ class TestACallInvitesTheAgent(CallingTable):
             assert [answer.status_code for answer in answers] == [200] * 3
             assert [row["state"] for answer in answers for row in answer.json()["rows"]] == ["inviting"] * 3
             assert len(invitations_of(nova)) == 1
-            assert refresh_grants(issuer) == before + 1
+            assert refresh_grants(issuer) == before + 3
 
     def test_only_the_caller_sees_the_row_inviting(self, skat, issuer, felix, table_id):
-        other = person(skat, issuer)
+        other = person(skat, issuer, groups=(callers_group(felix.id),))
         with streams_of(skat, table_id, [(other.headers, None)]), listening(skat, issuer, felix, "Nova", NOVA):
             call(skat, felix, table_id, only_row(skat, felix, table_id)["key"])
 
@@ -290,7 +306,7 @@ class TestACallInvitesTheAgent(CallingTable):
         assert (row["key"], row["state"], row["outcome"]) == (key, "available", None)
 
     def test_only_the_caller_sees_that_the_invitation_ran_out(self, skat, issuer, time, felix, table_id):
-        other = person(skat, issuer)
+        other = person(skat, issuer, groups=(callers_group(felix.id),))
         with (
             streams_of(skat, table_id, [(other.headers, None)]),
             listening(skat, issuer, felix, "Nova", NOVA) as nova,
@@ -332,6 +348,7 @@ class TestACallInvitesTheAgent(CallingTable):
         self, skat, issuer, felix, table_id
     ):
         owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
         with listening(skat, issuer, owner, "Nova", NOVA) as nova:
             with streams_of(skat, table_id, [(owner.headers, None)]):
                 key = only_row(skat, felix, table_id)["key"]
@@ -349,6 +366,7 @@ class TestACallInvitesTheAgent(CallingTable):
 
     def test_an_accept_after_the_owner_left_is_refused_as_a_stale_invitation(self, skat, issuer, felix, table_id):
         owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
         with listening(skat, issuer, owner, "Nova", NOVA) as nova:
             with streams_of(skat, table_id, [(owner.headers, None)]):
                 key = only_row(skat, felix, table_id)["key"]
@@ -361,6 +379,7 @@ class TestACallInvitesTheAgent(CallingTable):
 
     def test_an_owner_whose_other_stream_stays_open_keeps_the_invitation(self, skat, issuer, felix, table_id):
         owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
         with listening(skat, issuer, owner, "Nova", NOVA) as nova, streams_of(skat, table_id, [(owner.headers, None)]):
             with streams_of(skat, table_id, [(owner.headers, None)]):
                 key = only_row(skat, felix, table_id)["key"]
@@ -375,6 +394,7 @@ class TestACallInvitesTheAgent(CallingTable):
     def test_an_owner_who_leaves_ends_only_the_invitations_of_their_own_agents(self, skat, issuer, felix, table_id):
         leaving = person(skat, issuer)
         staying = person(skat, issuer)
+        join_callers_of(issuer, felix, leaving, staying)
         with (
             streams_of(skat, table_id, [(staying.headers, None)]),
             listening(skat, issuer, leaving, "Nova", NOVA),
@@ -411,8 +431,10 @@ class TestAnOwnerWhoseSeatLostItsConnection(CallingTable):
         return sign_in_settings(chair_hold_seconds=INVITATION_SECONDS // 4)
 
     @pytest.fixture
-    def owner(self, skat, issuer, table_id):
+    def owner(self, skat, issuer, felix, table_id):
+        """Seated at Felix's table, and Felix holds their group."""
         seated = person(skat, issuer)
+        join_callers_of(issuer, felix, seated)
         skat.sit(seated.headers, table_id, 2)
         return seated
 
@@ -466,22 +488,11 @@ class TestAnOwnerWhoseSeatLostItsConnection(CallingTable):
 
 @pytest.mark.usefixtures("watching")
 class TestACallThatChangesNothing(CallingTable):
-    def test_a_person_outside_the_group_is_refused_not_allowed_when_every_cheap_check_passes(
-        self, skat, issuer, felix, table_id
-    ):
-        outsider = person(skat, issuer, groups=())
-        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
-            key = only_row(skat, felix, table_id)["key"]
-            with streams_of(skat, table_id, [(outsider.headers, None)]):
-                answer = call(skat, outsider, table_id, key)
-
-            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
-            assert invitations_of(nova) == []
-
     def test_a_person_without_a_stream_is_not_allowed_and_costs_no_grant(self, skat, issuer, felix, table_id):
         absent = person(skat, issuer)
-        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
-            key = only_row(skat, felix, table_id)["key"]
+        with listening(skat, issuer, absent, "Nova", NOVA) as nova:
+            with streams_of(skat, table_id, [(absent.headers, None)]):
+                key = only_row(skat, absent, table_id)["key"]
             before = refresh_grants(issuer)
 
             answer = call(skat, absent, table_id, key)
@@ -537,9 +548,11 @@ class TestACallThatChangesNothing(CallingTable):
     def test_a_member_removed_from_the_group_after_the_display_is_refused_and_then_sees_no_control(
         self, skat, issuer, felix, table_id
     ):
-        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
+        owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
+        with streams_of(skat, table_id, [(owner.headers, None)]), listening(skat, issuer, owner, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
-            issuer.subject_claims[felix.id]["groups"] = []
+            join_callers_of(issuer, felix)
 
             answer = call(skat, felix, table_id, key)
             control = read_control(skat, felix, table_id).json()
@@ -557,7 +570,7 @@ class TestACallThatChangesNothing(CallingTable):
         ):
             key = only_row(skat, felix, table_id)["key"]
             hidden = read_control(skat, latecomer, table_id).json()["shown"]
-            issuer.subject_claims[latecomer.id]["groups"] = ["/agent-adders"]
+            join_callers_of(issuer, latecomer, felix)
 
             answer = call(skat, latecomer, table_id, key)
 
@@ -595,6 +608,21 @@ class TestACallThatChangesNothing(CallingTable):
             assert [answer.status_code for answer in answers] == [404]
             assert invitations_of(nova) == []
 
+    def test_a_table_that_ends_between_the_checks_and_the_invitation_answers_404(
+        self, skat, issuer, felix, table_id, monkeypatch
+    ):
+        invite_of_service = skat.tables.invite_agent
+
+        def ends_the_table_first(table, facts, attendance):
+            end_the_table_nobody_is_at(skat.store, skat.tables, table_id)
+            return invite_of_service(table, facts, attendance)
+
+        monkeypatch.setattr(skat.tables, "invite_agent", ends_the_table_first)
+        with listening(skat, issuer, felix, "Nova", NOVA):
+            key = only_row(skat, felix, table_id)["key"]
+
+            assert call(skat, felix, table_id, key).status_code == 404
+
     @pytest.mark.parametrize(
         ("arrange", "reason"),
         [
@@ -603,10 +631,10 @@ class TestACallThatChangesNothing(CallingTable):
             pytest.param("invited-by-someone", ControlRefusal.AGENT_UNAVAILABLE, id="someone-else-invited-it"),
         ],
     )
-    def test_each_cheap_reason_is_answered_without_a_grant_and_writes_nothing(
+    def test_each_reason_beside_the_persons_right_is_answered_after_one_grant_and_writes_nothing(
         self, skat, issuer, felix, table_id, arrange, reason
     ):
-        other = person(skat, issuer)
+        other = person(skat, issuer, groups=(callers_group(felix.id),))
         with streams_of(skat, table_id, [(other.headers, None)]), listening(skat, issuer, felix, "Nova", NOVA) as nova:
             key = only_row(skat, felix, table_id)["key"]
             before = refresh_grants(issuer)
@@ -621,11 +649,12 @@ class TestACallThatChangesNothing(CallingTable):
             answer = call(skat, felix, table_id, key)
 
             assert (answer.status_code, answer.json()) == (409, {"reason": reason})
-            assert refresh_grants(issuer) == before
+            assert refresh_grants(issuer) == before + 1
             assert len(invitations_of(nova)) == (1 if arrange == "invited-by-someone" else 0)
 
-    def test_an_owner_who_left_the_table_means_owner_absent_without_a_grant(self, skat, issuer, felix, table_id):
+    def test_an_owner_who_left_the_table_means_owner_absent_and_writes_nothing(self, skat, issuer, felix, table_id):
         owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
         with listening(skat, issuer, owner, "Nova", NOVA) as nova:
             with streams_of(skat, table_id, [(owner.headers, None)]):
                 key = only_row(skat, felix, table_id)["key"]
@@ -635,7 +664,7 @@ class TestACallThatChangesNothing(CallingTable):
             answer = call(skat, felix, table_id, key)
 
             assert (gone, answer.status_code, answer.json()) == ([], 409, {"reason": ControlRefusal.OWNER_ABSENT})
-            assert (invitations_of(nova), refresh_grants(issuer)) == ([], before)
+            assert (invitations_of(nova), refresh_grants(issuer)) == ([], before + 1)
 
 
 @pytest.mark.usefixtures("watching")
@@ -686,21 +715,30 @@ class TestTwoOverlappingCallsOfOneSession(CallingTable):
 
 class TestAnAgentTokenReachesNoRoute(CallingTable):
     def test_every_route_refuses_it_and_the_front_lists_no_tool_for_them(self, skat, issuer, felix, table_id):
-        agent = Agent(skat, issuer, NOVA, agent_owner=felix.id, agent_name="Nova")
-        token = issuer.agent_token(NOVA, agent_owner=felix.id)
+        groups = [MCP_GROUP, AGENT_GROUP, callers_group(felix.id)]
+        token = issuer.agent_token(NOVA, agent_owner=felix.id, groups=groups)
         headers = {"authorization": f"Bearer {token}", "origin": "https://skat.test"}
 
-        refused = [
-            skat.client.get(f"/api/tables/{table_id}/agents", headers=headers),
-            skat.client.post(f"/api/tables/{table_id}/agents/{UNKNOWN_KEY}/call", headers=headers),
-            skat.client.post(
-                f"/api/tables/{table_id}/agents/{UNKNOWN_KEY}/send-away",
-                json={"command_id": "command-send-away"},
-                headers=headers,
-            ),
-        ]
-        listed = agent.request("tools/list").json()["result"]["tools"]
+        with (
+            streams_of(skat, table_id, [(felix.headers, None)]),
+            listening(skat, issuer, felix, "Nova", NOVA) as nova,
+            listening(skat, issuer, felix, "Bach", BACH) as bach,
+        ):
+            bach.sit_down(table_id, 2)
+            keys = {row["name"]: row["key"] for row in read_control(skat, felix, table_id).json()["rows"]}
+            skat.client.cookies.clear()
+            refused = [
+                skat.client.get(f"/api/tables/{table_id}/agents", headers=headers),
+                skat.client.post(f"/api/tables/{table_id}/agents/{keys['Nova']}/call", headers=headers),
+                skat.client.post(
+                    f"/api/tables/{table_id}/agents/{keys['Bach']}/send-away",
+                    json={"command_id": "command-send-away"},
+                    headers=headers,
+                ),
+            ]
+            listed = nova.request("tools/list").json()["result"]["tools"]
 
+            assert (invitations_of(nova), chair_two(skat, table_id).display_name) == ([], "Bach")
         assert [answer.status_code in {401, 403} for answer in refused] == [True, True, True]
         assert not [
             tool for tool in listed if "agents" in tool["name"] or {"call", "away"} & set(tool["name"].split("_"))

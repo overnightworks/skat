@@ -2,6 +2,8 @@ import secrets
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from agents.calling import callers_group
+
 from skat.web.settings import RealmSettings, ServerSettings
 
 if TYPE_CHECKING:
@@ -26,6 +28,8 @@ TEST_REALM = RealmSettings.model_validate(REALM_ENVIRONMENT)
 LOGIN_GROUP = str(TEST_REALM.login_group)
 MCP_GROUP = str(TEST_REALM.mcp_group)
 AGENT_GROUP = str(TEST_REALM.agent_group)
+# The group of an owner who has no agent in any test: it shows its holder the control and grants no right over an agent.
+A_CALLERS_GROUP = callers_group("an-owner-without-an-agent")
 MCP_SCOPE = TEST_REALM.mcp_scope
 MCP_CLIENT_ID = TEST_REALM.mcp_client_id
 SESSION_SECRET_BYTES = 36

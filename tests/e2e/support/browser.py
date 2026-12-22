@@ -108,6 +108,11 @@ def fetch_destination_of(request: Request) -> str:
     return DOCUMENT_DESTINATION if frame.parent_frame is None else "iframe"
 
 
+def subject_of(username: str) -> str:
+    """The issuer's subject of the person `username`, which is their account id once they signed in."""
+    return f"subject-{username}"
+
+
 def sign_in_at_issuer(
     page: Page, server: RunningServer, *, username: str, groups: list[str] | None = None
 ) -> list[str]:
@@ -146,7 +151,7 @@ def sign_in_at_issuer(
                 started.append(url)
                 query = server.issuer.authorize(
                     hop.headers["location"],
-                    subject=f"subject-{username}",
+                    subject=subject_of(username),
                     claims=server.issuer.sign_in_claims(username, [LOGIN_GROUP] if groups is None else groups),
                 )
                 route.fulfill(

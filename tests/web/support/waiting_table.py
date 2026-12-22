@@ -2,9 +2,13 @@
 
 from dataclasses import replace
 
+from agents.calling import callers_group
+
 from skat.engine.bidding import Pass
 from skat.engine.deal import Position
+from skat.engine.narrowing import present
 from skat.engine.schieberamsch import Push
+from skat.table.member_place import agent_owner_at
 from skat.table.records import Actor, HandProgress, SendAway
 from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.tables import TABLES_PATH
@@ -41,9 +45,15 @@ class WaitingTable(StoredTable):
         )
 
     def send_the_second_agent_away(self):
+        return self.send_away_by_the_person(self.sent, "command-away")
+
+    def send_away_by_the_person(self, agent, command_id):
+        """The person, holding the group of the agent's owner, sends the agent away."""
         sender = Actor(self.person.id, self.person.username)
-        command = SendAway("command-away", self.table_id, self.skat.stores.accounts.get(self.sent.subject).id)
-        result = self.skat.tables.send_away(sender, command, streaming(frozenset({sender.account_id})), is_member=True)
+        account = self.skat.stores.accounts.get(agent.subject).id
+        owners_groups = frozenset({callers_group(present(agent_owner_at(self.record, account)))})
+        command = SendAway(command_id, self.table_id, account)
+        result = self.skat.tables.send_away(sender, command, streaming(frozenset({sender.account_id})), owners_groups)
         assert result.refusal is None
         return result
 

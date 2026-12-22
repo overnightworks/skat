@@ -12,7 +12,6 @@ from agents.turn import StopOutcome
 from playwright.sync_api import Page, expect
 
 from skat.table.turn_state import THINKING_CAP_SECONDS
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.kit_words import kit_text
@@ -31,6 +30,7 @@ from tests.e2e.support.tables import (
     table_id_of,
     watch,
 )
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -91,7 +91,7 @@ def seated(
     form = getattr(request, "param", DESKTOP)
     number = next(owner_numbers)
     owner_name = f"owner-of-nova-{number}"
-    owner = record_page_errors(open_person(username=owner_name, groups=(AGENT_ADDERS_GROUP,), **form), page_errors)
+    owner = record_page_errors(open_person(username=owner_name, groups=(A_CALLERS_GROUP,), **form), page_errors)
     path = open_new_table(owner, e2e_server)
     third = record_page_errors(open_person(username="ben", **form), page_errors)
     watch(third, e2e_server, path)

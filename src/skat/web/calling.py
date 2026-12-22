@@ -1,22 +1,22 @@
 """A person calls an agent to a table or sends one away: the control's rows, the call, the send-away, the roster of
-listening agents and the held answers of whether a session's person may call.
+listening agents and the held groups of a session's person.
 
 `agents.calling` decides who may call which agent, which agent is here, what the control shows, the row keys and the
-kit's reason tokens; this module gathers the facts of a call (who is at the table, which agents listen, whether the
-person counts as a member of the calling group), runs that decision through `TableService` and maps its refusals onto
-the tokens. Every route here is a person's act and no agent's tool, and every one runs on the event loop.
+kit's reason tokens; this module gathers the facts of a call (who is at the table, which agents listen, the person's
+realm groups), runs that decision through `TableService` and maps its refusals onto the tokens. Every route here is a
+person's act and no agent's tool, and every one runs on the event loop.
 
 The roster is read from what every pod shares, at each control: an agent is listed while the place store says it
 listens on its standing under the issuer, which holds it until the library's `LISTEN_ALLOWANCE_SECONDS` after its last
 listen ended, and the record of its name and owner stands, which is written at each call of the agent and expires a
 lease after the last. Two agents of one owner with one name are two rows. A row's key is derived from the session
 secret and the agent's account, so every pod gives and accepts the same key whether or not the agent listens. Whoever
-holds the session secret can map row keys to accounts, which is a lesser power than forging a session. The held
-answers are one yes or no per session, kept in this process only: the display never reads the issuer per render, and a
-call or a send-away reads the person's groups fresh at the act.
+holds the session secret can map row keys to accounts, which is a lesser power than forging a session. Held per
+session, in what every pod shares, are the person's groups that may name an agent's owner: the display never reads the
+issuer per render and may be stale, and a call or a send-away is decided on the groups read fresh at the act.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
@@ -27,19 +27,18 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
-from webauth.admission import AdmissionConfig, GroupPath, NoAdmins, app_role
 from webauth.dependencies import session_id_from_request
 from webauth.oidc_login import AccessTokenRefusal
 
 from skat.engine.narrowing import present
 from skat.table.member_place import CallFacts, EndedRow
-from skat.table.records import EndedTable, SendAway, TableId
+from skat.table.records import Decision, EndedTable, SendAway, TableId
 from skat.table.service import CommandIdReusedError
 from skat.web.mcp import Exclusion, excluded
 from skat.web.tables import TABLES_PATH, CommandRequest, actor_of
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Collection, Mapping
+    from collections.abc import Awaitable, Callable, Mapping
 
     from agents.mcp_server import MemberLeases
     from agents.tools import Principal
@@ -56,9 +55,7 @@ if TYPE_CHECKING:
 TABLE_AGENTS_SUFFIX: Final = "/agents"
 TABLE_AGENT_CALL_SUFFIX: Final = "/call"
 TABLE_AGENT_SEND_AWAY_SUFFIX: Final = "/send-away"
-# The realm's group whose members may call any owner's agent to a table.
-AGENT_ADDERS_GROUP: Final = "/agent-adders"
-# How long a read of the groups the issuer refused counts as "not a member" before the next control read asks again.
+# How long a read of the groups the issuer refused counts as no groups before the next control read asks again.
 DISPLAY_REFUSAL_HOLD: Final = timedelta(minutes=5)
 NO_TABLE_DETAIL: Final = "table not found"
 
@@ -193,61 +190,60 @@ class AgentRoster:
 
 
 class HeldAnswers(Protocol):
-    """The answers held for sessions, which every pod reads and which lapse on their own."""
+    """The groups held for sessions, which every pod reads and which lapse on their own."""
 
-    async def held(self, session_id: str) -> bool | None:
-        """Whether the session's person is a member, as held; None when no answer is held."""
+    async def held(self, session_id: str) -> frozenset[str] | None:
+        """The groups held for the session, None when none are held."""
         ...
 
-    async def hold(self, session_id: str, *, is_member: bool, seconds: float) -> None:
-        """Hold the answer for the session for `seconds`, replacing the one held."""
+    async def hold(self, session_id: str, *, groups: frozenset[str], seconds: float) -> None:
+        """Hold the groups for the session for `seconds`, replacing the ones held."""
         ...
 
 
-class CallerMembership:
-    """Whether a session's person counts as a member of the calling group: one held answer per session for the display,
-    and a fresh read of the issuer at each call, which replaces what is held. An answer is held for the session cap,
-    the longest a session stands, so it lapses with the session. A read the issuer refused is held as "no" for
-    `DISPLAY_REFUSAL_HOLD` at the display and replaces nothing at a call.
+def _callers_groups(groups: frozenset[str]) -> frozenset[str]:
+    """The groups that may name an agent's owner, by agents' own test: all that the display needs to hold."""
+    return frozenset(group for group in groups if core.holds_a_callers_group(frozenset({group})))
+
+
+class CallerGroups:
+    """The groups of a session's person: the ones that may name an agent's owner held per session for the display, and
+    a fresh read of the issuer at each act, which replaces what is held. They are held for the session cap, the longest
+    a session stands, so they lapse with the session. A read the issuer refused is held as no groups for
+    `DISPLAY_REFUSAL_HOLD` at the display and replaces nothing at an act.
     """
 
-    def __init__(
-        self,
-        groups: SessionGroups,
-        web_auth: WebAuthConfig,
-        admission_issuer: str,
-        held_answers: HeldAnswers,
-    ) -> None:
+    def __init__(self, groups: SessionGroups, web_auth: WebAuthConfig, held_answers: HeldAnswers) -> None:
         self._groups = groups
         self._web_auth = web_auth
-        self._admission = AdmissionConfig(
-            bound_issuer=admission_issuer, login_group=GroupPath(AGENT_ADDERS_GROUP), admin_group=NoAdmins.IN_THIS_APP
-        )
         self._held_answers = held_answers
 
-    async def displayed(self, request: Request) -> bool:
-        """The held answer, read once for the session when none is held."""
+    async def displayed(self, request: Request) -> frozenset[str]:
+        """The held groups, read once for the session when none are held."""
         session_id = self._session_id(request)
         held = await self._held_answers.held(session_id)
         if held is not None:
             return held
         answer = await self._groups.of_session(session_id)
         if isinstance(answer, AccessTokenRefusal):
-            await self._held_answers.hold(session_id, is_member=False, seconds=DISPLAY_REFUSAL_HOLD.total_seconds())
-            return False
+            seconds = DISPLAY_REFUSAL_HOLD.total_seconds()
+            await self._held_answers.hold(session_id, groups=frozenset(), seconds=seconds)
+            return frozenset()
         return await self._hold(session_id, answer)
 
-    async def fresh(self, request: Request) -> bool | AccessTokenRefusal:
-        """The issuer's answer now; a membership read replaces the held answer, a refusal leaves it as it is."""
+    async def fresh(self, request: Request) -> frozenset[str] | AccessTokenRefusal:
+        """The issuer's answer now; groups read replace the held ones, a refusal leaves them as they are."""
         session_id = self._session_id(request)
         answer = await self._groups.of_session(session_id)
-        return answer if isinstance(answer, AccessTokenRefusal) else await self._hold(session_id, answer)
+        if not isinstance(answer, AccessTokenRefusal):
+            await self._hold(session_id, answer)
+        return answer
 
-    async def _hold(self, session_id: str, groups: Collection[str]) -> bool:
-        is_member = app_role(groups, self._admission) is not None
+    async def _hold(self, session_id: str, groups: frozenset[str]) -> frozenset[str]:
+        kept = _callers_groups(groups)
         session_cap = self._web_auth.session_lifetime.absolute_max_age_seconds
-        await self._held_answers.hold(session_id, is_member=is_member, seconds=session_cap)
-        return is_member
+        await self._held_answers.hold(session_id, groups=kept, seconds=session_cap)
+        return kept
 
     def _session_id(self, request: Request) -> str:
         # The session gate refuses a request without a session before a route runs.
@@ -261,12 +257,12 @@ def _facts_of(
     viewer: str,
     viewer_present: bool,
     streams: frozenset[str],
-    viewer_is_member: bool,
+    viewer_groups: frozenset[str],
 ) -> CallFacts:
     return CallFacts(
         viewer_account=viewer,
         viewer_present=viewer_present,
-        viewer_is_member=viewer_is_member,
+        viewer_groups=viewer_groups,
         agent_account=account,
         agent_listens=True,
         owner_account=entry.owner,
@@ -330,20 +326,28 @@ def _table_of(table_id: str) -> TableId:
 @dataclass(frozen=True)
 class _Calling:
     """The facts, the control, the call and the send-away of the person routes, over one app's service, presence,
-    roster and membership.
+    roster and caller groups.
     """
 
     tables: TableService
     presence: Presence
     roster: AgentRoster
-    membership: CallerMembership
+    caller_groups: CallerGroups
 
-    async def _at_the_table(self, table_id: TableId) -> frozenset[str]:
-        return await run_in_threadpool(
-            self.tables.accounts_at_the_table, table_id, await self.presence.attendance(table_id.value)
-        )
+    async def _is_at_the_table(self, request: Request, table_id: TableId) -> bool:
+        attendance = await self.presence.attendance(table_id.value)
+        accounts = await run_in_threadpool(self.tables.accounts_at_the_table, table_id, attendance)
+        return actor_of(request).account_id in accounts
 
-    async def _offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> _Offers | EndedTable:
+    async def _groups_at_the_act(self, request: Request, *, at_the_table: bool) -> frozenset[str] | AccessTokenRefusal:
+        """The person's groups read fresh for an act; a person who is not at the table is refused whatever they hold,
+        so they cost no read of the issuer.
+        """
+        return await self.caller_groups.fresh(request) if at_the_table else frozenset()
+
+    async def _offered(
+        self, request: Request, table_id: TableId, *, viewer_groups: frozenset[str]
+    ) -> _Offers | EndedTable:
         """Every agent of the control, the roster's first and then the seated agents it does not hold, from one read of
         the table; what stays of the table when it ended.
         """
@@ -359,7 +363,7 @@ class _Calling:
                 viewer=viewer,
                 viewer_present=viewer_present,
                 streams=streams,
-                viewer_is_member=viewer_is_member,
+                viewer_groups=viewer_groups,
             )
             for account, entry in listening.items()
         }
@@ -370,7 +374,7 @@ class _Calling:
             attendance,
             viewer_account=viewer,
             viewer_present=viewer_present,
-            viewer_is_member=viewer_is_member,
+            viewer_groups=viewer_groups,
         )
         if offers is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
@@ -386,17 +390,17 @@ class _Calling:
         ]
         return _Offers(listed + seated, calls, offers.control, attendance)
 
-    async def _live_offered(self, request: Request, table_id: TableId, *, viewer_is_member: bool) -> _Offers:
+    async def _live_offered(self, request: Request, table_id: TableId, *, viewer_groups: frozenset[str]) -> _Offers:
         """The control's agents for an act, which an ended table refuses as one that is not there."""
-        offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
+        offered = await self._offered(request, table_id, viewer_groups=viewer_groups)
         if isinstance(offered, EndedTable):
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
         return offered
 
     async def control_of(self, request: Request, table_id: TableId) -> AgentControlAnswer:
-        viewer_present = actor_of(request).account_id in await self._at_the_table(table_id)
-        viewer_is_member = viewer_present and await self.membership.displayed(request)
-        offered = await self._offered(request, table_id, viewer_is_member=viewer_is_member)
+        at_the_table = await self._is_at_the_table(request, table_id)
+        viewer_groups = await self.caller_groups.displayed(request) if at_the_table else frozenset[str]()
+        offered = await self._offered(request, table_id, viewer_groups=viewer_groups)
         if isinstance(offered, EndedTable):
             # A page's read races the table's end, which reaches the page through its stream: the read is answered,
             # not refused, so the browser logs no failed request for an end the person did not cause.
@@ -405,10 +409,14 @@ class _Calling:
         return AgentControlAnswer(shown=offered.control.shown, full=offered.control.full, rows=rows)
 
     async def call_of(self, request: Request, table_id: TableId, key: str) -> core.ControlRefusal | None:
-        """What the call comes to. The cheap checks run first with the person counted a member, so a double tap, a full
-        table or an absent owner cost no read of the issuer; the membership that grants the write is the fresh one.
+        """What the call comes to. The person's groups are read fresh once, before anything is decided, and the
+        service decides again on them under the table's lock.
         """
-        offered = await self._live_offered(request, table_id, viewer_is_member=True)
+        at_the_table = await self._is_at_the_table(request, table_id)
+        viewer_groups = await self._groups_at_the_act(request, at_the_table=at_the_table)
+        if isinstance(viewer_groups, AccessTokenRefusal):
+            return core.ControlRefusal.TRY_AGAIN
+        offered = await self._live_offered(request, table_id, viewer_groups=viewer_groups)
         chosen = next((agent for agent in offered.rows if agent.key == key), None)
         if chosen is None:
             return core.ControlRefusal.AGENT_UNAVAILABLE
@@ -419,14 +427,8 @@ class _Calling:
             return core.ControlRefusal.AGENT_UNAVAILABLE
         if isinstance(answer, core.InviteRefusal):
             return core.control_refusal(answer)
-        fresh = await self.membership.fresh(request)
-        if isinstance(fresh, AccessTokenRefusal):
-            return core.ControlRefusal.TRY_AGAIN
         written = await run_in_threadpool(
-            self.tables.invite_agent,
-            table_id,
-            replace(offered.calls[chosen.account], viewer_is_member=fresh),
-            offered.attendance,
+            self.tables.invite_agent, table_id, offered.calls[chosen.account], offered.attendance
         )
         if written is None:
             raise HTTPException(status_code=404, detail=NO_TABLE_DETAIL)
@@ -435,28 +437,33 @@ class _Calling:
     async def send_away_of(
         self, request: Request, table_id: TableId, key: str, command_id: str
     ) -> core.ControlRefusal | None:
-        """What the send-away comes to. core decides it as it decides the row: a `here` answer with the person
-        counted a member, then the same answer with the groups read fresh, and the service decides under the table's
-        lock whether the agent still holds a chair and the person may send it away. The owner its chair stores for the
-        agent may, whether or not the issuer answers the read. An agent that is not here is no new act, but a command
-        id the person used for it already replays its answer, as long as no other request used the id.
+        """What the send-away comes to. For a person at the table, an outcome stored under the command id answers
+        first, so a retry replays it though the groups cannot be read or the right is gone. Else core decides it as it
+        decides the row, on the groups read fresh, and the service decides under the table's lock whether the agent
+        still holds a chair and the person may send it away. A read the issuer refused counts as no groups, so the
+        owner the chair stores for the agent still may and anyone else is told to try again. An agent that is not here
+        is no new act, but a command id the person used for it already replays its answer, as long as no other request
+        used the id.
         """
-        sendable = await self._sendable(request, table_id, key, viewer_is_member=True)
-        is_member = True
-        if isinstance(sendable, _Offered):
-            fresh = await self.membership.fresh(request)
-            is_member = fresh is True
-            sendable = await self._sendable(request, table_id, key, viewer_is_member=is_member)
-            if sendable is core.ControlRefusal.NOT_ALLOWED and isinstance(fresh, AccessTokenRefusal):
-                return core.ControlRefusal.TRY_AGAIN
+        at_the_table = await self._is_at_the_table(request, table_id)
+        if at_the_table:
+            stored = await self._stored_send_away(request, table_id, key, command_id)
+            if stored is not None:
+                return _replay_answer(stored)
+        fresh = await self._groups_at_the_act(request, at_the_table=at_the_table)
+        viewer_groups = frozenset[str]() if isinstance(fresh, AccessTokenRefusal) else fresh
+        sendable = await self._sendable(request, table_id, key, viewer_groups=viewer_groups)
+        if sendable is core.ControlRefusal.NOT_ALLOWED and isinstance(fresh, AccessTokenRefusal):
+            return core.ControlRefusal.TRY_AGAIN
         if sendable is core.ControlRefusal.AGENT_UNAVAILABLE:
-            return await self._replayed_send_away(request, table_id, key, command_id)
+            stored = await self._stored_send_away(request, table_id, key, command_id)
+            return sendable if stored is None else _replay_answer(stored)
         if not isinstance(sendable, _Offered):
             return sendable
         command = SendAway(command_id, table_id.value, sendable.account)
         attendance = await self.presence.attendance(table_id.value)
         try:
-            sent = await run_in_threadpool(self.tables.send_away, actor_of(request), command, attendance, is_member)
+            sent = await run_in_threadpool(self.tables.send_away, actor_of(request), command, attendance, viewer_groups)
         except CommandIdReusedError:
             return core.ControlRefusal.TRY_AGAIN
         if sent is None:
@@ -467,12 +474,12 @@ class _Calling:
         return None
 
     async def _sendable(
-        self, request: Request, table_id: TableId, key: str, *, viewer_is_member: bool
+        self, request: Request, table_id: TableId, key: str, *, viewer_groups: frozenset[str]
     ) -> _Offered | core.ControlRefusal:
         """The agent of the key exactly when core answers `here` for it; the person's own refusals keep their
         tokens and any other answer, an agent that holds no chair here, is `agent-unavailable`, never a call's reason.
         """
-        offered = await self._live_offered(request, table_id, viewer_is_member=viewer_is_member)
+        offered = await self._live_offered(request, table_id, viewer_groups=viewer_groups)
         chosen = next((agent for agent in offered.rows if agent.key == key), None)
         if chosen is None:
             return core.ControlRefusal.AGENT_UNAVAILABLE
@@ -483,11 +490,14 @@ class _Calling:
             return core.control_refusal(answer)
         return core.ControlRefusal.AGENT_UNAVAILABLE
 
-    async def _replayed_send_away(
+    async def _stored_send_away(
         self, request: Request, table_id: TableId, key: str, command_id: str
-    ) -> core.ControlRefusal | None:
+    ) -> Decision | Literal[core.ControlRefusal.TRY_AGAIN] | None:
+        """The outcome of the person's earlier send-away of the key's agent under the command id, None when the id is
+        unused, try again when another request used it.
+        """
         try:
-            replayed = await run_in_threadpool(
+            return await run_in_threadpool(
                 self.tables.replayed_send_away,
                 actor_of(request),
                 command_id,
@@ -496,9 +506,14 @@ class _Calling:
             )
         except CommandIdReusedError:
             return core.ControlRefusal.TRY_AGAIN
-        if replayed is None or replayed.refusal is not None:
-            return core.ControlRefusal.AGENT_UNAVAILABLE
-        return None
+
+
+def _replay_answer(
+    stored: Decision | Literal[core.ControlRefusal.TRY_AGAIN],
+) -> core.ControlRefusal | None:
+    if not isinstance(stored, Decision):
+        return stored
+    return None if stored.refusal is None else core.ControlRefusal.AGENT_UNAVAILABLE
 
 
 async def _answered(
@@ -556,9 +571,9 @@ def _create_acts_router(calling: _Calling) -> APIRouter:
 
 
 def create_calling_router(
-    tables: TableService, presence: Presence, roster: AgentRoster, membership: CallerMembership
+    tables: TableService, presence: Presence, roster: AgentRoster, caller_groups: CallerGroups
 ) -> APIRouter:
-    calling = _Calling(tables, presence, roster, membership)
+    calling = _Calling(tables, presence, roster, caller_groups)
     router = APIRouter()
 
     @router.get(

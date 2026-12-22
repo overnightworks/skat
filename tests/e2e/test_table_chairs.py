@@ -6,7 +6,6 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.mcp import SIT_DOWN_TOOL
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
@@ -22,6 +21,7 @@ from tests.e2e.support.tables import (
     table_answer,
     table_id_of,
 )
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -110,7 +110,7 @@ def test_an_agent_that_named_its_keep_period_at_its_accept_shows_it_beside_the_a
     member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
-    felix = record_page_errors(open_person(username="felix", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors)
+    felix = record_page_errors(open_person(username="felix", groups=(A_CALLERS_GROUP,), **DESKTOP), page_errors)
     path = open_new_table(felix, e2e_server)
     agent = ListeningAgent(e2e_server, member_of(felix).account.id, "Nova", "agent-subject-nova-keeps")
     watcher = open_at(open_person, page_errors, felix.url, "dora")

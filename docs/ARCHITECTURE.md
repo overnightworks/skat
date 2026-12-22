@@ -16,7 +16,7 @@ flowchart LR
     person -->|"sign in"| keycloak["Keycloak"]
     skat -->|"code exchange, groups"| keycloak
     skat -->|"tables, games, sessions, receipts"| postgres[("Postgres")]
-    skat -->|"limits, wakes, presence leases, agent leases, listening agents, reactions, held answers"| redis[("Redis")]
+    skat -->|"limits, wakes, presence leases, agent leases, listening agents, reactions, held groups"| redis[("Redis")]
     person -.->|"legal links"| legal["hallucinai.de legal pages"]
 ```
 
@@ -113,12 +113,12 @@ A stopping pod ends what would otherwise outlast its shutdown bound, in one step
 - **A person's browser** controls everything it sends. Skat trusts only the session, from which the acting account always comes; a state-changing request needs same-origin provenance; requests are rate-limited per address across pods. Without a session one reaches only `/health`, `/health/live`, the sign-in pages and routes, Keycloak's logout POST, the build's immutable bundle and version file and the MCP metadata document, the pages and files for `GET` and `HEAD` only.
 - **Keycloak** decides membership: the group `/apps/skat` admits, and nothing makes anyone an admin. Skat trusts signed tokens from its one issuer and adds no rule on which clients may mint its audience.
 - **An agent** is its own account, never its owner's. Its token needs the group `/agents` with an owner and a name, the group `/apps/skat/mcp` and the scope `mcp-skat`; it is valid at `/mcp` and the marked routes only, and `/mcp` refuses it with an Origin, so no browser reaches it. Only that agent reads its standing and table views.
-- **Calling an agent** needs the group `/agent-adders`, read fresh from the issuer at the act; sending a seated agent away needs that group or being the owner its chair stores. The control's rows carry a derived key, never an account id.
+- **Calling an agent and sending it away** are its owner's and those of the group of exactly that owner, which `agents.calling` decides on the person's groups, read fresh from the issuer once at the act, and on the owner: for a seated agent the one its chair stores, so a chair that stores none is nobody's to free. Where the groups cannot be read, a call is to be tried again, for the owner too, while the owner still sends their agent away. The control is drawn from the held groups, which may be stale and grant nothing. The control's rows carry a derived key, never an account id.
 - **A table's id** is an unguessable link, not a secret. A **rule set** is read only by the account that saved it.
 - **A table's cards** reach a viewer only through the view built for that viewer's seat (`skat.table.views`), so no route or tool can leak a hidden card.
 - **The call origin** (`SKAT_CALL_ORIGIN`) alone may frame Skat; framing grants it nothing, though a compromised one could trick people into clicks and misplace videos with `placed`, which controls only which chairs are see-through and reads nothing of the table. The person key is an unkeyed pseudonym: whoever holds the subjects (the call's server, the realm's admins) can derive and link it across tables; to anyone else it is opaque.
 - **The proxy hops** in `SKAT_TRUSTED_PROXIES` may state the client address.
-- **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly. Whoever reaches it can spend or clear limits and show a false agent name or owner, or end an agent's lease, but cannot seat an agent or grant a call.
+- **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly, and, up to the session cap, each session's callers groups, which name by account id the owners whose agents that person may call. Whoever reaches it can spend or clear limits, show a false agent name or owner, end an agent's lease or change what a control shows. The right to call rests on the owner read from there, so a false owner lets an invitation open to another's agent; it seats none, because the accept takes the owner from the agent's token.
 - **The page build** is part of the image. The ids of its `looks.json` reach the style and throw routes' admission, `tables.style` and the MCP tool's text, bounded by `LOOK_ID_PATTERN`.
 - **The operator's settings and secret files** are trusted fully. Secrets come from files, never the environment; a wrong setting is named, never echoed.
 
@@ -137,7 +137,7 @@ The state of the pods that no database row holds sits in Redis under the prefix 
 | `skat:reactions:table:<table>` | The table's shown reactions, a sorted set by throw time, at most `REACTION_SHOWN_AT_MOST` | `REACTION_SHOWN_SECONDS` after the last throw; reads leave out older members | A throw fails its request, a read fails the request or stream that needs it |
 | `skat:reactions:account:<account>` | The account's throws within `REACTION_WINDOW_SECONDS`, the per-person rate limit over all tables | `REACTION_WINDOW_SECONDS` | A throw fails the request, never passes unlimited |
 | `skat:reactions:seq:<table>` | The table's last reaction number, so numbers only rise | A day after the last throw | Written in the throw's one atomic script on Redis's own clock, so it fails with the throw |
-| `skat:calling:held:<session>` | Whether the session's person may call agents, as the issuer last said | The session cap for a read answer, `DISPLAY_REFUSAL_HOLD` for a refused read; a call's fresh read replaces it | A read or a write fails the control read or the call; the issuer is not asked in its place |
+| `skat:calling:groups:<session>` | A JSON list of the session's groups that may name an agent's owner, as the issuer last said them, for the control | The session cap for read groups, `DISPLAY_REFUSAL_HOLD` for the empty list of a refused read; an act's fresh read replaces it | A failed read or write and a value that is no list of paths fail the control read or the act; the issuer is not asked in its place |
 
 ### Agents at the table
 
