@@ -464,11 +464,7 @@ class Presence:
         left = not any(each.account_id == account_id for each in self._subscriptions.get(table_id, []))
         if left and not await self._streams_elsewhere(subscription.holder):
             await self._store_leave(table_id, account_id)
-        try:
-            await subscription.lease.aclose()
-        except Exception as failure:
-            # The failure's message may carry the account id, so only its type is logged.
-            log.error("stream_close.failed", table_id=table_id, error_type=type(failure).__name__)
+        await subscription.lease.aclose()
         if left:
             self.wake_table(table_id)
         if table_id not in self._subscriptions:
