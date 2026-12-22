@@ -294,7 +294,7 @@ def test_the_weiter_key_shows_when_the_result_rises_for_a_seated_player_whose_pa
     player = table.pages[table.declarer_seat]
     hold_the_clock(player)
     let_it_move(player, motion_set)
-    table.play_out(CARDS_IN_A_HAND)
+    table.play_out(CARDS_IN_A_HAND, watched=player)
     expect_the_last_trick_laid(player, TRICKS_BEFORE_THE_HANDS_LAST)
 
     run_until(player, result_card(player), 1)
