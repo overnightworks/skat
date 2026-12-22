@@ -172,11 +172,11 @@ class TestOnlyExactlyTheOwnersGroupGivesAnotherPersonTheAgent(CallingTable):
         assert allowed or answer.json() == {"reason": ControlRefusal.NOT_ALLOWED}
 
     @pytest.mark.parametrize(
-        ("groups_of", "control"),
+        ("groups_of", "expected"),
         cases((True, ["Nova"]), (False, []), (True, []), (False, []), (False, []), (False, [])),
     )
     def test_the_control_lists_the_agent_for_the_owners_group_and_is_shown_for_any_owners_group(
-        self, skat, issuer, table_id, owner, groups_of, control
+        self, skat, issuer, table_id, owner, groups_of, expected
     ):
         other = person(skat, issuer, groups=groups_of(owner.id))
         with (
@@ -185,4 +185,4 @@ class TestOnlyExactlyTheOwnersGroupGivesAnotherPersonTheAgent(CallingTable):
         ):
             seen = read_control(skat, other, table_id).json()
 
-        assert (seen["shown"], [row["name"] for row in seen["rows"]]) == control
+        assert (seen["shown"], [row["name"] for row in seen["rows"]]) == expected
