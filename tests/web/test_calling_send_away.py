@@ -44,6 +44,19 @@ def hand_with_nova_in_chair_two(skat, nova, table_id):
     assert skat.store.tables[table_id].hand is not None
 
 
+def before_the_act(monkeypatch, skat, happens):
+    """`happens` runs once the checks of a send-away have passed and before the service acts, and gets the service's
+    send-away with the actor, the attendance and the sender's groups of that act.
+    """
+    send_away_of_service = skat.tables.send_away
+
+    def happens_first(actor, command, connected, sender_groups):
+        happens(send_away_of_service, actor, connected, sender_groups)
+        return send_away_of_service(actor, command, connected, sender_groups)
+
+    monkeypatch.setattr(skat.tables, "send_away", happens_first)
+
+
 @pytest.mark.usefixtures("watching")
 class TestAMemberSendsASeatedAgentAway(CallingTable):
     def test_between_hands_the_chair_is_free_at_once_and_the_answer_is_the_control_with_the_row_available(
@@ -397,16 +410,45 @@ class TestASendAwayThatChangesNothing(CallingTable):
         nova = Agent(skat, issuer, NOVA, agent_owner=felix.id, agent_name="Nova")
         nova.sit_down(table_id, 2)
         key = only_row(skat, felix, table_id)["key"]
-        send_away_of_service = skat.tables.send_away
 
-        def ends_the_table_first(actor, command, connected, sender_groups):
+        def the_table_ends(*_act):
             skat.client.portal.call(time.advance, LEASE_SECONDS + 1)
             end_the_table_nobody_is_at(skat.store, skat.tables, table_id)
-            return send_away_of_service(actor, command, connected, sender_groups)
 
-        monkeypatch.setattr(skat.tables, "send_away", ends_the_table_first)
+        before_the_act(monkeypatch, skat, the_table_ends)
 
         assert send_away(skat, felix, table_id, key).status_code == 404
+
+    @pytest.mark.parametrize(
+        ("earlier_id", "earlier_agent", "reason", "seated"),
+        [
+            pytest.param(
+                "command-earlier",
+                NOVA,
+                ControlRefusal.AGENT_UNAVAILABLE,
+                [None, "Bach"],
+                id="the-agent-is-sent-away-first",
+            ),
+            pytest.param("command-tap", BACH, ControlRefusal.TRY_AGAIN, ["Nova", None], id="the-command-id-is-taken"),
+        ],
+    )
+    def test_a_send_away_overtaken_between_its_checks_and_its_act_says_why(
+        self, skat, issuer, felix, table_id, monkeypatch, earlier_id, earlier_agent, reason, seated
+    ):
+        with listening(skat, issuer, felix, "Nova", NOVA) as nova, listening(skat, issuer, felix, "Bach", BACH) as bach:
+            nova.sit_down(table_id, 2)
+            bach.sit_down(table_id, 3)
+            rows = {row["name"]: row["key"] for row in read_control(skat, felix, table_id).json()["rows"]}
+            earlier = SendAway(earlier_id, table_id, skat.stores.accounts.get(earlier_agent).id)
+            before_the_act(
+                monkeypatch, skat, lambda send, actor, connected, groups: send(actor, earlier, connected, groups)
+            )
+
+            answer = send_away(skat, felix, table_id, rows["Nova"], "command-tap")
+
+        occupants = [chair.occupant for chair in skat.store.tables[table_id].chairs[1:]]
+        assert (answer.status_code, answer.json()) == (409, {"reason": reason})
+        assert [occupant and occupant.display_name for occupant in occupants] == seated
 
     def test_the_same_tap_retried_sends_away_once_and_answers_alike(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA) as nova:
