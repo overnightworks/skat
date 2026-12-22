@@ -6,6 +6,7 @@ const seeThroughSeats = new SvelteSet<number>();
 
 /**
  * What the page holds of the call it is framed in, which both surfaces read: whether the page lies in a call's frame,
+ * which its address says at each read, as a frame can leave a call-mode table for another page without a reload,
  * whether the call has greeted it, the person keys the call placed, and the chairs that show the call's video through,
  * by seat. Only `CallSeats.svelte` changes them, through the functions below.
  */
@@ -14,7 +15,14 @@ export const call: {
     greeted: boolean;
     readonly placed: ReadonlySet<string>;
     readonly seeThrough: ReadonlySet<number>;
-} = $state({ framed: isFramedInCallMode(), greeted: false, placed: placedKeys, seeThrough: seeThroughSeats });
+} = $state({
+    get framed() {
+        return isFramedInCallMode();
+    },
+    greeted: false,
+    placed: placedKeys,
+    seeThrough: seeThroughSeats,
+});
 
 /** The person keys the call placed, as far as the last posted seats carry them. */
 export function placeKeys(keys: ReadonlySet<string>): void {

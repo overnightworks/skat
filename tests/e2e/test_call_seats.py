@@ -12,8 +12,10 @@ from playwright.sync_api import expect
 from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction
+from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import BiddingTable, position_of, step, word_said_by
+from tests.e2e.support.browser import NEW_TABLE_BUTTON
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
@@ -36,7 +38,16 @@ from tests.e2e.support.call_frame import (
 from tests.e2e.support.deal import skat_cards_of
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import chair_of, chairs_of, open_new_table, plate_of, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    OPEN_TABLE,
+    chair_of,
+    chairs_of,
+    open_new_table,
+    plate_of,
+    sit_in,
+    table_id_of,
+    watch,
+)
 from tests.support.ended_tables import end_as_an_opener_closed_it
 
 if TYPE_CHECKING:
@@ -541,3 +552,27 @@ def test_a_page_that_leaves_the_table_answers_no_further_hello_with_seats(
         call.visitor.evaluate(TWO_FRAMES)
 
         assert len(seat_messages(call)) == posted_before
+
+
+def test_a_table_opened_from_the_lobby_a_closed_table_left_for_posts_no_ready(
+    open_person: Callable[..., Page], browser_coverage: BrowserCoverage, framing_server: RunningServer
+) -> None:
+    """The lobby opens its tables without the call-mode marker, so such a table is an ordinary page inside the frame."""
+    with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True, other_seats=()) as call:
+        wait_for_seat_messages(call, 1)
+        end_as_an_opener_closed_it(
+            PostgresTableTransactions(framing_server.engine), table_id_of(call.path), datetime.now(UTC), None
+        )
+        # The open stream's next heartbeat reads the table a silent minute ended: the page leaves for the lobby.
+        chairs_of(call.table).first.wait_for(state="detached")
+        call.table.get_by_role("button", name=NEW_TABLE_BUTTON).click()
+
+        # The new table's page reads the call's origin once, and a `ready` would follow that answer.
+        with call.visitor.expect_response(f"**{CALL_ORIGIN_PATH}"):
+            call.table.get_by_role("button", name=OPEN_TABLE).click()
+        expect(chairs_of(call.table)).to_have_count(THREE_CHAIRS)
+        call.table.locator("body").evaluate(TWO_FRAMES)
+        call.visitor.evaluate(TWO_FRAMES)
+
+        readies = call.visitor.evaluate("messages.filter((message) => message.type === 'ready')")
+        assert [message["table"] for message in readies] == [table_id_of(call.path)]
