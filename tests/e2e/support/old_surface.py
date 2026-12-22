@@ -28,6 +28,7 @@ from tests.e2e.support.looks import (
     FELT_FACES,
     GAME_LIST,
     GAME_SHEET,
+    HOLES_CLOSED,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
     LIST_FAILURE,
@@ -57,15 +58,20 @@ from tests.e2e.support.looks import (
     STANDING_TOTAL,
     STRIP_POINT,
     TAKER_DOTS,
+    TILE_BOXES,
     TRICK_COUNT,
+    WATCH_THE_HOLES,
     Reader,
     ResultLine,
     cards_drawn,
     game_list,
     game_sheet,
+    holes_closed,
+    occupied_boxes,
     sheet_skat_pairs,
     sheet_taker_dots,
     sheet_trick_count,
+    watch_the_holes,
 )
 from tests.e2e.support.standing_row import standing_ai_mark, standing_place, standing_total
 
@@ -185,42 +191,9 @@ def watchers(scope: Scope) -> Locator:
     return scope.locator(WATCHERS)
 
 
-# The tiles of the occupied chairs in seat order, as the call is told about them.
-_OCCUPIED_TILE_BOXES = """chairs => chairs
-    .filter((chair) => chair.querySelector(".tile:not(.empty, .free)"))
-    .sort((first, second) => first.dataset.seat - second.dataset.seat)
-    .map((chair) => {
-        const rect = chair.querySelector(".tile").getBoundingClientRect();
-        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
-    })"""
-# Keeps on window.closedHoles the seat of each chair that stops being see-through, from now on.
-_WATCHING_THE_HOLES = """() => {
-    window.closedHoles = [];
-    new MutationObserver((records) => {
-        for (const { target } of records) {
-            if (!target.hasAttribute("data-see-through")) closedHoles.push(Number(target.dataset.seat));
-        }
-    }).observe(document.querySelector(".room"), {
-        subtree: true, attributes: true, attributeFilter: ["data-see-through"],
-    });
-}"""
-
-
-def occupied_tile_boxes(scope: Scope) -> list[dict[str, float]]:
+def tile_boxes(scope: Scope) -> list[dict[str, float]]:
     """The box of each occupied chair's tile, in seat order."""
-    boxes: list[dict[str, float]] = chairs(scope).evaluate_all(_OCCUPIED_TILE_BOXES)
-    return boxes
-
-
-def watch_the_holes(scope: Scope) -> None:
-    """From now on the page records on `window.closedHoles` each chair whose hole stops being see-through."""
-    scope.locator("body").evaluate(_WATCHING_THE_HOLES)
-
-
-def holes_closed(scope: Scope) -> list[int]:
-    """The seats of the chairs that stopped being see-through since `watch_the_holes`."""
-    seats: list[int] = scope.locator("body").evaluate("() => closedHoles")
-    return seats
+    return occupied_boxes(chairs(scope), occupied=".tile:not(.empty, .free)", tile=".tile")
 
 
 FELT_FACE = ".trick .laid .face"
@@ -765,4 +738,7 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     NEWEST_CLOSED_GAME: newest_closed_game,
     LIST_FAILURE: list_failure,
     AGENTS_PANEL: agents_panel,
+    TILE_BOXES: tile_boxes,
+    WATCH_THE_HOLES: watch_the_holes,
+    HOLES_CLOSED: holes_closed,
 }

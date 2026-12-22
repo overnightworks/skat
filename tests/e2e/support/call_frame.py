@@ -3,22 +3,29 @@
 import json
 import struct
 import zlib
+from contextlib import contextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Any
+
+import pytest
+from playwright.sync_api import expect
 
 from skat.web.constants import CALL_MODE, MODE_QUERY_NAME
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support import old_surface
+from tests.e2e.support.browser_coverage import served_from
+from tests.e2e.support.hands import read
 from tests.e2e.support.kit_words import kit_text
-from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.looks import HOLES_CLOSED, TILE_BOXES, WATCH_THE_HOLES
 from tests.e2e.support.server import FRAME_SITE, loopback_sign_in, running_skat
-from tests.e2e.support.tables import open_new_table
+from tests.e2e.support.tables import chairs_of, open_new_table
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator, Iterator
     from pathlib import Path
 
     from playwright.sync_api import Frame, FrameLocator, Page
 
+    from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
 
 # One site, as hopin and Skat share one in production: a frame of another site gets no session cookie.
@@ -29,6 +36,7 @@ OTHER_HOST = f"other.{FRAME_SITE}"
 CALL_PORT = 8444
 OTHER_PORT = CALL_PORT + 1
 CALL_ORIGIN = f"https://{CALL_HOST}:{CALL_PORT}"
+OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
 HTTP_OK = 200
 # Chromium's console line for a frame its content security policy refused.
 FRAME_REFUSED = "frame-ancestors"
@@ -38,8 +46,23 @@ CALL_FRAME_ATTRIBUTES = (
     'allow="" referrerpolicy="no-referrer"'
 )
 FRAME = "#stage"
-CHAIR = old_surface.CHAIR
 THREE_CHAIRS = 3
+TWO_FRAMES = "() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+# Keeps on window.markers the marker a sender posts behind its message, which tells that the message has arrived.
+HEARD_MARKERS = """() => {
+    window.markers = [];
+    addEventListener("message", (event) => { if (event.data?.marker !== undefined) markers.push(event.data.marker); });
+}"""
+VALID_HELLO = {"v": 1, "type": "hello", "attachment": 1, "attempt": None}
+MEGABYTE = 1_000_000
+# Who sends what that the frame must not take for the call's greeting.
+BAD_MESSAGES = [
+    pytest.param("a sibling on another origin", VALID_HELLO, id="sibling-on-another-origin"),
+    pytest.param("a sibling on the call origin", VALID_HELLO, id="sibling-on-the-call-origin"),
+    pytest.param("the call", "hello", id="a-string"),
+    pytest.param("the call", {**VALID_HELLO, "extra": "x" * MEGABYTE}, id="a-megabyte-field"),
+    pytest.param("the call", {**VALID_HELLO, "v": 2}, id="version-2"),
+]
 
 
 def serve_on_the_frame_site(
@@ -112,7 +135,11 @@ addEventListener("message", (event) => {
 
 # Behind the transparent frame: a colour no part of the table has, so a pixel shows what lies under it.
 BEHIND_THE_FRAME = "rgb(0, 200, 0)"
+BEHIND_THE_FRAME_PIXEL = (0, 200, 0)
 STAND_IN = (255, 0, 255)
+# What the page lays over the call (a panel's shadow, a glow, a mark) shades a pixel by far less than the table's own
+# colours differ from the two the call shows.
+SHADE_TOLERANCE = 48
 _CALL_PAGE_STYLE = f"<style>html {{ color-scheme: dark; background: {BEHIND_THE_FRAME}; }}</style>"
 FRAME_FILLING_THE_SCREEN = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1;color-scheme:dark"
 # The boxes hopin's stage gives a Skat table under its 116 px top, on a desktop and on a phone.
@@ -183,6 +210,20 @@ def pixel_at(page: Page, x: float, y: float) -> tuple[int, int, int]:
 PNG_RGBA = 6
 
 
+def _near(pixel: tuple[int, int, int], colour: tuple[int, int, int]) -> bool:
+    return all(abs(seen - shown) <= SHADE_TOLERANCE for seen, shown in zip(pixel, colour, strict=True))
+
+
+def is_the_stand_in(pixel: tuple[int, int, int]) -> bool:
+    """The pixel shows the call's stand-in video, maybe shaded by what the page lays over it."""
+    return _near(pixel, STAND_IN)
+
+
+def is_the_call(pixel: tuple[int, int, int]) -> bool:
+    """The pixel shows the call, the stand-in video or what lies behind the frame, and not the table."""
+    return is_the_stand_in(pixel) or _near(pixel, BEHIND_THE_FRAME_PIXEL)
+
+
 def _png_chunks(png: bytes, kind: bytes) -> Iterator[bytes]:
     position = len(PNG_SIGNATURE)
     while position < len(png):
@@ -199,18 +240,9 @@ def new_table(open_person: Callable[..., Page], server: RunningServer) -> str:
     return open_new_table(open_person(server=server), server)
 
 
-def occupied_tile_boxes(frame: FrameLocator) -> list[dict[str, float]]:
-    """The tiles of the occupied chairs in the frame, in seat order, as the call is told about them."""
-    return on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.occupied_tile_boxes})(frame)
-
-
-def watch_the_holes(frame: FrameLocator) -> None:
-    """From now on the frame's page records each chair whose hole stops being see-through."""
-    on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.watch_the_holes})(frame)
-
-
-def holes_closed(frame: FrameLocator) -> list[int]:
-    return on_its_look(frame, Family.CALL, {Look.TODAY: old_surface.holes_closed})(frame)
+occupied_tile_boxes: Callable[[FrameLocator], list[dict[str, float]]] = partial(read, reader=TILE_BOXES)
+watch_the_holes: Callable[[FrameLocator], None] = partial(read, reader=WATCH_THE_HOLES)
+holes_closed: Callable[[FrameLocator], list[int]] = partial(read, reader=HOLES_CLOSED)
 
 
 def assert_page_fits_its_width(scope: Page | FrameLocator) -> None:
@@ -230,3 +262,68 @@ def call_label(name: str) -> str:
 
 def sits_note(name: str) -> str:
     return text(SOURCE_LANGUAGE, "table.agentSits", name=name)
+
+
+RECORDED_READIES = 'window.messages.filter((message) => message?.type === "ready").length'
+RECORDED_SEATS = 'window.messages.filter((message) => message?.type === "seats").length'
+
+
+@contextmanager
+def in_the_greeting_call(
+    visitor: Page, browser_coverage: BrowserCoverage, server: RunningServer, address: str, *, greets: bool = False
+) -> Generator[Frame]:
+    page = greeting_page_holding(address, server.base_url, greets_every_ready=greets)
+    with served_from(CALL_ORIGIN, visitor, browser_coverage, page):
+        visitor.goto(f"{CALL_ORIGIN}/")
+        handle = visitor.locator(FRAME).element_handle()
+        frame = handle.content_frame()
+        assert frame is not None
+        yield frame
+
+
+def messages_of_the_frame(visitor: Page) -> list[Any]:
+    return visitor.evaluate("window.messages")
+
+
+def wait_for_ready(visitor: Page, readies: int = 1) -> None:
+    visitor.wait_for_function(f"{RECORDED_READIES} >= {readies}")
+
+
+def wait_for_seats(visitor: Page, posts: int = 1) -> None:
+    visitor.wait_for_function(f"{RECORDED_SEATS} >= {posts}")
+
+
+def sender_from_the_call(visitor: Page) -> Callable[[Any, int], None]:
+    return lambda data, marker: visitor.evaluate(
+        "([data, marker]) => { sendToStage(data); sendToStage({ marker }); }", [data, marker]
+    )
+
+
+@contextmanager
+def in_a_call_that_sent_a_bad_message(
+    visitor: Page,
+    browser_coverage: BrowserCoverage,
+    server: RunningServer,
+    path: str,
+    sender: str,
+    data: Any,
+) -> Generator[None]:
+    """A call around the table at `path`, not yet greeting it, whose frame has heard `data` from `sender`, a case
+    of `BAD_MESSAGES`.
+    """
+    with (
+        in_the_greeting_call(visitor, browser_coverage, server, table_url(server, path)) as skat,
+        served_from(OTHER_ORIGIN, visitor, browser_coverage, "<!doctype html><title>other</title>"),
+    ):
+        wait_for_ready(visitor)
+        expect(chairs_of(visitor.frame_locator(FRAME))).to_have_count(THREE_CHAIRS)
+        skat.evaluate(HEARD_MARKERS)
+        if sender == "the call":
+            send = sender_from_the_call(visitor)
+        elif sender == "a sibling on another origin":
+            send = sender_from_a_sibling(add_sibling(visitor, "other", f'src="{OTHER_ORIGIN}/"'))
+        else:
+            send = sender_from_a_sibling(add_sibling(visitor, "same", 'srcdoc=""'))
+        send(data, 1)
+        skat.wait_for_function("marker => markers.includes(marker)", arg=1)
+        yield

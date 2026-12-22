@@ -563,8 +563,10 @@ describe("surfaceScene", () => {
         expect(scene).toEqual({
             page: null,
             status: null,
+            framed: false,
             name: "Skattisch",
             chairs: chairScenes(BETWEEN_HANDS),
+            seeThrough: new Set(),
             taps: { lamp: 2 },
             watchers: BETWEEN_HANDS.watchers,
             seated: false,
@@ -605,6 +607,14 @@ describe("surfaceScene", () => {
             pushing: null,
             reactions: { tray: expect.any(Array) as unknown, thrown: [], sentence: null },
         });
+    });
+
+    it("carries the call the page lies framed in and the chairs that show its video through", () => {
+        const call = { framed: true, seeThrough: new Set([2]) };
+
+        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { call });
+
+        expect([scene.framed, scene.seeThrough]).toEqual([true, call.seeThrough]);
     });
 
     it("hands what the page holds of the nudge on to its chairs", () => {

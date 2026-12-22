@@ -245,6 +245,8 @@ interface RoomScene {
     readonly lobby: LobbyKey;
     /** What the lost line says for as long as it is lost; none while it stands. */
     readonly status: string | null;
+    /** The page lies in a call's frame, over the call's video, so the look draws no canvas of its own beyond its backdrops. */
+    readonly framed: boolean;
 }
 
 /** One key of the tray: the emote it throws and the word that names it. */
@@ -295,6 +297,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly page: null;
     /** The three chairs, the viewer's own last. */
     readonly chairs: readonly ChairScene[];
+    /** The seats whose chair shows the call's video through, as the call placed them; the look draws such a chair bare in the box it marks as the chair. */
+    readonly seeThrough: ReadonlySet<number>;
     /** How many people watch without a chair. */
     readonly watchers: number;
     /** The viewer sits at the table, so the menu offers to stand. */
@@ -411,7 +415,17 @@ export interface Happenings {
     readonly agents?: AgentsTalk;
     /** What the page holds of the nudge: the chairs it offers the bell at, and the line each grumbles while its cowbell rings. */
     readonly nudging?: Nudging;
+    /** What the page holds of the call it lies framed in; none outside a call. */
+    readonly call?: CallTalk;
 }
+
+/** What the page holds of the call it lies framed in: that it does, and the seats whose chair shows the call's video through. */
+export interface CallTalk {
+    readonly framed: boolean;
+    readonly seeThrough: ReadonlySet<number>;
+}
+
+const NO_CALL: CallTalk = { framed: false, seeThrough: new Set() };
 
 /** The sentences about the chairs the surface shows: what could not be sent or the refused proposal's notice, who got a taken chair, the note, and a plan taken back. */
 function sentencesAboutChairs(
@@ -451,14 +465,17 @@ export function surfaceScene(
         reactions = NOTHING_THROWN,
         agents = NOTHING_AGENTS,
         nudging,
+        call = NO_CALL,
     }: Happenings = {},
 ): TableSurfaceScene {
     const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon, nudging });
     return {
         page: null,
         status,
+        framed: call.framed,
         name: words["table.landmark"],
         chairs,
+        seeThrough: call.seeThrough,
         taps,
         watchers: table.watchers,
         seated: table.chairs.some((chair) => chair.is_mine),
@@ -496,11 +513,13 @@ export function pageScene(
     status: string | null,
     waiting: number,
     series: SeriesTalk = NOTHING_SERIES_TALK,
+    framed = false,
 ): PageScene {
     return {
         name: words["table.landmark"],
         page,
         status,
+        framed,
         lobby: lobbyKey(waiting),
         games: page.kind === "closed" ? closedGamesScene(series) : null,
     };
