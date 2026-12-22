@@ -1,0 +1,7 @@
+claim_id = "6e84e9f0742c444fb62647d28e105bf6"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "b0362214df9e2f1aa2b9bfcfae2f9a434cb22057"
+branch = "claude/issue-1421-live-journey"
+scope = ["README.md", "mise.toml", "scripts/live_journey.py"]
+opened_commit = "670783be6fa9b8e611cacf794553b99809794a07"
