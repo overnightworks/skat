@@ -585,7 +585,7 @@
                                             <AgentSparkle />
                                         </span>
                                     {:else}
-                                        <span class="initial" aria-hidden="true">
+                                        <span class="initial typed-name" aria-hidden="true">
                                             {chair.occupant_name.slice(0, 1)}
                                         </span>
                                     {/if}
@@ -656,11 +656,13 @@
                             {/if}
                             <TrickPile seat={chair.seat} playing={trick} />
                             <span class="plate">
-                                {chair.is_mine
-                                    ? words["table.sideYou"]
-                                    : (chair.occupant_name ??
-                                      words["table.seatFree"])}{#if chair.occupant_kind === "agent"}<AiMark
-                                    />{/if}{#if chair.is_away}<small class="away-note">
+                                <span class:typed-name={!chair.is_mine && chair.occupant_name !== null}>
+                                    {chair.is_mine
+                                        ? words["table.sideYou"]
+                                        : (chair.occupant_name ?? words["table.seatFree"])}
+                                </span>{#if chair.occupant_kind === "agent"}<AiMark />{/if}{#if chair.is_away}<small
+                                        class="away-note"
+                                    >
                                         {words["table.seatAway"]}
                                     </small>{/if}
                             </span>

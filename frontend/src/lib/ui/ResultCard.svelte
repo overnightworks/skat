@@ -77,7 +77,7 @@
         {#if view.stamp !== null}
             <span class="stamp">
                 {#if view.stamp.face !== null}
-                    <span class="by" aria-hidden="true">{view.stamp.face}</span>
+                    <span class="by typed-name" aria-hidden="true">{view.stamp.face}</span>
                 {/if}
                 {view.stamp.word}
             </span>
@@ -95,7 +95,7 @@
                             <OutcomeSeal {seal} />
                         {/if}
                     </span>
-                    <span class="tag"><span class="dot" aria-hidden="true">{by.initial}</span></span>
+                    <span class="tag"><span class="dot typed-name" aria-hidden="true">{by.initial}</span></span>
                 </li>
             {/each}
         </ul>
@@ -152,7 +152,7 @@
         <div class="value" class:minus={view.doubled}>{view.score}</div>
     </div>
     <div class="list">
-        <b>{view.list.side}</b>
+        <b class:typed-name={view.list.sideTyped}>{view.list.side}</b>
         {#each view.list.steps as step (step)}
             <span>{step}</span>
         {/each}
@@ -167,9 +167,11 @@
         {#each view.rows as row (row.seat)}
             {@const counting = counts && row.gain > 0}
             <div class="reck" class:win={row.won} data-seat={row.seat}>
-                <span class="dot" aria-hidden="true">{row.initial}</span>
+                <span class="dot typed-name" aria-hidden="true">{row.initial}</span>
                 <span class="nm">
-                    {row.name}{#if row.gone}<em>{words["table.seriesGone"]}</em>{/if}
+                    <span class:typed-name={row.typed}>{row.name}</span>{#if row.gone}<em>
+                            {words["table.seriesGone"]}
+                        </em>{/if}
                 </span>
                 <span
                     class="dl"

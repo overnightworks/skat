@@ -30,10 +30,33 @@ describe("the card's words and sides for each viewer", () => {
         {
             viewer: "the declarer",
             mine: 2,
-            sides: { declarer: words["result.sideYou"], opponents: words["result.sideThem"] },
+            sides: {
+                declarer: words["result.sideYou"],
+                declarerTyped: false,
+                opponents: words["result.sideThem"],
+                opponentsTyped: false,
+            },
         },
-        { viewer: "an opponent", mine: 1, sides: { declarer: "player 2", opponents: words["play.sideUs"] } },
-        { viewer: "a watcher", mine: NOBODY, sides: { declarer: "player 2", opponents: words["play.sideThem"] } },
+        {
+            viewer: "an opponent",
+            mine: 1,
+            sides: {
+                declarer: "player 2",
+                declarerTyped: true,
+                opponents: words["play.sideUs"],
+                opponentsTyped: false,
+            },
+        },
+        {
+            viewer: "a watcher",
+            mine: NOBODY,
+            sides: {
+                declarer: "player 2",
+                declarerTyped: true,
+                opponents: words["play.sideThem"],
+                opponentsTyped: false,
+            },
+        },
     ])("names the sides for $viewer", ({ mine, sides }) => {
         expect(resultView(table(mine, {})).sides).toEqual(sides);
     });
@@ -390,6 +413,7 @@ describe("the doubling and the list line", () => {
         expect(view.doubled).toBe(false);
         expect(view.list).toEqual({
             side: words["result.sideYou"],
+            sideTyped: false,
             steps: [words["result.listGame"]({ score: "+36" }), words["result.listBonus"]({ bonus: "+50" }), "= +86"],
             share: null,
         });
@@ -401,6 +425,7 @@ describe("the doubling and the list line", () => {
         expect(view.doubled).toBe(true);
         expect(view.list).toEqual({
             side: words["result.sideYou"],
+            sideTyped: false,
             steps: [words["result.listGame"]({ score: "−72" }), words["result.listBonus"]({ bonus: "−50" }), "= −122"],
             share: words["result.share"]({ opponents: words["result.sideThem"], gain: "+40" }),
         });

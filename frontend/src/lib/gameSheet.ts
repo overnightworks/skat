@@ -5,7 +5,8 @@ import type { Card, CardState, Game, GameEnding, GameSheet, Sides } from "../rou
 
 const TRICKS_IN_A_GAME = 10;
 
-export type SheetSeat = { seat: number; name: string; initial: string };
+// `typed` is false where no name was stored and skat's own word stands for the seat.
+export type SheetSeat = { seat: number; name: string; typed: boolean; initial: string };
 export type SheetHand = { seat: SheetSeat; cards: { card: Card; state: CardState }[] };
 export type SheetTrick = {
     number: number;
@@ -54,8 +55,9 @@ function cardKey(card: Card): string {
 // The page draws what the server sent: each seat as the game named it, each trick by the server's taker and points.
 export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetView {
     const seats = [1, 2, 3].map((seat): SheetSeat => {
-        const name = sheet.seat_names[seat - 1] ?? words["table.seriesNameless"];
-        return { seat, name, initial: name.slice(0, 1) };
+        const stored = sheet.seat_names[seat - 1] ?? null;
+        const name = stored ?? words["table.seriesNameless"];
+        return { seat, name, typed: stored !== null, initial: name.slice(0, 1) };
     });
     const seatOf = (seat: number): SheetSeat => seats[seat - 1] as SheetSeat;
     const cards = sheet.cards;
@@ -85,7 +87,12 @@ export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetVie
         count: {
             kind: "declared",
             declarer: seatOf(count.declarer_seat),
-            sides: { declarer: seatOf(count.declarer_seat).name, opponents: listFormat.format(opponents) },
+            sides: {
+                declarer: seatOf(count.declarer_seat).name,
+                declarerTyped: seatOf(count.declarer_seat).typed,
+                opponents: listFormat.format(opponents),
+                opponentsTyped: true,
+            },
             points: { declarer: count.declarer_points, opponents: count.opponents_points },
         },
         cards: cards === null ? null : cardsView(cards, seatOf, count.declarer_seat, game),

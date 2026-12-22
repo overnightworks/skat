@@ -59,7 +59,7 @@
                         {@const stamp = card.view.stamp}
                         <span class="stamp">
                             {#if stamp.face !== null}
-                                <span class="by" aria-hidden="true">{stamp.face}</span>
+                                <span class="by typed-name" aria-hidden="true">{stamp.face}</span>
                             {/if}
                             <span>{stamp.word}</span>
                         </span>
@@ -105,7 +105,7 @@
                                     </span>
                                 {/if}
                             </span>
-                            <span class="player" aria-hidden="true">{dealt.player}</span>
+                            <span class="player typed-name" aria-hidden="true">{dealt.player}</span>
                         </span>
                     {/each}
                 </div>
@@ -154,7 +154,7 @@
                         </ul>
                     {/if}
                     <p class="steps">
-                        <b>{card.view.list.side}</b>
+                        <b class:typed-name={card.view.list.sideTyped}>{card.view.list.side}</b>
                         {#each card.view.list.steps as step (step)}
                             <span>{step}</span>
                         {/each}
@@ -181,9 +181,11 @@
             <div class="gains">
                 {#each rows as row (row.seat)}
                     <div class="gain" class:win={row.won} data-seat={row.seat}>
-                        <span class="dot" aria-hidden="true">{row.initial}</span>
+                        <span class="dot typed-name" aria-hidden="true">{row.initial}</span>
                         <span class="player-name">
-                            {row.name}{#if row.gone}<em>{words["table.seriesGone"]}</em>{/if}
+                            <span class:typed-name={row.typed}>{row.name}</span>{#if row.gone}<em>
+                                    {words["table.seriesGone"]}
+                                </em>{/if}
                         </span>
                         <span class="amount" class:minus={row.gain <= 0}>{row.gainText}</span>
                     </div>

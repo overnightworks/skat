@@ -10,7 +10,15 @@
 </script>
 
 {#snippet dot(seat: SheetSeat, label?: string)}
-    <span class="dot" data-seat={seat.seat} role="img" aria-label={label ?? seat.name}>{seat.initial}</span>
+    <span
+        class="dot"
+        class:typed-name={label === undefined && seat.typed}
+        data-seat={seat.seat}
+        role="img"
+        aria-label={label ?? seat.name}
+    >
+        <span class="typed-name">{seat.initial}</span>
+    </span>
 {/snippet}
 
 {#snippet skatTakers(takers: readonly SheetSeat[])}
@@ -110,7 +118,14 @@
                             {#each trick.cards as each (`${each.card.suit}-${each.card.rank}`)}
                                 <span class="trick-card">
                                     <span class="mini"><CardFace card={each.card} /></span>
-                                    <span class="by" role="img" aria-label={each.by.name}>{each.by.initial}</span>
+                                    <span
+                                        class="by"
+                                        class:typed-name={each.by.typed}
+                                        role="img"
+                                        aria-label={each.by.name}
+                                    >
+                                        {each.by.initial}
+                                    </span>
                                 </span>
                             {/each}
                         </span>

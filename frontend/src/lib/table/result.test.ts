@@ -20,11 +20,11 @@ const DECIDING: DecidingTrick = {
     trick: {
         number: 7,
         cards: [
-            { card: { suit: "kreuz", rank: "jack" }, by: { seat: 1, name: "player 1", initial: "p" } },
-            { card: { suit: "herz", rank: "ace" }, by: { seat: 2, name: "player 2", initial: "q" } },
-            { card: { suit: "pik", rank: "seven" }, by: { seat: 3, name: "player 3", initial: "r" } },
+            { card: { suit: "kreuz", rank: "jack" }, by: { seat: 1, name: "player 1", typed: true, initial: "p" } },
+            { card: { suit: "herz", rank: "ace" }, by: { seat: 2, name: "player 2", typed: true, initial: "q" } },
+            { card: { suit: "pik", rank: "seven" }, by: { seat: 3, name: "player 3", typed: true, initial: "r" } },
         ],
-        taker: { seat: 1, name: "player 1", initial: "p" },
+        taker: { seat: 1, name: "player 1", typed: true, initial: "p" },
         points: "14",
         side: "opponents",
     },

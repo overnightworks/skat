@@ -47,7 +47,10 @@ describe("gameSheetView of a declared game", () => {
     });
 
     it("ends the game with the word of its ending and the seat that ended it", () => {
-        expect(view.end).toEqual({ label: words["result.givenUp"], by: { seat: 2, name: "Ben", initial: "B" } });
+        expect(view.end).toEqual({
+            label: words["result.givenUp"],
+            by: { seat: 2, name: "Ben", typed: true, initial: "B" },
+        });
     });
 
     it.each([

@@ -22,6 +22,8 @@ import {
 export type ReckoningRow = {
     seat: number;
     name: string;
+    // The name is one a person typed, not skat's word for the own or a free seat.
+    typed: boolean;
     // The player is no longer seated: the name stands from the game's record.
     gone: boolean;
     initial: string;
@@ -35,7 +37,7 @@ export type Chip = { word: string; ticked: boolean };
 // the score is not that value (a lost game). Null has neither multiplier nor base.
 export type Equation = { multiplier: number | null; base: number | null; product: number | null };
 // What the game added to the declarer's side, step by step, and for a lost game what each opponent gets.
-export type ListLine = { side: string; steps: string[]; share: string | null };
+export type ListLine = { side: string; sideTyped: boolean; steps: string[]; share: string | null };
 // The word stamped beside the game's name: „Aufgegeben“, „Abgekürzt“ and „Offen gespielt“ carry the face of whoever ended
 // the game while they sit there, „Überreizt“ has none.
 export type Stamp = { word: string; face: string | null };
@@ -234,6 +236,7 @@ function listLineOf(result: Result, sides: SideNames): ListLine {
     const lastWord = result.kontra?.steps.at(-1)?.word;
     return {
         side: sides.declarer,
+        sideTyped: sides.declarerTyped,
         steps: [
             lastWord === undefined
                 ? words["result.listGame"]({ score })
@@ -375,6 +378,7 @@ function reckoningRows(
             seat,
             initial: (player ?? "").slice(0, 1),
             name: is_mine ? words["result.sideYou"] : shownName(chairs, names, seat),
+            typed: !is_mine && player !== null,
             gone: !is_mine && player !== null && hasLeft(player, seated),
             gain,
             gainText: gain > 0 ? signed(gain) : withMinus(gain),

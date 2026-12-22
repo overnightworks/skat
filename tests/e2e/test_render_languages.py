@@ -21,7 +21,7 @@ from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, WORDS, Key, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
+from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
 from tests.e2e.support.lampe import room
@@ -57,6 +57,10 @@ A_NAME_THAT_FILLS_ITS_PLATE = "bartholomaeus-reichenbach"
 # A typed name the German possessive reads as German, so the start page always holds one. It starts with an s too, so
 # the initial on its chair's tile reads as German as well.
 A_NAME_THE_POSSESSIVE_MATCHES = "silas"
+# The names the people of a table carry, each one the source language reads as a text of its own, so a place that shows
+# a name without marking it as the person's own text fails the pass.
+TABLE_OPENER = text(SOURCE_LANGUAGE, "table.dealer")
+TABLE_JOINERS = (A_NAME_THE_POSSESSIVE_MATCHES, text(SOURCE_LANGUAGE, "table.seatFree"))
 
 
 @dataclass(frozen=True)
@@ -154,9 +158,9 @@ def error_page(visit: Visit) -> Page:
 
 
 def table_while_bidding(visit: Visit) -> Page:
-    opener = record_page_errors(visit.open_person(username=DEFAULT_OPENER, **visit.device), visit.page_errors)
+    opener = record_page_errors(visit.open_person(username=TABLE_OPENER, **visit.device), visit.page_errors)
     path = open_new_table(opener, visit.server)
-    for seat, username in zip((2, 3), DEFAULT_JOINERS, strict=True):
+    for seat, username in zip((2, 3), TABLE_JOINERS, strict=True):
         joiner = record_page_errors(visit.open_person(username=username, **visit.device), visit.page_errors)
         watch(joiner, visit.server, path)
         sit_in(joiner, seat)
@@ -166,7 +170,15 @@ def table_while_bidding(visit: Visit) -> Page:
 
 
 def table_while_the_declarer_declares(visit: Visit) -> Page:
-    table = DeclaringTable(visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device)
+    table = DeclaringTable(
+        visit.open_person,
+        visit.server,
+        visit.member_of,
+        visit.page_errors,
+        visit.device,
+        joiners=TABLE_JOINERS,
+        opener_name=TABLE_OPENER,
+    )
     table.declare_through_the_api(action="take")
     reader = visit.read_the_table(visit.member_of(table.declarer), table.table_id)
     expect(reader.get_by_role("button", name=text(visit.language, "declare.putBack"))).to_be_visible()
@@ -181,6 +193,8 @@ def table_in_play_with_a_kontra_said(visit: Visit) -> Page:
         visit.page_errors,
         visit.device,
         declaring=kontra_table(KONTRA_OPTIONS),
+        joiners=TABLE_JOINERS,
+        opener_name=TABLE_OPENER,
     )
     say_kontra_as_an_opponent(table)
     seat = table.seat_at["middlehand"]
@@ -193,7 +207,15 @@ def table_on_a_result(*, waiting: bool) -> Callable[[Visit], Page]:
     """A played-out table on its result, with the forehand's weiter bar waiting for the others where `waiting`."""
 
     def open_it(visit: Visit) -> Page:
-        table = deal_playing_table(visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device)
+        table = deal_playing_table(
+            visit.open_person,
+            visit.server,
+            visit.member_of,
+            visit.page_errors,
+            visit.device,
+            joiners=TABLE_JOINERS,
+            opener_name=TABLE_OPENER,
+        )
         table.play_out(CARDS_IN_A_GAME)
         seat = table.seat_at["forehand"]
         if waiting:
@@ -241,8 +263,8 @@ THE_TABLE_OVERFLOWS = {
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
-# The one element that carries what a player typed: the game line naming the declarer to an opponent, another
-# person's lobby nameplate, and the initial on a person's lobby tile.
+# The elements that carry what a player typed, or its initial: the game line naming the declarer to an opponent,
+# another person's lobby nameplate and tile, and the table's chairs, plates, marks and result.
 USER_CONTENT = (".typed-name",)
 
 # The render pass reads the German possessive "{name}s" as any text ending in an s, so it reports skat's own English
