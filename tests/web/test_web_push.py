@@ -350,6 +350,16 @@ class TestConfirming:
         }
         assert devices.push_lines() == [(subscription_id, "ok", None)]
 
+    def test_the_push_is_sent_after_the_answer(self, devices):
+        anna, _ = devices.person()
+
+        devices.stored(anna, subscription())
+
+        (request,) = devices.logs.request_lines()
+        (push,) = devices.logs.events("web_push.ended")
+        lines = devices.logs.all()
+        assert lines.index(request) < lines.index(push)
+
     @pytest.mark.parametrize(
         "again",
         [

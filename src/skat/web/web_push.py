@@ -66,8 +66,8 @@ class WebPushSubscriptions(Protocol):
 class SubscriptionKeys(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    p256dh: str
-    auth: str
+    p256dh: Annotated[str, Field(repr=False)]
+    auth: Annotated[str, Field(repr=False)]
 
 
 class SubscriptionRequest(BaseModel):
@@ -75,7 +75,7 @@ class SubscriptionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    endpoint: str
+    endpoint: Annotated[str, Field(repr=False)]
     # Every browser sends it; Skat learns that a subscription lapsed from its push service.
     expiration_time: Annotated[float | None, Field(alias="expirationTime")] = None
     keys: SubscriptionKeys

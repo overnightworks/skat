@@ -24,8 +24,6 @@ RECORD_SIZE_END = 20
 KEY_ID_LENGTH_BYTE = 20
 KEY_ID_START = 21
 RECORD_START = 86
-# A tag of 16 bytes and the delimiter leave a record that holds no more than this many bytes of text.
-RECORD_OVERHEAD = 17
 
 
 def base64url(raw):
