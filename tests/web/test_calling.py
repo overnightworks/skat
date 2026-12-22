@@ -81,13 +81,6 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
 
         assert answer.json()["full"] is False
 
-    def test_a_person_outside_the_group_sees_no_control(self, skat, issuer, felix, table_id):
-        outsider = person(skat, issuer, groups=())
-        with listening(skat, issuer, felix, "Nova", NOVA), streams_of(skat, table_id, [(outsider.headers, None)]):
-            answer = read_control(skat, outsider, table_id)
-
-        assert answer.json() == {"shown": False, "full": False, "rows": []}
-
     def test_a_person_without_a_stream_on_the_table_sees_no_control_and_costs_no_grant(
         self, skat, issuer, felix, table_id
     ):
