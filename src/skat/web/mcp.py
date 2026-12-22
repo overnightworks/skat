@@ -422,6 +422,26 @@ class McpAccess:
     bearer_gate: BearerGate
 
 
+def _hearing_agent(
+    agent_heard: Callable[[str, AgentFacts], Awaitable[None]],
+) -> Callable[[Caller, Scope], Awaitable[None]]:
+    """What the front awaits for every admitted call: an agent's facts go to `agent_heard`."""
+
+    async def hear_agent(caller: Caller, scope: Scope) -> None:
+        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
+        nobody.
+        """
+        facts = resource_person(HTTPConnection(scope)).agent
+        if facts is None:
+            return
+        try:
+            await agent_heard(caller.principal.sub, facts)
+        except PlaceStoreError as failure:
+            raise StoreUnavailableError("the store of agents' leases cannot be reached") from failure
+
+    return hear_agent
+
+
 def mount_mcp(
     app: FastAPI,
     issuer: str,
@@ -458,18 +478,6 @@ def mount_mcp(
         person = resource_person(HTTPConnection(scope))
         return Caller(Principal(iss=issuer, sub=person.id), agent_account=person.agent is not None)
 
-    async def hear_agent(caller: Caller, scope: Scope) -> None:
-        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
-        nobody.
-        """
-        facts = resource_person(HTTPConnection(scope)).agent
-        if facts is None:
-            return
-        try:
-            await agent_heard(caller.principal.sub, facts)
-        except PlaceStoreError as failure:
-            raise StoreUnavailableError("the store of agents' leases cannot be reached") from failure
-
     served_tools = (*(_done_answering(_answering_without_empty(each), member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
         served_tools,
@@ -478,7 +486,7 @@ def mount_mcp(
         changes=member.changes,
         offered_tools=offered_tools_by(member.seated, frozenset(each.declaration.name for each in served_tools)),
         skills=tuple(table_skills().values()),
-        admitted=hear_agent,
+        admitted=_hearing_agent(agent_heard),
     )
     # No methods named, so every method reaches the front, which refuses all but POST itself.
     app.router.routes.append(Route(MCP_ENDPOINT_PATH, endpoint=front))
