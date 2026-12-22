@@ -1,5 +1,5 @@
 claim_id = "2e826dc78fcf4a56bfd9af44d40d6024"
-agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
 role = "builder"
 base = "73fbb32fc2e9ea285c8d2bba3c8eb1f260db3d0a"
 branch = "claude/issue-1380-l8a-1-the-call-glue-moves-to-lib-table-a"
