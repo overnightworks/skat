@@ -36,7 +36,7 @@ REQUEST_SECONDS = 30
 class ListeningAgent:
     """The agent `name` of the person whose account is `owner_account`, with an account and a token of its own. It
     listens on its standing from its start until `close`, which ends the stream and joins the thread; close it before
-    the server stops.
+    the server stops, unless `leave_at_the_next_completion` has it leave when the stopping server ends its listen.
     """
 
     def __init__(self, server: RunningServer, owner_account: str, name: str, subject: str) -> None:

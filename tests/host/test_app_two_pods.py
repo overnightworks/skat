@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import httpx2
 import pytest
+import structlog
 from webauth.config import installed_web_auth_config
 
 from skat.host.app import create_app
@@ -156,7 +157,7 @@ def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_liste
     felix, table_id = felix_at_a_table
     stopping, staying = pods
     agent = ListeningAgent(stopping, felix.id, "Nova", NOVA)
-    with uvicorn_errors() as errors:
+    with uvicorn_errors() as errors, structlog.testing.capture_logs() as lines:
         try:
             agent.leave_at_the_next_completion()
             began = time.monotonic()
@@ -173,7 +174,8 @@ def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_liste
 
     assert stopped_after < GRACEFUL_SHUTDOWN_SECONDS
     logged = errors + [record for record in caplog.get_records("call") if record.levelno >= logging.ERROR]
-    assert [record.getMessage() for record in logged] == []
+    # Skat's structlog lines reach no stdlib logger in this process.
+    assert [record.getMessage() for record in logged] + [line for line in lines if line["log_level"] == "error"] == []
     assert completed
     assert [(row["name"], row["state"]) for row in between] == [("Nova", "available")]
 
