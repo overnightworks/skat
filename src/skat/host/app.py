@@ -32,7 +32,7 @@ from skat.web.abort import create_abort_router
 from skat.web.account import create_account_router, issuer_account_page
 from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
-from skat.web.calling import AgentRoster, CallerMembership, create_calling_router
+from skat.web.calling import AgentRoster, CallerGroups, create_calling_router
 from skat.web.constants import PROBE_PATHS, STREAM_HEARTBEAT_SECONDS
 from skat.web.declaring import create_declaring_router
 from skat.web.end_answers import EndAnswers
@@ -149,7 +149,7 @@ class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
     with its name and owner, the leases that count who watches which table, the reactions thrown at tables, the held
-    answers of who may call agents, how a pod stops itself when the wake channel cannot be heard, and the timers of
+    groups of who may call agents, how a pod stops itself when the wake channel cannot be heard, and the timers of
     the presence they all run. `resource_changes` makes the changes the pods tell their agents over the place store.
     `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None while it has no valid
     list); no source means the app has not adopted the admission.
@@ -226,14 +226,14 @@ def _agent_leases(tables: TableService, place_store: AgentPlaceStore, issuer: st
     return AgentLeases(place_store, issuer, seated_tables)
 
 
-def _caller_membership(
+def _caller_groups(
     relying_party: OidcRelyingParty,
     sign_in_configs: SignInConfigs,
     stores: SignInPorts,
     held_answers: HeldAnswers,
-) -> CallerMembership:
+) -> CallerGroups:
     groups = SessionGroups(relying_party, sessions_entry(stores), sign_in_configs.web_auth)
-    return CallerMembership(groups, sign_in_configs.web_auth, relying_party.issuer, held_answers)
+    return CallerGroups(groups, sign_in_configs.web_auth, held_answers)
 
 
 def _agent_roster(
@@ -666,8 +666,8 @@ def create_app(
     app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready, presence.alive)
     _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
-    membership = _caller_membership(relying_party, sign_in_configs, stores, pods.held_answers)
-    app.include_router(create_calling_router(tables, presence, roster, membership))
+    caller_groups = _caller_groups(relying_party, sign_in_configs, stores, pods.held_answers)
+    app.include_router(create_calling_router(tables, presence, roster, caller_groups))
     app.include_router(create_rule_sets_router(rule_sets))
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))

@@ -19,7 +19,12 @@ from skat.table.service import CommandIdReusedError, TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.fake_tables import MOZART, FakeTableStore, ServiceScene
-from tests.support.seated_tables import seated_table
+from tests.support.seated_tables import (
+    ANOTHER_OWNERS_GROUPS,
+    MOZARTS_OWNER,
+    MOZARTS_OWNERS_GROUPS,
+    seated_table,
+)
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
@@ -33,7 +38,7 @@ class Scene(ServiceScene):
     """Anna opened a table; Ben sat in chair 2 and Mozart, an agent, in chair 3, which dealt the first hand; without
     `agent_seated` Mozart stays away."""
 
-    def __init__(self, *, agent_seated=True, agent_owner=None):
+    def __init__(self, *, agent_seated=True, agent_owner=MOZARTS_OWNER):
         self.store = FakeTableStore()
         self.now = START
         self.service = TableService(
@@ -51,9 +56,9 @@ class Scene(ServiceScene):
         ).value
         self.told.clear()
 
-    def send_away(self, agent=MOZART, *, by=ANNA, is_member=True, command_id=None):
+    def send_away(self, agent=MOZART, *, by=ANNA, groups=MOZARTS_OWNERS_GROUPS, command_id=None):
         command = SendAway(command_id or f"command-{next(self.commands)}", self.table_id, agent.account_id)
-        return self.service.send_away(by, command, streaming(frozenset({by.account_id})), is_member=is_member)
+        return self.service.send_away(by, command, streaming(frozenset({by.account_id})), groups)
 
     def step(self, person):
         command = AuctionCommand(
@@ -196,7 +201,7 @@ class TestTheOwnersRight:
     def test_the_owner_outside_the_group_sends_his_agent_away_and_the_owner_goes_with_the_chair(self):
         scene = Scene(agent_owner=BEN.account_id)
 
-        result = scene.send_away(by=BEN, is_member=False)
+        result = scene.send_away(by=BEN, groups=frozenset())
 
         assert result.refusal is None
         assert scene.table.chairs[MOZARTS_SEAT - 1].occupant is None
@@ -204,11 +209,11 @@ class TestTheOwnersRight:
         assert scene.table.chairs[MOZARTS_SEAT - 1].occupant.owner_account is None
 
     @pytest.mark.parametrize("agent_owner", [None, BEN.account_id], ids=["no-owner-stored", "another-owner"])
-    def test_a_person_outside_the_group_who_is_not_the_owner_is_refused_and_nothing_changes(self, agent_owner):
+    def test_a_person_of_another_owners_group_is_refused_and_nothing_changes(self, agent_owner):
         scene = Scene(agent_owner=agent_owner)
         before = scene.snapshot()
 
-        result = scene.send_away(by=DORA, is_member=False)
+        result = scene.send_away(by=DORA, groups=ANOTHER_OWNERS_GROUPS)
 
         assert result.refusal is Refusal.NOT_ALLOWED
         assert scene.snapshot() == before
@@ -217,8 +222,8 @@ class TestTheOwnersRight:
     def test_a_refused_person_who_gains_the_right_may_use_the_same_command_id_again(self):
         scene = Scene()
 
-        refused = scene.send_away(by=DORA, is_member=False, command_id="command-twice")
-        accepted = scene.send_away(by=DORA, is_member=True, command_id="command-twice")
+        refused = scene.send_away(by=DORA, groups=ANOTHER_OWNERS_GROUPS, command_id="command-twice")
+        accepted = scene.send_away(by=DORA, command_id="command-twice")
 
         assert (refused.refusal, accepted.refusal) == (Refusal.NOT_ALLOWED, None)
         assert scene.table.chairs[MOZARTS_SEAT - 1].occupant is None
@@ -227,7 +232,7 @@ class TestTheOwnersRight:
         scene = Scene(agent_owner=BEN.account_id)
         command = SendAway("command-away", scene.table_id, MOZART.account_id)
 
-        result = scene.service.send_away(BEN, command, streaming(), is_member=False)
+        result = scene.service.send_away(BEN, command, streaming(), frozenset())
 
         assert result.refusal is None
         assert scene.table.chairs[MOZARTS_SEAT - 1].occupant is None
@@ -236,7 +241,7 @@ class TestTheOwnersRight:
         scene = Scene()
         command = SendAway("command-away", scene.table_id, MOZART.account_id)
 
-        result = scene.service.send_away(DORA, command, streaming(), is_member=True)
+        result = scene.service.send_away(DORA, command, streaming(), MOZARTS_OWNERS_GROUPS)
 
         assert result.refusal is Refusal.NOT_ALLOWED
 

@@ -2,9 +2,11 @@
 
 import json
 import threading
+from contextlib import nullcontext
+from dataclasses import replace
 
 import pytest
-from agents.calling import ControlRefusal
+from agents.calling import ControlRefusal, callers_group
 from agents.member import LEASE_SECONDS
 
 from skat.table.records import Actor, SendAway
@@ -16,6 +18,7 @@ from tests.web.support.calling import (
     call,
     chair_two,
     invitations_of,
+    join_callers_of,
     listening,
     offer_of,
     only_row,
@@ -157,7 +160,8 @@ class TestAMemberSendsASeatedAgentAway(CallingTable):
     def test_a_member_who_holds_no_chair_sends_away_an_agent_whose_owner_is_not_at_the_table(
         self, skat, issuer, felix, table_id
     ):
-        watcher, away = person(skat, issuer), person(skat, issuer)
+        away = person(skat, issuer)
+        watcher = person(skat, issuer, groups=(callers_group(away.id),))
         with (
             streams_of(skat, table_id, [(watcher.headers, None)]),
             listening(skat, issuer, away, "Nova", NOVA) as nova,
@@ -176,7 +180,9 @@ class TestASendAwayThatChangesNothing(CallingTable):
         self, skat, issuer, felix, table_id
     ):
         outsider = person(skat, issuer, groups=())
-        with listening(skat, issuer, person(skat, issuer), "Nova", NOVA) as nova:
+        owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
+        with listening(skat, issuer, owner, "Nova", NOVA) as nova:
             nova.sit_down(table_id, 2)
             key = only_row(skat, felix, table_id)["key"]
             with streams_of(skat, table_id, [(outsider.headers, None)]):
@@ -188,10 +194,12 @@ class TestASendAwayThatChangesNothing(CallingTable):
     def test_a_member_removed_from_the_group_after_the_display_is_refused_and_then_sees_no_control(
         self, skat, issuer, felix, table_id
     ):
-        with listening(skat, issuer, person(skat, issuer), "Nova", NOVA) as nova:
+        owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
+        with listening(skat, issuer, owner, "Nova", NOVA) as nova:
             nova.sit_down(table_id, 2)
             key = only_row(skat, felix, table_id)["key"]
-            issuer.subject_claims[felix.id]["groups"] = []
+            join_callers_of(issuer, felix)
 
             answer = send_away(skat, felix, table_id, key)
             control = read_control(skat, felix, table_id).json()
@@ -212,7 +220,9 @@ class TestASendAwayThatChangesNothing(CallingTable):
     def test_an_issuer_that_refuses_the_fresh_read_means_try_again_and_keeps_the_chair_and_the_display(
         self, skat, issuer, felix, table_id, break_the_read
     ):
-        with listening(skat, issuer, person(skat, issuer), "Nova", NOVA) as nova:
+        owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
+        with listening(skat, issuer, owner, "Nova", NOVA) as nova:
             nova.sit_down(table_id, 2)
             key = only_row(skat, felix, table_id)["key"]
             break_the_read(issuer)
@@ -289,7 +299,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
             key = only_row(skat, felix, table_id)["key"]
             lost = SendAway("command-lost", table_id, skat.stores.accounts.get(NOVA).id)
             skat.tables.send_away(
-                Actor(account_id=felix.id, display_name="Felix"), lost, streaming(frozenset({felix.id})), is_member=True
+                Actor(account_id=felix.id, display_name="Felix"), lost, streaming(frozenset({felix.id})), frozenset()
             )
             nova.sit_down(table_id, 2)
 
@@ -297,6 +307,65 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
             assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.AGENT_UNAVAILABLE})
             assert chair_two(skat, table_id).display_name == "Nova"
+
+    @pytest.mark.parametrize(
+        "lose_the_right",
+        [
+            pytest.param(lambda issuer: setattr(issuer, "token_endpoint_down", True), id="the-groups-cannot-be-read"),
+            pytest.param(lambda issuer: issuer.end_sso_session(), id="the-read-is-refused"),
+            pytest.param(None, id="the-right-is-gone"),
+        ],
+    )
+    def test_a_retry_of_a_stored_send_away_replays_it_without_a_grant(
+        self, skat, issuer, felix, table_id, lose_the_right
+    ):
+        owner = person(skat, issuer)
+        join_callers_of(issuer, felix, owner)
+        with listening(skat, issuer, owner, "Nova", NOVA) as nova:
+            nova.sit_down(table_id, 2)
+            key = only_row(skat, felix, table_id)["key"]
+            first = send_away(skat, felix, table_id, key, "command-replayed")
+            if lose_the_right is None:
+                join_callers_of(issuer, felix)
+            else:
+                lose_the_right(issuer)
+            before = refresh_grants(issuer)
+
+            again = send_away(skat, felix, table_id, key, "command-replayed")
+
+        assert (first.status_code, again.status_code, refresh_grants(issuer)) == (200, 200, before)
+
+    @pytest.mark.parametrize(
+        ("listens", "groups_of_the_owner", "reason"),
+        [
+            pytest.param(True, True, ControlRefusal.AGENT_UNAVAILABLE, id="listening"),
+            pytest.param(True, False, ControlRefusal.NOT_ALLOWED, id="listening-to-a-person-without-the-right"),
+            pytest.param(False, True, ControlRefusal.AGENT_UNAVAILABLE, id="not-listening"),
+        ],
+    )
+    def test_an_agents_chair_that_stores_no_owner_is_nobodys_to_free(
+        self, skat, issuer, felix, table_id, listens, groups_of_the_owner, reason
+    ):
+        owner = person(skat, issuer)
+        join_callers_of(issuer, felix, *([owner] if groups_of_the_owner else []))
+        reader = person(skat, issuer, groups=(callers_group(owner.id),))
+        nova = Agent(skat, issuer, NOVA, agent_owner=owner.id, agent_name="Nova")
+        nova.sit_down(table_id, 2)
+        with streams_of(skat, table_id, [(reader.headers, None)]):
+            key = only_row(skat, reader, table_id)["key"]
+        stored = skat.store.tables[table_id]
+        chairs = tuple(
+            replace(chair, occupant=replace(chair.occupant, owner_account=None)) if chair.seat == 2 else chair
+            for chair in stored.chairs
+        )
+        skat.store.tables[table_id] = replace(stored, chairs=chairs)
+
+        with listening(skat, issuer, owner, "Nova", NOVA) if listens else nullcontext():
+            control = read_control(skat, felix, table_id).json()
+            answer = send_away(skat, felix, table_id, key)
+
+        assert (control["rows"], answer.status_code, answer.json()) == ([], 409, {"reason": reason})
+        assert chair_two(skat, table_id).display_name == "Nova"
 
     def test_a_table_that_is_not_live_answers_404(self, skat, issuer, felix, table_id):
         with listening(skat, issuer, felix, "Nova", NOVA):
@@ -329,10 +398,10 @@ class TestASendAwayThatChangesNothing(CallingTable):
         key = only_row(skat, felix, table_id)["key"]
         send_away_of_service = skat.tables.send_away
 
-        def ends_the_table_first(actor, command, connected, is_member):
+        def ends_the_table_first(actor, command, connected, sender_groups):
             skat.client.portal.call(time.advance, LEASE_SECONDS + 1)
             end_the_table_nobody_is_at(skat.store, skat.tables, table_id)
-            return send_away_of_service(actor, command, connected, is_member)
+            return send_away_of_service(actor, command, connected, sender_groups)
 
         monkeypatch.setattr(skat.tables, "send_away", ends_the_table_first)
 
@@ -365,7 +434,7 @@ class TestASendAwayThatChangesNothing(CallingTable):
     def test_two_members_sending_the_same_agent_away_free_the_chair_once_and_raise_the_epoch_once(
         self, skat, issuer, felix, table_id
     ):
-        other = person(skat, issuer)
+        other = person(skat, issuer, groups=(callers_group(felix.id),))
         with streams_of(skat, table_id, [(other.headers, None)]), listening(skat, issuer, felix, "Nova", NOVA) as nova:
             nova.sit_down(table_id, 2)
             key = only_row(skat, felix, table_id)["key"]

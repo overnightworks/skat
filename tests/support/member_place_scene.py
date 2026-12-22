@@ -2,6 +2,7 @@
 
 import itertools
 import random
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from agents.member import PlaceRef, Standing, StandingState
@@ -11,13 +12,15 @@ from skat.table.records import Actor, CreateTable, OccupantKind, TableId
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts, viewer_of
-from tests.support.fake_tables import MOZART, FakeTableStore, ServiceScene
+from tests.support.fake_tables import MOZART as ANY_OWNERS_MOZART
+from tests.support.fake_tables import FakeTableStore, ServiceScene
 
 OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")
 CLEO = Actor(account_id="account-cleo", display_name="Cleo")
-BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
 OWNER = OPENER.account_id
+MOZART = replace(ANY_OWNERS_MOZART, owner_account=OWNER)
+BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT, owner_account=OWNER)
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
 NOBODY = frozenset()
 UNKNOWN_TABLE = "0" * 32

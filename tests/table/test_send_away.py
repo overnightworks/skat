@@ -4,16 +4,19 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from agents.calling import callers_group
 
 from skat.table.records import Actor, HandProgress, Refusal, SeatHeld, SendAway
 from skat.table.send_away import decide_send_away, decide_send_away_by, send_away_payload
 from tests.support.attendance import streaming
 from tests.support.open_chairs import PHASES, REARHAND, REARHAND_SEAT, account_of
 from tests.support.played_game import after_the_first_game, table_in, with_agents
+from tests.support.seated_tables import ANOTHER_OWNERS_GROUPS
 
 NOW = datetime(2026, 11, 12, 9, tzinfo=UTC)
 OWNER = "account-owner"
 SENDER = "account-sender"
+OWNERS_GROUPS = frozenset({callers_group(OWNER)})
 
 
 def agents_at_rearhand(table):
@@ -98,20 +101,20 @@ class TestWhoMaySendAnAgentAway:
     def table(self):
         return with_agents(PHASES["auction"](), REARHAND_SEAT, owner_account=OWNER)
 
-    def sent_by(self, table, sender, *, is_member=True, present=True, agent=None):
+    def sent_by(self, table, sender, *, groups=OWNERS_GROUPS, present=True, agent=None):
         command = SendAway("command-away", table.id.value, agent or account_of(REARHAND))
         connected = frozenset({sender}) if present else frozenset()
-        return decide_send_away_by(table, command, Actor(sender, "Sender"), streaming(connected), is_member)
+        return decide_send_away_by(table, command, Actor(sender, "Sender"), streaming(connected), groups)
 
     @pytest.mark.parametrize("sender", [SENDER, OWNER])
-    def test_a_member_and_the_owner_present_free_the_chair(self, sender):
+    def test_a_holder_of_the_owners_group_and_the_owner_present_free_the_chair(self, sender):
         decision = self.sent_by(self.table(), sender)
 
         assert decision.refusal is None
         assert decision.table.chairs[REARHAND_SEAT - 1].occupant is None
 
     def test_the_owner_outside_the_group_frees_the_chair(self):
-        decision = self.sent_by(self.table(), OWNER, is_member=False)
+        decision = self.sent_by(self.table(), OWNER, groups=frozenset())
 
         assert decision.refusal is None
         assert decision.table.chairs[REARHAND_SEAT - 1].occupant is None
@@ -119,9 +122,10 @@ class TestWhoMaySendAnAgentAway:
     @pytest.mark.parametrize(
         ("sender", "changes"),
         [
-            pytest.param(SENDER, {"is_member": False}, id="a-person-who-is-no-member-and-no-owner"),
-            pytest.param(SENDER, {"present": False}, id="a-member-who-is-not-at-the-table"),
-            pytest.param(OWNER, {"is_member": False, "present": False}, id="the-owner-who-is-not-at-the-table"),
+            pytest.param(SENDER, {"groups": ANOTHER_OWNERS_GROUPS}, id="a-person-of-another-owners-group"),
+            pytest.param(SENDER, {"groups": frozenset()}, id="a-person-without-a-group"),
+            pytest.param(SENDER, {"present": False}, id="a-holder-of-the-group-who-is-not-at-the-table"),
+            pytest.param(OWNER, {"groups": frozenset(), "present": False}, id="the-owner-who-is-not-at-the-table"),
         ],
     )
     def test_nobody_else_may_and_the_chair_stays(self, sender, changes):
@@ -131,11 +135,21 @@ class TestWhoMaySendAnAgentAway:
 
         assert (decision.table, decision.refusal) == (table, Refusal.NOT_ALLOWED)
 
-    def test_a_member_is_refused_by_the_chairs_own_reason_when_no_agent_sits_there(self):
+    def test_an_agents_chair_that_stores_no_owner_is_nobodys_to_free(self):
+        table = agents_at_rearhand(PHASES["auction"]())
+
+        decision = self.sent_by(table, OWNER)
+
+        assert (decision.table, decision.refusal) == (table, Refusal.NOT_ALLOWED)
+
+    @pytest.mark.parametrize("groups", [OWNERS_GROUPS, frozenset()], ids=["with-a-group", "without-a-group"])
+    def test_the_chairs_own_reason_answers_when_no_agent_sits_there(self, groups):
         table = PHASES["auction"]()
 
-        assert self.sent_by(table, SENDER).refusal is Refusal.NOT_AN_AGENT
-        assert self.sent_by(table, SENDER, agent="account-nobody").refusal is Refusal.NOT_SEATED
+        person = self.sent_by(table, SENDER, groups=groups)
+        nobody = self.sent_by(table, SENDER, groups=groups, agent="account-nobody")
+
+        assert (person.refusal, nobody.refusal) == (Refusal.NOT_AN_AGENT, Refusal.NOT_SEATED)
 
 
 class TestThePayload:
