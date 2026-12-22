@@ -117,7 +117,7 @@
     <span class="card">
         <span class="who">
             <span class="plate">
-                <b class="name" class:typed-name={!chair.mine && sitter.kind !== "free"}>{chair.who}</b>
+                <b class="name" class:typed-name={chair.whoTyped}>{chair.who}</b>
                 {#if sitter.kind === "agent"}
                     <span class="tag ki" aria-hidden="true">{words["table.chairAgent"]}</span>
                 {/if}
