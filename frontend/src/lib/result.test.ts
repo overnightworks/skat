@@ -143,7 +143,8 @@ describe("the card's words and sides for each viewer", () => {
 
             expect(view.suit).toBe("kreuz");
             expect(view.gameLine).toBe(gameLine);
-            expect(view.gameLineParts.filter((part) => part.typed).map((part) => part.text)).toEqual(typed);
+            const marked = view.gameLineParts.filter((part) => typeof part !== "string");
+            expect(marked.filter((part) => part.marker === "declarer").map((part) => part.text)).toEqual(typed);
         },
     );
 
@@ -629,7 +630,7 @@ describe("the reckoning row", () => {
 
         expect(resultView(table(NOBODY, stored, left)).word).toBe(words["result.declarerWins"]({ name: "Ben" }));
         const view = resultView(table(1, stored, left));
-        expect(view.gameLine).toBe(words["result.opponentGameLine"]({ declarer: "Ben", game: words["game.kreuz"] }));
+        expect(view.gameLine).toBe(`Ben, ${words["game.kreuz"]}`);
         expect(view.sides.declarer).toBe("Ben");
         expect(view.rows.find(({ seat }) => seat === 2)).toMatchObject({ name: "Ben", gone: true, initial: "B" });
         expect(view.rows.find(({ seat }) => seat === 3)).toMatchObject({ name: "Cleo", gone: false });

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Marked } from "overnightworks-design";
     import type { Attachment } from "svelte/attachments";
 
     import { outcomeSeal, type DecidingTrick } from "#lib/closingHand.ts";
@@ -7,7 +8,6 @@
     import { motionInForce } from "#lib/settings.svelte.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
     import Confetti from "#lib/ui/Confetti.svelte";
-    import GameLine from "#lib/ui/GameLine.svelte";
     import OutcomeSeal from "#lib/ui/OutcomeSeal.svelte";
     import PointsBar from "#lib/ui/PointsBar.svelte";
     import { words } from "#lib/words.ts";
@@ -45,6 +45,9 @@
     </span>
 {/snippet}
 
+{#snippet typedName({ text }: { text: string })}<span class="typed-name">{text}</span>{/snippet}
+{#snippet plain({ text }: { text: string })}{text}{/snippet}
+
 <div class="result" class:fresh={counts} class:lost={!view.good} class:snug={view.snug} role="status">
     <h3>
         <svg
@@ -72,7 +75,7 @@
             {#if view.suit !== null}
                 {@render suitMark(view.suit)}
             {/if}
-            <span><GameLine parts={view.gameLineParts} /></span>
+            <span><Marked parts={view.gameLineParts} marked={{ declarer: typedName, game: plain }} /></span>
         </span>
         {#if view.stamp !== null}
             <span class="stamp">

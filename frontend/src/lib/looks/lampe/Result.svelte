@@ -1,8 +1,9 @@
 <script lang="ts">
+    import { Marked } from "overnightworks-design";
+
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import type { ResultScene } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
-    import GameLine from "#lib/ui/GameLine.svelte";
     import { words } from "#lib/words.ts";
     import Course from "./Course.svelte";
     import Eyes from "./Eyes.svelte";
@@ -27,6 +28,9 @@
         <use href={`#suit-${suit}`} />
     </svg>
 {/snippet}
+
+{#snippet typedName({ text }: { text: string })}<span class="typed-name">{text}</span>{/snippet}
+{#snippet plain({ text }: { text: string })}{text}{/snippet}
 
 <section class="result" class:lost aria-label={result.name} data-kind={card.kind}>
     <div class="report">
@@ -54,7 +58,9 @@
                     {#if card.view.suit !== null}
                         {@render suitSign(card.view.suit)}
                     {/if}
-                    <span class="game-name"><GameLine parts={card.view.gameLineParts} /></span>
+                    <span class="game-name">
+                        <Marked parts={card.view.gameLineParts} marked={{ declarer: typedName, game: plain }} />
+                    </span>
                     {#if card.view.stamp !== null}
                         {@const stamp = card.view.stamp}
                         <span class="stamp">
