@@ -345,7 +345,7 @@ def bock_game_then_ramsch_round(table, *, play, hand_of, next_hand):
         next_hand()
         hand = hand_of()
         dealt.append((hand.get("ramsch", False), hand.get("auction", {}).get("awaiting")))
-        if hand["ramsch"]:
+        if hand.get("ramsch"):
             play(PLAIN_HAND)
             pending.append(table.record.bock)
     return pending, dealt

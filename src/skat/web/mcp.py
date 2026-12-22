@@ -289,6 +289,11 @@ def _without_empty_members(answer: JsonObject) -> JsonObject:
     return {key: member for key, member in pruned.items() if not _is_empty(member)}
 
 
+def _with(content: str, told: JsonObject) -> str:
+    """The answer's JSON object `content` with the fields of `told` added after its own."""
+    return _compact({**json.loads(content), **told})
+
+
 class CallNotRun(StrEnum):
     """Why a table move's tool call failed before it became a table command."""
 
@@ -351,12 +356,11 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
                 step.end()
                 return outcome
             told = await member.after_refusal(request.caller, str(arguments["table_id"]))
-            refusal = _without_empty_members(json.loads(outcome.content))
-            return ToolOutcome(_compact({**refusal, **told}), is_error=True)
+            return ToolOutcome(_with(outcome.content, told), is_error=True)
         table = json.loads(outcome.content)
         done = CommandDoneAnswer(done=name, version=table["version"])
         told = await member.after_act(request.caller, name, table["id"])
-        return ToolOutcome(_compact({**done.model_dump(), **told}), is_error=False)
+        return ToolOutcome(_with(done.model_dump_json(), told), is_error=False)
 
     return PersonTool(tool.declaration, handler)
 
@@ -364,23 +368,24 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
 _LEFT_OUT_SENTENCE: Final = "A field it leaves out is null, false or empty."
 
 
-def _pruned_reading(tool: PersonTool) -> PersonTool:
-    """The table read as a seated agent gets it: the page's answer without its null, false and empty members, which the
-    description of the tool says once.
+def _answering_without_empty(tool: PersonTool) -> PersonTool:
+    """The tool, with a refusal, and the table read's answer, told without their null, false and empty members; the
+    description of the read says so once.
     """
-    if tool.declaration.name != READ_TABLE_TOOL:
-        return tool
+    declaration = tool.declaration
+    reads_table = declaration.name == READ_TABLE_TOOL
+    if reads_table:
+        declaration = declaration.model_copy(update={"description": f"{declaration.description} {_LEFT_OUT_SENTENCE}"})
 
     async def handler(request: PersonRequest, arguments: JsonObject) -> ToolOutcome:
         outcome = await tool.handler(request, arguments)
-        if outcome.is_error:
+        shortened = _is_refusal(outcome) if outcome.is_error else reads_table
+        if not shortened:
             return outcome
-        return ToolOutcome(_compact(_without_empty_members(json.loads(outcome.content))), is_error=False)
+        content = _compact(_without_empty_members(json.loads(outcome.content)))
+        return ToolOutcome(content, is_error=outcome.is_error)
 
-    described = tool.declaration.model_copy(
-        update={"description": f"{tool.declaration.description} {_LEFT_OUT_SENTENCE}"}
-    )
-    return PersonTool(described, handler)
+    return PersonTool(declaration, handler)
 
 
 def offered_tools_by(is_seated: IsSeated, every_tool: frozenset[str]) -> OfferedTools:
@@ -462,7 +467,7 @@ def mount_mcp(
         if facts is not None:
             await agent_heard(caller.principal.sub, facts)
 
-    served_tools = (*(_pruned_reading(_done_answering(each, member)) for each in tools.tools), *member.tools)
+    served_tools = (*(_done_answering(_answering_without_empty(each), member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
         served_tools,
         resolve_person=resolve_person,

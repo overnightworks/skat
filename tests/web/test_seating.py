@@ -109,10 +109,7 @@ class TestAnAgentRefusedWhereAPersonSits:
         served.yes.add(stranger.id)
         sat = agent.sit_down(table_id, 3, command_id="agent-sit-0002")
 
-        assert (refused.is_error, refused.json()) == (
-            True,
-            {"reason": Refusal.NOT_EVERYONE_AGREED, "holder_name": None},
-        )
+        assert (refused.is_error, refused.json()) == (True, {"reason": Refusal.NOT_EVERYONE_AGREED})
         assert not sat.is_error, sat.text
         assert occupants(skat, table_id) == ["person", "person", "agent"]
 

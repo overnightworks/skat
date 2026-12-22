@@ -31,7 +31,7 @@ skat = pytest.fixture(name="skat")(changing_skat)
 
 def own_chair(table_answer):
     """The chair the reader sits in, in an answer of read_table."""
-    return next(chair for chair in table_answer["chairs"] if chair["is_mine"])
+    return next(chair for chair in table_answer["chairs"] if chair.get("is_mine"))
 
 
 def own_seat(agent, table_id):
