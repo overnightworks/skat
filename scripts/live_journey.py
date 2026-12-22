@@ -1,8 +1,8 @@
 """Drive one private table of a running Skat as a signed-in person, so a rollout is shown to interrupt nobody.
 
 Two clients share the person's session: `sticky` keeps every cookie it is answered, as a browser does, and `roaming`
-never sends the route cookie, so any pod may answer it. Both hold a table stream and probe every tick, they stand up and sit down in
-turn, and `roaming` reads the table's page, its files and the series list. The report holds codes and counts only.
+never sends the route cookie, so any pod may answer it. Both hold a table stream and probe every tick, they stand up
+and sit down in turn, and `roaming` reads the table's page, its files and the series list. The report holds codes and counts only.
 Exit 0 is green and 1 red; a green run proves a rollout only when the report says `rolled=yes`.
 """
 
