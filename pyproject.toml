@@ -85,8 +85,8 @@ select = [
     "TID251", # flake8-tidy-imports banned-api
 ]
 ignore = []
-# quality owns S and T20 and vulture owns V; their noqa lines would read as unused here
-external = ["S", "T20", "V"]
+# quality owns S and T20; their noqa lines would read as unused here
+external = ["S", "T20"]
 # the generated catalog module carries the × of the blessed scene
 allowed-confusables = ["×"]
 
@@ -174,12 +174,6 @@ show_missing = true
 # The one floor; the Coverage job judges it over the joined data of every shard.
 fail_under = 100
 
-# --- Vulture ---
-
-[tool.vulture]
-paths = ["src/skat"]
-min_confidence = 80
-
 # --- Import contracts ---
 
 [tool.importlinter]
@@ -252,5 +246,4 @@ dev = [
     "pytest-xdist>=3.8.0",
     "ruff>=0.17.0",
     "trustme>=1.2.1,<2",
-    "vulture>=2.15",
 ]

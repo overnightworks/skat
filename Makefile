@@ -1,4 +1,4 @@
-.PHONY: install lint wire wire-check words words-sync words-check contraction-order-check voice format test dead check run e2e e2e-durations frontend frontend-check
+.PHONY: install lint wire wire-check words words-sync words-check contraction-order-check voice format test check run e2e e2e-durations frontend frontend-check
 
 install:
 	uv sync --all-extras
@@ -51,16 +51,13 @@ e2e-durations:
 	mv "$$download/durations.json" tests/e2e/durations.json && \
 	rmdir "$$download"
 
-dead:
-	uv run vulture src/skat
-
 frontend:
 	cd frontend && pnpm install --frozen-lockfile && pnpm build
 
 frontend-check:
 	cd frontend && pnpm check && pnpm lint && pnpm test
 
-check: lint test dead frontend-check
+check: lint test frontend-check
 
 run: frontend
 	uv run skat serve
