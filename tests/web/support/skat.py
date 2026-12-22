@@ -163,8 +163,13 @@ class Skat:
             rule_sets=RuleSetService(self.rule_set_store),
             stores=self.stores,
             clocks=clocks,
-            **{"issuer_calls": discovery_calls(settings.oidc_issuer), **app_options},
-            **single_pod(chair_clock=chair_clock, chair_scheduler=app_options.get("chair_scheduler"), **(pod or {})),
+            **{
+                "issuer_calls": discovery_calls(settings.oidc_issuer),
+                **single_pod(
+                    chair_clock=chair_clock, chair_scheduler=app_options.get("chair_scheduler"), **(pod or {})
+                ),
+                **app_options,
+            },
         )
         self.config = installed_web_auth_config(self.app)
         self.client = TestClient(self.app, base_url=TEST_PUBLIC_ORIGIN, follow_redirects=False)

@@ -7,7 +7,17 @@ import pytest
 from sqlalchemy import TextClause, delete, event, func, insert, select, text
 from sqlalchemy.sql.util import find_tables
 
-from skat.store.schema import accounts, chair_holds, chairs, metadata, rule_sets, serving_revisions, sessions, tables
+from skat.store.schema import (
+    accounts,
+    chair_holds,
+    chairs,
+    metadata,
+    rule_sets,
+    serving_revisions,
+    sessions,
+    tables,
+    web_push_subscriptions,
+)
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 from tests.support.polling import first_within
 
@@ -51,7 +61,7 @@ def rows_of(engine, table_id: str) -> dict[str, list[tuple[object, ...]]]:
                 )
             ]
             for each in metadata.sorted_tables
-            if each not in {rule_sets, accounts, sessions, serving_revisions}
+            if each not in {rule_sets, accounts, sessions, serving_revisions, web_push_subscriptions}
         }
 
 
@@ -111,9 +121,9 @@ def put_another_account_in_the_chair(engine, table_id: str, seat: int) -> None:
 
 
 def wait_until_a_session_waits_for_a_lock(
-    engine, reader: threading.Thread, deadline_seconds: float = HANG_DEADLINE_SECONDS
+    engine, reader: threading.Thread, deadline_seconds: float = HANG_DEADLINE_SECONDS, *, sessions: int = 1
 ) -> None:
-    """Returns when a session waits for a lock.
+    """Returns when `sessions` sessions wait for a lock, the one the reader works in among them.
 
     The caller holds the lock the reader needs until this returns, so a reader that is blocked stays visible to the
     poll; the reader ending first therefore means it never waited. That fails the test: with the reader's own
@@ -124,14 +134,13 @@ def wait_until_a_session_waits_for_a_lock(
         def a_session_waits() -> bool:
             if not reader.is_alive():
                 fail_without_a_wait(reader)
-            return bool(
-                watcher.execute(
-                    text(
-                        "SELECT count(*) FROM pg_stat_activity"
-                        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
-                    )
-                ).scalar_one()
-            )
+            waiting = watcher.execute(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity"
+                    " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+                )
+            ).scalar_one()
+            return waiting >= sessions
 
         if first_within(a_session_waits, within=deadline_seconds):
             return

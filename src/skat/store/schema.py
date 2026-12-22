@@ -554,6 +554,21 @@ accounts = Table(
     one_of("kind", (kind.value for kind in AccountKind), "accounts_kind_is_a_kind"),
 )
 
+# One browser that turned web push on: the address its maker's push service is posted to and the keys a message to it
+# is encrypted for.
+web_push_subscriptions = Table(
+    "web_push_subscriptions",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("account_id", Text, nullable=False),
+    Column("endpoint", Text, nullable=False, unique=True),
+    Column("p256dh", Text, nullable=False),
+    Column("auth", Text, nullable=False),
+    Column("language", Text, nullable=False),
+    Column("stored_at", DateTime(timezone=True), nullable=False),
+    Index("web_push_subscriptions_by_account", "account_id", "stored_at"),
+)
+
 # The session's id is stored only as its hash; no domain table references accounts, because chairs, rule sets, the
 # member book and receipts hold issuer subjects, some of which never signed in.
 sessions = Table(
