@@ -727,17 +727,17 @@ class TestAuctionSteps:
         ],
     )
     def test_a_route_answer_that_is_no_refusal_passes_unchanged_and_writes_a_refused_line_with_route_refused(
-        self, agent, middlehand_auction, capsys, monkeypatch, answer_of_route
+        self, agent, middlehand_auction, monkeypatch, answer_of_route
     ):
         async def answering(*_arguments, **_keywords):
             return answer_of_route
 
         monkeypatch.setattr("skat.web.command_routes.command_answer", answering)
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-answered")
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (answer.is_error, answer.text) == (True, answer_of_route.body.decode())
         assert (line["tool_name"], line["outcome"], line["reason"]) == (
             AUCTION_PASS_TOOL,
