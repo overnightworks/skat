@@ -41,6 +41,7 @@ from tests.web.support.shortening import (
     undecided_herz_at_22,
 )
 from tests.web.support.skat import AgentTable, HeldSkat, IssuerSkat, restarted
+from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
@@ -343,7 +344,9 @@ class TestThroughTheMcpTools(IssuerSkat):
 
         assert not answer.is_error, answer.text
         result = agent.read(table.table_id).json()["result"]
-        assert {key: result[key] for key in expected} == expected
+        page = table.read_as(table.at[MIDDLEHAND]).json()["result"]
+        assert {key: page[key] for key in expected} == expected
+        assert equals_the_page_where_it_holds_a_value(result, page)
         assert ending_of(result) == ("played-open", SEAT[FOREHAND])
 
     def test_an_agent_declarer_plays_on_and_the_opponents_cards_are_open_to_the_agent(self, skat, agent):

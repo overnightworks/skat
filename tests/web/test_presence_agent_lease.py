@@ -209,7 +209,7 @@ class TestWhileTheLeaseRuns:
         agent.request("tools/list", token_changes={"agent_owner": PERSON_SUBJECT})
 
         chairs = agent.read(table_id).json()["chairs"]
-        assert {chair["seat"]: chair["is_away"] for chair in chairs}[1] is True
+        assert {chair["seat"]: chair.get("is_away", False) for chair in chairs}[1] is True
 
     def test_a_person_s_token_at_the_mcp_path_renews_no_lease_for_the_person(self, skat, time, issuer, undealt_table):
         _, table_id = undealt_table
@@ -220,7 +220,7 @@ class TestWhileTheLeaseRuns:
 
         chairs = Agent(skat, issuer).read(table_id).json()["chairs"]
         assert admitted.status_code == 200
-        assert {chair["seat"]: chair["is_away"] for chair in chairs}[1] is True
+        assert {chair["seat"]: chair.get("is_away", False) for chair in chairs}[1] is True
 
     def test_an_agent_token_is_admitted_at_the_ready_route_as_a_marked_route(self, skat, issuer):
         answer = skat.client.post(
@@ -303,7 +303,7 @@ class TestWhenTheLeaseLapses:
 
         view = agent.read(result_table.table_id).json()
 
-        assert [chair["is_mine"] for chair in view["chairs"]].count(True) == 1
+        assert [chair.get("is_mine", False) for chair in view["chairs"]].count(True) == 1
 
     def test_a_person_s_stream_that_closes_is_away_while_the_agent_is_not_and_both_chairs_are_kept(
         self, skat, time, agent, result_table, hold_seconds
@@ -328,7 +328,7 @@ class TestTheNextDeal:
 
         assert hand_of(result_table) is None
         assert view["result"]["ordinal"] == FIRST_RESULT
-        assert [chair["ready"] for chair in view["chairs"] if chair["is_mine"]] == [False]
+        assert [chair.get("ready", False) for chair in view["chairs"] if chair.get("is_mine")] == [False]
 
     def test_the_agent_saying_weiter_last_deals_at_once_and_a_retry_changes_nothing_twice(
         self, skat, agent, result_table
