@@ -22,6 +22,7 @@ from tests.e2e.support.browser import (
 )
 from tests.e2e.support.page_states import announcement, failed_load, status_line
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE, WIDTHS
+from tests.e2e.support.sessions import end_session
 from tests.e2e.support.table_menu import close_table_menu, menu_button
 from tests.e2e.support.tables import (
     OPEN_TABLE,
@@ -502,7 +503,7 @@ def test_a_session_that_ended_sends_the_start_page_to_the_issuer_when_a_table_is
     # The sheet reads the person's rule sets when it opens; the session ends after that answer.
     with person.expect_response(f"**{RULE_SETS_PATH}"):
         person.get_by_role("button", name=NEW_TABLE_BUTTON).click()
-    e2e_server.stores.sessions.delete(member_of(person).session.session_id)
+    end_session(e2e_server, member_of(person).session.session_id)
 
     documents = open_documents(person)
     with person.expect_event("requestfailed"):

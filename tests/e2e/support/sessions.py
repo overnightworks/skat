@@ -20,5 +20,17 @@ def holds_a_session(server: RunningServer, username: str) -> bool:
 
 def end_sessions_of(server: RunningServer, username: str) -> None:
     """Ends every session of the person who signed in as `username`, keeping the account as a sign-out would."""
-    ended = server.stores.sessions.delete_for_user(subject_of(username))
+    with server.stores.session_transaction() as sessions:
+        ended = sessions.delete_for_user(subject_of(username))
     assert ended, f"{username} has no session to end"
+
+
+def end_session(server: RunningServer, session_id: str) -> None:
+    """Ends the one session, as the person's sign-out on that browser would."""
+    with server.stores.session_transaction() as sessions:
+        sessions.delete(session_id)
+
+
+def session_is_stored(server: RunningServer, session_id: str) -> bool:
+    with server.stores.session_transaction() as sessions:
+        return sessions.load(session_id) is not None

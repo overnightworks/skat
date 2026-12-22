@@ -265,12 +265,13 @@ class Pods:
         return process.request("GET", f"{TABLES_PATH}/{table_id}", cookie=cookie, **FETCH).json()["watchers"]
 
     def seeded_cookie(self) -> tuple[str, str]:
-        """The cookie header of a session opened through Skat's adapter, and the session's id."""
+        """The cookie header of a session opened through Skat's stores, and the session's id."""
         member = signed_in_member(self.stores, self._config)
         return member.session.cookie_header, member.session.session_id
 
     def expiry_of(self, session_id: str) -> object:
-        session = self.stores.sessions.load(session_id)
+        with self.stores.session_transaction() as sessions:
+            session = sessions.load(session_id)
         return None if session is None else session.expires_at
 
 

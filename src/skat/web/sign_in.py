@@ -1,6 +1,5 @@
 import logging
 import time
-from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from http import HTTPStatus
@@ -14,7 +13,6 @@ from logline import StepTimer
 from webauth.config import SessionLifetime, WebAuthConfig, WebAuthSettingError
 from webauth.oidc import OidcClientConfig, ProviderMetadataFetch, TokenRequestPost, discover_oidc_client_config
 from webauth.policies import CsrfPolicy
-from webauth.ports import SessionRecordStore
 from webauth.proxies import TrustedProxies
 from webauth.sign_in_routes import LogoutPageText
 from webauth.web_auth import IssuerCalls, OidcSignIn, WebAuth, WebAuthSettings, WebAuthStores
@@ -71,22 +69,18 @@ class LoggingAuditSink:
         logger.info("account.changed", kind=event.kind.value, sub=event.subject_id, role=event.role)
 
 
-class ExpirableSessions(SessionRecordStore, Protocol):
-    """The sessions the session gate asks, which also drop the ones expired at a time."""
-
-    def delete_expired(self, now: datetime) -> int: ...
-
-
 class SignInPorts(Protocol):
-    """What the app signs in with: the sessions the gate and the routes ask and the sign-in entry, both over the
-    database every pod shares.
+    """What the app signs in with: the transaction the gate and the streams read a session in, the sign-in entry and
+    the sweep of expired sessions, all over the database every pod shares.
     """
 
     @property
-    def sessions(self) -> ExpirableSessions: ...
+    def session_transaction(self) -> SessionTransaction: ...
 
     @property
     def transaction(self) -> SignInTransaction: ...
+
+    def delete_expired(self, now: datetime) -> int: ...
 
 
 class SignInConfigurationError(StartRefusedError):
@@ -249,15 +243,10 @@ def build_web_auth(
             pages=_web_auth_pages(sign_in_pages),
             issuer_calls=timed_issuer_calls(issuer_calls),
         ),
-        stores=WebAuthStores(sign_in=stores.transaction, sessions=sessions_entry(stores)),
+        stores=WebAuthStores(sign_in=stores.transaction, sessions=stores.session_transaction),
         front=configs.trusted_proxies,
         gate=gate,
     )
-
-
-def sessions_entry(stores: SignInPorts) -> SessionTransaction:
-    # Each call takes the stores' shared guard, so a sign-in entry in progress holds this call back.
-    return lambda: nullcontext(stores.sessions)
 
 
 def _web_auth_pages(sign_in_pages: BuiltSignInPages) -> WebAuthSignInPages:

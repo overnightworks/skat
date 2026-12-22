@@ -125,7 +125,7 @@ A stopping pod ends what would otherwise outlast its shutdown bound, in one step
 
 ### Persistence
 
-Postgres holds every table, its running hand as append-only step logs replayed through the engine, the finished games, receipts and sessions. A finished game is never deleted, and an ended table with games stays; one without games is forgotten after `SKAT_ENDED_TABLE_DAYS`. Every command a person or an agent sends stores a receipt under (account, command id), so a retry replays its first outcome. Sessions are stored under the SHA-256 of their id, so a dump yields no usable cookie.
+Postgres holds every table, its running hand as append-only step logs replayed through the engine, the finished games, receipts and sessions. A finished game is never deleted, and an ended table with games stays; one without games is forgotten after `SKAT_ENDED_TABLE_DAYS`. Every command a person or an agent sends stores a receipt under (account, command id), so a retry replays its first outcome. Sessions are webauth's Postgres session store, each read and each sign-in entry in a transaction Skat opens on its own engine, and accounts are Skat's own. Sessions are stored under the SHA-256 of their id, so a dump yields no usable cookie.
 
 About a device Postgres holds only what its browser hands over to be rung, one row per browser: the push address, the two keys a message is encrypted for, the language, the account and when the row was last stored. An account keeps the ten rows stored most recently and removes one of its own by id. Nothing is sent to them yet.
 

@@ -20,6 +20,7 @@ from sqlalchemy import (
     text,
 )
 from webauth.ports import AccountKind
+from webauth.postgres import session_table
 
 from skat.engine.bock import GAMES_IN_A_ROUND, BockOptions, BockOverlap, BockTrigger
 from skat.engine.cards import Rank, Suit
@@ -569,21 +570,9 @@ web_push_subscriptions = Table(
     Index("web_push_subscriptions_by_account", "account_id", "stored_at"),
 )
 
-# The session's id is stored only as its hash; no domain table references accounts, because chairs, rule sets, the
-# member book and receipts hold issuer subjects, some of which never signed in.
-sessions = Table(
-    "sessions",
-    metadata,
-    Column("id_hash", Text, primary_key=True),
-    Column("account_id", Text, ForeignKey(accounts.c.id, ondelete="CASCADE"), nullable=False),
-    Column("created_at", DateTime(timezone=True), nullable=False),
-    Column("expires_at", DateTime(timezone=True), nullable=False),
-    Column("refresh_token", Text),
-    Column("id_token", Text),
-    Column("account_language", Text),
-    Index("sessions_account_created_at", "account_id", "created_at"),
-    Index("sessions_expires_at", "expires_at"),
-)
+# webauth's table of sessions, which holds a session's id only as its hash; no domain table references accounts,
+# because chairs, rule sets, the member book and receipts hold issuer subjects, some of which never signed in.
+sessions = session_table(metadata, accounts.c.id)
 
 # The revisions whose code may run on this database: `skat migrate` writes them in the transaction of its steps, and a
 # process starts and stays ready only while its own revision is listed.

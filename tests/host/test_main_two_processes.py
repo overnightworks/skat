@@ -51,8 +51,9 @@ class TestASeededSession:
     def test_renewed_by_the_first_process_is_admitted_by_the_second_with_the_renewed_expiry(self, pods):
         cookie, session_id = pods.seeded_cookie()
         # Skat's lifetime caps a renewal at the session's first expiry, so the session has idled a while.
-        seeded_expiry = pods.stores.sessions.load(session_id).expires_at - IDLED
-        pods.stores.sessions.touch(session_id, expires_at=seeded_expiry)
+        with pods.stores.session_transaction() as sessions:
+            seeded_expiry = sessions.load(session_id).expires_at - IDLED
+            sessions.touch(session_id, expires_at=seeded_expiry)
 
         renewed_on_the_first = pods.account_status(pods.first, cookie)
         renewed_expiry = pods.expiry_of(session_id)
