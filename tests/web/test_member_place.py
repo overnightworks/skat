@@ -12,11 +12,11 @@ from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, INVITATION_SECONDS, LEASE_SECONDS, STANDING_URI
 from agents.turn import ToolRefusal
 from logline import REQUEST_EVENT, Outcome
+from logline.testing import captured
 
 from skat.web.mcp import READ_TABLE_TOOL
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
-from tests.support.log_lines import lines_of, logged
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import MCP_GROUP
 from tests.web.support.agent import UPDATED, Agent, owners_agent, owners_table, write_invitation
@@ -616,41 +616,41 @@ class TestAHandOfTwoAgentsAndAPerson:
 
 class TestToolCallLine:
     def test_a_route_tool_writes_one_ok_line_naming_the_tool_on_the_trace_of_the_mcp_request(
-        self, agent, owner, table_id, capsys
+        self, agent, owner, table_id
     ):
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             agent.read(table_id)
 
-        (call,) = lines_of(lines, "tool_call.ended")
-        (mcp_request,) = [line for line in lines_of(lines, REQUEST_EVENT) if line["route"] == MCP_ENDPOINT_PATH]
+        (call,) = logs.events("tool_call.ended")
+        (mcp_request,) = [line for line in logs.events(REQUEST_EVENT) if line["route"] == MCP_ENDPOINT_PATH]
         assert (call["tool_name"], call["outcome"]) == (READ_TABLE_TOOL, Outcome.OK)
         assert call["trace_id"] == mcp_request["trace_id"] is not None
 
-    def test_a_route_that_answers_an_error_ends_the_call_refused(self, agent, capsys):
-        with logged(capsys) as lines:
+    def test_a_route_that_answers_an_error_ends_the_call_refused(self, agent):
+        with captured("skat") as logs:
             agent.read("not-a-table-id")
 
-        (call,) = lines_of(lines, "tool_call.ended")
+        (call,) = logs.events("tool_call.ended")
         assert (call["outcome"], call["reason"]) == (Outcome.REFUSED, ToolRefusal.TOOL_ERROR)
 
-    def test_a_refused_accept_ends_one_call_line_refused(self, invite, agent, owner, table_id, capsys):
+    def test_a_refused_accept_ends_one_call_line_refused(self, invite, agent, owner, table_id):
         offer = invite(agent, table_id, owner)
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             agent.accept(table_id, offer, epoch=offer.epoch + 1)
 
-        (call,) = lines_of(lines, "tool_call.ended")
+        (call,) = logs.events("tool_call.ended")
         assert (call["tool_name"], call["outcome"], call["reason"]) == (
             ACCEPT_INVITATION_TOOL,
             Outcome.REFUSED,
             ToolRefusal.TOOL_ERROR,
         )
 
-    def test_an_accepted_invitation_ends_ok_without_a_reason(self, invite, skat, agent, owner, table_id, capsys):
+    def test_an_accepted_invitation_ends_ok_without_a_reason(self, invite, skat, agent, owner, table_id):
         offer = invite(agent, table_id, owner)
 
-        with at_the_table(skat, table_id, owner), logged(capsys) as lines:
+        with at_the_table(skat, table_id, owner), captured("skat") as logs:
             agent.accept(table_id, offer)
 
-        (call,) = lines_of(lines, "tool_call.ended")
+        (call,) = logs.events("tool_call.ended")
         assert (call["tool_name"], call["outcome"], "reason" in call) == (ACCEPT_INVITATION_TOOL, Outcome.OK, False)

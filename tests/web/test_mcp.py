@@ -6,6 +6,7 @@ from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse, PlainTextResponse
+from logline.testing import captured
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Declared, Hold, Pass
 from skat.engine.deal import Position, seats_from
@@ -61,13 +62,13 @@ from skat.web.mcp import (
 )
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
-from tests.support.log_lines import lines_of, logged
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import agent_account_id, person_passes, person_steps
 from tests.web.support.playing import Table, card, card_body, cards, ending_of
 from tests.web.support.series import play_a_series
 from tests.web.support.skat import UNKNOWN_ID, AgentTable, issuer_skat, stored, streams_of
+from tests.web.support.table_read import equals_the_page_where_it_holds_a_value, holds_no_empty_member
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 AUCTION_TOOLS = {AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL, AUCTION_PLAY_TOOL, AUCTION_PLAN_TOOL}
@@ -191,11 +192,12 @@ class TestReadTable:
         assert cards_in(view) == own
         assert {(held["suit"], held["rank"]) for held in view["hand"]["own_cards"]} == own
         assert view["hand"]["playing"]["legal_cards"]
-        assert [chair["is_mine"] for chair in view["chairs"]] == [False, False, True]
+        assert [chair.get("is_mine", False) for chair in view["chairs"]] == [False, False, True]
         direct = forehand_table.skat.client.get(
             f"{TABLES_PATH}/{forehand_table.table_id}", headers=forehand_table.at[FOREHAND]
         )
-        assert view == direct.json()
+        assert holds_no_empty_member(view)
+        assert equals_the_page_where_it_holds_a_value(view, direct.json())
 
     def test_the_options_of_a_table_read_at_the_tool_as_the_route_gives_them(self, skat, agent):
         headers = agent.admitted()
@@ -203,14 +205,10 @@ class TestReadTable:
 
         view = agent.read(table_id).json()
 
-        assert view["options"] == {
-            "show_running_points": True,
-            "kontra": None,
-            "bock": None,
-            "ramsch": None,
-            "give_up": {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False},
-        }
-        assert view == skat.client.get(f"{TABLES_PATH}/{table_id}", headers=headers).json()
+        page = skat.client.get(f"{TABLES_PATH}/{table_id}", headers=headers).json()
+        assert view["options"] == {"show_running_points": True}
+        assert holds_no_empty_member(view)
+        assert equals_the_page_where_it_holds_a_value(view, page)
 
     def test_the_standings_of_a_played_series_read_at_the_tool_as_the_route_gives_them(self, skat, agent):
         agent.admitted()
@@ -221,7 +219,7 @@ class TestReadTable:
         standings = view["series"]["standings"]
         assert view["series"]["over"] is True
         assert {each["display_name"] for each in standings} == set(names)
-        assert view["series"] == table.read_as(table.watcher).json()["series"]
+        assert equals_the_page_where_it_holds_a_value(view["series"], table.read_as(table.watcher).json()["series"])
 
     def test_the_series_list_reads_at_the_tool_as_the_route_gives_it(self, skat, agent):
         agent.admitted()
@@ -243,7 +241,7 @@ class TestReadTable:
         view = agent.read(table.table_id).json()
 
         assert cards_in(view) == set()
-        assert not any(chair["is_mine"] for chair in view["chairs"])
+        assert not any(chair.get("is_mine") for chair in view["chairs"])
 
     def test_the_declarer_sees_the_skat_it_took_as_its_own_view_shows_it(self, skat, agent):
         table = AgentTable(skat, agent, MIDDLEHAND)
@@ -258,7 +256,7 @@ class TestReadTable:
 
         assert wire_cards(SKAT_CARDS) <= cards_in(view)
         direct = skat.client.get(f"{TABLES_PATH}/{table.table_id}", headers=table.at[MIDDLEHAND])
-        assert view == direct.json()
+        assert equals_the_page_where_it_holds_a_value(view, direct.json())
 
     def test_a_hand_declarer_never_sees_the_skat(self, skat, agent):
         table = AgentTable(skat, agent, MIDDLEHAND)
@@ -334,7 +332,7 @@ class TestCommandAnswers:
 
         answer = agent.play(forehand_table, card("S7"))
 
-        assert answer.json() == {"done": PLAY_CARD_TOOL, "table_id": forehand_table.table_id, "version": before + 1}
+        assert answer.json() == {"done": PLAY_CARD_TOOL, "version": before + 1}
 
     @pytest.mark.parametrize(
         ("tool", "changes"),
@@ -351,7 +349,7 @@ class TestCommandAnswers:
 
         answer = agent.take_step(tool, table, **changes)
 
-        assert answer.json() == {"done": tool, "table_id": table.table_id, "version": before + 1}
+        assert answer.json() == {"done": tool, "version": before + 1}
 
     def test_a_third_card_that_takes_the_trick_is_answered_with_the_taker_and_the_ask_to_lead(
         self, agent, forehand_table
@@ -373,7 +371,7 @@ class TestCommandAnswers:
 
         after = agent.read(forehand_table.table_id).json()
 
-        assert (after["id"], after["version"]) == (first["table_id"], first["version"])
+        assert after["version"] == first["version"]
 
     def test_a_persons_route_for_the_same_command_still_answers_with_the_table(self, middlehand_auction):
         table = middlehand_auction
@@ -405,10 +403,12 @@ class TestGiveUpGame:
 
         assert not answer.is_error, answer.text
         result = agent.read(table.table_id).json()["result"]
-        assert result["won"] is False
-        assert (result["multiplier"], result["list_bonus"], result["announcement_missed"]) == (3, -50, False)
+        assert (result["multiplier"], result["list_bonus"]) == (3, -50)
+        assert {"won", "announcement_missed"}.isdisjoint(result)
         assert ending_of(result) == ("given-up", 1)
-        assert table.read_as(table.at[MIDDLEHAND]).json()["result"] == result
+        page = table.read_as(table.at[MIDDLEHAND]).json()["result"]
+        assert (page["won"], page["announcement_missed"]) == (False, False)
+        assert equals_the_page_where_it_holds_a_value(result, page)
         assert table.record.hand is None
         assert len(table.record.game_list) == 1
 
@@ -421,11 +421,7 @@ class TestGiveUpGame:
         answer = self.give_up(agent, table)
 
         assert not answer.is_error, answer.text
-        assert agent.read(table.table_id).json()["hand"]["playing"]["give_up"] == {
-            "asking_seat": 1,
-            "declined_seat": None,
-            "refusal_demands": None,
-        }
+        assert agent.read(table.table_id).json()["hand"]["playing"]["give_up"] == {"asking_seat": 1}
 
     def test_a_refused_give_up_is_a_failed_result_with_the_reason_and_spends_the_id(self, agent, forehand_table):
         before = stored(forehand_table.skat)
@@ -460,17 +456,13 @@ class TestAnsweringAGiveUp:
         return table
 
     def test_the_agent_opponent_sees_the_request_and_its_yes_ends_the_game_lost_for_the_declarer(self, agent, asked):
-        assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {
-            "asking_seat": 1,
-            "declined_seat": None,
-            "refusal_demands": None,
-        }
+        assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {"asking_seat": 1}
 
         answer = self.answer(agent, asked, AGREE_TO_GIVE_UP_TOOL)
 
         assert not answer.is_error, answer.text
         result = agent.read(asked.table_id).json()["result"]
-        assert (result["won"], result["list_bonus"]) == (False, -50)
+        assert (result.get("won", False), result["list_bonus"]) == (False, -50)
         assert ending_of(result) == ("given-up", 1)
         assert asked.record.hand is None
         assert len(asked.record.game_list) == 1
@@ -479,11 +471,7 @@ class TestAnsweringAGiveUp:
         answer = self.answer(agent, asked, DECLINE_GIVE_UP_TOOL)
 
         assert not answer.is_error, answer.text
-        assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {
-            "asking_seat": 1,
-            "declined_seat": 3,
-            "refusal_demands": None,
-        }
+        assert agent.read(asked.table_id).json()["hand"]["playing"]["give_up"] == {"asking_seat": 1, "declined_seat": 3}
         assert asked.record.hand is not None
 
     @pytest.mark.parametrize("tool", [AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL])
@@ -520,12 +508,9 @@ class TestThrowDownCards:
 
         assert not answer.is_error, answer.text
         result = agent.read(table.table_id).json()["result"]
-        assert result["won"] is won
-        assert (result["multiplier"], result["list_bonus"], result["announcement_missed"]) == (
-            5,
-            50 if won else -50,
-            False,
-        )
+        assert result.get("won", False) is won
+        assert (result["multiplier"], result["list_bonus"]) == (5, 50 if won else -50)
+        assert "announcement_missed" not in result
         assert ending_of(result) == ("thrown-down", 1 if position is MIDDLEHAND else 3)
         assert table.record.hand is None
         assert len(table.record.game_list) == 1
@@ -563,7 +548,7 @@ class TestAuctionSteps:
                 (seat, AuctionAction.BID, value)
             ]
         direct = skat.client.get(f"{TABLES_PATH}/{table.table_id}", headers=table.at[MIDDLEHAND])
-        assert agent.read(table.table_id).json() == direct.json()
+        assert equals_the_page_where_it_holds_a_value(agent.read(table.table_id).json(), direct.json())
 
     def test_a_hold_facing_a_bid_leaves_the_bid_standing_and_gives_the_bidder_the_turn(self, agent, forehand_auction):
         table = forehand_auction
@@ -687,30 +672,30 @@ class TestAuctionSteps:
         ],
     )
     def test_a_step_refused_before_it_is_a_table_command_writes_a_line_with_the_tool_and_the_reason(
-        self, agent, middlehand_auction, capsys, tool, changes, reuses_id, reason
+        self, agent, middlehand_auction, tool, changes, reuses_id, reason
     ):
         table = middlehand_auction
         if reuses_id:
             agent.take_step(AUCTION_BID_TOOL, table, command_id="agent-step-reused", value=VALID_BIDS[0])
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             agent.take_step(tool, table, command_id="agent-step-reused", **changes)
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (line["tool_name"], line["outcome"], line["reason"]) == (tool, logline.Outcome.REFUSED, reason)
 
     def test_a_step_whose_route_gives_no_usable_answer_writes_a_failed_line_with_the_tool_and_route_failed(
-        self, skat, agent, middlehand_auction, capsys, monkeypatch
+        self, skat, agent, middlehand_auction, monkeypatch
     ):
         def broken(*_arguments, **_keywords):
             raise HTTPException(status_code=500)
 
         monkeypatch.setattr(skat.tables, "run", broken)
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-broken")
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (line["tool_name"], line["outcome"], line["reason"]) == (
             AUCTION_PASS_TOOL,
             logline.Outcome.FAILED,
@@ -727,17 +712,17 @@ class TestAuctionSteps:
         ],
     )
     def test_a_route_answer_that_is_no_refusal_passes_unchanged_and_writes_a_refused_line_with_route_refused(
-        self, agent, middlehand_auction, capsys, monkeypatch, answer_of_route
+        self, agent, middlehand_auction, monkeypatch, answer_of_route
     ):
         async def answering(*_arguments, **_keywords):
             return answer_of_route
 
         monkeypatch.setattr("skat.web.command_routes.command_answer", answering)
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-answered")
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (answer.is_error, answer.text) == (True, answer_of_route.body.decode())
         assert (line["tool_name"], line["outcome"], line["reason"]) == (
             AUCTION_PASS_TOOL,

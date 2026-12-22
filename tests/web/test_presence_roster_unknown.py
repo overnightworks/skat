@@ -6,28 +6,28 @@ import asyncio
 import threading
 
 import pytest
+from logline.testing import captured
 
 from skat.web import presence as presence_module
 from skat.web.presence_line import PresenceTimer
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY_SECONDS
 from tests.support.idle_presence import AGENT_FACTS
-from tests.support.log_lines import logged
 from tests.web.support.presence import OTHER_TABLE, TABLE, connect, failed_timers, run, stop_during_a_hanging_read
 
 UNREACHABLE = ConnectionError("redis is unreachable")
 
 
 class TestTheEndOfAnEmptyTable:
-    def test_ends_nothing_while_the_roster_cannot_be_read_and_tries_again(self, holding, leases, time, ends, capsys):
+    def test_ends_nothing_while_the_roster_cannot_be_read_and_tries_again(self, holding, leases, time, ends):
         ends.due_now = [TABLE]
         holding.start_sweeps()
         leases.reading_fails = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
         run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
-        assert failed_timers(lines) == [(PresenceTimer.EMPTY_TABLE_END, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.EMPTY_TABLE_END, "warning")]
         assert ends.calls == [(TABLE, frozenset())]
 
     def test_ends_nothing_while_the_roster_is_unsettled_and_lists_nobody_at_the_table(
@@ -54,15 +54,15 @@ class TestTheEndOfAnEmptyTable:
 
 class TestTheNextDeal:
     def test_stores_the_deal_as_due_now_when_the_roster_cannot_be_read_and_the_next_sweep_deals(
-        self, holding, leases, time, deals, capsys
+        self, holding, leases, time, deals
     ):
         connect(holding, TABLE, "anna", lambda: None)
         leases.reading_fails = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(holding.deal_now(TABLE))
         assert (deals.calls, deals.deferred) == ([], [TABLE])
-        assert failed_timers(lines) == [(PresenceTimer.NEXT_DEAL, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
 
         deals.due_now = [TABLE]
         holding.start_sweeps()
@@ -153,19 +153,17 @@ class TestTheNextDeal:
 
 
 class TestAStalledRoster:
-    def test_counts_as_unknown_after_its_timeout_and_frees_nothing(
-        self, holding, leases, time, holds, monkeypatch, capsys
-    ):
+    def test_counts_as_unknown_after_its_timeout_and_frees_nothing(self, holding, leases, time, holds, monkeypatch):
         monkeypatch.setattr(presence_module, "ROSTER_READ_TIMEOUT_SECONDS", 0.05)
         holds.due_now = [(TABLE, "anna")]
         leases.reading_hangs = True
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             holding.start_sweeps()
             run(time.advance(HOLD_SWEEP_EVERY_SECONDS))
 
         assert holds.outcomes == []
-        assert failed_timers(lines) == [(PresenceTimer.CHAIR_RELEASE, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.CHAIR_RELEASE, "warning")]
 
     def test_a_stop_ends_a_read_in_flight_and_the_guard_yields_nobody_at_once(
         self, holding, leases, deals, monkeypatch

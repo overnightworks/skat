@@ -54,6 +54,7 @@ if TYPE_CHECKING:
     from webauth.page_shell import PageShell
     from webauth.ports import AuthenticatedUser
 
+    from skat.engine.declaration import Declaration
     from skat.table.auction import AuctionView, AuctionWord
     from skat.table.declaring import DeclaringView
     from skat.table.kontra import KontraView
@@ -474,6 +475,15 @@ def auction_answer_of(auction: AuctionView) -> AuctionAnswer:
     )
 
 
+def declaration_answer_of(declaration: Declaration) -> DeclarationAnswer:
+    return DeclarationAnswer(
+        game=GAME_TOKENS[declaration.kind],
+        hand=declaration.hand,
+        ouvert=declaration.ouvert,
+        announcement=ANNOUNCEMENT_TOKENS[declaration.announcement],
+    )
+
+
 def declaring_answer_of(declaring: DeclaringView | None) -> DeclaringAnswer | None:
     if declaring is None:
         return None
@@ -481,14 +491,7 @@ def declaring_answer_of(declaring: DeclaringView | None) -> DeclaringAnswer | No
     return DeclaringAnswer(
         declarer_seat=declaring.declarer_seat,
         stage=STAGE_TOKENS[declaring.stage],
-        declaration=None
-        if declaration is None
-        else DeclarationAnswer(
-            game=GAME_TOKENS[declaration.kind],
-            hand=declaration.hand,
-            ouvert=declaration.ouvert,
-            announcement=ANNOUNCEMENT_TOKENS[declaration.announcement],
-        ),
+        declaration=None if declaration is None else declaration_answer_of(declaration),
         open_cards=[card_answer_of(card) for card in declaring.open_cards],
     )
 

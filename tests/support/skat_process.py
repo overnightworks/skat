@@ -1,4 +1,3 @@
-import json
 import os
 import signal
 import socket
@@ -10,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx2
+from logline.testing import LogStream
 
 from skat.web.constants import HEALTH_PATH
 from tests.support.page_build import FIXTURE_DIRECTORY
@@ -19,6 +19,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
     from typing import IO
+
+    from logline.testing import LogLine
 
     from skat.web.presence_timers import PresenceTimers
 
@@ -178,16 +180,15 @@ class SkatProcess:
     def output(self) -> str:
         return self._log_path.read_text(errors="replace")
 
-    def log_lines(self, event: str) -> list[dict]:
+    def log_lines(self, event: str) -> list[LogLine]:
         """The JSON lines of this event that the process has completely written so far; a half-written last line is
         not yet a line.
         """
         written = self.output()
         complete = written[: written.rfind("\n") + 1]
-        lines = [json.loads(line) for line in complete.splitlines() if line.startswith("{")]
-        return [line for line in lines if line.get("event") == event]
+        return LogStream(complete, strict=False).events(event)
 
-    def log_lines_within(self, event: str, *, matching: Callable[[dict], bool] = bool) -> list[dict]:
+    def log_lines_within(self, event: str, *, matching: Callable[[LogLine], bool] = bool) -> list[LogLine]:
         """The JSON lines of this event that satisfy `matching`, once the process has written at least one; the test
         fails when none is written within `LOG_DEADLINE_SECONDS`.
         """

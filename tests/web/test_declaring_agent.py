@@ -34,6 +34,7 @@ from tests.web.support import asks
 from tests.web.support.agent import SUBJECT, Agent, person_passes, person_steps
 from tests.web.support.playing import card_body, declared_body
 from tests.web.support.skat import FETCH, UNKNOWN_ID, issuer_skat, stored, streams_of
+from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 PUT_BACK_CARDS = (MIDDLEHAND_CARDS[0], SKAT_CARDS[0])
@@ -146,10 +147,10 @@ class TestReadAsTheDeclarer:
 
         assert view["hand"]["declaring"]["stage"] == "choosing"
         assert view["hand"]["declaring"]["declarer_seat"] == seat_of(position)
-        assert next(chair for chair in view["chairs"] if chair["is_mine"])["seat"] == seat_of(position)
+        assert next(chair for chair in view["chairs"] if chair.get("is_mine"))["seat"] == seat_of(position)
         assert len(view["hand"]["own_cards"]) == len(MIDDLEHAND_CARDS)
         assert view["hand"]["skat_count"] == len(SKAT_CARDS)
-        assert view == direct_view(table, position)
+        assert equals_the_page_where_it_holds_a_value(view, direct_view(table, position))
 
 
 class TestTakeSkat:
@@ -161,7 +162,7 @@ class TestTakeSkat:
         assert not answer.is_error, answer.text
         assert answer.json()["version"] == before + 1
         view = agent.read(declarer.table_id).json()
-        assert view == direct_view(declarer, MIDDLEHAND)
+        assert equals_the_page_where_it_holds_a_value(view, direct_view(declarer, MIDDLEHAND))
         assert len(hand_of(view)["own_cards"]) == len(MIDDLEHAND_CARDS) + len(SKAT_CARDS)
         assert hand_of(view)["skat_count"] == 0
 
@@ -187,7 +188,7 @@ class TestTakeSkat:
 
         assert wire_cards(SKAT_CARDS).isdisjoint(cards_in(answer.json()))
         assert len(hand_of(answer.json())["own_cards"]) == len(FOREHAND_CARDS)
-        assert answer.json() == direct_view(table, FOREHAND)
+        assert equals_the_page_where_it_holds_a_value(answer.json(), direct_view(table, FOREHAND))
 
     def test_a_take_retried_after_the_put_back_never_brings_the_twelve_back(self, agent, picked):
         version = picked.record.version
@@ -398,7 +399,7 @@ class TestRefusals:
         answer = agent.take_step(tool, table, command_id="agent-refused", **fields)
 
         assert answer.is_error
-        assert answer.json() == {"reason": reason, "holder_name": None, "ask": agent.view(table.table_id)["state"]}
+        assert answer.json() == {"reason": reason, "ask": agent.view(table.table_id)["state"]}
         assert stored(skat)[0] == before[0]
         assert any(command_id == "agent-refused" for _, command_id in skat.store.receipts)
 

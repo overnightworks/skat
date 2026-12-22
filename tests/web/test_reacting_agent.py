@@ -60,4 +60,4 @@ class TestAnAgentThrowsAReaction:
         ]
 
         assert [answer.is_error for answer in answers] == [False] * REACTIONS_PER_WINDOW + [True]
-        assert answers[-1].json()["reason"] == "too-fast"
+        assert answers[-1].json() == {"reason": "too-fast"}

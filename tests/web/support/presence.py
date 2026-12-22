@@ -25,7 +25,6 @@ from tests.support.idle_presence import (
 )
 from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.support.log_lines import lines_of
 from tests.support.played_game import after_the_first_game
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
@@ -36,9 +35,9 @@ FAILURE_NAMING_AN_ACCOUNT = "account anna"
 THIRD_PASS_COMMAND = "pass-seat-3"
 
 
-def failed_timers(lines):
+def failed_timers(logs):
     """The timer and level of each line a failed run of a presence timer wrote."""
-    return [(line["timer"], line["level"]) for line in lines_of(lines, EVENT) if line["outcome"] == Outcome.FAILED]
+    return [(line["timer"], line["level"]) for line in logs.events(EVENT) if line["outcome"] == Outcome.FAILED]
 
 
 def view_of_version(messages, version):

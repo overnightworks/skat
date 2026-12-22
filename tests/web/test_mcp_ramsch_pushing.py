@@ -64,7 +64,7 @@ class TestAnAgentAtATableWithPushing:
 
         assert not declared.is_error, declared.text
         hand = agent.read(table.table_id).json()["hand"]
-        assert (hand["ramsch"], hand["pushing"], hand["declaring"]["declarer_seat"]) == (False, None, 1)
+        assert ("ramsch" in hand, "pushing" in hand, hand["declaring"]["declarer_seat"]) == (False, False, 1)
         for number, played in enumerate(PLAIN_HAND, 1):
             if table.holder_of(played) is MIDDLEHAND:
                 assert not agent.play(table, played, command_id=f"agent-card-{number:02d}").is_error

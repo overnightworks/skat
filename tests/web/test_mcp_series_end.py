@@ -7,6 +7,7 @@ from skat.table.series_end import END_ANSWER_SECONDS
 from skat.web.mcp import AGREE_TO_END_SERIES_TOOL, GIVE_UP_GAME_TOOL, REFUSE_TO_END_SERIES_TOOL
 from skat.web.tables import TABLES_PATH
 from tests.web.support.skat import AgentTable, Skat, issuer_skat
+from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
 skat = pytest.fixture(name="skat")(issuer_skat)
 
@@ -17,18 +18,10 @@ def test_the_series_of_a_table_reads_at_the_tool_as_the_route_gives_it(skat, age
 
     view = agent.read(table_id).json()
 
-    assert view["series"] == {
-        "number": 1,
-        "game_number": 0,
-        "game_count": 12,
-        "over": False,
-        "standings": None,
-        "end_proposal": None,
-        "end_refused_seats": [],
-        "new_series_answer_by": None,
-        "next_settings": None,
-    }
-    assert view == skat.client.get(f"{TABLES_PATH}/{table_id}", headers=headers).json()
+    assert view["series"] == {"number": 1, "game_number": 0, "game_count": 12}
+    assert equals_the_page_where_it_holds_a_value(
+        view, skat.client.get(f"{TABLES_PATH}/{table_id}", headers=headers).json()
+    )
 
 
 class TestEndingTheSeriesEarly:
@@ -53,7 +46,7 @@ class TestEndingTheSeriesEarly:
         refused = agent.call(REFUSE_TO_END_SERIES_TOOL, table_id=between_games.table_id, command_id="agent-refuse-0001")
 
         assert not refused.is_error, refused.text
-        assert agent.read(between_games.table_id).json()["series"]["end_proposal"] is None
+        assert "end_proposal" not in agent.read(between_games.table_id).json()["series"]
 
     def test_a_refused_call_is_a_failed_result_with_the_reason_and_spends_the_id(self, agent, between_games):
         answer = agent.call(REFUSE_TO_END_SERIES_TOOL, table_id=between_games.table_id, command_id="agent-refuse-0001")
@@ -93,4 +86,4 @@ class TestTheMinuteOfAnAgentsProposal:
         skat.client.portal.call(time.advance, END_ANSWER_SECONDS)
 
         series = agent.read(table.table_id).json()["series"]
-        assert (series["end_proposal"], series["end_refused_seats"]) == (None, [2, 3])
+        assert (series.get("end_proposal"), series["end_refused_seats"]) == (None, [2, 3])

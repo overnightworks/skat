@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
+from logline.testing import captured
 from starlette.requests import Request
 from tandem.testing import FakeWakeBus
 from webauth.config import WebAuthConfig, installed_web_auth_config
@@ -27,7 +28,6 @@ from tests.support.idle_presence import DeadChanges, IdleScheduler
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.in_memory_stores import in_memory_stores, single_pod
-from tests.support.log_lines import lines_of, logged
 from tests.support.page_build import (
     CALL_PAGE_SCRIPT_HASHES,
     FIXTURE_DIRECTORY,
@@ -303,7 +303,7 @@ class TestCreateApp:
         with pytest.raises(ConnectionError), TestClient(app):
             pass
 
-    def test_a_pod_whose_lapse_serving_fails_logs_it_and_keeps_serving(self, sign_in_settings, capsys):
+    def test_a_pod_whose_lapse_serving_fails_logs_it_and_keeps_serving(self, sign_in_settings):
         leases = InMemoryLeases()
         leases.serving_fails = [RuntimeError("the lapse loop is broken")]
         app = create_app(
@@ -316,10 +316,10 @@ class TestCreateApp:
             **single_pod(stream_leases=leases),
         )
 
-        with logged(capsys) as lines, TestClient(app):
+        with captured("skat") as logs, TestClient(app):
             pass
 
-        assert [line["error_type"] for line in lines_of(lines, "stream_lapses.stopped")] == ["RuntimeError"]
+        assert [line["error_type"] for line in logs.events("stream_lapses.stopped")] == ["RuntimeError"]
 
     @pytest.mark.parametrize("method", ["GET", "HEAD"])
     @pytest.mark.parametrize(

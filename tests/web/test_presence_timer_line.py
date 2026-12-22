@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from logline import Outcome
+from logline.testing import captured
 
 from skat.web.end_answers import EndAnswers
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, Presence
@@ -22,7 +23,6 @@ from tests.support.idle_presence import (
     tell_no_standing,
 )
 from tests.support.in_memory_leases import InMemoryLeases
-from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, Asks, Notes, chair_hold, connect, run
 
 MEMBER = "anna"
@@ -168,15 +168,15 @@ SWEEP_TIMERS = (
 class TestThePresenceTimerLine:
     @pytest.mark.parametrize("timer", TIMERS)
     def test_a_timer_that_keeps_failing_writes_its_first_failure_and_its_recovery_with_the_runs_that_failed(
-        self, timers, capsys, timer
+        self, timers, timer
     ):
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             started(timers, timer, 3)
             next_run(timers, timer)
             next_run(timers, timer)
             next_run(timers, timer)
 
-        first, recovery = lines_of(lines, EVENT)
+        first, recovery = logs.events(EVENT)
         assert (first["timer"], first["outcome"], first["level"], first["reason"]) == (
             timer,
             Outcome.FAILED,
@@ -190,30 +190,30 @@ class TestThePresenceTimerLine:
             "info",
             3,
         )
-        assert MEMBER not in str(lines_of(lines, EVENT))
+        assert MEMBER not in str(logs.events(EVENT))
 
     @pytest.mark.parametrize("timer", TIMERS)
-    def test_a_timer_that_keeps_failing_writes_no_error_line_per_retry(self, timers, capsys, timer):
-        with logged(capsys) as lines:
+    def test_a_timer_that_keeps_failing_writes_no_error_line_per_retry(self, timers, timer):
+        with captured("skat") as logs:
             started(timers, timer, 3)
             next_run(timers, timer)
             next_run(timers, timer)
 
-        assert [line for line in lines if line["level"] == "error"] == []
+        assert [line for line in logs.all() if line["level"] == "error"] == []
 
     @pytest.mark.parametrize("timer", TIMERS)
-    def test_a_timer_that_succeeds_with_no_streak_behind_it_writes_no_line(self, timers, capsys, timer):
-        with logged(capsys) as lines:
+    def test_a_timer_that_succeeds_with_no_streak_behind_it_writes_no_line(self, timers, timer):
+        with captured("skat") as logs:
             started(timers, timer, 0)
 
-        assert lines_of(lines, EVENT) == []
+        assert logs.events(EVENT) == []
 
     @pytest.mark.parametrize(
         "timer", [timer for timer in TIMERS if timer not in (PresenceTimer.LEASE_SETTLE, *SWEEP_TIMERS)]
     )
-    def test_a_timers_line_names_its_table(self, timers, capsys, timer):
-        with logged(capsys) as lines:
+    def test_a_timers_line_names_its_table(self, timers, timer):
+        with captured("skat") as logs:
             started(timers, timer, 1)
 
-        (line,) = lines_of(lines, EVENT)
+        (line,) = logs.events(EVENT)
         assert line["table_id"] == TABLE

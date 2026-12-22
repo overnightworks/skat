@@ -2,6 +2,7 @@ from dataclasses import replace
 from functools import partial
 
 import pytest
+from logline.testing import captured
 
 from skat.engine.bidding import Pass
 from skat.engine.deal import Position, next_dealer, positions_from
@@ -16,7 +17,6 @@ from skat.web.table_tokens import RANK_TOKENS, SUIT_TOKENS
 from skat.web.tables import TABLES_PATH
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore
-from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT, cards_in, seated_three, wire_cards
 from tests.support.played_game import before_the_last_card
 from tests.support.seated_tables import CLEO, OPENER, seated_table
@@ -95,7 +95,7 @@ class TestPauseSweep:
         assert wakes.counts["anna"] == before + 1
 
     def test_a_failed_deal_writes_the_streak_warning_wakes_nobody_and_the_next_sweep_asks_again(
-        self, holding, time, deals, wakes, capsys
+        self, holding, time, deals, wakes
     ):
         connect(holding, TABLE, "anna", wakes.callback("anna"))
         before = wakes.counts["anna"]
@@ -103,26 +103,26 @@ class TestPauseSweep:
         deals.due_now = [TABLE]
         holding.start_sweeps()
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
 
         assert wakes.counts["anna"] == before
-        assert failed_timers(lines) == [(PresenceTimer.NEXT_DEAL, "warning")]
-        assert "anna" not in str(lines)
+        assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
+        logs.assert_no_secret("anna")
         run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
         assert wakes.counts["anna"] == before + 1
 
     def test_a_failed_read_of_the_due_pauses_writes_the_sweeps_streak_warning_and_the_next_sweep_reads_again(
-        self, holding, time, deals, capsys
+        self, holding, time, deals
     ):
         deals.due_failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
         deals.due_now = [TABLE]
         holding.start_sweeps()
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
 
-        assert (failed_timers(lines), deals.calls) == ([(PresenceTimer.PAUSE_SWEEP, "warning")], [])
+        assert (failed_timers(logs), deals.calls) == ([(PresenceTimer.PAUSE_SWEEP, "warning")], [])
         run(time.advance(PAUSE_SWEEP_EVERY_SECONDS))
         assert [call[0] for call in deals.calls] == [TABLE]
 
@@ -144,16 +144,14 @@ class TestStoringThePause:
 
         assert deals.paused == [TABLE, OTHER_TABLE]
 
-    def test_a_pause_that_cannot_be_stored_writes_the_streak_warning_and_asks_nothing_more(
-        self, holding, deals, capsys
-    ):
+    def test_a_pause_that_cannot_be_stored_writes_the_streak_warning_and_asks_nothing_more(self, holding, deals):
         deals.write_failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(holding.deal_soon(TABLE))
 
-        assert failed_timers(lines) == [(PresenceTimer.NEXT_DEAL_WRITE, "warning")]
-        assert "anna" not in str(lines)
+        assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL_WRITE, "warning")]
+        logs.assert_no_secret("anna")
         run(holding.deal_soon(TABLE))
         assert deals.paused == [TABLE]
 
@@ -179,28 +177,28 @@ class TestDealNow:
         assert wakes.counts["anna"] == before + 1
 
     def test_a_failed_deal_writes_the_streak_warning_wakes_nobody_and_stores_the_deal_as_due_now(
-        self, holding, time, deals, wakes, capsys
+        self, holding, time, deals, wakes
     ):
         connect(holding, TABLE, "anna", wakes.callback("anna"))
         before = wakes.counts["anna"]
         deals.failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(holding.deal_now(TABLE))
 
         assert wakes.counts["anna"] == before
-        assert failed_timers(lines) == [(PresenceTimer.NEXT_DEAL, "warning")]
-        assert "anna" not in str(lines)
+        assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
+        logs.assert_no_secret("anna")
         assert (deals.deferred, time.pending) == ([TABLE], 0)
 
-    def test_a_deal_that_cannot_be_stored_as_due_now_writes_a_second_streak_warning(self, holding, deals, capsys):
+    def test_a_deal_that_cannot_be_stored_as_due_now_writes_a_second_streak_warning(self, holding, deals):
         deals.failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
         deals.write_failures = [ConnectionError(FAILURE_NAMING_AN_ACCOUNT)]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             run(holding.deal_now(TABLE))
 
-        assert failed_timers(lines) == [
+        assert failed_timers(logs) == [
             (PresenceTimer.NEXT_DEAL, "warning"),
             (PresenceTimer.NEXT_DEAL_WRITE, "warning"),
         ]
@@ -418,7 +416,7 @@ class TestNextHandComes:
             assert server.store.tables[table_id] == before
 
     def test_a_store_failure_in_the_deal_writes_the_streak_warning_changes_nothing_and_the_next_sweep_deals(
-        self, hold, time, capsys
+        self, hold, time
     ):
         store = OvertakenStore()
         server = Skat(lambda: hold, store=store, chair_clock=time.clock, chair_scheduler=time)
@@ -434,12 +432,12 @@ class TestNextHandComes:
                 passed_in = store.tables[table_id]
                 store.meanwhile = store_goes_down
 
-                with logged(capsys) as lines:
+                with captured("skat") as logs:
                     advance(server, time, NEXT_DEAL_PAUSE_SECONDS)
 
                 assert store.tables[table_id] == passed_in
-                assert failed_timers(lines) == [(PresenceTimer.NEXT_DEAL, "warning")]
-                assert "anna" not in str(lines)
+                assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
+                logs.assert_no_secret("anna")
 
                 advance(server, time, PAUSE_SWEEP_EVERY_SECONDS)
 
