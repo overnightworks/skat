@@ -1,0 +1,7 @@
+claim_id = "75592e670121462f96e3c090b89e0f6d"
+agent = "Claude e9d7f4fa-1e07-49aa-afc6-e396c502a6f2"
+role = "builder"
+base = "a2426766a56d98481f2c098f54a173bc18356cdc"
+branch = "claude/issue-1394-the-finished-hand-step-of-the-end-to-end"
+scope = ["tests/e2e/support/hands.py", "tests/e2e/test_table_result.py"]
+opened_commit = "d8c399e8f7df443eb6d843f9ff1ebdf7fec8ef44"
