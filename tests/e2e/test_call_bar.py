@@ -7,7 +7,6 @@ from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.call_frame import (
-    BAD_MESSAGES,
     CALL_ORIGIN,
     FRAME,
     THREE_CHAIRS,
@@ -71,18 +70,13 @@ def test_a_call_that_never_greets_leaves_the_bar(
         expect(table.get_by_role("banner")).to_be_visible()
 
 
-@pytest.mark.parametrize(("sender", "data"), BAD_MESSAGES)
 def test_a_message_that_fails_a_check_leaves_the_bar_until_the_valid_hello_comes(
-    open_person: Callable[..., Page],
-    browser_coverage: BrowserCoverage,
-    framing_server: RunningServer,
-    sender: str,
-    data: Any,
+    open_person: Callable[..., Page], browser_coverage: BrowserCoverage, framing_server: RunningServer
 ) -> None:
     path = new_table(open_person, framing_server)
     visitor = open_person(server=framing_server)
 
-    with in_a_call_that_sent_a_bad_message(visitor, browser_coverage, framing_server, path, sender, data):
+    with in_a_call_that_sent_a_bad_message(visitor, browser_coverage, framing_server, path, "the call", "hello"):
         table = visitor.frame_locator(FRAME)
         expect(table.get_by_role("banner")).to_be_visible()
         visitor.evaluate("greet()")

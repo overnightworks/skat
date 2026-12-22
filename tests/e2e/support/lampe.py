@@ -138,7 +138,6 @@ def stopped_line(scope: Scope, seat: int) -> Locator:
     return chair(scope, seat).locator(".stopped")
 
 
-# The portraits of the occupied chairs in seat order, as the call is told about them.
 def tile_boxes(scope: Scope) -> list[dict[str, float]]:
     """The box of each occupied chair's portrait, in seat order."""
     return occupied_boxes(chairs(scope), occupied=".portrait .avatar, .portrait svg.agent", tile=".portrait")

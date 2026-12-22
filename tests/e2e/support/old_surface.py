@@ -191,7 +191,6 @@ def watchers(scope: Scope) -> Locator:
     return scope.locator(WATCHERS)
 
 
-# The tiles of the occupied chairs in seat order, as the call is told about them.
 def tile_boxes(scope: Scope) -> list[dict[str, float]]:
     """The box of each occupied chair's tile, in seat order."""
     return occupied_boxes(chairs(scope), occupied=".tile:not(.empty, .free)", tile=".tile")
