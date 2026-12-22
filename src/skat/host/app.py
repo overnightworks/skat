@@ -96,6 +96,7 @@ if TYPE_CHECKING:
     from skat.web.sign_in import ExpirableSessions
     from skat.web.wakes import WakeChannel
     from skat.web.web_push import WebPushSubscriptions
+    from skat.web_push.sender import WebPushSender
 
 
 UNPLAYED_SWEEP_SECONDS: Final = 3600
@@ -637,6 +638,7 @@ def create_app(
     tables: TableService,
     rule_sets: RuleSetService,
     web_push: WebPushSubscriptions,
+    web_push_sender: WebPushSender,
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
@@ -672,7 +674,7 @@ def create_app(
     caller_groups = _caller_groups(relying_party, sign_in_configs, stores, pods.held_answers)
     app.include_router(create_calling_router(tables, presence, roster, caller_groups))
     app.include_router(create_rule_sets_router(rule_sets))
-    app.include_router(create_web_push_router(web_push))
+    app.include_router(create_web_push_router(web_push, web_push_sender, public_origin=settings.public_origin))
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(

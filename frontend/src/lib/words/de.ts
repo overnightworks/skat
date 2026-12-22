@@ -464,6 +464,7 @@ export type Words = {
     readonly "table.takeOverApostrophe": (gaps: { readonly name: string }) => string;
     readonly "table.takeOverUnnamed": string;
     readonly "logout.button": string;
+    readonly "push.confirmation": string;
     readonly "start.rulePoints": string;
     readonly "start.rulePointsLine": string;
     readonly "start.ruleSets": string;
@@ -1189,6 +1190,7 @@ export const words: Words = {
     "table.takeOverApostrophe": (gaps: { readonly name: string }) => "Du übernimmst " + gaps.name + "’ Karten.",
     "table.takeOverUnnamed": "Du übernimmst die Karten dieses Platzes.",
     "logout.button": "Abmelden",
+    "push.confirmation": "Skat kann jetzt auf diesem Gerät klingeln.",
     "start.rulePoints": "Laufende Augen zeigen",
     "start.rulePointsLine": "Alle sehen die Augen im Spiel",
     "start.ruleSets": "Regeln",

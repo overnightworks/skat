@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from agents.calling import callers_group
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 
 from skat.web.settings import RealmSettings, ServerSettings
 
@@ -37,6 +39,15 @@ DATABASE_PASSWORD_BYTES = 18
 CLIENT_SECRET_BYTES = 24
 
 
+def throwaway_web_push_key() -> str:
+    """A new P-256 private key as PKCS#8 PEM, the form Skat signs its web pushes with."""
+    return (
+        ec.generate_private_key(ec.SECP256R1())
+        .private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption())
+        .decode()
+    )
+
+
 @dataclass(frozen=True)
 class SignInSettings:
     environment: dict[str, str] = field(repr=False)
@@ -55,6 +66,8 @@ def build_sign_in_settings(directory: Path, **overrides: str | int | Path | None
     session_secret_file = directory / "session-secret"
     client_secret_file.write_text(client_secret + "\n")
     session_secret_file.write_text(session_secret + "\n")
+    web_push_key_file = directory / "web-push-key"
+    web_push_key_file.write_text(throwaway_web_push_key())
     database_password = secrets.token_urlsafe(DATABASE_PASSWORD_BYTES)
     database_password_file.write_text(database_password + "\n")
     values: dict[str, str | int | Path | None] = {
@@ -65,6 +78,7 @@ def build_sign_in_settings(directory: Path, **overrides: str | int | Path | None
         "redis_url": TEST_REDIS_URL,
         "public_origin": TEST_PUBLIC_ORIGIN,
         "session_secret_file": session_secret_file,
+        "web_push_key_file": web_push_key_file,
         **overrides,
     }
     present = {name: value for name, value in values.items() if value is not None}

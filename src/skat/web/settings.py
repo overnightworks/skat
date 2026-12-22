@@ -185,6 +185,8 @@ class ServerSettings(DatabaseSettings):
     oidc_client_secret_file: AbsolutePath = Field(repr=False)
     public_origin: OriginUrl
     session_secret_file: AbsolutePath = Field(repr=False)
+    # The P-256 private key, PKCS#8 PEM, that signs web pushes; browsers subscribe with its public half.
+    web_push_key_file: AbsolutePath = Field(repr=False)
     # The one origin whose pages may frame Skat; unset or empty allows no framing.
     call_origin: OptionalOriginUrl = None
     # Addresses and CIDR blocks, comma-separated, of the proxies allowed to name the client in X-Forwarded-For.

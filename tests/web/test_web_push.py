@@ -1,17 +1,29 @@
-"""A browser's push subscription, stored for the signed-in account and removed again through the real routes."""
+"""A browser's push subscription, stored for the signed-in account and removed again through the real routes, and the
+push that confirms it, which a service double takes and the device reads.
+"""
 
-import base64
 import secrets
+import time
 from functools import partial
 
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from logline.testing import captured
-from sqlalchemy import select
+from sqlalchemy import select, text
 
+from skat.host.main import web_push_sender
 from skat.store.schema import web_push_subscriptions
 from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
+from skat.web.words import text as words
+from skat.web_push.sender import PushOutcome
+from tests.support.push_service import (
+    Device,
+    PushService,
+    answering,
+    base64url,
+    refused_connection,
+    silence,
+    unforeseen_failure,
+)
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 from tests.web.support.skat import Skat
@@ -23,36 +35,42 @@ CHROME_ENDPOINT = "https://fcm.googleapis.com/fcm/send/dev1ce-t0ken"
 MAXIMUM_ENDPOINT_LENGTH = 2048
 
 
-def base64url(raw):
-    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
-
-
-def browser_key():
-    """A device's `p256dh`: a point on P-256 in the uncompressed form."""
-    public_key = ec.generate_private_key(ec.SECP256R1()).public_key()
-    return base64url(public_key.public_bytes(Encoding.X962, PublicFormat.UncompressedPoint))
-
-
-def subscription(endpoint=None, p256dh=None, auth=None, expiration_time=None):
+def subscription(endpoint=None, p256dh=None, auth=None, expiration_time=None, device=None):
     """What a browser's `PushSubscription.toJSON()` gives, for a device of its own unless `endpoint` names one."""
+    keys = (Device() if device is None else device).keys
     return {
         "endpoint": f"{CHROME_ENDPOINT}-{secrets.token_urlsafe(12)}" if endpoint is None else endpoint,
         "expirationTime": expiration_time,
         "keys": {
-            "p256dh": browser_key() if p256dh is None else p256dh,
-            "auth": base64url(secrets.token_bytes(16)) if auth is None else auth,
+            "p256dh": keys["p256dh"] if p256dh is None else p256dh,
+            "auth": keys["auth"] if auth is None else auth,
         },
     }
 
 
 class Devices:
-    """The devices of people at one Skat, and every value they sent, which no log line may hold."""
+    """The devices of people at one Skat, the push service its sender reaches, and every value they sent, which no log
+    line may hold.
+    """
 
-    def __init__(self, skat, engine, logs):
+    def __init__(self, skat, engine, logs, service):
         self.skat = skat
         self.engine = engine
         self.logs = logs
+        self.service = service
         self.sent = []
+
+    def secrets(self):
+        """What the devices sent and what Skat made for them: the tokens and the messages."""
+        messages = [words(language, "push.confirmation") for language in ("de", "en")]
+        return [*self.sent, *(push.token for push in self.service.pushes), *messages]
+
+    def push_lines(self):
+        """The one line each send leaves: the subscription it rang and how that ended."""
+        return [
+            (line["subscription_id"], line["outcome"], line.get("reason"))
+            for line in self.logs.events("web_push.ended")
+        ]
 
     def person(self, language=None):
         headers, account = self.skat.member()
@@ -81,12 +99,28 @@ class Devices:
 
 
 @pytest.fixture
-def devices(sign_in_settings, engine):
-    with captured("skat") as logs:
-        devices = Devices(Skat(sign_in_settings, web_push=PostgresWebPushSubscriptions(engine)), engine, logs)
-        yield devices
-    for value in devices.sent:
+def devices_with(sign_in_settings, engine):
+    """The devices of a Skat whose sender takes these options, and a service that judges by the same clock."""
+    sign_in = sign_in_settings()
+    key_lines = sign_in.settings.web_push_key_file.read_text().splitlines()[1:-1]
+    built = []
+    with captured("skat", level="debug") as logs:
+
+        def build(*, clock=time.time, **options):
+            service = PushService(sign_in.settings.web_push_key_file, contact=TEST_PUBLIC_ORIGIN, clock=clock)
+            sender = web_push_sender(sign_in.settings, transport=service.transport, wall_clock=clock, **options)
+            skat = Skat(lambda: sign_in, web_push=PostgresWebPushSubscriptions(engine), web_push_sender=sender)
+            built.append(Devices(skat, engine, logs, service))
+            return built[-1]
+
+        yield build
+    for value in [*key_lines, *(value for devices in built for value in devices.secrets())]:
         logs.assert_no_secret(value)
+
+
+@pytest.fixture
+def devices(devices_with):
+    return devices_with()
 
 
 class TestStoring:
@@ -279,3 +313,155 @@ class TestRefusing:
         assert answer.status_code == 422
         sent = (body["endpoint"], *body["keys"].values(), body["note"])
         assert [value for value in sent if value in answer.text] == []
+
+
+CHROME = f"{CHROME_ENDPOINT}-ch1"
+FIREFOX = "https://updates.push.services.mozilla.com/wpush/v2/f1re"
+SAFARI = "https://web.push.apple.com/QGsaf4ri"
+WINDOWS = "https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2bw1n"
+
+
+class TestConfirming:
+    @pytest.mark.parametrize(
+        "address",
+        [
+            pytest.param(CHROME, id="Chrome"),
+            pytest.param(FIREFOX, id="Firefox"),
+            pytest.param(SAFARI, id="Safari"),
+            pytest.param(WINDOWS, id="Windows"),
+        ],
+    )
+    @pytest.mark.parametrize("language", ["de", "en"])
+    def test_a_new_subscription_gets_one_push_that_only_its_device_reads(self, devices, address, language):
+        anna, _ = devices.person(language=language)
+        device = Device()
+
+        subscription_id = devices.stored(anna, subscription(address, device=device))
+
+        (push,) = devices.service.pushes
+        assert (push.url, push.faults) == (address, ())
+        assert device.reads(push) == {
+            "web_push": 8030,
+            "notification": {
+                "title": words(language, "app.name"),
+                "body": words(language, "push.confirmation"),
+                "navigate": TEST_PUBLIC_ORIGIN,
+            },
+        }
+        assert devices.push_lines() == [(subscription_id, "ok", None)]
+
+    @pytest.mark.parametrize(
+        "again",
+        [
+            pytest.param(lambda devices, anna, body: (anna, body), id="by the same account"),
+            pytest.param(lambda devices, anna, body: (anna, subscription(body["endpoint"])), id="with keys of its own"),
+            pytest.param(lambda devices, anna, body: (devices.person()[0], body), id="by another account"),
+        ],
+    )
+    def test_an_endpoint_stored_again_gets_no_further_push(self, devices, again):
+        anna, _ = devices.person()
+        body = subscription()
+        devices.stored(anna, body)
+
+        devices.stored(*again(devices, anna, body))
+
+        assert len(devices.service.pushes) == 1
+
+    def test_an_endpoint_stored_after_its_removal_gets_a_push_again(self, devices):
+        anna, _ = devices.person()
+        body = subscription()
+        devices.removed(anna, devices.stored(anna, body))
+
+        devices.stored(anna, body)
+
+        assert len(devices.service.pushes) == 2
+
+    def test_two_stores_of_one_new_endpoint_at_once_send_one_push(self, devices):
+        body = subscription()
+        stores = [WorkInAThread(partial(devices.stored, devices.person()[0], body)) for _ in range(2)]
+        # Neither store can write before both are under way.
+        with devices.engine.begin() as connection:
+            connection.execute(text("LOCK TABLE web_push_subscriptions IN EXCLUSIVE MODE"))
+            for waiting, store in enumerate(stores, start=1):
+                store.start()
+                wait_until_a_session_waits_for_a_lock(devices.engine, store, sessions=waiting)
+        for store in stores:
+            store.join()
+
+        assert len(devices.service.pushes) == 1
+
+    def test_two_pushes_to_one_device_share_no_salt_one_time_key_cookie_or_trace(self, devices):
+        anna, _ = devices.person()
+        body = subscription()
+        devices.service.answer = answering(201, **{"set-cookie": "device=abc; Path=/"})
+
+        devices.removed(anna, devices.stored(anna, body))
+        devices.stored(anna, body)
+
+        first, second = devices.service.pushes
+        assert first.salt != second.salt
+        assert first.one_time_key != second.one_time_key
+        assert "cookie" not in second.headers
+        request_traces = {line["trace_id"] for line in devices.logs.request_lines()}
+        assert len({first.trace_id, second.trace_id} - request_traces) == 2
+
+    def test_one_token_serves_a_service_until_less_than_six_hours_remain_and_then_a_new_one(self, devices_with):
+        start = 1_800_000_000
+        now = [start]
+        devices = devices_with(clock=lambda: now[0])
+        anna, _ = devices.person()
+
+        for elapsed in (0, 6 * 3600, 6 * 3600 + 1):
+            now[0] = start + elapsed
+            devices.stored(anna, subscription())
+
+        first, second, third = devices.service.pushes
+        assert [push.faults for push in devices.service.pushes] == [(), (), ()]
+        assert first.token == second.token
+        assert second.token != third.token
+
+    @pytest.mark.parametrize(
+        ("answer", "options", "outcome", "kept"),
+        [
+            pytest.param(answering(404), {}, PushOutcome.GONE, False, id="404 deletes the row"),
+            pytest.param(answering(410), {}, PushOutcome.GONE, False, id="410 deletes the row"),
+            pytest.param(answering(500), {}, PushOutcome.REFUSED, True, id="500"),
+            pytest.param(answering(403), {}, PushOutcome.REFUSED, True, id="403"),
+            pytest.param(answering(429), {}, PushOutcome.REFUSED, True, id="429"),
+            pytest.param(
+                answering(307, location="https://fcm.googleapis.com/fcm/send/elsewhere"),
+                {},
+                PushOutcome.REFUSED,
+                True,
+                id="a redirect, which is not followed",
+            ),
+            pytest.param(refused_connection, {}, PushOutcome.UNREACHABLE, True, id="a refused connection"),
+            pytest.param(
+                silence, {"time_limit_seconds": 0.05}, PushOutcome.TIMED_OUT, True, id="a service that never answers"
+            ),
+        ],
+    )
+    def test_the_row_goes_only_for_an_address_the_service_no_longer_knows(
+        self, devices_with, answer, options, outcome, kept
+    ):
+        devices = devices_with(**options)
+        devices.service.answer = answer
+        anna, _ = devices.person()
+
+        subscription_id = devices.stored(anna, subscription())
+
+        assert len(devices.service.pushes) == 1
+        assert [row.id for row in devices.rows()] == ([subscription_id] if kept else [])
+        ended = "ok" if outcome is PushOutcome.GONE else "failed"
+        assert devices.push_lines() == [(subscription_id, ended, outcome)]
+
+    def test_a_failure_nobody_foresaw_keeps_the_row_and_logs_its_kind_without_its_text(self, devices):
+        devices.service.answer = unforeseen_failure
+        devices.sent.append("https://fcm.googleapis.com/fcm/send/in-a-failure-text")
+        anna, _ = devices.person()
+
+        subscription_id = devices.stored(anna, subscription())
+
+        assert [row.id for row in devices.rows()] == [subscription_id]
+        (line,) = devices.logs.events("web_push.ended")
+        assert (line["outcome"], line["error_type"]) == ("failed", "RuntimeError")

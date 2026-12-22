@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives import serialization
 from webauth.config import installed_web_auth_config
 
 from skat.host.app import UNPLAYED_SWEEP_SECONDS, Clocks, ServerRounds, create_app
-from skat.host.main import streams_ending_server, uvicorn_options
+from skat.host.main import streams_ending_server, uvicorn_options, web_push_sender
 from skat.store.migrate import ReadinessProbe, create_store_engine
 from skat.store.rule_sets import PostgresRuleSets
 from skat.store.sign_in import PostgresSignInStores
@@ -32,6 +32,7 @@ from skat.web.sign_in import LoggingAuditSink
 from tests.support.in_memory_stores import single_pod
 from tests.support.polling import poll_until
 from tests.support.postgres import created_database, migrated_template
+from tests.support.push_service import PushService
 from tests.support.sign_in_settings import build_sign_in_settings
 from tests.support.skat_issuer import SkatIssuer
 
@@ -206,6 +207,9 @@ class RunningServer:
         self._now = now
         self._sharing_list = sharing_list
         self._key_and_chain = loopback_certificate().write_key_and_chain(tls_directory)
+        settings = loopback.sign_in.settings
+        # No end-to-end run reaches a real push service.
+        self.push_service = PushService(settings.web_push_key_file, contact=settings.public_origin)
 
     def start(self) -> None:
         # A restart serves on the port again, and only the first start has the listener of the sign-in.
@@ -232,6 +236,9 @@ class RunningServer:
                 **{
                     **single_pod(sharing_list=self._sharing_list),
                     "web_push": PostgresWebPushSubscriptions(self.engine),
+                    "web_push_sender": web_push_sender(
+                        self._loopback.sign_in.settings, transport=self.push_service.transport
+                    ),
                 },
             )
             self.config = installed_web_auth_config(app)

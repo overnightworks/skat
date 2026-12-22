@@ -24,6 +24,7 @@ REQUIRED_SIGN_IN_SETTINGS = [
     "database_url",
     "database_password_file",
     "redis_url",
+    "web_push_key_file",
 ]
 
 
@@ -107,6 +108,7 @@ class TestServerSettings:
             ("oidc_client_secret_file", "relative/client-secret"),
             ("session_secret_file", "relative/session-secret"),
             ("database_password_file", "relative/database-password"),
+            ("web_push_key_file", "relative/web-push-key"),
         ],
     )
     def test_malformed_sign_in_setting_is_refused_by_name_and_never_by_value(self, sign_in_settings, setting, value):

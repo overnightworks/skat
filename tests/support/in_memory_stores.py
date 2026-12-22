@@ -33,10 +33,25 @@ class UnusedWebPushSubscriptions:
     def remove(self, account_id, subscription_id):
         raise NotImplementedError
 
+    def forget(self, subscription_id):
+        raise NotImplementedError
+
+
+class UnusedWebPushSender:
+    """The sender of an app whose test drives no subscription."""
+
+    async def send(self, subscription, payload, *, time_to_live_seconds, topic):
+        raise NotImplementedError
+
+
+def unused_web_push():
+    """The web push ports of `create_app` for an app whose test drives no subscription."""
+    return {"web_push": UnusedWebPushSubscriptions(), "web_push_sender": UnusedWebPushSender()}
+
 
 def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -> dict[str, object]:
     """The keyword arguments of `create_app` that other pods would share: here the ones one process keeps alone, and
-    a web push port that no test through here reaches. The agents' leases run on `chair_clock` and end where
+    web push ports that no test through here reaches. The agents' leases run on `chair_clock` and end where
     `chair_scheduler`, if it keeps the store's timers, advances.
     """
     lease_clock = {} if chair_clock is None else {"clock": chair_clock}
@@ -49,4 +64,4 @@ def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -
         reactions=InMemoryReactionLog(**lease_clock),
         held_answers=InMemoryHeldAnswers(**lease_clock),
     )
-    return {"web_push": UnusedWebPushSubscriptions(), "pods": replace(links, **overrides)}
+    return {**unused_web_push(), "pods": replace(links, **overrides)}
