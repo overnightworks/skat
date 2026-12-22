@@ -663,7 +663,7 @@ class TestAFailedRenewal:
     def skat(self, hold, issuer, time, place):
         yield from running_skat(hold, issuer, time, pod={"place_store": place})
 
-    def test_answers_503_and_the_call_does_not_run(self, skat, agent, place):
+    def test_answers_503_with_retry_after_and_the_call_does_not_run(self, skat, agent, place):
         agent.admitted()
         place.renewing_fails = [PlaceStoreError("the store does not answer")]
 
@@ -672,6 +672,7 @@ class TestAFailedRenewal:
         )
 
         assert (refused.status_code, skat.store.tables) == (503, {})
+        assert "retry-after" in refused.headers
 
 
 class TestAStoppedPresence:

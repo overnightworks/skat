@@ -108,18 +108,22 @@ class Pods:
             self.sit(self.first, cookies[seat - 1], table_id, seat)
         return table_id, cookies
 
+    def pass_turn(self, process: SkatProcess, table_id: str, cookies: list[str]) -> httpx2.Response:
+        """The seat whose turn it is in the auction passes through the bid route."""
+        view = self.table_at(process, table_id, cookies[0])
+        return process.request(
+            "POST",
+            f"{TABLES_PATH}/{table_id}{TABLE_AUCTION_PASS_SUFFIX}",
+            cookie=cookies[view["hand"]["auction"]["turn_seat"] - 1],
+            json={"command_id": new_command_id(), "version": view["version"]},
+            **SAME_ORIGIN,
+        )
+
     def pass_hand_in(self, process: SkatProcess, table_id: str, cookies: list[str]) -> int:
         """Every seat passes in its turn through the bid route, which ends the hand where nobody bids: the version
         the last pass's answer holds, read without the database, so the pause that follows cannot close first."""
         for _ in cookies:
-            view = self.table_at(process, table_id, cookies[0])
-            passed = process.request(
-                "POST",
-                f"{TABLES_PATH}/{table_id}{TABLE_AUCTION_PASS_SUFFIX}",
-                cookie=cookies[view["hand"]["auction"]["turn_seat"] - 1],
-                json={"command_id": new_command_id(), "version": view["version"]},
-                **SAME_ORIGIN,
-            )
+            passed = self.pass_turn(process, table_id, cookies)
             assert passed.status_code == httpx2.codes.OK, passed.text
         return passed.json()["version"]
 

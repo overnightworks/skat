@@ -34,6 +34,9 @@ POSTGRES_DRIVER: Final = "postgresql+psycopg"
 # Bounds how long a connection attempt waits for a database that is down or silent; libpq takes whole seconds
 # and reads anything below two as two.
 STORE_CONNECT_TIMEOUT_SECONDS: Final = 5
+# The deployment counts with what a pod may hold: at most both of these plus the readiness check's own connection.
+STORE_POOL_SIZE: Final = 5
+STORE_MAX_OVERFLOW: Final = 10
 # Bounds the whole health check, connecting and closing included, on a database that is down, silent or stops
 # answering after it connected; the client gives up, because a server that does not answer cannot time itself out.
 HEALTH_DEADLINE_SECONDS: Final = 5
@@ -83,6 +86,8 @@ def create_store_engine(database_url: str) -> Engine:
         make_url(database_url).set(drivername=POSTGRES_DRIVER),
         hide_parameters=True,
         pool_pre_ping=True,
+        pool_size=STORE_POOL_SIZE,
+        max_overflow=STORE_MAX_OVERFLOW,
         connect_args={"connect_timeout": STORE_CONNECT_TIMEOUT_SECONDS},
     )
 
