@@ -61,11 +61,16 @@ def _process_environment(environment: Mapping[str, str], source: Path) -> dict[s
     return {"PATH": os.environ["PATH"], "PYTHONPATH": str(source), **environment}
 
 
-def migrate_as_release(environment: Mapping[str, str], source: Path) -> None:
-    """Runs `skat migrate` of the release whose source tree is `source`, as a rollout's migration step does."""
+def migrate_as_release(environment: Mapping[str, str], source: Path) -> str:
+    """Runs `skat migrate` of the release whose source tree is `source`, as a rollout's migration step does, and
+    returns what it logged.
+    """
+    # Coverage's subprocess patch hands a child its settings in this variable; without it the floor counts none of
+    # the lines a migration runs. A `skat serve` ends by a signal and saves no measurement, so it gets none.
+    measurement = {name: value for name, value in os.environ.items() if name == "COVERAGE_PROCESS_CONFIG"}
     finished = subprocess.run(  # noqa: S603 - the interpreter and the fixed program text are the test's own
         [sys.executable, "-c", MIGRATE],
-        env=_process_environment(environment, source),
+        env={**_process_environment(environment, source), **measurement},
         cwd=REPOSITORY,
         capture_output=True,
         text=True,
@@ -73,6 +78,7 @@ def migrate_as_release(environment: Mapping[str, str], source: Path) -> None:
         check=False,
     )
     assert finished.returncode == 0, f"skat migrate failed:\n{finished.stdout}{finished.stderr}"
+    return finished.stdout
 
 
 def _arriving_by(deadline: float, events: Iterator[str]) -> Iterator[str]:

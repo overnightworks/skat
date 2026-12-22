@@ -1,11 +1,12 @@
 """A process of one release keeps serving after a newer release's `skat migrate` ran on the database, as long as the
 database still lists its revision as served, and turns unready, loudly, once it does not; a process that starts
-needs its revision listed."""
+needs its revision listed, and the `skat migrate` of its release, run before it starts, changes nothing there."""
 
 import secrets
 from typing import TYPE_CHECKING
 
 import pytest
+from logline.testing import LogStream
 from sqlalchemy.engine import make_url
 
 from skat.store.migrate import READINESS_REUSE_SECONDS, create_store_engine
@@ -13,7 +14,13 @@ from skat.store.sign_in import PostgresSignInStores
 from skat.web.constants import HEALTH_PATH
 from skat.web.sign_in import LoggingAuditSink
 from skat.web.tables import TABLES_PATH
-from tests.support.migrations import FixtureRevision, release_source
+from tests.support.migrations import (
+    FixtureRevision,
+    applied_revisions,
+    head_revision,
+    release_source,
+    served_revisions,
+)
 from tests.support.postgres import created_database
 from tests.support.redis import fresh_database_url
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN, build_sign_in_settings
@@ -63,8 +70,12 @@ class Deployment:
         process.start()
         return process
 
-    def migrate_as(self, release: str) -> None:
-        migrate_as_release(self.sign_in.environment, self.releases[release])
+    def migrate_as(self, release: str) -> str:
+        return migrate_as_release(self.sign_in.environment, self.releases[release])
+
+    def revisions(self) -> tuple[set[str], set[str]]:
+        """The revisions the database is at and those it lists as served."""
+        return applied_revisions(self.engine), served_revisions(self.engine)
 
     def table_opened_by(self, process: SkatProcess) -> int:
         stores = PostgresSignInStores(self.engine, audit=LoggingAuditSink())
@@ -138,3 +149,30 @@ class TestAProcessWhoseRevisionTheDatabaseNoLongerServes:
 
         with pytest.raises(AssertionError, match="skat migrate"):
             deployment.start("checkout")
+
+
+class TestAReleaseThatRunsItsMigrationAfterANewerOne:
+    def test_changes_nothing_says_so_and_serves_while_the_database_lists_its_revision(self, deployment):
+        deployment.migrate_as("newer")
+        left_by_the_newer_release = deployment.revisions()
+
+        logged = deployment.migrate_as("checkout")
+        started = deployment.start("checkout")
+
+        lines = LogStream(logged, strict=False).all()
+        (skipped,) = [line for line in lines if line.get("event") == "migration.skipped"]
+        assert (skipped["database_revision"], skipped["release_revision"]) == ("newer", head_revision())
+        assert deployment.revisions() == left_by_the_newer_release
+        assert deployment.table_opened_by(started) == 200
+
+    def test_fails_as_serving_would_and_changes_nothing_once_the_database_no_longer_lists_its_revision(
+        self, deployment
+    ):
+        deployment.migrate_as("newer")
+        deployment.migrate_as("later")
+        left_by_the_newer_releases = deployment.revisions()
+
+        with pytest.raises(AssertionError, match=f"RevisionNotServedError: .* but Skat is at {head_revision()}"):
+            deployment.migrate_as("checkout")
+
+        assert deployment.revisions() == left_by_the_newer_releases
