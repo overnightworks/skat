@@ -26,7 +26,7 @@ from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.redis import pod_links, settle_lease_epochs
-from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
+from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server, uvicorn_errors
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import new_account, signed_in_member
 from tests.support.skat_issuer import SkatIssuer
@@ -155,30 +155,25 @@ def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_liste
 ):
     felix, table_id = felix_at_a_table
     stopping, staying = pods
-    errors = []
-    handler = logging.Handler(logging.ERROR)
-    handler.emit = errors.append
     agent = ListeningAgent(stopping, felix.id, "Nova", NOVA)
-    # uvicorn's loggers do not propagate once its own logging is set up, so the handler goes on its logger.
-    logging.getLogger("uvicorn.error").addHandler(handler)
-    try:
-        agent.leave_at_the_next_completion()
-        began = time.monotonic()
-        stopping.server.should_exit = True
-        stopping.thread.join(STARTED_WITHIN_SECONDS)
-        stopped_after = time.monotonic() - began
-        completed = agent.listen_completed_within(STARTED_WITHIN_SECONDS)
-        with felix_watching(staying, felix, table_id):
-            between = agents_at(staying, felix, table_id)["rows"]
-            again = ListeningAgent(staying, felix.id, "Nova", NOVA)
-            again.close()
-    finally:
-        logging.getLogger("uvicorn.error").removeHandler(handler)
-        agent.close()
+    with uvicorn_errors() as errors:
+        try:
+            agent.leave_at_the_next_completion()
+            began = time.monotonic()
+            stopping.server.should_exit = True
+            stopping.thread.join(STARTED_WITHIN_SECONDS)
+            stopped_after = time.monotonic() - began
+            completed = agent.listen_completed_within(STARTED_WITHIN_SECONDS)
+            with felix_watching(staying, felix, table_id):
+                between = agents_at(staying, felix, table_id)["rows"]
+                again = ListeningAgent(staying, felix.id, "Nova", NOVA)
+                again.close()
+        finally:
+            agent.close()
 
     assert stopped_after < GRACEFUL_SHUTDOWN_SECONDS
-    errors += [record for record in caplog.get_records("call") if record.levelno >= logging.ERROR]
-    assert [record.getMessage() for record in errors] == []
+    logged = errors + [record for record in caplog.get_records("call") if record.levelno >= logging.ERROR]
+    assert [record.getMessage() for record in logged] == []
     assert completed
     assert [(row["name"], row["state"]) for row in between] == [("Nova", "available")]
 
