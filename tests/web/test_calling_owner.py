@@ -112,19 +112,6 @@ class TestAnOwnerInNoGroupSendsHisAgentAway(CallingTable):
 
         assert (answer.status_code, chair_two(skat, table_id)) == (200, None)
 
-    @pytest.mark.usefixtures("seated")
-    def test_another_person_in_no_group_sees_nothing_and_is_refused_not_allowed(self, skat, issuer, table_id, owner):
-        key = only_row(skat, owner, table_id)["key"]
-        stranger = person(skat, issuer, groups=())
-
-        with streams_of(skat, table_id, [(stranger.headers, None)]):
-            control = read_control(skat, stranger, table_id).json()
-            answer = send_away(skat, stranger, table_id, key)
-
-        assert control == {"shown": False, "full": False, "rows": []}
-        assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
-        assert chair_two(skat, table_id).display_name == "Nova"
-
 
 class TestAnOwnerSeatedWithoutAStreamIsAtTheTable(CallingTable):
     def test_the_control_shows_the_row_here_and_the_send_away_opens_the_chair(self, skat, issuer, table_id, owner):

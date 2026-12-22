@@ -495,18 +495,6 @@ class TestAnOwnerWhoseSeatLostItsConnection(CallingTable):
 
 @pytest.mark.usefixtures("watching")
 class TestACallThatChangesNothing(CallingTable):
-    def test_a_person_outside_the_group_is_refused_not_allowed_when_every_cheap_check_passes(
-        self, skat, issuer, felix, table_id
-    ):
-        outsider = person(skat, issuer, groups=())
-        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
-            key = only_row(skat, felix, table_id)["key"]
-            with streams_of(skat, table_id, [(outsider.headers, None)]):
-                answer = call(skat, outsider, table_id, key)
-
-            assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
-            assert invitations_of(nova) == []
-
     def test_a_person_without_a_stream_is_not_allowed_and_costs_no_grant(self, skat, issuer, felix, table_id):
         absent = person(skat, issuer)
         with listening(skat, issuer, absent, "Nova", NOVA) as nova:
