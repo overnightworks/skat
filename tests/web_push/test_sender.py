@@ -3,6 +3,7 @@
 import asyncio
 import base64
 
+import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from skat.host.main import web_push_sender
@@ -38,23 +39,44 @@ def test_encrypts_the_example_of_rfc_8291_byte_for_byte():
     assert body == decoded(published)
 
 
-def test_holds_tokens_for_a_bounded_number_of_services(sign_in_settings):
-    """A member chooses the subdomain of the address, so the services a token is signed for have no natural end."""
+@pytest.fixture
+def sender_and_service(sign_in_settings):
+    """Skat's sender and the push service double its pushes reach."""
     settings = sign_in_settings().settings
     service = PushService(settings.web_push_key_file, contact=TEST_PUBLIC_ORIGIN)
-    sender = web_push_sender(settings, transport=service.transport)
+    return web_push_sender(settings, transport=service.transport), service
+
+
+def send_to(sender, numbers):
+    """One push to each numbered service of Apple's, in this order."""
     keys = Device().keys
 
-    def subscription(number):
-        return checked_subscription(f"https://s{number}.push.apple.com/device", keys["p256dh"], keys["auth"])
-
-    async def send_to(numbers):
+    async def send_all():
         for number in numbers:
-            await sender.send(subscription(number), b"{}", time_to_live_seconds=900, topic="t" * 32)
+            subscription = checked_subscription(
+                f"https://s{number}.push.apple.com/device", keys["p256dh"], keys["auth"]
+            )
+            await sender.send(subscription, b"{}", time_to_live_seconds=900, topic="t" * 32)
+
+    asyncio.run(send_all())
+
+
+def test_holds_tokens_for_a_bounded_number_of_services(sender_and_service):
+    """A member chooses the subdomain of the address, so the services a token is signed for have no natural end."""
+    sender, service = sender_and_service
 
     newest = MAXIMUM_HELD_TOKENS
-    asyncio.run(send_to([*range(newest + 1), newest, 0]))
+    send_to(sender, [*range(newest + 1), newest, 0])
 
     tokens = [push.token for push in service.pushes]
     assert tokens[-2] == tokens[newest]
     assert tokens[-1] != tokens[0]
+
+
+def test_a_dump_of_the_sender_shows_no_token_it_holds(sender_and_service):
+    """A token signs pushes as Skat for hours, so no traceback or debugger output may print one."""
+    sender, service = sender_and_service
+
+    send_to(sender, [0])
+
+    assert service.pushes[0].token not in repr(vars(sender))

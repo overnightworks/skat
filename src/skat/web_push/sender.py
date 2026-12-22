@@ -103,7 +103,7 @@ class PushOutcome(StrEnum):
     TIMED_OUT = "timed_out"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class _Token:
     value: str
     expires_at: int
