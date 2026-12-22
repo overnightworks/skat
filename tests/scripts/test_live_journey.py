@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from scripts.live_journey import ROUTE_COOKIE
 from skat.web.constants import ACCOUNT_PATH, LOGOUT_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_STAND_SUFFIX
 from tests.support.page_build import fixture_build_of_release
@@ -37,7 +38,10 @@ SCRIPT = REPOSITORY / "scripts" / "live_journey.py"
 
 def storage_state(path: Path, cookie_header: str) -> Path:
     name, _, value = cookie_header.partition("=")
-    path.write_text(json.dumps({"cookies": [{"name": name, "value": value, "domain": LOOPBACK}], "origins": []}))
+    # Platform writes every cookie of the app host, so the route cookie of the sign-in's pod is among them.
+    held = {name: value, ROUTE_COOKIE: "sign-in-pod"}
+    cookies = [{"name": name, "value": value, "domain": LOOPBACK} for name, value in held.items()]
+    path.write_text(json.dumps({"cookies": cookies, "origins": []}))
     return path
 
 

@@ -1,7 +1,7 @@
 """Drive one private table of a running Skat as a signed-in person, so a rollout is shown to interrupt nobody.
 
 Two clients share the person's session: `sticky` keeps every cookie it is answered, as a browser does, and `roaming`
-keeps none, so any pod may answer it. Both hold a table stream and probe every tick, they stand up and sit down in
+never sends the route cookie, so any pod may answer it. Both hold a table stream and probe every tick, they stand up and sit down in
 turn, and `roaming` reads the table's page, its files and the series list. The report holds codes and counts only.
 Exit 0 is green and 1 red; a green run proves a rollout only when the report says `rolled=yes`.
 """
@@ -51,6 +51,8 @@ PAGE_EVERY_TICKS = 30
 # This many answers in a row of the new build, from two pods not seen before, say every pod was replaced.
 NEW_BUILD_ANSWERS = 20
 NEW_PODS = 2
+# The sticky cookie of the deployment's router: it names the pod that answered and keeps a client on it.
+ROUTE_COOKIE = "__Host-route"
 PAGE_FILE = re.compile(rf"{APP_ASSET_PATH}/immutable/[^\"'\s)]+")
 
 
@@ -94,15 +96,14 @@ class Rollout:
 
 
 class Client:
-    """One browser of the person: the session's cookies and, when it keeps them, the ones it was answered."""
+    """One browser of the person. It keeps the cookies it is answered, or it neither sends nor keeps a route cookie."""
 
     def __init__(
         self, http: httpx2.AsyncClient, origin: str, session: Mapping[str, str], counts: Counts, *, keeps: bool
     ) -> None:
         self.http = http
         self._origin = origin
-        self._session = frozenset(session)
-        self._cookies = dict(session)
+        self._cookies = {name: value for name, value in session.items() if keeps or name != ROUTE_COOKIE}
         self._counts = counts
         self._keeps = keeps
 
@@ -111,12 +112,12 @@ class Client:
         return {"origin": self._origin, "cookie": "; ".join(f"{name}={value}" for name, value in cookies.items())}
 
     def answered(self, response: httpx2.Response) -> dict[str, str]:
-        """The cookies the answer set beside the session's, which name the pod that answered."""
+        """The route cookie the answer set, which names the pod that answered."""
         pairs = (header.split(";", 1)[0].partition("=") for header in response.headers.get_list("set-cookie"))
         cookies = {name: value for name, _, value in pairs}
         if self._keeps:
             self._cookies.update(cookies)
-        return {name: value for name, value in cookies.items() if name not in self._session}
+        return {name: value for name, value in cookies.items() if name == ROUTE_COOKIE}
 
     async def request(
         self,

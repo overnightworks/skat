@@ -14,6 +14,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING
 
+from scripts.live_journey import ROUTE_COOKIE
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.skat_process import LOOPBACK, REQUEST_TIMEOUT_SECONDS, STOP_DEADLINE_SECONDS
 
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
 
     from tests.support.skat_process import SkatProcess
 
-ROUTE_COOKIE = "__Host-route"
 # Longer than the stream's heartbeat, so the edge never ends a stream that is only quiet.
 STREAM_SILENCE_SECONDS = 30
 HOP_HEADERS = frozenset({"connection", "content-length", "transfer-encoding", "keep-alive"})
