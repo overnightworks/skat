@@ -300,13 +300,6 @@ def the_grand_hand_is_declared_out_of_a_ramsch_deal(skat, agent):
     return table
 
 
-def the_agent_leads_against_a_grand_ouvert(skat, agent):
-    table = AgentTable(skat, agent, FOREHAND)
-    skat.client.cookies.clear()
-    table.declared_grand_ouvert()
-    return table
-
-
 # Each hand the agent plays from its asks: how its table starts, the tools it prefers where it has a choice, what it
 # declares, and the game the table's answer shows in every card ask.
 HANDS = [
@@ -368,7 +361,7 @@ class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
         "scene",
         [
             pytest.param(asks.the_first_card_waits_for_the_agents_word, id="the-first-card-waits-for-his-word"),
-            pytest.param(the_agent_leads_against_a_grand_ouvert, id="an-opponent-of-the-declarer"),
+            pytest.param(asks.the_agent_leads_against_a_grand_ouvert, id="an-opponent-of-the-declarer"),
         ],
     )
     def test_each_ask_of_a_card_turn_holds_the_hand_and_the_game_of_the_table(self, skat, agent, scene):

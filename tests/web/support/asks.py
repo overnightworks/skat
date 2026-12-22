@@ -190,6 +190,12 @@ def a_card_is_due(skat, agent):
     return table
 
 
+def the_agent_leads_against_a_grand_ouvert(skat, agent):
+    table = _table_of(skat, agent, FOREHAND)
+    table.declared_grand_ouvert()
+    return table
+
+
 def a_give_up_is_asked(skat, agent):
     table = _table_of(skat, agent, FOREHAND)
     table.declared_hand_game()
