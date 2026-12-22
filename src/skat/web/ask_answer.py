@@ -1,4 +1,4 @@
-"""What a seated agent's view holds while the table waits for it: the ask, and nothing of the table.
+"""What a seated agent's view holds while the table waits for it: the ask.
 
 The ask is the version every named tool takes, the case the table waits in, the tools that answer it and the choice
 those tools pick from: the legal cards, the cards to put back, the next bid, the word, the request or the series and
