@@ -7,6 +7,9 @@ from contextlib import contextmanager
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+import pytest
+from playwright.sync_api import expect
+
 from skat.web.constants import CALL_MODE, MODE_QUERY_NAME
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser_coverage import served_from
@@ -14,7 +17,7 @@ from tests.e2e.support.hands import read
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.looks import HOLES_CLOSED, TILE_BOXES, WATCH_THE_HOLES
 from tests.e2e.support.server import FRAME_SITE, loopback_sign_in, running_skat
-from tests.e2e.support.tables import open_new_table
+from tests.e2e.support.tables import chairs_of, open_new_table
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -33,6 +36,7 @@ OTHER_HOST = f"other.{FRAME_SITE}"
 CALL_PORT = 8444
 OTHER_PORT = CALL_PORT + 1
 CALL_ORIGIN = f"https://{CALL_HOST}:{CALL_PORT}"
+OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
 HTTP_OK = 200
 # Chromium's console line for a frame its content security policy refused.
 FRAME_REFUSED = "frame-ancestors"
@@ -43,6 +47,22 @@ CALL_FRAME_ATTRIBUTES = (
 )
 FRAME = "#stage"
 THREE_CHAIRS = 3
+TWO_FRAMES = "() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+# Keeps on window.markers the marker a sender posts behind its message, which tells that the message has arrived.
+HEARD_MARKERS = """() => {
+    window.markers = [];
+    addEventListener("message", (event) => { if (event.data?.marker !== undefined) markers.push(event.data.marker); });
+}"""
+VALID_HELLO = {"v": 1, "type": "hello", "attachment": 1, "attempt": None}
+MEGABYTE = 1_000_000
+# Who sends what that the frame must not take for the call's greeting.
+BAD_MESSAGES = [
+    pytest.param("a sibling on another origin", VALID_HELLO, id="sibling-on-another-origin"),
+    pytest.param("a sibling on the call origin", VALID_HELLO, id="sibling-on-the-call-origin"),
+    pytest.param("the call", "hello", id="a-string"),
+    pytest.param("the call", {**VALID_HELLO, "extra": "x" * MEGABYTE}, id="a-megabyte-field"),
+    pytest.param("the call", {**VALID_HELLO, "v": 2}, id="version-2"),
+]
 
 
 def serve_on_the_frame_site(
@@ -245,6 +265,7 @@ def sits_note(name: str) -> str:
 
 
 RECORDED_READIES = 'window.messages.filter((message) => message?.type === "ready").length'
+RECORDED_SEATS = 'window.messages.filter((message) => message?.type === "seats").length'
 
 
 @contextmanager
@@ -266,3 +287,43 @@ def messages_of_the_frame(visitor: Page) -> list[Any]:
 
 def wait_for_ready(visitor: Page, readies: int = 1) -> None:
     visitor.wait_for_function(f"{RECORDED_READIES} >= {readies}")
+
+
+def wait_for_seats(visitor: Page, posts: int = 1) -> None:
+    visitor.wait_for_function(f"{RECORDED_SEATS} >= {posts}")
+
+
+def sender_from_the_call(visitor: Page) -> Callable[[Any, int], None]:
+    return lambda data, marker: visitor.evaluate(
+        "([data, marker]) => { sendToStage(data); sendToStage({ marker }); }", [data, marker]
+    )
+
+
+@contextmanager
+def in_a_call_that_sent_a_bad_message(
+    visitor: Page,
+    browser_coverage: BrowserCoverage,
+    server: RunningServer,
+    path: str,
+    sender: str,
+    data: Any,
+) -> Generator[None]:
+    """A call around the table at `path`, not yet greeting it, whose frame has heard `data` from `sender`, a case
+    of `BAD_MESSAGES`.
+    """
+    with (
+        in_the_greeting_call(visitor, browser_coverage, server, table_url(server, path)) as skat,
+        served_from(OTHER_ORIGIN, visitor, browser_coverage, "<!doctype html><title>other</title>"),
+    ):
+        wait_for_ready(visitor)
+        expect(chairs_of(visitor.frame_locator(FRAME))).to_have_count(THREE_CHAIRS)
+        skat.evaluate(HEARD_MARKERS)
+        if sender == "the call":
+            send = sender_from_the_call(visitor)
+        elif sender == "a sibling on another origin":
+            send = sender_from_a_sibling(add_sibling(visitor, "other", f'src="{OTHER_ORIGIN}/"'))
+        else:
+            send = sender_from_a_sibling(add_sibling(visitor, "same", 'srcdoc=""'))
+        send(data, 1)
+        skat.wait_for_function("marker => markers.includes(marker)", arg=1)
+        yield

@@ -20,9 +20,10 @@ from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     FRAME,
-    OTHER_HOST,
-    OTHER_PORT,
+    HEARD_MARKERS,
+    OTHER_ORIGIN,
     THREE_CHAIRS,
+    TWO_FRAMES,
     add_sibling,
     greeting_page_holding,
     holes_closed,
@@ -33,6 +34,7 @@ from tests.e2e.support.call_frame import (
     sender_from_a_sibling,
     serve_on_the_frame_site,
     table_url,
+    wait_for_seats,
     watch_the_holes,
 )
 from tests.e2e.support.deal import skat_cards_of
@@ -63,7 +65,6 @@ pytestmark = pytest.mark.e2e
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 STAND_UP_ARMED = text(SOURCE_LANGUAGE, "table.standUpArmed")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
 FOREIGN_KEY = "f" * 64
 SAMPLES = ((0.5, 0.5), (0.3, 0.3), (0.7, 0.3), (0.3, 0.7), (0.7, 0.7))
 
@@ -118,7 +119,7 @@ def seat_messages(call: Call) -> list[dict[str, Any]]:
 
 
 def wait_for_seat_messages(call: Call, count: int) -> None:
-    call.visitor.wait_for_function(f"messages.filter((message) => message.type === 'seats').length >= {count}")
+    wait_for_seats(call.visitor, count)
 
 
 def greet(call: Call) -> None:
@@ -389,11 +390,6 @@ def test_a_bid_step_reads_the_keys_again_and_a_chair_whose_key_differs_closes_it
 
 
 BAD_SENDERS = ["a sibling on another origin", "a sibling on the call origin"]
-HEARD_MARKERS = """() => {
-    window.markers = [];
-    addEventListener("message", (event) => { if (event.data?.marker !== undefined) markers.push(event.data.marker); });
-}"""
-TWO_FRAMES = "() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
 SHOWN_AS = """(_body, state) => {
     Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
