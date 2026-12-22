@@ -47,6 +47,7 @@ class ListeningAgent:
         self._acknowledged = threading.Event()
         self._woken = threading.Event()
         self._completed = threading.Event()
+        self._listens_again = True
         self._stopping = asyncio.Event()
         self._session: MemberSession
         self._stream: asyncio.Task[None] | None = None
@@ -83,6 +84,8 @@ class ListeningAgent:
                     async for _wake in wakes:
                         self._woken.set()
                     self._completed.set()
+                    if not self._listens_again:
+                        return
             except Unreachable:
                 continue
 
@@ -91,6 +94,12 @@ class ListeningAgent:
 
     def _run(self, coroutine: Any) -> Any:
         return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(REQUEST_SECONDS)
+
+    def leave_at_the_next_completion(self) -> None:
+        """Ends the listening, instead of listening again, once the server next ends a listen as completed; for a
+        server that stops and so takes no further listen.
+        """
+        self._listens_again = False
 
     def listen_completed_within(self, seconds: float) -> bool:
         """Whether the server ended a listen as completed within `seconds`; a stream cut mid-answer counts not."""

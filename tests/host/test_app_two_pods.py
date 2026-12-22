@@ -160,6 +160,7 @@ def test_a_stop_of_the_pod_an_agent_listens_on_completes_its_listen_and_it_liste
     # uvicorn's loggers do not propagate once its own logging is set up, so the handler goes on its logger.
     logging.getLogger("uvicorn.error").addHandler(handler)
     try:
+        agent.leave_at_the_next_completion()
         began = time.monotonic()
         stopping.server.should_exit = True
         stopping.thread.join(STARTED_WITHIN_SECONDS)
