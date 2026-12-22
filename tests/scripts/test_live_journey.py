@@ -3,7 +3,6 @@
 import json
 import os
 import subprocess
-import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -16,7 +15,7 @@ from tests.support.page_build import fixture_build_of_release
 from tests.support.pods import running_pods
 from tests.support.polling import poll_until
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.support.skat_process import CHECKOUT_SOURCE, LOOPBACK, REPOSITORY
+from tests.support.skat_process import CHECKOUT_SOURCE, LOOPBACK, REPOSITORY, spawned_interpreter
 from tests.support.two_pod_edge import Fault, two_pod_edge
 
 if TYPE_CHECKING:
@@ -56,12 +55,10 @@ class RunningJourney:
             "--span": span,
             "--settle": SETTLE_SECONDS,
         }
-        self.process = subprocess.Popen(  # noqa: S603 - the interpreter and the repository's own script
-            [sys.executable, str(SCRIPT), *(str(part) for pair in arguments.items() for part in pair)],
-            env={"PATH": os.environ["PATH"], "PYTHONPATH": str(CHECKOUT_SOURCE)},
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
+        self.process = spawned_interpreter(
+            [str(SCRIPT), *(str(part) for pair in arguments.items() for part in pair)],
+            environment={"PATH": os.environ["PATH"], "PYTHONPATH": str(CHECKOUT_SOURCE)},
+            output=subprocess.PIPE,
         )
 
     def lines(self) -> list[str]:
@@ -77,7 +74,7 @@ class RunningJourney:
     def ended(self) -> tuple[int, str]:
         """The exit status and the report's last line."""
         output, _ = self.process.communicate(timeout=RUN_WITHIN_SECONDS)
-        assert output == ""
+        assert output == b""
         return self.process.returncode, self.lines()[-1]
 
 
@@ -217,7 +214,8 @@ def test_without_a_usable_storage_state_the_run_fails_and_sends_no_request(tmp_p
 
     with two_pod_edge(()) as edge:
         journey = RunningJourney(tmp_path, edge.origin, state, span=1)
-        output, _ = journey.process.communicate(timeout=RUN_WITHIN_SECONDS)
+        printed, _ = journey.process.communicate(timeout=RUN_WITHIN_SECONDS)
+    output = printed.decode()
 
     assert (journey.process.returncode, edge.requests, journey.lines()) == (2, 0, [])
     assert edge.origin not in output

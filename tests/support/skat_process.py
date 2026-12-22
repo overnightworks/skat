@@ -17,7 +17,7 @@ from tests.support.polling import first_within, poll_until
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
     from typing import IO
 
     from logline.testing import LogLine
@@ -81,6 +81,15 @@ def migrate_as_release(environment: Mapping[str, str], source: Path) -> str:
     return finished.stdout
 
 
+def spawned_interpreter(
+    arguments: Sequence[str], *, environment: Mapping[str, str], output: int | IO[bytes]
+) -> subprocess.Popen[bytes]:
+    """The interpreter running the tests, started on `arguments` in the repository, both its streams in `output`."""
+    return subprocess.Popen(  # noqa: S603 - the interpreter running the tests with a test's own arguments
+        [sys.executable, *arguments], env=environment, cwd=REPOSITORY, stdout=output, stderr=subprocess.STDOUT
+    )
+
+
 def _arriving_by(deadline: float, events: Iterator[str]) -> Iterator[str]:
     for event in events:
         assert time.monotonic() <= deadline, "an event arrived after the stream's deadline"
@@ -130,12 +139,8 @@ class SkatProcess:
 
     def start(self) -> None:
         self._log = self._log_path.open("ab")
-        self._process = subprocess.Popen(  # noqa: S603 - the interpreter and the fixed program text are the test's own
-            [sys.executable, "-c", self._program, str(self.build_directory)],
-            env=self._environment,
-            cwd=REPOSITORY,
-            stdout=self._log,
-            stderr=subprocess.STDOUT,
+        self._process = spawned_interpreter(
+            ["-c", self._program, str(self.build_directory)], environment=self._environment, output=self._log
         )
         process = self._process
 
