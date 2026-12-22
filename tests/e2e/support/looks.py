@@ -285,6 +285,21 @@ def watch_the_holes(scope: Scope) -> None:
     scope.locator("body").evaluate(_WATCHING_THE_HOLES)
 
 
+_BOXES_OF_THE_OCCUPIED = """(chairs, [occupied, tile]) => chairs
+    .filter((chair) => chair.querySelector(occupied))
+    .sort((first, second) => first.dataset.seat - second.dataset.seat)
+    .map((chair) => {
+        const rect = chair.querySelector(tile).getBoundingClientRect();
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+    })"""
+
+
+def occupied_boxes(chairs: Locator, *, occupied: str, tile: str) -> list[dict[str, float]]:
+    """The box of the `tile` of each of `chairs` that has an `occupied` element, in seat order."""
+    boxes: list[dict[str, float]] = chairs.evaluate_all(_BOXES_OF_THE_OCCUPIED, [occupied, tile])
+    return boxes
+
+
 def holes_closed(scope: Scope) -> list[int]:
     """The seats of the chairs that stopped being see-through since `watch_the_holes`."""
     seats: list[int] = scope.locator("body").evaluate("() => closedHoles")

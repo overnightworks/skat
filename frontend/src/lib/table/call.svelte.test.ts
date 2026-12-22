@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { call, endCall, placeKeys, showThrough } from "./call.svelte.ts";
+import { call, endCall, greetedByCall, showThrough } from "./call.svelte.ts";
 
 afterEach(endCall);
 
@@ -17,21 +17,12 @@ describe("the call the page lies framed in", () => {
         expect([...call.seeThrough].toSorted()).toEqual([2, 3]);
     });
 
-    it("holds the keys the call placed, replacing the keys placed before", () => {
-        placeKeys(new Set(["a", "b"]));
-
-        placeKeys(new Set(["b", "c"]));
-
-        expect([...call.placed].toSorted()).toEqual(["b", "c"]);
-    });
-
-    it("ends with nobody greeted, nothing placed and no chair shown through", () => {
-        call.greeted = true;
-        placeKeys(new Set(["a"]));
+    it("ends with nobody greeted and no chair shown through", () => {
+        greetedByCall();
         showThrough(new Set([1]));
 
         endCall();
 
-        expect([call.greeted, call.placed.size, call.seeThrough.size]).toEqual([false, 0, 0]);
+        expect([call.greeted, call.seeThrough.size]).toEqual([false, 0]);
     });
 });

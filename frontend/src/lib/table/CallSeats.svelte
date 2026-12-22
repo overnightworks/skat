@@ -20,7 +20,7 @@
         type TileReading,
     } from "#lib/callSeats.ts";
     import { clipBackdrops, tileAt } from "./anchors.ts";
-    import { call, endCall, placeKeys, showThrough } from "./call.svelte.ts";
+    import { call, endCall, greetedByCall, showThrough } from "./call.svelte.ts";
 
     // The framed table's side of the call: it greets the call, tells it where each chair's tile lies, takes its answer
     // `placed` and makes the chairs the call placed see-through: it tells the page's state which chairs are, and cuts the
@@ -54,6 +54,7 @@
     let channel: CallChannel | null = null;
     let posted: readonly PostedSeat[] = [];
     let postedText = "";
+    let placed: ReadonlySet<string> = new Set();
     let fullPostWanted = false;
     let frame: number | undefined;
     let keys: SeatKeys | null = null;
@@ -85,7 +86,7 @@
 
     function paintHoles(current: Table | null): void {
         const occupancyNow = occupancyBySeat(current?.chairs ?? []);
-        const open = openSeats({ posted, placed: call.placed, occupancyNow, keysNow: keys?.keys ?? new Map() });
+        const open = openSeats({ posted, placed, occupancyNow, keysNow: keys?.keys ?? new Map() });
         const holes = open.map(({ entry }) => entry);
         showThrough(new Set(open.map(({ seat }) => seat)));
         clipBackdrops((owner) => (holes.length === 0 ? "" : holesPath(owner, holes)));
@@ -139,9 +140,9 @@
     }
 
     function hello(first: boolean): void {
-        placeKeys(new Set());
+        placed = new Set();
         fullPostWanted = true;
-        if (first) call.greeted = true;
+        if (first) greetedByCall();
         runFrames();
     }
 
@@ -162,7 +163,7 @@
             {
                 onHello: hello,
                 onPlaced: (placedKeys) => {
-                    placeKeys(acceptedPlacements(placedKeys, posted));
+                    placed = acceptedPlacements(placedKeys, posted);
                 },
             },
         );

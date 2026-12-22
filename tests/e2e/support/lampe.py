@@ -67,6 +67,7 @@ from tests.e2e.support.looks import (
     game_list,
     game_sheet,
     holes_closed,
+    occupied_boxes,
     sheet_skat_pairs,
     sheet_taker_dots,
     sheet_trick_count,
@@ -138,19 +139,9 @@ def stopped_line(scope: Scope, seat: int) -> Locator:
 
 
 # The portraits of the occupied chairs in seat order, as the call is told about them.
-_OCCUPIED_PORTRAIT_BOXES = """chairs => chairs
-    .filter((chair) => chair.querySelector(".portrait .avatar, .portrait svg.agent"))
-    .sort((first, second) => first.dataset.seat - second.dataset.seat)
-    .map((chair) => {
-        const rect = chair.querySelector(".portrait").getBoundingClientRect();
-        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
-    })"""
-
-
 def tile_boxes(scope: Scope) -> list[dict[str, float]]:
     """The box of each occupied chair's portrait, in seat order."""
-    boxes: list[dict[str, float]] = chairs(scope).evaluate_all(_OCCUPIED_PORTRAIT_BOXES)
-    return boxes
+    return occupied_boxes(chairs(scope), occupied=".portrait .avatar, .portrait svg.agent", tile=".portrait")
 
 
 def own_chair(scope: Scope) -> Locator:

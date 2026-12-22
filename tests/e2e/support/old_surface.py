@@ -67,6 +67,7 @@ from tests.e2e.support.looks import (
     game_list,
     game_sheet,
     holes_closed,
+    occupied_boxes,
     sheet_skat_pairs,
     sheet_taker_dots,
     sheet_trick_count,
@@ -191,19 +192,9 @@ def watchers(scope: Scope) -> Locator:
 
 
 # The tiles of the occupied chairs in seat order, as the call is told about them.
-_OCCUPIED_TILE_BOXES = """chairs => chairs
-    .filter((chair) => chair.querySelector(".tile:not(.empty, .free)"))
-    .sort((first, second) => first.dataset.seat - second.dataset.seat)
-    .map((chair) => {
-        const rect = chair.querySelector(".tile").getBoundingClientRect();
-        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
-    })"""
-
-
 def tile_boxes(scope: Scope) -> list[dict[str, float]]:
     """The box of each occupied chair's tile, in seat order."""
-    boxes: list[dict[str, float]] = chairs(scope).evaluate_all(_OCCUPIED_TILE_BOXES)
-    return boxes
+    return occupied_boxes(chairs(scope), occupied=".tile:not(.empty, .free)", tile=".tile")
 
 
 FELT_FACE = ".trick .laid .face"

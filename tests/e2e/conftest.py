@@ -83,7 +83,9 @@ FAMILY_OF_MODULE = {
             Family.AGENTS,
         }
     ),
-    "test_call_seats": frozenset({Family.SEATS, Family.AUCTION, Family.CALL, Family.FRAME, Family.PAGE_STATES}),
+    "test_call_seats": frozenset(
+        {Family.SEATS, Family.DEAL, Family.AUCTION, Family.CALL, Family.FRAME, Family.PAGE_STATES}
+    ),
     "test_call_sign_in": frozenset({Family.CALL_PAGE, Family.FRAME, Family.PAGE_STATES}),
     "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.AGENTS}),
     "test_chair_hold": frozenset({Family.SEATS}),
