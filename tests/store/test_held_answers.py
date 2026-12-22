@@ -56,5 +56,6 @@ def test_a_held_value_that_is_no_list_of_paths_fails_loud(redis_url, value):
     with Redis.from_url(redis_url) as redis:
         redis.set(held_key(redis), value, keepttl=True)
 
+    reading = shared_held_answers(redis_url).held(SESSION)
     with pytest.raises(ValidationError):
-        asyncio.run(shared_held_answers(redis_url).held(SESSION))
+        asyncio.run(reading)
