@@ -23,6 +23,7 @@ from skat.store.migrate import ReadinessProbe, create_store_engine
 from skat.store.rule_sets import PostgresRuleSets
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
+from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
 from skat.web.constants import STREAM_HEARTBEAT_SECONDS
@@ -228,7 +229,10 @@ class RunningServer:
                 clocks=Clocks(chair=self._chair_clock),
                 chair_scheduler=self._chair_scheduler,
                 database_ready=ReadinessProbe.over(self.engine),
-                **single_pod(sharing_list=self._sharing_list),
+                **{
+                    **single_pod(sharing_list=self._sharing_list),
+                    "web_push": PostgresWebPushSubscriptions(self.engine),
+                },
             )
             self.config = installed_web_auth_config(app)
             options = uvicorn_options(self._loopback.sign_in.settings)

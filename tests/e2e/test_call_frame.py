@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 import pytest
 from playwright.sync_api import expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -32,6 +31,7 @@ from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import PHONE_SIDEWAYS, SMALL_PHONE
 from tests.e2e.support.table_menu import menu_button, open_agents_panel
 from tests.e2e.support.tables import chairs_of, open_new_table, table_answer, table_id_of
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -179,7 +179,7 @@ def test_a_give_up_request_in_a_360_wide_frame_leaves_the_menu_key_in_reach_with
         framing_server,
         member_of,
         page_errors,
-        {**SMALL_PHONE, "server": framing_server, "groups": (AGENT_ADDERS_GROUP,)},
+        {**SMALL_PHONE, "server": framing_server, "groups": (A_CALLERS_GROUP,)},
     )
     table.play_out(CARDS_AFTER_TWO_TRICKS)
     asked = next(seat for seat in table.pages if seat != table.declarer_seat)
@@ -204,7 +204,7 @@ def test_the_agents_panel_in_a_landscape_frame_offers_both_agents_without_scroll
     page_errors: list[str],
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-landscape", groups=(AGENT_ADDERS_GROUP,), server=framing_server, **PHONE_SIDEWAYS),
+        open_person(username="felix-landscape", groups=(A_CALLERS_GROUP,), server=framing_server, **PHONE_SIDEWAYS),
         page_errors,
     )
     path = open_new_table(felix, framing_server)

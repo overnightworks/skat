@@ -17,18 +17,18 @@ from webauth.config import installed_web_auth_config
 
 from skat.host.app import create_app
 from skat.table.reacting import REACTIONS_PER_WINDOW, Reaction
-from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
+from skat.web.calling import TABLE_AGENT_CALL_SUFFIX, TABLE_AGENTS_SUFFIX
 from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
 from skat.web.reacting import TABLE_REACTION_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
-from tests.support.in_memory_stores import in_memory_stores
+from tests.support.in_memory_stores import UnusedWebPushSubscriptions, in_memory_stores
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.redis import pod_links, settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server, uvicorn_errors
-from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
+from tests.support.sign_in_settings import A_CALLERS_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import new_account, signed_in_member
 from tests.support.skat_issuer import SkatIssuer
 from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
@@ -63,6 +63,7 @@ def pods(sign_in_settings, redis_url):
                 page_build=FIXTURE_DIRECTORY,
                 tables=tables,
                 rule_sets=in_memory_rule_sets(),
+                web_push=UnusedWebPushSubscriptions(),
                 stores=stores,
                 issuer_calls=issuer.calls,
                 pods=pod_links(redis_url),
@@ -88,7 +89,6 @@ def felix_of(pod, issuer):
     account = new_account(pod.stores)
     token = issuer.refresh_token_for(account.id)
     member = signed_in_member(pod.stores, pod.config, account=account, refresh_token=token)
-    issuer.subject_claims[account.id]["groups"] = [AGENT_ADDERS_GROUP]
     return SimpleNamespace(id=account.id, cookie=member.session.cookie_header)
 
 
@@ -116,7 +116,7 @@ def felix_watching(pod, felix, table_id) -> Iterator[None]:
 
 @pytest.fixture
 def felix_at_a_table(pods):
-    """Felix, who may add agents, and the id of the table he opened on the first pod."""
+    """Felix, who owns the agents, and the id of the table he opened on the first pod."""
     felix = felix_of(pods[0], pods[0].issuer)
     opened = httpx2.post(
         f"{pods[0].base_url}{TABLES_PATH}",
@@ -232,6 +232,8 @@ def test_the_reaction_limit_of_a_person_is_spent_across_both_pods(pods, felix_at
 
 def test_an_answer_held_on_one_pod_for_who_may_call_agents_is_the_one_the_other_pod_shows(pods, felix_at_a_table):
     felix, table_id = felix_at_a_table
+
+    pods[0].issuer.subject_claims[felix.id]["groups"] = [A_CALLERS_GROUP]
 
     with felix_watching(pods[0], felix, table_id):
         shown_on_first = agents_at(pods[0], felix, table_id)["shown"]

@@ -6,6 +6,7 @@ license = "MIT"
 requires-python = ">=3.15"
 dependencies = [
     "alembic>=1.16",
+    "cryptography>=50.0.2",
     "fastapi>=0.123.7",
     "overnightworks-agents[mcp-server,mcp-client,redis]",
     "overnightworks-logline",
@@ -28,7 +29,7 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.uv.sources]
-overnightworks-agents = { git = "https://github.com/overnightworks/agents", tag = "v0.113.0" }
+overnightworks-agents = { git = "https://github.com/overnightworks/agents", tag = "v0.115.0" }
 overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v0.51.0" }
 overnightworks-logline = { git = "https://github.com/overnightworks/logline", tag = "v1.22.0" }
 overnightworks-tandem = { git = "https://github.com/overnightworks/tandem", tag = "v0.22.0" }
@@ -233,7 +234,6 @@ layers = ["main", "app"]
 [dependency-groups]
 dev = [
     "coverage>=7.10.0",
-    "cryptography>=50.0.2",
     "httpx2>=2.13.1",
     "import-linter>=2.3",
     "overnightworks-design[catalogs]",

@@ -12,13 +12,13 @@ class InMemoryHeldAnswers:
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
-        self._answers: dict[str, tuple[bool, float]] = {}
+        self._answers: dict[str, tuple[frozenset[str], float]] = {}
 
-    async def held(self, session_id: str) -> bool | None:  # NOSONAR(S7503) HeldAnswers port is async
+    async def held(self, session_id: str) -> frozenset[str] | None:  # NOSONAR(S7503) HeldAnswers port is async
         held = self._answers.get(session_id)
         return None if held is None or self._clock() >= held[1] else held[0]
 
     async def hold(  # NOSONAR(S7503) HeldAnswers port is async
-        self, session_id: str, *, is_member: bool, seconds: float
+        self, session_id: str, *, groups: frozenset[str], seconds: float
     ) -> None:
-        self._answers[session_id] = (is_member, self._clock() + seconds)
+        self._answers[session_id] = (groups, self._clock() + seconds)

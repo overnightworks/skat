@@ -244,13 +244,13 @@ class TableService(LobbyReads, TableReads):
         )
 
     def send_away(
-        self, actor: Actor, command: SendAway, attendance: Attendance, is_member: bool
+        self, actor: Actor, command: SendAway, attendance: Attendance, sender_groups: frozenset[str]
     ) -> CommandResult | None:
         """Free an agent's chair at once, in every phase of a hand, and take the place from its standing in the same
         transaction: the agent's book row gets a higher epoch and no invitation. The hand waits for a sitter.
 
-        `actor` must be at the table and a member of the calling group (`is_member`) or the agent's owner, else
-        `not-allowed`, which writes no receipt. A replay and a refusal write no book row.
+        `actor` must be at the table and the agent's owner or a holder of that owner's group among `sender_groups`,
+        else `not-allowed`, which writes no receipt. A replay and a refusal write no book row.
         """
         return self._run_command(
             actor,
@@ -259,7 +259,7 @@ class TableService(LobbyReads, TableReads):
             command.command_id,
             SEND_AWAY_COMMAND,
             send_away_payload(command),
-            lambda table: decide_send_away_by(table, command, actor, attendance, is_member),
+            lambda table: decide_send_away_by(table, command, actor, attendance, sender_groups),
             lambda transaction, table: save_book_after_send_away(transaction, table.id, command.agent_account),
         )
 
@@ -346,7 +346,7 @@ class TableService(LobbyReads, TableReads):
         *,
         viewer_account: str,
         viewer_present: bool,
-        viewer_is_member: bool,
+        viewer_groups: frozenset[str],
     ) -> TableOffers | EndedTable | None:
         """Each call's offer, each seated agent's and what the control shows; see `offers_at`."""
         return offers_at(
@@ -356,7 +356,7 @@ class TableService(LobbyReads, TableReads):
             self._now(),
             viewer_account=viewer_account,
             viewer_present=viewer_present,
-            viewer_is_member=viewer_is_member,
+            viewer_groups=viewer_groups,
             admission_at=lambda table: agent_admission(self.hooks.sharing, table, attendance, self._now()),
         )
 

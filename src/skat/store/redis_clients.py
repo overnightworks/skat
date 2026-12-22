@@ -1,5 +1,5 @@
 """The clients of the Redis every pod shares: the limits webauth spends, the channel tandem wakes the pods on, the
-leases that count who watches a table, the reactions thrown at tables, the held answers of who may call agents, and the
+leases that count who watches a table, the reactions thrown at tables, the held groups of who may call agents, and the
 place store agents keeps its listen record, its leases and its members' facts in.
 """
 
@@ -93,5 +93,5 @@ def shared_reactions(redis_url: str, *, clock: Callable[[], float] | None = None
 
 
 def shared_held_answers(redis_url: str) -> RedisHeldAnswers:
-    """The answers of who may call agents, held for each session and shared by every pod."""
+    """The groups that may let a person call agents, held for each session and shared by every pod."""
     return RedisHeldAnswers(_shared_async_client(redis_url), key_prefix=WAKE_KEY_PREFIX)

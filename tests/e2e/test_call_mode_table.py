@@ -6,7 +6,6 @@ import pytest
 from playwright.sync_api import expect
 
 from skat.web.call import CALL_ORIGIN_PATH
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
@@ -32,6 +31,7 @@ from tests.e2e.support.series import game_list
 from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
 from tests.e2e.support.tables import chairs_of, open_new_table, sit_in, table_id_of
 from tests.support.played_game import CARDS_IN_A_GAME
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -314,7 +314,7 @@ def test_the_result_in_a_call_offers_weiter_the_speaker_and_the_menu_key_inside_
         framing_server,
         member_of,
         page_errors,
-        {**form_factor, "server": framing_server, "groups": (AGENT_ADDERS_GROUP,)},
+        {**form_factor, "server": framing_server, "groups": (A_CALLERS_GROUP,)},
         console=False,
     )
     table.play_out(CARDS_IN_A_GAME)
@@ -344,7 +344,7 @@ def test_a_tap_on_the_winners_pile_of_a_framed_table_shows_the_last_trick(
         framing_server,
         member_of,
         page_errors,
-        {**form_factor, "server": framing_server, "groups": (AGENT_ADDERS_GROUP,)},
+        {**form_factor, "server": framing_server, "groups": (A_CALLERS_GROUP,)},
         console=False,
     )
     table.play_out(CARDS_IN_A_TRICK)
