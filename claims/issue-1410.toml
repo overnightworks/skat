@@ -1,0 +1,8 @@
+claim_id = "84a3909675bb4ba1b5f277a759720eb5"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "b0362214df9e2f1aa2b9bfcfae2f9a434cb22057"
+branch = "claude/issue-1410-webauth-session-store"
+scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "src/skat/host/app.py", "src/skat/store/migrate.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/sessions.py", "src/skat/store/sign_in.py", "src/skat/web/lobby.py", "src/skat/web/routes.py", "src/skat/web/sign_in.py", "src/skat/web/streams.py", "uv.lock"]
+opened_commit = "e5f30d6af5af2d3bce4288b06d86921144570c97"
+whole_reason = "The pin breaks skat's adapter, and the store, the migration and the pin answer one question: do two releases read the same sessions."
