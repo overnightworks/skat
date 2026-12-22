@@ -49,7 +49,7 @@ from skat.table.records import PlanMode
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
 
-    from agents.mcp_server import PersonRequest
+    from agents.mcp_server import AdmittedCall, PersonRequest
     from agents.tools import JsonObject
     from fastapi import FastAPI
     from starlette.types import Scope
@@ -424,7 +424,7 @@ class McpAccess:
 
 def _hearing_agent(
     agent_heard: Callable[[str, AgentFacts], Awaitable[None]],
-) -> Callable[[Caller, Scope], Awaitable[None]]:
+) -> AdmittedCall:
     """What the front awaits for every admitted call: an agent's facts go to `agent_heard`."""
 
     async def hear_agent(caller: Caller, scope: Scope) -> None:
