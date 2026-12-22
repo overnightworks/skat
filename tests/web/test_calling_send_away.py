@@ -235,7 +235,8 @@ class TestASendAwayThatChangesNothing(CallingTable):
 
     def test_a_person_without_a_stream_is_not_allowed_and_costs_no_grant(self, skat, issuer, felix, table_id):
         absent = person(skat, issuer)
-        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
+        join_callers_of(issuer, felix, absent)
+        with listening(skat, issuer, absent, "Nova", NOVA) as nova:
             nova.sit_down(table_id, 2)
             key = only_row(skat, felix, table_id)["key"]
             before = refresh_grants(issuer)

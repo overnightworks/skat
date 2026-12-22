@@ -93,7 +93,8 @@ class TestTheControlListsTheAgentsASessionsPersonMayCall(CallingTable):
     ):
         absent = person(skat, issuer)
 
-        with listening(skat, issuer, felix, "Nova", NOVA):
+        with listening(skat, issuer, absent, "Nova", NOVA) as nova:
+            nova.sit_down(table_id, 2)
             answer = read_control(skat, absent, table_id)
 
         assert (answer.json(), refresh_grants(issuer)) == ({"shown": False, "full": False, "rows": []}, 0)
@@ -508,8 +509,9 @@ class TestACallThatChangesNothing(CallingTable):
 
     def test_a_person_without_a_stream_is_not_allowed_and_costs_no_grant(self, skat, issuer, felix, table_id):
         absent = person(skat, issuer)
-        with listening(skat, issuer, felix, "Nova", NOVA) as nova:
-            key = only_row(skat, felix, table_id)["key"]
+        with listening(skat, issuer, absent, "Nova", NOVA) as nova:
+            with streams_of(skat, table_id, [(absent.headers, None)]):
+                key = only_row(skat, absent, table_id)["key"]
             before = refresh_grants(issuer)
 
             answer = call(skat, absent, table_id, key)
