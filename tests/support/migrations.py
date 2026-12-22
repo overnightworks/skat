@@ -7,7 +7,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from alembic.util.exc import CommandError
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, insert, select, text
 
 from skat.store.migrate import MIGRATIONS_DIRECTORY, migrate
 from skat.store.schema import serving_revisions
@@ -116,6 +116,12 @@ def release_source(directory: Path, *revisions: FixtureRevision) -> Path:
     shutil.copytree(CHECKOUT_SOURCE, source, ignore=shutil.ignore_patterns("__pycache__"))
     write_revisions(source / "skat" / "store" / "migrations" / "versions", *revisions)
     return source
+
+
+def applied_revisions(engine) -> set[str]:
+    """The revisions Alembic holds the database at."""
+    with engine.connect() as connection:
+        return set(connection.execute(text("SELECT version_num FROM alembic_version")).scalars())
 
 
 def served_revisions(engine) -> set[str]:

@@ -1,9 +1,15 @@
 import pytest
-from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from skat.store.migrate import migrate
-from tests.support.migrations import FixtureRevision, head_revision, served_revisions, upgrade_to, write_revisions
+from tests.support.migrations import (
+    FixtureRevision,
+    applied_revisions,
+    head_revision,
+    served_revisions,
+    upgrade_to,
+    write_revisions,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -71,6 +77,4 @@ class TestTheRevisionsTheDatabaseServes:
         with pytest.raises(DBAPIError):
             upgrade_to(engine, "p2", extra_versions=tmp_path)
 
-        with engine.connect() as connection:
-            applied = connection.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
-        assert (served_revisions(engine), applied) == ({head_revision()}, [head_revision()])
+        assert (served_revisions(engine), applied_revisions(engine)) == ({head_revision()}, {head_revision()})

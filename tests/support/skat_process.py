@@ -61,8 +61,10 @@ def _process_environment(environment: Mapping[str, str], source: Path) -> dict[s
     return {"PATH": os.environ["PATH"], "PYTHONPATH": str(source), **environment}
 
 
-def migrate_as_release(environment: Mapping[str, str], source: Path) -> None:
-    """Runs `skat migrate` of the release whose source tree is `source`, as a rollout's migration step does."""
+def migrate_as_release(environment: Mapping[str, str], source: Path) -> str:
+    """Runs `skat migrate` of the release whose source tree is `source`, as a rollout's migration step does, and
+    returns what it logged.
+    """
     finished = subprocess.run(  # noqa: S603 - the interpreter and the fixed program text are the test's own
         [sys.executable, "-c", MIGRATE],
         env=_process_environment(environment, source),
@@ -73,6 +75,7 @@ def migrate_as_release(environment: Mapping[str, str], source: Path) -> None:
         check=False,
     )
     assert finished.returncode == 0, f"skat migrate failed:\n{finished.stdout}{finished.stderr}"
+    return finished.stdout
 
 
 def _arriving_by(deadline: float, events: Iterator[str]) -> Iterator[str]:
