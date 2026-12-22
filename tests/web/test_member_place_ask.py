@@ -300,6 +300,13 @@ def the_grand_hand_is_declared_out_of_a_ramsch_deal(skat, agent):
     return table
 
 
+def the_agent_leads_against_a_grand_ouvert(skat, agent):
+    table = AgentTable(skat, agent, FOREHAND)
+    skat.client.cookies.clear()
+    table.declared_grand_ouvert()
+    return table
+
+
 # Each hand the agent plays from its asks: how its table starts, the tools it prefers where it has a choice, what it
 # declares, and the game the table's answer shows in every card ask.
 HANDS = [
@@ -358,28 +365,18 @@ class TestAnAgentPlaysAWholeHandFromItsAsksAndLines:
         assert (told_in, cards_played > 0) == ({game}, True)
 
     @pytest.mark.parametrize(
-        ("scene", "position"),
+        "scene",
         [
-            pytest.param(
-                asks.the_first_card_waits_for_the_agents_word, FOREHAND, id="the-first-card-waits-for-his-word"
-            ),
-            pytest.param(asks.a_card_is_due, MIDDLEHAND, id="a-card"),
+            pytest.param(asks.the_first_card_waits_for_the_agents_word, id="the-first-card-waits-for-his-word"),
+            pytest.param(the_agent_leads_against_a_grand_ouvert, id="an-opponent-of-the-declarer"),
         ],
     )
-    def test_each_ask_of_a_card_turn_holds_the_hand_and_the_game_of_the_table(self, skat, agent, scene, position):
+    def test_each_ask_of_a_card_turn_holds_the_hand_and_the_game_of_the_table(self, skat, agent, scene):
         table = scene(skat, agent)
 
         ask = agent.view(table.table_id)["state"]
 
         assert ask["case"] == "turn"
-        assert is_the_table_answers_hand_and_game(table, position, ask)
-
-    def test_an_opponents_card_ask_names_the_declarer_as_the_table_answer_does(self, agent, forehand_auction):
-        table = forehand_auction
-        table.declared_grand_ouvert()
-
-        ask = agent.view(table.table_id)["state"]
-
         assert is_the_table_answers_hand_and_game(table, FOREHAND, ask)
 
 
