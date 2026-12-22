@@ -1,0 +1,7 @@
+claim_id = "95ac18743bfe41778fc2c391e995d0f6"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "e0577c6e5d5a6c551656a10fab1ea4a585ebd36e"
+branch = "claude/issue-1411-release-before-starts-again"
+scope = ["docs/ARCHITECTURE.md", "src/skat/store/migrate.py"]
+opened_commit = "a78b10fc402fa9e7be2aa331c5c8e753d07b3a7b"
