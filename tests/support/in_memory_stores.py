@@ -24,9 +24,20 @@ def in_process_rate_limits() -> SingleProcessRateLimitBackend:
     return SingleProcessRateLimitBackend()
 
 
+class UnusedWebPushSubscriptions:
+    """The web push port of an app whose test drives no subscription; the tests that do hand over the Postgres store."""
+
+    def store(self, account_id, *, endpoint, p256dh, auth, language):
+        raise NotImplementedError
+
+    def remove(self, account_id, subscription_id):
+        raise NotImplementedError
+
+
 def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -> dict[str, object]:
-    """The keyword arguments of `create_app` that other pods would share: here the ones one process keeps alone. The
-    agents' leases run on `chair_clock` and end where `chair_scheduler`, if it keeps the store's timers, advances.
+    """The keyword arguments of `create_app` that other pods would share: here the ones one process keeps alone, and
+    a web push port that no test through here reaches. The agents' leases run on `chair_clock` and end where
+    `chair_scheduler`, if it keeps the store's timers, advances.
     """
     lease_clock = {} if chair_clock is None else {"clock": chair_clock}
     store_timer = getattr(chair_scheduler, "store_timer", None)
@@ -38,4 +49,4 @@ def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -
         reactions=InMemoryReactionLog(**lease_clock),
         held_answers=InMemoryHeldAnswers(**lease_clock),
     )
-    return {"pods": replace(links, **overrides)}
+    return {"web_push": UnusedWebPushSubscriptions(), "pods": replace(links, **overrides)}

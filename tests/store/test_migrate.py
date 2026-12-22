@@ -31,6 +31,7 @@ STORE_TABLES = {
     "accounts",
     "sessions",
     "serving_revisions",
+    "web_push_subscriptions",
 }
 
 

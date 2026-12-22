@@ -589,6 +589,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "overnightworks-agents", extra = ["mcp-client", "mcp-server", "redis"] },
     { name = "overnightworks-logline" },
@@ -606,7 +607,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
-    { name = "cryptography" },
     { name = "httpx2" },
     { name = "import-linter" },
     { name = "overnightworks-design", extra = ["catalogs"] },
@@ -625,6 +625,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.123.7" },
     { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.112.0" },
     { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.22.0" },
@@ -642,7 +643,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7.10.0" },
-    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "import-linter", specifier = ">=2.3" },
     { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.48.0" },

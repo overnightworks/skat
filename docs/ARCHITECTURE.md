@@ -115,6 +115,7 @@ Redis holds nothing durable: its restart resets the limit windows and each pod r
 - **A table's id** is an unguessable link, not a secret. A **rule set** is read only by the account that saved it.
 - **A table's cards** reach a viewer only through the view built for that viewer's seat (`skat.table.views`), so no route or tool can leak a hidden card.
 - **The call origin** (`SKAT_CALL_ORIGIN`) alone may frame Skat; framing grants it nothing, though a compromised one could trick people into clicks and misplace videos with `placed`, which controls only which chairs are see-through and reads nothing of the table. The person key is an unkeyed pseudonym: whoever holds the subjects (the call's server, the realm's admins) can derive and link it across tables; to anyone else it is opaque.
+- **A web push address** is chosen by the client, and a server that posts to any address a client names can be aimed at its own network. So Skat stores an address only at the push services of the browsers' makers, listed in `skat.web.web_push_target`, and stores the form rebuilt from its parsed parts, which no second parser reads as another host.
 - **The proxy hops** in `SKAT_TRUSTED_PROXIES` may state the client address.
 - **The shared Redis** holds client addresses, table and account ids and agents' names and owners, each only briefly. Whoever reaches it can spend or clear limits and show a false agent name or owner, or end an agent's lease, but cannot seat an agent or grant a call.
 - **The page build** is part of the image. The ids of its `looks.json` reach the style and throw routes' admission, `tables.style` and the MCP tool's text, bounded by `LOOK_ID_PATTERN`.
@@ -123,6 +124,8 @@ Redis holds nothing durable: its restart resets the limit windows and each pod r
 ### Persistence
 
 Postgres holds every table, its running hand as append-only step logs replayed through the engine, the finished games, receipts and sessions. A finished game is never deleted, and an ended table with games stays; one without games is forgotten after `SKAT_ENDED_TABLE_DAYS`. Every command a person or an agent sends stores a receipt under (account, command id), so a retry replays its first outcome. Sessions are stored under the SHA-256 of their id, so a dump yields no usable cookie.
+
+About a device Postgres holds only what its browser hands over to be rung, one row per browser: the push address, the two keys a message is encrypted for, the language, the account and when the row was last stored. An account keeps the ten rows stored most recently and removes one of its own by id. Nothing is sent to them yet.
 
 ### Presence and Redis
 

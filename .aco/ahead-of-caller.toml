@@ -1,4 +1,9 @@
 [[code]]
+path = "src/skat/web/web_push.py"
+item = "#1315"
+reason = "No page calls the routes that store and remove a browser's web push subscription and nothing sends to one, so they, their store and the accepted push services run only in tests until #1315's sender and its switch call them."
+
+[[code]]
 path = "src/skat/table/sharing.py"
 item = "#1159"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #1159 passes the realm's list from the composition root."

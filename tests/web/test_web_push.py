@@ -2,6 +2,7 @@
 
 import base64
 import secrets
+from functools import partial
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -13,6 +14,7 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import web_push_subscriptions
 from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
+from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 from tests.web.support.skat import Skat
 
 pytestmark = pytest.mark.postgres
@@ -183,6 +185,25 @@ class TestStoring:
         assert [devices.removed(anna, each) for each in ids] == [204, 404, *[204] * 9]
         assert devices.removed(ben, bens) == 204
 
+    def test_two_devices_stored_at_once_leave_the_account_ten(self, devices):
+        anna, _ = devices.person()
+        oldest = devices.stored(anna, subscription())
+        for _ in range(9):
+            devices.stored(anna, subscription())
+        stores = [WorkInAThread(partial(devices.stored, anna, subscription())) for _ in range(2)]
+
+        # Both stores are under way before either can finish: the first has to remove the row held here.
+        with devices.engine.begin() as connection:
+            held = select(web_push_subscriptions).where(web_push_subscriptions.c.id == oldest)
+            connection.execute(held.with_for_update())
+            for waiting, store in enumerate(stores, start=1):
+                store.start()
+                wait_until_a_session_waits_for_a_lock(devices.engine, store, sessions=waiting)
+        for store in stores:
+            store.join()
+
+        assert len(devices.rows()) == 10
+
     @pytest.mark.parametrize("subscription_id", ["0" * 32, "unknown"])
     def test_an_unknown_id_is_not_found(self, devices, subscription_id):
         anna, _ = devices.person()
@@ -222,7 +243,7 @@ class TestRefusing:
             pytest.param({"p256dh": base64url(b"\x04" + bytes(range(63)))}, id="a key of the wrong length"),
             pytest.param({"p256dh": base64url(b"\x02" + bytes(range(32)))}, id="a compressed key"),
             pytest.param({"p256dh": base64url(b"\x04" + bytes([1]) * 64)}, id="a point off the curve"),
-            pytest.param({"p256dh": "dev1ce-k\u00e9y"}, id="a key that is no ASCII text"),
+            pytest.param({"p256dh": "\u00e9" * 87}, id="a key that is no ASCII text"),
             pytest.param({"auth": base64url(bytes(range(15)))}, id="a secret of 15 bytes"),
             pytest.param({"auth": base64url(bytes(range(17)))}, id="a secret of 17 bytes"),
             pytest.param({"auth": base64url(bytes(range(16))) + "=="}, id="a padded secret"),

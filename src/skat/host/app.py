@@ -71,6 +71,7 @@ from skat.web.streams import StreamSlots, StreamSource, create_streams_router
 from skat.web.style import create_style_router
 from skat.web.tables import create_tables_router
 from skat.web.wakes import SharedWakes, WakeList
+from skat.web.web_push import create_web_push_router
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
@@ -93,6 +94,7 @@ if TYPE_CHECKING:
     from skat.web.settings import ServerSettings
     from skat.web.sign_in import ExpirableSessions
     from skat.web.wakes import WakeChannel
+    from skat.web.web_push import WebPushSubscriptions
 
 
 UNPLAYED_SWEEP_SECONDS: Final = 3600
@@ -626,6 +628,7 @@ def create_app(
     page_build: Path,
     tables: TableService,
     rule_sets: RuleSetService,
+    web_push: WebPushSubscriptions,
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
@@ -661,6 +664,7 @@ def create_app(
     membership = _caller_membership(relying_party, sign_in_configs, stores, pods.held_answers)
     app.include_router(create_calling_router(tables, presence, roster, membership))
     app.include_router(create_rule_sets_router(rule_sets))
+    app.include_router(create_web_push_router(web_push))
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(
