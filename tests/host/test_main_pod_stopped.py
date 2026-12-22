@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 import httpx2
 import pytest
-from logline.testing import parse_lines
 
 from skat.web.constants import HEALTH_PATH
 from tests.web.support.presence import view_of_version
@@ -24,7 +23,7 @@ WITHIN_SECONDS = 30
 
 
 def error_lines(process: SkatProcess) -> list[LogLine]:
-    return [line for line in parse_lines(process.output(), strict=False) if line["level"] in {"error", "critical"}]
+    return [line for line in process.lines() if line["level"] in {"error", "critical"}]
 
 
 def test_a_stopped_pod_ends_its_stream_cleanly_and_the_table_goes_on_at_the_other_pod(fresh_pods):
