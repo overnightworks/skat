@@ -6,6 +6,7 @@ from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse, PlainTextResponse
+from logline.testing import captured
 
 from skat.engine.bidding import VALID_BIDS, Awaiting, Bid, BidRefusal, Declared, Hold, Pass
 from skat.engine.deal import Position, seats_from
@@ -61,7 +62,6 @@ from skat.web.mcp import (
 )
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
-from tests.support.log_lines import lines_of, logged
 from tests.support.payload_cards import CARDS_BY_SEAT, DEALER_SEAT, SKAT_CARDS, cards_in, wire_cards
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import agent_account_id, person_passes, person_steps
@@ -687,30 +687,30 @@ class TestAuctionSteps:
         ],
     )
     def test_a_step_refused_before_it_is_a_table_command_writes_a_line_with_the_tool_and_the_reason(
-        self, agent, middlehand_auction, capsys, tool, changes, reuses_id, reason
+        self, agent, middlehand_auction, tool, changes, reuses_id, reason
     ):
         table = middlehand_auction
         if reuses_id:
             agent.take_step(AUCTION_BID_TOOL, table, command_id="agent-step-reused", value=VALID_BIDS[0])
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             agent.take_step(tool, table, command_id="agent-step-reused", **changes)
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (line["tool_name"], line["outcome"], line["reason"]) == (tool, logline.Outcome.REFUSED, reason)
 
     def test_a_step_whose_route_gives_no_usable_answer_writes_a_failed_line_with_the_tool_and_route_failed(
-        self, skat, agent, middlehand_auction, capsys, monkeypatch
+        self, skat, agent, middlehand_auction, monkeypatch
     ):
         def broken(*_arguments, **_keywords):
             raise HTTPException(status_code=500)
 
         monkeypatch.setattr(skat.tables, "run", broken)
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-broken")
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (line["tool_name"], line["outcome"], line["reason"]) == (
             AUCTION_PASS_TOOL,
             logline.Outcome.FAILED,
@@ -727,17 +727,17 @@ class TestAuctionSteps:
         ],
     )
     def test_a_route_answer_that_is_no_refusal_passes_unchanged_and_writes_a_refused_line_with_route_refused(
-        self, agent, middlehand_auction, capsys, monkeypatch, answer_of_route
+        self, agent, middlehand_auction, monkeypatch, answer_of_route
     ):
         async def answering(*_arguments, **_keywords):
             return answer_of_route
 
         monkeypatch.setattr("skat.web.command_routes.command_answer", answering)
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             answer = agent.take_step(AUCTION_PASS_TOOL, middlehand_auction, command_id="agent-step-answered")
 
-        (line,) = lines_of(lines, "tool_not_run.ended")
+        (line,) = logs.events("tool_not_run.ended")
         assert (answer.is_error, answer.text) == (True, answer_of_route.body.decode())
         assert (line["tool_name"], line["outcome"], line["reason"]) == (
             AUCTION_PASS_TOOL,

@@ -12,13 +12,13 @@ from agents.mcp_server.redis_place_store import CLAIM_FOR
 from agents.member import LEASE_SECONDS
 from agents.turn import Principal
 from logline import Outcome
+from logline.testing import captured
 
 from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS, ROSTER_READ_FAILED_EVENT
 from skat.web.presence_line import EVENT, PresenceTimer
 from skat.web.presence_roster import SEEN_FOR_SECONDS, PresenceStoppedError, SeenGenerations
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.idle_presence import AGENT_FACTS, AGENT_ISSUER
-from tests.support.log_lines import lines_of, logged
 from tests.web.support.presence import OTHER_TABLE, TABLE, Notes, presence_on, run
 
 AGENT = "agent"
@@ -157,20 +157,20 @@ class TestALapse:
 
         assert [type(failure) for failure in agent_record.handler_failures] == [PresenceStoppedError]
 
-    def test_writes_its_line_with_the_tables_it_stored(self, presence, agent_record, time, capsys):
-        with logged(capsys) as lines:
+    def test_writes_its_line_with_the_tables_it_stored(self, presence, agent_record, time):
+        with captured("skat") as logs:
             lapse_after_another_pod_renewed(presence, agent_record, time)
 
-        (line,) = [each for each in lines_of(lines, EVENT) if each["timer"] == PresenceTimer.LEASE_LAPSE]
+        (line,) = [each for each in logs.events(EVENT) if each["timer"] == PresenceTimer.LEASE_LAPSE]
         assert (line["outcome"], line["table_count"]) == (Outcome.OK, len(TABLES))
 
-    def test_writes_its_failure_by_type_and_never_the_account(self, presence, agent_record, time, holds, capsys):
+    def test_writes_its_failure_by_type_and_never_the_account(self, presence, agent_record, time, holds):
         holds.leave_failures = [ConnectionError(AGENT)]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             lapse_after_another_pod_renewed(presence, agent_record, time)
 
-        (line,) = [each for each in lines_of(lines, EVENT) if each["timer"] == PresenceTimer.LEASE_LAPSE]
+        (line,) = [each for each in logs.events(EVENT) if each["timer"] == PresenceTimer.LEASE_LAPSE]
         assert (line["outcome"], line["level"], AGENT in str(line)) == (Outcome.FAILED, "warning", False)
 
 
@@ -237,16 +237,16 @@ class TestASeating:
         assert noted_tables(notes) == [TABLE]
 
     def test_while_the_lease_roster_cannot_be_read_notes_nothing_and_logs_the_failure(
-        self, presence, agent_record, time, notes, capsys
+        self, presence, agent_record, time, notes
     ):
         run(agent_record.renew(PRINCIPAL, AGENT_FACTS))
         agent_record.reading_fails = [UNREACHABLE]
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             presence.chair_taken(TABLE)
             run(time.advance(0))
 
-        assert (notes.calls, len(lines_of(lines, ROSTER_READ_FAILED_EVENT))) == ([], 1)
+        assert (notes.calls, len(logs.events(ROSTER_READ_FAILED_EVENT))) == ([], 1)
 
 
 class TestTheGenerationsAPodKeeps:

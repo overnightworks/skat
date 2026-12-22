@@ -5,6 +5,7 @@ a stream, and „Weiter“ is a tool.
 import pytest
 from agents.mcp_server import PlaceStoreError
 from agents.member import LEASE_SECONDS
+from logline.testing import captured
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
@@ -19,7 +20,6 @@ from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.idle_presence import AGENT_FACTS
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
-from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT
 from tests.support.sign_in_settings import MCP_GROUP, TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import SUBJECT, Agent, person_passes
@@ -613,20 +613,20 @@ class TestWhenTheTablesCannotBeRead:
         store.tables_of = tables_of
 
     def test_a_failed_read_at_a_lapse_is_retried_and_loses_neither_the_wake_nor_the_hold(
-        self, skat, time, undealt_table, hold_seconds, capsys
+        self, skat, time, undealt_table, hold_seconds
     ):
         owner, table_id = undealt_table
         with streams_of(skat, table_id, [(owner, None)]) as (messages,):
             advance(skat, time, CALL_EVERY_SECONDS)
             self.failing_once(skat.store)
-            with logged(capsys) as lines:
+            with captured("skat") as logs:
                 advance(skat, time, LEASE_SECONDS - CALL_EVERY_SECONDS + 1)
             advance(skat, time, CHAIR_RELEASE_RETRY_SECONDS)
             woken = next(message for message in messages if message["chairs"][UNDEALT_AGENT_SEAT - 1]["is_away"])
 
             advance(skat, time, hold_seconds)
 
-        assert failed_timers(lines) == [(PresenceTimer.LEASE_LAPSE, "warning")]
+        assert failed_timers(logs) == [(PresenceTimer.LEASE_LAPSE, "warning")]
         assert woken["chairs"][UNDEALT_AGENT_SEAT - 1]["is_away"] is True
         assert UNDEALT_AGENT_SEAT not in occupied_seats(skat, table_id)
 

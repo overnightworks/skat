@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import pytest
+from logline.testing import captured
 
 from skat.engine.bidding import Pass
 from skat.engine.deal import Position, next_dealer
@@ -14,7 +15,6 @@ from skat.web.ready import (
     TABLE_STOP_CONTINUING_SUFFIX,
 )
 from skat.web.tables import TABLES_PATH
-from tests.support.log_lines import logged
 from tests.support.payload_cards import DEALER_SEAT, seated_three
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.presence import (
@@ -283,7 +283,7 @@ class TestWeiter:
 
 
 class TestRetry:
-    def test_a_deal_lost_after_the_commit_follows_the_retry_and_a_further_retry_deals_nothing(self, hold, time, capsys):
+    def test_a_deal_lost_after_the_commit_follows_the_retry_and_a_further_retry_deals_nothing(self, hold, time):
         store = OvertakenStore()
         server = Skat(lambda: hold, store=store, chair_clock=time.clock, chair_scheduler=time)
 
@@ -299,11 +299,11 @@ class TestRetry:
                     WEITER_COMMAND_ID,
                     lambda: setattr(store, "meanwhile", store_goes_down),
                 )
-                with logged(capsys) as lines:
+                with captured("skat") as logs:
                     first = weiter(server, people[2][0], table_id)
                 assert first.status_code == 200, first.text
                 assert store.tables[table_id].hand is None
-                assert failed_timers(lines) == [(PresenceTimer.NEXT_DEAL, "warning")]
+                assert failed_timers(logs) == [(PresenceTimer.NEXT_DEAL, "warning")]
 
                 retried = weiter(server, people[2][0], table_id)
                 dealt = store.tables[table_id]

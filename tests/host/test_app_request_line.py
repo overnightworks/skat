@@ -5,6 +5,7 @@ import pytest
 import structlog.testing
 from fastapi.testclient import TestClient
 from logline import Outcome
+from logline.testing import captured
 from webauth.config import installed_web_auth_config
 
 from skat.host.app import create_app
@@ -14,7 +15,6 @@ from skat.web.tables import TABLE_READ_REFUSED_EVENT, TABLES_PATH
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.in_memory_stores import in_memory_stores, single_pod
-from tests.support.log_lines import logged
 from tests.support.page_build import FIXTURE_DIRECTORY, IMMUTABLE_FILE
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import signed_in_member
@@ -105,17 +105,17 @@ class TestRequestLine:
         assert (answer.status_code, line["route"]) == (200, APP_ASSET_PATH)
 
     def test_a_refused_read_writes_its_refusal_line_on_the_request_lines_trace_and_leaves_the_request_line_alone(
-        self, app, stores, browser, capsys
+        self, app, stores, browser
     ):
         member = signed_in_member(stores, installed_web_auth_config(app))
         unknown = TableId.random().value
 
-        with logged(capsys) as lines:
+        with captured("skat") as logs:
             answer = browser.get(f"{TABLES_PATH}/{unknown}", headers={"cookie": member.session.cookie_header})
 
-        (request,) = request_lines_of(lines)
+        (request,) = logs.request_lines()
         assert (answer.status_code, request["status"]) == (404, 404)
-        assert [line["event"] for line in lines if line.get("trace_id") == request["trace_id"]] == [
+        assert [line["event"] for line in logs.all() if line.get("trace_id") == request["trace_id"]] == [
             TABLE_READ_REFUSED_EVENT,
             logline.REQUEST_EVENT,
         ]
