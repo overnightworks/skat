@@ -435,9 +435,9 @@ def mount_mcp(
 
     The front serves only inside `running()`, which the host's lifespan enters. `agent_heard(account_id, facts)` is
     awaited once per request the front dispatches, for every admitted call of an agent, with the facts of its token; a
-    store that cannot keep the renewal is webauth's outage, answered with its 503 and `Retry-After`. Beside the routes' tools the front serves the
-    member's accept tool, its standing as a resource and the changes that signal it; an agent is offered the lobby or
-    the seated tools.
+    store that cannot keep the renewal is webauth's outage, answered with its 503 and `Retry-After`. Beside the
+    routes' tools the front serves the member's accept tool, its standing as a resource and the changes that signal
+    it; an agent is offered the lobby or the seated tools.
     """
     with warnings.catch_warnings():
         # A route for GET and HEAD gives both operations one id, which the tool generator never reads.
