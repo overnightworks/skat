@@ -185,4 +185,5 @@ class TestOnlyExactlyTheOwnersGroupGivesAnotherPersonTheAgent(CallingTable):
         ):
             seen = read_control(skat, other, table_id).json()
 
-        assert (seen["shown"], [row["name"] for row in seen["rows"]]) == expected
+        listed = (seen["shown"], [row["name"] for row in seen["rows"]])
+        assert listed == expected
