@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { drawnAt, mark, takeAllAway } from "./anchors.fixtures.ts";
-import { boxAt, marks, partAt, placeAt, type Anchor } from "./anchors.ts";
+import { drawnAt, mark, markBackdrop, takeAllAway } from "./anchors.fixtures.ts";
+import { boxAt, clipBackdrops, marks, partAt, placeAt, tileAt, type Anchor } from "./anchors.ts";
 
 const SLOT: Anchor = { role: "trick-slot", seat: 1 };
 const PLACE = { x: 200, y: 300, width: 64, turn: 0 };
 const SEVEN: Anchor = { role: "held", card: { suit: "karo", rank: "seven" } };
 const ACE: Anchor = { role: "held", card: { suit: "karo", rank: "ace" } };
+
+const CHAIR: Anchor = { role: "chair", seat: 2 };
 
 afterEach(takeAllAway);
 
@@ -143,5 +145,81 @@ describe("a drawn piece of the fixtures", () => {
         played.cancel();
 
         expect(piece.playing).toHaveLength(1);
+    });
+});
+
+describe("the tile a call reads at a chair", () => {
+    it("answers the box, the shape and the corner radii of the element marked as the chair", () => {
+        const tile = drawnAt(PLACE);
+        tile.style.setProperty("--call-tile-shape", " rect ");
+        tile.style.borderRadius = "4px 6px 8px 10px";
+        mark(tile, CHAIR);
+
+        expect(tileAt(2)).toEqual({
+            rect: { x: 168, y: 268, width: 64, height: 64 },
+            shape: "rect",
+            radii: { tl: 4, tr: 6, br: 8, bl: 10 },
+        });
+    });
+
+    it("answers a radius that is no length in px as not a number, which no call is told", () => {
+        const tile = drawnAt(PLACE);
+        tile.style.borderRadius = "50%";
+        mark(tile, CHAIR);
+
+        expect(Object.values(tileAt(2)?.radii ?? {}).every(Number.isNaN)).toBe(true);
+    });
+
+    it("answers nothing for a chair no look marked", () => {
+        mark(drawnAt(PLACE), CHAIR);
+
+        expect(tileAt(1)).toBeUndefined();
+    });
+});
+
+describe("the backdrops a call cuts its windows out of", () => {
+    const clipOf = (element: HTMLElement): string => element.style.getPropertyValue("clip-path");
+
+    it("writes each marked backdrop the clip for the box it stands in", () => {
+        const [first, second] = [drawnAt(PLACE), drawnAt({ ...PLACE, width: 20 })];
+        markBackdrop(first);
+        markBackdrop(second);
+
+        clipBackdrops((owner) => `inset(${String(owner.left)}px ${String(owner.width)}px)`);
+
+        expect(clipOf(first)).toBe("inset(168px 64px)");
+        expect(clipOf(second)).toBe("inset(190px 20px)");
+    });
+
+    it("leaves a backdrop whole when its clip is empty", () => {
+        const element = drawnAt(PLACE);
+        markBackdrop(element);
+        clipBackdrops(() => "inset(1px)");
+
+        clipBackdrops(() => "");
+
+        expect(clipOf(element)).toBe("");
+    });
+
+    it("writes a clip only when it differs from the one written last", () => {
+        const element = drawnAt(PLACE);
+        markBackdrop(element);
+        clipBackdrops(() => "inset(1px)");
+        element.style.removeProperty("clip-path");
+
+        clipBackdrops(() => "inset(1px)");
+        expect(clipOf(element)).toBe("");
+
+        clipBackdrops(() => "inset(2px)");
+        expect(clipOf(element)).toBe("inset(2px)");
+    });
+
+    it("writes nothing to a backdrop once its element is taken away", () => {
+        const element = drawnAt(PLACE);
+        markBackdrop(element)();
+
+        clipBackdrops(() => "inset(1px)");
+
+        expect(clipOf(element)).toBe("");
     });
 });
