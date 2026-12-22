@@ -584,6 +584,7 @@ describe("the reckoning row", () => {
         expect(rows.map(({ won }) => won)).toEqual([false, false, true]);
         expect(rows.map(({ name }) => name)).toEqual([words["result.sideYou"], "player 1", "player 2"]);
         expect(rows.map(({ initial }) => initial)).toEqual(["p", "p", "p"]);
+        expect(rows.map(({ typed }) => typed)).toEqual([false, true, true]);
     });
 
     it("names every row of a watcher by its occupant", () => {
@@ -648,7 +649,7 @@ describe("the reckoning row", () => {
     it("keeps the row of a chair that has been left, named as free", () => {
         const rows = resultView(table(2, {}, { 1: { occupant_name: null } })).rows;
 
-        expect(rows.find(({ seat }) => seat === 1)?.name).toBe(words["result.seatFree"]);
+        expect(rows.find(({ seat }) => seat === 1)).toMatchObject({ name: words["result.seatFree"], typed: false });
     });
 });
 

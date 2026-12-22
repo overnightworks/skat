@@ -106,11 +106,12 @@ describe("gameSheetView of a Ramsch", () => {
 
     it("counts each seat's points and highlights the most, naming a seat stored without a name as nobody", () => {
         expect(
-            view.count.kind === "ramsch" && view.count.seats.map((each) => [each.seat.name, each.points, each.most]),
+            view.count.kind === "ramsch" &&
+                view.count.seats.map((each) => [each.seat.name, each.seat.typed, each.points, each.most]),
         ).toEqual([
-            ["Anna", 12, false],
-            [words["table.seriesNameless"], 20, false],
-            ["Cleo", 88, true],
+            ["Anna", true, 12, false],
+            [words["table.seriesNameless"], false, 20, false],
+            ["Cleo", true, 88, true],
         ]);
     });
 
