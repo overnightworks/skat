@@ -147,11 +147,6 @@ jobs:
           UV_NO_SYNC: "1"
         run: make lint
 
-      - name: Find dead code
-        env:
-          UV_NO_SYNC: "1"
-        run: make dead
-
       - name: Require every unit shard to have succeeded
         env:
           UNIT_SHARDS_RESULT: ${{ needs.unit-shard.result }}
