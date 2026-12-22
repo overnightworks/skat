@@ -1,8 +1,0 @@
-claim_id = "411fd2e69a64472e9be7adc0f40ffd36"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "7e60692f0694ddf6882b9cd923c6a51f50328274"
-branch = "claude/issue-1417-agent-rights-by-owner"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "src/skat/host/app.py", "src/skat/store/held_answers.py", "src/skat/store/redis_clients.py", "src/skat/table/member_place.py", "src/skat/table/send_away.py", "src/skat/table/service.py", "src/skat/web/calling.py", "uv.lock"]
-opened_commit = "3109c959a9b9bacf6d80417e2f37e57d38263333"
-whole_reason = "The pin of agents 0.115.0 breaks every place that passes the old yes or no, so the pin, the groups that replace it from route to table lock and the held display answer change together."
