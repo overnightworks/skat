@@ -13,7 +13,7 @@ from skat.host.app import create_app
 from skat.store.migrate import create_store_engine
 from skat.store.schema import accounts
 from skat.store.sign_in import PostgresSignInStores
-from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, BACKCHANNEL_LOGOUT_PATH
+from skat.web.constants import ACCOUNT_PATH, AUTH_CALLBACK_PATH, AUTH_START_PATH, SIGN_IN_PATHS
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
@@ -105,7 +105,9 @@ class TestASignInOnOneApp:
         body = urlencode({"logout_token": apps.issuer.logout_token("subject-anna")}).encode()
 
         ended = apps.first.client.post(
-            f"http://skat:8080{BACKCHANNEL_LOGOUT_PATH}", content=body, headers={**FORM_POST, "host": "skat:8080"}
+            f"http://skat:8080{SIGN_IN_PATHS.backchannel_logout_path}",
+            content=body,
+            headers={**FORM_POST, "host": "skat:8080"},
         )
 
         assert ended.status_code == 200

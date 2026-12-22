@@ -13,12 +13,12 @@ from skat.web.constants import (
     ACCOUNT_PATH,
     AUTH_CALLBACK_PATH,
     AUTH_START_PATH,
-    BACKCHANNEL_LOGOUT_PATH,
     HEALTH_LIVE_PATH,
     HEALTH_PATH,
     LOGIN_PATH,
     LOGOUT_PATH,
     NO_ACCESS_PATH,
+    SIGN_IN_PATHS,
 )
 from skat.web.sign_in import SignInConfigurationError
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -121,7 +121,9 @@ class Deployment:
         assert (account.status_code, account.json()) == (HTTPStatus.OK, {"name": "anna"})
         return callback.status_code
 
-    def post_malformed_logout_token(self, browser: TestClient, path: str = BACKCHANNEL_LOGOUT_PATH) -> int:
+    def post_malformed_logout_token(
+        self, browser: TestClient, path: str = SIGN_IN_PATHS.backchannel_logout_path
+    ) -> int:
         return browser.post(path, content="logout_token=not-a-token", headers=FORM_POST).status_code
 
 
@@ -275,9 +277,9 @@ class TestExemptions:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
-            ("POST", f"{BACKCHANNEL_LOGOUT_PATH}/"),
-            ("POST", f"{BACKCHANNEL_LOGOUT_PATH}x"),
-            ("POST", BACKCHANNEL_LOGOUT_PATH.upper()),
+            ("POST", f"{SIGN_IN_PATHS.backchannel_logout_path}/"),
+            ("POST", f"{SIGN_IN_PATHS.backchannel_logout_path}x"),
+            ("POST", SIGN_IN_PATHS.backchannel_logout_path.upper()),
             ("GET", f"{HEALTH_PATH}/"),
             ("GET", f"{HEALTH_PATH}x"),
         ],

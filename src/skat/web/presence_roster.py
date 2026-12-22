@@ -43,7 +43,7 @@ class StreamLeases(Protocol):
 
     async def serve_lapses(
         self,
-        handle: Callable[[Lapse], Awaitable[None]],  # noqa: V107 the port's parameter names are tandem's
+        handle: Callable[[Lapse], Awaitable[None]],
         *,
         every: timedelta,
     ) -> NoReturn: ...
