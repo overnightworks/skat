@@ -533,32 +533,29 @@ describe("signing out", () => {
         // The wait between the subscription and the store: the choice is read after it.
         { step: "subscription", stores: 0 },
         { step: "store", stores: 1 },
-    ])(
-        "while on waits for the $step leaves no subscription and no choice",
-        async ({ step, stores }) => {
-            const browser = fakeBrowser();
-            const held = gate();
-            browser.at[step] = held.hold;
-            const posts = recordPosts();
-            const page = await openPage();
-            const tap = page.turnPushOn();
-            await settled();
-            expect(held.reached()).toBe(true);
+    ])("while on waits for the $step leaves no subscription and no choice", async ({ step, stores }) => {
+        const browser = fakeBrowser();
+        const held = gate();
+        browser.at[step] = held.hold;
+        const posts = recordPosts();
+        const page = await openPage();
+        const tap = page.turnPushOn();
+        await settled();
+        expect(held.reached()).toBe(true);
 
-            signOutThrough(page);
-            await settled();
-            // Only the calls already waiting stay held; whatever follows them is answered at once.
-            Object.assign(browser.at, { [step]: undefined });
-            held.open();
-            await tap;
+        signOutThrough(page);
+        await settled();
+        // Only the calls already waiting stay held; whatever follows them is answered at once.
+        Object.assign(browser.at, { [step]: undefined });
+        held.open();
+        await tap;
 
-            expect(browser.requests.filter((request) => request === STORE)).toHaveLength(stores);
-            expect(browser.subscribed).toBe(false);
-            expect(chosen(page)).toBe(false);
-            expect(posts).toHaveLength(1);
-            expect(page.pushSwitch()?.on).toBe(false);
-        },
-    );
+        expect(browser.requests.filter((request) => request === STORE)).toHaveLength(stores);
+        expect(browser.subscribed).toBe(false);
+        expect(chosen(page)).toBe(false);
+        expect(posts).toHaveLength(1);
+        expect(page.pushSwitch()?.on).toBe(false);
+    });
 
     it("sends the removal while the unsubscribe hangs and another run holds the lock, and ends at its limit", async () => {
         const { browser, page } = await turnedOn();
