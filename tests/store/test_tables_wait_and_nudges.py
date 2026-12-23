@@ -20,7 +20,7 @@ from skat.table.rules import STAND_UP
 from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.ended_tables import pass_in, pause_due_in
+from tests.support.ended_tables import pause_due_in
 from tests.support.seated_tables import (
     OPENER,
     SEATED,
@@ -29,6 +29,7 @@ from tests.support.seated_tables import (
     table_held_by_mozart,
     undealt_table,
 )
+from tests.support.series_store import pass_the_hand_in
 from tests.support.table_rows import (
     WorkInAThread,
     chair_columns,
@@ -116,7 +117,7 @@ class TestTheWaitStart:
     def test_a_deal_after_the_pause_stamps_the_clock_of_the_deal(
         self, clock, timed_service, engine, transactions, stored, table_id
     ):
-        pass_in(timed_service, transactions, stored, table_id)
+        pass_the_hand_in(timed_service, transactions, table_id.value)
         pause_due_in(engine, table_id, -1)
         clock.append(WAITING_SINCE + timedelta(seconds=40))
 
@@ -127,7 +128,7 @@ class TestTheWaitStart:
     def test_a_deal_at_once_stamps_the_clock_of_the_deal(
         self, clock, timed_service, engine, transactions, stored, table_id
     ):
-        pass_in(timed_service, transactions, stored, table_id)
+        pass_the_hand_in(timed_service, transactions, table_id.value)
         clock.append(WAITING_SINCE + timedelta(seconds=31))
 
         assert timed_service.server_steps().deal_next(table_id, nullcontext(EVERYONE)) is True
@@ -138,7 +139,7 @@ class TestTheWaitStart:
         self, clock, timed_service, engine, transactions, stored
     ):
         series = seated_table(timed_service, "series", series_length=3)
-        pass_in(timed_service, transactions, stored, series)
+        pass_the_hand_in(timed_service, transactions, series.value)
         proposal = SeriesEndCommand("propose-end", series.value)
         assert timed_service.run(AGREE_TO_END_SERIES, OPENER, proposal, EVERYONE).refusal is None
         clock.append(WAITING_SINCE + timedelta(seconds=END_ANSWER_SECONDS + 7))

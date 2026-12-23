@@ -9,15 +9,13 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from skat.engine.deal import Position, deal, positions_from
+from skat.engine.deal import deal
 from skat.engine.kontra import Word
 from skat.store.game_list import game_list
 from skat.store.migrate import create_store_engine
 from skat.store.schema import StepLogRewrittenError, hand_cards, options_of, tables
 from skat.store.series import SeriesSettingsChangedError
 from skat.store.tables import PostgresTableTransactions
-from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.auction_plans import AUCTION_STEP
 from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import (
     Ending,
@@ -47,6 +45,7 @@ from tests.support.series_store import (
     SECOND_SERIES_OPTIONS,
     THIRD_PLAYER,
     VISITOR,
+    pass_the_hand_in,
     race,
     read,
     series_rows,
@@ -59,16 +58,6 @@ pytestmark = pytest.mark.postgres
 
 def series_of(transactions, table_id):
     return read(transactions, table_id).series
-
-
-def pass_the_hand_in(service, transactions, table_id):
-    record = read(transactions, table_id)
-    by_position = {position: PEOPLE[seat] for seat, position in positions_from(record.dealer).items()}
-    for step, position in enumerate((Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND)):
-        command = AuctionCommand(
-            f"pass-{record.version}-{step}", table_id, record.version + step, AuctionAction.PASS, None
-        )
-        assert service.run(AUCTION_STEP, by_position[position], command, streaming()).refusal is None
 
 
 @pytest.fixture

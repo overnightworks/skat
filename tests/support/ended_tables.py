@@ -4,13 +4,9 @@ from datetime import timedelta
 
 from sqlalchemy import func, update
 
-from skat.engine.deal import Position, positions_from
 from skat.store.schema import next_deals, tables
-from skat.table.auction import AuctionAction, AuctionCommand
-from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import Ending, EndReason, HandProgress, Series, TableId
 from tests.support.attendance import streaming
-from tests.support.seated_tables import NOBODY_CONNECTED, SEATED
 
 EMPTY_SECONDS = 0
 POSTGRES_EMPTY_SECONDS = 1
@@ -51,21 +47,6 @@ def end_as_an_opener_closed_it(transactions, table_id, at, closed_by_name=OLD_CL
     """Write the tombstone an opener's close left, which stored tables still carry."""
     with transactions.begin() as transaction:
         transaction.end_table(TableId(table_id), at, Ending(EndReason.CLOSED, closed_by_name=closed_by_name))
-
-
-def pass_in(service, transactions, stored, table_id):
-    """The three passes the bid route takes, in turn, which end the hand."""
-    for position in (Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND):
-        record = stored(transactions, table_id.value)
-        seat = next(seat for seat, each in positions_from(record.dealer).items() if each is position)
-        command = AuctionCommand(
-            command_id=f"pass-{position.name}",
-            table_id=table_id.value,
-            version=record.version,
-            action=AuctionAction.PASS,
-            value=None,
-        )
-        assert service.run(AUCTION_STEP, SEATED[seat - 1], command, NOBODY_CONNECTED).refusal is None
 
 
 def pause_due_in(engine, table_id, seconds):
