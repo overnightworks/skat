@@ -1,9 +1,10 @@
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import text
+from sqlalchemy import insert, text
 from sqlalchemy.exc import IntegrityError
 
+from skat.store.passed_in_hands import passed_in_hands
 from skat.store.schema import options_of
 from skat.store.tables import metadata
 from tests.support.migrations import migrated_from, only_row, run_in_transaction
@@ -17,20 +18,19 @@ COUNT_OF_HANDS = text("SELECT count(*) FROM passed_in_hands")
 
 def passed_in_row(**changed):
     columns = {
-        "table_id": "'t'",
+        "table_id": "t",
         "series_number": 1,
         "ordinal": 1,
         "after_game": 0,
-        "seat_1_account": "'account-anna'",
-        "seat_2_account": "'account-ben'",
-        "seat_3_account": "'account-cleo'",
-        "seat_1_kind": "'person'",
-        "seat_2_kind": "'person'",
-        "seat_3_kind": "'agent'",
+        "seat_1_account": "account-anna",
+        "seat_2_account": "account-ben",
+        "seat_3_account": "account-cleo",
+        "seat_1_kind": "person",
+        "seat_2_kind": "person",
+        "seat_3_kind": "agent",
         **changed,
     }
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return text(f"INSERT INTO passed_in_hands ({names}) VALUES ({values})")  # noqa: S608 - only the test's fixed literals reach this text
+    return insert(passed_in_hands).values(columns)
 
 
 class TestFromATableAndASetAtRevisionSeventySeven:
@@ -67,9 +67,9 @@ class TestFromATableAndASetAtRevisionSeventySeven:
         [
             ({"ordinal": 0}, "passed_in_hands_ordinal_counts_from_one"),
             ({"after_game": -1}, "passed_in_hands_after_game_is_not_negative"),
-            ({"seat_1_kind": "'robot'"}, "passed_in_hands_seat_1_kind_is_a_kind"),
-            ({"seat_2_kind": "'robot'"}, "passed_in_hands_seat_2_kind_is_a_kind"),
-            ({"seat_3_kind": "'robot'"}, "passed_in_hands_seat_3_kind_is_a_kind"),
+            ({"seat_1_kind": "robot"}, "passed_in_hands_seat_1_kind_is_a_kind"),
+            ({"seat_2_kind": "robot"}, "passed_in_hands_seat_2_kind_is_a_kind"),
+            ({"seat_3_kind": "robot"}, "passed_in_hands_seat_3_kind_is_a_kind"),
         ],
         ids=["ordinal", "after-game", "kind-of-seat-1", "kind-of-seat-2", "kind-of-seat-3"],
     )
