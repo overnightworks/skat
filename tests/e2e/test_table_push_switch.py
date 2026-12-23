@@ -239,8 +239,9 @@ def test_signing_out_removes_the_row_before_the_session_ends_and_push_is_off_aft
     )
     menu_button(page, ACCOUNT).click()
 
-    with page.expect_response(e2e_server.issuer.discovered("end_session_endpoint")):
-        page.get_by_role("button", name=LOG_OUT).click()
+    page.get_by_role("button", name=LOG_OUT).click()
+    # The issuer's page has to stand before the test goes on, or its navigation interrupts the test's own.
+    page.wait_for_url(e2e_server.issuer.discovered("end_session_endpoint"))
 
     assert person.stored[-1] == ("DELETE", 204)
     removal = next(index for index, (method, _) in enumerate(order) if method == "DELETE")
