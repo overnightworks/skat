@@ -549,6 +549,8 @@
    lies on green and carries the flag of its game, the limit carries the pin, and a value above his cards asks for a
    hold. */
 [data-look="lampe"] .bid .scale {
+    /* The view's padding and a key, held before the values are drawn, so that nothing moves when they come. */
+    min-height: calc(46 * var(--u) + max(44px, 46 * var(--u)));
     border-radius: calc(14 * var(--u));
     overflow: hidden;
 }
