@@ -161,8 +161,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
 
@@ -185,8 +184,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
 
@@ -209,8 +207,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
 
@@ -238,8 +235,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=stores,
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
         member = signed_in_member(stores, installed_web_auth_config(app))
@@ -270,7 +266,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=stores,
-            chair_scheduler=IdleScheduler(),
+            clocks=Clocks(chair_scheduler=IdleScheduler()),
             **single_pod(),
         )
         member = signed_in_member(stores, installed_web_auth_config(app))
@@ -366,7 +362,7 @@ class TestCreateApp:
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            chair_scheduler=StoppingScheduler(),
+            clocks=Clocks(chair_scheduler=StoppingScheduler()),
             **single_pod(place_store=ServingPlace()),
         )
 
@@ -388,8 +384,7 @@ class TestCreateApp:
             tables=TableService(store),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(wake_channel=channel),
         )
 
@@ -425,8 +420,7 @@ class TestCreateApp:
             page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             stores=in_memory_stores(),
             **single_pod(),
         )
@@ -449,8 +443,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
         client = TestClient(app)

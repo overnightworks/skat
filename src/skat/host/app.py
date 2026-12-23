@@ -119,11 +119,13 @@ STANDARD_ROUNDS: Final = ServerRounds()
 @dataclass(frozen=True, kw_only=True)
 class Clocks:
     """The two clocks the server reads: the wall clock that judges when a session expires, and the clock of the chair
-    holds and of the waits at the table, which a test that lets a minute pass moves itself.
+    holds and of the waits at the table, which a test that lets a minute pass moves itself. `chair_scheduler` runs the
+    timers of those holds and waits; without one each app runs them on its own event loop.
     """
 
     wall: WallClock = time.time
     chair: Callable[[], float] = time.monotonic
+    chair_scheduler: Scheduler | None = None
 
 
 STANDARD_CLOCKS: Final = Clocks()
@@ -658,7 +660,6 @@ def create_app(
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
     heartbeat_seconds: float = STREAM_HEARTBEAT_SECONDS,
     clocks: Clocks = STANDARD_CLOCKS,
-    chair_scheduler: Scheduler | None = None,
     rounds: ServerRounds = STANDARD_ROUNDS,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
@@ -673,7 +674,7 @@ def create_app(
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _admitting(_telling_agents(tables, changes, relying_party.issuer), pods.sharing_list, relying_party.issuer)
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
-    scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
+    scheduler = clocks.chair_scheduler if clocks.chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
