@@ -623,9 +623,11 @@ def test_who_takes_a_chair_in_a_running_hand_gets_nothing_the_earlier_sitter_did
             taken_over(replace(DEMANDED, options=FIRST_CARD_WORDS), REARHAND),
             TAKER,
             {},
-            id="what an earlier sitter's no, open cards and no word left at the chair",
+            id="nothing of an earlier sitter's no, open cards and no word",
         ),
-        pytest.param(taken_over(DEMANDED, MIDDLEHAND), TAKER, {}, id="the level an earlier declarer's refusals raised"),
+        pytest.param(
+            taken_over(DEMANDED, MIDDLEHAND), TAKER, {}, id="not the level an earlier declarer's refusals raised"
+        ),
         pytest.param(
             taken_over(DEMANDED, MIDDLEHAND, sitter=MIDDLEHAND),
             MIDDLEHAND,
