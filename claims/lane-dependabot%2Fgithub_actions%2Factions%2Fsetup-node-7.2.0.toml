@@ -1,0 +1,7 @@
+claim_id = "ec4d096279aa4b52a8bf4c840c1158a6"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "0f7f0b38651bda5e760752c61987b4688caea817"
+branch = "dependabot/github_actions/actions/setup-node-7.2.0"
+scope = [".github/workflows/ci.yml"]
+opened_commit = "836854ce6b0db4948eed962d258e5a09fc58137b"
