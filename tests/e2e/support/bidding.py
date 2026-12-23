@@ -91,25 +91,28 @@ def dealt_table(
     *,
     console: bool = True,
     style: str = DEFAULT_TABLE_STYLE,
+    opener_name: str = "anna",
+    joiners: tuple[str, str] = ("ben", "cleo"),
 ) -> BiddingTable:
     def person(username: str) -> Page:
         return record_page_errors(open_person(username=username, **form_factor), page_errors, console=console)
 
-    anna = person("anna")
-    path = open_new_table(anna, server)
-    ben, cleo, dora = person("ben"), person("cleo"), person("dora")
-    for looker in (ben, cleo, dora):
+    opener = person(opener_name)
+    path = open_new_table(opener, server)
+    second, third, watcher = person(joiners[0]), person(joiners[1]), person("dora")
+    for looker in (second, third, watcher):
         watch(looker, server, path)
     # The sit that fills the third chair deals.
-    sit_through_the_api(ben, server, path, 2)
-    sit_through_the_api(cleo, server, path, 3)
+    sit_through_the_api(second, server, path, 2)
+    sit_through_the_api(third, server, path, 3)
     table_id = table_id_of(path)
-    auction = table_answer(anna, server, table_id)
-    expect_every_page_to_show_the_turn_at((anna, ben, cleo, dora), auction["hand"]["auction"]["turn_seat"])
-    by_position = {position_of(player, server, table_id): player for player in (anna, ben, cleo)}
-    give_the_table_its_style(anna, (anna, ben, cleo, dora), style)
+    auction = table_answer(opener, server, table_id)
+    everyone = (opener, second, third, watcher)
+    expect_every_page_to_show_the_turn_at(everyone, auction["hand"]["auction"]["turn_seat"])
+    by_position = {position_of(player, server, table_id): player for player in (opener, second, third)}
+    give_the_table_its_style(opener, everyone, style)
     return BiddingTable(
-        server, table_id, by_position["forehand"], by_position["middlehand"], by_position["rearhand"], dora
+        server, table_id, by_position["forehand"], by_position["middlehand"], by_position["rearhand"], watcher
     )
 
 

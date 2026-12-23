@@ -1,7 +1,8 @@
 [gate]
 mandatory_jobs = ["Lint and test", "End-to-end", "Coverage", "Frontend", "Image"]
 
-# End-to-end stands for the shards, which run tests/e2e/test_render_languages.py: every page once per language.
+# End-to-end stands for the shards, which run tests/e2e/test_render_languages.py and
+# tests/e2e/test_render_languages_off_table.py: every page once per language.
 [languages]
 render_pass = "End-to-end"
 
