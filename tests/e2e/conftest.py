@@ -109,6 +109,7 @@ FAMILY_OF_MODULE = {
             Family.PAGE_STATES,
         }
     ),
+    "test_render_languages_off_table": frozenset({Family.OFF_TABLE}),
     "test_rule_set_choice": frozenset({Family.OFF_TABLE}),
     "test_seat_refusal": frozenset({Family.SEATS, Family.AGENTS, Family.FRAME}),
     "test_server_port": frozenset({Family.OFF_TABLE}),
