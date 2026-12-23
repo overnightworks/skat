@@ -39,6 +39,9 @@ class Fault(Enum):
     # That stream ends after the view and no stream opened from then on sends an event; every other view waits until a
     # stream has asked to open again, so the end reaches the client before the other stream's view does.
     STREAM_ENDS = auto()
+    # Every open stream is cut and no stream opened from then on sends an event; the request that armed it is forwarded
+    # only once a stream has asked to open again.
+    STREAMS_CUT = auto()
     VIEW_SKIPS_A_VERSION = auto()  # the view names one version more
 
 
@@ -64,6 +67,7 @@ class TwoPodEdge(ThreadingHTTPServer):
         super().__init__((LOOPBACK, 0), _Forwarder)
         self.origin = f"http://{LOOPBACK}:{self.server_port}"
         self.requests = 0
+        self.views = 0  # table views sent to streams
         self.unrouted: Counter[int] = Counter()  # per pod, the requests that named no route
         self._pods = [_Pod(process) for process in processes]
         self._turns: Counter[str] = Counter()
@@ -116,13 +120,24 @@ class TwoPodEdge(ThreadingHTTPServer):
     def struck(self) -> Fault | None:
         """The armed fault of the view about to be sent, which strikes this view alone."""
         with self._changed:
+            self.views += 1
             fault, self._at_next_view = self._at_next_view, None
             if fault is Fault.STREAM_ENDS:
-                self._arranged.append(_Arranged(Fault.SILENT_STREAM, TABLE_EVENTS_SUFFIX, once=False))
-                self._reopen_awaited = True
+                self._silence_reopening()
             else:
                 self._changed.wait_for(lambda: not self._reopen_awaited, timeout=STOP_DEADLINE_SECONDS)
             return fault
+
+    def cut_streams_until_reopening(self) -> None:
+        """Cut every stream, silence those opened from now on and wait until one has asked to open."""
+        with self._changed:
+            self._silence_reopening()
+            self.cut_streams()
+            assert self._changed.wait_for(lambda: not self._reopen_awaited, timeout=STOP_DEADLINE_SECONDS)
+
+    def _silence_reopening(self) -> None:
+        self._arranged.append(_Arranged(Fault.SILENT_STREAM, TABLE_EVENTS_SUFFIX, once=False))
+        self._reopen_awaited = True
 
     @contextmanager
     def pod_for(self, path: str, route: str | None) -> Iterator[tuple[_Pod, bool]]:
@@ -187,6 +202,8 @@ class _Forwarder(BaseHTTPRequestHandler):
             self.rfile.read(1)  # returns once the client has gone
             self.close_connection = True
             return
+        if fault is Fault.STREAMS_CUT:
+            self.server.cut_streams_until_reopening()
         cookies = SimpleCookie(self.headers.get("cookie", ""))
         route = cookies[ROUTE_COOKIE].value if ROUTE_COOKIE in cookies else None
         with self.server.pod_for(self.path, route) as (pod, moved):

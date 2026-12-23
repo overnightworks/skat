@@ -54,13 +54,13 @@ def storage_state(path: Path, cookie_header: str) -> Path:
 
 
 class RunningJourney:
-    def __init__(self, directory: Path, origin: str, state: Path, span: float) -> None:
+    def __init__(self, directory: Path, origin: str, state: Path, span: float, tick: float = TICK_SECONDS) -> None:
         self._report = directory / "report.txt"
         arguments = {
             "--origin": origin,
             "--storage-state": state,
             "--report": self._report,
-            "--tick": TICK_SECONDS,
+            "--tick": tick,
             "--span": span,
             "--settle": SETTLE_SECONDS,
         }
@@ -98,14 +98,14 @@ class Drive:
     next_release: Path
     journeys: list[RunningJourney]
 
-    def launch(self, span: float) -> RunningJourney:
+    def launch(self, span: float, tick: float = TICK_SECONDS) -> RunningJourney:
         state = storage_state(self.directory / "state.json", self.cookie)
-        journey = RunningJourney(self.directory, self.edge.origin, state, span)
+        journey = RunningJourney(self.directory, self.edge.origin, state, span, tick)
         self.journeys.append(journey)
         return journey
 
-    def start(self, span: float) -> RunningJourney:
-        journey = self.launch(span)
+    def start(self, span: float, tick: float = TICK_SECONDS) -> RunningJourney:
+        journey = self.launch(span, tick)
         journey.ready()
         return journey
 
@@ -237,6 +237,20 @@ def test_a_stream_that_shows_no_view_again_after_the_last_act_turns_the_run_red(
 
     result = counted(line)
     assert (status, result["result"], result["step"]) == (1, "red", "stream"), line
+
+
+def test_a_stream_that_ends_between_the_last_act_and_the_runs_end_turns_the_run_red(drive):
+    # A span of nine ticks holds one stand, after five, and ends before the sit that would follow five ticks later.
+    tick = 0.5
+    journey = drive.start(span=9 * tick, tick=tick)
+    # Both streams have been sent the table they opened on and the stand's.
+    poll_until(lambda: drive.edge.views == 4, within=RUN_WITHIN_SECONDS, what="both streams to be sent the stand")
+
+    drive.edge.arrange(Fault.STREAMS_CUT, ACCOUNT_PATH)
+    status, line = journey.ended()
+
+    result = counted(line)
+    assert (status, result["result"], result["step"], result["acts"]) == (1, "red", "stream", "1"), line
 
 
 @pytest.mark.parametrize(
