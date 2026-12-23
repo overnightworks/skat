@@ -595,25 +595,6 @@ def passed_in_after(change_of_sitter=lambda record: record):
 
 
 @pytest.mark.parametrize(
-    ("record", "subject"),
-    [
-        pytest.param(taken_over(passed_in_after(), MIDDLEHAND), TAKER, id="at a chair taken after the hand"),
-        pytest.param(
-            passed_in_after(lambda record: taken_over(record, MIDDLEHAND)),
-            TAKER,
-            id="at a chair taken during the hand",
-        ),
-        pytest.param(passed_in_after(), MIDDLEHAND, id="at a chair she passed from herself"),
-    ],
-)
-def test_a_passed_in_hands_pass_is_withheld_and_never_listed_as_the_sitters_step(engine, record, subject):
-    held = export_of_the_stored(engine, record, subject)
-
-    assert "hands" not in held.data
-    assert Withheld("hand_seat", 3, WithheldReason.OTHERS) in held.withheld
-
-
-@pytest.mark.parametrize(
     ("record", "subject", "expected"),
     [
         pytest.param(
@@ -681,17 +662,42 @@ SERIES_END_REFUSED = between_games(series=Series(12, 1, end_refused_by=frozenset
 
 
 @pytest.mark.parametrize(
-    ("record", "subject"),
+    ("record", "subject", "left_out"),
     [
-        pytest.param(taken_over(SERIES_END_REFUSED, MIDDLEHAND), TAKER, id="at a chair an earlier sitter refused from"),
-        pytest.param(SERIES_END_REFUSED, MIDDLEHAND, id="at a chair she may have refused from herself"),
+        pytest.param(
+            taken_over(passed_in_after(), MIDDLEHAND),
+            TAKER,
+            3,
+            id="a passed-in hand's pass, at a chair taken after the hand",
+        ),
+        pytest.param(
+            passed_in_after(lambda record: taken_over(record, MIDDLEHAND)),
+            TAKER,
+            3,
+            id="a passed-in hand's pass, at a chair taken during the hand",
+        ),
+        pytest.param(
+            passed_in_after(), MIDDLEHAND, 3, id="a passed-in hand's pass, at a chair she passed from herself"
+        ),
+        pytest.param(
+            taken_over(SERIES_END_REFUSED, MIDDLEHAND),
+            TAKER,
+            1,
+            id="a no to ending the series, at a chair an earlier sitter refused from",
+        ),
+        pytest.param(
+            SERIES_END_REFUSED,
+            MIDDLEHAND,
+            1,
+            id="a no to ending the series, at a chair she may have refused from herself",
+        ),
     ],
 )
-def test_a_chairs_no_to_ending_the_series_is_withheld_and_never_listed_as_the_sitters_answer(engine, record, subject):
+def test_what_a_seat_alone_names_is_withheld_and_never_listed_as_the_sitters(engine, record, subject, left_out):
     held = export_of_the_stored(engine, record, subject)
 
     assert "hands" not in held.data
-    assert Withheld("hand_seat", 1, WithheldReason.OTHERS) in held.withheld
+    assert Withheld("hand_seat", left_out, WithheldReason.OTHERS) in held.withheld
 
 
 @pytest.mark.parametrize(
