@@ -15,6 +15,7 @@ from tests.e2e.support.bidding import (
     STEP_KEY,
     UP_TO,
     BiddingTable,
+    bid_bar_of,
     bid_readers,
     dealt_table,
     duel_as_read_by,
@@ -28,12 +29,15 @@ from tests.e2e.support.bidding import (
     plan_ahead,
     step,
 )
+from tests.e2e.support.deal import skat_cards_of
+from tests.e2e.support.looks import Look, look_of
 from tests.e2e.support.people import FORM_FACTORS, WIDTHS
 from tests.e2e.support.turn_key import let_it_move
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.e2e.support.deal_pause import HeldDealPause
     from tests.e2e.support.server import RunningServer
 
 pytestmark = pytest.mark.e2e
@@ -99,6 +103,60 @@ def test_the_scale_marks_what_is_bid_and_what_his_cards_reach_and_a_value_picked
     expect(on_the_scale(forehand, SECOND_BID)).to_be_disabled()
 
     bar.close_the_scale(forehand)
+
+
+def expect_the_scale_to_stand_at(person: Page, value: int, out_of_sight: int) -> None:
+    bid_readers(person).open_the_scale(person)
+    expect(on_the_scale(person, value)).to_be_in_viewport(ratio=1)
+    expect(on_the_scale(person, out_of_sight)).not_to_be_in_viewport()
+    if look_of(person) is Look.LAMPE:
+        # The values come a frame late, so the scale holds their height before: nothing may move when they do.
+        height, reserved = scale(person).evaluate(
+            "(box) => [box.getBoundingClientRect().height, parseFloat(getComputedStyle(box).minHeight)]"
+        )
+        assert height == pytest.approx(reserved)
+
+
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
+def test_the_scale_stands_at_the_standing_value_after_a_bid_and_after_a_reload(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
+    forehand = table.forehand
+    high = VALID_BIDS[len(VALID_BIDS) // 2]
+
+    step(table.middlehand, table, AuctionAction.BID, high)
+
+    expect(hold_key(forehand)).to_be_visible()
+    expect_the_scale_to_stand_at(forehand, high, out_of_sight=LOWEST_BID)
+
+    forehand.reload()
+
+    expect_the_scale_to_stand_at(forehand, high, out_of_sight=LOWEST_BID)
+
+
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
+def test_the_scale_of_a_new_hand_stands_at_its_first_value_wherever_the_last_one_was_left(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+    held_deal_pause: HeldDealPause,
+) -> None:
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
+    forehand = table.forehand
+    bid_readers(forehand).open_the_scale(forehand)
+    on_the_scale(forehand, TOP_BID).scroll_into_view_if_needed()
+    expect(on_the_scale(forehand, LOWEST_BID)).not_to_be_in_viewport()
+
+    for passing in (table.middlehand, table.rearhand, forehand):
+        step(passing, table, AuctionAction.PASS)
+    expect(scale(forehand)).to_have_count(0)
+    held_deal_pause.release()
+
+    expect(skat_cards_of(forehand)).to_have_count(2)
+    expect(bid_bar_of(forehand)).to_have_count(1)
+    expect_the_scale_to_stand_at(forehand, LOWEST_BID, out_of_sight=TOP_BID)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
