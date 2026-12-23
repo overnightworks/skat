@@ -27,6 +27,7 @@ from tests.e2e.support.looks import (
     FELT_FACES,
     GAME_LIST,
     GAME_SHEET,
+    HOLES_CLOSED,
     LAST_TRICK_KEY,
     LAST_TRICK_PILE,
     LIST_FAILURE,
@@ -57,15 +58,20 @@ from tests.e2e.support.looks import (
     STANDING_TOTAL,
     STRIP_POINT,
     TAKER_DOTS,
+    TILE_BOXES,
     TRICK_COUNT,
+    WATCH_THE_HOLES,
     Reader,
     ResultLine,
     cards_drawn,
     game_list,
     game_sheet,
+    holes_closed,
+    occupied_boxes,
     sheet_skat_pairs,
     sheet_taker_dots,
     sheet_trick_count,
+    watch_the_holes,
 )
 from tests.e2e.support.standing_row import standing_ai_mark, standing_place, standing_total
 
@@ -87,6 +93,7 @@ LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 RESULT = text(SOURCE_LANGUAGE, "result.cardName")
 WEITER = text(SOURCE_LANGUAGE, "table.weiter")
 READY_MARK = text(SOURCE_LANGUAGE, "table.readyMark")
+ALWAYS = text(SOURCE_LANGUAGE, "table.always")
 # A chair's name lists its facts, joined by commas, from who sits there to whether the chair is on turn.
 _ON_TURN = re.compile(rf", {re.escape(text(SOURCE_LANGUAGE, 'table.chairOnTurn'))}$")
 _OWN = re.compile(rf"^{re.escape(text(SOURCE_LANGUAGE, 'table.sideYou'))}(,|$)")
@@ -129,6 +136,11 @@ def thinking_eyes(scope: Scope, seat: int) -> Locator:
 def stopped_line(scope: Scope, seat: int) -> Locator:
     """The line under the name of the agent at `seat` that says why its turns do not answer."""
     return chair(scope, seat).locator(".stopped")
+
+
+def tile_boxes(scope: Scope) -> list[dict[str, float]]:
+    """The box of each occupied chair's portrait, in seat order."""
+    return occupied_boxes(chairs(scope), occupied=".portrait .avatar, .portrait svg.agent", tile=".portrait")
 
 
 def own_chair(scope: Scope) -> Locator:
@@ -224,6 +236,11 @@ def account_panel(scope: Scope) -> Locator:
 
 def agents_panel(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).get_by_role("dialog", name=AGENTS)
+
+
+def agent_row_turn_state(scope: Scope, name: str) -> Locator:
+    """The part the agents panel's row of the agent `name` shows for the outcome its runner stated."""
+    return agents_panel(scope).locator(".agent", has_text=name).locator(".turn-state")
 
 
 def chairs_out(scope: Scope) -> Locator:
@@ -525,6 +542,11 @@ def weiter_key(scope: Scope) -> Locator:
     return result_card(scope).get_by_role("button", name=WEITER, exact=True)
 
 
+def always_switch(scope: Scope) -> Locator:
+    """The „immer weiter“ switch beside the key under the result sheet."""
+    return result_card(scope).get_by_role("checkbox", name=ALWAYS, exact=True)
+
+
 def ready_marks(scope: Scope, seat: int | None = None) -> Locator:
     """The chairs whose name tells that their sitter tapped „Weiter“, or the chair at `seat` when it does."""
     ready = scope.get_by_role("main", name=TABLE).get_by_role("group", name=READY_MARK)
@@ -790,4 +812,26 @@ READERS: Mapping[Reader, Callable[..., Any]] = {
     NEWEST_CLOSED_GAME: newest_closed_game,
     LIST_FAILURE: list_failure,
     AGENTS_PANEL: agents_panel,
+    TILE_BOXES: tile_boxes,
+    WATCH_THE_HOLES: watch_the_holes,
+    HOLES_CLOSED: holes_closed,
 }
+
+
+OUTERMOST_CARD_IN_VIEW = 0.7
+
+
+def expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport(
+    scope: Scope, waited_key: Locator, *, waited_key_in_view: float = 1
+) -> None:
+    """The own chair, the hand, the waited key and most of each outermost card lie inside the screen.
+
+    A hand shows the top of its cards over the screen's foot, so a card is never whole in view: a waited key
+    that is a card of the hand passes `OUTERMOST_CARD_IN_VIEW` as its share.
+    """
+    expect(own_chair(scope)).to_be_in_viewport(ratio=1)
+    expect(own_hand(scope)).to_be_in_viewport(ratio=1)
+    expect(own_cards(scope).first).to_be_in_viewport(ratio=OUTERMOST_CARD_IN_VIEW)
+    expect(own_cards(scope).last).to_be_in_viewport(ratio=OUTERMOST_CARD_IN_VIEW)
+    expect(waited_key).to_be_in_viewport(ratio=waited_key_in_view)
+    expect_the_own_chair_in_view(scope)

@@ -129,6 +129,7 @@ export type Words = {
     readonly "table.openForAll": string;
     readonly "table.sideYou": string;
     readonly "table.weiter": string;
+    readonly "table.always": string;
     readonly "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => string;
     readonly "table.seriesList": string;
     readonly "table.seriesListTitle": string;
@@ -213,7 +214,7 @@ export type Words = {
     readonly "result.course": string;
     readonly "result.declarerWins": (gaps: { readonly name: string }) => string;
     readonly "result.declarerLoses": (gaps: { readonly name: string }) => string;
-    readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => string;
+    readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => readonly (string | { readonly marker: "declarer" | "game"; readonly text: string })[];
     readonly "result.missedSchneider": string;
     readonly "result.missedSchwarz": string;
     readonly "result.missedDemandedSchneider": string;
@@ -263,6 +264,7 @@ export type Words = {
     readonly "play.commandFailed": string;
     readonly "play.swipeHint": string;
     readonly "play.handName": string;
+    readonly "play.fromSkat": (gaps: { readonly card: string }) => string;
     readonly "play.followSuit": (gaps: { readonly suit: string }) => string;
     readonly "play.followTrump": string;
     readonly "play.aheadTag": string;
@@ -462,6 +464,7 @@ export type Words = {
     readonly "table.takeOverApostrophe": (gaps: { readonly name: string }) => string;
     readonly "table.takeOverUnnamed": string;
     readonly "logout.button": string;
+    readonly "push.confirmation": string;
     readonly "start.rulePoints": string;
     readonly "start.rulePointsLine": string;
     readonly "start.ruleSets": string;
@@ -616,7 +619,6 @@ export type Words = {
     readonly "table.landmark": string;
     readonly "table.chairFree": string;
     readonly "table.chairAgent": string;
-    readonly "table.chairKeeps": (count: number) => string;
     readonly "table.chairCards": (count: number) => string;
     readonly "table.chairOnTurn": string;
     readonly "look.lampeName": string;
@@ -803,6 +805,7 @@ export const words: Words = {
     "table.openForAll": "Offen für alle",
     "table.sideYou": "Du",
     "table.weiter": "Weiter",
+    "table.always": "immer weiter",
     "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => "Spiel " + gaps.game + " von " + numberFormat.format(gaps.count),
     "table.seriesList": "Liste der Spiele",
     "table.seriesListTitle": "Spiele",
@@ -915,7 +918,7 @@ export const words: Words = {
     "result.course": "Spielverlauf",
     "result.declarerWins": (gaps: { readonly name: string }) => gaps.name + " gewinnt",
     "result.declarerLoses": (gaps: { readonly name: string }) => gaps.name + " verliert",
-    "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,
+    "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }): readonly (string | { readonly marker: "declarer" | "game"; readonly text: string })[] => [{ marker: "declarer", text: gaps.declarer }, ", ", { marker: "game", text: gaps.game }],
     "result.missedSchneider": "Schneider angesagt, nicht erreicht",
     "result.missedSchwarz": "Schwarz angesagt, nicht erreicht",
     "result.missedDemandedSchneider": "Schneider Pflicht, nicht erreicht",
@@ -986,6 +989,7 @@ export const words: Words = {
     "play.commandFailed": "Das hat nicht geklappt",
     "play.swipeHint": "Nochmal tippen oder hochwischen spielt die Karte",
     "play.handName": "Deine Hand",
+    "play.fromSkat": (gaps: { readonly card: string }) => gaps.card + ", aus dem Skat",
     "play.followSuit": (gaps: { readonly suit: string }) => gaps.suit + " bedienen",
     "play.followTrump": "Trumpf bedienen",
     "play.aheadTag": "fällt gleich",
@@ -1185,6 +1189,7 @@ export const words: Words = {
     "table.takeOverApostrophe": (gaps: { readonly name: string }) => "Du übernimmst " + gaps.name + "’ Karten.",
     "table.takeOverUnnamed": "Du übernimmst die Karten dieses Platzes.",
     "logout.button": "Abmelden",
+    "push.confirmation": "Skat kann jetzt auf diesem Gerät klingeln.",
     "start.rulePoints": "Laufende Augen zeigen",
     "start.rulePointsLine": "Alle sehen die Augen im Spiel",
     "start.ruleSets": "Regeln",
@@ -1339,14 +1344,6 @@ export const words: Words = {
     "table.landmark": "Skattisch",
     "table.chairFree": "Freier Platz",
     "table.chairAgent": "KI",
-    "table.chairKeeps": (count: number) => ({
-        zero: "merkt sich " + numberFormat.format(count) + " Tage",
-        one: "merkt sich " + numberFormat.format(count) + " Tag",
-        two: "merkt sich " + numberFormat.format(count) + " Tage",
-        few: "merkt sich " + numberFormat.format(count) + " Tage",
-        many: "merkt sich " + numberFormat.format(count) + " Tage",
-        other: "merkt sich " + numberFormat.format(count) + " Tage",
-    })[pluralRules.select(count)],
     "table.chairCards": (count: number) => ({
         zero: numberFormat.format(count) + " Karten",
         one: numberFormat.format(count) + " Karte",

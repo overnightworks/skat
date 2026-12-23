@@ -1,8 +1,8 @@
 <script lang="ts">
     import type { KitWords } from "overnightworks-design";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { grumblingAt } from "#lib/bell.svelte.ts";
-    import { lookUnderConstruction } from "#lib/looks/registry.ts";
+    import type { SurfaceLook } from "#lib/looks/look.ts";
     import { seatRefusalLine } from "#lib/seatRefusal.ts";
     import { currentSettings, motionInForce } from "#lib/settings.svelte.ts";
     import {
@@ -24,6 +24,7 @@
     import Announcement from "./Announcement.svelte";
     import { auctionWon } from "./auctionWon.svelte.ts";
     import { bidSentence } from "./bidChoice.svelte.ts";
+    import { call } from "./call.svelte.ts";
     import { chairMoments } from "./chairMoments.svelte.ts";
     import { chairTalk } from "./chairTalk.svelte.ts";
     import { connection } from "./connection.svelte.ts";
@@ -67,17 +68,23 @@
     // `seatedAgents` are what the page's stream brought, which the agents list follows; the page stays the stream's one
     // owner.
     const {
+        look,
         face,
         kitWords,
         streamedVersion,
         seatedAgents,
-    }: { face: Face; kitWords: KitWords; streamedVersion: number | null; seatedAgents: string } = $props();
+    }: {
+        look: SurfaceLook;
+        face: Face;
+        kitWords: KitWords;
+        streamedVersion: number | null;
+        seatedAgents: string;
+    } = $props();
 
-    const look = lookUnderConstruction;
     const shown = $derived(face.kind === "table" ? face.table : null);
     const thrown = reactionMoments({
         flying: flyingEmotes,
-        specs: look.reactions,
+        specs: untrack(() => look.reactions),
         table: () => shown,
         motion: motionOnStage,
     });
@@ -87,6 +94,7 @@
         face.kind === "table"
             ? surfaceScene(
                   face.table,
+                  kitWords,
                   tapCounts(),
                   {
                       notice: seatNote()?.text ?? null,
@@ -113,9 +121,16 @@
                       reactions: thrown,
                       agents: { streamedVersion, seatedAgents, shown: agentsPanel.shown },
                       nudging,
+                      call,
                   },
               )
-            : pageScene(face.state, connection.sentence, lobbyWaiting.count, { list: seriesList, sheet: openedSheet }),
+            : pageScene(
+                  face.state,
+                  connection.sentence,
+                  lobbyWaiting.count,
+                  { list: seriesList, sheet: openedSheet },
+                  call.framed,
+              ),
     );
 
     const tableScene = $derived(scene.page === null ? scene : null);
@@ -162,7 +177,7 @@
     });
 
     chairMoments({
-        specs: look.chairMoments,
+        specs: untrack(() => look.chairMoments),
         table: () => shown,
         chairs: () => chairs,
         coasterTaps: () => tapCounts().coaster ?? 0,

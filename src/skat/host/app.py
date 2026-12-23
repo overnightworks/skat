@@ -4,10 +4,11 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn, cast
 
 import structlog
-from agents.mcp_server import AgentPlaceStore, PlaceStore, ResourceChanges
+from agents.mcp_server.listen import ResourceChanges
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -31,7 +32,7 @@ from skat.web.abort import create_abort_router
 from skat.web.account import create_account_router, issuer_account_page
 from skat.web.auction import create_auction_router
 from skat.web.call import create_call_router
-from skat.web.calling import AgentRoster, CallerMembership, create_calling_router
+from skat.web.calling import AgentRoster, CallerGroups, create_calling_router
 from skat.web.constants import PROBE_PATHS, STREAM_HEARTBEAT_SECONDS
 from skat.web.declaring import create_declaring_router
 from skat.web.end_answers import EndAnswers
@@ -64,33 +65,37 @@ from skat.web.sign_in import (
     build_sign_in_configs,
     build_web_auth,
     create_pages_router,
-    sessions_entry,
+    install_web_auth,
 )
 from skat.web.stopping import create_stopping_router
 from skat.web.streams import StreamSlots, StreamSource, create_streams_router
 from skat.web.style import create_style_router
 from skat.web.tables import create_tables_router
 from skat.web.wakes import SharedWakes, WakeList
+from skat.web.web_push import create_web_push_router
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
     from pathlib import Path
 
-    from agents.mcp_server import MemberLeases
+    from agents.mcp_server import AgentPlaceStore, MemberLeases, PlaceStore
     from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
-    from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
+    from webauth.ports import PersonHoldings, RateLimitBackend, SessionTransaction, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
 
+    from skat.table.reacting import ReactionLog
     from skat.table.rule_sets import RuleSetService
     from skat.table.rules import Attendance
     from skat.table.server_steps import EndAnswerLapse, ServerSteps
     from skat.table.service import TableService
+    from skat.web.calling import HeldAnswers
     from skat.web.presence_roster import StreamLeases
     from skat.web.settings import ServerSettings
-    from skat.web.sign_in import ExpirableSessions
     from skat.web.wakes import WakeChannel
+    from skat.web.web_push import WebPushSubscriptions
+    from skat.web_push.sender import WebPushSender
 
 
 UNPLAYED_SWEEP_SECONDS: Final = 3600
@@ -114,11 +119,13 @@ STANDARD_ROUNDS: Final = ServerRounds()
 @dataclass(frozen=True, kw_only=True)
 class Clocks:
     """The two clocks the server reads: the wall clock that judges when a session expires, and the clock of the chair
-    holds and of the waits at the table, which a test that lets a minute pass moves itself.
+    holds and of the waits at the table, which a test that lets a minute pass moves itself. `chair_scheduler` runs the
+    timers of those holds and waits; without one each app runs them on its own event loop.
     """
 
     wall: WallClock = time.time
     chair: Callable[[], float] = time.monotonic
+    chair_scheduler: Scheduler | None = None
 
 
 STANDARD_CLOCKS: Final = Clocks()
@@ -136,23 +143,40 @@ def end_with_sigterm() -> None:
     signal.raise_signal(signal.SIGTERM)
 
 
+def _agent_changes(store: PlaceStore) -> ResourceChanges:
+    """The changes the pods tell their listening agents through `store`."""
+    return ResourceChanges(store)
+
+
+@dataclass(frozen=True, kw_only=True)
+class WebPush:
+    """What the web push routes work with: the store of the browsers' subscriptions and the sender that rings them."""
+
+    subscriptions: WebPushSubscriptions
+    sender: WebPushSender
+
+
 @dataclass(frozen=True, kw_only=True)
 class PodLinks:
     """What the pods of one deployment share: the counts of their sign-in limits, the channel that carries their
     wakes, the place store that tells them which agents listen and what changed for them and keeps each agent's lease
-    with its name and owner, the leases that count who watches which table, and how a pod stops itself when the wake
-    channel cannot be heard, and the timers of the presence they all run. `sharing_list` reads the list of who said yes
-    to agents, as the pod holds it now (None while it has no valid list); no source means the app has not adopted the
-    admission.
+    with its name and owner, the leases that count who watches which table, the reactions thrown at tables, the held
+    groups of who may call agents, how a pod stops itself when the wake channel cannot be heard, and the timers of
+    the presence they all run. `resource_changes` makes the changes the pods tell their agents over the place store.
+    `sharing_list` reads the list of who said yes to agents, as the pod holds it now (None while it has no valid
+    list); no source means the app has not adopted the admission.
     """
 
     rate_limits: RateLimitBackend
     wake_channel: WakeChannel
     place_store: AgentPlaceStore
     stream_leases: StreamLeases
+    reactions: ReactionLog
+    held_answers: HeldAnswers
     end_process: Callable[[], None] = end_with_sigterm
     sharing_list: Callable[[], SharingList | None] | None = None
     timers: PresenceTimers = PRODUCTION_TIMERS
+    resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes
 
 
 def _content_security_policy(pages: BuiltPages, call_origin: str | None) -> str:
@@ -214,14 +238,14 @@ def _agent_leases(tables: TableService, place_store: AgentPlaceStore, issuer: st
     return AgentLeases(place_store, issuer, seated_tables)
 
 
-def _caller_membership(
+def _caller_groups(
     relying_party: OidcRelyingParty,
     sign_in_configs: SignInConfigs,
     stores: SignInPorts,
-    clock: Callable[[], float],
-) -> CallerMembership:
-    groups = SessionGroups(relying_party, sessions_entry(stores), sign_in_configs.web_auth)
-    return CallerMembership(groups, sign_in_configs.web_auth, relying_party.issuer, clock)
+    held_answers: HeldAnswers,
+) -> CallerGroups:
+    groups = SessionGroups(relying_party, stores.session_transaction, sign_in_configs.web_auth)
+    return CallerGroups(groups, sign_in_configs.web_auth, held_answers)
 
 
 def _agent_roster(
@@ -231,11 +255,6 @@ def _agent_roster(
     sign_in_configs: SignInConfigs,
 ) -> AgentRoster:
     return AgentRoster(changes.listeners, relying_party.issuer, leases, sign_in_configs.web_auth.signing_key)
-
-
-def _agent_changes(store: PlaceStore) -> ResourceChanges:
-    """The changes the pods tell their listening agents through `store`."""
-    return ResourceChanges(store)
 
 
 def _telling_agents(tables: TableService, changes: ResourceChanges, issuer: str) -> TableService:
@@ -371,12 +390,13 @@ def _include_table_routers(
     tables: TableService,
     pages: BuiltPages,
     presence: Presence,
+    reactions: ReactionLog,
     wakes: WakeList,
     issuer: str,
 ) -> None:
-    app.include_router(create_seating_router(tables, presence, wakes, issuer_account_page(issuer)))
-    app.include_router(create_stopping_router(tables, presence))
-    app.include_router(create_tables_router(tables, pages.shell, presence))
+    app.include_router(create_seating_router(tables, presence, reactions, wakes, issuer_account_page(issuer)))
+    app.include_router(create_stopping_router(tables, presence, reactions))
+    app.include_router(create_tables_router(tables, pages.shell, presence, reactions))
 
 
 def _include_stream_routers(
@@ -384,35 +404,57 @@ def _include_stream_routers(
     settings: ServerSettings,
     tables: TableService,
     presence: Presence,
+    reactions: ReactionLog,
     wakes: WakeList,
     slots: StreamSlots,
-    sessions: SessionRecordStore,
+    session_transaction: SessionTransaction,
     heartbeat_seconds: float,
 ) -> None:
 
     def attention_of(table_id: str, account_id: str) -> StreamSource:
         return AttentionSource(tables, presence, wakes, account_id, settings.paused_table_days, table_id)
 
-    app.include_router(create_streams_router(tables, presence, sessions, slots, heartbeat_seconds, attention_of))
     app.include_router(
-        create_lobby_router(tables, presence, wakes, sessions, slots, heartbeat_seconds, settings.paused_table_days)
+        create_streams_router(tables, presence, reactions, session_transaction, slots, heartbeat_seconds, attention_of)
     )
-    app.state.stop_streams = presence.stop
+    app.include_router(
+        create_lobby_router(
+            tables, presence, wakes, session_transaction, slots, heartbeat_seconds, settings.paused_table_days
+        )
+    )
+
+
+def _end_streams(presence: Presence, changes: ResourceChanges) -> None:
+    """What a stop of the server ends, in one step of the event loop before the socket closes: the table and lobby
+    streams and the agents' listens.
+    """
+    presence.stop()
+    changes.end_listens()
+
+
+def _include_account_routers(app: FastAPI, rule_sets: RuleSetService, web_push: WebPush, public_origin: str) -> None:
+    app.include_router(create_rule_sets_router(rule_sets))
+    app.include_router(create_web_push_router(web_push.subscriptions, web_push.sender, public_origin=public_origin))
 
 
 def _include_table_sub_routers(
-    app: FastAPI, settings: ServerSettings, tables: TableService, presence: Presence, looks: LookManifests
+    app: FastAPI,
+    settings: ServerSettings,
+    tables: TableService,
+    presence: Presence,
+    reactions: ReactionLog,
+    looks: LookManifests,
 ) -> None:
-    app.include_router(create_auction_router(tables, presence))
-    app.include_router(create_declaring_router(tables, presence))
-    app.include_router(create_pushing_router(tables, presence))
-    app.include_router(create_playing_router(tables, presence))
-    app.include_router(create_kontra_router(tables, presence))
-    app.include_router(create_ready_router(tables, presence))
-    app.include_router(create_series_end_router(tables, presence))
-    app.include_router(create_abort_router(tables, presence))
-    app.include_router(create_style_router(tables, presence, looks.styles))
-    app.include_router(create_reacting_router(tables, presence, looks.objects))
+    app.include_router(create_auction_router(tables, presence, reactions))
+    app.include_router(create_declaring_router(tables, presence, reactions))
+    app.include_router(create_pushing_router(tables, presence, reactions))
+    app.include_router(create_playing_router(tables, presence, reactions))
+    app.include_router(create_kontra_router(tables, presence, reactions))
+    app.include_router(create_ready_router(tables, presence, reactions))
+    app.include_router(create_series_end_router(tables, presence, reactions))
+    app.include_router(create_abort_router(tables, presence, reactions))
+    app.include_router(create_style_router(tables, presence, reactions, looks.styles))
+    app.include_router(create_reacting_router(tables, presence, reactions, looks.objects))
     app.include_router(create_game_list_router(tables))
     app.include_router(create_paused_router(tables, settings.paused_table_days))
 
@@ -443,7 +485,7 @@ async def _end_unplayed_tables(
             log.error("unplayed_table_end.failed", table_id=table_id.value, error_type=type(failure).__name__)
             continue
         if ended:
-            presence.table_ended(table_id.value)
+            presence.wake_table(table_id.value)
             ended_count += 1
     return ended_count
 
@@ -472,14 +514,14 @@ async def _forget_ended_tables(settings: ServerSettings, tables: TableService) -
     return await run_in_threadpool(tables.forget_ended_tables, settings.ended_table_days)
 
 
-def _session_forgetter(app: FastAPI, sessions: ExpirableSessions) -> Callable[[], Awaitable[int]]:
+def _session_forgetter(app: FastAPI, delete_expired: Callable[[datetime], int]) -> Callable[[], Awaitable[int]]:
     """The call that deletes the sessions expired by webauth's clock and returns how many went; every pod runs it, and
     a repeat deletes none.
     """
 
     async def forget() -> int:
         now = datetime.fromtimestamp(installed_web_auth_config(app).wall_clock(), UTC)
-        return await run_in_threadpool(sessions.delete_expired, now)
+        return await run_in_threadpool(delete_expired, now)
 
     return forget
 
@@ -544,7 +586,7 @@ def _serving(
     steps: ServerSteps,
     presence: Presence,
     scheduler: Scheduler,
-    sessions: ExpirableSessions,
+    delete_expired_sessions: Callable[[datetime], int],
     rounds: ServerRounds,
     shared_wakes: SharedWakes,
     wakes: WakeList,
@@ -557,7 +599,7 @@ def _serving(
             _recover_end_answers(steps, presence, scheduler, rounds.end_answer_recovery_seconds)
             await _end_unplayed_tables(settings, tables, presence, at_start=True)
             await _forget_ended_tables(settings, tables)
-            forget_expired_sessions = _session_forgetter(serving, sessions)
+            forget_expired_sessions = _session_forgetter(serving, delete_expired_sessions)
             await forget_expired_sessions()
             _sweep_tables(settings, tables, presence, scheduler, forget_expired_sessions, rounds.unplayed_sweep_seconds)
             # The holds, pauses, asks and waits are stored, so the first sweeps act on those due while no pod ran.
@@ -611,14 +653,14 @@ def create_app(
     page_build: Path,
     tables: TableService,
     rule_sets: RuleSetService,
+    web_push: WebPush,
+    person_holdings: PersonHoldings,
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
     heartbeat_seconds: float = STREAM_HEARTBEAT_SECONDS,
     clocks: Clocks = STANDARD_CLOCKS,
-    chair_scheduler: Scheduler | None = None,
     rounds: ServerRounds = STANDARD_ROUNDS,
-    resource_changes: Callable[[PlaceStore], ResourceChanges] = _agent_changes,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
@@ -628,11 +670,11 @@ def create_app(
     auth = _build_web_auth(sign_in_configs, issuer_calls, stores, pages, settings.call_origin)
     relying_party = auth.relying_party
 
-    changes = resource_changes(pods.place_store)
+    changes = pods.resource_changes(pods.place_store)
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _admitting(_telling_agents(tables, changes, relying_party.issuer), pods.sharing_list, relying_party.issuer)
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
-    scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
+    scheduler = clocks.chair_scheduler if clocks.chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
@@ -640,17 +682,26 @@ def create_app(
     presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
-    serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
+    serving = _serving(settings, tables, steps, presence, scheduler, stores.delete_expired, rounds, shared_wakes, wakes)
     app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready, presence.alive)
-    _include_table_routers(app, tables, pages, presence, wakes, relying_party.issuer)
-    membership = _caller_membership(relying_party, sign_in_configs, stores, clocks.chair)
-    app.include_router(create_calling_router(tables, presence, roster, membership))
-    app.include_router(create_rule_sets_router(rule_sets))
-    _include_table_sub_routers(app, settings, tables, presence, looks)
+    _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
+    caller_groups = _caller_groups(relying_party, sign_in_configs, stores, pods.held_answers)
+    app.include_router(create_calling_router(tables, presence, roster, caller_groups))
+    _include_account_routers(app, rule_sets, web_push, settings.public_origin)
+    _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
-    _include_stream_routers(app, settings, tables, presence, wakes, slots, stores.sessions, heartbeat_seconds)
+    _include_stream_routers(
+        app, settings, tables, presence, pods.reactions, wakes, slots, stores.session_transaction, heartbeat_seconds
+    )
+    app.state.stop_streams = partial(_end_streams, presence, changes)
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
-    auth.install(app, bearer=mcp.bearer_gate, people=None)
+    install_web_auth(
+        auth,
+        app,
+        bearer=mcp.bearer_gate,
+        people_client_id=settings.realm.people_client_id,
+        holdings=person_holdings,
+    )
     return app

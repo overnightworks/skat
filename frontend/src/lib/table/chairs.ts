@@ -1,3 +1,4 @@
+import type { KitWords } from "overnightworks-design/words";
 import { turnOf } from "#lib/cues.ts";
 import { ANSWER_MARK_WORDS } from "#lib/giveUp.ts";
 import { firstCardWait, stampOf, wordLabel } from "#lib/kontra.ts";
@@ -8,7 +9,7 @@ import { resultOnStage, seriesEndProposed } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { reactionName } from "../../routes/(start)/reaction.ts";
 import { drawingOrder, positionWord, type Card, type Chair, type Table } from "../../routes/(start)/tables.ts";
-import { chairAuction, nameIn } from "./auction.ts";
+import { chairAuction, nameIn, typedNameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
 import { cardsHeld, chairMarks } from "./request.ts";
 import type {
@@ -37,6 +38,12 @@ export function seatsOnTurn(table: Table): readonly number[] {
     if (wait !== null) return table.chairs.map((chair) => chair.seat).filter(wait.owes);
     const seat = turnOf(table)?.seat;
     return seat === undefined || seat === null ? [] : [seat];
+}
+
+/** Whether the table waits on the viewer's own chair; a watcher without a chair is never waited on. */
+export function viewerIsOnTurn(table: Table): boolean {
+    const own = table.chairs.find((chair) => chair.is_mine);
+    return own !== undefined && seatsOnTurn(table).includes(own.seat);
 }
 
 function statesThinking(stated: NonNullable<Chair["turn_state"]>): stated is Thinking {
@@ -102,22 +109,22 @@ type ChairFacts = Pick<
 >;
 
 // Who sits there, then what holds of the sitter alone; with `thinks` it tells that the agent's model works on a turn.
-function sitterFacts(sitter: Sitter, who: string, thinks: boolean): readonly (string | null)[] {
+function sitterFacts(sitter: Sitter, who: string, thinks: boolean, kitWords: KitWords): readonly (string | null)[] {
     return [
         sitter.kind === "free" ? words["table.chairFree"] : who,
         sitter.kind === "agent" ? words["table.chairAgent"] : null,
         thinks ? words["table.thinks"] : null,
-        sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
+        sitter.kind === "agent" && sitter.keepDays !== null ? kitWords["aiMark.keeps"](sitter.keepDays) : null,
         sitter.kind !== "free" && sitter.away ? words["table.seatAway"] : null,
     ];
 }
 
 // The name leads with who sits there, then tells each further fact that holds, in the order a look draws them; a look
 // says the name with `thinks` only while the mark of the agent's thinking shows.
-function nameOf(chair: ChairFacts, thinks = false): string {
+function nameOf(chair: ChairFacts, kitWords: KitWords, thinks = false): string {
     const { sitter, who, hand, role, auction, mine, marks, onTurn, ready, pushed } = chair;
     const facts = [
-        ...sitterFacts(sitter, who, thinks),
+        ...sitterFacts(sitter, who, thinks, kitWords),
         hand === null ? null : positionWord(hand.position),
         hand?.dealer === true || auction.gives ? words["table.dealer"] : null,
         role === null ? null : roleWord(role),
@@ -185,6 +192,7 @@ export interface Moments {
 /** The table's three chairs, each with its place, its facts and the accessible name composed from them. */
 export function chairScenes(
     table: Table,
+    kitWords: KitWords,
     { trickMoving = false, auctionWon = false, nudging = NO_NUDGING }: Moments = {},
 ): ChairScene[] {
     const turn = trickMoving ? [] : seatsOnTurn(table);
@@ -216,6 +224,7 @@ export function chairScenes(
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
             ...facts,
+            whoTyped: typedNameIn(chair) !== null,
             word: wordOf(table, chair.seat),
             coaster: coasterOf(chair),
             bell: bellOf(chair, nudging),
@@ -224,8 +233,8 @@ export function chairScenes(
             faceDown: faceDownOf(chair, hand, open),
             held: cardsHeld(table, chair.seat),
             free: freeChairAt(table, chair.seat),
-            name: nameOf(facts),
-            thinkingName: sitter.kind === "agent" && sitter.thinking !== null ? nameOf(facts, true) : null,
+            name: nameOf(facts, kitWords),
+            thinkingName: sitter.kind === "agent" && sitter.thinking !== null ? nameOf(facts, kitWords, true) : null,
         };
     });
 }

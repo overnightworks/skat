@@ -17,6 +17,7 @@ from tests.e2e.support.browser import (
 from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.lobby_stream import open_table_answer, serve_streams_in_turn, stream_of
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
+from tests.e2e.support.sessions import end_session, session_is_stored
 from tests.e2e.support.table_menu import open_account_panel
 from tests.e2e.support.tables import open_new_table
 from tests.support.sign_in_settings import TEST_ISSUER
@@ -291,7 +292,7 @@ def test_a_session_that_ended_sends_the_page_to_the_issuer_once_when_the_account
 
     def end_the_session_and_answer_401(route: Route) -> None:
         account_requests.append(route.request.url)
-        e2e_server.stores.sessions.delete(member_of(person).session.session_id)
+        end_session(e2e_server, member_of(person).session.session_id)
         route.fulfill(status=UNAUTHORIZED, body=json.dumps({}))
 
     person.route(ACCOUNT_ROUTE, end_the_session_and_answer_401)
@@ -332,5 +333,5 @@ def test_signing_out_ends_the_session_and_the_sign_in_page_follows(
     expect(person.get_by_role("link", name=kit_text("signIn.logIn"), exact=True)).to_be_visible()
     assert urlsplit(person.url).path == LOGIN_PATH
     assert len(end_session_posts) == 1
-    assert e2e_server.stores.sessions.load(session_id) is None
+    assert not session_is_stored(e2e_server, session_id)
     assert [cookie for cookie in person.context.cookies() if cookie["name"].startswith("__Host-")] == []

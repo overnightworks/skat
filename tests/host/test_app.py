@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
+from logline.testing import captured
 from starlette.requests import Request
 from tandem.testing import FakeWakeBus
 from webauth.config import WebAuthConfig, installed_web_auth_config
@@ -27,7 +28,6 @@ from tests.support.idle_presence import DeadChanges, IdleScheduler
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.in_memory_stores import in_memory_stores, single_pod
-from tests.support.log_lines import lines_of, logged
 from tests.support.page_build import (
     CALL_PAGE_SCRIPT_HASHES,
     FIXTURE_DIRECTORY,
@@ -161,8 +161,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
 
@@ -185,8 +184,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
 
@@ -209,8 +207,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
 
@@ -238,8 +235,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=stores,
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
         member = signed_in_member(stores, installed_web_auth_config(app))
@@ -270,7 +266,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=stores,
-            chair_scheduler=IdleScheduler(),
+            clocks=Clocks(chair_scheduler=IdleScheduler()),
             **single_pod(),
         )
         member = signed_in_member(stores, installed_web_auth_config(app))
@@ -303,7 +299,7 @@ class TestCreateApp:
         with pytest.raises(ConnectionError), TestClient(app):
             pass
 
-    def test_a_pod_whose_lapse_serving_fails_logs_it_and_keeps_serving(self, sign_in_settings, capsys):
+    def test_a_pod_whose_lapse_serving_fails_logs_it_and_keeps_serving(self, sign_in_settings):
         leases = InMemoryLeases()
         leases.serving_fails = [RuntimeError("the lapse loop is broken")]
         app = create_app(
@@ -316,16 +312,16 @@ class TestCreateApp:
             **single_pod(stream_leases=leases),
         )
 
-        with logged(capsys) as lines, TestClient(app):
+        with captured("skat") as logs, TestClient(app):
             pass
 
-        assert [line["error_type"] for line in lines_of(lines, "stream_lapses.stopped")] == ["RuntimeError"]
+        assert [line["error_type"] for line in logs.events("stream_lapses.stopped")] == ["RuntimeError"]
 
     @pytest.mark.parametrize("method", ["GET", "HEAD"])
     @pytest.mark.parametrize(
         "dead_pod",
         [
-            pytest.param(lambda: {"resource_changes": DeadChanges, **single_pod()}, id="resource-changes-dead"),
+            pytest.param(lambda: single_pod(resource_changes=DeadChanges), id="resource-changes-dead"),
             pytest.param(lambda: single_pod(place_store=LapseServiceEnds()), id="lapse-service-ended"),
         ],
     )
@@ -366,7 +362,7 @@ class TestCreateApp:
             tables=in_memory_tables(),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            chair_scheduler=StoppingScheduler(),
+            clocks=Clocks(chair_scheduler=StoppingScheduler()),
             **single_pod(place_store=ServingPlace()),
         )
 
@@ -388,8 +384,7 @@ class TestCreateApp:
             tables=TableService(store),
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(wake_channel=channel),
         )
 
@@ -425,8 +420,7 @@ class TestCreateApp:
             page_build=FIXTURE_DIRECTORY,
             tables=tables,
             rule_sets=in_memory_rule_sets(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             stores=in_memory_stores(),
             **single_pod(),
         )
@@ -449,8 +443,7 @@ class TestCreateApp:
             tables=tables,
             rule_sets=in_memory_rule_sets(),
             stores=in_memory_stores(),
-            clocks=Clocks(chair=time.clock),
-            chair_scheduler=time,
+            clocks=Clocks(chair=time.clock, chair_scheduler=time),
             **single_pod(),
         )
         client = TestClient(app)

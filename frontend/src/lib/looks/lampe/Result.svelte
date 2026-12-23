@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { Marked } from "overnightworks-design";
+
     import type { SurfaceIntents } from "#lib/table/intents.ts";
     import type { ResultScene } from "#lib/table/scene.ts";
     import CardFace from "#lib/ui/CardFace.svelte";
@@ -7,10 +9,11 @@
     import Eyes from "./Eyes.svelte";
 
     // The end of a game as one sheet on the felt: the word and the score first, then the game with its tags, the eyes,
-    // the reckoning step by step and each seat's gain, then the game's course trick by trick, and under them the key
-    // that goes on. The look decides nothing: every line, its order of steps and the state of the key come from the
-    // scene, and the sheet holds no live region because the table says the result once through its announcement.
-    const { result, intents }: { result: ResultScene; intents: Pick<SurfaceIntents, "weiter"> } = $props();
+    // the reckoning step by step and each seat's gain, then the game's course trick by trick, and under them the
+    // switch that says „Weiter“ for every result and the key that goes on. The look decides nothing: every line, its
+    // order of steps and the state of the key come from the scene, and the sheet holds no live region because the
+    // table says the result once through its announcement.
+    const { result, intents }: { result: ResultScene; intents: Pick<SurfaceIntents, "weiter" | "always"> } = $props();
 
     const card = $derived(result.card);
     const view = $derived(card.view);
@@ -25,6 +28,9 @@
         <use href={`#suit-${suit}`} />
     </svg>
 {/snippet}
+
+{#snippet typedName({ text }: { text: string })}<span class="typed-name">{text}</span>{/snippet}
+{#snippet plain({ text }: { text: string })}{text}{/snippet}
 
 <section class="result" class:lost aria-label={result.name} data-kind={card.kind}>
     <div class="report">
@@ -52,12 +58,14 @@
                     {#if card.view.suit !== null}
                         {@render suitSign(card.view.suit)}
                     {/if}
-                    <span class="game-name">{card.view.gameLine}</span>
+                    <span class="game-name">
+                        <Marked parts={card.view.gameLineParts} marked={{ declarer: typedName, game: plain }} />
+                    </span>
                     {#if card.view.stamp !== null}
                         {@const stamp = card.view.stamp}
                         <span class="stamp">
                             {#if stamp.face !== null}
-                                <span class="by" aria-hidden="true">{stamp.face}</span>
+                                <span class="by typed-name" aria-hidden="true">{stamp.face}</span>
                             {/if}
                             <span>{stamp.word}</span>
                         </span>
@@ -103,7 +111,7 @@
                                     </span>
                                 {/if}
                             </span>
-                            <span class="player" aria-hidden="true">{dealt.player}</span>
+                            <span class="player" class:typed-name={dealt.typed} aria-hidden="true">{dealt.player}</span>
                         </span>
                     {/each}
                 </div>
@@ -152,7 +160,7 @@
                         </ul>
                     {/if}
                     <p class="steps">
-                        <b>{card.view.list.side}</b>
+                        <b class:typed-name={card.view.list.sideTyped}>{card.view.list.side}</b>
                         {#each card.view.list.steps as step (step)}
                             <span>{step}</span>
                         {/each}
@@ -179,9 +187,11 @@
             <div class="gains">
                 {#each rows as row (row.seat)}
                     <div class="gain" class:win={row.won} data-seat={row.seat}>
-                        <span class="dot" aria-hidden="true">{row.initial}</span>
+                        <span class="dot typed-name" aria-hidden="true">{row.initial}</span>
                         <span class="player-name">
-                            {row.name}{#if row.gone}<em>{words["table.seriesGone"]}</em>{/if}
+                            <span class:typed-name={row.typed}>{row.name}</span>{#if row.gone}<em>
+                                    {words["table.seriesGone"]}
+                                </em>{/if}
                         </span>
                         <span class="amount" class:minus={row.gain <= 0}>{row.gainText}</span>
                     </div>
@@ -198,17 +208,34 @@
 
     {#if result.weiter !== null}
         {@const weiter = result.weiter}
-        {#if weiter.kind === "tap"}
-            <button type="button" class="weiter" disabled={!weiter.pressable} onclick={intents.weiter}>
-                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {weiter.word} compiles to a `?? ""` branch no word can take -->
-                {`${weiter.word}`}
-            </button>
-        {:else}
-            <p class="waiting">
-                <span>{weiter.text}</span>
-                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            </p>
-        {/if}
+        <div class="actions">
+            {#if result.always !== null}
+                <label class="switch">
+                    <input
+                        type="checkbox"
+                        checked={result.always.on}
+                        onchange={(event) => {
+                            intents.always(event.currentTarget.checked);
+                        }}
+                    />
+                    <span aria-hidden="true"></span>
+                    {result.always.name}
+                </label>
+            {/if}
+            {#if weiter.kind === "tap"}
+                <button type="button" class="weiter" disabled={!weiter.pressable} onclick={intents.weiter}>
+                    <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7" />
+                    </svg>
+                    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {weiter.word} compiles to a `?? ""` branch no word can take -->
+                    {`${weiter.word}`}
+                </button>
+            {:else}
+                <p class="waiting">
+                    <span>{weiter.text}</span>
+                    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                </p>
+            {/if}
+        </div>
     {/if}
 </section>

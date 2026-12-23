@@ -6,10 +6,12 @@ from typing import TYPE_CHECKING
 
 from logline import StepTimer
 
-from skat.table.records import TableId
+from skat.table.awaiting import turn_seat_of
+from skat.table.records import Actor, TableId, TableRecord
+from skat.table.rules import seat_of
 
 if TYPE_CHECKING:
-    from skat.table.views import CommandResult
+    from skat.table.views import CommandResult, HandView
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,6 +27,23 @@ def command_step(command: str, table_id: str | None = None) -> StepTimer:
     identifier = None if table_id is None else TableId.parse(table_id)
     return StepTimer(
         "table_command.ended", _LOGGER, command=command, table_id=None if identifier is None else identifier.value
+    )
+
+
+def refusal_facts(
+    step: StepTimer, table: TableRecord, actor: Actor, sent_version: int | None, hand: HandView | None
+) -> None:
+    """Adds to the step the numbers that tell a refusal's causes apart: the actor's seat, None for a stranger, the
+    version the command sent, None for a command that sends none, the table's version and whether the actor's seat is
+    on turn in the actor's view of the hand at that version.
+    """
+    chair = seat_of(table, actor.account_id)
+    seat = None if chair is None else chair.seat
+    step.add(
+        seat=seat,
+        sent_version=sent_version,
+        table_version=table.version,
+        on_turn=seat is not None and seat == turn_seat_of(hand),
     )
 
 

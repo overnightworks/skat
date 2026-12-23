@@ -270,7 +270,7 @@
     opacity: 0.5;
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .plaque-row,
     [data-look="lampe"] .plaque-row:has(> .standing) {
         --plaque-row: calc(226 * var(--u));
@@ -327,7 +327,7 @@
         0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(0, 0, 0, 0.6);
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] :is(.bid, .declare) {
         left: 50%;
         right: auto;
@@ -549,6 +549,8 @@
    lies on green and carries the flag of its game, the limit carries the pin, and a value above his cards asks for a
    hold. */
 [data-look="lampe"] .bid .scale {
+    /* The view's padding and a key, held before the values are drawn, so that nothing moves when they come. */
+    min-height: calc(46 * var(--u) + max(44px, 46 * var(--u)));
     border-radius: calc(14 * var(--u));
     overflow: hidden;
 }
@@ -736,7 +738,7 @@
 }
 
 /* A phone's header has no room for the lamp beside a line that says who bids or plays, and that line wraps. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .badge:has(.says) > svg {
         display: none;
     }

@@ -1,12 +1,14 @@
+import { loadKitWords } from "overnightworks-design/words";
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, MIDDLEHAND, REARHAND, table } from "#lib/cues.fixtures.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
-import { words } from "#lib/words.ts";
+import { language, words } from "#lib/words.ts";
 import type { Auction, AuctionWord, Declaring, Hand, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf, chairAuction, declaringPlaqueOf, type BidStrip } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
 import type { ChairScene } from "./scene.ts";
 
+const kitWords = await loadKitWords(language);
 const BID_18: AuctionWord = { seat: MIDDLEHAND, action: "bid", value: 18 };
 const HOLD_18: AuctionWord = { seat: FOREHAND, action: "hold", value: 18 };
 const PASS_OF = (seat: number): AuctionWord => ({ seat, action: "pass", value: null });
@@ -27,7 +29,7 @@ function inAuction(changes: Partial<Auction>, viewer?: number): Table {
 
 // The scene of the chair at `seat`, which the drawing order puts anywhere.
 function chairAt(source: Table, seat: number): ChairScene {
-    return chairScenes(source).find((chair) => chair.seat === seat) as ChairScene;
+    return chairScenes(source, kitWords).find((chair) => chair.seat === seat) as ChairScene;
 }
 
 const BID_WON = 20;

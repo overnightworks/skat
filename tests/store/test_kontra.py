@@ -169,7 +169,12 @@ def test_the_answers_go_with_the_hand(game, engine):
 
 
 def test_a_chair_that_changes_hands_takes_its_answer_out_of_the_store(service, transactions, stored, engine):
-    agent = Actor(account_id=person("Ben").account_id, display_name="Ben", kind=OccupantKind.AGENT)
+    agent = Actor(
+        account_id=person("Ben").account_id,
+        display_name="Ben",
+        kind=OccupantKind.AGENT,
+        owner_account=person("Anna").account_id,
+    )
     table_id = service.create(
         person("Anna"), CreateTable(command_id="command-open", options=TableOptions(kontra=UP_TO_HIRSCH))
     ).id
@@ -184,7 +189,7 @@ def test_a_chair_that_changes_hands_takes_its_answer_out_of_the_store(service, t
         sender,
         SendAway("send-away", table_id, game.actors[FOREHAND].account_id),
         streaming(frozenset({sender.account_id})),
-        is_member=True,
+        frozenset(),
     )
 
     assert sent.refusal is None

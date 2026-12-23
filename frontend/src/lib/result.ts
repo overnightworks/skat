@@ -1,4 +1,5 @@
 import { listFormat, words } from "#lib/words.ts";
+import { markedText } from "#lib/markedText.ts";
 import { sideNames, type SideNames } from "#lib/playView.ts";
 import { hasLeft, seatedNames, seriesEndProposed } from "#lib/series.ts";
 import {
@@ -22,6 +23,8 @@ import {
 export type ReckoningRow = {
     seat: number;
     name: string;
+    // The name is one a person typed, not skat's word for the own or a free seat.
+    typed: boolean;
     // The player is no longer seated: the name stands from the game's record.
     gone: boolean;
     initial: string;
@@ -35,7 +38,7 @@ export type Chip = { word: string; ticked: boolean };
 // the score is not that value (a lost game). Null has neither multiplier nor base.
 export type Equation = { multiplier: number | null; base: number | null; product: number | null };
 // What the game added to the declarer's side, step by step, and for a lost game what each opponent gets.
-export type ListLine = { side: string; steps: string[]; share: string | null };
+export type ListLine = { side: string; sideTyped: boolean; steps: string[]; share: string | null };
 // The word stamped beside the game's name: „Aufgegeben“, „Abgekürzt“ and „Offen gespielt“ carry the face of whoever ended
 // the game while they sit there, „Überreizt“ has none.
 export type Stamp = { word: string; face: string | null };
@@ -49,6 +52,9 @@ export type ResultView = {
     gameWord: string;
     // The game's name with its levels; an opponent's line names whose game it was first.
     gameLine: string;
+    // The same line in parts, so a surface can set the declarer's typed name apart from skat's words. The game is marked
+    // too, so that it stands in a text of its own: with the comma before it, the render pass would read another text.
+    gameLineParts: ReturnType<(typeof words)["result.opponentGameLine"]>;
     // The announcement that was missed, said as the line under the result.
     missed: string | null;
     chips: Chip[];
@@ -105,6 +111,16 @@ export const LEVEL_WORDS: Record<Level, string> = {
     ouvert: words["result.levelOuvert"],
 };
 
+const DEMANDED_WORDS: Record<Exclude<Announcement, "none">, string> = {
+    schneider: words["result.demandedSchneider"],
+    schwarz: words["result.demandedSchwarz"],
+};
+
+/** The level a refused give-up demands, as „… Pflicht“. */
+export function demandedWord(level: Exclude<Announcement, "none">): string {
+    return DEMANDED_WORDS[level];
+}
+
 // The announced level that only a demand reached reads as the demand: the declarer made no such announcement. A level the
 // declaration's own announcement reaches, and every other level, reads as it always did.
 export function levelWord(
@@ -112,9 +128,9 @@ export function levelWord(
     { announcement, demanded }: { announcement: Announcement; demanded: Announcement },
 ): string {
     if (level === "schneider_announced" && announcement === "none" && demanded !== "none")
-        return words["result.demandedSchneider"];
+        return demandedWord("schneider");
     if (level === "schwarz_announced" && demanded === "schwarz" && announcement !== "schwarz")
-        return words["result.demandedSchwarz"];
+        return demandedWord("schwarz");
     return LEVEL_WORDS[level];
 }
 
@@ -221,6 +237,7 @@ function listLineOf(result: Result, sides: SideNames): ListLine {
     const lastWord = result.kontra?.steps.at(-1)?.word;
     return {
         side: sides.declarer,
+        sideTyped: sides.declarerTyped,
         steps: [
             lastWord === undefined
                 ? words["result.listGame"]({ score })
@@ -305,15 +322,17 @@ export function resultView(table: Table): ResultView {
     const good = resultIsGood(result, chairs);
     const word = resultWord(result, own, good, declarerName);
     const name = gameLabel(result).name;
+    const gameLineParts =
+        own !== undefined && !isDeclarer
+            ? words["result.opponentGameLine"]({ declarer: declarerName, game: name })
+            : [name];
     return {
         word,
         good,
         suit: isSuitGame(result.game) ? result.game : null,
         gameWord: result.game === "null" ? name : gameWord(result.game),
-        gameLine:
-            own !== undefined && !isDeclarer
-                ? words["result.opponentGameLine"]({ declarer: declarerName, game: name })
-                : name,
+        gameLine: markedText(gameLineParts),
+        gameLineParts,
         missed: result.announcement_missed
             ? (MISSED_DEMAND_WORDS[result.demanded] ?? MISSED_WORDS[result.announcement])
             : null,
@@ -346,6 +365,7 @@ function reckoningRows(
             seat,
             initial: (player ?? "").slice(0, 1),
             name: is_mine ? words["result.sideYou"] : shownName(chairs, names, seat),
+            typed: !is_mine && player !== null,
             gone: !is_mine && player !== null && hasLeft(player, seated),
             gain,
             gainText: gain > 0 ? signed(gain) : withMinus(gain),

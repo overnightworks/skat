@@ -1,4 +1,3 @@
-import json
 import os
 import signal
 import socket
@@ -10,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx2
+from logline.testing import LogStream
 
 from skat.web.constants import HEALTH_PATH
 from tests.support.page_build import FIXTURE_DIRECTORY
@@ -17,8 +17,10 @@ from tests.support.polling import first_within, poll_until
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
     from typing import IO
+
+    from logline.testing import LogLine
 
     from skat.web.presence_timers import PresenceTimers
 
@@ -59,11 +61,16 @@ def _process_environment(environment: Mapping[str, str], source: Path) -> dict[s
     return {"PATH": os.environ["PATH"], "PYTHONPATH": str(source), **environment}
 
 
-def migrate_as_release(environment: Mapping[str, str], source: Path) -> None:
-    """Runs `skat migrate` of the release whose source tree is `source`, as a rollout's migration step does."""
+def migrate_as_release(environment: Mapping[str, str], source: Path) -> str:
+    """Runs `skat migrate` of the release whose source tree is `source`, as a rollout's migration step does, and
+    returns what it logged.
+    """
+    # Coverage's subprocess patch hands a child its settings in this variable; without it the floor counts none of
+    # the lines a migration runs. A `skat serve` ends by a signal and saves no measurement, so it gets none.
+    measurement = {name: value for name, value in os.environ.items() if name == "COVERAGE_PROCESS_CONFIG"}
     finished = subprocess.run(  # noqa: S603 - the interpreter and the fixed program text are the test's own
         [sys.executable, "-c", MIGRATE],
-        env=_process_environment(environment, source),
+        env={**_process_environment(environment, source), **measurement},
         cwd=REPOSITORY,
         capture_output=True,
         text=True,
@@ -71,6 +78,16 @@ def migrate_as_release(environment: Mapping[str, str], source: Path) -> None:
         check=False,
     )
     assert finished.returncode == 0, f"skat migrate failed:\n{finished.stdout}{finished.stderr}"
+    return finished.stdout
+
+
+def spawned_interpreter(
+    arguments: Sequence[str], *, environment: Mapping[str, str], output: int | IO[bytes]
+) -> subprocess.Popen[bytes]:
+    """The interpreter running the tests, started on `arguments` in the repository, both its streams in `output`."""
+    return subprocess.Popen(  # noqa: S603 - the interpreter running the tests with a test's own arguments
+        [sys.executable, *arguments], env=environment, cwd=REPOSITORY, stdout=output, stderr=subprocess.STDOUT
+    )
 
 
 def _arriving_by(deadline: float, events: Iterator[str]) -> Iterator[str]:
@@ -105,7 +122,10 @@ class SkatProcess:
         log: Path,
         source: Path = CHECKOUT_SOURCE,
         presence_timers: PresenceTimers | None = None,
+        build_directory: Path = FIXTURE_DIRECTORY,
     ) -> None:
+        # Read at every start, so a test starts a stopped process again as the next release.
+        self.build_directory = build_directory
         self._program = SERVE if presence_timers is None else SERVE_WITH_TIMERS.format(timers=presence_timers)
         self.port = free_port()
         self._environment = {
@@ -119,12 +139,8 @@ class SkatProcess:
 
     def start(self) -> None:
         self._log = self._log_path.open("ab")
-        self._process = subprocess.Popen(  # noqa: S603 - the interpreter and the fixed program text are the test's own
-            [sys.executable, "-c", self._program, str(FIXTURE_DIRECTORY)],
-            env=self._environment,
-            cwd=REPOSITORY,
-            stdout=self._log,
-            stderr=subprocess.STDOUT,
+        self._process = spawned_interpreter(
+            ["-c", self._program, str(self.build_directory)], environment=self._environment, output=self._log
         )
         process = self._process
 
@@ -178,16 +194,17 @@ class SkatProcess:
     def output(self) -> str:
         return self._log_path.read_text(errors="replace")
 
-    def log_lines(self, event: str) -> list[dict]:
-        """The JSON lines of this event that the process has completely written so far; a half-written last line is
-        not yet a line.
-        """
+    def lines(self) -> list[LogLine]:
+        """The JSON lines that the process has completely written so far; a half-written last line is not yet a line."""
         written = self.output()
         complete = written[: written.rfind("\n") + 1]
-        lines = [json.loads(line) for line in complete.splitlines() if line.startswith("{")]
-        return [line for line in lines if line.get("event") == event]
+        return LogStream(complete, strict=False).all()
 
-    def log_lines_within(self, event: str, *, matching: Callable[[dict], bool] = bool) -> list[dict]:
+    def log_lines(self, event: str) -> list[LogLine]:
+        """The completely written JSON lines of this event."""
+        return [line for line in self.lines() if line.get("event") == event]
+
+    def log_lines_within(self, event: str, *, matching: Callable[[LogLine], bool] = bool) -> list[LogLine]:
         """The JSON lines of this event that satisfy `matching`, once the process has written at least one; the test
         fails when none is written within `LOG_DEADLINE_SECONDS`.
         """

@@ -12,30 +12,44 @@ from playwright.sync_api import expect
 from skat.engine.bidding import VALID_BIDS
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction
+from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import SKAT_CARD, BiddingTable, position_of, step, word_said_by
+from tests.e2e.support.bidding import BiddingTable, position_of, step, word_said_by
+from tests.e2e.support.browser import NEW_TABLE_BUTTON
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
-    CHAIR,
     FRAME,
-    OTHER_HOST,
-    OTHER_PORT,
-    STAND_IN,
+    HEARD_MARKERS,
+    OTHER_ORIGIN,
     THREE_CHAIRS,
+    TWO_FRAMES,
     add_sibling,
     greeting_page_holding,
     holes_closed,
+    is_the_call,
+    is_the_stand_in,
     occupied_tile_boxes,
     pixel_at,
     sender_from_a_sibling,
     serve_on_the_frame_site,
     table_url,
+    wait_for_seats,
     watch_the_holes,
 )
+from tests.e2e.support.deal import skat_cards_of
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import chair_of, open_new_table, plate_of, sit_in, table_id_of, watch
+from tests.e2e.support.tables import (
+    OPEN_TABLE,
+    chair_of,
+    chairs_of,
+    open_new_table,
+    plate_of,
+    sit_in,
+    table_id_of,
+    watch,
+)
 from tests.support.ended_tables import end_as_an_opener_closed_it
 
 if TYPE_CHECKING:
@@ -51,7 +65,6 @@ pytestmark = pytest.mark.e2e
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 STAND_UP_ARMED = text(SOURCE_LANGUAGE, "table.standUpArmed")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-OTHER_ORIGIN = f"https://{OTHER_HOST}:{OTHER_PORT}"
 FOREIGN_KEY = "f" * 64
 SAMPLES = ((0.5, 0.5), (0.3, 0.3), (0.7, 0.3), (0.3, 0.7), (0.7, 0.7))
 
@@ -91,7 +104,7 @@ def the_call(
     with served_from(CALL_ORIGIN, visitor, browser_coverage, page):
         visitor.evaluate("url => location.assign(url)", f"{CALL_ORIGIN}/")
         table = visitor.frame_locator(FRAME)
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
         visitor.wait_for_function("window.messages.length >= 1")
         yield Call(visitor, table, path, tuple(others))
 
@@ -106,11 +119,19 @@ def seat_messages(call: Call) -> list[dict[str, Any]]:
 
 
 def wait_for_seat_messages(call: Call, count: int) -> None:
-    call.visitor.wait_for_function(f"messages.filter((message) => message.type === 'seats').length >= {count}")
+    wait_for_seats(call.visitor, count)
 
 
 def greet(call: Call) -> None:
     call.visitor.evaluate("greet()")
+
+
+def wait_for_the_lobby(call: Call, server: RunningServer) -> None:
+    """The chairs of an ended table go before the page does, so wait for its address and then for the lobby."""
+    frame = call.visitor.locator(FRAME).element_handle().content_frame()
+    assert frame is not None
+    frame.wait_for_url(f"{server.base_url}/")
+    expect(call.table.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
 
 
 def place_all(call: Call) -> list[str]:
@@ -147,12 +168,12 @@ def lies_in(box: dict[str, float], x: float, y: float) -> bool:
 
 def shows_the_stand_in(call: Call, box: dict[str, float]) -> bool:
     # The chair's marks and shadows lie on the video, so one sample may be shaded.
-    shown = [pixel_at(call.visitor, x, y) == STAND_IN for x, y in centre_samples(box)]
+    shown = [is_the_stand_in(pixel_at(call.visitor, x, y)) for x, y in centre_samples(box)]
     return sum(shown) >= len(shown) - 1
 
 
 def shows_the_table(call: Call, box: dict[str, float]) -> bool:
-    return all(pixel_at(call.visitor, x, y) not in (STAND_IN, (0, 200, 0)) for x, y in centre_samples(box))
+    return not any(is_the_call(pixel_at(call.visitor, x, y)) for x, y in centre_samples(box))
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)
@@ -307,7 +328,7 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
     open_person: Callable[..., Page], browser_coverage: BrowserCoverage, framing_server: RunningServer
 ) -> None:
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True) as call:
-        expect(call.table.locator(SKAT_CARD)).to_have_count(2)
+        expect(skat_cards_of(call.table)).to_have_count(2)
         wait_for_seat_messages(call, 1)
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         boxes = posted_boxes(call)
@@ -352,7 +373,7 @@ def test_a_bid_step_reads_the_keys_again_and_a_chair_whose_key_differs_closes_it
 ) -> None:
     """A successor of the same name and kind leaves the view's occupancy as it was; only the re-read key tells."""
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True) as call:
-        expect(call.table.locator(SKAT_CARD)).to_have_count(2)
+        expect(skat_cards_of(call.table)).to_have_count(2)
         wait_for_seat_messages(call, 1)
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         boxes = posted_boxes(call)
@@ -377,11 +398,6 @@ def test_a_bid_step_reads_the_keys_again_and_a_chair_whose_key_differs_closes_it
 
 
 BAD_SENDERS = ["a sibling on another origin", "a sibling on the call origin"]
-HEARD_MARKERS = """() => {
-    window.markers = [];
-    addEventListener("message", (event) => { if (event.data?.marker !== undefined) markers.push(event.data.marker); });
-}"""
-TWO_FRAMES = "() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
 SHOWN_AS = """(_body, state) => {
     Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -441,7 +457,7 @@ def test_a_placed_key_lets_the_stand_in_show_through_while_the_rest_of_the_table
         ]
         assert beside_the_chairs
         for x, y in beside_the_chairs:
-            assert pixel_at(call.visitor, x, y) not in (STAND_IN, (0, 200, 0))
+            assert not is_the_call(pixel_at(call.visitor, x, y))
 
 
 def test_a_new_hello_closes_every_hole_and_the_table_posts_its_seats_in_full_again(
@@ -532,7 +548,7 @@ def test_a_page_that_leaves_the_table_answers_no_further_hello_with_seats(
             PostgresTableTransactions(framing_server.engine), table_id_of(call.path), datetime.now(UTC), None
         )
         # The open stream's next heartbeat reads the table a silent minute ended: the page leaves.
-        call.table.locator(CHAIR).first.wait_for(state="detached")
+        wait_for_the_lobby(call, framing_server)
         call.visitor.evaluate(TWO_FRAMES)
         posted_before = len(seat_messages(call))
 
@@ -540,3 +556,27 @@ def test_a_page_that_leaves_the_table_answers_no_further_hello_with_seats(
         call.visitor.evaluate(TWO_FRAMES)
 
         assert len(seat_messages(call)) == posted_before
+
+
+def test_a_table_opened_from_the_lobby_a_closed_table_left_for_posts_no_ready(
+    open_person: Callable[..., Page], browser_coverage: BrowserCoverage, framing_server: RunningServer
+) -> None:
+    """The lobby opens its tables without the call-mode marker, so such a table is an ordinary page inside the frame."""
+    with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True, other_seats=()) as call:
+        wait_for_seat_messages(call, 1)
+        end_as_an_opener_closed_it(
+            PostgresTableTransactions(framing_server.engine), table_id_of(call.path), datetime.now(UTC), None
+        )
+        # The open stream's next heartbeat reads the table a silent minute ended: the page leaves for the lobby.
+        wait_for_the_lobby(call, framing_server)
+        call.table.get_by_role("button", name=NEW_TABLE_BUTTON).click()
+
+        # The new table's page reads the call's origin once, and a `ready` would follow that answer.
+        with call.visitor.expect_response(f"**{CALL_ORIGIN_PATH}"):
+            call.table.get_by_role("button", name=OPEN_TABLE).click()
+        expect(chairs_of(call.table)).to_have_count(THREE_CHAIRS)
+        call.table.locator("body").evaluate(TWO_FRAMES)
+        call.visitor.evaluate(TWO_FRAMES)
+
+        readies = call.visitor.evaluate("messages.filter((message) => message.type === 'ready')")
+        assert [message["table"] for message in readies] == [table_id_of(call.path)]

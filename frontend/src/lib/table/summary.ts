@@ -9,6 +9,7 @@ import {
 import { declarerAndBid } from "#lib/auctionMarks.ts";
 import { firstCardWait, plaqueLine } from "#lib/kontra.ts";
 import { handWaits } from "#lib/openChair.ts";
+import { demandedWord } from "#lib/result.ts";
 import { ramschPlaque } from "#lib/ramschView.ts";
 import { bockLine } from "#lib/tableRules.ts";
 import { words } from "#lib/words.ts";
@@ -72,7 +73,7 @@ function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
     const stageBid = bidLineOfGameDeclaredInTheStage(table);
     return {
         name: label.name,
-        announcement: label.announcement,
+        announcement: inPlay.playing.demanded === "none" ? label.announcement : demandedWord(inPlay.playing.demanded),
         sign: isSuitGame(inPlay.declaration.game) ? inPlay.declaration.game : null,
         declarer: stageBid === null ? declarerAndBid(table) : null,
         stageBid,

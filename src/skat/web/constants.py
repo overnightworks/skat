@@ -4,6 +4,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
 HOME_PATH = "/"
+MANIFEST_PATH = "/manifest.webmanifest"
 HEALTH_PATH = "/health"
 HEALTH_LIVE_PATH = f"{HEALTH_PATH}/live"
 # The edge probes, open without a session and outside the request limits and the Redis outage refusal.
@@ -18,7 +19,6 @@ SIGN_IN_PATHS = SignInPaths()
 AUTH_START_PATH = SIGN_IN_PATHS.start
 AUTH_CALLBACK_PATH = SIGN_IN_PATHS.callback
 LOGOUT_PATH = SIGN_IN_PATHS.logout_path
-BACKCHANNEL_LOGOUT_PATH = SIGN_IN_PATHS.backchannel_logout_path
 # Answers 204 to a request whose session the gate admits, else the gate's 401.
 AUTH_SESSION_PATH = SIGN_IN_PATHS.session_path
 LOGIN_PATH = "/login"

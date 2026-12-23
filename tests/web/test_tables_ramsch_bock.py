@@ -344,8 +344,8 @@ def bock_game_then_ramsch_round(table, *, play, hand_of, next_hand):
     for _ in range(4):
         next_hand()
         hand = hand_of()
-        dealt.append((hand["ramsch"], hand["auction"]["awaiting"]))
-        if hand["ramsch"]:
+        dealt.append((hand.get("ramsch", False), hand.get("auction", {}).get("awaiting")))
+        if hand.get("ramsch"):
             play(PLAIN_HAND)
             pending.append(table.record.bock)
     return pending, dealt
@@ -513,7 +513,7 @@ class TestAnAgentAtATableOfRamschRounds:
         agent_plays(agent, table)
 
         result = agent.read(table.table_id).json()["result"]
-        assert (hand["ramsch"], hand["auction"]["awaiting"], passed.is_error) == (True, None, True)
+        assert (hand["ramsch"], hand.get("auction", {}).get("awaiting"), passed.is_error) == (True, None, True)
         assert (result["kind"], result["bock_factor"], table.record.bock) == ("ramsch", 1, BockRounds((), 1))
 
     @pytest.mark.parametrize("occasion", ROUND_OCCASIONS)

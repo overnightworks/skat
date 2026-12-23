@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING
 from pydantic import SecretStr
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
-from webauth_testing import signed_in_session
+from webauth.testing import signed_in_session
 
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
 if TYPE_CHECKING:
     from webauth.config import WebAuthConfig
-    from webauth.ports import UserRecord
-    from webauth_testing import SignedInSession
+    from webauth.ports import AccountTheme, UserRecord
+    from webauth.testing import SignedInSession
 
     from skat.web.sign_in import SignInPorts
 
@@ -57,12 +57,13 @@ def signed_in_member(
     account: UserRecord | None = None,
     refresh_token: str | None = None,
     account_language: str | None = None,
+    account_theme: AccountTheme | None = None,
 ) -> SignedInMember:
     """A session opened as sign-in opens one at `config`'s clock.
 
     Without `account` the member is a fresh account; with it, the session is a further device of that account.
     Without `refresh_token` the session holds none, as one opened before Skat kept them. `account_language` is the
-    locale the issuer gave at sign-in; without it the session holds none.
+    locale the issuer gave at sign-in, `account_theme` the choice of light or dark; without one the session holds none.
     """
     if account is None:
         account = new_account(stores)
@@ -72,5 +73,6 @@ def signed_in_member(
         account.id,
         refresh_token=None if refresh_token is None else SecretStr(refresh_token),
         account_language=account_language,
+        account_theme=account_theme,
     )
     return SignedInMember(account=account, session=session)

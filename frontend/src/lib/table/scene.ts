@@ -1,5 +1,6 @@
 import { EMOTES, spokenName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { TurnOutcome } from "overnightworks-design";
+import type { KitWords } from "overnightworks-design/words";
 import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -74,7 +75,15 @@ export type { PushScene } from "./pushing.ts";
 export type { SkatScene } from "./skat.ts";
 export type { RamschSummary, SummaryScene } from "./summary.ts";
 export type { Chip, EyeCount, RamschView, ReckoningRow, ResultView } from "#lib/result.ts";
-export type { DecidingCard, DecidingScene, ResultCard, ResultInput, ResultScene, WeiterKey } from "./result.ts";
+export type {
+    AlwaysSwitch,
+    DecidingCard,
+    DecidingScene,
+    ResultCard,
+    ResultInput,
+    ResultScene,
+    WeiterKey,
+} from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
 export type { Pile } from "#lib/playView.ts";
 export type { FeltCard, LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
@@ -159,6 +168,8 @@ export interface ChairScene {
     readonly sitter: Sitter;
     /** The word a look draws for who sits there: the sitter's name, the viewer's own word or the free chair's. */
     readonly who: string;
+    /** Whether `who` is a name somebody typed rather than skat's own word for the chair. */
+    readonly whoTyped: boolean;
     /** The viewer's own chair. */
     readonly mine: boolean;
     /** None between hands. */
@@ -237,6 +248,8 @@ interface RoomScene {
     readonly lobby: LobbyKey;
     /** What the lost line says for as long as it is lost; none while it stands. */
     readonly status: string | null;
+    /** The page lies in a call's frame, over the call's video, so the look draws no canvas of its own beyond its backdrops. */
+    readonly framed: boolean;
 }
 
 /** One key of the tray: the emote it throws and the word that names it. */
@@ -268,6 +281,17 @@ export interface AgentsScene {
     readonly watchers: number;
     /** The server shows the agents control to the viewer, so the row and the chair's key stand. */
     readonly shown: boolean;
+    /** The stopped outcome each seated agent states, by the agent's name; an agent that states none is absent. */
+    readonly stopped: Readonly<Record<string, TurnOutcome>>;
+}
+
+/** The stopped outcome each agent on a chair states, by the agent's name, so a row of the list follows the chair. */
+function stoppedOutcomes(chairs: readonly ChairScene[]): Readonly<Record<string, TurnOutcome>> {
+    return Object.fromEntries(
+        chairs.flatMap(({ sitter }) =>
+            sitter.kind === "agent" && sitter.stopped !== null ? [[sitter.name, sitter.stopped]] : [],
+        ),
+    );
 }
 
 /** The whole table for a look that draws the whole surface. */
@@ -276,6 +300,8 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     readonly page: null;
     /** The three chairs, the viewer's own last. */
     readonly chairs: readonly ChairScene[];
+    /** The seats whose chair shows the call's video through, as the call placed them; the look draws such a chair bare in the box it marks as the chair. */
+    readonly seeThrough: ReadonlySet<number>;
     /** How many people watch without a chair. */
     readonly watchers: number;
     /** The viewer sits at the table, so the menu offers to stand. */
@@ -392,7 +418,17 @@ export interface Happenings {
     readonly agents?: AgentsTalk;
     /** What the page holds of the nudge: the chairs it offers the bell at, and the line each grumbles while its cowbell rings. */
     readonly nudging?: Nudging;
+    /** What the page holds of the call it lies framed in; none outside a call. */
+    readonly call?: CallTalk;
 }
+
+/** What the page holds of the call it lies framed in: that it does, and the seats whose chair shows the call's video through. */
+export interface CallTalk {
+    readonly framed: boolean;
+    readonly seeThrough: ReadonlySet<number>;
+}
+
+const NO_CALL: CallTalk = { framed: false, seeThrough: new Set() };
 
 /** The sentences about the chairs the surface shows: what could not be sent or the refused proposal's notice, who got a taken chair, the note, and a plan taken back. */
 function sentencesAboutChairs(
@@ -417,6 +453,7 @@ function deckSide(chairs: readonly ChairScene[], dealing: boolean): ChairPlace |
 /** The scene of a running table as the page shows it. */
 export function surfaceScene(
     table: Table,
+    kitWords: KitWords,
     taps: TableScene["taps"],
     said: Said,
     {
@@ -432,14 +469,17 @@ export function surfaceScene(
         reactions = NOTHING_THROWN,
         agents = NOTHING_AGENTS,
         nudging,
+        call = NO_CALL,
     }: Happenings = {},
 ): TableSurfaceScene {
-    const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon, nudging });
+    const chairs = chairScenes(table, kitWords, { trickMoving: trick.stage.phase !== "settled", auctionWon, nudging });
     return {
         page: null,
         status,
+        framed: call.framed,
         name: words["table.landmark"],
         chairs,
+        seeThrough: call.seeThrough,
         taps,
         watchers: table.watchers,
         seated: table.chairs.some((chair) => chair.is_mine),
@@ -462,7 +502,7 @@ export function surfaceScene(
         declaringPlaque: declaringPlaqueOf(table, auctionWon),
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),
-        agents: { ...agents, tableId: table.id, watchers: table.watchers },
+        agents: { ...agents, tableId: table.id, watchers: table.watchers, stopped: stoppedOutcomes(chairs) },
         declaring: declareScene(table, declaring, result.sentFrom === table.version),
         series: seriesScene(table, series),
         seriesEnd: seriesEndScene(table, result.sentFrom, nextSeries),
@@ -477,11 +517,13 @@ export function pageScene(
     status: string | null,
     waiting: number,
     series: SeriesTalk = NOTHING_SERIES_TALK,
+    framed = false,
 ): PageScene {
     return {
         name: words["table.landmark"],
         page,
         status,
+        framed,
         lobby: lobbyKey(waiting),
         games: page.kind === "closed" ? closedGamesScene(series) : null,
     };

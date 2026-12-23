@@ -22,6 +22,7 @@ function chairOf(seat: number, name: string | null, kind: Chair["occupant_kind"]
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     };
 }
 
@@ -29,6 +30,7 @@ function handOf(waitingSeat: number | null): Hand {
     return {
         dealer_seat: 1,
         own_cards: [],
+        from_skat: [],
         skat_count: 2,
         waiting_seat: waitingSeat,
         abort: null,

@@ -42,12 +42,22 @@ const lookInternals = ["**/looks/**", "!**/looks/registry.ts", "!**/looks/look.t
 const lookMessage =
     "Only lib/looks/registry.ts and the types of lib/looks/look.ts are reached from outside the look layer.";
 const lookTypes = { group: ["**/looks/look.ts"], message: lookMessage, allowTypeImports: true };
-const outsideLooks = [{ group: lookInternals, message: lookMessage }, lookTypes, ownSpecifierWithoutExtension];
+const outsideLooksBase = [{ group: lookInternals, message: lookMessage }, lookTypes, ownSpecifierWithoutExtension];
+// Only lib/table/moments.ts holds a DOM element from anchors.ts; every other caller reads plain boxes through boxAt()
+// or presence through markedAt().
+const partAtImport = {
+    group: ["./anchors.ts", "./anchors.js", "**/table/anchors.ts", "**/table/anchors.js"],
+    importNames: ["partAt"],
+    message:
+        "Only lib/table/moments.ts may import partAt from anchors.ts; read plain boxes through boxAt() or presence through markedAt().",
+};
+const outsideLooks = [...outsideLooksBase, partAtImport];
 // The layout loads the looks' sheets until each entry carries its own.
 const layoutOutsideLooks = [
     { group: [...lookInternals, "!**/looks/klassik.css", "!**/looks/strandbar.css"], message: lookMessage },
     lookTypes,
     ownSpecifierWithoutExtension,
+    partAtImport,
 ];
 // A look reads the table only through lib/table/, so it never depends on the routes, a store or the wire, not even
 // for a type: lib/table/ passes on each type a look draws. It says where its things are by marking them and holds no
@@ -116,6 +126,10 @@ export default ts.config(
         files: ["src/**/*.{ts,js,svelte}"],
         ignores: ["src/lib/looks/**"],
         rules: { "no-restricted-imports": ["error", { patterns: outsideLooks }] },
+    },
+    {
+        files: ["src/lib/table/moments.ts", "src/lib/table/anchors.test.ts"],
+        rules: { "no-restricted-imports": ["error", { patterns: outsideLooksBase }] },
     },
     {
         files: ["src/routes/+layout.svelte"],

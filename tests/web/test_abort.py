@@ -2,11 +2,9 @@
 
 import pytest
 
-from skat.table.records import Actor, SendAway
 from skat.web.abort import TABLE_ABORT_AGREE_SUFFIX, TABLE_ABORT_REFUSE_SUFFIX
 from skat.web.mcp import AGREE_TO_ABORT_HAND_TOOL, REFUSE_TO_ABORT_HAND_TOOL
 from skat.web.tables import TABLES_PATH
-from tests.support.attendance import streaming
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.skat import issuer_skat
 from tests.web.support.waiting_table import WaitingTable
@@ -32,12 +30,7 @@ def the_agent_agrees(table, command_id="agent-agrees"):
 
 
 def the_staying_agent_is_sent_away(table):
-    sender = Actor(table.person.id, table.person.username)
-    command = SendAway("command-away-staying", table.table_id, table.skat.stores.accounts.get(table.staying.subject).id)
-    assert (
-        table.skat.tables.send_away(sender, command, streaming(frozenset({sender.account_id})), is_member=True).refusal
-        is None
-    )
+    table.send_away_by_the_person(table.staying, "command-away-staying")
 
 
 class TestTheVote:
@@ -55,7 +48,7 @@ class TestTheVote:
         ended = the_agent_agrees(waiting)
 
         assert not ended.is_error, ended.text
-        view = waiting.staying.read(waiting.table_id).json()
+        view = waiting.person_reads()
         assert (view["hand"], view["aborted"], view["result"], view["passed_in"]) == (
             None,
             {"next_dealer_seat": None},
@@ -63,7 +56,6 @@ class TestTheVote:
             None,
         )
         assert [chair["occupant_name"] is None for chair in view["chairs"]] == [False, True, False]
-        assert waiting.person_reads()["aborted"] == {"next_dealer_seat": None}
 
     def test_a_no_of_the_agent_clears_the_proposal(self, waiting):
         the_person_agrees(waiting)

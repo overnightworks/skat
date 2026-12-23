@@ -96,6 +96,7 @@ export function tableSeenFrom(ownSeat: number): Table {
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
     return {
         id: "a".repeat(32),

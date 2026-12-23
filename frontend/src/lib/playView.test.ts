@@ -45,6 +45,7 @@ function chairs(mine: number, positions: Record<number, Position> = POSITIONS): 
         nudge: null,
         turn_state: null,
         keep_days: null,
+        continues: false,
     }));
 }
 
@@ -84,6 +85,7 @@ function table(mine: number, changes: Partial<Playing> | null): Table {
         hand: {
             dealer_seat: 3,
             own_cards: [],
+            from_skat: [],
             skat_count: 2,
             waiting_seat: null,
             abort: null,
@@ -375,10 +377,33 @@ describe("the names of the two sides", () => {
         {
             who: "the declarer",
             viewer: DECLARER_SEAT,
-            names: { declarer: words["result.sideYou"], opponents: words["result.sideThem"] },
+            names: {
+                declarer: words["result.sideYou"],
+                declarerTyped: false,
+                opponents: words["result.sideThem"],
+                opponentsTyped: false,
+            },
         },
-        { who: "an opponent", viewer: 1, names: { declarer: "player 2", opponents: words["play.sideUs"] } },
-        { who: "a watcher", viewer: WATCHER, names: { declarer: "player 2", opponents: words["play.sideThem"] } },
+        {
+            who: "an opponent",
+            viewer: 1,
+            names: {
+                declarer: "player 2",
+                declarerTyped: true,
+                opponents: words["play.sideUs"],
+                opponentsTyped: false,
+            },
+        },
+        {
+            who: "a watcher",
+            viewer: WATCHER,
+            names: {
+                declarer: "player 2",
+                declarerTyped: true,
+                opponents: words["play.sideThem"],
+                opponentsTyped: false,
+            },
+        },
     ])("names the sides as $who sees them", ({ viewer, names }) => {
         expect(sideNames(chairs(viewer), DECLARER_SEAT)).toEqual(names);
     });
@@ -386,7 +411,12 @@ describe("the names of the two sides", () => {
     it("names the declarer's side with nothing when its chair has no name", () => {
         const empty = chairs(WATCHER).map((chair) => ({ ...chair, occupant_name: null }));
 
-        expect(sideNames(empty, DECLARER_SEAT)).toEqual({ declarer: "", opponents: words["play.sideThem"] });
+        expect(sideNames(empty, DECLARER_SEAT)).toEqual({
+            declarer: "",
+            declarerTyped: true,
+            opponents: words["play.sideThem"],
+            opponentsTyped: false,
+        });
     });
 });
 

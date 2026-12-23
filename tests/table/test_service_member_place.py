@@ -39,6 +39,7 @@ from tests.support.member_place_scene import (
 )
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import after_the_first_game
+from tests.support.seated_tables import ANOTHER_OWNERS_GROUPS
 
 
 @pytest.fixture
@@ -83,7 +84,10 @@ class TestInviteAnAgent:
         ("facts", "refusal"),
         [
             ({"viewer_present": False}, InviteRefusal.NOT_PRESENT),
-            ({"viewer_is_member": False}, InviteRefusal.NOT_A_MEMBER),
+            (
+                {"viewer_account": "account-someone-else", "viewer_groups": ANOTHER_OWNERS_GROUPS},
+                InviteRefusal.NOT_A_MEMBER,
+            ),
             ({"agent_listens": False}, InviteRefusal.NOT_LISTENING),
             ({"owner_present": False}, InviteRefusal.OWNER_ABSENT),
         ],
@@ -169,7 +173,7 @@ class TestOffersAtATable:
         before = scene.snapshot()
 
         assert self.offers(scene, MOZART).listed == (
-            CallOffer(OfferState.AVAILABLE, row=EndedRow(ControlOutcome.NO_ANSWER)),
+            CallOffer(OfferState.AVAILABLE, row=EndedRow(ControlOutcome.NO_ANSWER, calls_again=True)),
         )
         assert scene.snapshot() == before
 
@@ -506,7 +510,9 @@ class TestAnEndedCallIsKeptWhileItIsTold:
 
         assert scene.standing() == ()
         assert scene.book() == kept
-        assert scene.offers_to_the_caller(owner_present=owner_present) == CallOffer(answer, row=EndedRow(outcome))
+        assert scene.offers_to_the_caller(owner_present=owner_present) == CallOffer(
+            answer, row=EndedRow(outcome, calls_again=False)
+        )
 
     def test_a_read_once_the_kept_time_has_passed_forgets_it(self, scene):
         scene.accept(scene.invite(), connected=NOBODY)
@@ -533,7 +539,7 @@ class TestSponsorAway:
         assert scene.standing() == ()
         assert scene.book().ended_call.outcome is CallOutcome.OWNER_AWAY
         assert scene.offers_to_the_caller(owner_present=False) == CallOffer(
-            InviteRefusal.OWNER_ABSENT, row=EndedRow(ControlOutcome.OWNER_ABSENT)
+            InviteRefusal.OWNER_ABSENT, row=EndedRow(ControlOutcome.OWNER_ABSENT, calls_again=False)
         )
 
     def test_when_the_owner_is_seated_but_away(self, scene):
@@ -565,7 +571,9 @@ class TestBusy:
         assert scene.table == before
         assert scene.standing() == ()
         assert scene.book().ended_call.outcome is CallOutcome.BUSY
-        assert scene.offers_to_the_caller() == CallOffer(InviteRefusal.NO_FREE_SEAT, row=EndedRow(ControlOutcome.BUSY))
+        assert scene.offers_to_the_caller() == CallOffer(
+            InviteRefusal.NO_FREE_SEAT, row=EndedRow(ControlOutcome.BUSY, calls_again=False)
+        )
 
     def test_a_new_invitation_to_the_same_agent_works_after_a_refusal(self, scene):
         offer = scene.invite()
@@ -580,7 +588,9 @@ class TestAnExpiredInvitation:
         scene.at(START + timedelta(seconds=INVITATION_SECONDS))
 
         assert scene.standing() == ()
-        assert scene.offers_to_the_caller() == CallOffer(OfferState.AVAILABLE, row=EndedRow(ControlOutcome.NO_ANSWER))
+        assert scene.offers_to_the_caller() == CallOffer(
+            OfferState.AVAILABLE, row=EndedRow(ControlOutcome.NO_ANSWER, calls_again=True)
+        )
 
     def test_is_forgotten_with_its_two_people_by_the_read_after_the_outcome_is_kept(self, scene):
         scene.invite()

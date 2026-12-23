@@ -203,4 +203,13 @@ describe("what is marked at an anchor", () => {
         mark(drawnAt(PLACE), SLOT);
         expect(markedAt(SLOT)).not.toBe(first);
     });
+
+    it("is told apart for each part of an anchor", () => {
+        mark(drawnAt(PLACE), SLOT);
+        mark(drawnAt(PLACE), SLOT, "shade");
+
+        expect(markedAt(SLOT, "shade")).toBe(markedAt(SLOT, "shade"));
+        expect(markedAt(SLOT, "shade")).not.toBe(markedAt(SLOT));
+        expect(markedAt(SLOT, "card")).toBeUndefined();
+    });
 });

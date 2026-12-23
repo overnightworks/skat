@@ -269,7 +269,7 @@ class TestARestartAndALapsedLease:
             chair_clock=restarted_time.clock,
             chair_scheduler=restarted_time,
             now=restarted_time.moment,
-            resource_changes=changes.wired,
+            pod={"resource_changes": changes.wired},
         )
         with restarted.client:
             returned = Agent(restarted, issuer, agent.subject)
@@ -285,7 +285,7 @@ class TestARestartAndALapsedLease:
         self, skat, issuer, hold, time, agent, middlehand_auction, changes
     ):
         table = middlehand_auction
-        seat = next(chair["seat"] for chair in agent.read(table.table_id).json()["chairs"] if chair["is_mine"])
+        seat = next(chair["seat"] for chair in agent.read(table.table_id).json()["chairs"] if chair.get("is_mine"))
         agent.view(table.table_id)
         advance(skat, time, ASK_AGAIN_AFTER)
         version = agent.view(table.table_id)["state"]["version"]
@@ -301,7 +301,7 @@ class TestARestartAndALapsedLease:
             chair_clock=restarted_time.clock,
             chair_scheduler=restarted_time,
             now=restarted_time.moment,
-            resource_changes=changes.wired,
+            pod={"resource_changes": changes.wired},
         )
         with restarted.client:
             returned = Agent(restarted, issuer, agent.subject)

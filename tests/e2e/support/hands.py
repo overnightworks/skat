@@ -4,6 +4,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
+from playwright.sync_api import expect
 
 from skat.engine.cards import Card
 from skat.engine.games import GameKind
@@ -39,6 +40,7 @@ from tests.e2e.support.looks import (
 )
 from tests.e2e.support.people import PERSON_ADDRESS_BASE, person_address_offsets
 from tests.e2e.support.raw_http import RawSession
+from tests.e2e.support.result_card import result_card
 from tests.e2e.support.tables import expect_every_page_to_show_the_turn_at, expect_the_table_shown, own_seat
 
 if TYPE_CHECKING:
@@ -143,10 +145,17 @@ class PlayingTable:
         view = self.view(self.declarer_seat)
         self._send(view["hand"]["playing"]["turn_seat"], view["version"], card)
 
-    def play_out(self, cards: int) -> None:
+    def _expect_the_result_shown(self, but_on: Page | None) -> None:
+        """Until a page shows the result it still draws the running hand, where a key may take another tap."""
+        for person in self.everyone:
+            if person is not but_on:
+                expect(result_card(person)).to_have_count(1)
+
+    def play_out(self, cards: int, *, watched: Page | None = None) -> None:
         """Each seat on turn plays its first legal card, two requests a card.
 
-        The thirtieth card ends the hand, and nothing is left to play.
+        The thirtieth card ends the hand, and nothing is left to play; it returns once every page shows the result,
+        but `watched`, whose arrival there the caller follows itself.
         """
         seat = self.turn_seat()
         for _ in range(cards):
@@ -154,6 +163,7 @@ class PlayingTable:
             legal = sorted((card["suit"], card["rank"]) for card in view["hand"]["playing"]["legal_cards"])
             hand = self._send(seat, view["version"], legal[0])["hand"]
             if hand is None:
+                self._expect_the_result_shown(watched)
                 return
             seat = hand["playing"]["turn_seat"]
 
@@ -179,7 +189,8 @@ class PlayingTable:
         """The declarer plays his strongest legal card and each opponent its weakest, until the hand ends or `at_most`
         cards were played.
 
-        In a Null the declarer's first trick ends the hand; the cards played are returned.
+        In a Null the declarer's first trick ends the hand; the cards played are returned. An ended hand is shown on
+        every page, as after `play_out`.
         """
         played = 0
         while at_most is None or played < at_most:
@@ -188,6 +199,7 @@ class PlayingTable:
             card = (max if seat == self.declarer_seat else min)(sorted(legal), key=self._strength)
             played += 1
             if self._send(seat, self.view(seat)["version"], card)["hand"] is None:
+                self._expect_the_result_shown(None)
                 break
         return played
 

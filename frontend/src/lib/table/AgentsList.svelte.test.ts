@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
+import type { TurnOutcome } from "overnightworks-design";
 import { loadKitWords, type KitWords } from "overnightworks-design/words";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import AgentsList from "#lib/table/AgentsList.svelte";
@@ -53,6 +54,7 @@ describe("the agents' list in the table menu", () => {
         streamedVersion: number | null;
         seatedAgents: string;
         watchers: number;
+        stopped: Record<string, TurnOutcome>;
         open: boolean;
         shown: boolean;
     }>({
@@ -60,6 +62,7 @@ describe("the agents' list in the table menu", () => {
         streamedVersion: null,
         seatedAgents: "",
         watchers: 0,
+        stopped: {},
         open: false,
         shown: false,
     });
@@ -69,6 +72,7 @@ describe("the agents' list in the table menu", () => {
             streamedVersion,
             seatedAgents: "",
             watchers: 0,
+            stopped: {},
             open,
             shown: false,
             scene: { tableId: TABLE_ID },
@@ -88,6 +92,9 @@ describe("the agents' list in the table menu", () => {
                 },
                 get watchers() {
                     return table.watchers;
+                },
+                get stopped() {
+                    return table.stopped;
                 },
                 get open() {
                     return table.open;
@@ -319,15 +326,25 @@ describe("the agents' list in the table menu", () => {
         expect(list()?.textContent).toContain(kitWords["agent.calling"]);
     });
 
+    // The kit remembers for the whole page which outcome a key has shown, so each case that shows one takes a key of
+    // its own.
+    const endedRow = (key: string, outcome: string, mayCallAgain: boolean) => ({
+        ...row,
+        key,
+        state: "ended",
+        outcome,
+        may_call_again: mayCallAgain,
+    });
+
     it.each([
         ["no-answer", "agent.noAnswer"],
         ["busy", "agent.busy"],
         ["owner-absent", "agent.ownerAbsent"],
+        ["not-everyone-agreed", "agent.notEveryoneAgreed"],
     ] as const)(
         "tells the caller a call that ended %s in the kit's words in place of the call key",
         async (outcome, wording) => {
-            const ended = { ...row, state: "ended", outcome };
-            server({ control: { shown: true, rows: [ended] } });
+            server({ control: { shown: true, rows: [endedRow(`key-told-${outcome}`, outcome, true)] } });
 
             await show(1, true);
 
@@ -336,9 +353,7 @@ describe("the agents' list in the table menu", () => {
         },
     );
 
-    describe("a call that ended and whose outcome has been read", () => {
-        const ended = { ...row, state: "ended", outcome: "owner-absent", may_call_again: false };
-
+    describe("a call that ended and whose outcome has been shown", () => {
         beforeEach(() => {
             vi.useFakeTimers({ shouldAdvanceTime: true });
         });
@@ -352,55 +367,18 @@ describe("the agents' list in the table menu", () => {
             flushSync();
         }
 
-        it("leaves the list when its agent may not be called again, and stays away across a read of the same row", async () => {
-            const fetcher = server({ control: { shown: true, rows: [ended] } });
+        it("leaves the list when its agent may not be called again", async () => {
+            server({ control: { shown: true, rows: [endedRow("key-gone", "owner-absent", false)] } });
             await show(1, true);
             expect(list()?.textContent).toContain(kitWords["agent.ownerAbsent"]);
 
             await readOutcome();
+
             expect(list()?.textContent).not.toContain("Nova");
-
-            await closeMenu();
-            await openMenu();
-            expect([fetcher.mock.calls.length > 2, list()?.textContent.includes("Nova")]).toEqual([true, false]);
-        });
-
-        it("returns once the row changes", async () => {
-            const fetcher = server({ control: { shown: true, rows: [ended] } });
-            await show(1, true);
-            await readOutcome();
-            fetcher.mockImplementation(() =>
-                Promise.resolve(Response.json({ shown: true, rows: [{ ...ended, outcome: "busy" }] })),
-            );
-
-            await closeMenu();
-            await openMenu();
-
-            expect(list()?.textContent).toContain(kitWords["agent.busy"]);
-        });
-
-        it.each([
-            ["turns into another state", [row]],
-            ["leaves the answer", []],
-        ])("shows the outcome of the same ending again after the row %s", async (_case, between) => {
-            const fetcher = server({ control: { shown: true, rows: [ended] } });
-            await show(1, true);
-            await readOutcome();
-            const answerWith = (rows: object[]) =>
-                fetcher.mockImplementation(() => Promise.resolve(Response.json({ shown: true, rows })));
-
-            answerWith(between);
-            await closeMenu();
-            await openMenu();
-            answerWith([ended]);
-            await closeMenu();
-            await openMenu();
-
-            expect(list()?.textContent).toContain(kitWords["agent.ownerAbsent"]);
         });
 
         it("turns into its call key when its agent may be called again", async () => {
-            server({ control: { shown: true, rows: [{ ...ended, outcome: "no-answer", may_call_again: true }] } });
+            server({ control: { shown: true, rows: [endedRow("key-again", "no-answer", true)] } });
             await show(1, true);
             expect(callKey()).toBeNull();
 
@@ -467,5 +445,44 @@ describe("the agents' list in the table menu", () => {
         expect(shown[0]).toContain(kitWords["agent.notAllowed"]);
         expect(shown[1]).toBe(1);
         expect([list(), table.shown]).toEqual([null, false]);
+    });
+
+    describe("a here row's stated outcome", () => {
+        const here = { ...row, state: "here" };
+        const turnState = () => list()?.querySelector(".turn-state")?.textContent;
+
+        it("shows the kit's part for the agent of its name that states an outcome, and nothing for another", async () => {
+            server({ control: { shown: true, rows: [here, { ...here, key: "key-luna", name: "Luna" }] } });
+            await show(1, true);
+
+            table.stopped = { Nova: "budget_spent" };
+            await settle();
+            flushSync();
+
+            expect([list()?.querySelectorAll(".turn-state").length, turnState()]).toEqual([
+                1,
+                kitWords["turnState.budgetSpent"],
+            ]);
+        });
+
+        it("follows a change of the stated outcome without another read", async () => {
+            const fetcher = server({ control: { shown: true, rows: [here] } });
+            await show(1, true);
+            const reads = fetcher.mock.calls.length;
+
+            const seen: (string | null | undefined)[] = [
+                list()?.querySelector(".turn-state") === null ? null : turnState(),
+            ];
+            const changes: Record<string, TurnOutcome>[] = [{ Nova: "busy" }, { Nova: "unavailable" }, {}];
+            for (const stopped of changes) {
+                table.stopped = stopped;
+                await settle();
+                flushSync();
+                seen.push(list()?.querySelector(".turn-state") === null ? null : turnState());
+            }
+
+            expect(seen).toEqual([null, kitWords["turnState.busy"], kitWords["turnState.unavailable"], null]);
+            expect(fetcher.mock.calls).toHaveLength(reads);
+        });
     });
 });

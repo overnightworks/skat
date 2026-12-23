@@ -6,7 +6,6 @@ import pytest
 from playwright.sync_api import expect
 
 from skat.web.call import CALL_ORIGIN_PATH
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
@@ -14,7 +13,6 @@ from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_FRAME_ATTRIBUTES,
     CALL_ORIGIN,
-    CHAIR,
     FRAME,
     HOPIN_FRAME_SIZES,
     THREE_CHAIRS,
@@ -31,8 +29,9 @@ from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
 from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.series import game_list
 from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
-from tests.e2e.support.tables import open_new_table, sit_in, table_id_of
+from tests.e2e.support.tables import chairs_of, open_new_table, sit_in, table_id_of
 from tests.support.played_game import CARDS_IN_A_GAME
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -118,7 +117,7 @@ def test_a_framed_call_mode_table_shows_its_wordmark_as_text_and_offers_a_seated
     visitor = open_person(server=framing_server, **form_factor)
 
     with in_the_call_frame(visitor, browser_coverage, table_url(framing_server, path)) as table:
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
 
         bar = table.get_by_role("banner")
         expect(bar.get_by_text(APP_NAME, exact=True)).to_be_visible()
@@ -139,7 +138,7 @@ def test_a_framed_call_mode_table_offers_its_opener_the_speaker(
     path = open_new_table(opener, framing_server)
 
     with in_the_call_frame(opener, browser_coverage, table_url(framing_server, path)) as table:
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
 
         expect(speaker(table)).to_be_visible()
 
@@ -153,7 +152,7 @@ def test_a_top_level_call_mode_table_offers_the_lobby_button_and_its_copy_link(
 
     visitor.goto(table_url(framing_server, path))
 
-    expect(visitor.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(visitor)).to_have_count(THREE_CHAIRS)
     expect(visitor.get_by_role("link", name=LOBBY)).to_be_visible()
     expect(menu_button(visitor, COPY_LINK)).to_be_visible()
 
@@ -191,7 +190,7 @@ def test_a_watcher_has_no_anruf_key(
 
     watch_once_the_call_origin_is_read(visitor, f"{framing_server.base_url}{path}")
 
-    expect(visitor.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(visitor)).to_have_count(THREE_CHAIRS)
     expect(visitor.get_by_role("link", name=CALL)).to_have_count(0)
 
 
@@ -204,7 +203,7 @@ def test_the_anruf_key_is_absent_when_no_call_origin_is_set(
 
     watch_once_the_call_origin_is_read(visitor, f"{e2e_server.base_url}{path}")
 
-    expect(visitor.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+    expect(chairs_of(visitor)).to_have_count(THREE_CHAIRS)
     expect(visitor.get_by_role("link", name=CALL)).to_have_count(0)
 
 
@@ -215,7 +214,7 @@ def test_a_framed_call_mode_table_has_no_anruf_key(
     visitor = open_person(server=framing_server)
 
     with in_the_call_frame(visitor, browser_coverage, table_url(framing_server, path)) as table:
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
 
         expect(table.get_by_role("link", name=CALL)).to_have_count(0)
 
@@ -315,7 +314,7 @@ def test_the_result_in_a_call_offers_weiter_the_speaker_and_the_menu_key_inside_
         framing_server,
         member_of,
         page_errors,
-        {**form_factor, "server": framing_server, "groups": (AGENT_ADDERS_GROUP,)},
+        {**form_factor, "server": framing_server, "groups": (A_CALLERS_GROUP,)},
         console=False,
     )
     table.play_out(CARDS_IN_A_GAME)
@@ -345,7 +344,7 @@ def test_a_tap_on_the_winners_pile_of_a_framed_table_shows_the_last_trick(
         framing_server,
         member_of,
         page_errors,
-        {**form_factor, "server": framing_server, "groups": (AGENT_ADDERS_GROUP,)},
+        {**form_factor, "server": framing_server, "groups": (A_CALLERS_GROUP,)},
         console=False,
     )
     table.play_out(CARDS_IN_A_TRICK)
@@ -370,7 +369,7 @@ def in_a_hopin_frame(
     path = f"{TABLE_PAGE_PREFIX}{table.declaring.table_id}"
     page = greeting_page_holding(table_url(server, path), server.base_url, frame_style=frame_of_size(*frame_size))
     with in_the_frame_of(visitor, browser_coverage, page) as table:
-        expect(table.locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
         visitor.wait_for_function('window.messages.some((message) => message?.type === "ready")')
         yield table
 
@@ -417,7 +416,7 @@ def test_a_hopin_frame_holds_the_whole_table_the_own_hand_and_the_menu_key_befor
             if greeted:
                 greet(seated, frame)
             expect(frame.get_by_role("button", name=MORE)).to_be_in_viewport(ratio=1)
-            for chair in frame.locator(CHAIR).all():
+            for chair in chairs_of(frame).all():
                 expect(chair).to_be_in_viewport(ratio=1)
 
             assert_page_fits_its_frame(frame)

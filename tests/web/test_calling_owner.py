@@ -1,15 +1,16 @@
-"""An agent's owner sends his own agent away from the page, also outside the calling group; the chair keeps the owner
-while the agent sits and loses it with the agent.
+"""An agent's owner calls and sends his own agent away without any group, and another person only with exactly that
+owner's group; the chair keeps the owner while the agent sits and loses it with the agent.
 """
 
 import pytest
-from agents.calling import ControlRefusal
+from agents.calling import ControlRefusal, callers_group
 
 from tests.web.support.agent import Agent
 from tests.web.support.calling import (
     CallingTable,
     call,
     chair_two,
+    invitations_of,
     listening,
     offer_of,
     only_row,
@@ -24,8 +25,8 @@ NOVA = "agent-nova"
 
 @pytest.fixture
 def owner(skat, issuer):
-    """A person outside the calling group."""
-    return person(skat, issuer, groups=())
+    """A person in no group."""
+    return person(skat, issuer)
 
 
 @pytest.mark.usefixtures("watching")
@@ -59,7 +60,7 @@ class TestTheChairKeepsItsAgentsOwner(CallingTable):
         assert chair_two(skat, table_id) is None
 
 
-class TestAnOwnerOutsideTheGroupSendsHisAgentAway(CallingTable):
+class TestAnOwnerInNoGroupSendsHisAgentAway(CallingTable):
     @pytest.fixture
     def seated(self, skat, issuer, felix, table_id, owner):
         """Nova, the agent of `owner`, sits in chair 2, and `owner` has a stream on the table."""
@@ -111,21 +112,6 @@ class TestAnOwnerOutsideTheGroupSendsHisAgentAway(CallingTable):
 
         assert (answer.status_code, chair_two(skat, table_id)) == (200, None)
 
-    @pytest.mark.usefixtures("seated")
-    def test_another_person_outside_the_group_sees_nothing_and_is_refused_not_allowed(
-        self, skat, issuer, table_id, owner
-    ):
-        key = only_row(skat, owner, table_id)["key"]
-        stranger = person(skat, issuer, groups=())
-
-        with streams_of(skat, table_id, [(stranger.headers, None)]):
-            control = read_control(skat, stranger, table_id).json()
-            answer = send_away(skat, stranger, table_id, key)
-
-        assert control == {"shown": False, "full": False, "rows": []}
-        assert (answer.status_code, answer.json()) == (409, {"reason": ControlRefusal.NOT_ALLOWED})
-        assert chair_two(skat, table_id).display_name == "Nova"
-
 
 class TestAnOwnerSeatedWithoutAStreamIsAtTheTable(CallingTable):
     def test_the_control_shows_the_row_here_and_the_send_away_opens_the_chair(self, skat, issuer, table_id, owner):
@@ -139,3 +125,65 @@ class TestAnOwnerSeatedWithoutAStreamIsAtTheTable(CallingTable):
 
         assert (control["shown"], row["state"]) == (True, "here")
         assert (answer.status_code, chair_two(skat, table_id)) == (200, None)
+
+
+def the_parent_of_the_owners_group(owner_id):
+    return callers_group(owner_id).rpartition("/")[0]
+
+
+def cases(*each):
+    """The groups another person than the owner may hold, by the owner's id, with `each` case's expectation."""
+    groups = (
+        ("the-owners-group", lambda owner_id: (callers_group(owner_id),)),
+        ("no-group", lambda owner_id: ()),
+        ("another-owners-group", lambda owner_id: (callers_group("another-owner"),)),
+        ("the-parent-alone", lambda owner_id: (the_parent_of_the_owners_group(owner_id),)),
+        ("a-subgroup", lambda owner_id: (f"{callers_group(owner_id)}/within",)),
+        ("an-unrelated-group", lambda owner_id: ("/an-unrelated-group",)),
+    )
+    return [pytest.param(held, expected, id=name) for (name, held), expected in zip(groups, each, strict=True)]
+
+
+@pytest.mark.usefixtures("watching")
+class TestOnlyExactlyTheOwnersGroupGivesAnotherPersonTheAgent(CallingTable):
+    """Another person than the owner, at the table, reads the control or acts on the owner's agent; an act is a crafted
+    request, its key from the owner's control, so it reaches the route whatever the person's own control shows.
+    """
+
+    @pytest.mark.parametrize(("groups_of", "allowed"), cases(True, False, False, False, False, False))
+    @pytest.mark.parametrize("act", ["call", "send-away"])
+    def test_the_act_goes_through_for_the_owners_group_alone(
+        self, skat, issuer, table_id, owner, groups_of, allowed, act
+    ):
+        other = person(skat, issuer, groups=groups_of(owner.id))
+        with (
+            streams_of(skat, table_id, [(owner.headers, None), (other.headers, None)]),
+            listening(skat, issuer, owner, "Nova", NOVA) as nova,
+        ):
+            if act == "send-away":
+                nova.sit_down(table_id, 2)
+            key = only_row(skat, owner, table_id)["key"]
+
+            acting = call if act == "call" else send_away
+            answer = acting(skat, other, table_id, key)
+
+            written = len(invitations_of(nova)) == 1 if act == "call" else chair_two(skat, table_id) is None
+        assert (answer.status_code, written) == (200 if allowed else 409, allowed)
+        assert allowed or answer.json() == {"reason": ControlRefusal.NOT_ALLOWED}
+
+    @pytest.mark.parametrize(
+        ("groups_of", "expected"),
+        cases((True, ["Nova"]), (False, []), (True, []), (False, []), (False, []), (False, [])),
+    )
+    def test_the_control_lists_the_agent_for_the_owners_group_and_is_shown_for_any_owners_group(
+        self, skat, issuer, table_id, owner, groups_of, expected
+    ):
+        other = person(skat, issuer, groups=groups_of(owner.id))
+        with (
+            streams_of(skat, table_id, [(owner.headers, None), (other.headers, None)]),
+            listening(skat, issuer, owner, "Nova", NOVA),
+        ):
+            seen = read_control(skat, other, table_id).json()
+
+        listed = (seen["shown"], [row["name"] for row in seen["rows"]])
+        assert listed == expected

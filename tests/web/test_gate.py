@@ -17,13 +17,14 @@ from skat.web.constants import (
     AUTH_CALLBACK_PATH,
     AUTH_SESSION_PATH,
     AUTH_START_PATH,
-    BACKCHANNEL_LOGOUT_PATH,
     CALL_SIGN_IN_PATH,
     HEALTH_LIVE_PATH,
     HEALTH_PATH,
     LOGIN_PATH,
     LOGOUT_PATH,
+    MANIFEST_PATH,
     NO_ACCESS_PATH,
+    SIGN_IN_PATHS,
 )
 from skat.web.words import SOURCE_LANGUAGE
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -72,9 +73,9 @@ LOOKALIKE_PATHS = [
     "/_app/immutable/%2e%2e/version.json",
     "/_app/immutable/",
     "/logout/",
-    f"{BACKCHANNEL_LOGOUT_PATH}/",
-    f"{BACKCHANNEL_LOGOUT_PATH}x",
-    BACKCHANNEL_LOGOUT_PATH.upper(),
+    f"{SIGN_IN_PATHS.backchannel_logout_path}/",
+    f"{SIGN_IN_PATHS.backchannel_logout_path}x",
+    SIGN_IN_PATHS.backchannel_logout_path.upper(),
 ]
 SIGN_IN_PAGES = {
     LOGIN_PATH: "login.html",
@@ -135,7 +136,7 @@ class Application:
     def post_logout_token(self, subject: str, **headers: str):
         """What the issuer's back-channel logout sends: a form post with no origin, cookie or fetch metadata."""
         body = urlencode({"logout_token": self.issuer.logout_token(subject)}).encode()
-        url = f"http://skat:8080{BACKCHANNEL_LOGOUT_PATH}"
+        url = f"http://skat:8080{SIGN_IN_PATHS.backchannel_logout_path}"
         return self.request("POST", url, body=body, **{**FORM_POST, **headers})
 
     def get(self, path: str, member: SignedInMember | None = None, **headers: str):
@@ -198,10 +199,18 @@ class TestSignedOut:
         assert response.status_code == 200
         assert_kept_a_year_by_the_browser_alone(response.headers["cache-control"])
 
-    @pytest.mark.parametrize("path", ["/_app/env.js", "/_app/immutable", "/"])
-    def test_a_build_file_outside_the_immutable_directory_and_every_other_page_stay_behind_the_sign_in(
-        self, application, path
-    ):
+    @pytest.mark.parametrize(
+        "path",
+        [
+            pytest.param("/_app/env.js", id="build file outside the immutable directory"),
+            pytest.param("/_app/immutable", id="immutable directory itself"),
+            pytest.param("/", id="start page"),
+            pytest.param(MANIFEST_PATH, id="manifest"),
+            pytest.param("/icon-192.png", id="small icon"),
+            pytest.param("/icon-512.png", id="large icon"),
+        ],
+    )
+    def test_every_file_and_page_that_is_not_public_stays_behind_the_sign_in(self, application, path):
         assert application.get(path, **FETCH_ACCEPT).status_code == 401
 
     def test_the_version_file_is_public_because_the_page_asks_for_it_on_every_focus(self, application):

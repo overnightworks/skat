@@ -4,9 +4,8 @@ A reaction changes nothing stored and moves no version.
 
 import pytest
 
-from skat.table.reacting import REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW, Reaction
+from skat.table.reacting import REACTION_SHOWN_SECONDS, REACTION_WINDOW_SECONDS, REACTIONS_PER_WINDOW, Reaction
 from skat.web.reacting import TABLE_REACTION_SUFFIX
-from skat.web.reaction_log import REACTION_SHOWN_SECONDS
 from skat.web.tables import TABLES_PATH
 from tests.support.page_build import fixture_objects
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -156,3 +155,32 @@ class TestHowOften:
         room.throw("anna")
 
         assert len(room.read()["reactions"]) == REACTIONS_PER_WINDOW
+
+
+class TestAnEndedTable:
+    @pytest.fixture
+    def hold(self, sign_in_settings):
+        return sign_in_settings(empty_table_seconds=1)
+
+    @pytest.fixture
+    def ended_after_a_throw(self, server, time):
+        """A table its opener threw a reaction at just before the sweep that ends the table, whose wait is up."""
+        headers, _ = server.member()
+        table_id = server.create(headers).json()["id"]
+        server.client.portal.call(time.advance, REACTION_SHOWN_SECONDS + 0.5)
+        server.client.cookies.clear()
+        thrown = server.client.post(
+            f"{TABLES_PATH}/{table_id}{TABLE_REACTION_SUFFIX}",
+            json={"reaction": str(Reaction.FIRE)},
+            headers={"origin": TEST_PUBLIC_ORIGIN, **headers},
+        )
+        assert thrown.status_code == 200, thrown.text
+        server.client.portal.call(time.advance, 1)
+        return headers, table_id
+
+    def test_the_table_answer_shows_no_reactions(self, server, ended_after_a_throw):
+        headers, table_id = ended_after_a_throw
+
+        answer = server.client.get(f"{TABLES_PATH}/{table_id}", headers=headers).json()
+
+        assert (answer["ended"] is not None, answer["reactions"]) == (True, [])

@@ -6,27 +6,32 @@ every middleware and every check of the route applies to it as to a browser; the
 gate admitted, never a name the tool's caller gives. A table move's tool answers with what the move did and the ask
 that follows it, and not with the table. The tools that are no route are `accept_invitation`,
 `decline_invitation` and `set_turn_state`, whose arguments are the agents library's and not a route's body; the
-front also serves the agent's standing as a resource, and its skills: the rules of Skat and the three on-request
-groups of the tools a table rarely needs.
+front also serves the agent's standing as a resource, and its skills: the rules of Skat, their on-request detail and
+the three on-request groups of the tools a table rarely needs.
 """
 
 import json
+import logging
 import warnings
+from copy import deepcopy
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cache
 from importlib.resources import files
 from operator import attrgetter
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
-from agents.mcp_server import Caller, McpPersonFront, OfferedTools, PersonTool, route_tools
+from agents.mcp_server import Caller, OfferedTools, PersonTool, PlaceStoreError
+from agents.mcp_server.person import McpPersonFront
+from agents.mcp_server.route_call import ARGUMENTS_REFUSED_TEXT, route_failed
+from agents.mcp_server.routes import route_tools
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import ACCEPT_INVITATION_TOOL, DECLINE_INVITATION_TOOL, SET_TURN_STATE_TOOL
 from agents.skills import SkillFile, load_skill
 from agents.tools import Principal, ToolEffect, ToolOutcome, agent_tool, not_an_agent_tool
-from logline import set_route
-from pydantic import BaseModel
+from logline import StepTimer, set_route
+from pydantic import BaseModel, JsonValue, ValidationError
 from starlette.requests import HTTPConnection
 from starlette.routing import Route
 from webauth.middleware.bearer_gate import (
@@ -36,11 +41,15 @@ from webauth.middleware.bearer_gate import (
     resource_person,
 )
 from webauth.policies import AuthorizedParties
+from webauth.ports import StoreUnavailableError
+
+from skat.engine.kontra import Word
+from skat.table.records import PlanMode
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping
 
-    from agents.mcp_server import PersonRequest
+    from agents.mcp_server import AdmittedCall, PersonRequest
     from agents.tools import JsonObject
     from fastapi import FastAPI
     from starlette.types import Scope
@@ -48,6 +57,8 @@ if TYPE_CHECKING:
 
     from skat.web.member_place import MemberFront
     from skat.web.settings import RealmSettings
+
+_LOGGER = logging.getLogger(__name__)
 
 READ_TABLE_TOOL: Final = "read_table"
 READ_SERIES_LIST_TOOL: Final = "read_series_list"
@@ -103,8 +114,10 @@ class Exclusion(StrEnum):
     CALL_FRAME = "what the framed page tells its call; an agent sits in no frame"
     FINAL_DELETION = "a final deletion is not yet a tool"
     PERSON_ACT = "calling an agent is a person's act, no agent's tool"
+    PERSON_SWITCH = "the page's switch turns a standing word off; an agent keeps its word until it stands up"
     TABLE_LOOK = "a table's look is for the people who sit at it; an agent plays without seeing it"
     GAME_SHEET = "the page's sheet of one finished game; an agent reads the list of the games"
+    DEVICE_SUBSCRIPTION = "a person's browser asks to be rung; an agent has no browser"
 
 
 def excluded(reason: Exclusion) -> dict[str, object]:
@@ -242,19 +255,75 @@ type IsSeated = Callable[[Principal], Awaitable[bool]]
 
 
 class CommandDoneAnswer(BaseModel):
-    """What a table command did for an agent: the tool, and the table's id and version after it.
+    """What a table command did for an agent: the tool, and the table's version after it.
 
-    The version is the one the agent's next command names.
+    The version is the one the agent's next command names; the turn message names the table.
     """
 
     done: str
-    table_id: str
     version: int
+
+
+def _compact(answer: JsonValue) -> str:
+    return json.dumps(answer, separators=(",", ":"), ensure_ascii=False)
+
+
+def _is_empty(value: JsonValue) -> bool:
+    """Whether `value` is null, false or an empty string, list or object; a number is never empty, a score of 0 says
+    something.
+    """
+    return value is None or value is False or (isinstance(value, str | list | dict) and not value)
+
+
+def _without_empty(answer: JsonValue) -> JsonValue:
+    if isinstance(answer, list):
+        return [_without_empty(each) for each in answer]
+    if isinstance(answer, dict):
+        return _without_empty_members(answer)
+    return answer
+
+
+def _without_empty_members(answer: JsonObject) -> JsonObject:
+    """`answer` without the members that are null, false or empty, pruned from the inside out so an object that empties
+    goes too. A list keeps every element, so each stays at its position.
+    """
+    pruned = {key: _without_empty(member) for key, member in answer.items()}
+    return {key: member for key, member in pruned.items() if not _is_empty(member)}
 
 
 def _with(content: str, told: JsonObject) -> str:
     """The answer's JSON object `content` with the fields of `told` added after its own."""
-    return json.dumps({**json.loads(content), **told}, separators=(",", ":"), ensure_ascii=False)
+    return _compact({**json.loads(content), **told})
+
+
+class CallNotRun(StrEnum):
+    """Why a table move's tool call failed before it became a table command."""
+
+    INVALID_ARGUMENTS = "invalid-arguments"
+    ROUTE_REFUSED = "route-refused"
+    ROUTE_FAILED = "route-failed"
+
+
+class _InvalidFields(BaseModel):
+    """The route's answer to a body that did not validate: a list of the fields at fault."""
+
+    detail: list[object]
+
+
+def _not_run_reason(outcome: ToolOutcome) -> CallNotRun:
+    """Why the call failed with no refusal named: the arguments the front could not map to the route, the fields the
+    route found invalid, another refusal of the route, such as an unknown table, or the route's own failure, as the
+    library decides it.
+    """
+    if outcome.content == ARGUMENTS_REFUSED_TEXT:
+        return CallNotRun.INVALID_ARGUMENTS
+    if route_failed(outcome):
+        return CallNotRun.ROUTE_FAILED
+    try:
+        _InvalidFields.model_validate_json(outcome.content)
+    except ValidationError:
+        return CallNotRun.ROUTE_REFUSED
+    return CallNotRun.INVALID_ARGUMENTS
 
 
 def _is_refusal(outcome: ToolOutcome) -> bool:
@@ -278,15 +347,45 @@ def _done_answering(tool: PersonTool, member: MemberFront) -> PersonTool:
         outcome = await tool.handler(request, arguments)
         if outcome.is_error:
             if not _is_refusal(outcome):
+                step = StepTimer("tool_not_run.ended", _LOGGER, tool_name=name)
+                reason = _not_run_reason(outcome)
+                if reason is CallNotRun.ROUTE_FAILED:
+                    step.fail(reason)
+                else:
+                    step.refuse(reason)
+                step.end()
                 return outcome
             told = await member.after_refusal(request.caller, str(arguments["table_id"]))
             return ToolOutcome(_with(outcome.content, told), is_error=True)
         table = json.loads(outcome.content)
-        done = CommandDoneAnswer(done=name, table_id=table["id"], version=table["version"])
+        done = CommandDoneAnswer(done=name, version=table["version"])
         told = await member.after_act(request.caller, name, table["id"])
         return ToolOutcome(_with(done.model_dump_json(), told), is_error=False)
 
     return PersonTool(tool.declaration, handler)
+
+
+_LEFT_OUT_SENTENCE: Final = "A field it leaves out is null, false or empty."
+
+
+def _answering_without_empty(tool: PersonTool) -> PersonTool:
+    """The tool, with a refusal, and the table read's answer, told without their null, false and empty members; the
+    description of the read says so once.
+    """
+    declaration = tool.declaration
+    reads_table = declaration.name == READ_TABLE_TOOL
+    if reads_table:
+        declaration = declaration.model_copy(update={"description": f"{declaration.description} {_LEFT_OUT_SENTENCE}"})
+
+    async def handler(request: PersonRequest, arguments: JsonObject) -> ToolOutcome:
+        outcome = await tool.handler(request, arguments)
+        shortened = _is_refusal(outcome) if outcome.is_error else reads_table
+        if not shortened:
+            return outcome
+        content = _compact(_without_empty_members(json.loads(outcome.content)))
+        return ToolOutcome(content, is_error=outcome.is_error)
+
+    return PersonTool(declaration, handler)
 
 
 def offered_tools_by(is_seated: IsSeated, every_tool: frozenset[str]) -> OfferedTools:
@@ -302,12 +401,46 @@ def offered_tools_by(is_seated: IsSeated, every_tool: frozenset[str]) -> Offered
     return offered
 
 
+# These domain types document themselves for the code that reads them; a tool's schema carries a type's description
+# with every request field of it, and the ask already names the choice, so the shown tools leave it out.
+_TYPES_DESCRIBED_ONLY_IN_CODE: Final = (Word, PlanMode)
+
+
+def _document_for_tools(document: JsonObject) -> JsonObject:
+    """A copy of the route document whose tool schemas carry no description of the domain types that name it."""
+    shaped = deepcopy(document)
+    schemas = cast("JsonObject", cast("JsonObject", shaped["components"])["schemas"])
+    for each in _TYPES_DESCRIBED_ONLY_IN_CODE:
+        cast("JsonObject", schemas[each.__name__]).pop("description")
+    return shaped
+
+
 @dataclass(frozen=True)
 class McpAccess:
     """What the host installs for /mcp: the front its lifespan runs, and the gate that admits it."""
 
     front: McpPersonFront
     bearer_gate: BearerGate
+
+
+def _hearing_agent(
+    agent_heard: Callable[[str, AgentFacts], Awaitable[None]],
+) -> AdmittedCall:
+    """What the front awaits for every admitted call: an agent's facts go to `agent_heard`."""
+
+    async def hear_agent(caller: Caller, scope: Scope) -> None:
+        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
+        nobody.
+        """
+        facts = resource_person(HTTPConnection(scope)).agent
+        if facts is None:
+            return
+        try:
+            await agent_heard(caller.principal.sub, facts)
+        except PlaceStoreError as failure:
+            raise StoreUnavailableError("the store of agents' leases cannot be reached") from failure
+
+    return hear_agent
 
 
 def mount_mcp(
@@ -323,15 +456,15 @@ def mount_mcp(
 
     The front serves only inside `running()`, which the host's lifespan enters. `agent_heard(account_id, facts)` is
     awaited once per request the front dispatches, for every admitted call of an agent, with the facts of its token; a
-    store that cannot keep the renewal makes the front answer 503. Beside the routes' tools the front serves the
-    member's accept tool, its standing as a resource and the changes that signal it; an agent is offered the lobby or
-    the seated tools.
+    store that cannot keep the renewal is webauth's outage, answered with its 503 and `Retry-After`. Beside the
+    routes' tools the front serves the member's accept tool, its standing as a resource and the changes that signal
+    it; an agent is offered the lobby or the seated tools.
     """
     with warnings.catch_warnings():
         # A route for GET and HEAD gives both operations one id, which the tool generator never reads.
         warnings.filterwarnings("ignore", message="Duplicate Operation ID", category=UserWarning)
         document = app.openapi()
-    tools = route_tools(document, app, mark_route=MarkedRoute)
+    tools = route_tools(_document_for_tools(document), app, mark_route=MarkedRoute)
     resource = ProtectedResource(
         url=f"{public_origin}{MCP_ENDPOINT_PATH}",
         scope=realm.mcp_scope,
@@ -346,15 +479,7 @@ def mount_mcp(
         person = resource_person(HTTPConnection(scope))
         return Caller(Principal(iss=issuer, sub=person.id), agent_account=person.agent is not None)
 
-    async def hear_agent(caller: Caller, scope: Scope) -> None:
-        """Tells the host of an agent whose call was admitted what its token carries; a person's token is heard by
-        nobody.
-        """
-        facts = resource_person(HTTPConnection(scope)).agent
-        if facts is not None:
-            await agent_heard(caller.principal.sub, facts)
-
-    served_tools = (*(_done_answering(each, member) for each in tools.tools), *member.tools)
+    served_tools = (*(_done_answering(_answering_without_empty(each), member) for each in tools.tools), *member.tools)
     front = McpPersonFront(
         served_tools,
         resolve_person=resolve_person,
@@ -362,7 +487,7 @@ def mount_mcp(
         changes=member.changes,
         offered_tools=offered_tools_by(member.seated, frozenset(each.declaration.name for each in served_tools)),
         skills=tuple(table_skills().values()),
-        admitted=hear_agent,
+        admitted=_hearing_agent(agent_heard),
     )
     # No methods named, so every method reaches the front, which refuses all but POST itself.
     app.router.routes.append(Route(MCP_ENDPOINT_PATH, endpoint=front))

@@ -20,11 +20,11 @@ const DECIDING: DecidingTrick = {
     trick: {
         number: 7,
         cards: [
-            { card: { suit: "kreuz", rank: "jack" }, by: { seat: 1, name: "player 1", initial: "p" } },
-            { card: { suit: "herz", rank: "ace" }, by: { seat: 2, name: "player 2", initial: "q" } },
-            { card: { suit: "pik", rank: "seven" }, by: { seat: 3, name: "player 3", initial: "r" } },
+            { card: { suit: "kreuz", rank: "jack" }, by: { seat: 1, name: "player 1", typed: true, initial: "p" } },
+            { card: { suit: "herz", rank: "ace" }, by: { seat: 2, name: "player 2", typed: true, initial: "q" } },
+            { card: { suit: "pik", rank: "seven" }, by: { seat: 3, name: "player 3", typed: true, initial: "r" } },
         ],
-        taker: { seat: 1, name: "player 1", initial: "p" },
+        taker: { seat: 1, name: "player 1", typed: true, initial: "p" },
         points: "14",
         side: "opponents",
     },
@@ -162,6 +162,7 @@ describe("what the page saw of the result", () => {
                 card: { suit: "kreuz", rank: "jack" },
                 name: cardName({ suit: "kreuz", rank: "jack" }),
                 player: "p",
+                typed: true,
                 took: true,
                 seal: "won",
             },
@@ -170,6 +171,7 @@ describe("what the page saw of the result", () => {
                 card: { suit: "herz", rank: "ace" },
                 name: cardName({ suit: "herz", rank: "ace" }),
                 player: "q",
+                typed: true,
                 took: false,
                 seal: null,
             },
@@ -178,6 +180,7 @@ describe("what the page saw of the result", () => {
                 card: { suit: "pik", rank: "seven" },
                 name: cardName({ suit: "pik", rank: "seven" }),
                 player: "r",
+                typed: true,
                 took: false,
                 seal: null,
             },
@@ -245,5 +248,23 @@ describe("the Weiter key", () => {
         const last = { ...table(1, {}), series: seriesAt({ over: true }) };
 
         expect(resultScene(last, input())?.weiter).toMatchObject({ kind: "tap", word: words["table.newSeries"] });
+    });
+});
+
+describe("the „immer weiter“ switch", () => {
+    it("is none for a watcher and after the series' last game", () => {
+        const last = { ...table(1, {}), series: seriesAt({ over: true }) };
+
+        expect([resultScene(table(NOBODY, {}), input())?.always, resultScene(last, input())?.always]).toEqual([
+            null,
+            null,
+        ]);
+    });
+
+    it.each([
+        ["off while the chair holds no word", {}, false],
+        ["on while the chair holds the word", { 1: { continues: true } }, true],
+    ])("stands %s", (_name, changes, on) => {
+        expect(resultScene(table(1, {}, changes), input())?.always).toEqual({ name: words["table.always"], on });
     });
 });

@@ -136,6 +136,7 @@ class Skat:
         view_signal_through=None,
         pod=None,
         chair_clock=None,
+        chair_scheduler=None,
         wall_clock=None,
         **app_options,
     ):
@@ -147,6 +148,7 @@ class Skat:
         self.rule_set_store = FakeRuleSetStore()
         self._wired = []
         clocks = Clocks(
+            chair_scheduler=chair_scheduler,
             **({} if chair_clock is None else {"chair": chair_clock}),
             **({} if wall_clock is None else {"wall": wall_clock}),
         )
@@ -163,8 +165,11 @@ class Skat:
             rule_sets=RuleSetService(self.rule_set_store),
             stores=self.stores,
             clocks=clocks,
-            **{"issuer_calls": discovery_calls(settings.oidc_issuer), **app_options},
-            **single_pod(chair_clock=chair_clock, chair_scheduler=app_options.get("chair_scheduler"), **(pod or {})),
+            **{
+                "issuer_calls": discovery_calls(settings.oidc_issuer),
+                **single_pod(chair_clock=chair_clock, chair_scheduler=chair_scheduler, **(pod or {})),
+                **app_options,
+            },
         )
         self.config = installed_web_auth_config(self.app)
         self.client = TestClient(self.app, base_url=TEST_PUBLIC_ORIGIN, follow_redirects=False)
@@ -381,7 +386,7 @@ def issuer_skat(hold, issuer):
 
 def changing_skat(hold, issuer, time, changes):
     """`running_skat` whose resource changes are the recorded ones, for a fixture named `skat`."""
-    yield from running_skat(hold, issuer, time, resource_changes=changes.wired)
+    yield from running_skat(hold, issuer, time, pod={"resource_changes": changes.wired})
 
 
 class IssuerSkat:

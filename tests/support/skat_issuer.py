@@ -10,16 +10,18 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from agents.mcp_wire import MCP_ENDPOINT_PATH
+from webauth.testing import FakeIssuer
 from webauth.web_auth import IssuerCalls
-from webauth_testing import FakeIssuer
 
 from skat.web.sign_in import SignInConfigs, build_sign_in_configs
 from tests.support.in_memory_stores import in_process_rate_limits
 from tests.support.sign_in_settings import (
+    ADMIN_GROUP,
     AGENT_GROUP,
     MCP_CLIENT_ID,
     MCP_GROUP,
     MCP_SCOPE,
+    PEOPLE_CLIENT_ID,
     TEST_ISSUER,
     TEST_REALM,
 )
@@ -30,7 +32,9 @@ if TYPE_CHECKING:
     from skat.web.settings import ServerSettings
     from tests.support.sign_in_settings import SignInSettings
 
-AGENT_TOKEN_LIFETIME_SECONDS = 300
+ACCESS_TOKEN_LIFETIME_SECONDS = 300
+# The person behind a people call, who has no account in Skat.
+PEOPLE_CALLER_SUBJECT = "platform-admin-subject"
 REFRESH_TOKEN_BYTES = 32
 GRANT_HOLD_CAP_SECONDS = 10
 
@@ -92,13 +96,9 @@ class SkatIssuer(FakeIssuer):
 
         A change replaces the claim of its name, and a change of None leaves the claim out.
         """
-        issued_at = int(time.time())
         claims: dict[str, object] = {
-            "iss": self._realm_issuer,
             "sub": subject,
             "aud": self._resource_url,
-            "iat": issued_at,
-            "exp": issued_at + AGENT_TOKEN_LIFETIME_SECONDS,
             "azp": MCP_CLIENT_ID,
             "scope": MCP_SCOPE,
             "groups": [MCP_GROUP, AGENT_GROUP],
@@ -106,7 +106,23 @@ class SkatIssuer(FakeIssuer):
             "agent_name": "Mozart",
             **changes,
         }
-        present = {name: value for name, value in claims.items() if value is not None}
+        return self._access_token(claims)
+
+    def people_token(self, **changes: object) -> str:
+        """An RFC 9068 access token of the people client, held by an admin of Skat; changes work as in `agent_token`."""
+        claims: dict[str, object] = {
+            "sub": PEOPLE_CALLER_SUBJECT,
+            "aud": TEST_REALM.client_id,
+            "azp": PEOPLE_CLIENT_ID,
+            "groups": [ADMIN_GROUP],
+            **changes,
+        }
+        return self._access_token(claims)
+
+    def _access_token(self, claims: dict[str, object]) -> str:
+        issued_at = int(time.time())
+        stamped = {"iss": self._realm_issuer, "iat": issued_at, "exp": issued_at + ACCESS_TOKEN_LIFETIME_SECONDS}
+        present = {name: value for name, value in {**stamped, **claims}.items() if value is not None}
         return self.sign(present, header={"typ": "at+jwt"})
 
     def refresh_token_for(self, subject: str) -> str:

@@ -17,8 +17,8 @@ import {
     type BidLimit,
     type BidStep,
 } from "#lib/bidBar.ts";
-import { EVERY_HAND_DEALT, FOREHAND, MIDDLEHAND, REARHAND, table as dealtTable } from "#lib/cues.fixtures.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionTable } from "#lib/bidBar.fixtures.ts";
+import { FOREHAND, MIDDLEHAND, REARHAND } from "#lib/cues.fixtures.ts";
 import { VALID_BIDS } from "#lib/wire.ts";
 import type { Auction, AuctionPlan, Hand, Table } from "../routes/(start)/tables.ts";
 
@@ -38,18 +38,8 @@ const PASS_AHEAD: AuctionPlan = { kind: "pass", value: null, mode: null };
 const JUMP_30: AuctionPlan = { kind: "jump", value: 30, mode: null };
 const MY_PASS: Auction["steps"] = [{ seat: ME, action: "pass", value: null }];
 
-// A table in its auction as the viewer in the middlehand's chair is told it; `viewer` seats somebody else or nobody.
 function tableWith(auction: Partial<Auction>, hand: Partial<Hand> = {}, viewer: number | null = ME): Table {
-    const dealt = dealtTable(1, EVERY_HAND_DEALT, { declaring: null });
-    return {
-        ...dealt,
-        chairs: dealt.chairs.map((chair) => ({ ...chair, is_mine: chair.seat === viewer })),
-        hand: {
-            ...(dealt.hand as Hand),
-            auction: auctionWith({ turn_seat: FOREHAND, awaiting: "answer", hand_values: REACHED, ...auction }),
-            ...hand,
-        },
-    };
+    return auctionTable({ turn_seat: FOREHAND, awaiting: "answer", hand_values: REACHED, ...auction }, hand, viewer);
 }
 
 function barOf(auction: Partial<Auction>): BidBar {

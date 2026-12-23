@@ -33,6 +33,7 @@
 
 [data-look="lampe"] .chair[data-place="right"] {
     right: calc(10 * var(--u));
+    --edge: calc(10 * var(--u));
     grid-template-columns: 1fr auto;
     grid-template-areas: "plate portrait" "backs backs" "pile pile";
     justify-items: end;
@@ -49,15 +50,28 @@
     grid-template-areas: "portrait plate backs pile";
     padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
     border-radius: calc(28 * var(--u));
+}
+
+/* The bar is a childless backdrop behind the chair's content, so a call can cut the portrait's window out of it alone. */
+[data-look="lampe"] .pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
     background: var(--plate);
+    pointer-events: none;
 }
 
 [data-look="lampe"] .portrait {
     grid-area: portrait;
     position: relative;
     display: block;
-    width: calc(60 * var(--u));
-    height: calc(60 * var(--u));
+    --size: calc(60 * var(--u));
+    --glow: calc(46 * var(--u));
+    /* How a call draws its video in the portrait's box. */
+    --call-tile-shape: round;
+    width: var(--size);
+    height: var(--size);
 }
 
 /* A far chair's portrait stands at the top of its row, however many rows its plate grows by, so the stamp on it and the
@@ -210,7 +224,13 @@
 
 /* The chair on turn stands in the lamp's light inside a brass ring; the ring and the word carry the turn, the light
    only follows them. */
-[data-look="lampe"] .chair[data-turn="true"] .portrait::before {
+[data-look="lampe"] .halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+}
+
+[data-look="lampe"] .halo::before {
     content: "";
     position: absolute;
     inset: calc(-7 * var(--u));
@@ -219,17 +239,45 @@
     box-shadow: 0 0 calc(14 * var(--u)) rgba(255, 210, 120, 0.8);
 }
 
-[data-look="lampe"] .chair[data-turn="true"] .portrait::after {
+[data-look="lampe"] .halo::after {
     content: "";
     position: absolute;
-    inset: calc(-46 * var(--u));
+    inset: calc(-1 * var(--glow));
     z-index: -1;
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(var(--lamp-light), 0.34), transparent);
 }
 
+/* In the portrait composition the right chair's light ends at the room's edge, where it is cut anyway, so it never widens the stage. */
+@media (orientation: portrait) {
+    [data-look="lampe"] .chair[data-place="right"] .halo::after {
+        inset: calc(-1 * var(--glow)) calc(-1 * var(--edge)) calc(-1 * var(--glow)) calc(-1 * var(--glow));
+        border-radius: 0;
+        background: radial-gradient(
+            circle calc(var(--size) / 2 + var(--glow)) at calc(var(--size) / 2 + var(--glow)) 50%,
+            rgba(var(--lamp-light), 0.34),
+            transparent
+        );
+    }
+}
+
 [data-look="lampe"] .chair[data-away="true"] .portrait {
     opacity: 0.45;
+}
+
+/* A call shows its video in the portrait of a chair it placed, where the room is cut out: the portrait fills nothing, its
+   ring stays outside the box, and the turn's light, which would tint the video, goes. */
+[data-look="lampe"] .chair[data-see-through] .avatar {
+    background: none;
+    color: transparent;
+}
+
+[data-look="lampe"] .chair[data-see-through] svg.agent {
+    visibility: hidden;
+}
+
+[data-look="lampe"] .chair[data-see-through] .halo::after {
+    display: none;
 }
 
 [data-look="lampe"] .card {
@@ -649,14 +697,14 @@
 
 /* A watcher sees the cards of the chair at the near side too. On a phone they lie in a row of their own under the name,
    so the plate keeps the width of the bar for its words. */
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .chair[data-place="near"]:has(> :is(.backs, .open-hand)) {
         grid-template-columns: auto 1fr auto;
         grid-template-areas: "portrait plate plate" "backs backs pile";
     }
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .chair[data-place="left"],
     [data-look="lampe"] .chair[data-place="right"] {
         top: calc(300 * var(--u));
@@ -683,8 +731,7 @@
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .portrait {
-        width: calc(88 * var(--u));
-        height: calc(88 * var(--u));
+        --size: calc(88 * var(--u));
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .avatar {

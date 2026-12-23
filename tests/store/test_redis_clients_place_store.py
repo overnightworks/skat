@@ -4,7 +4,7 @@ and the other pod is told when it starts to."""
 import asyncio
 
 import pytest
-from agents.mcp_server import ResourceChanges
+from agents.mcp_server.listen import ResourceChanges
 from agents.member import STANDING_URI
 from agents.tools import Principal
 

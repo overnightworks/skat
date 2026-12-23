@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final, Self
 from agents import calling as core
 
 from skat.table import auction_plans
-from skat.table.command_log import command_step, noted
+from skat.table.command_log import command_step, noted, refusal_facts
 from skat.table.ending import end_unplayed_table, forget_ended_tables, stop_playing, unplayed_tables
 from skat.table.lobby import LobbyReads
 from skat.table.member_place import (
@@ -44,6 +44,7 @@ from skat.table.records import (
     StopPlaying,
     TableId,
     TableRecord,
+    VersionedCommand,
 )
 from skat.table.rules import (
     CREATE_TABLE_COMMAND,
@@ -91,6 +92,7 @@ if TYPE_CHECKING:
         Invitation,
         Standing,
     )
+    from logline import StepTimer
 
     from skat.table.member_place import CallFacts
     from skat.table.nudging import NudgeRequest
@@ -238,16 +240,17 @@ class TableService(LobbyReads, TableReads):
             kind.name,
             kind.payload(command),
             lambda table: kind.decide(table, actor, command, self._now),
+            sent_version=command.version if isinstance(command, VersionedCommand) else None,
         )
 
     def send_away(
-        self, actor: Actor, command: SendAway, attendance: Attendance, is_member: bool
+        self, actor: Actor, command: SendAway, attendance: Attendance, sender_groups: frozenset[str]
     ) -> CommandResult | None:
         """Free an agent's chair at once, in every phase of a hand, and take the place from its standing in the same
         transaction: the agent's book row gets a higher epoch and no invitation. The hand waits for a sitter.
 
-        `actor` must be at the table and a member of the calling group (`is_member`) or the agent's owner, else
-        `not-allowed`, which writes no receipt. A replay and a refusal write no book row.
+        `actor` must be at the table and the agent's owner or a holder of that owner's group among `sender_groups`,
+        else `not-allowed`, which writes no receipt. A replay and a refusal write no book row.
         """
         return self._run_command(
             actor,
@@ -256,7 +259,7 @@ class TableService(LobbyReads, TableReads):
             command.command_id,
             SEND_AWAY_COMMAND,
             send_away_payload(command),
-            lambda table: decide_send_away_by(table, command, actor, attendance, is_member),
+            lambda table: decide_send_away_by(table, command, actor, attendance, sender_groups),
             lambda transaction, table: save_book_after_send_away(transaction, table.id, command.agent_account),
         )
 
@@ -343,7 +346,7 @@ class TableService(LobbyReads, TableReads):
         *,
         viewer_account: str,
         viewer_present: bool,
-        viewer_is_member: bool,
+        viewer_groups: frozenset[str],
     ) -> TableOffers | EndedTable | None:
         """Each call's offer, each seated agent's and what the control shows; see `offers_at`."""
         return offers_at(
@@ -353,7 +356,7 @@ class TableService(LobbyReads, TableReads):
             self._now(),
             viewer_account=viewer_account,
             viewer_present=viewer_present,
-            viewer_is_member=viewer_is_member,
+            viewer_groups=viewer_groups,
             admission_at=lambda table: agent_admission(self.hooks.sharing, table, attendance, self._now()),
         )
 
@@ -458,14 +461,34 @@ class TableService(LobbyReads, TableReads):
         payload: str,
         decide: Callable[[TableRecord], Decision],
         after_accepted: Callable[[TableTransaction, TableRecord], None] | None = None,
+        sent_version: int | None = None,
     ) -> CommandResult | None:
-        """Run the command once; `after_accepted` writes more inside the transaction, after an accepted first run."""
-        arguments = (actor, attendance, table_id, command_id, command, payload, decide, after_accepted)
+        """Run the command once; `after_accepted` writes more inside the transaction, after an accepted first run. A
+        refusal's line carries the seat, `sent_version` and the table's version.
+        """
         with command_step(command, table_id) as timed:
-            return noted(timed, retried_on_duplicate_receipt(lambda: self._run_command_once(*arguments)))
+            return noted(
+                timed,
+                retried_on_duplicate_receipt(
+                    lambda: self._run_command_once(
+                        timed,
+                        sent_version,
+                        actor,
+                        attendance,
+                        table_id,
+                        command_id,
+                        command,
+                        payload,
+                        decide,
+                        after_accepted,
+                    )
+                ),
+            )
 
     def _run_command_once(
         self,
+        timed: StepTimer,
+        sent_version: int | None,
         actor: Actor,
         attendance: Attendance,
         table_id: str,
@@ -506,6 +529,8 @@ class TableService(LobbyReads, TableReads):
             result = CommandResult(
                 view_of(decision.table, actor.account_id, present, self._now()), decision.refusal, decision.holder
             )
+            if decision.refusal is not None:
+                refusal_facts(timed, table, actor, sent_version, result.view.hand)
         self._tell_seats(told)
         self._tell(reseated)
         self._tell_view(identifier, viewers)

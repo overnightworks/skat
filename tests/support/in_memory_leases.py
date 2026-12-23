@@ -25,8 +25,6 @@ class HeldLease:
     async def __aexit__(self, *_exception: object) -> None:
         if self._leases.ending_gate is not None:
             await self._leases.ending_gate.wait()
-        if self._leases.ending_fails:
-            raise self._leases.ending_fails.pop(0)
         self._leases.holders.remove(self._holder)
         if self._leases.queues_lapses:
             self._leases.lapses.append(Lapse(self._holder, "generation", Due("key", "claim")))
@@ -41,7 +39,7 @@ class InMemoryLeases:
     `handler_failures`, and sets `lapses_handed` when none is left; it then waits for `lapse_queued`. A lease that ends
     queues its lapse while `queues_lapses` is set, as tandem does for every lease that ends.
 
-    The failures to come are listed in `reading_fails`, `starting_fails`, `ending_fails` and `serving_fails`; the
+    The failures to come are listed in `reading_fails`, `starting_fails` and `serving_fails`; the
     last holds only what tandem lets out of `serve_lapses`, an exception that is no `StoreError`, since it rides out
     an outage or a refusal, and `serve_lapses` refuses a `StoreError` in it. `reading_hangs` never answers a read
     and `ending_gate` holds every ending until it is set. `read_threads` names the thread of each read and
@@ -53,7 +51,6 @@ class InMemoryLeases:
         self.settled = True
         self.reading_fails: list[BaseException] = []
         self.reading_hangs = False
-        self.ending_fails: list[BaseException] = []
         self.ending_gate: asyncio.Event | None = None
         self.starting_fails: list[BaseException] = []
         self.serving_fails: list[BaseException] = []

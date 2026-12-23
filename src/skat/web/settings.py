@@ -115,12 +115,13 @@ IssuerUrl = Annotated[str, AfterValidator(_require_no_trailing_slash)]
 OriginUrl = Annotated[str, AfterValidator(_require_browser_origin)]
 OptionalOriginUrl = Annotated[OriginUrl | None, BeforeValidator(_unset_when_empty)]
 VisibleText = Annotated[str, AfterValidator(_require_visible_text)]
-OptionalAccountId = Annotated[VisibleText | None, BeforeValidator(_unset_when_empty)]
+OptionalVisibleText = Annotated[VisibleText | None, BeforeValidator(_unset_when_empty)]
 AbsolutePath = Annotated[Path, AfterValidator(_require_absolute_path)]
 PasswordlessPostgresUrl = Annotated[str, AfterValidator(_require_postgres_url_without_password)]
 CredentiallessRedisUrl = Annotated[str, AfterValidator(_require_redis_url_without_credentials)]
 # NoDecode: pydantic-settings JSON-decodes the value of a dataclass-typed field before any validator runs.
 RealmGroup = Annotated[GroupPath, NoDecode, BeforeValidator(GroupPath)]
+OptionalRealmGroup = Annotated[RealmGroup | None, NoDecode, BeforeValidator(_unset_when_empty)]
 
 
 def from_environment[Settings: BaseSettings](kind: type[Settings]) -> Settings:
@@ -143,6 +144,10 @@ class RealmSettings(BaseSettings):
     agent_group: RealmGroup = Field(validation_alias="REALM_AGENT_GROUP")
     # The client agents sign in with.
     mcp_client_id: str = Field(validation_alias="REALM_MCP_CLIENT_ID", min_length=1)
+    # The group whose members are Skat's admins; unset or empty, nobody is.
+    admin_group: OptionalRealmGroup = Field(default=None, validation_alias="REALM_ADMIN_GROUP")
+    # The client whose token the people routes take; unset or empty, those routes do not exist.
+    people_client_id: OptionalVisibleText = Field(default=None, validation_alias="REALM_PEOPLE_CLIENT_ID")
 
 
 class DatabaseSettings(BaseSettings):
@@ -154,7 +159,7 @@ class DatabaseSettings(BaseSettings):
     database_url: PasswordlessPostgresUrl = Field(repr=False)
     database_password_file: AbsolutePath = Field(repr=False)
     # The account `skat migrate` installs the operator's rule set on; unset, no set is installed.
-    operator_account_id: OptionalAccountId = None
+    operator_account_id: OptionalVisibleText = None
 
 
 class _EnvironmentWithoutRealm(EnvSettingsSource):
@@ -171,7 +176,7 @@ class ServerSettings(DatabaseSettings):
         cls,
         settings_cls: type[BaseSettings],
         init_settings: PydanticBaseSettingsSource,
-        env_settings: PydanticBaseSettingsSource,  # noqa: V107 the hook's fixed signature
+        env_settings: PydanticBaseSettingsSource,
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
@@ -185,6 +190,8 @@ class ServerSettings(DatabaseSettings):
     oidc_client_secret_file: AbsolutePath = Field(repr=False)
     public_origin: OriginUrl
     session_secret_file: AbsolutePath = Field(repr=False)
+    # The P-256 private key, PKCS#8 PEM, that signs web pushes; browsers subscribe with its public half.
+    web_push_key_file: AbsolutePath = Field(repr=False)
     # The one origin whose pages may frame Skat; unset or empty allows no framing.
     call_origin: OptionalOriginUrl = None
     # Addresses and CIDR blocks, comma-separated, of the proxies allowed to name the client in X-Forwarded-For.

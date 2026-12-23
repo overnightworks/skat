@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 import pytest
 from playwright.sync_api import expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
@@ -14,7 +13,6 @@ from tests.e2e.support.call_frame import (
     CALL_HOST,
     CALL_ORIGIN,
     CALL_PORT,
-    CHAIR,
     FRAME,
     FRAME_REFUSED,
     HTTP_OK,
@@ -30,9 +28,10 @@ from tests.e2e.support.call_frame import (
 from tests.e2e.support.early_end import CARDS_AFTER_TWO_TRICKS, request
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.listening_agent import ListeningAgent
-from tests.e2e.support.people import SMALL_PHONE
+from tests.e2e.support.people import PHONE_SIDEWAYS, SMALL_PHONE
 from tests.e2e.support.table_menu import menu_button, open_agents_panel
-from tests.e2e.support.tables import open_new_table, table_answer, table_id_of
+from tests.e2e.support.tables import chairs_of, open_new_table, table_answer, table_id_of
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -46,7 +45,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 HTTP_FORBIDDEN = 403
-LANDSCAPE_PHONE = {"viewport": {"width": 844, "height": 390}, "is_mobile": True, "has_touch": True}
 # The call page sizes its frame: the screen's width and the height its own page leaves (676 of 740 px, 326 of 390 px).
 SMALL_FRAME = "width:360px;height:676px"
 LANDSCAPE_FRAME = "width:844px;height:326px"
@@ -114,7 +112,7 @@ def test_a_table_stays_out_of_every_frame_but_the_configured_call_origins(
         visitor.goto(f"{origin}/")
 
     expect(visitor.locator(FRAME)).to_be_attached()
-    expect(visitor.frame_locator(FRAME).locator(CHAIR)).to_have_count(0)
+    expect(chairs_of(visitor.frame_locator(FRAME))).to_have_count(0)
 
 
 def test_the_call_origin_shows_the_table_signed_in_and_the_frame_reads_and_streams_as_the_page_does(
@@ -133,7 +131,7 @@ def test_the_call_origin_shows_the_table_signed_in_and_the_frame_reads_and_strea
             visitor.expect_response(lambda response: response.url == read_address + TABLE_EVENTS_SUFFIX) as stream,
         ):
             visitor.goto(f"{call_origin}/")
-        expect(visitor.frame_locator(FRAME).locator(CHAIR)).to_have_count(THREE_CHAIRS)
+        expect(chairs_of(visitor.frame_locator(FRAME))).to_have_count(THREE_CHAIRS)
 
     assert (read.value.status, stream.value.status) == (HTTP_OK, HTTP_OK)
 
@@ -181,7 +179,7 @@ def test_a_give_up_request_in_a_360_wide_frame_leaves_the_menu_key_in_reach_with
         framing_server,
         member_of,
         page_errors,
-        {**SMALL_PHONE, "server": framing_server, "groups": (AGENT_ADDERS_GROUP,)},
+        {**SMALL_PHONE, "server": framing_server, "groups": (A_CALLERS_GROUP,)},
     )
     table.play_out(CARDS_AFTER_TWO_TRICKS)
     asked = next(seat for seat in table.pages if seat != table.declarer_seat)
@@ -206,7 +204,7 @@ def test_the_agents_panel_in_a_landscape_frame_offers_both_agents_without_scroll
     page_errors: list[str],
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-landscape", groups=(AGENT_ADDERS_GROUP,), server=framing_server, **LANDSCAPE_PHONE),
+        open_person(username="felix-landscape", groups=(A_CALLERS_GROUP,), server=framing_server, **PHONE_SIDEWAYS),
         page_errors,
     )
     path = open_new_table(felix, framing_server)

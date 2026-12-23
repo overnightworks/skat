@@ -27,9 +27,11 @@
     // total lies under the name on a small beer coaster, a key that knocks it on the table; beside it stands the bell
     // while this page may nudge the chair. While a nudge rings, a cowbell hangs over the portrait and the line the
     // nudged one grumbles is said beside the chair. The stamp, the cowbell and the coaster are marked as the parts the
-    // chair's moments move.
+    // chair's moments move. A chair the call placed is see-through: its portrait, which a call tells its video's box,
+    // draws nothing, so the video lies bare in it.
     const {
         chair,
+        seeThrough,
         pile,
         agentsCallable,
         onsit,
@@ -40,6 +42,7 @@
         kitWords,
     }: {
         chair: ChairScene;
+        seeThrough: boolean;
         pile: Pile | null;
         agentsCallable: boolean;
         onsit: () => void;
@@ -54,7 +57,7 @@
     const self = $derived({ role: "chair", seat: chair.seat } as const);
     const away = $derived(sitter.kind !== "free" && sitter.away);
     const keep = $derived(
-        sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
+        sitter.kind === "agent" && sitter.keepDays !== null ? kitWords["aiMark.keeps"](sitter.keepDays) : null,
     );
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);
@@ -79,12 +82,19 @@
     aria-label={name}
     data-place={chair.place}
     data-seat={chair.seat}
+    data-see-through={seeThrough ? "" : undefined}
     data-turn={chair.onTurn}
     data-away={away}
     data-out={chair.auction.out}
     data-held={chair.held}
 >
+    {#if chair.place === "near"}
+        <span class="pill" aria-hidden="true" {@attach marks({ role: "backdrop" })}></span>
+    {/if}
     <span class="portrait" aria-hidden="true" {@attach marks(self)}>
+        {#if chair.onTurn}
+            <span class="halo"></span>
+        {/if}
         {#if sitter.kind === "free"}
             <span class="free">
                 {#if chair.free === "locked"}
@@ -106,7 +116,7 @@
                 </g>
             </svg>
         {:else}
-            <span class="avatar">{sitter.name.slice(0, 1)}</span>
+            <span class="avatar typed-name">{sitter.name.slice(0, 1)}</span>
         {/if}
         {#if chair.auction.word !== null}
             <span class="bubble"><span class="said">{chair.auction.word}</span></span>
@@ -117,7 +127,7 @@
     <span class="card">
         <span class="who">
             <span class="plate">
-                <b class="name">{chair.who}</b>
+                <b class="name" class:typed-name={chair.whoTyped}>{chair.who}</b>
                 {#if sitter.kind === "agent"}
                     <span class="tag ki" aria-hidden="true">{words["table.chairAgent"]}</span>
                 {/if}

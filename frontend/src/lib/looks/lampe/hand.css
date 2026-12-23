@@ -246,6 +246,31 @@
     }
 }
 
+/* A card the viewer took from the skat carries a brass tag on its left edge, which the next card's overlap leaves in
+   sight, until two cards lie back. The tag lies inside the card and under its back, so a card carried face down into
+   the hand shows it only once its face shows. */
+[data-look="lampe"] .skat-tag {
+    position: absolute;
+    left: 0;
+    top: 40%;
+    padding: calc(6 * var(--u)) calc(2 * var(--u));
+    font-family: var(--font-body);
+    font-size: calc(10 * var(--u));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    /* The word reads upwards along the edge: set downwards and turned over, so the corners rounded here are the
+       two that point into the card. */
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    border-radius: calc(5 * var(--u)) 0 0 calc(5 * var(--u));
+    color: var(--ink-dark);
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+    box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+}
+
 [data-look="lampe"] .held.dragging {
     z-index: 60;
     transition: none;
@@ -363,7 +388,7 @@
 }
 
 /* On a desktop the panel stands lower. */
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"]:has(.holding) :is(.bid, .declare) {
         bottom: calc(var(--peek) + var(--lift) + 20 * var(--u) + env(safe-area-inset-bottom));
     }
@@ -415,18 +440,54 @@
 
 /* The live key stands in the colour of its side and carries a halo, so it reads as a word to say before it is read. */
 [data-look="lampe"] .word-key {
+    --ring: #ffb3a6;
+    --halo: rgba(240, 80, 50, 0.65);
+    position: relative;
     color: #fff;
     background: linear-gradient(180deg, #ef5a43, var(--kontra));
     box-shadow:
-        0 0 0 calc(2 * var(--u)) #ffb3a6,
-        0 0 calc(24 * var(--u)) rgba(240, 80, 50, 0.65);
+        0 0 0 calc(2 * var(--u)) var(--ring),
+        0 0 calc(24 * var(--u)) var(--halo);
 }
 
 [data-look="lampe"] .word-key:is([data-word="re"], [data-word="hirsch"]) {
+    --ring: #b9cdfa;
+    --halo: rgba(70, 120, 240, 0.6);
     background: linear-gradient(180deg, #6894ef, var(--re));
+}
+
+/* The pulse that invites the tap is light alone: a second halo in a layer of its own, light inside the key's edge, a
+   brighter ring on its ring and a wider glow around it, of which only the opacity changes, so the browser composes it
+   and paints nothing again. The key and its word stand still under it, sharp and where the finger expects them. It
+   runs while the page runs a motion set and the key can be tapped; without a set, and while the word is on its way,
+   the key keeps its still halo. */
+[data-look="lampe"] .word-key::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
     box-shadow:
-        0 0 0 calc(2 * var(--u)) #b9cdfa,
-        0 0 calc(24 * var(--u)) rgba(70, 120, 240, 0.6);
+        inset 0 0 calc(10 * var(--u)) color-mix(in srgb, var(--ring) 55%, transparent),
+        0 0 calc(6 * var(--u)) var(--u) var(--ring),
+        0 0 calc(34 * var(--u)) calc(6 * var(--u)) var(--halo);
+    opacity: 0;
+    pointer-events: none;
+}
+
+[data-look="lampe"][data-motion] .word-key:enabled::after {
+    animation: lampe-word-pulse 1.6s ease-in-out infinite;
+}
+
+/* The light comes up a little faster than it fades, as a breath does. */
+@keyframes lampe-word-pulse {
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    40% {
+        opacity: 1;
+    }
 }
 
 /* Giving a word up is quiet beside it. */
@@ -437,8 +498,10 @@
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-/* What the card led asks the player on turn to follow, or off turn that the card chosen ahead falls on her turn. */
+/* What the card led asks the player on turn to follow, or off turn that the card chosen ahead falls on her turn. The
+   line lies over the light of the key above it. */
 [data-look="lampe"] .follow {
+    position: relative;
     margin: 0;
     padding: calc(6 * var(--u)) calc(14 * var(--u));
     border-radius: calc(16 * var(--u));
@@ -473,7 +536,7 @@
     font-weight: 600;
 }
 
-@media (max-width: 959px) {
+@media (orientation: portrait) {
     [data-look="lampe"] .summary .game {
         gap: calc(5 * var(--u));
     }
@@ -512,7 +575,7 @@
 }
 
 /* On a desktop the cards grow with the room, and the felt begins lower, under the lamp. */
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] {
         --peek: calc(124 * var(--u));
         --lift: calc(42 * var(--u));

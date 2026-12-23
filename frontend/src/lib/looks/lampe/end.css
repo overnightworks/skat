@@ -320,7 +320,7 @@
     padding-bottom: calc(4 * var(--u));
 }
 
-@media (min-width: 960px) {
+@media (orientation: landscape) {
     [data-look="lampe"] .series-end {
         top: calc(84 * var(--u));
         width: calc(560 * var(--u));

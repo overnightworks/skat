@@ -14,7 +14,7 @@ import structlog
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, Engine, create_engine, delete, insert, inspect, text
+from sqlalchemy import Connection, Engine, column, create_engine, delete, insert, inspect, select, table, text
 from sqlalchemy.engine import make_url
 
 from skat.store.schema import serving_revisions
@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from alembic.script.revision import Revision
 
 MIGRATIONS_DIRECTORY: Final = Path(__file__).parent / "migrations"
+# Alembic's default name for the table of the revisions a database is at, which `env.py` leaves as it is.
+ALEMBIC_VERSION_TABLE: Final = "alembic_version"
 # Serialises concurrent `skat migrate` runs; any constant shared by all of them does.
 MIGRATION_LOCK_KEY: Final = 7_184_203_551
 # Serialises the sign-in entries of this app's pods on its database; any constant distinct from the migration key does.
@@ -34,6 +36,9 @@ POSTGRES_DRIVER: Final = "postgresql+psycopg"
 # Bounds how long a connection attempt waits for a database that is down or silent; libpq takes whole seconds
 # and reads anything below two as two.
 STORE_CONNECT_TIMEOUT_SECONDS: Final = 5
+# The deployment counts with what a pod may hold: at most both of these plus the readiness check's own connection.
+STORE_POOL_SIZE: Final = 5
+STORE_MAX_OVERFLOW: Final = 10
 # Bounds the whole health check, connecting and closing included, on a database that is down, silent or stops
 # answering after it connected; the client gives up, because a server that does not answer cannot time itself out.
 HEALTH_DEADLINE_SECONDS: Final = 5
@@ -83,6 +88,8 @@ def create_store_engine(database_url: str) -> Engine:
         make_url(database_url).set(drivername=POSTGRES_DRIVER),
         hide_parameters=True,
         pool_pre_ping=True,
+        pool_size=STORE_POOL_SIZE,
+        max_overflow=STORE_MAX_OVERFLOW,
         connect_args={"connect_timeout": STORE_CONNECT_TIMEOUT_SECONDS},
     )
 
@@ -100,19 +107,39 @@ def migration_scripts() -> ScriptDirectory:
 def migrate(engine: Engine, operator_account_id: str | None = None) -> None:
     """Bring the database to head; concurrent runs wait for one another on a Postgres advisory lock. The operator's
     account id, when given, is the owner of the rule set a migration installs for him.
+
+    A database at a revision this release does not know was migrated by a newer release and stays as it is: the run
+    succeeds while the database lists this release's head as served and raises `RevisionNotServedError` otherwise.
     """
     config = _alembic_config()
     with engine.connect() as connection:
         connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
         connection.commit()
         try:
-            config.attributes["connection"] = connection
-            config.attributes["operator_account_id"] = operator_account_id
-            command.upgrade(config, "head")
+            held = _held_revisions(connection)
+            # The read opened a transaction, which would keep Alembic from committing its own.
+            connection.rollback()
+            if set(held) <= {each.revision for each in migration_scripts().walk_revisions()}:
+                config.attributes["connection"] = connection
+                config.attributes["operator_account_id"] = operator_account_id
+                command.upgrade(config, "head")
+            else:
+                require_served_revision(engine)
+                log.info("migration.skipped", database_revision=", ".join(held), release_revision=_head_revision())
         finally:
             connection.rollback()
             connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": MIGRATION_LOCK_KEY})
             connection.commit()
+
+
+def _held_revisions(connection: Connection) -> list[str]:
+    """The revisions the database is at, none while it is unmigrated. It reads the table itself, because a
+    `MigrationContext` of its own would log Alembic's context lines before `env.py` logs them.
+    """
+    if not inspect(connection).has_table(ALEMBIC_VERSION_TABLE):
+        return []
+    revisions = table(ALEMBIC_VERSION_TABLE, column("version_num"))
+    return list(connection.execute(select(revisions.c.version_num)).scalars())
 
 
 @cache

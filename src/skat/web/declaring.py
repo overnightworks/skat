@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from fastapi import APIRouter
 
     from skat.engine.declaration import DeclaringStep
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -48,20 +49,20 @@ class DeclareRequest(_DeclaringRequest):
 
 @command_route(TABLE_DECLARING_TAKE_SUFFIX, DECLARING_STEP, TAKE_SKAT_MARK)
 def take(table_id: TableIdInPath, body: _DeclaringRequest) -> DeclaringCommand:
-    """Take the two skat cards into the declarer's hand, which then holds twelve cards."""
+    """Take the two skat cards into the declarer's hand, which then holds twelve."""
     return body.command_of(table_id, TakeSkat())
 
 
 @command_route(TABLE_DECLARING_PUT_BACK_SUFFIX, DECLARING_STEP, PUT_BACK_CARDS_MARK)
 def put_back(table_id: TableIdInPath, body: PutBackRequest) -> DeclaringCommand:
-    """Put two cards back as the skat, any two of the declarer's twelve, sent as `cards`."""
+    """Put two of your twelve cards back as the skat."""
     return body.command_of(table_id, PutBack(tuple(card_of(card) for card in body.cards)))
 
 
 @command_route(TABLE_DECLARING_DECLARE_SUFFIX, DECLARING_STEP, DECLARE_GAME_MARK)
 def declare(table_id: TableIdInPath, body: DeclareRequest) -> DeclaringCommand:
-    """Declare the game the declarer plays, and with it start the play of the hand. `hand`, `announcement` and
-    `ouvert` take what the ask's `declaring` names; `hand` true holds only before `take_skat`.
+    """Declare your game, which starts the play. `hand`, `ouvert` and `announcement` take what the ask's `declaring`
+    names; `hand` is true only without take_skat.
     """
     step = Declare(
         _GAME_KINDS[body.game],
@@ -72,5 +73,5 @@ def declare(table_id: TableIdInPath, body: DeclareRequest) -> DeclaringCommand:
     return body.command_of(table_id, step)
 
 
-def create_declaring_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, take, put_back, declare)
+def create_declaring_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, take, put_back, declare)

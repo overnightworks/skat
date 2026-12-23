@@ -50,7 +50,9 @@
 <main
     class="lampe"
     data-look="lampe"
+    data-theme="dark"
     data-motion={scene.motion}
+    data-framed={scene.framed}
     aria-label={scene.name}
     class:lost={scene.status !== null}
 >
@@ -149,6 +151,7 @@
         {#each scene.chairs as chair (chair.seat)}
             <Chair
                 {chair}
+                seeThrough={scene.seeThrough.has(chair.seat)}
                 pile={scene.trick?.piles.get(chair.seat) ?? null}
                 agentsCallable={scene.agents.shown}
                 onsit={() => {

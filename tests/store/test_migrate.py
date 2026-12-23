@@ -1,4 +1,6 @@
+import logging
 import threading
+from collections import Counter
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -8,7 +10,14 @@ from sqlalchemy.exc import IntegrityError
 
 from skat.store.migrate import create_store_engine, migrate
 from skat.store.tables import metadata
-from tests.support.migrations import head_revision, list_row, only_row, run_in_transaction, upgrade_to
+from tests.support.migrations import (
+    applied_revisions,
+    head_revision,
+    list_row,
+    only_row,
+    run_in_transaction,
+    upgrade_to,
+)
 
 pytestmark = pytest.mark.postgres
 
@@ -31,6 +40,7 @@ STORE_TABLES = {
     "accounts",
     "sessions",
     "serving_revisions",
+    "web_push_subscriptions",
 }
 
 
@@ -55,15 +65,23 @@ def test_the_migrated_schema_is_the_one_the_store_writes_to(unmigrated_engine):
         assert compare_metadata(MigrationContext.configure(connection), metadata) == []
 
 
+def test_a_migrate_logs_each_line_of_alembics_once(unmigrated_engine, caplog):
+    caplog.set_level(logging.INFO, logger="alembic")
+
+    migrate(unmigrated_engine)
+
+    lines = [record.getMessage() for record in caplog.records if record.name.startswith("alembic.")]
+    assert lines
+    assert [line for line, count in Counter(lines).items() if count > 1] == []
+
+
 def test_migrating_twice_changes_nothing(unmigrated_engine):
     migrate(unmigrated_engine)
-    with unmigrated_engine.connect() as connection:
-        before = connection.execute(text("SELECT version_num FROM alembic_version")).all()
+    before = applied_revisions(unmigrated_engine)
 
     migrate(unmigrated_engine)
 
-    with unmigrated_engine.connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).all() == before
+    assert applied_revisions(unmigrated_engine) == before
     assert table_names(unmigrated_engine) == STORE_TABLES
 
 
@@ -118,8 +136,7 @@ def test_two_migrations_at_once_serialise_and_both_succeed(unmigrated_database_u
         thread.join()
 
     assert failures == []
-    with engines[0].connect() as connection:
-        assert len(connection.execute(text("SELECT version_num FROM alembic_version")).all()) == 1
+    assert applied_revisions(engines[0]) == {head_revision()}
     for engine in engines:
         engine.dispose()
 

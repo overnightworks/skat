@@ -58,9 +58,8 @@ def create_nudging_router(
     async def nudge_seat(
         table_id: str, body: NudgeBody, request: Request, response: Response
     ) -> Response | TableAnswer:
-        """Nudge a seat the table is waiting for, to ask it to act; it changes nothing at the table. Send the table's
-        `version`, the chair's `seat` and its `nudges`, the count read_table shows. A nudge works a minute after the
-        table began to wait at that version, at most twice per chair.
+        """Ask a seat the table waits for to act; it changes nothing at the table. Send the chair's `seat` and its
+        `nudges` from read_table; it works a minute after the wait began at that `version`, twice per chair at most.
         """
         response.headers["Cache-Control"] = "no-store"
         asked = NudgeRequest(version=body.version, seat=body.seat, nudges=body.nudges)

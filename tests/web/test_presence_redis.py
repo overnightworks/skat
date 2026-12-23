@@ -53,6 +53,24 @@ class TestOneAccountAsTwoHolders:
         assert asyncio.run(scenario()) == {TABLE: {"anna"}, "o" * 32: {"ben"}}
 
 
+class TestACloseWithRedisAway:
+    def test_wakes_the_streams_of_the_table(self, redis_url, relay_in_front_of):
+        redis = relay_in_front_of(redis_url)
+        wakes = idle_wakes()
+        pod = idle_presence(wakes=wakes, leases=shared_stream_leases(redis.url, lasts=STREAM_LEASE_LASTS))
+        woken = []
+
+        async def scenario():
+            subscription = await pod.subscribe(TABLE, "anna", lambda: None)
+            wakes.register([TableTopic(TABLE)], lambda: woken.append(True))
+            redis.sever()
+            await pod.close(subscription)
+
+        asyncio.run(scenario())
+
+        assert woken == [True]
+
+
 class TestALapse:
     def test_of_a_stream_ended_on_one_pod_wakes_the_streams_of_the_table_on_another(self, redis_url):
         wakes = idle_wakes()

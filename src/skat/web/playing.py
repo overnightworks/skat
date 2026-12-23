@@ -40,6 +40,7 @@ from skat.web.tables import (
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -105,7 +106,7 @@ class ThrowDownRequest(CommandRequest):
 
 @command_route(TABLE_CARD_SUFFIX, PLAY_CARD, PLAY_CARD_MARK)
 def play_card(table_id: TableIdInPath, body: PlayCardRequest) -> PlayCardCommand:
-    """Play one card from your hand on your turn; take it from the ask's `legal_cards`."""
+    """Play a card on your turn, one of the ask's `legal_cards`."""
     return PlayCardCommand(command_id=body.command_id, table_id=table_id, version=body.version, card=card_of(body))
 
 
@@ -163,10 +164,11 @@ def throw_down_cards(table_id: TableIdInPath, body: ThrowDownRequest) -> ThrowDo
     return ThrowDownCommand(command_id=body.command_id, table_id=table_id, version=body.version)
 
 
-def create_playing_router(tables: TableService, presence: Presence) -> APIRouter:
+def create_playing_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
     return command_router(
         tables,
         presence,
+        reactions,
         play_card,
         give_up_game,
         shorten_game,

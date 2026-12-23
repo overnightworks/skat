@@ -5,12 +5,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 from playwright.sync_api import Page, expect
+from webauth.ports import AccountTheme
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.lampe import account_panel, table_menu
+from tests.e2e.support.lampe import account_panel, room, table_menu
 from tests.e2e.support.looks import Look
-from tests.e2e.support.people import DESKTOP, SMALL_PHONE
+from tests.e2e.support.people import DESKTOP, LOW_PHONE, SMALL_PHONE
 from tests.e2e.support.style import STYLES, give_the_table_its_style
 from tests.e2e.support.table_menu import (
     NEW_LOOK,
@@ -21,6 +22,7 @@ from tests.e2e.support.table_menu import (
     switch_the_look,
 )
 from tests.e2e.support.tables import open_new_table, watch
+from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,8 +38,6 @@ RULES = text(SOURCE_LANGUAGE, "rules.title")
 STAND_UP = text(SOURCE_LANGUAGE, "table.standUp")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
-# A phone with its keyboard up, which leaves the menu less height than its rows need.
-VERY_SHORT_SCREEN = {"width": 360, "height": 260}
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -81,6 +81,25 @@ def open_the_new_looks_table(
     """A person's page on a table shown in the new look, with the table's path."""
     anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **DESKTOP), page_errors)
     return anna, open_new_table(anna, e2e_server)
+
+
+def test_a_persons_choice_of_light_or_dark_reaches_the_page_and_leaves_the_new_looks_colours_alike(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
+) -> None:
+    _, path = open_the_new_looks_table(open_person, e2e_server, page_errors)
+    colours = {}
+    for choice in AccountTheme:
+        member = signed_in_member(e2e_server.stores, e2e_server.config, account_theme=choice)
+        person = record_page_errors(open_person(signed_in=False, look=Look.LAMPE, **DESKTOP), page_errors)
+        person.context.add_cookies(member.session.browser_cookies(e2e_server.host))
+        watch(person, e2e_server, path)
+        expect(person.locator("html")).to_have_attribute("data-theme", choice)
+
+        colours[choice] = room(person).evaluate(
+            "room => [getComputedStyle(room).colorScheme, getComputedStyle(room).getPropertyValue('--fail')]"
+        )
+
+    assert colours[AccountTheme.LIGHT] == colours[AccountTheme.DARK]
 
 
 def test_the_new_looks_menu_closes_on_escape(
@@ -142,9 +161,11 @@ def test_every_row_of_the_new_looks_menu_can_be_reached_on_a_very_short_screen_w
 ) -> None:
     anna = record_page_errors(open_person(look=Look.LAMPE, username="anna", **SMALL_PHONE), page_errors)
     open_new_table(anna, e2e_server)
-    anna.set_viewport_size(VERY_SHORT_SCREEN)
+    anna.set_viewport_size(LOW_PHONE["viewport"])
     menu = open_table_menu(anna)
 
+    expect(menu).to_be_in_viewport(ratio=1)
+    assert menu.evaluate("panel => panel.scrollHeight > panel.clientHeight")
     for name in (STAND_UP, ACCOUNT):
         row = menu.get_by_role("button", name=name)
         row.scroll_into_view_if_needed()

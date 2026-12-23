@@ -2,9 +2,9 @@ import { untrack } from "svelte";
 import { wordSaidBetween } from "#lib/cues.ts";
 import type { MotionSet } from "#lib/motionSets.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
-import { boxAt, partAt, TABLE, type Anchor } from "./anchors.ts";
+import { boxAt, TABLE, type Anchor } from "./anchors.ts";
 import { joltsOf, movedOf, type ChairMomentSpec, type ChairMomentSpecs, type Shaken } from "./animation.ts";
-import { playPartsAt, shakeAt, type Ending, type Shaking } from "./moments.ts";
+import { markedAt, playPartsAt, shakeAt, type Ending, type Shaking } from "./moments.ts";
 import type { ChairScene } from "./scene.ts";
 
 /** What the chairs' moments read of the page, each as it stands when it is asked. */
@@ -24,7 +24,6 @@ export interface ChairMomentReadings {
 }
 
 const chairAt = (seat: number): Anchor => ({ role: "chair", seat });
-const heightOf = (drawn: Element | undefined): number | undefined => drawn?.getBoundingClientRect().height;
 
 // Plays `spec` in `set` on what a look marks: its slam and its swing on the parts at the chair the moment is `about`,
 // and each jolt as a play that adds, on the table, on that chair, and on the coaster at each of `seats`, which hops by
@@ -40,11 +39,11 @@ function play(
 ): Ending[] {
     const chair = about === null ? undefined : chairAt(about);
     const heights = {
-        cowbell: heightOf(chair && partAt(chair, "cowbell")),
+        cowbell: chair && boxAt(chair, "cowbell")?.height,
         table: boxAt(TABLE)?.height,
         seat: chair && boxAt(chair)?.height,
     };
-    const coasters = seats.map((seat) => ({ seat, height: heightOf(partAt(chairAt(seat), "coaster")) }));
+    const coasters = seats.map((seat) => ({ seat, height: boxAt(chairAt(seat), "coaster")?.height }));
     const { tracks, seconds } = movedOf(spec, heights, set);
     const moved = chair === undefined || seconds === 0 ? [] : [playPartsAt(chair, tracks, seconds)];
     const places: Partial<Record<Shaken, Anchor>> = { table: TABLE, seat: chair };
@@ -93,7 +92,7 @@ function wordMoments(readings: ChairMomentReadings): void {
             rest(slams);
             return;
         }
-        if (slamsAt === null || partAt(chairAt(slamsAt), "stamp") === undefined) return;
+        if (slamsAt === null || markedAt(chairAt(slamsAt), "stamp") === undefined) return;
         const sayer = slamsAt;
         slamsAt = null;
         slams.push(...untrack(() => play(readings.specs.slam, set, sayer, seatsOf(readings))));
@@ -116,7 +115,7 @@ function ringMoments(readings: ChairMomentReadings): void {
         rung = rung.filter((seat) => ringing.includes(seat));
         for (const seat of ringing) {
             if (rung.includes(seat)) continue;
-            if (set !== undefined && partAt(chairAt(seat), "cowbell") === undefined) continue;
+            if (set !== undefined && markedAt(chairAt(seat), "cowbell") === undefined) continue;
             rung = [...rung, seat];
             if (set !== undefined)
                 swings.push({ seat, endings: untrack(() => play(readings.specs.swing, set, seat, seatsOf(readings))) });

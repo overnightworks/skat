@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pytest
+from agents.calling import callers_group
 from starlette.concurrency import run_in_threadpool
 
 from skat.table.records import TableId
 from skat.web.calling import (
-    AGENT_ADDERS_GROUP,
     TABLE_AGENT_CALL_SUFFIX,
     TABLE_AGENT_SEND_AWAY_SUFFIX,
     TABLE_AGENTS_SUFFIX,
@@ -33,13 +33,18 @@ class Person:
     id: str
 
 
-def person(skat, issuer, *, groups=(AGENT_ADDERS_GROUP,), refresh_token=True) -> Person:
+def person(skat, issuer, *, groups=(), refresh_token=True) -> Person:
     """A member whose session holds a refresh token the issuer honours, and whose groups the issuer reports."""
     account = new_account(skat.stores)
     token = issuer.refresh_token_for(account.id) if refresh_token else None
     headers, account = skat.member(account, refresh_token=token)
     issuer.subject_claims[account.id]["groups"] = list(groups)
     return Person(headers, account.id)
+
+
+def join_callers_of(issuer, who, *owners):
+    """The realm puts `who` into the callers group of each of `owners`, and into no other group."""
+    issuer.subject_claims[who.id]["groups"] = [callers_group(owner.id) for owner in owners]
 
 
 def refresh_grants(issuer):
@@ -110,7 +115,7 @@ class CallingTable:
 
     @pytest.fixture
     def skat(self, hold, issuer, time, changes):
-        yield from running_skat(hold, issuer, time, resource_changes=changes.wired)
+        yield from running_skat(hold, issuer, time, pod={"resource_changes": changes.wired})
 
     @pytest.fixture
     def felix(self, skat, issuer):

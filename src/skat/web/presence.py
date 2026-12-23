@@ -8,7 +8,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn
 
 import structlog
-from agents.mcp_server import MemberLeases, ResourceChanges
+from agents.mcp_server import MemberLeases
 from agents.member import MemberFacts
 from agents.turn import Principal
 
@@ -26,7 +26,6 @@ from skat.web.presence_roster import (
     StreamLeases,
 )
 from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
-from skat.web.reaction_log import ReactionLog
 from skat.web.stream_holder import StreamHolder
 from skat.web.wakes import Registration, TableTopic, WakeList
 
@@ -35,6 +34,7 @@ if TYPE_CHECKING:
     from concurrent.futures import Future
     from contextlib import AbstractAsyncContextManager, AbstractContextManager
 
+    from agents.mcp_server.listen import ResourceChanges
     from tandem import Lapse
     from webauth.ports import AgentFacts
 
@@ -144,10 +144,6 @@ class Presence:
 
     The pulse that asks an awaited agent again is a stored deadline too, on the service's clock: every pod sweeps the
     asks whose stored pulse is due, and the service's lock decides which pod tells the agent.
-
-    `reactions` is the one `ReactionLog` on the chair hold's clock; how long a table has waited, who nudged whom and
-    when the next ask falls due are stored with the table. The presence drops a table's reactions where its end or
-    note answers that the table ended.
     """
 
     def __init__(
@@ -171,7 +167,6 @@ class Presence:
         self._seen_generations = SeenGenerations(hold.clock)
         self._standing_signal = standing_signal
         self._stream_leases = stream_leases
-        self.reactions = ReactionLog(hold.clock)
         self._subscriptions: dict[str, list[Subscription]] = {}
         self._wakes = wakes
         self._stopped = False
@@ -187,7 +182,6 @@ class Presence:
             hold.scheduler.schedule,
             self._timer_runs,
             self.wake_table,
-            self.table_ended,
             self.deal_now,
             lambda: self._stopped,
             CHAIR_RELEASE_RETRY_SECONDS,
@@ -233,7 +227,7 @@ class Presence:
                         PresenceTimer.EMPTY_TABLE_END,
                         partial(table_subjects, self._empty_table.due),
                         self._end_empty,
-                        self.table_ended,
+                        self.wake_table,
                     ),
                 ),
             ),
@@ -417,7 +411,7 @@ class Presence:
                 self._note_soon(table_id)
             raise
         if ended:
-            self.table_ended(table_id)
+            self.wake_table(table_id)
         if not already_connected:
             self._wakes.wake(TableTopic(table_id), sparing=registration)
         return subscription
@@ -470,11 +464,7 @@ class Presence:
         left = not any(each.account_id == account_id for each in self._subscriptions.get(table_id, []))
         if left and not await self._streams_elsewhere(subscription.holder):
             await self._store_leave(table_id, account_id)
-        try:
-            await subscription.lease.aclose()
-        except Exception as failure:
-            # The failure's message may carry the account id, so only its type is logged.
-            log.error("stream_close.failed", table_id=table_id, error_type=type(failure).__name__)
+        await subscription.lease.aclose()
         if left:
             self.wake_table(table_id)
         if table_id not in self._subscriptions:
@@ -647,7 +637,7 @@ class Presence:
         """Ask for a table's next deal with no pause; the table's own rule decides under its row lock.
 
         A failure of any kind, not only a failed roster read, is logged and stored as the deal due now, which the next
-        sweep of any pod asks for again.
+        sweep of any pod asks for again; so is a deal not made once the presence has stopped.
         """
         run = self._timer_runs.start(PresenceTimer.NEXT_DEAL, table_id, table_id=table_id)
         try:
@@ -662,6 +652,8 @@ class Presence:
         run.succeeded()
         if dealt:
             self.wake_table(table_id)
+        elif self._stopped:
+            await self._store_deal(table_id, self._next_deal.defer)
 
     async def _store_deal(self, table_id: str, store: Callable[[str], Awaitable[None]]) -> None:
         run = self._timer_runs.start(PresenceTimer.NEXT_DEAL_WRITE, table_id, table_id=table_id)
@@ -696,12 +688,7 @@ class Presence:
             raise
         run.succeeded()
         if ended:
-            self.table_ended(table_id)
-
-    def table_ended(self, table_id: str) -> None:
-        """Drop the table's reactions and wake its streams, once its end is committed."""
-        self.reactions.drop(table_id)
-        self.wake_table(table_id)
+            self.wake_table(table_id)
 
     def _absent_while_freeing(
         self, table_id: str, account_id: str, loop: asyncio.AbstractEventLoop

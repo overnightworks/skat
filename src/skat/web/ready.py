@@ -7,6 +7,7 @@ from skat.table.ready import (
     MARK_READY,
     NEW_SERIES,
     NEXT_SETTINGS,
+    STOP_CONTINUING,
     ContinuesCommand,
     NewSeriesCommand,
     NextSettingsCommand,
@@ -19,6 +20,8 @@ from skat.web.mcp import (
     CONTINUE_AFTER_EVERY_RESULT_MARK,
     CONTINUE_AFTER_RESULT_MARK,
     START_NEW_SERIES_MARK,
+    Exclusion,
+    excluded,
 )
 from skat.web.table_options import OptionsRequest, SeriesLengthRequest, table_options_of
 from skat.web.tables import CommandRequest, TableIdInPath
@@ -26,14 +29,17 @@ from skat.web.tables import CommandRequest, TableIdInPath
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
     from skat.web.tables import TableAnswer
 
 # „Weiter“ after a result: `TABLES_PATH/{table_id}` plus this.
 TABLE_READY_SUFFIX: Final = "/ready"
-# An agent's standing word to continue after each result: `TABLES_PATH/{table_id}` plus this.
+# A member's standing word to continue after each result: `TABLES_PATH/{table_id}` plus this.
 TABLE_CONTINUES_SUFFIX: Final = "/continues"
+# The word taking it back: `TABLES_PATH/{table_id}` plus this.
+TABLE_STOP_CONTINUING_SUFFIX: Final = "/stop-continuing"
 # „Neue Serie“ after a series' end: `TABLES_PATH/{table_id}` plus this.
 TABLE_NEW_SERIES_SUFFIX: Final = "/new-series"
 # The next series' settings after a series' end: `TABLES_PATH/{table_id}` plus this.
@@ -88,16 +94,24 @@ async def deal_next_and_watch(presence: Presence, answer: TableAnswer) -> None:
 
 @command_route(TABLE_READY_SUFFIX, MARK_READY, CONTINUE_AFTER_RESULT_MARK, then=deal_next)
 def tap_weiter(table_id: TableIdInPath, body: ReadyRequest) -> ReadyCommand:
-    """Say „Weiter“ after a result: your chair is ready for the next hand. Send the ask's `series` and `ordinal`;
-    after the series' end use start_new_series or stop_playing.
+    """Say „Weiter“ after a result: ready for the next hand. Send the ask's `series` and `ordinal`; once the series
+    has ended use start_new_series or stop_playing.
     """
     return ReadyCommand(command_id=body.command_id, table_id=table_id, ordinal=body.ordinal, series=body.series)
 
 
 @command_route(TABLE_CONTINUES_SUFFIX, CONTINUE_AFTER_RESULTS, CONTINUE_AFTER_EVERY_RESULT_MARK, then=deal_next)
 def continue_after_every_result(table_id: TableIdInPath, body: CommandRequest) -> ContinuesCommand:
-    """Say once that your chair continues after every result, so you are not asked for it again. It stays through
-    hands and series until you stand up or are sent away; a series' end and a proposal to end it still wait for you.
+    """Say once that your chair continues after every result. An agent's word lasts until it stands up or is sent
+    away, a person's until the series ends; a series' end and a proposal to end it still wait for you.
+    """
+    return ContinuesCommand(command_id=body.command_id, table_id=table_id)
+
+
+@command_route(TABLE_STOP_CONTINUING_SUFFIX, STOP_CONTINUING, excluded(Exclusion.PERSON_SWITCH), then=None)
+def stop_continuing_after_every_result(table_id: TableIdInPath, body: CommandRequest) -> ContinuesCommand:
+    """Take back the word to continue after every result: your chair is asked for „Weiter“ again, and a „Weiter“ it
+    already gave for a result that stands goes with the word.
     """
     return ContinuesCommand(command_id=body.command_id, table_id=table_id)
 
@@ -127,7 +141,14 @@ def start_new_series(table_id: TableIdInPath, body: NewSeriesRequest) -> NewSeri
     return NewSeriesCommand(command_id=body.command_id, table_id=table_id, series=body.series, settings=body.settings)
 
 
-def create_ready_router(tables: TableService, presence: Presence) -> APIRouter:
+def create_ready_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
     return command_router(
-        tables, presence, tap_weiter, continue_after_every_result, start_new_series, change_next_series_settings
+        tables,
+        presence,
+        reactions,
+        tap_weiter,
+        continue_after_every_result,
+        stop_continuing_after_every_result,
+        start_new_series,
+        change_next_series_settings,
     )

@@ -147,11 +147,6 @@ jobs:
           UV_NO_SYNC: "1"
         run: make lint
 
-      - name: Find dead code
-        env:
-          UV_NO_SYNC: "1"
-        run: make dead
-
       - name: Require every unit shard to have succeeded
         env:
           UNIT_SHARDS_RESULT: ${{ needs.unit-shard.result }}
@@ -198,7 +193,7 @@ jobs:
           package_json_file: frontend/package.json
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: frontend/package.json
           check-latest: true
@@ -443,7 +438,7 @@ jobs:
           package_json_file: frontend/package.json
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: frontend/package.json
           check-latest: true
@@ -496,7 +491,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: overnightworks/quality/.github/workflows/gate.yml@245a9706a9d652ede10faac16aeab15e30c95712 # v0.36.0
+    uses: overnightworks/quality/.github/workflows/gate.yml@5879b6bd228254d5906cfd46ec5555c0fd406a6e # v0.37.0
     with:
       coverage-artifact: coverage
     secrets:

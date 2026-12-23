@@ -2,7 +2,7 @@ import re
 import secrets
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Protocol, Self
+from typing import TYPE_CHECKING, Final, Protocol, Self, runtime_checkable
 
 from skat.engine.bidding import BidRefusal
 from skat.engine.deal import SEATS
@@ -73,6 +73,18 @@ class TableId(OpaqueId):
 
 class RuleSetId(OpaqueId):
     """The id of a saved rule set."""
+
+
+class WebPushSubscriptionId(OpaqueId):
+    """The id of a stored web push subscription."""
+
+
+@dataclass(frozen=True)
+class StoredWebPushSubscription:
+    """What a store of a subscription did: the id its row has, and whether no row held its address before."""
+
+    id: WebPushSubscriptionId
+    is_new: bool
 
 
 @dataclass(frozen=True)
@@ -321,8 +333,9 @@ class Chair:
     `seated_at` is the table version its seating produced, and 0 for a free chair: versions only grow, so
     it names the occupant's stay and no two stays of one account at a table share it.
 
-    `continues` is the standing word an agent says once: its chair is ready in the commit that makes each result. It
-    stays through hands and goes with the occupant, since a chair changes hands only through `with_occupant`.
+    `continues` is a seated member's standing word, said and taken back: its chair is ready in the commit that makes
+    each result. It stays through hands, an agent's through series too, a person's ends with the series, and it goes
+    with the occupant, since a chair changes hands only through `with_occupant`.
 
     `nudges` are the latest nudges of the chair, kept beside the chair and never written by a save of the table.
     """
@@ -744,6 +757,14 @@ class AddressedCommand(Protocol):
 
     @property
     def table_id(self) -> str: ...
+
+
+@runtime_checkable
+class VersionedCommand(AddressedCommand, Protocol):
+    """A request that names the table version it was made against."""
+
+    @property
+    def version(self) -> int: ...
 
 
 @dataclass(frozen=True)

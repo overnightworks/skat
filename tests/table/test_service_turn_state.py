@@ -10,17 +10,16 @@ import pytest
 
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_STEP
-from skat.table.records import Actor, OccupantKind, SendAway, TableId, TurnStatement
+from skat.table.records import Actor, SendAway, TableId, TurnStatement
 from skat.table.service import TableService
 from skat.table.turn_state import THINKING_CAP_SECONDS, TurnStateView
 from skat.table.views import turn_seat_of
 from tests.support.attendance import streaming
 from tests.support.fake_tables import FakeTableStore, ServiceScene
-from tests.support.seated_tables import seated_table
+from tests.support.seated_tables import MOZART, MOZARTS_OWNERS_GROUPS, seated_table
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 DORA = Actor(account_id="account-dora", display_name="Dora")
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
 BENS_SEAT = 2
@@ -48,7 +47,7 @@ class Scene(ServiceScene):
 
     def send_away(self, agent):
         command = SendAway(f"command-{next(self.commands)}", self.table_id, agent.account_id)
-        return self.service.send_away(ANNA, command, streaming(frozenset({ANNA.account_id})), is_member=True)
+        return self.service.send_away(ANNA, command, streaming(frozenset({ANNA.account_id})), MOZARTS_OWNERS_GROUPS)
 
     def hold_runs_out(self, person):
         self.store.hold_due(self.table_id, person.account_id)

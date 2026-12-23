@@ -54,17 +54,18 @@ if TYPE_CHECKING:
     from webauth.page_shell import PageShell
     from webauth.ports import AuthenticatedUser
 
+    from skat.engine.declaration import Declaration
     from skat.table.auction import AuctionView, AuctionWord
     from skat.table.declaring import DeclaringView
     from skat.table.kontra import KontraView
     from skat.table.nudging import NudgeState
     from skat.table.playing import GiveUpView, PlayingView
     from skat.table.pushing import PushingView
+    from skat.table.reacting import ReactionLog, Thrown
     from skat.table.rules import Attendance
     from skat.table.service import TableService
     from skat.table.views import AbortedView, ChairHand, CommandResult, HandView, PassedInView, TableView
     from skat.web.presence import Presence
-    from skat.web.reaction_log import Thrown
 
 TABLES_PATH: Final = "/api/tables"
 TABLE_PAGE_PREFIX: Final = "/t/"
@@ -77,8 +78,8 @@ TABLE_STAND_SUFFIX: Final = "/stand"
 COMMAND_ID_PATTERN: Final = r"^[A-Za-z0-9_-]{8,64}$"
 
 # The inputs every move of a table shares. A tool's schema carries these descriptions with it, so they are the one
-# place the command id, the table id and the version are explained, and they stay short.
-TableIdInPath = Annotated[str, Path(description="The table's id.")]
+# place the command id and the version are explained, and they stay short; every turn message names its table.
+TableIdInPath = Annotated[str, Path()]
 CommandId = Annotated[
     str,
     Field(
@@ -86,7 +87,7 @@ CommandId = Annotated[
         description="Resend to retry; a refused step needs a new id.",
     ),
 ]
-TableVersion = Annotated[int, Field(strict=True, description="The table's version: the ask's, else read_table's.")]
+TableVersion = Annotated[int, Field(strict=True, description="The ask's `version`, else read_table's.")]
 
 
 class CommandRequest(BaseModel):
@@ -311,14 +312,16 @@ class PushingAnswer(BaseModel):
 
 
 class HandAnswer(BaseModel):
-    """`waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to aborting it
-    (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the Ramsch's play
-    has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that multiplies the
-    Ramsch's score by; `abortable` is true when a chair of the hand is open.
+    """`from_skat` is those of `own_cards` the declarer took from the skat, named to him alone until he has put two
+    cards back; `waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to
+    aborting it (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the
+    Ramsch's play has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that
+    multiplies the Ramsch's score by; `abortable` is true when a chair of the hand is open.
     """
 
     dealer_seat: int
     own_cards: list[CardAnswer]
+    from_skat: list[CardAnswer]
     skat_count: int
     auction: AuctionAnswer
     declaring: DeclaringAnswer | None
@@ -361,7 +364,8 @@ class ChairAnswer(BaseModel):
     hand and left it, while it stays open; `is_mine_to_return` is true only on the chair of the running hand that the
     viewer stood up from, open or taken since: the one chair they may sit in again; `nudge` is null on every chair the
     table does not wait for; `keep_days` is the days the agent at the chair keeps what it remembers of its stay, null
-    when it named none or a person sits there.
+    when it named none or a person sits there; `continues` is true on the viewer's own chair while its standing word to
+    continue after each result stands, and false on every other.
     """
 
     seat: int
@@ -377,6 +381,7 @@ class ChairAnswer(BaseModel):
     nudge: NudgeAnswer | None
     turn_state: TurnStateAnswer | None = None
     keep_days: int | None = None
+    continues: bool = False
 
 
 class NextDealerAnswer(BaseModel):
@@ -418,8 +423,6 @@ class TableAnswer(BaseModel):
 
 
 class CardChoice(CardAnswer):
-    """A card."""
-
     model_config = ConfigDict(extra="forbid")
 
 
@@ -472,6 +475,15 @@ def auction_answer_of(auction: AuctionView) -> AuctionAnswer:
     )
 
 
+def declaration_answer_of(declaration: Declaration) -> DeclarationAnswer:
+    return DeclarationAnswer(
+        game=GAME_TOKENS[declaration.kind],
+        hand=declaration.hand,
+        ouvert=declaration.ouvert,
+        announcement=ANNOUNCEMENT_TOKENS[declaration.announcement],
+    )
+
+
 def declaring_answer_of(declaring: DeclaringView | None) -> DeclaringAnswer | None:
     if declaring is None:
         return None
@@ -479,14 +491,7 @@ def declaring_answer_of(declaring: DeclaringView | None) -> DeclaringAnswer | No
     return DeclaringAnswer(
         declarer_seat=declaring.declarer_seat,
         stage=STAGE_TOKENS[declaring.stage],
-        declaration=None
-        if declaration is None
-        else DeclarationAnswer(
-            game=GAME_TOKENS[declaration.kind],
-            hand=declaration.hand,
-            ouvert=declaration.ouvert,
-            announcement=ANNOUNCEMENT_TOKENS[declaration.announcement],
-        ),
+        declaration=None if declaration is None else declaration_answer_of(declaration),
         open_cards=[card_answer_of(card) for card in declaring.open_cards],
     )
 
@@ -574,6 +579,7 @@ def hand_answer_of(hand: HandView | None) -> HandAnswer | None:
     return HandAnswer(
         dealer_seat=hand.dealer_seat,
         own_cards=[card_answer_of(card) for card in hand.own_cards],
+        from_skat=[card_answer_of(card) for card in hand.from_skat],
         skat_count=hand.skat_count,
         auction=auction_answer_of(hand.auction),
         declaring=declaring_answer_of(hand.declaring),
@@ -607,6 +613,11 @@ def reaction_answer_of(view: TableView, thrown: Thrown) -> ReactionAnswer:
     return ReactionAnswer(number=thrown.number, reaction=thrown.reaction, by_seat=seat, by_name=by_name)
 
 
+async def shown_reactions(reactions: ReactionLog, view: TableView) -> tuple[Thrown, ...]:
+    """The reactions a table's answer carries: none once the table has ended."""
+    return () if view.ended is not None else await reactions.shown(view.id)
+
+
 def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
     nudges = nudge_states(view)
     return TableAnswer(
@@ -627,6 +638,7 @@ def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
                 nudge=nudge_answer_of(view, nudges.get(c.seat)),
                 turn_state=turn_state_answer_of(c.turn_state),
                 keep_days=c.keep_days,
+                continues=c.continues,
             )
             for c in view.chairs
         ],
@@ -671,6 +683,7 @@ COMMAND_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 async def command_answer(
     command: Callable[[Attendance], CommandResult | None],
     presence: Presence,
+    reactions: ReactionLog,
     table_id: str,
     response: Response,
     *,
@@ -694,7 +707,7 @@ async def command_answer(
         )
         return JSONResponse(refusal.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
     presence.wake_table(table_id)
-    return answer_of(result.view, presence.reactions.shown(table_id))
+    return answer_of(result.view, await shown_reactions(reactions, result.view))
 
 
 def _create_page_router(shell: PageShell) -> APIRouter:
@@ -710,7 +723,9 @@ def _create_page_router(shell: PageShell) -> APIRouter:
     return router
 
 
-def create_tables_router(tables: TableService, shell: PageShell, presence: Presence) -> APIRouter:
+def create_tables_router(
+    tables: TableService, shell: PageShell, presence: Presence, reactions: ReactionLog
+) -> APIRouter:
     router = APIRouter()
 
     @router.get(
@@ -719,13 +734,9 @@ def create_tables_router(tables: TableService, shell: PageShell, presence: Prese
         openapi_extra=READ_TABLE_MARK,
     )
     async def read_table(table_id: TableIdInPath, request: Request, response: Response) -> TableAnswer:
-        """Read one Skat table by its id: what the caller's own chair may see.
-
-        The answer holds the table's `id`, `version`, its `chairs` (`occupant_name`, `is_mine`, `ready`, `nudge`),
-        `options`, `series` with its `standings`, `series_number` (the table's series, 1 for a table with no `series`),
-        `result` and `ended`, and the caller's `hand`: `own_cards`, and while it runs `auction`, `declaring`, `pushing`
-        and `playing` (with `legal_cards`). `hand.waiting_seat` is the open chair a running hand waits for, `hand.abort`
-        the proposal to abort it. A 404 means no table has this id.
+        """Read a Skat table as your chair sees it: `version`, the `chairs`, your `hand` (`own_cards` and, while they
+        run, `auction`, `declaring`, `pushing`, `playing`), `options`, `series`, `result`. It is the fallback when you
+        have lost track: the ask already names what your move needs.
         """
         response.headers["Cache-Control"] = "no-store"
         # Presence belongs to the event loop's thread; only the store read leaves it.
@@ -733,7 +744,7 @@ def create_tables_router(tables: TableService, shell: PageShell, presence: Prese
         if view is None:
             logger.info(TABLE_READ_REFUSED_EVENT, reason=TableReadRefusal.NO_TABLE)
             raise HTTPException(status_code=404, detail="table not found")
-        return answer_of(view, presence.reactions.shown(table_id))
+        return answer_of(view, await shown_reactions(reactions, view))
 
     router.include_router(_create_page_router(shell))
 

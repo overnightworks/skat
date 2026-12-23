@@ -1,6 +1,7 @@
 """The changes an app tells its listening agents, recorded, and a place store a test controls."""
 
-from agents.mcp_server import PlaceStoreError, ResourceChanges
+from agents.mcp_server import PlaceStoreError
+from agents.mcp_server.listen import ResourceChanges
 
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
 

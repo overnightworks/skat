@@ -531,6 +531,10 @@ msgctxt "table.weiter"
 msgid "Weiter"
 msgstr "Continue"
 
+msgctxt "table.always"
+msgid "immer weiter"
+msgstr "Always continue"
+
 msgctxt "table.seriesCount"
 msgid "Spiel {game} von {count}"
 msgstr "Game {game} of {count}"
@@ -884,8 +888,8 @@ msgid "{name} verliert"
 msgstr "{name} loses"
 
 msgctxt "result.opponentGameLine"
-msgid "{declarer}, {game}"
-msgstr "{declarer}, {game}"
+msgid "{#declarer}{declarer}{/declarer}, {#game}{game}{/game}"
+msgstr "{#declarer}{declarer}{/declarer}, {#game}{game}{/game}"
 
 msgctxt "result.missedSchneider"
 msgid "Schneider angesagt, nicht erreicht"
@@ -1094,6 +1098,10 @@ msgstr "Tap again or swipe up to play the card"
 msgctxt "play.handName"
 msgid "Deine Hand"
 msgstr "Your hand"
+
+msgctxt "play.fromSkat"
+msgid "{card}, aus dem Skat"
+msgstr "{card}, from the skat"
 
 msgctxt "play.followSuit"
 msgid "{suit} bedienen"
@@ -1893,6 +1901,10 @@ msgctxt "logout.button"
 msgid "Abmelden"
 msgstr "Log out"
 
+msgctxt "push.confirmation"
+msgid "Skat kann jetzt auf diesem Gerät klingeln."
+msgstr "Skat can now ring on this device."
+
 msgctxt "start.rulePoints"
 msgid "Laufende Augen zeigen"
 msgstr "Show running points"
@@ -2508,14 +2520,6 @@ msgstr "Free chair"
 msgctxt "table.chairAgent"
 msgid "KI"
 msgstr "AI"
-
-msgctxt "table.chairKeeps.one"
-msgid "merkt sich {count} Tag"
-msgstr "remembers {count} day"
-
-msgctxt "table.chairKeeps.other"
-msgid "merkt sich {count} Tage"
-msgstr "remembers {count} days"
 
 msgctxt "table.chairCards.one"
 msgid "{count} Karte"

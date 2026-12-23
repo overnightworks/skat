@@ -5,6 +5,7 @@
     import { duelOf } from "#lib/auctionMarks.ts";
     import { pairTurned, rollsTo, type BidSaid } from "#lib/cues.ts";
     import { motionOnStage } from "#lib/stage.svelte.ts";
+    import { nameIn, typedNameIn } from "#lib/table/auction.ts";
     import { duelTimeline, rollTimeline } from "#lib/takt/bids.ts";
     import { fade, letRest, move } from "#lib/takt/player.ts";
     import AgentSparkle from "#lib/ui/AgentSparkle.svelte";
@@ -44,8 +45,6 @@
         };
     };
 
-    const nameOf = (chair: Chair): string => (chair.is_mine ? words["table.sideYou"] : String(chair.occupant_name));
-
     let pairShown: string | undefined;
     const appearsAs =
         (pair: string): Attachment<HTMLElement> =>
@@ -62,7 +61,7 @@
 {#snippet word(text: string | number)}{text}{/snippet}
 
 {#snippet dot(chair: Chair)}
-    <span class="dot" class:agent={chair.occupant_kind === "agent"} aria-hidden="true">
+    <span class="dot typed-name" class:agent={chair.occupant_kind === "agent"} aria-hidden="true">
         {#if chair.occupant_kind === "agent"}
             <AgentSparkle />
         {:else}
@@ -72,7 +71,7 @@
 {/snippet}
 
 {#snippet name(chair: Chair)}
-    <b aria-hidden="true">{@render word(nameOf(chair))}</b>
+    <b class:typed-name={typedNameIn(chair) !== null} aria-hidden="true">{@render word(nameIn(chair))}</b>
 {/snippet}
 
 <div class="bid-counter">
@@ -93,7 +92,7 @@
             <div class="duel" {@attach appearsAs(pair)}>
                 <span class="sr-only">
                     {@render word(
-                        words["table.duel"]({ bidder: nameOf(duel.bidder), listener: nameOf(duel.listener) }),
+                        words["table.duel"]({ bidder: nameIn(duel.bidder), listener: nameIn(duel.listener) }),
                     )}
                 </span>
                 {@render dot(duel.bidder)}

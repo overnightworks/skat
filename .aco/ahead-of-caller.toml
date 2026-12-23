@@ -1,19 +1,19 @@
 [[code]]
-path = "src/skat/web/turn_state_answer.py"
-item = "#581"
-reason = "The turn state that the table's and the lobby's answers carry is drawn by no page until #581's page slice."
+path = "src/skat/web/web_push.py"
+item = "#1315"
+reason = "No page calls the routes that store and remove a browser's web push subscription, so they, their store and the confirming push a new one gets run only in tests until #1315's switch calls them."
 
 [[code]]
-path = "frontend/src/routes/(start)/tables.ts"
-item = "#581"
-reason = "TurnState and a chair's turn_state are read by no page code until #581's page slice draws them."
-
-[[code]]
-path = "frontend/src/routes/(start)/lobby.ts"
-item = "#581"
-reason = "A lobby chair's turn_state is read by no page code until #581's page slice draws it."
+path = "src/skat/web_push"
+item = "#1315"
+reason = "Only the start of the server reaches this package, to read the signing key: the accepted push services and the sender run only in tests until #1315's switch calls the route that stores a subscription."
 
 [[code]]
 path = "src/skat/table/sharing.py"
 item = "#1159"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #1159 passes the realm's list from the composition root."
+
+[[code]]
+path = "src/skat/store/people.py"
+item = "overnightworks/platform#953"
+reason = "The server reaches these holdings only once it mounts the people routes, which needs REALM_PEOPLE_CLIENT_ID; platform hands skat that key and the admin group with platform#953, so until then they run only in tests."

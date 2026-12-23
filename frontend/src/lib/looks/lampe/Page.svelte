@@ -31,7 +31,14 @@
     const page = $derived(scene.page);
 </script>
 
-<main class="lampe page" data-look="lampe" aria-label={scene.name} class:lost={scene.status !== null}>
+<main
+    class="lampe page"
+    data-look="lampe"
+    data-theme="dark"
+    data-framed={scene.framed}
+    aria-label={scene.name}
+    class:lost={scene.status !== null}
+>
     <Backdrop />
     <div class="stage">
         <Lamp />

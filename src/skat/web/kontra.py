@@ -9,6 +9,7 @@ from skat.web.tables import CommandRequest, TableIdInPath, TableVersion
 if TYPE_CHECKING:
     from fastapi import APIRouter
 
+    from skat.table.reacting import ReactionLog
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
@@ -33,19 +34,17 @@ class NoWordRequest(CommandRequest):
 
 @command_route(TABLE_KONTRA_SUFFIX, SAY_KONTRA, SAY_KONTRA_MARK)
 def say_kontra(table_id: TableIdInPath, body: KontraRequest) -> KontraCommand:
-    """Say Kontra, Re, Supra or Hirsch at a table that plays Kontra; each word doubles the list score once more.
-    Send the `word` your ask names.
-    """
+    """Say the word your ask names (Kontra, Re, Supra or Hirsch); it doubles the score once more."""
     return KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=body.word)
 
 
 @command_route(TABLE_NO_WORD_SUFFIX, SAY_KONTRA, SAY_NO_WORD_MARK)
 def say_no_word(table_id: TableIdInPath, body: NoWordRequest) -> KontraCommand:
-    """Answer the word your ask names with no word now, so that the table stops asking for it. The word stays open
-    until you play your next card, unless the table's Kontra deadline is the first card: then it is given up.
+    """Answer the word your ask names with no word, so the table stops asking. The word stays open until you play your
+    next card; where the Kontra deadline is the first card, it is given up at once.
     """
     return KontraCommand(command_id=body.command_id, table_id=table_id, version=body.version, word=None)
 
 
-def create_kontra_router(tables: TableService, presence: Presence) -> APIRouter:
-    return command_router(tables, presence, say_kontra, say_no_word)
+def create_kontra_router(tables: TableService, presence: Presence, reactions: ReactionLog) -> APIRouter:
+    return command_router(tables, presence, reactions, say_kontra, say_no_word)
