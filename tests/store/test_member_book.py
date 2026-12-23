@@ -252,7 +252,9 @@ class TestRowsWrittenBeforeCoreDecidedCalling:
         )
         later = TableService(transactions, now=lambda: self.SOON_AFTER)
 
-        assert self.offer_of(later, table_id, MOZART) == CallOffer(OfferState.AVAILABLE, row=EndedRow(outcome, calls_again=True))
+        assert self.offer_of(later, table_id, MOZART) == CallOffer(
+            OfferState.AVAILABLE, row=EndedRow(outcome, calls_again=True)
+        )
 
     def test_a_later_accept_of_an_invitation_that_ran_out_is_stale(self, engine, transactions, table_id):
         self.write_row(engine, table_id, MOZART, expires_at=START)

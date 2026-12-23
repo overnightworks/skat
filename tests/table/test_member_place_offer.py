@@ -329,12 +329,16 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
     def test_it_is_there_just_before_the_kept_time_has_passed(self):
         entry = entry_ended(VIEWER, CallOutcome.BUSY, at=NOW - ENDED_CALL_KEPT + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(ControlOutcome.BUSY, calls_again=True)
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(
+            ControlOutcome.BUSY, calls_again=True
+        )
 
     def test_an_invitation_that_ran_out_is_told_as_no_answer_until_the_kept_time_has_passed(self):
         entry = entry_inviting(VIEWER, expires_at=NOW - ENDED_CALL_KEPT + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(ControlOutcome.NO_ANSWER, calls_again=True)
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(
+            ControlOutcome.NO_ANSWER, calls_again=True
+        )
 
     @pytest.mark.parametrize(
         ("kept", "outcome"),
@@ -346,7 +350,9 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
     def test_a_read_on_a_clock_before_the_end_it_sees_still_tells_the_caller(self, kept, outcome):
         entry = entry_ended(VIEWER, kept, at=NOW + timedelta(seconds=1))
 
-        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(outcome, calls_again=True)
+        assert call_offer_of(facts(), a_table_with_a_free_chair(), entry, NOW).row == EndedRow(
+            outcome, calls_again=True
+        )
 
     def test_a_call_under_way_has_no_outcome_yet(self):
         entry = entry_inviting(VIEWER)

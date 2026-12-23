@@ -510,7 +510,9 @@ class TestAnEndedCallIsKeptWhileItIsTold:
 
         assert scene.standing() == ()
         assert scene.book() == kept
-        assert scene.offers_to_the_caller(owner_present=owner_present) == CallOffer(answer, row=EndedRow(outcome, calls_again=False))
+        assert scene.offers_to_the_caller(owner_present=owner_present) == CallOffer(
+            answer, row=EndedRow(outcome, calls_again=False)
+        )
 
     def test_a_read_once_the_kept_time_has_passed_forgets_it(self, scene):
         scene.accept(scene.invite(), connected=NOBODY)
@@ -569,7 +571,9 @@ class TestBusy:
         assert scene.table == before
         assert scene.standing() == ()
         assert scene.book().ended_call.outcome is CallOutcome.BUSY
-        assert scene.offers_to_the_caller() == CallOffer(InviteRefusal.NO_FREE_SEAT, row=EndedRow(ControlOutcome.BUSY, calls_again=False))
+        assert scene.offers_to_the_caller() == CallOffer(
+            InviteRefusal.NO_FREE_SEAT, row=EndedRow(ControlOutcome.BUSY, calls_again=False)
+        )
 
     def test_a_new_invitation_to_the_same_agent_works_after_a_refusal(self, scene):
         offer = scene.invite()
@@ -584,7 +588,9 @@ class TestAnExpiredInvitation:
         scene.at(START + timedelta(seconds=INVITATION_SECONDS))
 
         assert scene.standing() == ()
-        assert scene.offers_to_the_caller() == CallOffer(OfferState.AVAILABLE, row=EndedRow(ControlOutcome.NO_ANSWER, calls_again=True))
+        assert scene.offers_to_the_caller() == CallOffer(
+            OfferState.AVAILABLE, row=EndedRow(ControlOutcome.NO_ANSWER, calls_again=True)
+        )
 
     def test_is_forgotten_with_its_two_people_by_the_read_after_the_outcome_is_kept(self, scene):
         scene.invite()
