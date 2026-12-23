@@ -10,6 +10,7 @@ class BrowserDouble {
     readonly shown: { title: string; options: NotificationOptions }[] = [];
     readonly opened: string[] = [];
     readonly focused: string[] = [];
+    readonly location = { origin: SKAT };
     windows: string[] = [];
     skippedWaiting = false;
     private searched: unknown;
@@ -111,20 +112,29 @@ describe("Skat's service worker", () => {
     it.each([
         {
             case: "focuses the open window at its address",
+            navigate: SKAT,
             windows: ["https://elsewhere.example/", `${SKAT}/table/a`],
             focused: [`${SKAT}/table/a`],
             opened: [],
         },
         {
             case: "opens its address when no window is there",
+            navigate: SKAT,
             windows: ["https://elsewhere.example/"],
             focused: [],
-            opened: [SKAT],
+            opened: [`${SKAT}/`],
         },
-    ])("closes a tapped notification and $case", async ({ windows, focused, opened }) => {
+        {
+            case: "opens Skat's start page for an address outside Skat",
+            navigate: `${SKAT}.evil/x`,
+            windows: [],
+            focused: [],
+            opened: [`${SKAT}/`],
+        },
+    ])("closes a tapped notification and $case", async ({ navigate, windows, focused, opened }) => {
         browser.windows = windows;
 
-        expect(await browser.tap(SKAT)).toBe(true);
+        expect(await browser.tap(navigate)).toBe(true);
 
         expect({ focused: browser.focused, opened: browser.opened }).toEqual({ focused, opened });
     });
