@@ -1,0 +1,8 @@
+claim_id = "59d57b15e0c3496c90a750c1472d708f"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "d9b1ee081db994473fbf5e86f2ddfe9b37455ba0"
+branch = "claude/issue-1130-deal-wave"
+scope = ["frontend/src/lib/afterTheFrame.ts", "frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/looks/lampe/Badge.svelte", "frontend/src/lib/looks/lampe/BidScale.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/auction.css", "frontend/src/lib/motionSets.ts", "frontend/src/lib/series.test.ts", "frontend/src/lib/series.ts", "frontend/src/lib/stage.svelte.test.ts", "frontend/src/lib/stage.svelte.ts", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/chairs.test.ts", "frontend/src/lib/table/dealMoments.svelte.test.ts", "frontend/src/lib/table/dealMoments.svelte.ts", "frontend/src/lib/table/dealScene.test.ts", "frontend/src/lib/table/dealScene.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/takt/deal.test.ts", "frontend/src/lib/takt/deal.ts", "frontend/src/lib/takt/handling.test.ts", "frontend/src/lib/takt/handling.ts", "frontend/src/lib/takt/player.test.ts", "frontend/src/lib/takt/player.ts", "frontend/src/lib/words", "quality/baseline.toml", "src/skat/web/words.py", "tests/e2e/support/lampe.py", "tests/e2e/test_table_deal_moment.py"]
+opened_commit = "c1d890ab194d6165531677667432f85e28b29170"
+whole_reason = "The wave, the sort, the lit steps and the badge line are one picture scene on one deal timeline and one scene part, and they fit the frame only together with the bake's move out of it."
