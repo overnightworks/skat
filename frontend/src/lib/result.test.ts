@@ -30,10 +30,33 @@ describe("the card's words and sides for each viewer", () => {
         {
             viewer: "the declarer",
             mine: 2,
-            sides: { declarer: words["result.sideYou"], opponents: words["result.sideThem"] },
+            sides: {
+                declarer: words["result.sideYou"],
+                declarerTyped: false,
+                opponents: words["result.sideThem"],
+                opponentsTyped: false,
+            },
         },
-        { viewer: "an opponent", mine: 1, sides: { declarer: "player 2", opponents: words["play.sideUs"] } },
-        { viewer: "a watcher", mine: NOBODY, sides: { declarer: "player 2", opponents: words["play.sideThem"] } },
+        {
+            viewer: "an opponent",
+            mine: 1,
+            sides: {
+                declarer: "player 2",
+                declarerTyped: true,
+                opponents: words["play.sideUs"],
+                opponentsTyped: false,
+            },
+        },
+        {
+            viewer: "a watcher",
+            mine: NOBODY,
+            sides: {
+                declarer: "player 2",
+                declarerTyped: true,
+                opponents: words["play.sideThem"],
+                opponentsTyped: false,
+            },
+        },
     ])("names the sides for $viewer", ({ mine, sides }) => {
         expect(resultView(table(mine, {})).sides).toEqual(sides);
     });
@@ -110,15 +133,20 @@ describe("the card's words and sides for each viewer", () => {
     });
 
     it.each([
-        { viewer: "the declarer", mine: 2, gameLine: words["game.kreuz"] },
-        { viewer: "an opponent", mine: 1, gameLine: `player 2, ${words["game.kreuz"]}` },
-        { viewer: "a watcher", mine: NOBODY, gameLine: words["game.kreuz"] },
-    ])("names the declarer on the game line for $viewer only when it is not their own game", ({ mine, gameLine }) => {
-        const view = resultView(table(mine, {}));
+        { viewer: "the declarer", mine: 2, gameLine: words["game.kreuz"], typed: [] },
+        { viewer: "an opponent", mine: 1, gameLine: `player 2, ${words["game.kreuz"]}`, typed: ["player 2"] },
+        { viewer: "a watcher", mine: NOBODY, gameLine: words["game.kreuz"], typed: [] },
+    ])(
+        "names the declarer on the game line for $viewer only when it is not their own game",
+        ({ mine, gameLine, typed }) => {
+            const view = resultView(table(mine, {}));
 
-        expect(view.suit).toBe("kreuz");
-        expect(view.gameLine).toBe(gameLine);
-    });
+            expect(view.suit).toBe("kreuz");
+            expect(view.gameLine).toBe(gameLine);
+            const marked = view.gameLineParts.filter((part) => typeof part !== "string");
+            expect(marked.filter((part) => part.marker === "declarer").map((part) => part.text)).toEqual(typed);
+        },
+    );
 
     it.each(["grand", "null"] as const)("gives a %s game no trump suit", (game) => {
         expect(resultView(table(2, { game })).suit).toBeNull();
@@ -386,6 +414,7 @@ describe("the doubling and the list line", () => {
         expect(view.doubled).toBe(false);
         expect(view.list).toEqual({
             side: words["result.sideYou"],
+            sideTyped: false,
             steps: [words["result.listGame"]({ score: "+36" }), words["result.listBonus"]({ bonus: "+50" }), "= +86"],
             share: null,
         });
@@ -397,6 +426,7 @@ describe("the doubling and the list line", () => {
         expect(view.doubled).toBe(true);
         expect(view.list).toEqual({
             side: words["result.sideYou"],
+            sideTyped: false,
             steps: [words["result.listGame"]({ score: "−72" }), words["result.listBonus"]({ bonus: "−50" }), "= −122"],
             share: words["result.share"]({ opponents: words["result.sideThem"], gain: "+40" }),
         });
@@ -555,6 +585,7 @@ describe("the reckoning row", () => {
         expect(rows.map(({ won }) => won)).toEqual([false, false, true]);
         expect(rows.map(({ name }) => name)).toEqual([words["result.sideYou"], "player 1", "player 2"]);
         expect(rows.map(({ initial }) => initial)).toEqual(["p", "p", "p"]);
+        expect(rows.map(({ typed }) => typed)).toEqual([false, true, true]);
     });
 
     it("names every row of a watcher by its occupant", () => {
@@ -599,7 +630,7 @@ describe("the reckoning row", () => {
 
         expect(resultView(table(NOBODY, stored, left)).word).toBe(words["result.declarerWins"]({ name: "Ben" }));
         const view = resultView(table(1, stored, left));
-        expect(view.gameLine).toBe(words["result.opponentGameLine"]({ declarer: "Ben", game: words["game.kreuz"] }));
+        expect(view.gameLine).toBe(`Ben, ${words["game.kreuz"]}`);
         expect(view.sides.declarer).toBe("Ben");
         expect(view.rows.find(({ seat }) => seat === 2)).toMatchObject({ name: "Ben", gone: true, initial: "B" });
         expect(view.rows.find(({ seat }) => seat === 3)).toMatchObject({ name: "Cleo", gone: false });
@@ -619,7 +650,7 @@ describe("the reckoning row", () => {
     it("keeps the row of a chair that has been left, named as free", () => {
         const rows = resultView(table(2, {}, { 1: { occupant_name: null } })).rows;
 
-        expect(rows.find(({ seat }) => seat === 1)?.name).toBe(words["result.seatFree"]);
+        expect(rows.find(({ seat }) => seat === 1)).toMatchObject({ name: words["result.seatFree"], typed: false });
     });
 });
 

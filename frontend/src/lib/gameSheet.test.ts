@@ -13,9 +13,21 @@ describe("gameSheetView of a declared game", () => {
     it("counts the declarer against the opponents, each by the name stored with the game", () => {
         expect(view.count).toMatchObject({
             kind: "declared",
-            sides: { declarer: "Ben", opponents: expect.stringMatching(/Anna.*Cleo/u) as unknown },
+            sides: {
+                declarer: "Ben",
+                declarerTyped: true,
+                opponents: expect.stringMatching(/Anna.*Cleo/u) as unknown,
+                opponentsTyped: true,
+            },
             points: { declarer: 21, opponents: 99 },
         });
+    });
+
+    it("marks neither side nor a seat of a game stored without names, so skat's own word is compared", () => {
+        const nameless = gameSheetView({ ...GIVEN_UP_SHEET, seat_names: [null, null, null] }, null);
+
+        expect(nameless.count).toMatchObject({ sides: { declarerTyped: false, opponentsTyped: false } });
+        expect(nameless.seats.map((seat) => seat.typed)).toEqual([false, false, false]);
     });
 
     it("names the declarer's seat by its number", () => {
@@ -47,7 +59,10 @@ describe("gameSheetView of a declared game", () => {
     });
 
     it("ends the game with the word of its ending and the seat that ended it", () => {
-        expect(view.end).toEqual({ label: words["result.givenUp"], by: { seat: 2, name: "Ben", initial: "B" } });
+        expect(view.end).toEqual({
+            label: words["result.givenUp"],
+            by: { seat: 2, name: "Ben", typed: true, initial: "B" },
+        });
     });
 
     it.each([
@@ -96,11 +111,12 @@ describe("gameSheetView of a Ramsch", () => {
 
     it("counts each seat's points and highlights the most, naming a seat stored without a name as nobody", () => {
         expect(
-            view.count.kind === "ramsch" && view.count.seats.map((each) => [each.seat.name, each.points, each.most]),
+            view.count.kind === "ramsch" &&
+                view.count.seats.map((each) => [each.seat.name, each.seat.typed, each.points, each.most]),
         ).toEqual([
-            ["Anna", 12, false],
-            [words["table.seriesNameless"], 20, false],
-            ["Cleo", 88, true],
+            ["Anna", true, 12, false],
+            [words["table.seriesNameless"], false, 20, false],
+            ["Cleo", true, 88, true],
         ]);
     });
 

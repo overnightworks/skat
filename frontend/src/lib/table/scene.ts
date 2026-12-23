@@ -167,6 +167,8 @@ export interface ChairScene {
     readonly sitter: Sitter;
     /** The word a look draws for who sits there: the sitter's name, the viewer's own word or the free chair's. */
     readonly who: string;
+    /** Whether `who` is a name somebody typed rather than skat's own word for the chair. */
+    readonly whoTyped: boolean;
     /** The viewer's own chair. */
     readonly mine: boolean;
     /** None between hands. */

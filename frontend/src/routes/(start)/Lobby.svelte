@@ -153,7 +153,8 @@
 {#snippet plateOf(seat: SeatCard)}
     <span class="lobby-plate">
         <b>
-            {seat.name}{#if seat.agent}<AiMark />{/if}
+            {#if seat.typed}<span class="typed-name">{seat.name}</span>{:else}{seat.name}{/if}{#if seat.agent}<AiMark
+                />{/if}
         </b>
         {#if seat.stopped !== null}
             <span class="lobby-stopped"><TurnState outcome={seat.stopped} words={kitWords} /></span>
@@ -201,7 +202,7 @@
                             {#if seat.agent}
                                 <span class="orb" aria-hidden="true"><AgentSparkle /></span>
                             {:else}
-                                <span class="initial" aria-hidden="true">{seat.initial}</span>
+                                <span class="initial typed-name" aria-hidden="true">{seat.initial}</span>
                             {/if}
                         </span>
                     </div>

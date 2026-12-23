@@ -888,8 +888,8 @@ msgid "{name} verliert"
 msgstr "{name} loses"
 
 msgctxt "result.opponentGameLine"
-msgid "{declarer}, {game}"
-msgstr "{declarer}, {game}"
+msgid "{#declarer}{declarer}{/declarer}, {#game}{game}{/game}"
+msgstr "{#declarer}{declarer}{/declarer}, {#game}{game}{/game}"
 
 msgctxt "result.missedSchneider"
 msgid "Schneider angesagt, nicht erreicht"

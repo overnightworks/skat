@@ -578,8 +578,8 @@ redis = [
 
 [[package]]
 name = "overnightworks-design"
-version = "0.48.0"
-source = { git = "https://github.com/overnightworks/design?tag=v0.48.0#bde0ce874fee2e1502d36e16ba14874bbe90a82e" }
+version = "0.51.0"
+source = { git = "https://github.com/overnightworks/design?tag=v0.51.0#946ca09139ddf4234795925a11688b85db52deeb" }
 
 [package.optional-dependencies]
 catalogs = [
@@ -659,7 +659,7 @@ dev = [
     { name = "coverage", specifier = ">=7.10.0" },
     { name = "http-ece", specifier = ">=1.2.3" },
     { name = "import-linter", specifier = ">=2.3" },
-    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.48.0" },
+    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.51.0" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-playwright", specifier = ">=0.10.0" },
