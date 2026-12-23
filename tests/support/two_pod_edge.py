@@ -36,7 +36,9 @@ class Fault(Enum):
     SILENT_STREAM = auto()  # a stream opens and never sends an event
     ANSWER_SKIPS_A_VERSION = auto()  # the process's table answer names one version more
     # Armed by a request, these strike the first table view a stream is sent from then on.
-    STREAM_ENDS = auto()  # that stream ends after the view, and no stream opened from then on sends an event
+    # That stream ends after the view and no stream opened from then on sends an event; every other view waits until a
+    # stream has asked to open again, so the end reaches the client before the other stream's view does.
+    STREAM_ENDS = auto()
     VIEW_SKIPS_A_VERSION = auto()  # the view names one version more
 
 
@@ -67,6 +69,7 @@ class TwoPodEdge(ThreadingHTTPServer):
         self._arranged: list[_Arranged] = []
         self._at_next_view: Fault | None = None
         self._streams: set[socket.socket] = set()
+        self._reopen_awaited = False
         self._changed = threading.Condition()
 
     def take_out(self, index: int) -> None:
@@ -100,6 +103,9 @@ class TwoPodEdge(ThreadingHTTPServer):
                 if path.endswith(arranged.path_end):
                     if arranged.once:
                         self._arranged.remove(arranged)
+                    if arranged.fault is Fault.SILENT_STREAM:
+                        self._reopen_awaited = False
+                        self._changed.notify_all()
                     if arranged.fault in {Fault.STREAM_ENDS, Fault.VIEW_SKIPS_A_VERSION}:
                         self._at_next_view = arranged.fault
                         return None
@@ -112,6 +118,9 @@ class TwoPodEdge(ThreadingHTTPServer):
             fault, self._at_next_view = self._at_next_view, None
             if fault is Fault.STREAM_ENDS:
                 self._arranged.append(_Arranged(Fault.SILENT_STREAM, TABLE_EVENTS_SUFFIX, once=False))
+                self._reopen_awaited = True
+            else:
+                self._changed.wait_for(lambda: not self._reopen_awaited, timeout=STOP_DEADLINE_SECONDS)
             return fault
 
     @contextmanager
