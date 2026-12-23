@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from tests.support.migrations import migrated_from, run_in_transaction
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromALiveDealtTableAnUndealtTableAndAnEmptyEndAtTheRevisionBefore:

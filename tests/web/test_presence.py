@@ -37,6 +37,8 @@ from tests.web.support.presence import (
 )
 from tests.web.support.skat import FakeTime, advance, read_the_first_round
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def presence():

@@ -19,6 +19,8 @@ from tests.web.support.series import (
 )
 from tests.web.support.skat import streams_of
 
+pytestmark = pytest.mark.integration
+
 
 def marks(answer):
     return [chair["ready"] for chair in answer.json()["chairs"]]

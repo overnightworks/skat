@@ -10,7 +10,7 @@ from skat.store.tables import metadata
 from skat.table.game_list import GameEnding, ListEntry
 from tests.support.migrations import list_row, run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 def ramsch_row(ordinal, **changed):

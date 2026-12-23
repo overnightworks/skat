@@ -13,6 +13,8 @@ from tests.web.support.presence import view_of_version
 from tests.web.support.series import tap_weiter
 from tests.web.support.skat import streams_of
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 # Seat 2 deals: seat 3 is forehand, seat 1 middlehand (the declarer) and seat 2 rearhand.
 SEAT = {FOREHAND: 3, MIDDLEHAND: 1, REARHAND: 2}

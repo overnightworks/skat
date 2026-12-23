@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from datetime import datetime
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 HOLD_SECONDS = 3
 # What a loaded runner may add to the lapse, the hold and the sweep.

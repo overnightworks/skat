@@ -4,7 +4,7 @@ from sqlalchemy import text
 from skat.store.migrate import declares_contraction
 from tests.support.migrations import downgrade_to, revisions_from, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 BOTH = ["a_change_of_occupant_clears_the_auction_plan", "a_deal_clears_the_auction_plans"]
 TRIGGERS = text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname = ANY(:names) ORDER BY tgname")

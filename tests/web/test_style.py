@@ -9,6 +9,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.presence import view_of_version
 from tests.web.support.skat import streams_of, three_seated_and_a_watcher
 
+pytestmark = pytest.mark.integration
+
 STYLE_COMMAND_ID = "style-0001"
 # The fixture build's style that no source names, and the one id the fixture build does not announce.
 CHOSEN_STYLE = next(style for style in fixture_styles() if style != DEFAULT_TABLE_STYLE)

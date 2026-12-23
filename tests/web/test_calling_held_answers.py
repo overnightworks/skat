@@ -17,6 +17,8 @@ from tests.web.support.calling import call, listening, only_row, person, read_co
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import Skat, streams_of
 
+pytestmark = pytest.mark.integration
+
 NOVA = "agent-nova"
 
 

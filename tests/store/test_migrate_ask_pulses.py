@@ -6,7 +6,7 @@ from sqlalchemy import text
 from skat.store.tables import metadata
 from tests.support.migrations import migrated_from, only_row
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromATableAtRevisionSixtyNine:

@@ -9,6 +9,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.skat import issuer_skat
 from tests.web.support.waiting_table import WaitingTable
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 

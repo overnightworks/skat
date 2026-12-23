@@ -9,7 +9,7 @@ from skat.store.hand_log import hand_steps, hands
 from skat.store.migrate import declares_contraction
 from tests.support.migrations import revisions_from, run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture

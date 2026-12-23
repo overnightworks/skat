@@ -8,6 +8,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.series import deal_next, headers_of, play_a_series, tap_new_series
 from tests.web.support.skat import FETCH, UNKNOWN_ID, streams_of
 
+pytestmark = pytest.mark.integration
+
 STOP_COMMAND_ID = "command-stop"
 
 

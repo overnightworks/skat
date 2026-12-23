@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from tests.support.skat_process import SkatProcess
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 # What a loaded runner may take for a stream's whole life, the other pod's stop included.
 WITHIN_SECONDS = 30

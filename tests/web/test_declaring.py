@@ -34,6 +34,8 @@ from tests.web.support.skat import FETCH, UNKNOWN_ID, message_at_version, messag
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 TAKE, PUT_BACK, DECLARE = (
     TABLE_DECLARING_TAKE_SUFFIX,

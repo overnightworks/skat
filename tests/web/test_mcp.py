@@ -70,6 +70,8 @@ from tests.web.support.series import play_a_series
 from tests.web.support.skat import UNKNOWN_ID, AgentTable, issuer_skat, stored, streams_of
 from tests.web.support.table_read import equals_the_page_where_it_holds_a_value, holds_no_empty_member
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 AUCTION_TOOLS = {AUCTION_BID_TOOL, AUCTION_HOLD_TOOL, AUCTION_PASS_TOOL, AUCTION_PLAY_TOOL, AUCTION_PLAN_TOOL}
 DECLARING_TOOLS = {TAKE_SKAT_TOOL, PUT_BACK_CARDS_TOOL, DECLARE_GAME_TOOL}

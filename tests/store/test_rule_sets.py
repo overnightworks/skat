@@ -11,7 +11,7 @@ from skat.store.rule_sets import PostgresRuleSets
 from skat.table.records import Actor, GiveUpOptions, RamschOccasion, RamschSetting, RuleSetId, TableOptions
 from skat.table.rule_sets import DuplicateRuleSetError, RuleSet, RuleSetRefusal, RuleSetService
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")

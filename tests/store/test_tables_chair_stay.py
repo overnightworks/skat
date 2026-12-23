@@ -8,7 +8,7 @@ from skat.table.rules import STAND_UP
 from tests.support.attendance import streaming
 from tests.support.postgres import stored_table
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 NOBODY_CONNECTED = streaming()

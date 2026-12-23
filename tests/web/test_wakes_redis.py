@@ -10,7 +10,7 @@ from skat.web.wakes import TableTopic
 from tests.support.redis import end_subscriptions
 from tests.web.support.wake_pods import run_pods
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 
 def new_table_topic():

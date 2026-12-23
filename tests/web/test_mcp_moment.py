@@ -58,6 +58,8 @@ from tests.web.support.playing import MIDDLEHAND, REARHAND, card, card_body
 from tests.web.support.skat import running_skat, stored, streams_of
 from tests.web.support.skill_groups import tools_named_by_skills
 
+pytestmark = pytest.mark.integration
+
 RUNNER_TOOLS = {
     ACCEPT_INVITATION_DECLARATION.name,
     DECLINE_INVITATION_DECLARATION.name,

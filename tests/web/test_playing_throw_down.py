@@ -10,6 +10,8 @@ from skat.web.playing import TABLE_THROW_DOWN_SUFFIX
 from tests.support.payload_cards import FOREHAND_CARDS, KNOWN_DEAL, cards_in_text
 from tests.web.support.playing import Table, card, ending_of, game_of, points_of_cards, shown, without_seat_names
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 # The skat of the known deal is the Karo King and the Karo Ace.
 SKAT_POINTS = 15

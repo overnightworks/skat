@@ -12,6 +12,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 
+pytestmark = pytest.mark.integration
+
 CALL_ORIGIN = "https://call.test.invalid"
 
 

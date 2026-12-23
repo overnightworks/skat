@@ -50,6 +50,8 @@ from tests.web.support.ramsch_stage import (
 from tests.web.support.series import deal_the_next_game, headers_of, tap_new_series, tap_weiter
 from tests.web.support.skat import Skat, stored, streams_of
 
+pytestmark = pytest.mark.integration
+
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
 

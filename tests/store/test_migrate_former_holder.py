@@ -4,7 +4,7 @@ from sqlalchemy import text
 from tests.support.migrations import upgrade_to
 from tests.support.postgres import stored_table
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 TABLE = "0123456789abcdef0123456789abcdef"
 RUNNING_HAND = (

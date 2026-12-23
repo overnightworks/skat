@@ -17,6 +17,8 @@ from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.sign_in_settings import PEOPLE_CLIENT_ID, PEOPLE_ENVIRONMENT, REALM_ENVIRONMENT
 from tests.support.skat_issuer import SkatIssuer, configs_built_from, discovery_calls
 
+pytestmark = pytest.mark.integration
+
 SECRET_FILE_SETTINGS = ["oidc_client_secret_file", "session_secret_file"]
 SESSION_LENGTH_SECONDS = 12 * 60 * 60
 

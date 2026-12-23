@@ -11,6 +11,8 @@ from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import changing_skat
 from tests.web.support.waiting_table import SENT_SEAT, WaitingTable
 
+pytestmark = pytest.mark.integration
+
 PUSHING = {
     "ramsch": {
         "occasion": "passed-in",

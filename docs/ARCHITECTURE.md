@@ -173,11 +173,11 @@ logline owns the record: JSON lines on stdout, one per request. A timed step wri
 
 ### Proof strategy
 
-Unit tests cover the logic, with a fake issuer for sign-in. Store and end-to-end tests run against a throwaway Postgres and Redis, never SQLite; end-to-end tests drive real Chromium against a real server. Branch coverage is judged at 100 % over all layers, the frontend's merged in.
+Unit tests cover the logic, with a fake issuer for sign-in. Tests of `skat.engine` and `skat.table` reach no adapter; every other test below the end-to-end tests that reaches one is marked `integration`. Store and end-to-end tests run against a throwaway Postgres and Redis, never SQLite; end-to-end tests drive real Chromium against a real server. Branch coverage is judged at 100 % over all layers, the frontend's merged in.
 
 ## 6. Constraints and reasons
 
-- **The layer rule.** `host` depends on `web` and `store`, which know nothing of each other; both depend on `table`, and `engine` sits below `table`, with `web_push` beside it; never the other way. import-linter enforces it, and a second contract keeps `skat.table` and `skat.engine` free of every framework, driver and adapter, `skat.web_push` included, except agents' pure `agents.calling` and `agents.member`, which decide calling for every app. So the rules stay pure and testable without a process.
+- **The layer rule.** `host` depends on `web` and `store`, which know nothing of each other; both depend on `table`, and `engine` sits below `table`, with `web_push` beside it; never the other way. import-linter enforces it, and a second contract keeps `skat.table` and `skat.engine` free of every framework, driver and adapter, `skat.web_push` included, except agents' pure `agents.calling` and `agents.member`, which decide calling for every app, and `agents.sharing`, which decides over who said yes to agents, with `agents.turn` for the `Principal` it decides about. So the rules stay pure and testable without a process. The contract `core-imports-no-adapter` holds the tests of these two packages to it: they reach no adapter, not even through a support module.
 - **A strict content security policy:** no inline script, style or handler; only the shell's bootstrap and the call sign-in page's script, admitted by hash.
 - **The Python path constants, token enums and table answer models own the browser's paths, tokens and answer types, and the engine owns the trump order;** `make wire` generates the TypeScript, trumps and rank orders included, so a drifting path, token, answer shape or card order fails a check, not a page.
 - **The test issuer** exists only in tests.

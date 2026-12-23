@@ -7,6 +7,8 @@ from tests.support.payload_cards import cards_in_text
 from tests.web.support.playing import DECLARER_SEAT, card, cards, ending_of, points_of_cards
 from tests.web.support.skat import streams_of
 
+pytestmark = pytest.mark.integration
+
 # Middlehand declares; the known deal's first trick is S7 S9 D7, which he takes with S9 and leads the next.
 FIRST_TRICK = cards("S7 S9 D7")
 HERZ_HAND_LOST_AT_30 = {

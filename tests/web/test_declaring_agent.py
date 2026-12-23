@@ -36,6 +36,8 @@ from tests.web.support.playing import card_body, declared_body
 from tests.web.support.skat import FETCH, UNKNOWN_ID, issuer_skat, stored, streams_of
 from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 PUT_BACK_CARDS = (MIDDLEHAND_CARDS[0], SKAT_CARDS[0])
 STEP_SUFFIXES = (TABLE_DECLARING_TAKE_SUFFIX, TABLE_DECLARING_PUT_BACK_SUFFIX, TABLE_DECLARING_DECLARE_SUFFIX)

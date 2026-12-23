@@ -6,6 +6,8 @@ from skat.web.rule_sets import RULE_SETS_PATH
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.skat import FETCH
 
+pytestmark = pytest.mark.integration
+
 EVENING = {"show_running_points": True}
 FELIX = {"kontra": {"sayer": "bidders-only", "reach": "up-to-hirsch", "deadline": "own-card"}}
 OFFICIAL = {

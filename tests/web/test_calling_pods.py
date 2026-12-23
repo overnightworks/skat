@@ -18,6 +18,8 @@ from tests.web.support.calling import (
 from tests.web.support.shared_pods import running_pods
 from tests.web.support.skat import streams_of
 
+pytestmark = pytest.mark.integration
+
 NOVA = "agent-nova"
 
 

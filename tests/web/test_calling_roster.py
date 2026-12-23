@@ -13,6 +13,8 @@ from agents.tools import Principal
 from skat.web.calling import AgentRoster
 from tests.support.in_memory_lease_record import InMemoryLeaseRecord
 
+pytestmark = pytest.mark.integration
+
 ISSUER = "an-issuer"
 NOVA = Principal(iss=ISSUER, sub="agent-nova")
 BACH = Principal(iss=ISSUER, sub="agent-bach")

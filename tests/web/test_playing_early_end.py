@@ -21,6 +21,8 @@ from tests.web.support.playing import Table, card, cards, ending_of, game_of, re
 from tests.web.support.presence import OvertakenStore, occupied_seats, pass_hand_in
 from tests.web.support.skat import UNKNOWN_ID, Skat, streams_of
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 HERZ_GAME = game_of(
     "S7 S9 D7 / H7 DJ CJ / S8 ST D8 / SQ D9 C7 / SK DT C8",

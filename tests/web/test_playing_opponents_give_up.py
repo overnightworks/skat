@@ -51,6 +51,8 @@ from tests.web.support.shortening import (
 )
 from tests.web.support.skat import AgentTable, IssuerSkat, streams_of
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 HERZ_GAME = game_of(

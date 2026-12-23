@@ -12,6 +12,8 @@ from skat.table.records import EntryTraces
 from tests.web.support.agent import view_uri_of, window_uri_of
 from tests.web.support.skat import running_skat
 
+pytestmark = pytest.mark.integration
+
 COMMITTING_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736"
 READING_TRACE_ID = "0af7651916cd43dd8448eb211c80319c"
 

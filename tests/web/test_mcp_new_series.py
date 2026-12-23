@@ -15,6 +15,8 @@ from tests.web.support.agent import SUBJECT, Agent
 from tests.web.support.series import change_next_settings, play_the_dealt_series, tap_new_series
 from tests.web.support.skat import AgentTable, issuer_skat, stored, streams_of
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 
 

@@ -20,6 +20,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 
+pytestmark = pytest.mark.integration
+
 PROXY_ADDRESS = "203.0.113.9"
 FORWARDED_CLIENT = "198.51.100.7"
 UNTRUSTED_PEER = "192.0.2.44"

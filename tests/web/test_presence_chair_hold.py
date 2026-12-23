@@ -32,6 +32,8 @@ from tests.web.support.presence import (
     stop_during_a_hanging_read,
 )
 
+pytestmark = pytest.mark.integration
+
 UNREACHABLE = ConnectionError("redis is unreachable")
 
 

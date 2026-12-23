@@ -2,6 +2,8 @@ import pytest
 
 from skat.web.stream_holder import MalformedHolderError, StreamHolder
 
+pytestmark = pytest.mark.integration
+
 
 class TestAStreamHolder:
     def test_reads_back_what_it_wrote(self):

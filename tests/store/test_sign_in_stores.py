@@ -22,7 +22,7 @@ from skat.web.sign_in import LoggingAuditSink
 from tests.support.polling import poll_until
 from tests.support.postgres import row_count
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 NOW = datetime(2026, 11, 14, 12, tzinfo=UTC)
 LIFETIME = timedelta(days=30)

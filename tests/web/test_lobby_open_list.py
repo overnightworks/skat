@@ -4,6 +4,8 @@ import json
 from contextlib import nullcontext
 from datetime import UTC, datetime
 
+import pytest
+
 from skat.table.records import Actor, TableId, Visibility
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -12,6 +14,8 @@ from tests.support.seated_tables import ANNA, BEN, CLEO
 from tests.web.support.lobby_scene import DORA, Scene, ids_of, next_mine, next_open
 from tests.web.support.presence import HOLD_SECONDS
 from tests.web.support.streams import run_on_a_loop_of_its_own
+
+pytestmark = pytest.mark.integration
 
 OPEN_ENTRY_FIELDS = {
     "id",

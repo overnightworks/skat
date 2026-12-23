@@ -26,6 +26,8 @@ from tests.web.support.series import (
 )
 from tests.web.support.skat import FakeTime, Skat
 
+pytestmark = pytest.mark.integration
+
 SERIES_LENGTH = 12
 
 
