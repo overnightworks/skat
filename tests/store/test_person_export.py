@@ -28,6 +28,7 @@ from tests.support.played_game import (
     after_a_game,
     an_end_proposal,
     an_entry,
+    asked_by_an_opponent,
     asked_by_the_declarer,
     asked_to_shorten,
     between_games,
@@ -544,6 +545,12 @@ DEMANDED = with_progress(
             FOREHAND,
             {"answers": ["declined-give-up"]},
             id="her no to a give-up",
+        ),
+        pytest.param(
+            asked_by_an_opponent(Position.FOREHAND, open_play=True),
+            FOREHAND,
+            {"answers": ["asked-by-open-play"]},
+            id="her open play that waits for the declarer's answer",
         ),
         pytest.param(
             DEMANDED,

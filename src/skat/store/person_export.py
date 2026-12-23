@@ -188,8 +188,12 @@ def _answers(table: TableRecord, position: Position) -> list[str]:
     """What the seat at `position` said about the running or last hand, beside its steps."""
     progress = table.progress
     asked = progress.give_up
+    gave_up = isinstance(asked, GiveUpAsked) and asked.asker is position
+    open_play = isinstance(asked, GiveUpAsked) and asked.open_play
     said = [
-        ("asked-to-give-up", isinstance(asked, GiveUpAsked) and asked.asker is position),
+        ("asked-to-give-up", gave_up and not open_play),
+        # A wrong open play waits for the declarer's answer as a request too, but its player asked for no give-up.
+        ("asked-by-open-play", gave_up and open_play),
         ("asked-to-shorten", isinstance(asked, ShorteningAsked) and asked.asker is position),
         ("declined-give-up", isinstance(asked, GiveUpAsked) and asked.declined_by is position),
         ("agreed-to-shorten", isinstance(asked, ShorteningAsked) and asked.agreed_by is position),
