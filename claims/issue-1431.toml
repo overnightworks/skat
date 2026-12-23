@@ -1,0 +1,8 @@
+claim_id = "5d165dbc928b448db6483b9085cdc7fa"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "91fd8326f861f1cb7c665e5d0aca42e0e6f1dbe3"
+branch = "claude/issue-1431-people-export"
+scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "src/skat/store/people.py", "src/skat/store/person_export.py", "tests"]
+opened_commit = "f721addf627a74e39ce69360607ae6740213245f"
+whole_reason = "The read and the shape of its answer are one list of places; apart, a place could be read without being shown or named as withheld."
