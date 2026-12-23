@@ -1,0 +1,8 @@
+claim_id = "9578f92725da48e89ccdf7040c2d421b"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "16ede54f242533eb041cb0dae810b1c2f662049e"
+branch = "claude/issue-1424-push-key-and-worker"
+scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "frontend/src/lib/wire.ts", "frontend/static/service-worker.js", "scripts/generate_wire.py", "src/skat/web/constants.py", "src/skat/web/routes.py", "src/skat/web/web_push.py", "src/skat/web_push/sender.py"]
+opened_commit = "67e294e1ec5c95ddf11c0d61c22dceb3a28fd1e3"
+whole_reason = "The key, the worker and the proof that a push shows are what the switch rests on, and none is proven without the others."
