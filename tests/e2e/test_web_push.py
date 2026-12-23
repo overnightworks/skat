@@ -4,7 +4,7 @@ encrypted push, the worker and the notification are real, and only the browser's
 
 import json
 import secrets
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
@@ -15,17 +15,17 @@ from tests.e2e.support.browser import serving
 from tests.e2e.support.notifications import (
     SHOWN_NOTIFICATIONS,
     WAIT_SECONDS,
-    notifying_browser,
     push_delivery,
     shown_after,
 )
+from tests.e2e.support.notifications import browser as browser
 from tests.support.polling import poll_until
 from tests.support.push_service import Device
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
-    from playwright.sync_api import Browser, CDPSession, Page, Worker
+    from playwright.sync_api import CDPSession, Page, Worker
 
     from tests.e2e.support.server import RunningServer
     from tests.support.push_service import Push
@@ -73,11 +73,6 @@ TAP_THE_NOTIFICATION = """async () => {
     const [notification] = await self.registration.getNotifications();
     self.dispatchEvent(new NotificationEvent("notificationclick", { notification }));
 }"""
-
-
-@pytest.fixture(scope="module")
-def browser(launch_browser: Callable[..., Browser], browser_type_launch_args: dict[str, Any]) -> Iterator[Browser]:
-    yield from notifying_browser(launch_browser, browser_type_launch_args)
 
 
 class RegisteredWorker(NamedTuple):

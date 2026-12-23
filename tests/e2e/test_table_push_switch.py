@@ -18,10 +18,10 @@ from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.notifications import (
     SHOWN_NOTIFICATIONS,
     WAIT_SECONDS,
-    notifying_browser,
     push_delivery,
     shown_after,
 )
+from tests.e2e.support.notifications import browser as browser
 from tests.e2e.support.table_menu import ACCOUNT, menu_button
 from tests.e2e.support.tables import open_new_table
 from tests.support.polling import poll_until
@@ -29,9 +29,9 @@ from tests.support.push_service import Device
 from tests.support.signed_in import signed_in_member
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
-    from playwright.sync_api import Browser, Locator, Page, Response
+    from playwright.sync_api import Locator, Page, Response
 
     from tests.e2e.support.server import RunningServer
     from tests.support.push_service import Push
@@ -84,11 +84,6 @@ BROWSER_PUSH = """([skatKey, endpoint, keys]) => {
 # What the page keeps of push, and what the browser's double holds.
 KEPT = """() => Object.keys(localStorage)
     .filter((key) => key.startsWith("skat.webPush") || key === "test.browserPush")"""
-
-
-@pytest.fixture(scope="module")
-def browser(launch_browser: Callable[..., Browser], browser_type_launch_args: dict[str, Any]) -> Iterator[Browser]:
-    yield from notifying_browser(launch_browser, browser_type_launch_args)
 
 
 class Person(NamedTuple):
