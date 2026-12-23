@@ -556,8 +556,8 @@ wheels = [
 
 [[package]]
 name = "overnightworks-agents"
-version = "0.115.0"
-source = { git = "https://github.com/overnightworks/agents?tag=v0.115.0#1626d5d6b06070432db77418f3aa6a1b3aaf43d9" }
+version = "0.116.0"
+source = { git = "https://github.com/overnightworks/agents?tag=v0.116.0#05305d3655ce782d546b8d6ee635f346b03912e8" }
 dependencies = [
     { name = "pydantic" },
     { name = "ruamel-yaml" },
@@ -594,8 +594,8 @@ catalogs = [
 
 [[package]]
 name = "overnightworks-logline"
-version = "1.23.0"
-source = { git = "https://github.com/overnightworks/logline?tag=v1.23.0#9be360ba9e0074508f59e3f62e38fec39675f620" }
+version = "1.24.0"
+source = { git = "https://github.com/overnightworks/logline?tag=v1.24.0#259568d31b027db9be5c5a74c6e63178696478c0" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "structlog" },
@@ -646,10 +646,10 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.123.7" },
     { name = "httpx2", specifier = ">=2.13.1" },
-    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.115.0" },
-    { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.23.0" },
+    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.116.0" },
+    { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.24.0" },
     { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?tag=v0.22.0" },
-    { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.61.0" },
+    { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.62.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pydantic-settings", specifier = ">=2.7" },
@@ -687,8 +687,8 @@ dependencies = [
 
 [[package]]
 name = "overnightworks-webauth"
-version = "0.61.0"
-source = { git = "https://github.com/overnightworks/webauth?tag=v0.61.0#5e4c35f7d482c7750fe0592b0eb03442900468a9" }
+version = "0.62.0"
+source = { git = "https://github.com/overnightworks/webauth?tag=v0.62.0#ee4b4915d0de4e59baa7cba84dd80a88737daae6" }
 dependencies = [
     { name = "anyio" },
     { name = "cryptography" },
