@@ -18,10 +18,10 @@ from skat.web.constants import (
     RETURN_PATH_QUERY_NAME,
 )
 from skat.web.tables import TABLE_PAGE_PREFIX
-from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, Key, text
+from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, WORDS, Key, text
 from tests.e2e.support import old_surface
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.declaring import DEFAULT_JOINERS, DEFAULT_OPENER, DeclaringTable
+from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import deal_playing_table
 from tests.e2e.support.kontra import KONTRA_OPTIONS, kontra_table, say_kontra_as_an_opponent
 from tests.e2e.support.lampe import room
@@ -38,7 +38,7 @@ from tests.e2e.support.tables import (
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from design.testing import Size
 
@@ -54,6 +54,13 @@ CATALOG_KEYS: tuple[str, ...] = get_args(Key.__value__)
 FORGED_CALLBACK = f"{AUTH_CALLBACK_PATH}?state=forged&code=x"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
 A_NAME_THAT_FILLS_ITS_PLATE = "bartholomaeus-reichenbach"
+# A typed name the German possessive reads as German, so the start page always holds one. It starts with an s too, so
+# the initial on its chair's tile reads as German as well.
+A_NAME_THE_POSSESSIVE_MATCHES = "silas"
+# The names the people of a table carry, each one the source language reads as a text of its own, so a place that shows
+# a name without marking it as the person's own text fails the pass.
+TABLE_OPENER = text(SOURCE_LANGUAGE, "table.dealer")
+TABLE_JOINERS = (A_NAME_THE_POSSESSIVE_MATCHES, text(SOURCE_LANGUAGE, "table.seatFree"))
 
 
 @dataclass(frozen=True)
@@ -126,7 +133,7 @@ def hydrated_call_sign_in_page(visit: Visit) -> Page:
 def start_page_with_an_open_table(visit: Visit) -> Page:
     # An open table, so the page shows the words of a lobby entry too, with a name that fills the nameplate of the
     # row's last chair, so that plate hangs over the row's edge.
-    opener = visit.open_person()
+    opener = visit.open_person(username=A_NAME_THE_POSSESSIVE_MATCHES)
     path = open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
     sitter = visit.open_person(username=A_NAME_THAT_FILLS_ITS_PLATE)
     watch(sitter, visit.server, path)
@@ -134,7 +141,8 @@ def start_page_with_an_open_table(visit: Visit) -> Page:
     person = visit.open_signed_in()
     person.goto(f"{visit.server.base_url}/")
     expect(person.get_by_role("button", name=text(visit.language, "start.newTable"))).to_be_visible()
-    expect(person.get_by_text(A_NAME_THAT_FILLS_ITS_PLATE).first).to_be_attached()
+    for name in (A_NAME_THE_POSSESSIVE_MATCHES, A_NAME_THAT_FILLS_ITS_PLATE):
+        expect(person.get_by_text(name, exact=True).first).to_be_attached()
     return person
 
 
@@ -150,9 +158,9 @@ def error_page(visit: Visit) -> Page:
 
 
 def table_while_bidding(visit: Visit) -> Page:
-    opener = record_page_errors(visit.open_person(username=DEFAULT_OPENER, **visit.device), visit.page_errors)
+    opener = record_page_errors(visit.open_person(username=TABLE_OPENER, **visit.device), visit.page_errors)
     path = open_new_table(opener, visit.server)
-    for seat, username in zip((2, 3), DEFAULT_JOINERS, strict=True):
+    for seat, username in zip((2, 3), TABLE_JOINERS, strict=True):
         joiner = record_page_errors(visit.open_person(username=username, **visit.device), visit.page_errors)
         watch(joiner, visit.server, path)
         sit_in(joiner, seat)
@@ -162,7 +170,15 @@ def table_while_bidding(visit: Visit) -> Page:
 
 
 def table_while_the_declarer_declares(visit: Visit) -> Page:
-    table = DeclaringTable(visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device)
+    table = DeclaringTable(
+        visit.open_person,
+        visit.server,
+        visit.member_of,
+        visit.page_errors,
+        visit.device,
+        joiners=TABLE_JOINERS,
+        opener_name=TABLE_OPENER,
+    )
     table.declare_through_the_api(action="take")
     reader = visit.read_the_table(visit.member_of(table.declarer), table.table_id)
     expect(reader.get_by_role("button", name=text(visit.language, "declare.putBack"))).to_be_visible()
@@ -177,6 +193,8 @@ def table_in_play_with_a_kontra_said(visit: Visit) -> Page:
         visit.page_errors,
         visit.device,
         declaring=kontra_table(KONTRA_OPTIONS),
+        joiners=TABLE_JOINERS,
+        opener_name=TABLE_OPENER,
     )
     say_kontra_as_an_opponent(table)
     seat = table.seat_at["middlehand"]
@@ -189,7 +207,15 @@ def table_on_a_result(*, waiting: bool) -> Callable[[Visit], Page]:
     """A played-out table on its result, with the forehand's weiter bar waiting for the others where `waiting`."""
 
     def open_it(visit: Visit) -> Page:
-        table = deal_playing_table(visit.open_person, visit.server, visit.member_of, visit.page_errors, visit.device)
+        table = deal_playing_table(
+            visit.open_person,
+            visit.server,
+            visit.member_of,
+            visit.page_errors,
+            visit.device,
+            joiners=TABLE_JOINERS,
+            opener_name=TABLE_OPENER,
+        )
         table.play_out(CARDS_IN_A_GAME)
         seat = table.seat_at["forehand"]
         if waiting:
@@ -237,6 +263,43 @@ THE_TABLE_OVERFLOWS = {
     ".result .stamp": "The result's stamp is tilted, so its corners reach past its row.",
 }
 
+# The elements that carry what a player typed, or its initial: the game line naming the declarer to an opponent,
+# another person's lobby nameplate and tile, and the table's chairs, plates, marks and result.
+USER_CONTENT = (".typed-name",)
+
+# The render pass reads the German possessive "{name}s" as any text ending in an s, so as long as a gap of the pass
+# matches any text it reports skat's own English chair and skat labels ("Anna, 2 cards", "Skat, 2 cards") as German.
+# They join typed names and counts into one text, so no catalog template covers them and neither region is user content.
+# Every text is compared once without that template, so a German text in those labels still fails, and once with it,
+# where only these two findings are let pass, so the template still finds a German possessive on every other place.
+POSSESSIVE_KEY = "table.possessive"
+POSSESSIVE_FINDINGS = frozenset({'text of "de" in aria-label: div.chair', 'text of "de" in aria-label: div.skat'})
+WORDS_WITHOUT_THE_POSSESSIVE = {
+    language: {key: word for key, word in words.items() if (language, key) != (SOURCE_LANGUAGE, POSSESSIVE_KEY)}
+    for language, words in WORDS.items()
+}
+
+
+def assert_render_pass_of_each_text(page: Page, language: Language, allow_overflow: Iterable[str]) -> None:
+    def assert_render_pass_with(words: Mapping[Language, Mapping[Key, str | Mapping[str, str]]]) -> None:
+        assert_render_pass(
+            page,
+            language=language,
+            keys=CATALOG_KEYS,
+            words=words,
+            allow_overflow=allow_overflow,
+            user_content=USER_CONTENT,
+        )
+
+    assert_render_pass_with(WORDS_WITHOUT_THE_POSSESSIVE)
+    try:
+        assert_render_pass_with(WORDS)
+    except AssertionError as findings:
+        listed = str(findings).splitlines()[1:]
+        if any(line.removeprefix("- ") not in POSSESSIVE_FINDINGS for line in listed):
+            raise
+
+
 SURFACES = [
     pytest.param(Surface(sign_in_page(LOGIN_PATH, 200, "signIn.logIn")), id="signed-out"),
     pytest.param(Surface(sign_in_page(CALL_SIGN_IN_PATH, 200, "signIn.logIn")), id="call"),
@@ -278,4 +341,4 @@ def test_each_surface_passes_the_render_pass_in_each_further_language(
     if surface.on_the_table:
         expect(room(page)).to_have_count(int(look is Look.LAMPE))
 
-    assert_render_pass(page, language=language, keys=CATALOG_KEYS, allow_overflow=surface.allow_overflow.keys())
+    assert_render_pass_of_each_text(page, language, surface.allow_overflow.keys())

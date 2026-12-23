@@ -22,6 +22,7 @@ from skat.store.redis_clients import (
 from skat.store.rule_sets import PostgresRuleSets
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
+from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
 from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
@@ -174,6 +175,7 @@ def _run(
         page_build=build_directory,
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
+        web_push=PostgresWebPushSubscriptions(engine),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),
         pods=PodLinks(
             rate_limits=shared_rate_limits(settings.redis_url),

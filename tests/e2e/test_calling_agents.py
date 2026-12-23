@@ -1,15 +1,17 @@
-"""A member of the calling group opens the table's menu, taps „Rufen“ on an agent's row and the agent sits, or taps
-„Bitten zu gehen“ on the row of a seated agent and the chair opens.
+"""A person with the right to an owner's agents opens the table's menu, taps „Rufen“ on an agent's row and the agent
+sits, or taps „Bitten zu gehen“ on the row of a seated agent and the chair opens.
 """
 
 from typing import TYPE_CHECKING
 
 import pytest
+from agents.calling import callers_group
 from playwright.sync_api import expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP, TABLE_AGENTS_SUFFIX
+from skat.web.calling import TABLE_AGENT_CALL_SUFFIX, TABLE_AGENT_SEND_AWAY_SUFFIX, TABLE_AGENTS_SUFFIX
+from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser import record_page_errors, subject_of
 from tests.e2e.support.call_frame import call_label, sits_note
 from tests.e2e.support.early_end import seat_notice
 from tests.e2e.support.kit_words import kit_text
@@ -25,7 +27,16 @@ from tests.e2e.support.table_menu import (
     open_agents_panel,
     open_table_menu,
 )
-from tests.e2e.support.tables import agent_mark_of, expect_a_hand_dealt, open_new_table, plate_of, sit_in, watch
+from tests.e2e.support.tables import (
+    agent_mark_of,
+    expect_a_hand_dealt,
+    open_new_table,
+    plate_of,
+    sit_in,
+    table_id_of,
+    watch,
+)
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -61,7 +72,7 @@ def ask_to_leave_label(name: str) -> str:
 
 @pytest.fixture
 def caller(open_person: Callable[..., Page], realm_reusing_refresh_tokens: None, page_errors: list[str]) -> Page:
-    return record_page_errors(open_person(username="felix", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors)
+    return record_page_errors(open_person(username="felix", groups=(A_CALLERS_GROUP,), **DESKTOP), page_errors)
 
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
@@ -73,7 +84,7 @@ def test_a_failed_read_of_the_agents_leaves_the_panel_without_a_call_key_until_a
 ) -> None:
     # The browser logs the refused read as a console error; that failure is the point of this test.
     felix = record_page_errors(
-        open_person(username="felix-reads", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors, console=False
+        open_person(username="felix-reads", groups=(A_CALLERS_GROUP,), **DESKTOP), page_errors, console=False
     )
     open_new_table(felix, e2e_server)
     agent = ListeningAgent(e2e_server, member_of(felix).account.id, "Raphael", "agent-subject-raphael")
@@ -101,7 +112,7 @@ def test_a_failed_read_of_the_agents_leaves_the_panel_without_a_call_key_until_a
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
+def test_an_owner_calls_a_listening_agent_and_every_page_sees_it_sit(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SignedInMember],
@@ -109,7 +120,7 @@ def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
     form_factor: dict,
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-calls", groups=(AGENT_ADDERS_GROUP,), **form_factor), page_errors
+        open_person(username="felix-calls", groups=(A_CALLERS_GROUP,), **form_factor), page_errors
     )
     path = open_new_table(felix, e2e_server)
     anna = record_page_errors(open_person(username="anna-watches", **DESKTOP), page_errors)
@@ -131,7 +142,7 @@ def test_a_member_calls_a_listening_agent_and_every_page_sees_it_sit(
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_member_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call_again(
+def test_an_owner_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call_again(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SignedInMember],
@@ -139,7 +150,7 @@ def test_a_member_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call
     form_factor: dict,
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-sends-away", groups=(AGENT_ADDERS_GROUP,), **form_factor), page_errors
+        open_person(username="felix-sends-away", groups=(A_CALLERS_GROUP,), **form_factor), page_errors
     )
     path = open_new_table(felix, e2e_server)
     ben = record_page_errors(open_person(username="ben-keeps-his-chair", **DESKTOP), page_errors)
@@ -165,15 +176,16 @@ def test_a_member_sends_a_seated_agent_away_mid_hand_and_the_row_offers_the_call
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_an_owner_outside_the_calling_group_sends_his_own_agent_away_from_the_page(
+def test_an_owner_whose_groups_cannot_be_read_sends_his_own_agent_away_from_the_page(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     form_factor: dict,
 ) -> None:
+    olgas_group = callers_group(subject_of("olga-owns-nova"))
     felix = record_page_errors(
-        open_person(username="felix-calls-for-olga", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors
+        open_person(username="felix-calls-for-olga", groups=(olgas_group,), **DESKTOP), page_errors
     )
     path = open_new_table(felix, e2e_server)
     olga = record_page_errors(open_person(username="olga-owns-nova", **form_factor), page_errors)
@@ -193,6 +205,60 @@ def test_an_owner_outside_the_calling_group_sends_his_own_agent_away_from_the_pa
             expect(plate_of(person, 2)).not_to_contain_text("Nova")
     finally:
         agent.close()
+
+
+@pytest.mark.usefixtures("realm_reusing_refresh_tokens")
+def test_two_owners_in_no_group_each_list_call_and_send_away_only_their_own_agent(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    member_of: Callable[[Page], SignedInMember],
+    page_errors: list[str],
+) -> None:
+    felix = record_page_errors(open_person(username="felix-owns-mozart", groups=(), **DESKTOP), page_errors)
+    path = open_new_table(felix, e2e_server)
+    olga = record_page_errors(open_person(username="olga-owns-bach", groups=(), **DESKTOP), page_errors)
+    watch(olga, e2e_server, path)
+    agents_url = f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}{TABLE_AGENTS_SUFFIX}"
+    headers = {"Origin": e2e_server.base_url}
+    owners = (felix, olga)
+    names = ("Mozart", "Bach")
+    agents = [
+        ListeningAgent(e2e_server, member_of(owner).account.id, name, f"agent-subject-{name.lower()}-of-one-owner")
+        for owner, name in zip(owners, names, strict=True)
+    ]
+    try:
+        keys = []
+        for owner, own, others in zip(owners, names, reversed(names), strict=True):
+            open_agents_panel(owner)
+            expect(owner.get_by_role("button", name=call_label(own))).to_be_visible()
+            expect(owner.get_by_role("button", name=call_label(others))).to_have_count(0)
+            (row,) = owner.request.get(agents_url).json()["rows"]
+            keys.append(row["key"])
+        for owner, others_key in zip(owners, reversed(keys), strict=True):
+            crafted = owner.request.post(f"{agents_url}/{others_key}{TABLE_AGENT_CALL_SUFFIX}", headers=headers)
+            assert (crafted.status, crafted.json()) == (409, {"reason": "not-allowed"})
+
+        for owner, name, agent, seat in zip(owners, names, agents, (2, 3), strict=True):
+            owner.get_by_role("button", name=call_label(name)).click()
+            agent.accept(agent.invitation_within(owner, INVITATION_WITHIN_SECONDS))
+            expect(plate_of(owner, seat)).to_contain_text(name)
+
+        for owner, own, others, others_key in zip(owners, names, reversed(names), reversed(keys), strict=True):
+            expect(owner.get_by_role("button", name=ask_to_leave_label(own))).to_be_visible()
+            expect(owner.get_by_role("button", name=ask_to_leave_label(others))).to_have_count(0)
+            crafted = owner.request.post(
+                f"{agents_url}/{others_key}{TABLE_AGENT_SEND_AWAY_SUFFIX}",
+                data={"command_id": f"crafted-send-away-of-{others}"},
+                headers=headers,
+            )
+            assert (crafted.status, crafted.json()) == (409, {"reason": "not-allowed"})
+
+        for owner, name, seat in zip(owners, names, (2, 3), strict=True):
+            owner.get_by_role("button", name=ask_to_leave_label(name)).click()
+            expect(plate_of(owner, seat)).to_contain_text(SEAT_FREE)
+    finally:
+        for agent in agents:
+            agent.close()
 
 
 def test_the_menu_names_the_agents_in_one_row_that_opens_their_list_in_a_panel_of_its_own(
@@ -270,7 +336,7 @@ def test_a_busy_answer_shows_on_the_callers_row_alone_and_the_row_leaves_once_re
     form_factor: dict,
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-hears-busy", groups=(AGENT_ADDERS_GROUP,), **form_factor), page_errors
+        open_person(username="felix-hears-busy", groups=(A_CALLERS_GROUP,), **form_factor), page_errors
     )
     path = open_new_table(felix, e2e_server)
     guests = [
@@ -302,21 +368,24 @@ def test_a_busy_answer_shows_on_the_callers_row_alone_and_the_row_leaves_once_re
 
 
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
-def test_a_caller_who_left_the_calling_group_keeps_the_list_until_he_has_read_the_refusal(
+def test_a_caller_who_left_the_owners_group_keeps_the_list_until_he_has_read_the_refusal(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
 ) -> None:
     # The browser logs the refused call as a console error; that refusal is the point of this test.
+    owners_group = callers_group(subject_of("olga-lends-raffael"))
     felix = record_page_errors(
-        open_person(username="felix-leaves-the-group", groups=(AGENT_ADDERS_GROUP,), **DESKTOP),
+        open_person(username="felix-leaves-the-group", groups=(owners_group,), **DESKTOP),
         page_errors,
         console=False,
     )
     path = open_new_table(felix, e2e_server)
     account = member_of(felix).account.id
-    agent = ListeningAgent(e2e_server, account, "Raffael", "agent-subject-raffael")
+    olga = record_page_errors(open_person(username="olga-lends-raffael", **DESKTOP), page_errors)
+    watch(olga, e2e_server, path)
+    agent = ListeningAgent(e2e_server, member_of(olga).account.id, "Raffael", "agent-subject-raffael")
     try:
         # The opening read has been answered before the group is taken away, or it would answer a list already hidden.
         with felix.expect_response(
@@ -350,7 +419,7 @@ def test_the_list_says_so_when_no_agent_is_reachable(
 ) -> None:
     server = server_without_agents
     person = record_page_errors(
-        open_person(username="felix-alone", server=server, groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors
+        open_person(username="felix-alone", server=server, groups=(A_CALLERS_GROUP,), **DESKTOP), page_errors
     )
     open_new_table(person, server)
 

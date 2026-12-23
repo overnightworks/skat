@@ -13,7 +13,7 @@ from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_PAGE_PREFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
-from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser import record_page_errors, subject_of
 from tests.e2e.support.browser_coverage import BrowserCoverage
 from tests.e2e.support.deal_pause import HeldDealPause
 from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
@@ -502,8 +502,8 @@ def sign_in(
     else:
         # A person who signs in again, in this test or in an earlier one, is the account the database already holds.
         with server.stores.transaction() as entry:
-            account = entry.accounts.get(f"subject-{username}") or entry.accounts.create_for_subject(
-                f"subject-{username}", username, role=AppRole.USER, kind=AccountKind.PERSON
+            account = entry.accounts.get(subject_of(username)) or entry.accounts.create_for_subject(
+                subject_of(username), username, role=AppRole.USER, kind=AccountKind.PERSON
             )
     # With `groups` the session holds a refresh token and the issuer reports them as the person's groups.
     refresh_token = None if groups is None else server.issuer.refresh_token_for(account.id)

@@ -538,8 +538,8 @@ wheels = [
 
 [[package]]
 name = "overnightworks-agents"
-version = "0.112.0"
-source = { git = "https://github.com/overnightworks/agents?tag=v0.112.0#f88ac13b0b15984f94aefad4516363a0507493b8" }
+version = "0.115.0"
+source = { git = "https://github.com/overnightworks/agents?tag=v0.115.0#1626d5d6b06070432db77418f3aa6a1b3aaf43d9" }
 dependencies = [
     { name = "pydantic" },
     { name = "ruamel-yaml" },
@@ -566,8 +566,8 @@ redis = [
 
 [[package]]
 name = "overnightworks-design"
-version = "0.48.0"
-source = { git = "https://github.com/overnightworks/design?tag=v0.48.0#bde0ce874fee2e1502d36e16ba14874bbe90a82e" }
+version = "0.51.0"
+source = { git = "https://github.com/overnightworks/design?tag=v0.51.0#946ca09139ddf4234795925a11688b85db52deeb" }
 
 [package.optional-dependencies]
 catalogs = [
@@ -589,6 +589,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "overnightworks-agents", extra = ["mcp-client", "mcp-server", "redis"] },
     { name = "overnightworks-logline" },
@@ -606,7 +607,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
-    { name = "cryptography" },
     { name = "httpx2" },
     { name = "import-linter" },
     { name = "overnightworks-design", extra = ["catalogs"] },
@@ -619,16 +619,16 @@ dev = [
     { name = "pytest-xdist" },
     { name = "ruff" },
     { name = "trustme" },
-    { name = "vulture" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.123.7" },
-    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.112.0" },
+    { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.115.0" },
     { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.22.0" },
-    { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?tag=v0.19.0" },
+    { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?tag=v0.22.0" },
     { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.60.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.10" },
@@ -642,10 +642,9 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7.10.0" },
-    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "import-linter", specifier = ">=2.3" },
-    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.48.0" },
+    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.51.0" },
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.0.2" },
@@ -655,13 +654,12 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8.0" },
     { name = "ruff", specifier = ">=0.17.0" },
     { name = "trustme", specifier = ">=1.2.1,<2" },
-    { name = "vulture", specifier = ">=2.15" },
 ]
 
 [[package]]
 name = "overnightworks-tandem"
-version = "0.19.0"
-source = { git = "https://github.com/overnightworks/tandem?tag=v0.19.0#d3a49de9223b1c7ca4ce4a7c46a7ebf10d14dd9f" }
+version = "0.22.0"
+source = { git = "https://github.com/overnightworks/tandem?tag=v0.22.0#4760936b767e383274887eb157fbfb3f2ba6c456" }
 dependencies = [
     { name = "overnightworks-logline" },
     { name = "redis" },
@@ -1250,13 +1248,4 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/60/32/ed1b49f4eca183639f1048bc48494c8e24386c865dce1357cd108d5871ea/uvicorn-0.55.0.tar.gz", hash = "sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c", size = 114540, upload-time = "2026-11-28T13:03:51.048Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d2/05/3f8e143f2180eb21ed5e28b3c319143960c797c68852744c4d9116480928/uvicorn-0.55.0-py3-none-any.whl", hash = "sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d", size = 87457, upload-time = "2026-11-28T13:03:49.635Z" },
-]
-
-[[package]]
-name = "vulture"
-version = "2.16"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/66/3e/4d08c5903b2c0c70cad583c170cc4a663fc6a61e2ad00b711fcda61358cd/vulture-2.16.tar.gz", hash = "sha256:f8d9f6e2af03011664a3c6c240c9765b3f392917d3135fddca6d6a68d359f717", size = 52680, upload-time = "2026-03-25T14:41:27.141Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/be/f935130312330614811dae2ea9df3f395f6d63889eb6c2e68c14507152ee/vulture-2.16-py3-none-any.whl", hash = "sha256:6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee", size = 26993, upload-time = "2026-03-25T14:41:26.21Z" },
 ]

@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from agents.calling import callers_group
+
 from skat.engine.bock import BockRounds
 from skat.table.look_ids import DEFAULT_TABLE_STYLE, StyleId
 from skat.table.records import (
@@ -31,7 +33,10 @@ CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 OPENER = ANNA
 SEATED = (ANNA, BEN, CLEO)
 WAITING_SINCE = datetime(2026, 11, 1, 12, tzinfo=UTC)
-MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
+MOZARTS_OWNER = "account-mozarts-owner"
+MOZARTS_OWNERS_GROUPS = frozenset({callers_group(MOZARTS_OWNER)})
+ANOTHER_OWNERS_GROUPS = frozenset({callers_group("account-another-owner")})
+MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT, owner_account=MOZARTS_OWNER)
 
 
 def chairs_of(*seated: tuple[int, Actor], ready_seats: tuple[int, ...] = ()) -> tuple[Chair, ...]:
@@ -111,7 +116,7 @@ def send_away_by_opener(service, table_id, opener, agent):
         opener,
         SendAway("command-away", table_id, agent.account_id),
         streaming(frozenset({opener.account_id})),
-        is_member=True,
+        sender_groups=MOZARTS_OWNERS_GROUPS,
     )
 
 

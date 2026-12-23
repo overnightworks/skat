@@ -60,6 +60,7 @@ __all__ = [
     "SeatedOffer",
     "TableOffers",
     "agent_in_chair",
+    "agent_owner_at",
     "agents_seated_at",
     "agents_told_of_new_seating",
     "agents_told_of_stream",
@@ -72,7 +73,6 @@ __all__ = [
     "offers_at",
     "seated_accounts_of",
     "seated_agents",
-    "seated_facts_of",
     "standing_state_at",
     "standings_among",
     "standings_of",
@@ -117,15 +117,15 @@ class BookEntry:
 
 @dataclass(frozen=True)
 class CallFacts:
-    """What the host gathered for one person's call to one agent: the person, whether it is at the table and counts as
-    a member of the group that may call agents, and the agent with whether it listens and who it works for.
+    """What the host gathered for one person's call to one agent: the person, whether it is at the table and the groups
+    that grant its right to an owner's agents, and the agent with whether it listens and who it works for.
     `present_admission` is whether everyone at the table said yes to agents, which the table service reads under the
     table's lock; None where the app has not adopted the admission.
     """
 
     viewer_account: str
     viewer_present: bool
-    viewer_is_member: bool
+    viewer_groups: frozenset[str]
     agent_account: str
     agent_listens: bool
     owner_account: str
@@ -158,10 +158,13 @@ class CallOffer:
 
 @dataclass(frozen=True)
 class SeatedAgent:
-    """An agent that holds a chair at a table, by account and the name its chair shows."""
+    """An agent that holds a chair at a table, by account, the name its chair shows and the owner its chair stores,
+    None for a chair that stores none.
+    """
 
     account: str
     name: str
+    owner: str | None
 
 
 @dataclass(frozen=True)
@@ -297,7 +300,9 @@ def _agent_of(chair: Chair) -> Occupant | None:
 def seated_agents(table: TableRecord) -> tuple[SeatedAgent, ...]:
     """The agents that hold a chair at the table, in chair order."""
     return tuple(
-        SeatedAgent(agent.account_id, agent.display_name) for chair in table.chairs if (agent := _agent_of(chair))
+        SeatedAgent(agent.account_id, agent.display_name, agent.owner_account)
+        for chair in table.chairs
+        if (agent := _agent_of(chair))
     )
 
 
@@ -348,20 +353,9 @@ def seated_accounts_of(table: TableRecord) -> SeatedAccounts:
     )
 
 
-def seated_facts_of(
-    table: TableRecord, agent_account: str, *, viewer_account: str, viewer_present: bool, viewer_is_member: bool
-) -> core.SeatedFacts:
-    """What core asks about a person and an agent that holds a chair: the person is the owner its chair stores for the
-    agent, which a table's own rules give no right beside.
-    """
-    seated = seat_of(table, agent_account)
-    owner = None if seated is None or seated.occupant is None else seated.occupant.owner_account
-    return core.SeatedFacts(
-        viewer_present=viewer_present,
-        viewer_is_member=viewer_is_member,
-        viewer_is_owner=owner == viewer_account,
-        place_right=False,
-    )
+def agent_owner_at(table: TableRecord, agent_account: str) -> str | None:
+    """The owner stored by the chair the agent holds; None when no agent's chair holds the account or it stores none."""
+    return next((agent.owner for agent in seated_agents(table) if agent.account == agent_account), None)
 
 
 def _core_call_facts(facts: CallFacts, table: TableRecord) -> core.CallFacts:
@@ -371,7 +365,7 @@ def _core_call_facts(facts: CallFacts, table: TableRecord) -> core.CallFacts:
     return core.CallFacts(
         inviter=facts.viewer_account,
         inviter_present=facts.viewer_present,
-        inviter_is_member=facts.viewer_is_member,
+        inviter_groups=facts.viewer_groups,
         agent_listens=facts.agent_listens,
         agent_seated=seat_of(table, facts.agent_account) is not None,
         owner=facts.owner_account,
@@ -383,36 +377,32 @@ def _core_call_facts(facts: CallFacts, table: TableRecord) -> core.CallFacts:
 
 
 def _offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> core.Offer:
-    """What the person's call to the agent comes to: for an agent that holds a chair, whether the person may send it
-    away; for any other, core's order of refusals.
+    """What the person's call to the agent comes to: for an agent whose chair stores its owner, whether the person may
+    send it away; for any other, core's order of refusals, which finds a chair that stores none already there.
     """
-    if seat_of(table, facts.agent_account) is not None:
+    if (owner := agent_owner_at(table, facts.agent_account)) is not None:
         return _seated_offer_of(
-            table,
-            facts.agent_account,
+            owner,
             viewer_account=facts.viewer_account,
             viewer_present=facts.viewer_present,
-            viewer_is_member=facts.viewer_is_member,
+            viewer_groups=facts.viewer_groups,
             now=now,
         )
     return core.offer(None if entry is None else _core_entry(entry), _core_call_facts(facts, table), now=now)
 
 
 def _seated_offer_of(
-    table: TableRecord,
-    agent_account: str,
-    *,
-    viewer_account: str,
-    viewer_present: bool,
-    viewer_is_member: bool,
-    now: datetime,
+    owner: str, *, viewer_account: str, viewer_present: bool, viewer_groups: frozenset[str], now: datetime
 ) -> core.Offer:
-    seated = seated_facts_of(
-        table,
-        agent_account,
-        viewer_account=viewer_account,
+    """What core answers about a person and an agent of `owner` that holds a chair, to which a table's own rules give
+    no right beside.
+    """
+    seated = core.SeatedFacts(
+        viewer=viewer_account,
         viewer_present=viewer_present,
-        viewer_is_member=viewer_is_member,
+        viewer_groups=viewer_groups,
+        owner=owner,
+        place_right=False,
     )
     return core.offer(None, seated, now=now)
 
@@ -442,6 +432,10 @@ def _call_row(row: core.ControlRowState | None, told: core.ControlOutcome | None
             return None
 
 
+def _drawn_state(row: CallRow | None) -> core.ControlRowState | None:
+    return core.ControlRowState.ENDED if isinstance(row, EndedRow) else row
+
+
 def table_offers_of(
     table: TableRecord,
     calls: Sequence[CallFacts],
@@ -450,46 +444,45 @@ def table_offers_of(
     *,
     viewer_account: str,
     viewer_present: bool,
-    viewer_is_member: bool,
+    viewer_groups: frozenset[str],
 ) -> TableOffers:
-    """Each call's offer from the agent's book row, the offer of each seated agent no call names, and what the control
-    shows of them all: it is full when the table has no free chair, whatever the offers.
+    """Each call's offer from the agent's book row, the offer of each seated agent no call names whose chair stores
+    its owner, and what the control shows of the rows: it is full when the table has no free chair, whatever the
+    offers.
     """
     named = {call.agent_account for call in calls}
-    listed = [_offer_of(call, table, entry, now) for call, entry in zip(calls, entries, strict=True)]
-    seated = [
-        (
-            agent,
-            _seated_offer_of(
-                table,
-                agent.account,
-                viewer_account=viewer_account,
-                viewer_present=viewer_present,
-                viewer_is_member=viewer_is_member,
-                now=now,
+    listed = tuple(
+        _call_offer(_offer_of(call, table, entry, now), entry, call.viewer_account, now)
+        for call, entry in zip(calls, entries, strict=True)
+    )
+    seated = tuple(
+        SeatedOffer(
+            agent.account,
+            agent.name,
+            _call_offer(
+                _seated_offer_of(
+                    agent.owner,
+                    viewer_account=viewer_account,
+                    viewer_present=viewer_present,
+                    viewer_groups=viewer_groups,
+                    now=now,
+                ),
+                None,
+                viewer_account,
+                now,
             ),
         )
         for agent in seated_agents(table)
-        if agent.account not in named
-    ]
+        if agent.account not in named and agent.owner is not None
+    )
     control = core.control_view(
-        [*listed, *(offer for _, offer in seated)],
+        [_drawn_state(offer.row) for offer in (*listed, *(agent.offer for agent in seated))],
         viewer_present=viewer_present,
-        viewer_is_member=viewer_is_member,
+        viewer_groups=viewer_groups,
         place_right=False,
         seat_free=lowest_free_seat(table) is not None,
     )
-    return TableOffers(
-        tuple(
-            _call_offer(offer, entry, call.viewer_account, now)
-            for call, entry, offer in zip(calls, entries, listed, strict=True)
-        ),
-        tuple(
-            SeatedOffer(agent.account, agent.name, _call_offer(offer, None, viewer_account, now))
-            for agent, offer in seated
-        ),
-        control,
-    )
+    return TableOffers(listed, seated, control)
 
 
 def offers_at(
@@ -500,7 +493,7 @@ def offers_at(
     *,
     viewer_account: str,
     viewer_present: bool,
-    viewer_is_member: bool,
+    viewer_groups: frozenset[str],
     admission_at: Callable[[TableRecord], Admission | None],
 ) -> TableOffers | EndedTable | None:
     """Each call's offer and, from the same read of the table and the agents' rows, the offer of each seated agent no
@@ -519,7 +512,7 @@ def offers_at(
         now,
         viewer_account=viewer_account,
         viewer_present=viewer_present,
-        viewer_is_member=viewer_is_member,
+        viewer_groups=viewer_groups,
     )
 
 

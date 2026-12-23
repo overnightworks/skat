@@ -39,6 +39,7 @@ from tests.support.member_place_scene import (
 )
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import after_the_first_game
+from tests.support.seated_tables import ANOTHER_OWNERS_GROUPS
 
 
 @pytest.fixture
@@ -83,7 +84,10 @@ class TestInviteAnAgent:
         ("facts", "refusal"),
         [
             ({"viewer_present": False}, InviteRefusal.NOT_PRESENT),
-            ({"viewer_is_member": False}, InviteRefusal.NOT_A_MEMBER),
+            (
+                {"viewer_account": "account-someone-else", "viewer_groups": ANOTHER_OWNERS_GROUPS},
+                InviteRefusal.NOT_A_MEMBER,
+            ),
             ({"agent_listens": False}, InviteRefusal.NOT_LISTENING),
             ({"owner_present": False}, InviteRefusal.OWNER_ABSENT),
         ],

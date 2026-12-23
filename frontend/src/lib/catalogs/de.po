@@ -888,7 +888,7 @@ msgid "{name} verliert"
 msgstr ""
 
 msgctxt "result.opponentGameLine"
-msgid "{declarer}, {game}"
+msgid "{#declarer}{declarer}{/declarer}, {#game}{game}{/game}"
 msgstr ""
 
 msgctxt "result.missedSchneider"

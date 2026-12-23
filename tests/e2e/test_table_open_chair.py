@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.seating import TABLE_STAND_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import assert_no_controls
@@ -21,6 +20,7 @@ from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS
 from tests.e2e.support.table_menu import open_agents_panel
 from tests.e2e.support.tables import SIT_DOWN, expect_a_hand_dealt, open_new_table, plate_of, sit_in, watch
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -133,7 +133,7 @@ def test_an_agent_sent_away_during_the_auction_leaves_the_phase_over_the_wait_an
     form_factor: dict[str, Any],
 ) -> None:
     felix = record_page_errors(
-        open_person(username="felix-sends-nova", groups=(AGENT_ADDERS_GROUP,), **DESKTOP), page_errors
+        open_person(username="felix-sends-nova", groups=(A_CALLERS_GROUP,), **DESKTOP), page_errors
     )
     path = open_new_table(felix, e2e_server)
     ben = record_page_errors(open_person(username="ben-stays", **form_factor), page_errors)

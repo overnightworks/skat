@@ -4,7 +4,6 @@ import pytest
 from playwright.sync_api import Page, Route, expect
 
 from skat.engine.bidding import VALID_BIDS
-from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.ready import TABLE_READY_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
@@ -37,6 +36,7 @@ from tests.e2e.support.result_card import (
 from tests.e2e.support.table_menu import STYLE_KEY, close_table_menu, menu_button, open_agents_panel
 from tests.e2e.support.tables import SIT_DOWN, chair_of, expect_the_table_shown, plate_of
 from tests.support.played_game import CARDS_IN_A_GAME
+from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -346,7 +346,7 @@ def test_an_agents_list_left_open_stays_open_when_the_result_shows(
     form_factor: dict[str, Any],
 ) -> None:
     table = deal_playing_table(
-        open_person, e2e_server, member_of, page_errors, {**form_factor, "groups": (AGENT_ADDERS_GROUP,)}
+        open_person, e2e_server, member_of, page_errors, {**form_factor, "groups": (A_CALLERS_GROUP,)}
     )
     person = table.pages[table.declarer_seat]
     agents = open_agents_panel(person)

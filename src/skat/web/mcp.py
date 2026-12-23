@@ -117,6 +117,7 @@ class Exclusion(StrEnum):
     PERSON_SWITCH = "the page's switch turns a standing word off; an agent keeps its word until it stands up"
     TABLE_LOOK = "a table's look is for the people who sit at it; an agent plays without seeing it"
     GAME_SHEET = "the page's sheet of one finished game; an agent reads the list of the games"
+    DEVICE_SUBSCRIPTION = "a person's browser asks to be rung; an agent has no browser"
 
 
 def excluded(reason: Exclusion) -> dict[str, object]:

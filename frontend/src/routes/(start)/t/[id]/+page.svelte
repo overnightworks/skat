@@ -110,6 +110,7 @@
         tapFreeChair,
     } from "#lib/table/chairTalk.svelte.ts";
     import { auctionEnded, auctionWon, resetAuctionWon } from "#lib/table/auctionWon.svelte.ts";
+    import { nameIn, typedNameIn } from "#lib/table/auction.ts";
     import { viewerIsOnTurn } from "#lib/table/chairs.ts";
     import { askedChair } from "#lib/table/choice.ts";
     import { connection } from "#lib/table/connection.svelte.ts";
@@ -582,7 +583,7 @@
                                             <AgentSparkle />
                                         </span>
                                     {:else}
-                                        <span class="initial" aria-hidden="true">
+                                        <span class="initial typed-name" aria-hidden="true">
                                             {chair.occupant_name.slice(0, 1)}
                                         </span>
                                     {/if}
@@ -653,11 +654,11 @@
                             {/if}
                             <TrickPile seat={chair.seat} playing={trick} />
                             <span class="plate">
-                                {chair.is_mine
-                                    ? words["table.sideYou"]
-                                    : (chair.occupant_name ??
-                                      words["table.seatFree"])}{#if chair.occupant_kind === "agent"}<AiMark
-                                    />{/if}{#if chair.is_away}<small class="away-note">
+                                <span class:typed-name={typedNameIn(chair) !== null}>
+                                    {nameIn(chair)}
+                                </span>{#if chair.occupant_kind === "agent"}<AiMark />{/if}{#if chair.is_away}<small
+                                        class="away-note"
+                                    >
                                         {words["table.seatAway"]}
                                     </small>{/if}
                             </span>

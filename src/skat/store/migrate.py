@@ -13,6 +13,7 @@ import psycopg
 import structlog
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, Engine, create_engine, delete, insert, inspect, text
 from sqlalchemy.engine import make_url
@@ -105,15 +106,25 @@ def migration_scripts() -> ScriptDirectory:
 def migrate(engine: Engine, operator_account_id: str | None = None) -> None:
     """Bring the database to head; concurrent runs wait for one another on a Postgres advisory lock. The operator's
     account id, when given, is the owner of the rule set a migration installs for him.
+
+    A database at a revision this release does not know was migrated by a newer release and stays as it is: the run
+    succeeds while the database lists this release's head as served and raises `RevisionNotServedError` otherwise.
     """
     config = _alembic_config()
     with engine.connect() as connection:
         connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
         connection.commit()
         try:
-            config.attributes["connection"] = connection
-            config.attributes["operator_account_id"] = operator_account_id
-            command.upgrade(config, "head")
+            held = MigrationContext.configure(connection).get_current_heads()
+            # The read opened a transaction, which would keep Alembic from committing its own.
+            connection.rollback()
+            if set(held) <= {each.revision for each in migration_scripts().walk_revisions()}:
+                config.attributes["connection"] = connection
+                config.attributes["operator_account_id"] = operator_account_id
+                command.upgrade(config, "head")
+            else:
+                require_served_revision(engine)
+                log.info("migration.skipped", database_revision=", ".join(held), release_revision=_head_revision())
         finally:
             connection.rollback()
             connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": MIGRATION_LOCK_KEY})

@@ -8,7 +8,7 @@ import { resultOnStage, seriesEndProposed } from "#lib/series.ts";
 import { words } from "#lib/words.ts";
 import { reactionName } from "../../routes/(start)/reaction.ts";
 import { drawingOrder, positionWord, type Card, type Chair, type Table } from "../../routes/(start)/tables.ts";
-import { chairAuction, nameIn } from "./auction.ts";
+import { chairAuction, nameIn, typedNameIn } from "./auction.ts";
 import { freeChairAt } from "./choice.ts";
 import { cardsHeld, chairMarks } from "./request.ts";
 import type {
@@ -222,6 +222,7 @@ export function chairScenes(
             seat: chair.seat,
             place: PLACES[index] as ChairPlace,
             ...facts,
+            whoTyped: typedNameIn(chair) !== null,
             word: wordOf(table, chair.seat),
             coaster: coasterOf(chair),
             bell: bellOf(chair, nudging),
