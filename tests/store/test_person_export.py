@@ -14,7 +14,14 @@ from skat.engine.deal import Position
 from skat.engine.declaration import Announcement
 from skat.engine.kontra import Word
 from skat.store.migrate import create_store_engine
-from skat.store.people import PERSON_COLUMNS, SkatPersonHoldings
+from skat.store.people import (
+    ID_COLUMNS,
+    NAMES_BESIDE,
+    RECEIPT_NAMES,
+    SENT_AWAY_PAYLOAD,
+    TABLE_NAMES,
+    SkatPersonHoldings,
+)
 from skat.store.schema import RANK_TEXT, SUIT_TEXT, accounts
 from skat.store.tables import PostgresTableTransactions
 from skat.table.game_list import GameEnding
@@ -422,7 +429,8 @@ def test_every_text_column_of_the_schema_is_read_for_persons_or_names_nobody(eng
                 {"frames": FRAMES_TABLE},
             )
         }
-    read = {f"{column.table.name}.{column.name}" for column in PERSON_COLUMNS}
+    columns = (*ID_COLUMNS, *(name for name, _ in NAMES_BESIDE), *RECEIPT_NAMES, *TABLE_NAMES, SENT_AWAY_PAYLOAD)
+    read = {f"{column.table.name}.{column.name}" for column in columns}
 
     assert stored - read - NAMING_NOBODY == set()
     assert read & NAMING_NOBODY == set()

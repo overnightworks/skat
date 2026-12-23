@@ -63,7 +63,7 @@ _SEATS: Final = (
 )
 # The queries are built from the columns declared here: a column that names a person belongs in one of these.
 # Every column that holds a person's id: a row that holds the subject in one of its table's names her.
-_ID_COLUMNS: Final = (
+ID_COLUMNS: Final = (
     accounts.c.id,
     rule_sets.c.owner_account,
     web_push_subscriptions.c.account_id,
@@ -82,7 +82,7 @@ _ID_COLUMNS: Final = (
     *(account for account, _ in _SEATS),
 )
 # Every column that holds a name stored beside the subject, with the rows in which it is theirs.
-_NAMES_BESIDE: Final = (
+NAMES_BESIDE: Final = (
     (accounts.c.username, partial(_holds, accounts.c.id)),
     (chairs.c.display_name, partial(_holds, chairs.c.account_id)),
     (chairs.c.former_holder_name, _held_by_the_subject_alone),
@@ -90,23 +90,15 @@ _NAMES_BESIDE: Final = (
     (tables.c.opener_name, _opened_by),
 )
 # The columns that hold a name with no id of its own, matched against the subject's names by their table's query.
-_RECEIPT_NAMES: Final = (receipts.c.holder,)
-_TABLE_NAMES: Final = (tables.c.opener_name, tables.c.closed_by_name)
+RECEIPT_NAMES: Final = (receipts.c.holder,)
+TABLE_NAMES: Final = (tables.c.opener_name, tables.c.closed_by_name)
 # A send-away's payload names the account sent away.
-_SENT_AWAY_PAYLOAD: Final = receipts.c.payload
-# Every column the read finds a person in.
-PERSON_COLUMNS: Final[tuple[Column[Any], ...]] = (
-    *_ID_COLUMNS,
-    *(name for name, _ in _NAMES_BESIDE),
-    *_RECEIPT_NAMES,
-    *_TABLE_NAMES,
-    _SENT_AWAY_PAYLOAD,
-)
+SENT_AWAY_PAYLOAD: Final = receipts.c.payload
 
 
 def _rows_naming(connection: Connection, table: Table, subject: str) -> Sequence[Row[Any]]:
     """The table's rows that hold the subject in one of its id columns, in the order of their key."""
-    naming = or_(*(_holds(column, subject) for column in _ID_COLUMNS if column.table is table))
+    naming = or_(*(_holds(column, subject) for column in ID_COLUMNS if column.table is table))
     return connection.execute(select(table).where(naming).order_by(*table.primary_key.columns)).all()
 
 
@@ -115,15 +107,15 @@ def _names_of(connection: Connection, subject: str) -> frozenset[str]:
     username, so the username alone would miss it. A chair's former holder is named beside her only where the chair's
     marks hold her alone, and a table's opener only by her own receipt of opening it.
     """
-    stored = union(*(select(column).where(theirs(subject), column.is_not(None)) for column, theirs in _NAMES_BESIDE))
+    stored = union(*(select(column).where(theirs(subject), column.is_not(None)) for column, theirs in NAMES_BESIDE))
     return frozenset(connection.execute(stored).scalars())
 
 
 def _receipts_of_others(connection: Connection, subject: str, names: frozenset[str]) -> Sequence[Row[Any]]:
     """Others' receipts that hold one of her names as a chair's holder, or that sent her away."""
-    named = (column.in_(names) for column in _RECEIPT_NAMES)
+    named = (column.in_(names) for column in RECEIPT_NAMES)
     sent_away = and_(
-        receipts.c.command == SEND_AWAY_COMMAND, receipts.c.table_id + literal(f":{subject}") == _SENT_AWAY_PAYLOAD
+        receipts.c.command == SEND_AWAY_COMMAND, receipts.c.table_id + literal(f":{subject}") == SENT_AWAY_PAYLOAD
     )
     return connection.execute(
         select(receipts)
@@ -137,7 +129,7 @@ def _tables_naming(connection: Connection, subject: str, names: frozenset[str]) 
     says it.
     """
     unreceipted = ~exists().where(receipts.c.table_id == tables.c.id, receipts.c.command == CREATE_TABLE_COMMAND)
-    hers: dict[Column[Any], ColumnElement[bool]] = {column: column.in_(names) for column in _TABLE_NAMES}
+    hers: dict[Column[Any], ColumnElement[bool]] = {column: column.in_(names) for column in TABLE_NAMES}
     hers[tables.c.opener_name] = or_(_opened_by(subject), and_(hers[tables.c.opener_name], unreceipted))
     rows = connection.execute(
         select(tables.c.id, *hers, *(where.label(f"{column.name}_is_hers") for column, where in hers.items()))
@@ -178,7 +170,7 @@ def find_person(connection: Connection, subject: str) -> PersonPlaces:
     """
     names = _names_of(connection, subject)
     # Every table with an id column is read, so none of those columns can be declared and left unread.
-    id_tables = dict.fromkeys(column.table for column in _ID_COLUMNS)
+    id_tables = dict.fromkeys(column.table for column in ID_COLUMNS)
     naming = {table: _rows_naming(connection, table, subject) for table in id_tables}
     chair_rows = naming[chairs]
     # A chair exists only at a live table.
