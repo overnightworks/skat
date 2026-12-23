@@ -35,13 +35,13 @@ class Fault(Enum):
     ANSWER_LOST = auto()  # the process does the request, the client's connection closes unanswered
     SILENT_STREAM = auto()  # a stream opens and never sends an event
     ANSWER_SKIPS_A_VERSION = auto()  # the process's table answer names one version more
+    # Every open stream is cut and no stream opened from then on sends an event; the request that armed it is forwarded
+    # only once a stream has asked to open again.
+    STREAMS_CUT = auto()
     # Armed by a request, these strike the first table view a stream is sent from then on.
     # That stream ends after the view and no stream opened from then on sends an event; every other view waits until a
     # stream has asked to open again, so the end reaches the client before the other stream's view does.
     STREAM_ENDS = auto()
-    # Every open stream is cut and no stream opened from then on sends an event; the request that armed it is forwarded
-    # only once a stream has asked to open again.
-    STREAMS_CUT = auto()
     VIEW_SKIPS_A_VERSION = auto()  # the view names one version more
 
 
