@@ -192,12 +192,6 @@ class PlayingTable:
         for person in self.everyone:
             expect(result_card(person)).to_have_count(0)
 
-    def deal_the_next_game(self) -> PlayingTable:
-        """The next hand, bid and declared as this one was."""
-        self.start_the_next_hand()
-        self.declaring.bid_the_next_hand()
-        return self.declare_the_next_game()
-
     def declare_the_next_game(self) -> PlayingTable:
         """The hand bid after this one, declared as this one was."""
         assert self.game is not None, "a table whose game was declared on the page has no named game"
