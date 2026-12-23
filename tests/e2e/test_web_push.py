@@ -5,7 +5,7 @@ encrypted push, the worker and the notification are real, and only the browser's
 import json
 import os
 import secrets
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 
@@ -30,7 +30,32 @@ WAIT_SECONDS = 10
 SHOWN_NOTIFICATIONS = """async () => {
     const registration = await navigator.serviceWorker.ready;
     const shown = await registration.getNotifications();
-    return shown.map(({ title, body, data }) => ({ title, body, address: data.navigate }));
+    return shown.map(({ title, body, tag, data }) => ({ title, body, tag, data }));
+}"""
+# Work a worker does not hand to `waitUntil` may be cut off with the worker, which a test cannot bring about.
+RECORD_WAITED = """() => {
+    self.waited = [];
+    const waitUntil = ExtendableEvent.prototype.waitUntil;
+    ExtendableEvent.prototype.waitUntil = function (work) {
+        self.waited.push(this.type);
+        return waitUntil.call(this, work);
+    };
+}"""
+# No test can bring this worker a new version or, as it controls no page, a request, so their events are raised in it.
+INSTALL_AND_REQUEST = """() => {
+    let tookOver = false;
+    let answered = false;
+    self.skipWaiting = () => {
+        tookOver = true;
+        return Promise.resolve();
+    };
+    self.dispatchEvent(new ExtendableEvent("install"));
+    const request = new FetchEvent("fetch", { request: new Request("/") });
+    request.respondWith = () => {
+        answered = true;
+    };
+    self.dispatchEvent(request);
+    return { tookOver, answered };
 }"""
 # A browser lets a worker focus and open windows only after a person's own tap, which no test can give, so these two
 # calls are recorded in the worker instead and the tap is raised there.
@@ -79,8 +104,40 @@ def shown_after(page: Page, devtools: CDPSession) -> Callable[[], object]:
     )
 
 
+class RegisteredWorker(NamedTuple):
+    """Skat's worker, registered by a signed-in person's page and active."""
+
+    page: Page
+    worker: Worker
+    # Hands the worker a push as the browser's maker would.
+    deliver: Callable[[str], None]
+    wait_until_shown: Callable[[], object]
+
+
+@pytest.fixture
+def skat_worker(open_person: Callable[..., Page], e2e_server: RunningServer) -> RegisteredWorker:
+    person = open_person(username="pia")
+    person.context.grant_permissions(["notifications"], origin=e2e_server.base_url)
+    person.goto(f"{e2e_server.base_url}/")
+    devtools = person.context.new_cdp_session(person)
+    wait_until_shown = shown_after(person, devtools)
+    worker, deliver = registered_worker(person, devtools)
+    return RegisteredWorker(person, worker, deliver, wait_until_shown)
+
+
+def tap_calls(skat: RegisteredWorker) -> object:
+    """Taps the shown notification and waits for what the worker then asks of the browser."""
+    skat.worker.evaluate(TAP_THE_NOTIFICATION)
+    return poll_until(
+        lambda: skat.worker.evaluate("() => self.tapCalls"),
+        within=WAIT_SECONDS,
+        what="the tap",
+        pause=serving(skat.page),
+    )
+
+
 def registered_worker(page: Page, devtools: CDPSession) -> tuple[Worker, Callable[[str], None]]:
-    """Skat's worker, registered by the page and active, and a way to hand it a push as the browser's maker would."""
+    """Skat's worker, registered by the page and active, and a way to hand it a push."""
     registrations: dict[str, str] = {}
     devtools.on(
         "ServiceWorker.workerRegistrationUpdated",
@@ -130,36 +187,61 @@ def confirming_push(page: Page, server: RunningServer, device: Device) -> Push:
 
 
 def test_the_worker_shows_the_push_skat_sent_and_a_tap_goes_to_the_open_window(
-    open_person: Callable[..., Page], e2e_server: RunningServer
+    skat_worker: RegisteredWorker, e2e_server: RunningServer
 ) -> None:
-    person = open_person(username="pia")
-    person.context.grant_permissions(["notifications"], origin=e2e_server.base_url)
-    person.goto(f"{e2e_server.base_url}/")
-    devtools = person.context.new_cdp_session(person)
-    wait_until_shown = shown_after(person, devtools)
-    worker, deliver = registered_worker(person, devtools)
+    person = skat_worker.page
     device = Device()
     push = confirming_push(person, e2e_server, device)
     assert push.faults == ()
+    skat_worker.worker.evaluate(RECORD_WAITED)
 
-    deliver(json.dumps(device.reads(push)))
+    skat_worker.deliver(json.dumps(device.reads(push)))
 
-    wait_until_shown()
+    skat_worker.wait_until_shown()
     shown = person.evaluate(SHOWN_NOTIFICATIONS)
     assert shown == [
         {
             "title": text(SOURCE_LANGUAGE, "app.name"),
             "body": text(SOURCE_LANGUAGE, "push.confirmation"),
-            "address": e2e_server.base_url,
+            "tag": "",
+            "data": {"navigate": e2e_server.base_url, "data": None},
         }
     ]
 
     # The open page is not yet the worker's own, as right after a first registration.
     assert person.evaluate("() => navigator.serviceWorker.controller") is None
-    worker.evaluate(TAP_THE_NOTIFICATION)
 
-    calls = poll_until(
-        lambda: worker.evaluate("() => self.tapCalls"), within=WAIT_SECONDS, what="the tap", pause=serving(person)
-    )
-    assert calls == [["focused", person.url]]
+    assert tap_calls(skat_worker) == [["focused", person.url]]
     assert person.evaluate(SHOWN_NOTIFICATIONS) == []
+    assert skat_worker.worker.evaluate("() => self.waited") == ["push", "notificationclick"]
+
+
+@pytest.mark.parametrize(
+    ("navigate", "call", "address"),
+    [
+        pytest.param("{skat}/t/a", "opened", "{skat}/t/a", id="opens-an-address-no-window-is-at"),
+        pytest.param("https://elsewhere.example/t/a", "focused", "{skat}/", id="never-leaves-skat"),
+    ],
+)
+def test_the_worker_keeps_every_member_of_a_push_and_a_tap_goes_to_its_address_in_skat(
+    skat_worker: RegisteredWorker, e2e_server: RunningServer, navigate: str, call: str, address: str
+) -> None:
+    navigate = navigate.format(skat=e2e_server.base_url)
+    message = {"title": "Skat", "body": "Du bist dran.", "tag": "turn", "navigate": navigate, "data": {"table": "a"}}
+
+    skat_worker.deliver(json.dumps({"web_push": 8030, "notification": message}))
+
+    skat_worker.wait_until_shown()
+    assert skat_worker.page.evaluate(SHOWN_NOTIFICATIONS) == [
+        {
+            "title": "Skat",
+            "body": "Du bist dran.",
+            "tag": "turn",
+            "data": {"navigate": navigate, "data": {"table": "a"}},
+        }
+    ]
+    assert tap_calls(skat_worker) == [[call, address.format(skat=e2e_server.base_url)]]
+
+
+def test_a_new_worker_takes_over_at_once_and_answers_no_request(skat_worker: RegisteredWorker) -> None:
+    assert skat_worker.worker.evaluate(INSTALL_AND_REQUEST) == {"tookOver": True, "answered": False}
