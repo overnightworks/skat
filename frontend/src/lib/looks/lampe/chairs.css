@@ -44,8 +44,8 @@
 [data-look="lampe"] .chair[data-place="near"] {
     left: calc(10 * var(--u));
     bottom: calc(16 * var(--u) + env(safe-area-inset-bottom));
-    /* The last-trick key stands at the right of this row and keeps its room. */
-    max-width: calc(100% - 20 * var(--u) - var(--last-key-room));
+    /* The keys that stand at the right of this row keep their room. */
+    max-width: calc(100% - 16 * var(--u) - var(--last-key-room) - var(--tray-key-room) - var(--call-key-room));
     grid-template-columns: auto 1fr auto auto;
     grid-template-areas: "portrait plate backs pile";
     padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
@@ -702,6 +702,13 @@
         grid-template-columns: auto 1fr auto;
         grid-template-areas: "portrait plate plate" "backs backs pile";
     }
+
+    /* The keys at the right of the row leave a seated person's bar too narrow for the taken tricks beside the name:
+       they lie under the plate. */
+    [data-look="lampe"] .chair[data-place="near"]:has(> .taken):not(:has(> :is(.backs, .open-hand))) {
+        grid-template-columns: auto 1fr;
+        grid-template-areas: "portrait plate" "portrait pile";
+    }
 }
 
 @media (orientation: landscape) {
@@ -727,7 +734,7 @@
     [data-look="lampe"] .chair[data-place="near"] {
         left: calc(28 * var(--u));
         bottom: calc(24 * var(--u));
-        max-width: calc(100% - 56 * var(--u) - var(--last-key-room));
+        max-width: calc(100% - 52 * var(--u) - var(--last-key-room) - var(--tray-key-room) - var(--call-key-room));
     }
 
     [data-look="lampe"] .chair:not([data-place="near"]) .portrait {

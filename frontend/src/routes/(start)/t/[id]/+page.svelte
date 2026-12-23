@@ -9,7 +9,6 @@
     import { grumblingAt, ring, stopRinging } from "#lib/bell.svelte.ts";
     import { tableShowing, type Presenter } from "#lib/closingHand.ts";
     import { springsUp, stampBetween } from "#lib/cues.ts";
-    import { browserCallHost, callStartAddress, readCallOrigin } from "#lib/callFrame.ts";
     import {
         answerGiveUp,
         giveUpAsk,
@@ -44,7 +43,7 @@
     import AnswerMarks from "#lib/table/AnswerMarks.svelte";
     import AskPlaque from "#lib/table/AskPlaque.svelte";
     import AwayMark from "#lib/ui/AwayMark.svelte";
-    import CallKey from "#lib/ui/CallKey.svelte";
+    import CallKey from "#lib/table/CallKey.svelte";
     import BackFan from "#lib/ui/BackFan.svelte";
     import DecidingPlaque from "#lib/ui/DecidingPlaque.svelte";
     import OpenHand from "#lib/ui/OpenHand.svelte";
@@ -301,16 +300,7 @@
 
     // The call's first valid greeting, which `call.greeted` tells, takes Skat's own bar away; a call that never greets leaves it.
     const callMode = call.framed;
-    // The Anruf key stands in the bottom strip of a seated player, only where the call app's origin is configured, and not inside a call, which already is one.
-    let callOrigin: string | null = $state(null);
-    const callAddress = $derived(callOrigin === null ? null : callStartAddress(callOrigin, id));
     onMount(armSound);
-    onMount(() => {
-        if (callMode) return;
-        void readCallOrigin(browserCallHost().fetch.bind(browserCallHost())).then((origin) => {
-            callOrigin = origin;
-        });
-    });
 
     const refusalLine = $derived(seatRefusalLine(chairTalk.refusal, data.kitWords));
     const tapWeiter = (table: Table): Promise<void> => sendStep(table, weiter(id, table));
@@ -728,9 +718,7 @@
                             <SoundButton place="strip" />
                             {@render tableMenu("strip")}
                         {/if}
-                        {#if seated && callAddress !== null}
-                            <CallKey address={callAddress} />
-                        {/if}
+                        <CallKey tableId={id} {seated} />
                     </div>
                     <p class="note" role="status">
                         {#if refusalLine !== null}<SeatRefusalText line={refusalLine} />{:else}{chairTalk.note}{/if}

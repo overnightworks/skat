@@ -44,7 +44,8 @@ class Family(StrEnum):
 
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `CALL` is the call's frame: the greeting and the chairs' boxes and see-through holes, which both looks draw.
-    `CALL_PAGE` is what the framed page itself shows of the call: its bar, menu and fit, which today's surface draws.
+    `CALL_PAGE` is what the framed page itself shows of the call: its header, menu and fit, which both looks draw.
+    `CALL_BAR` is the framed page's own bar, which the call's greeting takes away; only today's surface draws it.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `BID_CHIPS` is today's row of bid chips, which no look under construction draws.
     `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
@@ -93,7 +94,8 @@ class Family(StrEnum):
     TODAYS_RESULT_CARD = "today's result card, read through the old surface's readers"
     THROWN = "thrown emotes"
     CALL = "call"
-    CALL_PAGE = "the framed page's own bar, menu and fit"
+    CALL_PAGE = "the framed page's header, menu and fit"
+    CALL_BAR = "the bar the call's greeting takes away"
     FRAME = "frame"
     SETTINGS = "settings"
     STYLE = "the table's style chooser"
