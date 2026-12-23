@@ -672,6 +672,10 @@ _FURNITURE_CLEAR = """() => {
 }"""
 
 
+def header(scope: Scope) -> Locator:
+    return scope.get_by_role("banner")
+
+
 def room(scope: Scope) -> Locator:
     return scope.locator(ROOM)
 

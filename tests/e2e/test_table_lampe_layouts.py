@@ -20,8 +20,9 @@ from tests.e2e.support.lampe import (
     expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport,
     result_card,
     result_course,
+    wood,
 )
-from tests.e2e.support.people import PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
+from tests.e2e.support.people import DESKTOP, PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
 from tests.e2e.support.series import open_the_game
 from tests.support.played_game import CARDS_IN_A_GAME
 
@@ -37,6 +38,9 @@ pytestmark = pytest.mark.e2e
 
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 CARDS_IN_A_TRICK = 3
+TALL_UPRIGHT = {"viewport": {"width": 1200, "height": 1920}}
+# The browser lays boxes out at fractions of a pixel.
+HALF_A_PIXEL = 0.5
 SIZES = [
     pytest.param(PHONE_SIDEWAYS, id="844x390"),
     pytest.param(TABLET_UPRIGHT, id="768x1024"),
@@ -94,6 +98,28 @@ def test_a_hand_is_bid_declared_and_played_with_the_own_chair_the_hand_and_the_w
         )
         tap(playable_cards(person).first)
         tap(playable_cards(person).first)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize(
+    "form_factor",
+    [
+        pytest.param(PHONE, id="390x844"),
+        pytest.param(DESKTOP, id="1280x800"),
+        pytest.param(TALL_UPRIGHT, id="1200x1920"),
+    ],
+)
+def test_the_tilted_table_stays_inside_the_backdrop_a_call_clips(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
+
+    wood_below_the_backdrop = wood(table.forehand).evaluate(
+        """rim => rim.getBoundingClientRect().bottom
+            - rim.closest(".plane-wrap").getBoundingClientRect().bottom"""
+    )
+
+    assert wood_below_the_backdrop <= HALF_A_PIXEL
     assert page_errors == []
 
 

@@ -15,7 +15,7 @@
     import List from "./List.svelte";
     import LobbyKey from "./LobbyKey.svelte";
 
-    // The room while the page shows no running table: the lamp over an empty felt, with the lobby key in reach and,
+    // The room while the page shows no running table: the lamp over an empty felt, with the lobby key in reach outside a call and,
     // once the page knows there is no table to play at, the menu. A menu that opened while the table loads would close
     // as the table arrives, so the loading room has none. A table that is missing or ended says so on a plate over
     // the felt and offers another; a load that failed says so and what to do. What the page says aloud is said by
@@ -43,7 +43,9 @@
         <Lamp />
         <Felt />
         <header class="top">
-            <LobbyKey lobby={scene.lobby} />
+            {#if !scene.framed}
+                <LobbyKey lobby={scene.lobby} />
+            {/if}
             <Badge><b>{words[look.name]}</b></Badge>
             {#if page.kind !== "loading"}
                 <div class="tools">

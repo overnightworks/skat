@@ -2,6 +2,7 @@
     import type { KitWords } from "overnightworks-design";
     import AnimationLayer from "#lib/table/AnimationLayer.svelte";
     import AskPlaque from "#lib/table/AskPlaque.svelte";
+    import CallKey from "#lib/table/CallKey.svelte";
     import DeclareControl from "#lib/table/DeclareControl.svelte";
     import PushControl from "#lib/table/PushControl.svelte";
     import TableMenu from "#lib/table/TableMenu.svelte";
@@ -61,7 +62,9 @@
         <Felt />
         <AnimationLayer reactions={scene.reactions} specs={look.reactions} />
         <header class="top">
-            <LobbyKey lobby={scene.lobby} />
+            {#if !scene.framed}
+                <LobbyKey lobby={scene.lobby} />
+            {/if}
             <Badge mark={plaque === null}>
                 {#if plaque !== null}
                     <Plaque summary={plaque} />
@@ -104,6 +107,7 @@
                 <TableMenu
                     table={{
                         seated: scene.seated,
+                        framed: scene.framed,
                         handRuns: scene.handRuns,
                         rules: scene.rules,
                         game: scene.game,
@@ -181,6 +185,7 @@
         {/if}
         <LastTrick lastTrick={scene.lastTrick} {intents} />
         <Tray tray={scene.reactions.tray} specs={look.reactions} {intents} />
+        <CallKey tableId={scene.agents.tableId} seated={scene.seated} />
         {#if scene.hand !== null}
             <Hand hand={scene.hand} follow={scene.follow} busy={scene.cardUnderWay} {intents} />
         {/if}

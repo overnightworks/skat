@@ -109,6 +109,14 @@ def room(scope: Scope) -> Locator:
     return scope.locator("main[data-look='lampe']")
 
 
+def header(scope: Scope) -> Locator:
+    return room(scope).locator(".top")
+
+
+def wood(scope: Scope) -> Locator:
+    return room(scope).locator(".wood")
+
+
 def chairs(scope: Scope) -> Locator:
     """The table's chairs, the only groups of the room that carry a seat."""
     return room(scope).get_by_role("group").and_(scope.locator(f"[{SEAT_ATTRIBUTE}]"))

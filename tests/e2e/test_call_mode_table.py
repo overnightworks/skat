@@ -9,6 +9,7 @@ from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.calling import AGENT_ADDERS_GROUP
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support import lampe, old_surface
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
@@ -25,11 +26,18 @@ from tests.e2e.support.call_frame import (
     serve_on_the_frame_site,
     table_url,
 )
-from tests.e2e.support.hands import PlayingTable, deal_playing_table, expect_the_own_hand_inside_the_frame, own_hand
+from tests.e2e.support.hands import (
+    PlayingTable,
+    deal_playing_table,
+    expect_the_own_hand_inside_the_frame,
+    own_hand,
+    read,
+)
+from tests.e2e.support.looks import COUNT_KEY, LAST_TRICK_KEY, Family, Look, on_its_look
 from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
 from tests.e2e.support.result_card import weiter_key
 from tests.e2e.support.series import game_list
-from tests.e2e.support.table_menu import AGENTS, MENU, menu_button, open_table_menu
+from tests.e2e.support.table_menu import AGENTS, menu_button, menu_key, menu_panel, open_table_menu
 from tests.e2e.support.tables import chairs_of, open_new_table, sit_in, table_id_of
 from tests.support.played_game import CARDS_IN_A_GAME
 
@@ -55,11 +63,13 @@ SOUND_ON_NAME = text(SOURCE_LANGUAGE, "sound.panelName")
 SOUND_OFF_NAME = text(SOURCE_LANGUAGE, "sound.muted")
 TONE = text(SOURCE_LANGUAGE, "sound.tone")
 CARDS_IN_A_TRICK = 3
+NEARLY_WHOLE = 0.99
 LAST_TRICK = text(SOURCE_LANGUAGE, "play.lastTrick")
 MORE = text(SOURCE_LANGUAGE, "table.menu")
 REACTION_KEY = text(SOURCE_LANGUAGE, "table.reactions")
 REACTION_TRAY = text(SOURCE_LANGUAGE, "table.reactionTray")
 RULES = text(SOURCE_LANGUAGE, "rules.title")
+ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 RULES_CLOSE = text(SOURCE_LANGUAGE, "rules.close")
 # The count gap takes an integer, so a number no series reaches stands in for it.
 SERIES_COUNT_STAND_IN = 987654321
@@ -106,8 +116,26 @@ def speaker(table: Page | FrameLocator) -> Locator:
     return table.get_by_role("button", name=SOUND_ON_NAME, exact=True)
 
 
+def _todays_header(table: FrameLocator) -> None:
+    """Today's framed bar shows the app's name as text."""
+    bar = old_surface.header(table)
+    expect(bar.get_by_text(APP_NAME, exact=True)).to_be_visible()
+    expect(bar.get_by_role("link")).to_have_count(0)
+
+
+def _lampes_header(table: FrameLocator) -> None:
+    """The new look's framed header keeps the menu key and has no wordmark in place of the lobby key."""
+    bar = lampe.header(table)
+    expect(bar.get_by_role("button", name=MORE)).to_be_visible()
+    expect(bar.get_by_role("link")).to_have_count(0)
+
+
+def expect_the_framed_header(table: FrameLocator) -> None:
+    on_its_look(table, Family.CALL_PAGE, {Look.TODAY: _todays_header, Look.LAMPE: _lampes_header})(table)
+
+
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_a_framed_call_mode_table_shows_its_wordmark_as_text_and_offers_a_seated_player_no_copy_link(
+def test_a_framed_call_mode_table_keeps_its_header_without_a_way_to_the_lobby_and_offers_a_seated_player_no_copy_link(
     open_person: Callable[..., Page],
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
@@ -116,12 +144,13 @@ def test_a_framed_call_mode_table_shows_its_wordmark_as_text_and_offers_a_seated
     path = new_table(open_person, framing_server)
     visitor = open_person(server=framing_server, **form_factor)
 
-    with in_the_call_frame(visitor, browser_coverage, table_url(framing_server, path)) as table:
+    with in_the_call_frame(
+        visitor, browser_coverage, table_url(framing_server, path), filling_the_screen=True
+    ) as table:
         expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
 
-        bar = table.get_by_role("banner")
-        expect(bar.get_by_text(APP_NAME, exact=True)).to_be_visible()
-        expect(bar.get_by_role("link")).to_have_count(0)
+        expect_the_framed_header(table)
+        expect(table.get_by_role("link", name=LOBBY)).to_have_count(0)
         sit_in(table, 2)
         expect(menu_button(table, STAND_UP)).to_be_visible()
         expect(menu_button(table, COPY_LINK)).to_have_count(0)
@@ -207,16 +236,21 @@ def test_the_anruf_key_is_absent_when_no_call_origin_is_set(
     expect(visitor.get_by_role("link", name=CALL)).to_have_count(0)
 
 
-def test_a_framed_call_mode_table_has_no_anruf_key(
+def test_a_framed_call_mode_table_has_no_anruf_key_for_a_seated_person(
     open_person: Callable[..., Page], browser_coverage: BrowserCoverage, framing_server: RunningServer
 ) -> None:
     path = new_table(open_person, framing_server)
     visitor = open_person(server=framing_server)
 
-    with in_the_call_frame(visitor, browser_coverage, table_url(framing_server, path)) as table:
-        expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
+    # The framed table's call glue reads the origin too, so its answer says a key that read it would have it by now.
+    with (
+        visitor.expect_response(lambda response: response.url.endswith(CALL_ORIGIN_PATH)),
+        in_the_call_frame(visitor, browser_coverage, table_url(framing_server, path), filling_the_screen=True) as table,
+    ):
+        sit_in(table, 2)
 
-        expect(table.get_by_role("link", name=CALL)).to_have_count(0)
+    expect(menu_button(table, STAND_UP)).to_be_visible()
+    expect(table.get_by_role("link", name=CALL)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -235,6 +269,7 @@ def test_a_framed_call_mode_address_of_a_missing_table_offers_no_new_table(
     ) as table:
         expect(table.get_by_role("heading", name=text(SOURCE_LANGUAGE, "closed.notFound"))).to_be_visible()
         expect(table.get_by_role("button", name=NEW_TABLE)).to_have_count(0)
+        expect(table.get_by_role("link", name=LOBBY)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -268,7 +303,7 @@ def test_a_framed_table_offers_a_seated_person_the_speaker_and_the_menu_and_open
 
         expect(menu_button(table, STAND_UP)).to_be_visible()
         visitor.keyboard.press("Escape")
-        expect(table.locator(MENU)).to_be_hidden()
+        expect(menu_panel(table)).to_be_hidden()
 
         speaker(table).click()
         expect(speaker(table)).to_have_attribute("aria-expanded", "true")
@@ -352,7 +387,7 @@ def test_a_tap_on_the_winners_pile_of_a_framed_table_shows_the_last_trick(
     path = f"{TABLE_PAGE_PREFIX}{table.declaring.table_id}"
 
     with in_the_call_frame(seated, browser_coverage, table_url(framing_server, path), filling_the_screen=True) as call:
-        call.get_by_role("button", name=LAST_TRICK).click()
+        read(call, reader=LAST_TRICK_KEY).click()
 
         expect(call.get_by_role("dialog", name=LAST_TRICK).get_by_role("listitem")).to_have_count(CARDS_IN_A_TRICK)
 
@@ -365,18 +400,37 @@ def in_a_hopin_frame(
     server: RunningServer,
     frame_size: tuple[int, int],
 ) -> Generator[FrameLocator]:
-    """The table in a frame of the size hopin's stage gives it, before the call's greeting."""
+    """The table in a frame of `frame_size`, before the call's greeting: a frame of the device's own size fills its
+    screen, a smaller one stands where hopin's stage puts it, under its top.
+    """
     path = f"{TABLE_PAGE_PREFIX}{table.declaring.table_id}"
-    page = greeting_page_holding(table_url(server, path), server.base_url, frame_style=frame_of_size(*frame_size))
+    viewport = device_of(frame_size)["viewport"]
+    fills = frame_size == (viewport["width"], viewport["height"])
+    page = greeting_page_holding(
+        table_url(server, path),
+        server.base_url,
+        filling_the_screen=fills,
+        frame_style=None if fills else frame_of_size(*frame_size),
+    )
     with in_the_frame_of(visitor, browser_coverage, page) as table:
         expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
         visitor.wait_for_function('window.messages.some((message) => message?.type === "ready")')
         yield table
 
 
+def _the_bar_goes(frame: FrameLocator) -> None:
+    expect(old_surface.header(frame)).to_have_count(0)
+
+
+def _the_header_stays(frame: FrameLocator) -> None:
+    expect(lampe.header(frame)).to_be_visible()
+
+
 def greet(visitor: Page, frame: FrameLocator) -> None:
     visitor.evaluate("greet()")
-    expect(frame.get_by_role("banner")).to_have_count(0)
+    # The page tells the call its chairs only once greeted, so this answers on both looks.
+    visitor.wait_for_function("window.lastSeats() !== null")
+    on_its_look(frame, Family.CALL_PAGE, {Look.TODAY: _the_bar_goes, Look.LAMPE: _the_header_stays})(frame)
 
 
 @pytest.fixture
@@ -397,12 +451,24 @@ def hopin_table(
     )
 
 
+# The sizes of a call's frame that hopin's stage gives and those of a phone and a desktop.
+FRAME_SIZES = HOPIN_FRAME_SIZES | {"390x844": (390, 844), "1280x800": (1280, 800)}
+
+
 def device_of(frame_size: tuple[int, int]) -> dict[str, Any]:
     return DESKTOP if frame_size[0] > PHONE["viewport"]["width"] else PHONE
 
 
-@pytest.mark.parametrize("frame_size", HOPIN_FRAME_SIZES.values(), ids=HOPIN_FRAME_SIZES)
-def test_a_hopin_frame_holds_the_whole_table_the_own_hand_and_the_menu_key_before_and_after_the_greeting(
+def expect_the_table_in_the_frame(frame: FrameLocator) -> None:
+    """The chairs and the menu key are whole on screen, and the page has nothing to scroll."""
+    expect(menu_key(frame)).to_be_in_viewport(ratio=1)
+    for chair in chairs_of(frame).all():
+        expect(chair).to_be_in_viewport(ratio=1)
+    assert_page_fits_its_frame(frame)
+
+
+@pytest.mark.parametrize("frame_size", FRAME_SIZES.values(), ids=FRAME_SIZES)
+def test_a_frame_holds_the_whole_table_the_own_hand_and_the_menu_key_before_and_after_the_greeting(
     hopin_table: PlayingTable,
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
@@ -415,12 +481,33 @@ def test_a_hopin_frame_holds_the_whole_table_the_own_hand_and_the_menu_key_befor
         for greeted in (False, True):
             if greeted:
                 greet(seated, frame)
-            expect(frame.get_by_role("button", name=MORE)).to_be_in_viewport(ratio=1)
-            for chair in chairs_of(frame).all():
-                expect(chair).to_be_in_viewport(ratio=1)
-
-            assert_page_fits_its_frame(frame)
+            expect_the_table_in_the_frame(frame)
             expect_the_own_hand_inside_the_frame(frame)
+            panel = open_table_menu(frame)
+            expect(panel).to_be_in_viewport(ratio=1)
+            # A panel taller than the frame scrolls inside itself, so its last row stays reachable.
+            account = menu_button(frame, ACCOUNT)
+            account.scroll_into_view_if_needed()
+            # A scrolled panel lays its rows out at fractions of a pixel.
+            expect(account).to_be_in_viewport(ratio=NEARLY_WHOLE)
+            seated.keyboard.press("Escape")
+            expect(menu_panel(frame)).to_be_hidden()
+
+
+@pytest.mark.parametrize("frame_size", FRAME_SIZES.values(), ids=FRAME_SIZES)
+def test_a_frame_holds_the_whole_table_and_the_menu_key_for_a_watcher_before_and_after_the_greeting(
+    hopin_table: PlayingTable,
+    browser_coverage: BrowserCoverage,
+    framing_server: RunningServer,
+    frame_size: tuple[int, int],
+) -> None:
+    watcher = hopin_table.watcher
+
+    with in_a_hopin_frame(watcher, hopin_table, browser_coverage, framing_server, frame_size) as frame:
+        for greeted in (False, True):
+            if greeted:
+                greet(watcher, frame)
+            expect_the_table_in_the_frame(frame)
 
 
 @pytest.mark.parametrize("frame_size", HOPIN_FRAME_SIZES.values(), ids=HOPIN_FRAME_SIZES)
@@ -436,7 +523,11 @@ def test_the_reaction_key_works_in_a_hopin_frame_after_the_greeting(
         greet(seated, frame)
         tray = frame.get_by_role("group", name=REACTION_TRAY)
         key = frame.get_by_role("button", name=REACTION_KEY)
-        if device_of(frame_size) is PHONE:
+        # Today's wide page keeps the tray open with no key; the new look keeps its key at every width.
+        behind_a_key = on_its_look(
+            frame, Family.CALL_PAGE, {Look.TODAY: device_of(frame_size) is PHONE, Look.LAMPE: True}
+        )
+        if behind_a_key:
             expect(tray).to_be_hidden()
             key.click()
         else:
@@ -444,12 +535,32 @@ def test_the_reaction_key_works_in_a_hopin_frame_after_the_greeting(
 
         expect(tray).to_be_in_viewport(ratio=1)
         tray.get_by_role("button").first.click()
-        if device_of(frame_size) is PHONE:
+        if behind_a_key:
             expect(tray).to_be_hidden()
 
 
+def _focus_is_on_the_menu_key(frame: FrameLocator) -> None:
+    expect(menu_key(frame)).to_be_focused()
+
+
+def _no_key_of_its_own(_frame: FrameLocator) -> None:
+    """Today's page opens its rules sheet from its own rule chips, which take the focus back, not the menu key."""
+
+
+def _the_count_in_the_menu(frame: FrameLocator) -> Locator:
+    """Today's count of the series' games, which its menu holds once the bar is gone."""
+    return menu_button(frame, GAME_COUNT)
+
+
+def _the_count_in_the_header(frame: FrameLocator) -> Locator:
+    """The new look's count of the series' games, which its header keeps before and after the greeting."""
+    open_table_menu(frame)
+    expect(menu_button(frame, GAME_COUNT)).to_have_count(0)
+    return read(frame, reader=COUNT_KEY)
+
+
 @pytest.mark.parametrize("frame_size", HOPIN_FRAME_SIZES.values(), ids=HOPIN_FRAME_SIZES)
-def test_the_menu_in_a_hopin_frame_holds_the_game_count_only_after_the_greeting_and_always_the_rules(
+def test_the_menu_in_a_hopin_frame_always_holds_the_rules_and_the_games_count_is_in_reach_after_the_greeting(
     hopin_table: PlayingTable,
     browser_coverage: BrowserCoverage,
     framing_server: RunningServer,
@@ -461,18 +572,26 @@ def test_the_menu_in_a_hopin_frame_holds_the_game_count_only_after_the_greeting_
         expect(menu_button(frame, RULES)).to_be_visible()
         expect(menu_button(frame, GAME_COUNT)).to_have_count(0)
         seated.keyboard.press("Escape")
-        expect(frame.locator(MENU)).to_be_hidden()
+        expect(menu_panel(frame)).to_be_hidden()
 
         greet(seated, frame)
         open_table_menu(frame)
 
         expect(menu_button(frame, RULES)).to_be_visible()
-        expect(frame.get_by_role("button", name=GAME_COUNT)).to_be_visible()
         expect(menu_button(frame, COPY_LINK)).to_have_count(0)
         menu_button(frame, RULES).click()
         expect(frame.get_by_role("dialog", name=RULES)).to_be_visible()
         frame.get_by_role("button", name=RULES_CLOSE).click()
-        menu_button(frame, GAME_COUNT).click()
+        expect(frame.get_by_role("dialog", name=RULES)).to_be_hidden()
+        on_its_look(frame, Family.CALL_PAGE, {Look.TODAY: _no_key_of_its_own, Look.LAMPE: _focus_is_on_the_menu_key})(
+            frame
+        )
+
+        count = on_its_look(
+            frame, Family.CALL_PAGE, {Look.TODAY: _the_count_in_the_menu, Look.LAMPE: _the_count_in_the_header}
+        )(frame)
+        expect(count).to_be_visible()
+        count.click()
         expect(game_list(frame)).to_be_visible()
 
 

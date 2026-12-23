@@ -2,7 +2,7 @@
     import type { LobbyKey } from "#lib/table/scene.ts";
     import { words } from "#lib/words.ts";
 
-    // The key that takes the person home, which every state of the page keeps in reach.
+    // The key that takes the person home, which every state of the page keeps in reach outside a call.
     const { lobby }: { lobby: LobbyKey } = $props();
 </script>
 
