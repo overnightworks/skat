@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from skat.store.migrate import migrate
 from tests.support.migrations import run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromOccupiedAndFreeChairsAtRevisionSeventeen:

@@ -24,7 +24,7 @@ from tests.support.sign_in_settings import TEST_ISSUER
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 HOLD_SECONDS = 4
 EMPTY_TABLE_SECONDS = 600

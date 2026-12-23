@@ -43,6 +43,8 @@ from tests.web.support.shortening import (
 from tests.web.support.skat import AgentTable, HeldSkat, IssuerSkat, restarted
 from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 

@@ -6,6 +6,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.agent import SUBJECT
 from tests.web.support.skat import FETCH, issuer_skat
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 

@@ -39,6 +39,8 @@ from tests.web.support.giving_up import SEAT
 from tests.web.support.ramsch_stage import POINTS, AgentRamschTable
 from tests.web.support.skat import AgentTable, issuer_skat
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 
 skat = pytest.fixture(name="skat")(issuer_skat)

@@ -88,7 +88,7 @@ from tests.support.seeded_people import (
 )
 from tests.support.table_rows import WorkInAThread
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 BUSY = control_outcome(CallOutcome.BUSY).value
 

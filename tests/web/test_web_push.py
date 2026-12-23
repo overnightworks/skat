@@ -31,7 +31,7 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 from tests.web.support.skat import Skat
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 SUBSCRIPTIONS = "/api/web-push/subscriptions"
 KEY = "/api/web-push/key"

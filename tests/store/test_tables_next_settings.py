@@ -34,7 +34,7 @@ from tests.support.series_store import (
     tap_all,
 )
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestTheNextSeriesSettings:

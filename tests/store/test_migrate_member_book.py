@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from tests.support.migrations import run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 INVITATION_ROW = (
     "INSERT INTO member_book (table_id, agent_account, epoch, invitation_id, invitation_expires_at, owner_account,"

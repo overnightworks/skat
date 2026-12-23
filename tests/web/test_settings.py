@@ -22,6 +22,8 @@ from tests.support.sign_in_settings import (
     TEST_REALM,
 )
 
+pytestmark = pytest.mark.integration
+
 REQUIRED_SIGN_IN_SETTINGS = [
     "oidc_issuer",
     "oidc_client_secret_file",

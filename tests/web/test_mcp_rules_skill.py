@@ -24,6 +24,8 @@ from tests.web.support.skat import running_skat
 if TYPE_CHECKING:
     from enum import StrEnum
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(running_skat)
 
 RULES_SKILL_NAME = "skat-rules"

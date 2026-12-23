@@ -21,6 +21,8 @@ from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS
 from tests.support.idle_presence import AGENT_FACTS, AGENT_ISSUER
 from tests.web.support.presence import OTHER_TABLE, TABLE, Notes, presence_on, run
 
+pytestmark = pytest.mark.integration
+
 AGENT = "agent"
 PRINCIPAL = Principal(iss=AGENT_ISSUER, sub=AGENT)
 TABLES = [TABLE, OTHER_TABLE]

@@ -10,6 +10,8 @@ from skat.web.mcp import SAY_KONTRA_TOOL, SAY_NO_WORD_TOOL
 from tests.web.support.playing import HERZ_GAME, Table, contested_auction
 from tests.web.support.skat import AgentTable, issuer_skat, stored
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 
 

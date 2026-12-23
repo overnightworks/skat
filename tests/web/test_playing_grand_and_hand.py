@@ -1,3 +1,5 @@
+import pytest
+
 from skat.engine.deal import Deal
 from skat.engine.tricks import PlayRefusal
 from skat.table.hand_state import playing_of
@@ -14,6 +16,8 @@ from tests.web.support.playing import (
     gains,
     game_of,
 )
+
+pytestmark = pytest.mark.integration
 
 GRAND = "grand"
 

@@ -15,6 +15,8 @@ from tests.support.idle_presence import idle_wakes
 from tests.web.support.presence import Wakes
 from tests.web.support.wake_pods import ARRIVAL_SECONDS, Pod, run_pods
 
+pytestmark = pytest.mark.integration
+
 FIRST_TABLE = TableTopic("a" * 32)
 SECOND_TABLE = TableTopic("b" * 32)
 ANNA = AccountTopic("account-anna")

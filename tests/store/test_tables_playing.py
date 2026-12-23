@@ -51,7 +51,7 @@ from tests.support.stored_game import (
 )
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 # After nine tricks the declarer of the stored game can take no trick of the tenth.

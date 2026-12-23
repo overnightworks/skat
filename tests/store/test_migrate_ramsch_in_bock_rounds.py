@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from tests.support.migrations import migrated_from, only_row, run_in_transaction
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 RAMSCH_OPTIONS = "ramsch_scoring = 'points', ramsch_jungfrau = 'off', ramsch_durchmarsch = 'off'"
 

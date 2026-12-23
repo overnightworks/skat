@@ -12,7 +12,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.pods import POD_TIMERS
 from tests.support.polling import poll_until
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 # What a loaded runner may add to the sweep.
 MARGIN_SECONDS = 10

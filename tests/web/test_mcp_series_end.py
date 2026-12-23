@@ -9,6 +9,8 @@ from skat.web.tables import TABLES_PATH
 from tests.web.support.skat import AgentTable, Skat, issuer_skat
 from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 

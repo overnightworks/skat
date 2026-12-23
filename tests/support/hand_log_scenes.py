@@ -5,7 +5,7 @@ A scene's record raises its base's version and carries traces: the version's, an
 its base, so a scene holds traced acts and untraced ones.
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 
@@ -19,7 +19,7 @@ from skat.engine.games import GameKind
 from skat.engine.kontra import Word, WordSaid
 from skat.engine.schieberamsch import DeclareGrandHand, GrandHandRule, Push, Put, Take
 from skat.store.hand_log import hand_steps, hands
-from skat.table.acts import Act, acts_of, step_slot_of
+from skat.table.acts import Act, acts_of
 from skat.table.hand_state import pushing_of
 from skat.table.member_view import traces_after
 from skat.table.records import (
@@ -33,7 +33,15 @@ from skat.table.records import (
 )
 from skat.table.views import view_of
 from tests.support.open_chairs import ALL_PASS, PUSHING
-from tests.support.played_game import OFFERS, a_whole_game, after_a_game, an_entry, declared_herz_hand, table_in
+from tests.support.played_game import (
+    OFFERS,
+    a_whole_game,
+    after_a_game,
+    an_entry,
+    declared_herz_hand,
+    table_in,
+    traces_on,
+)
 from tests.support.seated_tables import undealt_table
 from tests.support.stored_game import seated_table_id
 
@@ -282,16 +290,6 @@ def _standing_scenes() -> tuple[HandScene, ...]:
 def scenes() -> tuple[HandScene, ...]:
     """The scenes of the matrix but the ended table, which no hand log holds."""
     return (*_auction_scenes(), *_stage_and_declaring_scenes(), *_playing_scenes(), *_standing_scenes())
-
-
-def traces_on(version: str | None, acts: Iterable[Act], trace: str) -> EntryTraces:
-    """The traces of a version entered in `version` and of `acts` entered in `trace`: each step's in its slot, and the
-    hand's end's when one of the acts ends the hand.
-    """
-    slots = [step_slot_of(act) for act in acts]
-    return EntryTraces(
-        version, tuple((slot, trace) for slot in slots if slot is not None), trace if None in slots else None
-    )
 
 
 def _acts(table: TableRecord) -> tuple[Act, ...]:

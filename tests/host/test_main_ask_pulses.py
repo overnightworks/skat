@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     from tests.support.pods import Pods
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 ONE_ASK = timedelta(seconds=ASK_AGAIN_AFTER)
 # What a loaded runner may add to the sweep that sends a pulse.

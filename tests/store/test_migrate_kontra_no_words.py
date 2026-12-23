@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from skat.store.tables import metadata
 from tests.support.migrations import run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 KONTRA_TABLE = (
     "INSERT INTO tables (id, version, kontra_sayer, kontra_reach, kontra_deadline)"

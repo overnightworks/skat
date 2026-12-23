@@ -9,6 +9,8 @@ from skat.web.presence import CHAIR_RELEASE_RETRY_SECONDS
 from tests.support.idle_presence import idle_agent_leases
 from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, presence_on, run
 
+pytestmark = pytest.mark.integration
+
 MINUTE = 60
 ANOTHER_TABLE = "b" * 32
 

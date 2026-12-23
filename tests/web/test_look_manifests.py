@@ -10,6 +10,8 @@ from skat.table.reacting import Reaction
 from skat.web.look_manifests import LOOK_MANIFESTS_FILE, LookManifestsRefusedError, read_look_manifests
 from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks, fixture_objects, fixture_styles
 
+pytestmark = pytest.mark.integration
+
 LONGEST_ID = "a" * 32
 
 

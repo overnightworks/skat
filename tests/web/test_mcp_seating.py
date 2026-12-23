@@ -16,6 +16,8 @@ from tests.web.support.agent import Agent
 from tests.web.support.presence import end_the_first_game
 from tests.web.support.skat import FETCH, UNKNOWN_ID, AgentTable, issuer_skat, stored, streams_of
 
+pytestmark = pytest.mark.integration
+
 OWNER = "the-agents-owner"
 
 

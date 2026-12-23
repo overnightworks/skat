@@ -31,6 +31,8 @@ from tests.web.support.skat import UNKNOWN_ID, message_at_version, message_body
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 
 

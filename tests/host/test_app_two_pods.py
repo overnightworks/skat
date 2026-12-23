@@ -36,7 +36,7 @@ from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 NOVA = "agent-nova"
 

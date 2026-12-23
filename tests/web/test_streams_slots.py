@@ -8,6 +8,8 @@ from skat.web.streams import StreamSlots, event_stream_response
 from tests.web.support.skat import UNKNOWN_ID, Skat
 from tests.web.support.streams import EventsRoute, run_on_a_loop_of_its_own
 
+pytestmark = pytest.mark.integration
+
 
 class TestStreamSlots:
     def test_an_account_takes_slots_up_to_its_limit_and_the_next_is_refused_with_429(self):

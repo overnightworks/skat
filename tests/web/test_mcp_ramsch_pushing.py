@@ -19,6 +19,8 @@ from tests.web.support.ramsch_stage import (
 )
 from tests.web.support.skat import issuer_skat
 
+pytestmark = pytest.mark.integration
+
 PUSHING_TOOLS = (
     RAMSCH_TAKE_SKAT_TOOL,
     RAMSCH_PUT_BACK_CARDS_TOOL,

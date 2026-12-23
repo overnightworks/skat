@@ -11,6 +11,8 @@ from tests.support.migrations import FixtureRevision, released_revisions, script
 if TYPE_CHECKING:
     from pathlib import Path
 
+pytestmark = pytest.mark.integration
+
 EXPANDING = FixtureRevision("expand_one")
 CONTRACTING = FixtureRevision("contract_one", contracts=True)
 
