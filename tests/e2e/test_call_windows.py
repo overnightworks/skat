@@ -15,14 +15,15 @@ from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
 from tests.e2e.support.bidding import BiddingTable, dealt_table, step
 from tests.e2e.support.boxes import covered_by
-from tests.e2e.support.browser_coverage import served_from
+from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
     FRAME,
     HOPIN_FRAME_SIZES,
     THREE_CHAIRS,
     TWO_FRAMES,
-    greeting_page_holding,
+    in_the_greeting_call,
+    place_all,
     serve_on_the_frame_site,
     table_url,
     wait_for_seats,
@@ -121,30 +122,23 @@ def framing_server(
 
 @contextmanager
 def in_a_call(
-    person: Page, coverage: BrowserCoverage, server: RunningServer, table_id: str
+    person: Page, coverage: BrowserCoverage, server: RunningServer, table_id: str, page_errors: list[str]
 ) -> Generator[tuple[Page, Frame]]:
     """`person`'s table in the call's frame, in a tab of its own, with the call's page around it and the frame."""
-    page = person.context.new_page()
+    page = record_page_errors(person.context.new_page(), page_errors)
     page.clock.install()
-    held = greeting_page_holding(
-        table_url(server, f"{TABLE_PAGE_PREFIX}{table_id}"),
-        server.base_url,
-        greets_every_ready=True,
-        filling_the_screen=True,
-    )
-    with served_from(CALL_ORIGIN, page, coverage, held):
-        page.goto(f"{CALL_ORIGIN}/")
+    address = table_url(server, f"{TABLE_PAGE_PREFIX}{table_id}")
+    with in_the_greeting_call(page, coverage, server, address, greets=True, filling_the_screen=True) as frame:
         expect(chairs_of(page.frame_locator(FRAME))).to_have_count(THREE_CHAIRS)
-        frame = page.locator(FRAME).element_handle().content_frame()
-        assert frame is not None
         yield page, frame
     page.close()
 
 
 def place_every_seat(page: Page) -> None:
-    """The call places every key of the seats it was told, so each of those chairs is see-through."""
+    """The call places every key of the seats it is told, so each of those chairs is see-through."""
     wait_for_seats(page)
-    page.evaluate("placeEverySeats = true; place(lastSeats().seats.map((seat) => seat.key))")
+    page.evaluate("placeEverySeats = true")
+    place_all(page)
 
 
 def at_every_size(page: Page, frame: Frame, *, held: bool = False) -> Iterator[tuple[int, int]]:
@@ -223,7 +217,7 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
     seated = table.pages[table.seat_at["forehand"]]
 
     for person, state in ((seated, "play"), (table.watcher, "watching-play")):
-        with in_a_call(person, browser_coverage, framing_server, table_id) as (page, frame):
+        with in_a_call(person, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
             expect(frame.locator(".laid")).to_have_count(CARDS_LAID)
             expect(frame.locator(".seat-stamp")).to_have_count(1)
             place_every_seat(page)
@@ -232,7 +226,7 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
             expect_nothing_of_skat_in_a_window(page, frame, shots, state)
 
     table.play_out(CARDS_IN_A_GAME - CARDS_LAID)
-    with in_a_call(seated, browser_coverage, framing_server, table_id) as (page, frame):
+    with in_a_call(seated, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
         place_every_seat(page)
         frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
         expect(frame.locator(".chair[data-turn='true']")).to_have_count(0)
@@ -246,7 +240,7 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
     awaited = seat_at["rearhand"]
     nudger = declaring.people[seat_at["middlehand"]]
 
-    with in_a_call(declaring.people[awaited], browser_coverage, framing_server, table_id) as (page, frame):
+    with in_a_call(declaring.people[awaited], browser_coverage, framing_server, table_id, page_errors) as (page, frame):
         expect(frame.locator(".bid")).to_be_visible()
         expect(frame.locator(".tap.coaster")).to_have_count(THREE_CHAIRS)
         place_every_seat(page)
@@ -256,8 +250,8 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
         expect_nothing_of_skat_in_a_window(page, frame, shots, "bidding")
 
     with (
-        in_a_call(nudger, browser_coverage, framing_server, table_id) as (page, frame),
-        in_a_call(table.watcher, browser_coverage, framing_server, table_id) as (watching_page, watching),
+        in_a_call(nudger, browser_coverage, framing_server, table_id, page_errors) as (page, frame),
+        in_a_call(table.watcher, browser_coverage, framing_server, table_id, page_errors) as (watching_page, watching),
     ):
         place_every_seat(page)
         place_every_seat(watching_page)
@@ -305,7 +299,7 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
         agent.accept(agent.invitation_within(owner, INVITATION_WITHIN_SECONDS))
         if not watching:
             sit_through_the_api(other, framing_server, path, 3)
-        with in_a_call(viewer, browser_coverage, framing_server, table_id_of(path)) as (page, frame):
+        with in_a_call(viewer, browser_coverage, framing_server, table_id_of(path), page_errors) as (page, frame):
             expect(frame.locator(".chair .ki")).to_have_count(1)
             expect(frame.locator(".chair[data-place='near'] .ki")).to_have_count(int(watching))
             window = frame.locator(f"{agent_chair} > .portrait")
@@ -344,7 +338,7 @@ def test_a_bid_and_a_hold_move_no_window_and_post_no_seats(
     page_errors: list[str],
 ) -> None:
     table: BiddingTable = dealt_table(open_person, framing_server, page_errors, {**PHONE, "server": framing_server})
-    with in_a_call(table.middlehand, browser_coverage, framing_server, table.id) as (page, frame):
+    with in_a_call(table.middlehand, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
         place_every_seat(page)
         frame.evaluate(TWO_FRAMES)
         posted = page.evaluate("messages.filter((message) => message.type === 'seats').length")
