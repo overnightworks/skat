@@ -75,31 +75,12 @@ export interface FakeBrowser {
     endLast(milliseconds: number): void;
 }
 
-/** `throughWorker`: a browser that subscribes through a worker, as every one does that has no `window.pushManager`. */
-export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
+type At = (step: Step) => Promise<void>;
+
+// Every limit the module sets runs until the test ends it.
+function stubLimits(): Pick<FakeBrowser, "end" | "endLast"> {
     const limits: { milliseconds: number; end: () => void }[] = [];
     const ofLength = (milliseconds: number) => limits.filter((limit) => limit.milliseconds === milliseconds);
-    const browser: FakeBrowser = {
-        permission: "default",
-        answer: "granted",
-        subscribed: false,
-        at: {},
-        status: { key: 200, store: 200, delete: 204 },
-        requests: [],
-        outliving: [],
-        keys: [],
-        workers: [],
-        reloads: 0,
-        end: (milliseconds) => {
-            for (const limit of ofLength(milliseconds)) limit.end();
-        },
-        endLast: (milliseconds) => {
-            ofLength(milliseconds).at(-1)?.end();
-        },
-    };
-    const at = async (step: Step): Promise<void> => {
-        await browser.at[step]?.();
-    };
     vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) => {
         const controller = new AbortController();
         limits.push({
@@ -110,7 +91,17 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
         });
         return controller.signal;
     });
+    return {
+        end: (milliseconds) => {
+            for (const limit of ofLength(milliseconds)) limit.end();
+        },
+        endLast: (milliseconds) => {
+            ofLength(milliseconds).at(-1)?.end();
+        },
+    };
+}
 
+function fakePushManager(browser: FakeBrowser, at: At) {
     const subscription = {
         toJSON: () => ({ endpoint: ENDPOINT }),
         unsubscribe: async () => {
@@ -119,7 +110,7 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
             return true;
         },
     };
-    const pushManager = {
+    return {
         getSubscription: async () => {
             await at("subscription");
             return browser.subscribed ? subscription : null;
@@ -131,23 +122,26 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
             return subscription;
         },
     };
-    if (throughWorker) {
-        const registration = { pushManager };
-        vi.stubGlobal("PushManager", {});
-        Object.defineProperty(navigator, "serviceWorker", {
-            configurable: true,
-            value: {
-                getRegistration: () => Promise.resolve(browser.workers.length > 0 ? registration : undefined),
-                register: (path: string) => {
-                    browser.workers.push(path);
-                    return Promise.resolve(registration);
-                },
-                ready: Promise.resolve(registration),
+}
+
+// A browser without `window.pushManager` keeps its push manager on a worker's registration.
+function stubWorker(browser: FakeBrowser, pushManager: ReturnType<typeof fakePushManager>): void {
+    const registration = { pushManager };
+    vi.stubGlobal("PushManager", {});
+    Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: {
+            getRegistration: () => Promise.resolve(browser.workers.length > 0 ? registration : undefined),
+            register: (path: string) => {
+                browser.workers.push(path);
+                return Promise.resolve(registration);
             },
-        });
-    } else {
-        vi.stubGlobal("pushManager", pushManager);
-    }
+            ready: Promise.resolve(registration),
+        },
+    });
+}
+
+function stubPermission(browser: FakeBrowser, at: At): void {
     vi.stubGlobal("Notification", {
         get permission() {
             return browser.permission;
@@ -159,13 +153,9 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
             return browser.answer;
         },
     });
-    Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks() });
-    vi.stubGlobal("location", {
-        href: "https://skat.example/",
-        reload: () => {
-            browser.reloads += 1;
-        },
-    });
+}
+
+function stubSkat(browser: FakeBrowser, at: At): void {
     vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
         const method = init?.method ?? "GET";
         browser.requests.push(`${method} ${path}`);
@@ -176,6 +166,41 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
         if (status === 204) return new Response(null, { status });
         return Response.json(step === "key" ? { key: SKAT_KEY } : { id: ROW_ID }, { status });
     });
+}
+
+/** `throughWorker`: a browser that subscribes through a worker, as every one does that has no `window.pushManager`. */
+export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
+    const browser: FakeBrowser = {
+        permission: "default",
+        answer: "granted",
+        subscribed: false,
+        at: {},
+        status: { key: 200, store: 200, delete: 204 },
+        requests: [],
+        outliving: [],
+        keys: [],
+        workers: [],
+        reloads: 0,
+        ...stubLimits(),
+    };
+    const at: At = async (step) => {
+        await browser.at[step]?.();
+    };
+    const pushManager = fakePushManager(browser, at);
+    if (throughWorker) {
+        stubWorker(browser, pushManager);
+    } else {
+        vi.stubGlobal("pushManager", pushManager);
+    }
+    stubPermission(browser, at);
+    Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks() });
+    vi.stubGlobal("location", {
+        href: "https://skat.example/",
+        reload: () => {
+            browser.reloads += 1;
+        },
+    });
+    stubSkat(browser, at);
     return browser;
 }
 
