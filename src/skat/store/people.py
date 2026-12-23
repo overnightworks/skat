@@ -169,7 +169,8 @@ def find_person(connection: Connection, subject: str) -> PersonPlaces:
     places are those of one moment.
     """
     names = _names_of(connection, subject)
-    # Every table with an id column is read, so none of those columns can be declared and left unread.
+    # Every table with an id column is read. Its rows reach the export only through a field of PersonPlaces: a new
+    # table also needs that field and its section in person_export.py, or its rows are dropped without a word.
     id_tables = dict.fromkeys(column.table for column in ID_COLUMNS)
     naming = {table: _rows_naming(connection, table, subject) for table in id_tables}
     chair_rows = naming[chairs]
