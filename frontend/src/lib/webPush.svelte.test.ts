@@ -209,6 +209,16 @@ describe("turning push off", () => {
         expect(page.pushSwitch()).toEqual({ on: false, busy: false, failed: false, blocked: false });
     });
 
+    // A row can be gone before its removal: the push service ended it, or a newer device took its place.
+    it.each([204, 404])("forgets the row once Skat answers its removal with %i", async (status) => {
+        const { browser, page } = await turnedOn();
+        browser.status.delete = status;
+
+        await page.turnPushOff();
+
+        expect(window.localStorage.getItem(page.ROW_KEY)).toBeNull();
+    });
+
     it.each<{
         failure: string;
         holds: Partial<Record<Step, () => Promise<void>>>;
@@ -563,6 +573,8 @@ describe("signing out", () => {
         await settled();
 
         expect(browser.requests).toEqual([REMOVE]);
+        // The limit leaves the page while Skat has not answered yet.
+        expect(browser.outliving).toEqual([REMOVE]);
         expect(posts).toEqual([]);
         browser.end(SHORT_LIMIT);
         await settled();

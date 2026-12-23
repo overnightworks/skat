@@ -61,6 +61,8 @@ export interface FakeBrowser {
     readonly status: { key: number; store: number; delete: number };
     /** The question and every request to Skat, in their order. */
     readonly requests: string[];
+    /** Those of them that go on once their page is gone. */
+    readonly outliving: string[];
     /** The key each subscription was asked with. */
     readonly keys: unknown[];
     /** The workers the page registered. */
@@ -84,6 +86,7 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
         at: {},
         status: { key: 200, store: 200, delete: 204 },
         requests: [],
+        outliving: [],
         keys: [],
         workers: [],
         reloads: 0,
@@ -166,6 +169,7 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
     vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
         const method = init?.method ?? "GET";
         browser.requests.push(`${method} ${path}`);
+        if (init?.keepalive === true) browser.outliving.push(`${method} ${path}`);
         const step = path === WEB_PUSH_KEY_PATH ? "key" : method === "PUT" ? "store" : "delete";
         await at(step);
         const status = browser.status[step];
