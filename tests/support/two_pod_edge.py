@@ -9,7 +9,7 @@ import socket
 import threading
 from collections import Counter
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -52,12 +52,12 @@ class _Arranged:
     once: bool
 
 
+@dataclass
 class _Pod:
-    def __init__(self, process: SkatProcess) -> None:
-        self.process = process
-        self.route = secrets.token_hex(8)
-        self.out = False
-        self.in_flight = 0
+    process: SkatProcess
+    route: str = field(default_factory=lambda: secrets.token_hex(8))
+    out: bool = False
+    in_flight: int = 0
 
 
 class TwoPodEdge(ThreadingHTTPServer):
