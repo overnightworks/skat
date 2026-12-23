@@ -70,6 +70,19 @@ def fixture_build_with_looks(directory: Path, text: str | None) -> Path:
     return build
 
 
+def fixture_build_of_release(directory: Path, version: str) -> Path:
+    """A copy of the fixture build under `directory` as the release `version`: its version file names it, and its shell
+    preloads the immutable file, as a built shell does.
+    """
+    build = directory / f"release-{version}"
+    shutil.copytree(FIXTURE_DIRECTORY, build)
+    (build / VERSION_FILE.lstrip("/")).write_text(json.dumps({"version": version}))
+    shell = build / "index.html"
+    preload = f'<link rel="modulepreload" href="{IMMUTABLE_FILE}">'
+    shell.write_text(shell.read_text().replace("</head>", f"{preload}</head>"))
+    return build
+
+
 def _served(path: Path, language: Language) -> bytes:
     return path.read_bytes().replace(b'<html lang="en">', f'<html lang="{language}">'.encode())
 
