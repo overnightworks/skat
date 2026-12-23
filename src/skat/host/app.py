@@ -65,7 +65,6 @@ from skat.web.sign_in import (
     build_sign_in_configs,
     build_web_auth,
     create_pages_router,
-    sessions_entry,
 )
 from skat.web.stopping import create_stopping_router
 from skat.web.streams import StreamSlots, StreamSource, create_streams_router
@@ -82,7 +81,7 @@ if TYPE_CHECKING:
     from agents.mcp_server import AgentPlaceStore, MemberLeases, PlaceStore
     from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
-    from webauth.ports import RateLimitBackend, SessionRecordStore, WallClock
+    from webauth.ports import RateLimitBackend, SessionTransaction, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
 
     from skat.table.reacting import ReactionLog
@@ -93,7 +92,6 @@ if TYPE_CHECKING:
     from skat.web.calling import HeldAnswers
     from skat.web.presence_roster import StreamLeases
     from skat.web.settings import ServerSettings
-    from skat.web.sign_in import ExpirableSessions
     from skat.web.wakes import WakeChannel
     from skat.web.web_push import WebPushSubscriptions
     from skat.web_push.sender import WebPushSender
@@ -243,7 +241,7 @@ def _caller_groups(
     stores: SignInPorts,
     held_answers: HeldAnswers,
 ) -> CallerGroups:
-    groups = SessionGroups(relying_party, sessions_entry(stores), sign_in_configs.web_auth)
+    groups = SessionGroups(relying_party, stores.session_transaction, sign_in_configs.web_auth)
     return CallerGroups(groups, sign_in_configs.web_auth, held_answers)
 
 
@@ -406,7 +404,7 @@ def _include_stream_routers(
     reactions: ReactionLog,
     wakes: WakeList,
     slots: StreamSlots,
-    sessions: SessionRecordStore,
+    session_transaction: SessionTransaction,
     heartbeat_seconds: float,
 ) -> None:
 
@@ -414,10 +412,12 @@ def _include_stream_routers(
         return AttentionSource(tables, presence, wakes, account_id, settings.paused_table_days, table_id)
 
     app.include_router(
-        create_streams_router(tables, presence, reactions, sessions, slots, heartbeat_seconds, attention_of)
+        create_streams_router(tables, presence, reactions, session_transaction, slots, heartbeat_seconds, attention_of)
     )
     app.include_router(
-        create_lobby_router(tables, presence, wakes, sessions, slots, heartbeat_seconds, settings.paused_table_days)
+        create_lobby_router(
+            tables, presence, wakes, session_transaction, slots, heartbeat_seconds, settings.paused_table_days
+        )
     )
 
 
@@ -506,14 +506,14 @@ async def _forget_ended_tables(settings: ServerSettings, tables: TableService) -
     return await run_in_threadpool(tables.forget_ended_tables, settings.ended_table_days)
 
 
-def _session_forgetter(app: FastAPI, sessions: ExpirableSessions) -> Callable[[], Awaitable[int]]:
+def _session_forgetter(app: FastAPI, delete_expired: Callable[[datetime], int]) -> Callable[[], Awaitable[int]]:
     """The call that deletes the sessions expired by webauth's clock and returns how many went; every pod runs it, and
     a repeat deletes none.
     """
 
     async def forget() -> int:
         now = datetime.fromtimestamp(installed_web_auth_config(app).wall_clock(), UTC)
-        return await run_in_threadpool(sessions.delete_expired, now)
+        return await run_in_threadpool(delete_expired, now)
 
     return forget
 
@@ -578,7 +578,7 @@ def _serving(
     steps: ServerSteps,
     presence: Presence,
     scheduler: Scheduler,
-    sessions: ExpirableSessions,
+    delete_expired_sessions: Callable[[datetime], int],
     rounds: ServerRounds,
     shared_wakes: SharedWakes,
     wakes: WakeList,
@@ -591,7 +591,7 @@ def _serving(
             _recover_end_answers(steps, presence, scheduler, rounds.end_answer_recovery_seconds)
             await _end_unplayed_tables(settings, tables, presence, at_start=True)
             await _forget_ended_tables(settings, tables)
-            forget_expired_sessions = _session_forgetter(serving, sessions)
+            forget_expired_sessions = _session_forgetter(serving, delete_expired_sessions)
             await forget_expired_sessions()
             _sweep_tables(settings, tables, presence, scheduler, forget_expired_sessions, rounds.unplayed_sweep_seconds)
             # The holds, pauses, asks and waits are stored, so the first sweeps act on those due while no pod ran.
@@ -674,7 +674,7 @@ def create_app(
     presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
-    serving = _serving(settings, tables, steps, presence, scheduler, stores.sessions, rounds, shared_wakes, wakes)
+    serving = _serving(settings, tables, steps, presence, scheduler, stores.delete_expired, rounds, shared_wakes, wakes)
     app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready, presence.alive)
     _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
@@ -687,7 +687,7 @@ def create_app(
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(
-        app, settings, tables, presence, pods.reactions, wakes, slots, stores.sessions, heartbeat_seconds
+        app, settings, tables, presence, pods.reactions, wakes, slots, stores.session_transaction, heartbeat_seconds
     )
     app.state.stop_streams = partial(_end_streams, presence, changes)
     app.include_router(create_pages_router(pages))

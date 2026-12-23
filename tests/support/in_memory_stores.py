@@ -1,9 +1,10 @@
+from contextlib import nullcontext
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from tandem.testing import FakeWakeBus
 from webauth.rate_limit import SingleProcessRateLimitBackend
-from webauth.testing.single_process_stores import SingleProcessStores
+from webauth.testing.single_process_stores import SingleProcessSessionStore, SingleProcessStores
 
 from skat.host.app import PodLinks, WebPush
 from skat.web.sign_in import LoggingAuditSink
@@ -13,11 +14,24 @@ from tests.support.in_memory_leases import InMemoryLeases
 from tests.support.in_memory_reactions import InMemoryReactionLog
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+    from datetime import datetime
+
     from webauth.ports import AuditSink
 
 
-def in_memory_stores(audit: AuditSink | None = None) -> SingleProcessStores:
-    return SingleProcessStores(audit=LoggingAuditSink() if audit is None else audit)
+class InMemoryStores(SingleProcessStores):
+    """webauth's single-process stores behind Skat's sign-in port; its sessions commit each call of their own."""
+
+    def session_transaction(self) -> AbstractContextManager[SingleProcessSessionStore]:
+        return nullcontext(self.sessions)
+
+    def delete_expired(self, now: datetime) -> int:
+        return self.sessions.delete_expired(now)
+
+
+def in_memory_stores(audit: AuditSink | None = None) -> InMemoryStores:
+    return InMemoryStores(audit=LoggingAuditSink() if audit is None else audit)
 
 
 def in_process_rate_limits() -> SingleProcessRateLimitBackend:

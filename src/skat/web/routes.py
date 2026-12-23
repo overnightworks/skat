@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
+from webauth.dependencies import request_theme
 from webauth.page_shell import PageBuildError, PageShell, SignInPageAddresses
 
 from skat.web.constants import (
@@ -75,7 +76,7 @@ def load_built_pages(build: Path) -> BuiltPages:
             f"The page build under {build} is refused: it lacks {', '.join(missing)}; run make frontend"
         )
     try:
-        shell = PageShell.load(build, APP_LANGUAGES, language_of=language_of_request)
+        shell = PageShell.load(build, APP_LANGUAGES, language_of=language_of_request, theme_of=request_theme)
         return BuiltPages(
             build=build,
             shell=shell,

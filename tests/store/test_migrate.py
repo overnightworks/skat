@@ -1,4 +1,6 @@
+import logging
 import threading
+from collections import Counter
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -61,6 +63,16 @@ def test_the_migrated_schema_is_the_one_the_store_writes_to(unmigrated_engine):
 
     with unmigrated_engine.connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), metadata) == []
+
+
+def test_a_migrate_logs_each_line_of_alembics_once(unmigrated_engine, caplog):
+    caplog.set_level(logging.INFO, logger="alembic")
+
+    migrate(unmigrated_engine)
+
+    lines = [record.getMessage() for record in caplog.records if record.name.startswith("alembic.")]
+    assert lines
+    assert [line for line, count in Counter(lines).items() if count > 1] == []
 
 
 def test_migrating_twice_changes_nothing(unmigrated_engine):
