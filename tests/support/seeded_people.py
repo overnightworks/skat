@@ -204,7 +204,7 @@ def _seed_receipts(transaction) -> None:
     receipt(ANNA, "a-2", SIT_DOWN_COMMAND, AGENTS, f"{AGENTS}:1", Refusal.SEAT_TAKEN, "Benedikt")
     receipt(ANNA, "a-3", SEND_AWAY_COMMAND, AGENTS, f"{AGENTS}:{HAYDN}")
     receipt(BENEDIKT, "b-1", SIT_DOWN_COMMAND, RUNNING, f"{RUNNING}:1", Refusal.SEAT_TAKEN, "Anna")
-    receipt(BENEDIKT, "b-2", SEND_AWAY_COMMAND, RUNNING, f"{RUNNING}:{ANNA}", Refusal.NOT_AN_AGENT)
+    receipt(BENEDIKT, "b-2", SEND_AWAY_COMMAND, RUNNING, f"{RUNNING}:{MOZART}", Refusal.NOT_SEATED)
     receipt(BENEDIKT, "b-3", SIT_DOWN_COMMAND, AGENTS, f"{AGENTS}:3")
     receipt(BENEDIKT, "b-4", SIT_DOWN_COMMAND, MOZARTS, f"{MOZARTS}:1", Refusal.SEAT_TAKEN, "Mozart")
     receipt(NAMESAKE, "n-1", CREATE_TABLE_COMMAND, NAMESAKES, "{}")

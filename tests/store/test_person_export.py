@@ -205,7 +205,7 @@ ANNAS_DATA = {
 # Benedikt in the open one (3).
 ANNAS_WITHHELD = (
     others("other_account", 7),
-    others("other_receipt", 2),
+    others("other_receipt", 1),
     secret("push_address", 1),
     secret("invitation_id", 1),
     others("game_seat", 4),
@@ -233,7 +233,7 @@ MOZARTS_DATA = {
 }
 MOZARTS_WITHHELD = (
     others("other_account", 3),
-    others("other_receipt", 1),
+    others("other_receipt", 2),
     secret("invitation_id", 1),
     others("game_seat", 2),
 )
