@@ -295,14 +295,14 @@ def _row_of(offered: _Offered) -> AgentRowAnswer | None:
     match offer.row:
         case None:
             return None
-        case EndedRow(outcome=outcome):
+        case EndedRow(outcome=outcome, calls_again=calls_again):
             return EndedAgentRowAnswer(
                 key=offered.key,
                 name=offered.name,
                 state="ended",
                 outcome=outcome,
                 ends_in_seconds=None,
-                may_call_again=core.calls_again(core.Offer(answer=offer.answer)),
+                may_call_again=calls_again,
             )
         case open_row:
             return _OPEN_ROW_MODELS[open_row].model_validate(
