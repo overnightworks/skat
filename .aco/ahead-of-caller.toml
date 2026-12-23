@@ -17,3 +17,8 @@ reason = "No page registers the service worker, so it runs only in tests until #
 path = "src/skat/table/sharing.py"
 item = "#1159"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #1159 passes the realm's list from the composition root."
+
+[[code]]
+path = "src/skat/store/people.py"
+item = "overnightworks/platform#953"
+reason = "The server reaches these holdings only once it mounts the people routes, which needs REALM_PEOPLE_CLIENT_ID; platform hands skat that key and the admin group with platform#953, so until then they run only in tests."

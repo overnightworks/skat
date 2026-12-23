@@ -230,8 +230,7 @@ class RunningServer:
                 issuer_calls=self.issuer.calls,
                 heartbeat_seconds=self._heartbeat_seconds,
                 rounds=ServerRounds(unplayed_sweep_seconds=self._unplayed_sweep_seconds),
-                clocks=Clocks(chair=self._chair_clock),
-                chair_scheduler=self._chair_scheduler,
+                clocks=Clocks(chair=self._chair_clock, chair_scheduler=self._chair_scheduler),
                 database_ready=ReadinessProbe.over(self.engine),
                 **{
                     **single_pod(sharing_list=self._sharing_list),

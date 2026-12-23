@@ -7,6 +7,7 @@ from webauth.rate_limit import SingleProcessRateLimitBackend
 from webauth.testing.single_process_stores import SingleProcessSessionStore, SingleProcessStores
 
 from skat.host.app import PodLinks, WebPush
+from skat.store.people import SkatPersonHoldings
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.in_memory_held_answers import InMemoryHeldAnswers
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
@@ -58,14 +59,17 @@ class UnusedWebPushSender:
         raise NotImplementedError
 
 
-def unused_web_push():
-    """The web push ports of `create_app` for an app whose test drives no subscription."""
-    return {"web_push": WebPush(subscriptions=UnusedWebPushSubscriptions(), sender=UnusedWebPushSender())}
+def unused_ports():
+    """The ports of `create_app` for an app whose test drives no web push subscription and no people route."""
+    return {
+        "web_push": WebPush(subscriptions=UnusedWebPushSubscriptions(), sender=UnusedWebPushSender()),
+        "person_holdings": SkatPersonHoldings(),
+    }
 
 
 def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -> dict[str, object]:
     """The keyword arguments of `create_app` that other pods would share: here the ones one process keeps alone, and
-    web push ports that no test through here reaches. The agents' leases run on `chair_clock` and end where
+    the ports that no test through here reaches. The agents' leases run on `chair_clock` and end where
     `chair_scheduler`, if it keeps the store's timers, advances.
     """
     lease_clock = {} if chair_clock is None else {"clock": chair_clock}
@@ -78,4 +82,4 @@ def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -
         reactions=InMemoryReactionLog(**lease_clock),
         held_answers=InMemoryHeldAnswers(**lease_clock),
     )
-    return {**unused_web_push(), "pods": replace(links, **overrides)}
+    return {**unused_ports(), "pods": replace(links, **overrides)}

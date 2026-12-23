@@ -14,7 +14,13 @@ from skat.web.settings import (
     HIGHEST_TABLE_DAYS,
     ServerSettings,
 )
-from tests.support.sign_in_settings import REALM_ENVIRONMENT, TEST_REALM
+from tests.support.sign_in_settings import (
+    ADMIN_GROUP,
+    PEOPLE_CLIENT_ID,
+    PEOPLE_ENVIRONMENT,
+    REALM_ENVIRONMENT,
+    TEST_REALM,
+)
 
 REQUIRED_SIGN_IN_SETTINGS = [
     "oidc_issuer",
@@ -86,7 +92,7 @@ class TestServerSettings:
         with patch.dict(os.environ, environment, clear=True), pytest.raises(ValidationError, match=key):
             ServerSettings()
 
-    @pytest.mark.parametrize("key", ["REALM_LOGIN_GROUP", "REALM_MCP_GROUP", "REALM_AGENT_GROUP"])
+    @pytest.mark.parametrize("key", ["REALM_LOGIN_GROUP", "REALM_MCP_GROUP", "REALM_AGENT_GROUP", "REALM_ADMIN_GROUP"])
     @pytest.mark.parametrize(
         "value", ["apps/no-leading-slash", "/apps//empty-segment", "/apps/ padded", "/apps\u2028x"]
     )
@@ -95,6 +101,32 @@ class TestServerSettings:
         with patch.dict(os.environ, environment, clear=True), pytest.raises(ValidationError, match=key) as refusal:
             ServerSettings()
         assert value not in str(refusal.value)
+
+    @pytest.mark.parametrize(
+        "people", [{}, {"REALM_ADMIN_GROUP": "", "REALM_PEOPLE_CLIENT_ID": ""}], ids=["absent", "empty"]
+    )
+    def test_the_admin_group_and_the_people_client_are_unset_when_absent_or_empty(self, sign_in_settings, people):
+        with patch.dict(os.environ, {**sign_in_settings().environment, **people}, clear=True):
+            realm = ServerSettings().realm
+
+        assert (realm.admin_group, realm.people_client_id) == (None, None)
+
+    def test_the_admin_group_and_the_people_client_are_read_from_their_keys(self, sign_in_settings):
+        with patch.dict(os.environ, {**sign_in_settings().environment, **PEOPLE_ENVIRONMENT}, clear=True):
+            realm = ServerSettings().realm
+
+        assert (str(realm.admin_group), realm.people_client_id) == (ADMIN_GROUP, PEOPLE_CLIENT_ID)
+
+    @pytest.mark.parametrize("value", [" ", "a\nb", "\t"])
+    def test_a_people_client_without_a_visible_character_or_with_a_control_character_is_refused_by_its_key(
+        self, sign_in_settings, value
+    ):
+        environment = {**sign_in_settings().environment, "REALM_PEOPLE_CLIENT_ID": value}
+        with (
+            patch.dict(os.environ, environment, clear=True),
+            pytest.raises(ValidationError, match="REALM_PEOPLE_CLIENT_ID"),
+        ):
+            ServerSettings()
 
     @pytest.mark.parametrize("setting", REQUIRED_SIGN_IN_SETTINGS)
     def test_missing_required_sign_in_setting_is_refused_by_name(self, sign_in_settings, setting):

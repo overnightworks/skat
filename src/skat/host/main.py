@@ -11,6 +11,7 @@ from sqlalchemy.engine import make_url
 
 from skat.host.app import STANDARD_CLOCKS, PodLinks, WebPush, create_app
 from skat.store.migrate import ReadinessProbe, create_store_engine, migrate, require_served_revision
+from skat.store.people import SkatPersonHoldings
 from skat.store.redis_clients import (
     shared_held_answers,
     shared_place_store,
@@ -204,6 +205,7 @@ def _run(
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
         web_push=WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender),
+        person_holdings=SkatPersonHoldings(),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),
         pods=PodLinks(
             rate_limits=shared_rate_limits(settings.redis_url),
