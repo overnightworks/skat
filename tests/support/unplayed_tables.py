@@ -99,22 +99,21 @@ class UnplayedTables:
     def play_on(self, days, seconds=0):
         self.clock[0] = NOW + timedelta(days=days, seconds=seconds)
 
-    def app(self, **options):
+    def app(self, **clocks):
         return create_app(
             self.settings,
             issuer_calls=discovery_calls(),
             page_build=FIXTURE_DIRECTORY,
             tables=self.tables,
             rule_sets=in_memory_rule_sets(),
-            chair_scheduler=self.scheduler,
+            clocks=Clocks(chair_scheduler=self.scheduler, **clocks),
             stores=self.stores,
-            **options,
             **single_pod(),
         )
 
     def app_on_a_clock(self, wall_clock):
         """The app with webauth reading `wall_clock`, as the sessions' expiry is judged by it."""
-        return self.app(clocks=Clocks(wall=wall_clock))
+        return self.app(wall=wall_clock)
 
     async def stop_while_held(self, reached, free, *, free_during_the_stop):
         """Serve until the hourly run, started past the days, reaches the hold `reached`, then stop the server.

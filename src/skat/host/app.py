@@ -65,6 +65,7 @@ from skat.web.sign_in import (
     build_sign_in_configs,
     build_web_auth,
     create_pages_router,
+    install_web_auth,
 )
 from skat.web.stopping import create_stopping_router
 from skat.web.streams import StreamSlots, StreamSource, create_streams_router
@@ -81,7 +82,7 @@ if TYPE_CHECKING:
     from agents.mcp_server import AgentPlaceStore, MemberLeases, PlaceStore
     from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
-    from webauth.ports import RateLimitBackend, SessionTransaction, WallClock
+    from webauth.ports import PersonHoldings, RateLimitBackend, SessionTransaction, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
 
     from skat.table.reacting import ReactionLog
@@ -118,11 +119,13 @@ STANDARD_ROUNDS: Final = ServerRounds()
 @dataclass(frozen=True, kw_only=True)
 class Clocks:
     """The two clocks the server reads: the wall clock that judges when a session expires, and the clock of the chair
-    holds and of the waits at the table, which a test that lets a minute pass moves itself.
+    holds and of the waits at the table, which a test that lets a minute pass moves itself. `chair_scheduler` runs the
+    timers of those holds and waits; without one each app runs them on its own event loop.
     """
 
     wall: WallClock = time.time
     chair: Callable[[], float] = time.monotonic
+    chair_scheduler: Scheduler | None = None
 
 
 STANDARD_CLOCKS: Final = Clocks()
@@ -429,6 +432,11 @@ def _end_streams(presence: Presence, changes: ResourceChanges) -> None:
     changes.end_listens()
 
 
+def _include_account_routers(app: FastAPI, rule_sets: RuleSetService, web_push: WebPush, public_origin: str) -> None:
+    app.include_router(create_rule_sets_router(rule_sets))
+    app.include_router(create_web_push_router(web_push.subscriptions, web_push.sender, public_origin=public_origin))
+
+
 def _include_table_sub_routers(
     app: FastAPI,
     settings: ServerSettings,
@@ -646,12 +654,12 @@ def create_app(
     tables: TableService,
     rule_sets: RuleSetService,
     web_push: WebPush,
+    person_holdings: PersonHoldings,
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
     heartbeat_seconds: float = STREAM_HEARTBEAT_SECONDS,
     clocks: Clocks = STANDARD_CLOCKS,
-    chair_scheduler: Scheduler | None = None,
     rounds: ServerRounds = STANDARD_ROUNDS,
     database_ready: Callable[[], Awaitable[bool]] = _always_ready,
 ) -> FastAPI:
@@ -666,7 +674,7 @@ def create_app(
     # Wrapped first, so the timers' commands capture the service that tells agents.
     tables = _admitting(_telling_agents(tables, changes, relying_party.issuer), pods.sharing_list, relying_party.issuer)
     # One scheduler serves the presence, so stopping it cancels the chair holds' timers.
-    scheduler = chair_scheduler if chair_scheduler is not None else LoopScheduler()
+    scheduler = clocks.chair_scheduler if clocks.chair_scheduler is not None else LoopScheduler()
     shared_wakes = SharedWakes(pods.wake_channel, end_process=pods.end_process)
     wakes = WakeList(shared_wakes.publish)
     slots = StreamSlots(settings.streams_per_account)
@@ -680,10 +688,7 @@ def create_app(
     _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
     caller_groups = _caller_groups(relying_party, sign_in_configs, stores, pods.held_answers)
     app.include_router(create_calling_router(tables, presence, roster, caller_groups))
-    app.include_router(create_rule_sets_router(rule_sets))
-    app.include_router(
-        create_web_push_router(web_push.subscriptions, web_push.sender, public_origin=settings.public_origin)
-    )
+    _include_account_routers(app, rule_sets, web_push, settings.public_origin)
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(
@@ -692,5 +697,11 @@ def create_app(
     app.state.stop_streams = partial(_end_streams, presence, changes)
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
-    auth.install(app, bearer=mcp.bearer_gate, people=None)
+    install_web_auth(
+        auth,
+        app,
+        bearer=mcp.bearer_gate,
+        people_client_id=settings.realm.people_client_id,
+        holdings=person_holdings,
+    )
     return app
