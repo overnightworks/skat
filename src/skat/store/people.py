@@ -35,15 +35,33 @@ from skat.table.send_away import SEND_AWAY_COMMAND
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
 
-    from sqlalchemy import Column, ColumnElement, Row, Select, Table
+    from sqlalchemy import Column, ColumnElement, Row, Table
     from sqlalchemy.engine import Connection, Engine
     from webauth.ports import HeldExport
+
+
+def _holds(column: Column[Any], subject: str) -> ColumnElement[bool]:
+    return literal(subject) == any_(column) if isinstance(column.type, ARRAY) else column == subject
+
+
+def _held_by_the_subject_alone(subject: str) -> ColumnElement[bool]:
+    return chairs.c.held_in_hand == literal([subject], chairs.c.held_in_hand.type)
+
+
+def _opened_by(subject: str) -> ColumnElement[bool]:
+    """The tables the subject's own receipt says they opened."""
+    opened = select(receipts.c.table_id).where(
+        receipts.c.account_id == subject, receipts.c.command == CREATE_TABLE_COMMAND
+    )
+    return tables.c.id.in_(opened)
+
 
 _SEATS: Final = (
     (game_list.c.seat_1_account, game_list.c.seat_1_name),
     (game_list.c.seat_2_account, game_list.c.seat_2_name),
     (game_list.c.seat_3_account, game_list.c.seat_3_name),
 )
+# The queries are built from the columns declared here: a column that names a person belongs in one of these.
 # Every column that holds a person's id: a row that holds the subject in one of its table's names her.
 _ID_COLUMNS: Final = (
     accounts.c.id,
@@ -63,23 +81,27 @@ _ID_COLUMNS: Final = (
     member_book.c.inviter_account,
     *(account for account, _ in _SEATS),
 )
-# The columns that hold a name with no id of its own, matched against the subject's names.
-_NAMES_ALONE: Final = (receipts.c.holder, tables.c.closed_by_name, tables.c.opener_name)
-# Every column the read finds a person in: a new column that names one belongs in it.
+# Every column that holds a name stored beside the subject, with the rows in which it is theirs.
+_NAMES_BESIDE: Final = (
+    (accounts.c.username, partial(_holds, accounts.c.id)),
+    (chairs.c.display_name, partial(_holds, chairs.c.account_id)),
+    (chairs.c.former_holder_name, _held_by_the_subject_alone),
+    *((name, partial(_holds, account)) for account, name in _SEATS),
+    (tables.c.opener_name, _opened_by),
+)
+# The columns that hold a name with no id of its own, matched against the subject's names by their table's query.
+_RECEIPT_NAMES: Final = (receipts.c.holder,)
+_TABLE_NAMES: Final = (tables.c.opener_name, tables.c.closed_by_name)
+# A send-away's payload names the account sent away.
+_SENT_AWAY_PAYLOAD: Final = receipts.c.payload
+# Every column the read finds a person in.
 PERSON_COLUMNS: Final[tuple[Column[Any], ...]] = (
     *_ID_COLUMNS,
-    *_NAMES_ALONE,
-    accounts.c.username,
-    chairs.c.display_name,
-    chairs.c.former_holder_name,
-    *(name for _, name in _SEATS),
-    # A send-away's payload names the account sent away.
-    receipts.c.payload,
+    *(name for name, _ in _NAMES_BESIDE),
+    *_RECEIPT_NAMES,
+    *_TABLE_NAMES,
+    _SENT_AWAY_PAYLOAD,
 )
-
-
-def _holds(column: Column[Any], subject: str) -> ColumnElement[bool]:
-    return literal(subject) == any_(column) if isinstance(column.type, ARRAY) else column == subject
 
 
 def _rows_naming(connection: Connection, table: Table, subject: str) -> Sequence[Row[Any]]:
@@ -88,36 +110,24 @@ def _rows_naming(connection: Connection, table: Table, subject: str) -> Sequence
     return connection.execute(select(table).where(naming).order_by(*table.primary_key.columns)).all()
 
 
-def _tables_opened_by(subject: str) -> Select[tuple[str]]:
-    return select(receipts.c.table_id).where(
-        receipts.c.account_id == subject, receipts.c.command == CREATE_TABLE_COMMAND
-    )
-
-
 def _names_of(connection: Connection, subject: str) -> frozenset[str]:
     """The username and every name stored beside the subject. An agent is shown by its token's name and not by its
     username, so the username alone would miss it. A chair's former holder is named beside her only where the chair's
     marks hold her alone, and a table's opener only by her own receipt of opening it.
     """
-    beside = (
-        (accounts.c.username, accounts.c.id == subject),
-        (chairs.c.display_name, chairs.c.account_id == subject),
-        (chairs.c.former_holder_name, chairs.c.held_in_hand == literal([subject], chairs.c.held_in_hand.type)),
-        *((name, account == subject) for account, name in _SEATS),
-        (tables.c.opener_name, tables.c.id.in_(_tables_opened_by(subject))),
-    )
-    stored = union(*(select(column).where(named, column.is_not(None)) for column, named in beside))
+    stored = union(*(select(column).where(theirs(subject), column.is_not(None)) for column, theirs in _NAMES_BESIDE))
     return frozenset(connection.execute(stored).scalars())
 
 
 def _receipts_of_others(connection: Connection, subject: str, names: frozenset[str]) -> Sequence[Row[Any]]:
     """Others' receipts that hold one of her names as a chair's holder, or that sent her away."""
+    named = (column.in_(names) for column in _RECEIPT_NAMES)
     sent_away = and_(
-        receipts.c.command == SEND_AWAY_COMMAND, receipts.c.payload == receipts.c.table_id + literal(f":{subject}")
+        receipts.c.command == SEND_AWAY_COMMAND, receipts.c.table_id + literal(f":{subject}") == _SENT_AWAY_PAYLOAD
     )
     return connection.execute(
         select(receipts)
-        .where(receipts.c.account_id != subject, or_(receipts.c.holder.in_(names), sent_away))
+        .where(receipts.c.account_id != subject, or_(*named, sent_away))
         .order_by(*receipts.primary_key.columns)
     ).all()
 
@@ -127,34 +137,28 @@ def _tables_naming(connection: Connection, subject: str, names: frozenset[str]) 
     says it.
     """
     unreceipted = ~exists().where(receipts.c.table_id == tables.c.id, receipts.c.command == CREATE_TABLE_COMMAND)
-    opened = or_(tables.c.id.in_(_tables_opened_by(subject)), and_(tables.c.opener_name.in_(names), unreceipted))
-    closed = tables.c.closed_by_name.in_(names)
+    hers: dict[Column[Any], ColumnElement[bool]] = {column: column.in_(names) for column in _TABLE_NAMES}
+    hers[tables.c.opener_name] = or_(_opened_by(subject), and_(hers[tables.c.opener_name], unreceipted))
     rows = connection.execute(
-        select(
-            tables.c.id,
-            tables.c.opener_name,
-            tables.c.closed_by_name,
-            opened.label("opened"),
-            closed.label("closed"),
-        )
-        .where(or_(opened, closed))
+        select(tables.c.id, *hers, *(where.label(f"{column.name}_is_hers") for column, where in hers.items()))
+        .where(or_(*hers.values()))
         .order_by(tables.c.id)
     )
     return tuple(
         NamedTable(
             row.id,
-            opened=bool(row.opened),
-            closed=bool(row.closed),
-            opener_name=row.opener_name if row.opened else None,
-            closed_by_name=row.closed_by_name if row.closed else None,
+            opened=bool(row.opener_name_is_hers),
+            closed=bool(row.closed_by_name_is_hers),
+            opener_name=row.opener_name if row.opener_name_is_hers else None,
+            closed_by_name=row.closed_by_name if row.closed_by_name_is_hers else None,
         )
         for row in rows
     )
 
 
-def _games_of(connection: Connection, subject: str) -> Generator[FoundGame]:
+def _games_of(connection: Connection, subject: str, rows: Sequence[Row[Any]]) -> Generator[FoundGame]:
     series = cache(partial(read_game_list, connection))
-    for row in _rows_naming(connection, game_list, subject):
+    for row in rows:
         table_id, series_number, number = str(row.table_id), int(row.series_number), int(row.ordinal)
         entry = series(table_id, series_number)[number - 1]
         yield FoundGame(
@@ -173,24 +177,27 @@ def find_person(connection: Connection, subject: str) -> PersonPlaces:
     places are those of one moment.
     """
     names = _names_of(connection, subject)
-    chair_rows = _rows_naming(connection, chairs, subject)
+    # Every table with an id column is read, so none of those columns can be declared and left unread.
+    id_tables = dict.fromkeys(column.table for column in _ID_COLUMNS)
+    naming = {table: _rows_naming(connection, table, subject) for table in id_tables}
+    chair_rows = naming[chairs]
     # A chair exists only at a live table.
     live = dict.fromkeys(row.table_id for row in chair_rows if subject in (row.account_id, *row.held_in_hand))
     return PersonPlaces(
         subject=subject,
         names=names,
         account=PostgresAccounts(connection).get(subject),
-        rule_sets=_rows_naming(connection, rule_sets, subject),
-        push_subscriptions=_rows_naming(connection, web_push_subscriptions, subject),
-        auction_plans=_rows_naming(connection, auction_plans, subject),
-        receipts=_rows_naming(connection, receipts, subject),
+        rule_sets=naming[rule_sets],
+        push_subscriptions=naming[web_push_subscriptions],
+        auction_plans=naming[auction_plans],
+        receipts=naming[receipts],
         receipts_of_others=_receipts_of_others(connection, subject, names),
         chairs=chair_rows,
-        chair_holds=_rows_naming(connection, chair_holds, subject),
-        book_entries=_rows_naming(connection, member_book, subject),
+        chair_holds=naming[chair_holds],
+        book_entries=naming[member_book],
         tables=_tables_naming(connection, subject, names),
         live_tables=tuple(instance_of(read_table_unlocked(connection, table_id), TableRecord) for table_id in live),
-        games=tuple(_games_of(connection, subject)),
+        games=tuple(_games_of(connection, subject, naming[game_list])),
     )
 
 
