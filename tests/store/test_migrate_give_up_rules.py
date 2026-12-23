@@ -8,7 +8,7 @@ from skat.table.records import GiveUpOptions
 from tests.support.migrations import migrated_from, only_row
 from tests.support.rule_set_rows import sets_of
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromASeriesAndASetAtRevisionFortyNine:

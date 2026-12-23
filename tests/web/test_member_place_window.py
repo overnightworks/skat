@@ -29,6 +29,8 @@ from tests.support.played_game import (
     table_in,
 )
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 # Seat 2 deals in `table_in`: seat 3 is forehand, seat 1 middlehand and seat 2 rearhand.
 MIDDLEHAND_ACCOUNT = "account-middlehand"

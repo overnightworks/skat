@@ -47,6 +47,8 @@ from tests.web.support.playing import HERZ_GAME, card_body
 from tests.web.support.presence import HOLD_SECONDS
 from tests.web.support.skat import UNKNOWN_ID, Skat, account_of, restarted, running_skat
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 UNKNOWN = "Unknown resource"
 OWNER = "the-agents-owner"

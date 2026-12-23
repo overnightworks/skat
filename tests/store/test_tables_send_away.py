@@ -28,7 +28,7 @@ from tests.support.faulty_tables import BothReadBeforeEitherWrites
 from tests.support.postgres import stored_table
 from tests.support.seated_tables import MOZART, SEATED, send_away_by_opener, table_held_by_mozart
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER, VISITOR, _ = SEATED
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)

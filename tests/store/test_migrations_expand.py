@@ -4,7 +4,7 @@ from skat.store.migrate import declares_contraction
 from tests.support.migrations import FixtureRevision, revisions_from, upgrade_to, write_revisions
 from tests.support.schema_contractions import contractions, schema_facts
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 # The first revision written for a pod that may run beside an older release; the earlier ones contracted freely.
 FIRST_CHECKED_REVISION = "0049"

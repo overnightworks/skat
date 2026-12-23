@@ -40,6 +40,8 @@ from tests.web.support.playing import card, card_body
 from tests.web.support.skat import FETCH, NAVIGATION, UNKNOWN_ID, Skat, read, streams_of
 from tests.web.support.wake_pods import observing
 
+pytestmark = pytest.mark.integration
+
 
 class TestCreateTable:
     def test_seats_the_signed_in_opener_in_chair_one_and_answers_with_the_table(self, skat):

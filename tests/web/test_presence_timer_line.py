@@ -25,6 +25,8 @@ from tests.support.idle_presence import (
 from tests.support.in_memory_leases import InMemoryLeases
 from tests.web.support.presence import FAILURE_NAMING_AN_ACCOUNT, TABLE, Asks, Notes, chair_hold, connect, run
 
+pytestmark = pytest.mark.integration
+
 MEMBER = "anna"
 
 

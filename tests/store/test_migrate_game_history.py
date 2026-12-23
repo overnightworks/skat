@@ -8,7 +8,7 @@ from skat.store.migrate import migrate
 from skat.store.tables import metadata
 from tests.support.migrations import list_row, ramsch_list_row, run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 SECOND_SERIES_TABLE = "second"
 

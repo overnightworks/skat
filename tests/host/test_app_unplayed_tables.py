@@ -21,6 +21,8 @@ from tests.support.unplayed_tables import (
     UnplayedTables,
 )
 
+pytestmark = pytest.mark.integration
+
 
 class TestUnplayedTables:
     @pytest.mark.parametrize(

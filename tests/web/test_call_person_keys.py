@@ -13,6 +13,8 @@ from tests.support.sign_in_settings import TEST_ISSUER
 from tests.web.support.agent import SUBJECT, owners_table
 from tests.web.support.skat import FETCH, Skat
 
+pytestmark = pytest.mark.integration
+
 # The vector the call (hopin) checks its own derivation against: the same bytes in, the same key out.
 VECTOR_ISSUER = "https://issuer.example/realms/hallucinai"
 VECTOR_SUBJECT = "f3a1c9e7-77b2-4d0a-9c53-2e8d5a1b6f40"

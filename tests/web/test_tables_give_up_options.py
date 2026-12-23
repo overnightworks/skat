@@ -4,6 +4,8 @@ from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLES_PATH
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
+pytestmark = pytest.mark.integration
+
 ALL_OFF = {"partner_agrees": False, "any_time": False, "refusing_costs_schneider": False}
 SWITCHES = [
     pytest.param(requested, ALL_OFF | requested, id=name)

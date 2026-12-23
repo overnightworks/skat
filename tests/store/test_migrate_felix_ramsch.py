@@ -10,7 +10,7 @@ from skat.table.rule_sets import RuleSet
 from tests.support.migrations import upgrade_to
 from tests.support.rule_set_rows import a_set, row_count, save_before_pushing, sets_before_pushing
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 SET_NAME = "Felix"
 BEFORE_THE_RAMSCH_VALUES = "0022"

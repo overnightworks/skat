@@ -12,7 +12,7 @@ from skat.table.service import TableService
 from tests.support.seated_tables import seated_table
 from tests.support.series_store import read
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
 

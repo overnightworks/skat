@@ -1,10 +1,13 @@
 """A read of a table no table has the id of writes Skat's own refusal line beside the request's."""
 
+import pytest
 from logline import REQUEST_EVENT, Outcome
 from logline.testing import captured
 
 from skat.web.tables import TABLES_PATH, TableReadRefusal
 from tests.web.support.skat import UNKNOWN_ID
+
+pytestmark = pytest.mark.integration
 
 
 def test_a_read_of_an_unknown_table_writes_one_refusal_line_with_its_reason_and_no_id(skat):

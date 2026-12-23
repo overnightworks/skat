@@ -44,6 +44,8 @@ from tests.web.support.streams import (
     stream_of,
 )
 
+pytestmark = pytest.mark.integration
+
 
 def end_for_nobody(service, table_id):
     return service.server_steps().end_empty_table(TableId(table_id), nullcontext(streaming()), 0)

@@ -9,7 +9,7 @@ from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, STREAM_LEASE_LAST
 from tests.support.redis import settle_lease_epochs
 from tests.web.support.presence import TABLE
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture

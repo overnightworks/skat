@@ -1,11 +1,7 @@
 from contextlib import nullcontext
 from dataclasses import replace
-from datetime import timedelta
-
-from sqlalchemy import func, update
 
 from skat.engine.deal import Position, positions_from
-from skat.store.schema import next_deals, tables
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_STEP
 from skat.table.records import Ending, EndReason, HandProgress, Series, TableId
@@ -13,7 +9,6 @@ from tests.support.attendance import streaming
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED
 
 EMPTY_SECONDS = 0
-POSTGRES_EMPTY_SECONDS = 1
 OLD_CLOSER = "Anna"
 
 
@@ -29,16 +24,6 @@ def end_the_table_nobody_is_at(store, service, table_id):
     """
     store.stamp_empty_since(TableId(table_id))
     end_the_table(service, table_id)
-
-
-def lapse_the_empty_wait(engine, table_id):
-    """Make the wait of a table in Postgres up: its stamp is the database clock's, so it is moved back."""
-    with engine.begin() as connection:
-        connection.execute(
-            update(tables)
-            .where(tables.c.id == str(table_id))
-            .values(empty_since=func.now() - func.make_interval(0, 0, 0, 0, 0, 0, POSTGRES_EMPTY_SECONDS + 1))
-        )
 
 
 def be_at_the_series_end(store, table_id):
@@ -66,12 +51,3 @@ def pass_in(service, transactions, stored, table_id):
             value=None,
         )
         assert service.run(AUCTION_STEP, SEATED[seat - 1], command, NOBODY_CONNECTED).refusal is None
-
-
-def pause_due_in(engine, table_id, seconds):
-    with engine.begin() as connection:
-        connection.execute(
-            update(next_deals)
-            .where(next_deals.c.table_id == table_id.value)
-            .values(due_at=func.now() + timedelta(seconds=seconds))
-        )

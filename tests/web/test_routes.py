@@ -23,6 +23,8 @@ from tests.support.page_build import FIXTURE_DIRECTORY, fixture_pages, served_sh
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.skat_issuer import configs_built_from, discovery_calls
 
+pytestmark = pytest.mark.integration
+
 
 class Database:
     """The readiness of the database the route asks, set by the test."""

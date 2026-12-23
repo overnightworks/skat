@@ -32,7 +32,7 @@ from tests.support.stored_game import (
     seated_table_id,
 )
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPTIONS = TableOptions(
     ramsch=RamschSetting(

@@ -31,6 +31,8 @@ from tests.web.support.calling import (
 from tests.web.support.presence import view_of_version
 from tests.web.support.skat import streams_of
 
+pytestmark = pytest.mark.integration
+
 NOVA = "agent-nova"
 BACH = "agent-bach"
 UNKNOWN_KEY = "a-key-no-roster-made"

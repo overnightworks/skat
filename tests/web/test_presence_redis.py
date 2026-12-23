@@ -11,7 +11,7 @@ from skat.web.presence_timers import STREAM_LEASE_LASTS
 from skat.web.wakes import TableTopic
 from tests.support.idle_presence import idle_presence, idle_wakes
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 TABLE = "t" * 32
 WOKEN_WITHIN_SECONDS = 15

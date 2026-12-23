@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from tests.support.migrations import migrated_from, only_row, run_in_transaction
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 def set_the_first_style(engine, style):

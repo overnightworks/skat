@@ -3,6 +3,8 @@ import pytest
 from skat.store.migrate import contraction_order_defect
 from tests.support.migrations import FixtureRevision, revisions_with, write_revisions
 
+pytestmark = pytest.mark.integration
+
 EXPANDING = FixtureRevision("expand_one")
 EXPANDING_LATER = FixtureRevision("expand_two")
 CONTRACTING = FixtureRevision("contract_one", contracts=True)

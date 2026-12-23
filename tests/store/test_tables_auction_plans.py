@@ -17,7 +17,7 @@ from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table
 from tests.support.stored_game import ended_at
 from tests.support.table_rows import put_another_account_in_the_chair, rows_of
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 LIMIT = BidLimit(30, PlanMode.ASK)
 

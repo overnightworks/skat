@@ -18,6 +18,8 @@ from tests.web.support.streams import (
     run_on_a_loop_of_its_own,
 )
 
+pytestmark = pytest.mark.integration
+
 
 class CountingFullReads(TableService):
     """A service that counts the full reads of the lobby's lists: the reads of every table's record."""

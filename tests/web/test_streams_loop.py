@@ -25,6 +25,8 @@ from tests.web.support.streams import (
     version_reader,
 )
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def service():

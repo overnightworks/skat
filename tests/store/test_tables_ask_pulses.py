@@ -17,7 +17,7 @@ from tests.support.ended_tables import end_as_an_opener_closed_it
 from tests.support.seated_tables import MOZART, OPENER, SEATED, WAITING_SINCE, seated_table
 from tests.support.table_rows import table_value
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 FIRST_ASK = WAITING_SINCE + timedelta(seconds=ASK_AGAIN_AFTER)
 SECOND_ASK = WAITING_SINCE + timedelta(seconds=2 * ASK_AGAIN_AFTER)

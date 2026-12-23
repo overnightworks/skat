@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from skat.engine.bidding import Bid, Pass
 from skat.engine.cards import DECK, Card
@@ -9,6 +10,7 @@ from skat.engine.games import GameKind
 from skat.engine.kontra import KontraReach
 from skat.engine.tricks import TRICKS_IN_A_GAME, CardPlayed
 from skat.engine.value import Matadors
+from skat.table.acts import Act, step_slot_of
 from skat.table.game_cards import GameCards, SeatedCard
 from skat.table.game_list import GameEnding, GameEntry, ListEntry, RamschEntry, series_list_view_of, standings_of
 from skat.table.hand_state import game_of
@@ -16,6 +18,7 @@ from skat.table.playing import card_played
 from skat.table.records import (
     Chair,
     EndProposal,
+    EntryTraces,
     GiveUpAsked,
     GiveUpOptions,
     HandProgress,
@@ -29,6 +32,9 @@ from skat.table.records import (
     TableRecord,
 )
 from tests.support.seated_tables import a_table
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 CARDS_IN_A_GAME = TRICKS_IN_A_GAME * len(Position)
 HERZ_HAND = Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
@@ -259,3 +265,13 @@ def standing_rows(game_list, reach=KontraReach.KONTRA_RE):
 def list_rows_of(table: TableRecord):
     """The rows of a live table's list: the series it plays, read with the options it plays under."""
     return series_list_view_of(PlayedSeries(1, table.options, table.game_list))
+
+
+def traces_on(version: str | None, acts: Iterable[Act], trace: str) -> EntryTraces:
+    """The traces of a version entered in `version` and of `acts` entered in `trace`: each step's in its slot, and the
+    hand's end's when one of the acts ends the hand.
+    """
+    slots = [step_slot_of(act) for act in acts]
+    return EntryTraces(
+        version, tuple((slot, trace) for slot in slots if slot is not None), trace if None in slots else None
+    )

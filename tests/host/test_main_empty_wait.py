@@ -18,7 +18,7 @@ from tests.support.polling import poll_until
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 EMPTY_TABLE_SECONDS = 3
 # What a loaded runner may add to the wait, the sweep and a lease's lapse.

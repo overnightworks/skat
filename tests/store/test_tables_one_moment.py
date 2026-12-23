@@ -15,7 +15,7 @@ from tests.support.seated_tables import SEATED, seated_table
 from tests.support.series_store import read
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER, VISITOR, CLEO = SEATED
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)

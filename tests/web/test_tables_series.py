@@ -12,6 +12,8 @@ from tests.web.support.series import change_next_settings, headers_of, pass_the_
 from tests.web.support.series import deal_next as deal_the_next
 from tests.web.support.skat import FETCH, read
 
+pytestmark = pytest.mark.integration
+
 SERIES_LENGTH = 12
 
 

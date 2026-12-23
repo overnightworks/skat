@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
     from skat.engine.cards import Card
 
+pytestmark = pytest.mark.integration
+
 # Null ouvert is worth 46 and Null ouvert Hand 59 whatever the hand; a lost game scores double.
 # A Null game has no matadors and no levels. The declarer is middlehand and sits in seat 1.
 

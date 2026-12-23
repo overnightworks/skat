@@ -26,13 +26,15 @@ from tests.web.support.streams import (
     run_on_a_loop_of_its_own,
 )
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 
 @pytest.fixture(
     params=[
         pytest.param("in memory", id="in-memory"),
-        pytest.param("stored", id="stored", marks=pytest.mark.postgres),
+        pytest.param("stored", id="stored"),
     ]
 )
 def tables_skat(request, hold, issuer):

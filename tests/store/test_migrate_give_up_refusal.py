@@ -11,7 +11,7 @@ from skat.table.records import GiveUpOptions
 from tests.support.migrations import list_row, migrated_from, only_row, ramsch_list_row
 from tests.support.rule_set_rows import sets_of
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromATableAndASetAtRevisionSixtySeven:

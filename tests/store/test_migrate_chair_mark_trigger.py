@@ -3,7 +3,7 @@ from sqlalchemy import text
 
 from tests.support.migrations import migrated_from
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 MARK_TRIGGERS_ON_CHAIRS = text(
     "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'chairs'::regclass AND NOT tgisinternal"

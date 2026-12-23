@@ -40,13 +40,13 @@ from skat.table.transactions import TableVersion
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts
 from tests.support.fake_tables import FakeTableStore, ServiceScene
-from tests.support.hand_log_scenes import traces_on
 from tests.support.played_game import (
     an_end_proposal,
     asked_by_the_declarer,
     between_games,
     declared_herz_hand,
     table_in,
+    traces_on,
     with_agents,
 )
 from tests.support.seated_tables import actor_of, seated_table
