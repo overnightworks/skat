@@ -25,14 +25,14 @@ from skat.store.people import (
 from skat.store.schema import RANK_TEXT, SUIT_TEXT, accounts
 from skat.store.tables import PostgresTableTransactions
 from skat.table.game_list import GameEnding
-from skat.table.records import HandProgress, NoWordSaid, Refusal, Series, TableId
+from skat.table.records import NoWordSaid, Refusal, Series, TableId
 from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
 from skat.table.send_away import SEND_AWAY_COMMAND
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 from tests.support.played_game import (
     a_game_cards,
+    a_listed_game,
     a_ramsch_entry,
-    after_a_game,
     an_end_proposal,
     an_entry,
     asked_by_an_opponent,
@@ -586,11 +586,6 @@ def test_what_her_seat_answered_stands_with_her_hand(engine, record, subject, ex
 
     (hand,) = held.data["hands"]
     assert {key: hand[key] for key in ("answers", "claim", "demanded") if key in hand} == expected
-
-
-def a_listed_game(entry):
-    """The table whose one finished game is `entry`, with the middlehand at seat 1."""
-    return after_a_game(table_in(HandProgress()), entry)
 
 
 @pytest.mark.parametrize(
