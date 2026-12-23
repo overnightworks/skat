@@ -1,5 +1,6 @@
 import { EMOTES, spokenName, type Reaction } from "../../routes/(start)/reaction.ts";
 import type { TurnOutcome } from "overnightworks-design";
+import type { KitWords } from "overnightworks-design/words";
 import type { Card, Position, Table, Word } from "../../routes/(start)/tables.ts";
 import { words } from "../words.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
@@ -452,6 +453,7 @@ function deckSide(chairs: readonly ChairScene[], dealing: boolean): ChairPlace |
 /** The scene of a running table as the page shows it. */
 export function surfaceScene(
     table: Table,
+    kitWords: KitWords,
     taps: TableScene["taps"],
     said: Said,
     {
@@ -470,7 +472,7 @@ export function surfaceScene(
         call = NO_CALL,
     }: Happenings = {},
 ): TableSurfaceScene {
-    const chairs = chairScenes(table, { trickMoving: trick.stage.phase !== "settled", auctionWon, nudging });
+    const chairs = chairScenes(table, kitWords, { trickMoving: trick.stage.phase !== "settled", auctionWon, nudging });
     return {
         page: null,
         status,

@@ -326,15 +326,25 @@ describe("the agents' list in the table menu", () => {
         expect(list()?.textContent).toContain(kitWords["agent.calling"]);
     });
 
+    // The kit remembers for the whole page which outcome a key has shown, so each case that shows one takes a key of
+    // its own.
+    const endedRow = (key: string, outcome: string, mayCallAgain: boolean) => ({
+        ...row,
+        key,
+        state: "ended",
+        outcome,
+        may_call_again: mayCallAgain,
+    });
+
     it.each([
         ["no-answer", "agent.noAnswer"],
         ["busy", "agent.busy"],
         ["owner-absent", "agent.ownerAbsent"],
+        ["not-everyone-agreed", "agent.notEveryoneAgreed"],
     ] as const)(
         "tells the caller a call that ended %s in the kit's words in place of the call key",
         async (outcome, wording) => {
-            const ended = { ...row, state: "ended", outcome };
-            server({ control: { shown: true, rows: [ended] } });
+            server({ control: { shown: true, rows: [endedRow(`key-told-${outcome}`, outcome, true)] } });
 
             await show(1, true);
 
@@ -343,9 +353,7 @@ describe("the agents' list in the table menu", () => {
         },
     );
 
-    describe("a call that ended and whose outcome has been read", () => {
-        const ended = { ...row, state: "ended", outcome: "owner-absent", may_call_again: false };
-
+    describe("a call that ended and whose outcome has been shown", () => {
         beforeEach(() => {
             vi.useFakeTimers({ shouldAdvanceTime: true });
         });
@@ -359,55 +367,18 @@ describe("the agents' list in the table menu", () => {
             flushSync();
         }
 
-        it("leaves the list when its agent may not be called again, and stays away across a read of the same row", async () => {
-            const fetcher = server({ control: { shown: true, rows: [ended] } });
+        it("leaves the list when its agent may not be called again", async () => {
+            server({ control: { shown: true, rows: [endedRow("key-gone", "owner-absent", false)] } });
             await show(1, true);
             expect(list()?.textContent).toContain(kitWords["agent.ownerAbsent"]);
 
             await readOutcome();
+
             expect(list()?.textContent).not.toContain("Nova");
-
-            await closeMenu();
-            await openMenu();
-            expect([fetcher.mock.calls.length > 2, list()?.textContent.includes("Nova")]).toEqual([true, false]);
-        });
-
-        it("returns once the row changes", async () => {
-            const fetcher = server({ control: { shown: true, rows: [ended] } });
-            await show(1, true);
-            await readOutcome();
-            fetcher.mockImplementation(() =>
-                Promise.resolve(Response.json({ shown: true, rows: [{ ...ended, outcome: "busy" }] })),
-            );
-
-            await closeMenu();
-            await openMenu();
-
-            expect(list()?.textContent).toContain(kitWords["agent.busy"]);
-        });
-
-        it.each([
-            ["turns into another state", [row]],
-            ["leaves the answer", []],
-        ])("shows the outcome of the same ending again after the row %s", async (_case, between) => {
-            const fetcher = server({ control: { shown: true, rows: [ended] } });
-            await show(1, true);
-            await readOutcome();
-            const answerWith = (rows: object[]) =>
-                fetcher.mockImplementation(() => Promise.resolve(Response.json({ shown: true, rows })));
-
-            answerWith(between);
-            await closeMenu();
-            await openMenu();
-            answerWith([ended]);
-            await closeMenu();
-            await openMenu();
-
-            expect(list()?.textContent).toContain(kitWords["agent.ownerAbsent"]);
         });
 
         it("turns into its call key when its agent may be called again", async () => {
-            server({ control: { shown: true, rows: [{ ...ended, outcome: "no-answer", may_call_again: true }] } });
+            server({ control: { shown: true, rows: [endedRow("key-again", "no-answer", true)] } });
             await show(1, true);
             expect(callKey()).toBeNull();
 

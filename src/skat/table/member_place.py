@@ -135,9 +135,12 @@ class CallFacts:
 
 @dataclass(frozen=True)
 class EndedRow:
-    """The row of an agent whose call with the caller ended, with how it ended."""
+    """The row of an agent whose call with the caller ended, with how it ended and whether a press on it calls the
+    agent again.
+    """
 
     outcome: core.ControlOutcome
+    calls_again: bool
 
 
 OpenRow = Literal[core.ControlRowState.AVAILABLE, core.ControlRowState.INVITING, core.ControlRowState.HERE]
@@ -416,14 +419,16 @@ def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str,
     ends_in_seconds = None if offer.ends_at is None else math.ceil((offer.ends_at - now).total_seconds())
     read = None if entry is None else _core_entry(entry)
     told = core.told_outcome(read, viewer_account, now=now, told_for=ENDED_CALL_KEPT)
-    return CallOffer(offer.answer, ends_in_seconds, _call_row(core.control_row(offer, told), told))
+    return CallOffer(offer.answer, ends_in_seconds, _call_row(offer, told))
 
 
-def _call_row(row: core.ControlRowState | None, told: core.ControlOutcome | None) -> CallRow | None:
-    """The row core drew, an ended one with the told outcome core draws it for, None where core lists no row."""
-    match row, told:
+def _call_row(offer: core.Offer, told: core.ControlOutcome | None) -> CallRow | None:
+    """The row core draws for the offer, an ended one with the told outcome core draws it for and core's answer to
+    whether it calls again, None where core lists no row.
+    """
+    match core.control_row(offer, told), told:
         case core.ControlRowState.ENDED, core.ControlOutcome() as outcome:
-            return EndedRow(outcome)
+            return EndedRow(outcome, core.calls_again(offer))
         case (
             core.ControlRowState.AVAILABLE | core.ControlRowState.INVITING | core.ControlRowState.HERE
         ) as open_row, _:

@@ -11,6 +11,7 @@ from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import dealt_table
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.page_states import announcement
 from tests.e2e.support.people import DESKTOP, McpAgent
@@ -57,7 +58,7 @@ def role_at(table: PlayingTable, seat: int) -> str:
 
 
 def keeps(days: int) -> str:
-    return text(SOURCE_LANGUAGE, "table.chairKeeps", count=days)
+    return kit_text("aiMark.keeps", count=days)
 
 
 def chair(person: Page, *facts: str) -> Locator:

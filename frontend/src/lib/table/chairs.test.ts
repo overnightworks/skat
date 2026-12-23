@@ -1,3 +1,4 @@
+import { loadKitWords } from "overnightworks-design/words";
 import { describe, expect, it } from "vitest";
 import { declaringAt, FOREHAND, kontraWith, MIDDLEHAND, playing, REARHAND, table } from "#lib/cues.fixtures.ts";
 import type { SeatRefusalLine } from "#lib/seatRefusal.ts";
@@ -8,7 +9,7 @@ import { chairScenes, seatsOnTurn, viewerIsOnTurn } from "./chairs.ts";
 import { sitQuestionLine } from "#lib/openChair.ts";
 import { resolve } from "$app/paths";
 import { REACTION_TOKENS } from "#lib/wire.ts";
-import { words } from "#lib/words.ts";
+import { language, words } from "#lib/words.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
 import { LOST_GAME, ramschResult, table as withResult } from "#lib/result.fixtures.ts";
 import { NO_RESULT_INPUT } from "./result.ts";
@@ -16,6 +17,8 @@ import { NOTHING_SERIES_TALK } from "./seriesScene.ts";
 import { pageScene, seatSentence, surfaceScene, told, type Said } from "./scene.ts";
 import { gameRows } from "./request.ts";
 import { NO_TRICK_INPUT } from "./trick.ts";
+
+const kitWords = await loadKitWords(language);
 
 // A hand in its auction with every card still held; `changes` are what a case is about.
 function inHand(changes: Partial<Hand> = {}): Table {
@@ -136,7 +139,7 @@ describe("chairScenes", () => {
         seats = withChair(seats, MIDDLEHAND, { occupant_name: "Karl", occupant_kind: "agent" });
         seats = withChair(seats, REARHAND, { occupant_name: null, occupant_kind: null });
 
-        expect(chairScenes(seats)).toEqual([
+        expect(chairScenes(seats, kitWords)).toEqual([
             {
                 seat: FOREHAND,
                 place: "left",
@@ -220,7 +223,7 @@ describe("chairScenes", () => {
         { name: "a newcomer's and a new series' nought", total: 0, text: "0" },
         { name: "a negative total with the minus sign", total: -24, text: "−24" },
     ])("carries a coaster with $name, named as the coaster with it", ({ total, text }) => {
-        const [chair] = chairScenes(withChair(BETWEEN_HANDS, FOREHAND, { occupant_name: "Anna", total }));
+        const [chair] = chairScenes(withChair(BETWEEN_HANDS, FOREHAND, { occupant_name: "Anna", total }), kitWords);
 
         expect(chair?.coaster).toEqual({ text, name: `${words["table.objectCoaster"]} ${text}` });
     });
@@ -228,7 +231,7 @@ describe("chairScenes", () => {
     it("carries no coaster before the first result and at a free chair", () => {
         const seats = withChair(BETWEEN_HANDS, REARHAND, { occupant_name: null, occupant_kind: null });
 
-        expect(chairScenes(seats).map(({ coaster }) => coaster)).toEqual([null, null, null]);
+        expect(chairScenes(seats, kitWords).map(({ coaster }) => coaster)).toEqual([null, null, null]);
     });
 
     it("names the bell after the sitter at the chair the page offers it at, and offers none at a free chair", () => {
@@ -238,7 +241,7 @@ describe("chairScenes", () => {
         });
         const nudging = { offeredAt: (seat: number) => seat !== REARHAND, grumblingAt: () => null };
 
-        expect(chairScenes(seats, { nudging }).map(({ bell }) => bell)).toEqual([
+        expect(chairScenes(seats, kitWords, { nudging }).map(({ bell }) => bell)).toEqual([
             `Anna ${words["table.nudge"]}`,
             null,
             null,
@@ -251,7 +254,7 @@ describe("chairScenes", () => {
             grumblingAt: (seat: number) => (seat === MIDDLEHAND ? "Hetz mich nicht!" : null),
         };
 
-        expect(chairScenes(BETWEEN_HANDS, { nudging }).map(({ grumble }) => grumble)).toEqual([
+        expect(chairScenes(BETWEEN_HANDS, kitWords, { nudging }).map(({ grumble }) => grumble)).toEqual([
             null,
             "Hetz mich nicht!",
             null,
@@ -268,7 +271,7 @@ describe("chairScenes", () => {
             factor: 8,
         });
 
-        const [first, second, third] = chairScenes(table(1, [10, 10, 10], { kontra })).toSorted(
+        const [first, second, third] = chairScenes(table(1, [10, 10, 10], { kontra }), kitWords).toSorted(
             (left, right) => left.seat - right.seat,
         );
 
@@ -276,8 +279,8 @@ describe("chairScenes", () => {
     });
 
     it.each([
-        { case: "30 days", days: 30, name: "Karl, KI, merkt sich 30 Tage" },
-        { case: "a single day", days: 1, name: "Karl, KI, merkt sich 1 Tag" },
+        { case: "30 days", days: 30, name: `Karl, KI, ${kitWords["aiMark.keeps"](30)}` },
+        { case: "a single day", days: 1, name: `Karl, KI, ${kitWords["aiMark.keeps"](1)}` },
         { case: "no period", days: null, name: "Karl, KI" },
     ])("tells an agent's keep period in its sitter and its name: $case", ({ days, name }) => {
         const seats = withChair(BETWEEN_HANDS, MIDDLEHAND, {
@@ -286,7 +289,7 @@ describe("chairScenes", () => {
             keep_days: days,
         });
 
-        const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
+        const chair = chairScenes(seats, kitWords).find((each) => each.seat === MIDDLEHAND);
 
         expect(chair).toMatchObject({ sitter: { kind: "agent", keepDays: days }, name });
     });
@@ -314,7 +317,7 @@ describe("chairScenes", () => {
                 turn_state: stated,
             });
 
-            const chair = chairScenes(seats).find((each) => each.seat === MIDDLEHAND);
+            const chair = chairScenes(seats, kitWords).find((each) => each.seat === MIDDLEHAND);
 
             expect(chair).toMatchObject({ sitter, name: "Karl, KI", thinkingName });
         },
@@ -328,7 +331,7 @@ describe("chairScenes", () => {
             turn_state: stated,
         });
 
-        const thinking = [chairScenes(seats), chairScenes(seats)].map((chairs) => {
+        const thinking = [chairScenes(seats, kitWords), chairScenes(seats, kitWords)].map((chairs) => {
             const sitter = chairs.find((each) => each.seat === MIDDLEHAND)?.sitter;
             return sitter?.kind === "agent" ? sitter.thinking : undefined;
         });
@@ -347,7 +350,7 @@ describe("chairScenes", () => {
         };
         const pushed = inHand({ ramsch: true, declaring: null, pushing });
 
-        const [first, second] = chairScenes(pushed).toSorted((left, right) => left.seat - right.seat);
+        const [first, second] = chairScenes(pushed, kitWords).toSorted((left, right) => left.seat - right.seat);
 
         expect(first?.pushed).toBe(false);
         expect(second).toMatchObject({ pushed: true });
@@ -359,7 +362,7 @@ describe("chairScenes", () => {
             kontra: kontraWith({ first_card_waits_on: [REARHAND], first_card_declined: [FOREHAND] }),
         });
 
-        const [declined, , owing] = chairScenes(waiting).toSorted((left, right) => left.seat - right.seat);
+        const [declined, , owing] = chairScenes(waiting, kitWords).toSorted((left, right) => left.seat - right.seat);
 
         expect(declined).toMatchObject({
             marks: ["declined"],
@@ -371,14 +374,14 @@ describe("chairScenes", () => {
     it("leaves no chair on turn while a finished trick rests or glides", () => {
         const running = table(1, [10, 9, 1], { current: [] });
 
-        expect(chairScenes(running, { trickMoving: true }).some(({ onTurn }) => onTurn)).toBe(false);
-        expect(chairScenes(running).some(({ onTurn }) => onTurn)).toBe(true);
+        expect(chairScenes(running, kitWords, { trickMoving: true }).some(({ onTurn }) => onTurn)).toBe(false);
+        expect(chairScenes(running, kitWords).some(({ onTurn }) => onTurn)).toBe(true);
     });
 
     it("tells each chair's position, the dealer, the cards left and the turn in a hand", () => {
         const running = table(1, [10, 9, 1], { current: [] });
 
-        expect(chairScenes(running).map(({ hand, onTurn, name }) => ({ hand, onTurn, name }))).toEqual([
+        expect(chairScenes(running, kitWords).map(({ hand, onTurn, name }) => ({ hand, onTurn, name }))).toEqual([
             {
                 hand: { position: "forehand", dealer: false, cardsLeft: 10 },
                 onTurn: true,
@@ -401,7 +404,7 @@ describe("chairScenes", () => {
         let seats = withChair(inHand(), FOREHAND, { is_mine: true });
         seats = withChair(seats, MIDDLEHAND, { is_away: true });
 
-        const [away, , own] = chairScenes(seats);
+        const [away, , own] = chairScenes(seats, kitWords);
 
         expect(own).toMatchObject({ who: "Du", whoTyped: false, mine: true, name: "Du, Vorhand, 10 Karten" });
         expect(away).toMatchObject({
@@ -416,7 +419,7 @@ describe("chairScenes", () => {
             occupant_kind: null,
         });
 
-        const freed = chairScenes(waiting).find((chair) => chair.seat === REARHAND);
+        const freed = chairScenes(waiting, kitWords).find((chair) => chair.seat === REARHAND);
 
         expect(freed).toMatchObject({
             sitter: { kind: "free" },
@@ -430,7 +433,7 @@ describe("chairScenes", () => {
         const cards = [{ suit: "herz", rank: "ten" } as const];
         const open = table(6, [8, 8, 8], { current: [], openHands: [{ seat: FOREHAND, cards }] });
 
-        const opens = chairScenes(open).map((chair) => [chair.seat, chair.open]);
+        const opens = chairScenes(open, kitWords).map((chair) => [chair.seat, chair.open]);
 
         expect(opens).toEqual(
             expect.arrayContaining([
@@ -448,13 +451,15 @@ describe("chairScenes", () => {
         const cards = [{ suit: "herz", rank: "ten" } as const];
         const open = table(6, [8, 7, 8], { current: [], openHands: [{ seat: FOREHAND, cards }] });
 
-        const chair = chairScenes(withChair(open, REARHAND, { is_mine: true })).find((each) => each.seat === seat);
+        const chair = chairScenes(withChair(open, REARHAND, { is_mine: true }), kitWords).find(
+            (each) => each.seat === seat,
+        );
 
         expect(chair?.faceDown).toBe(expected);
     });
 
     it("tells no cards held face down between hands", () => {
-        expect(chairScenes(BETWEEN_HANDS).map((chair) => chair.faceDown)).toEqual([null, null, null]);
+        expect(chairScenes(BETWEEN_HANDS, kitWords).map((chair) => chair.faceDown)).toEqual([null, null, null]);
     });
 
     it("tells the word of a chair freed after it bid without a name", () => {
@@ -467,7 +472,7 @@ describe("chairScenes", () => {
             { occupant_name: null, occupant_kind: null },
         );
 
-        const scene = chairScenes(freed).find((chair) => chair.seat === REARHAND);
+        const scene = chairScenes(freed, kitWords).find((chair) => chair.seat === REARHAND);
 
         expect(scene?.name).toContain(words["table.chairSays"]({ name: words["table.seatFree"], word: "18" }));
     });
@@ -475,7 +480,7 @@ describe("chairScenes", () => {
     it("stands the viewer's own chair near and the two others left and right in playing order", () => {
         const seats = withChair(inHand(), MIDDLEHAND, { is_mine: true });
 
-        expect(chairScenes(seats).map(({ seat, place }) => ({ seat, place }))).toEqual([
+        expect(chairScenes(seats, kitWords).map(({ seat, place }) => ({ seat, place }))).toEqual([
             { seat: REARHAND, place: "left" },
             { seat: FOREHAND, place: "right" },
             { seat: MIDDLEHAND, place: "near" },
@@ -486,7 +491,9 @@ describe("chairScenes", () => {
         { who: "the sitter who tapped", seat: 1, mark: words["table.readyMark"], ready: true },
         { who: "a sitter who has not tapped yet", seat: 2, mark: words["table.notReadyMark"], ready: false },
     ])("tells $who in the chair's name while the result stands", ({ seat, mark, ready }) => {
-        const chair = chairScenes(withResult(3, {}, { 1: { ready: true } })).find((each) => each.seat === seat);
+        const chair = chairScenes(withResult(3, {}, { 1: { ready: true } }), kitWords).find(
+            (each) => each.seat === seat,
+        );
 
         expect(chair).toMatchObject({ ready });
         expect(chair?.name).toContain(mark);
@@ -500,7 +507,7 @@ describe("chairScenes", () => {
         },
         { case: "the result stands", source: withResult(3, {}) },
     ])("names the declarer's chair „spielt“ and the two others „Gegenspiel“ while $case", ({ source }) => {
-        const scenes = chairScenes(source);
+        const scenes = chairScenes(source, kitWords);
 
         expect(scenes.map(({ seat, role }) => [seat, role])).toEqual(
             expect.arrayContaining([
@@ -523,27 +530,27 @@ describe("chairScenes", () => {
         { case: "a hand is passed in", source: { ...BETWEEN_HANDS, passed_in: { next_dealer_seat: MIDDLEHAND } } },
         { case: "no hand runs", source: BETWEEN_HANDS },
     ])("names no role while $case", ({ source }) => {
-        expect(chairScenes(source).map(({ role }) => role)).toEqual([null, null, null]);
+        expect(chairScenes(source, kitWords).map(({ role }) => role)).toEqual([null, null, null]);
     });
 
     it("tells no tap of a free chair and none while no result stands", () => {
-        const free = chairScenes(withResult(3, {}, { 2: { occupant_name: null, occupant_kind: null } }));
+        const free = chairScenes(withResult(3, {}, { 2: { occupant_name: null, occupant_kind: null } }), kitWords);
 
         expect(free.find((each) => each.seat === 2)).toMatchObject({ ready: null });
-        expect(chairScenes(withResult(3, null)).map((each) => each.ready)).toEqual([null, null, null]);
+        expect(chairScenes(withResult(3, null), kitWords).map((each) => each.ready)).toEqual([null, null, null]);
     });
 
     it("tells no tap while the series' end takes the result's place", () => {
         const proposal = { proposer_seat: 2, agreed_seats: [2], answer_by: "2026-11-19T12:01:00Z" };
         const asking = { ...withResult(3, {}), series: seriesAt({ end_proposal: proposal }) };
 
-        expect(chairScenes(asking).map((each) => each.ready)).toEqual([null, null, null]);
+        expect(chairScenes(asking, kitWords).map((each) => each.ready)).toEqual([null, null, null]);
     });
 
     it("tells the taps again once the proposal is refused, as the result card returns", () => {
         const refused = { ...withResult(3, {}, { 1: { ready: true } }), series: seriesAt({ end_refused_seats: [2] }) };
 
-        const taps = new Map(chairScenes(refused).map((each) => [each.seat, each.ready]));
+        const taps = new Map(chairScenes(refused, kitWords).map((each) => [each.seat, each.ready]));
 
         expect([taps.get(1), taps.get(2)]).toEqual([true, false]);
     });
@@ -561,14 +568,14 @@ describe("surfaceScene", () => {
     };
 
     it("names the table for its landmark and carries the chairs, the taps and the seat sentence", () => {
-        const scene = surfaceScene(BETWEEN_HANDS, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
+        const scene = surfaceScene(BETWEEN_HANDS, kitWords, { lamp: 2 }, { ...SAID, notice: "Anna ist aufgestanden" });
 
         expect(scene).toEqual({
             page: null,
             status: null,
             framed: false,
             name: "Skattisch",
-            chairs: chairScenes(BETWEEN_HANDS),
+            chairs: chairScenes(BETWEEN_HANDS, kitWords),
             seeThrough: new Set(),
             taps: { lamp: 2 },
             watchers: BETWEEN_HANDS.watchers,
@@ -615,7 +622,7 @@ describe("surfaceScene", () => {
     it("carries the call the page lies framed in and the chairs that show its video through", () => {
         const call = { framed: true, seeThrough: new Set([2]) };
 
-        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { call });
+        const scene = surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { call });
 
         expect([scene.framed, scene.seeThrough]).toEqual([true, call.seeThrough]);
     });
@@ -623,14 +630,14 @@ describe("surfaceScene", () => {
     it("hands what the page holds of the nudge on to its chairs", () => {
         const nudging = { offeredAt: () => false, grumblingAt: () => "Hetz mich nicht!" };
 
-        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { nudging });
+        const scene = surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { nudging });
 
-        expect(scene.chairs).toEqual(chairScenes(BETWEEN_HANDS, { nudging }));
+        expect(scene.chairs).toEqual(chairScenes(BETWEEN_HANDS, kitWords, { nudging }));
         expect(scene.chairs[0]?.grumble).toBe("Hetz mich nicht!");
     });
 
     it("carries a tray key for every emote of the wire, each named by a word of its own", () => {
-        const { tray } = surfaceScene(BETWEEN_HANDS, {}, SAID).reactions;
+        const { tray } = surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID).reactions;
         const named = tray.map(({ word }) => word);
 
         expect(tray.map(({ emote }) => emote)).toEqual(REACTION_TOKENS);
@@ -641,7 +648,7 @@ describe("surfaceScene", () => {
     it("carries what the page's stream brought of the agents, with the table's id and its watchers", () => {
         const agents = { streamedVersion: 7, seatedAgents: "Nova", shown: true };
 
-        const scene = surfaceScene(BETWEEN_HANDS, {}, SAID, { agents });
+        const scene = surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { agents });
 
         expect(scene.agents).toEqual({
             ...agents,
@@ -662,35 +669,35 @@ describe("surfaceScene", () => {
             { occupant_name: "Nova", occupant_kind: "agent", turn_state: null },
         );
 
-        expect(surfaceScene(seats, {}, SAID).agents.stopped).toEqual({ Karl: "budget_spent" });
+        expect(surfaceScene(seats, kitWords, {}, SAID).agents.stopped).toEqual({ Karl: "budget_spent" });
     });
 
     it("lays the deck at the dealer's side and holds the viewer's bid bar while the page deals, and neither else", () => {
         const sitting = withChair(inHand(), FOREHAND, { is_mine: true });
-        const dealerPlace = chairScenes(sitting).find((chair) => chair.hand?.dealer)?.place;
+        const dealerPlace = chairScenes(sitting, kitWords).find((chair) => chair.hand?.dealer)?.place;
 
-        const dealing = surfaceScene(sitting, {}, SAID, { dealing: true });
-        const dealt = surfaceScene(sitting, {}, SAID);
+        const dealing = surfaceScene(sitting, kitWords, {}, SAID, { dealing: true });
+        const dealt = surfaceScene(sitting, kitWords, {}, SAID);
 
         expect(dealerPlace).toBeDefined();
         expect(dealing.deck).toBe(dealerPlace);
         expect(dealing.auction).toEqual(auctionOf(sitting, true));
         expect(dealt.deck).toBeNull();
         expect(dealt.auction).toEqual(auctionOf(sitting));
-        expect(surfaceScene(BETWEEN_HANDS, {}, SAID, { dealing: true }).deck).toBeNull();
+        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { dealing: true }).deck).toBeNull();
     });
 
     it("carries the motion set in force through to the scene, none while no motion is in force", () => {
-        const moving = surfaceScene(BETWEEN_HANDS, {}, SAID, {
+        const moving = surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, {
             trick: { ...NO_TRICK_INPUT, motion: "verspielt" },
         });
 
         expect(moving.motion).toBe("verspielt");
-        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).motion).toBeUndefined();
+        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID).motion).toBeUndefined();
     });
 
     it("names the lobby key and marks it with the count of the tables that wait and says where it leads", () => {
-        const scene = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, waiting: 3 });
+        const scene = surfaceScene(BETWEEN_HANDS, kitWords, {}, { ...SAID, waiting: 3 });
 
         expect(scene.lobby).toEqual({ name: words["table.lobbyWaiting"](3), href: resolve("/(start)"), mark: "3" });
     });
@@ -705,24 +712,24 @@ describe("surfaceScene", () => {
         };
         const withPoints = { ...BETWEEN_HANDS, options: { ...official, show_running_points: true } };
 
-        expect(surfaceScene({ ...BETWEEN_HANDS, options: official }, {}, SAID).rules.map((row) => row.id)).toEqual([
-            "official",
-        ]);
-        expect(surfaceScene(withPoints, {}, SAID).rules.map((row) => row.id)).toEqual(["points"]);
-        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).rules).toEqual([]);
+        expect(
+            surfaceScene({ ...BETWEEN_HANDS, options: official }, kitWords, {}, SAID).rules.map((row) => row.id),
+        ).toEqual(["official"]);
+        expect(surfaceScene(withPoints, kitWords, {}, SAID).rules.map((row) => row.id)).toEqual(["points"]);
+        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID).rules).toEqual([]);
     });
 
     it("tells a watcher from a sitter and a running hand from none", () => {
         const sitting = withChair(inHand(), FOREHAND, { is_mine: true });
 
-        expect(surfaceScene(BETWEEN_HANDS, {}, SAID)).toMatchObject({ seated: false, handRuns: false });
-        expect(surfaceScene(sitting, {}, SAID)).toMatchObject({ seated: true, handRuns: true });
+        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID)).toMatchObject({ seated: false, handRuns: false });
+        expect(surfaceScene(sitting, kitWords, {}, SAID)).toMatchObject({ seated: true, handRuns: true });
     });
 
     it("asks about the open chair a tap named while the hand waits, naming whose cards the sitter takes over", () => {
         const open = withChair(inHand({ waiting_seat: 2 }), 2, { occupant_name: null, former_holder_name: "Nova" });
 
-        const scene = surfaceScene(open, {}, { ...SAID, asking: 2 });
+        const scene = surfaceScene(open, kitWords, {}, { ...SAID, asking: 2 });
 
         expect(scene.question).toEqual({ seat: 2, line: sitQuestionLine("Nova") });
     });
@@ -736,7 +743,7 @@ describe("surfaceScene", () => {
             hand: withChair(inHand(), 2, { occupant_name: null }),
         },
     ])("asks nothing when $case", ({ asking, hand }) => {
-        expect(surfaceScene(hand, {}, { ...SAID, asking }).question).toBeNull();
+        expect(surfaceScene(hand, kitWords, {}, { ...SAID, asking }).question).toBeNull();
     });
 
     it("carries the sentence of a refused chair and says it aloud as plain text", () => {
@@ -746,34 +753,39 @@ describe("surfaceScene", () => {
             choiceUrl: null,
         };
 
-        const refused = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, refusal });
+        const refused = surfaceScene(BETWEEN_HANDS, kitWords, {}, { ...SAID, refusal });
 
         expect([refused.refusal, told(refused)]).toEqual([refusal, "Agent dabei"]);
     });
 
     it("says who got the chair and what could not be sent as sentences, and the first of the notices aloud", () => {
-        const taken = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt", taken: "Cleo", note: "Nein" });
-        const failed = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt", note: "Nein" });
-        const seated = surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt" });
+        const taken = surfaceScene(
+            BETWEEN_HANDS,
+            kitWords,
+            {},
+            { ...SAID, notice: "Anna sitzt", taken: "Cleo", note: "Nein" },
+        );
+        const failed = surfaceScene(BETWEEN_HANDS, kitWords, {}, { ...SAID, notice: "Anna sitzt", note: "Nein" });
+        const seated = surfaceScene(BETWEEN_HANDS, kitWords, {}, { ...SAID, notice: "Anna sitzt" });
 
         expect(taken.taken).toBe(`${words["table.seatTaken"]} Cleo`);
         expect(told(taken)).toBe(taken.taken);
         expect(told(failed)).toBe("Nein");
         expect(told(seated)).toBe("Anna sitzt");
-        expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID))).toBeNull();
+        expect(told(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID))).toBeNull();
     });
 
     it("says who threw what last, after what the table says of itself", () => {
         const reactions = { thrown: [], sentence: "Anna Feuer" };
 
-        expect(told(surfaceScene(BETWEEN_HANDS, {}, SAID, { reactions }))).toBe("Anna Feuer");
-        expect(told(surfaceScene(BETWEEN_HANDS, {}, { ...SAID, notice: "Anna sitzt" }, { reactions }))).toBe(
+        expect(told(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { reactions }))).toBe("Anna Feuer");
+        expect(told(surfaceScene(BETWEEN_HANDS, kitWords, {}, { ...SAID, notice: "Anna sitzt" }, { reactions }))).toBe(
             "Anna sitzt. Anna Feuer",
         );
     });
 
     it("carries the status of a lost line and never says it aloud", () => {
-        const lost = surfaceScene(BETWEEN_HANDS, {}, SAID, { status: words["table.reconnecting"] });
+        const lost = surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { status: words["table.reconnecting"] });
 
         expect([lost.status, told(lost)]).toEqual([words["table.reconnecting"], null]);
     });
@@ -781,19 +793,19 @@ describe("surfaceScene", () => {
     it("tells a plan taken back after what could not be sent and before who left or sat", () => {
         const withNotice = { ...SAID, notice: "Anna sitzt", planTakenBack: "Dein Limit ist weg" };
 
-        const back = surfaceScene(BETWEEN_HANDS, {}, withNotice);
-        const failed = surfaceScene(BETWEEN_HANDS, {}, { ...withNotice, note: "Nein" });
+        const back = surfaceScene(BETWEEN_HANDS, kitWords, {}, withNotice);
+        const failed = surfaceScene(BETWEEN_HANDS, kitWords, {}, { ...withNotice, note: "Nein" });
 
         expect(back.planTakenBack).toBe("Dein Limit ist weg");
         expect(told(back)).toBe("Dein Limit ist weg");
         expect(told(failed)).toBe("Nein");
-        expect(surfaceScene(BETWEEN_HANDS, {}, SAID).planTakenBack).toBeNull();
+        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID).planTakenBack).toBeNull();
     });
 
     it("says the result's sentence while it stands and no sentence of the chairs, once", () => {
         const input = { ...NO_RESULT_INPUT, counted: 3, said: 3 };
-        const appeared = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: input });
-        const later = surfaceScene(withResult(3, LOST_GAME), {}, SAID, { result: { ...input, said: null } });
+        const appeared = surfaceScene(withResult(3, LOST_GAME), kitWords, {}, SAID, { result: input });
+        const later = surfaceScene(withResult(3, LOST_GAME), kitWords, {}, SAID, { result: { ...input, said: null } });
 
         expect(told(appeared)).toBe(appeared.result?.sentence);
         expect(told(later)).toBeNull();
@@ -803,6 +815,7 @@ describe("surfaceScene", () => {
         const input = { ...NO_RESULT_INPUT, counted: 3, said: 3 };
         const both = surfaceScene(
             withResult(3, {}),
+            kitWords,
             {},
             { ...SAID, notice: "Anna sitzt", note: "Nein" },
             { result: input },
