@@ -83,23 +83,6 @@
     }
 }
 
-/* Held upright, the room the Anruf key takes is too little for the taken tricks beside the total's coaster: they move
-   under the plate, and the tags run under the name and the coaster. */
-@media (orientation: portrait) {
-    [data-look="lampe"]:has(.call-key) .chair[data-place="near"]:has(.taps) {
-        grid-template-columns: auto 1fr;
-        grid-template-areas: "portrait plate" "portrait pile";
-    }
-
-    [data-look="lampe"]:has(.call-key) .chair[data-place="near"] .card:has(.taps) .tags {
-        grid-column: 1 / -1;
-    }
-
-    [data-look="lampe"]:has(.call-key) .chair[data-place="near"] .card:has(.taps) .taps {
-        grid-row: 1;
-    }
-}
-
 @media (min-width: 600px) {
     /* Wide enough for the word in every language. */
     [data-look="lampe"] {
@@ -337,6 +320,17 @@
     grid-column: 2;
     grid-row: 1 / span 3;
     margin-top: 0;
+}
+
+/* Held upright, the bar is too narrow for the tags beside the coaster: they run under the name and the coaster. */
+@media (orientation: portrait) {
+    [data-look="lampe"] .chair[data-place="near"] .card:has(.taps) .tags {
+        grid-column: 1 / -1;
+    }
+
+    [data-look="lampe"] .chair[data-place="near"] .card:has(.taps) .taps {
+        grid-row: 1;
+    }
 }
 
 /* The cowbell a nudge rings hangs from its strap over the portrait, wherever the chair stands, and swings from the top
