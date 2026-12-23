@@ -569,6 +569,7 @@ const translated = {
     "table.takeOverApostrophe": (gaps: { readonly name: string }) => "You take over " + gaps.name + "’s cards.",
     "table.takeOverUnnamed": "You take over the cards of this seat.",
     "logout.button": "Log out",
+    "push.confirmation": "Skat can now ring on this device.",
     "start.rulePoints": "Show running points",
     "start.rulePointsLine": "Everyone sees the points during play",
     "start.ruleSets": "Rules",

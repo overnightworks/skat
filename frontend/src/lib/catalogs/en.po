@@ -1901,6 +1901,10 @@ msgctxt "logout.button"
 msgid "Abmelden"
 msgstr "Log out"
 
+msgctxt "push.confirmation"
+msgid "Skat kann jetzt auf diesem Gerät klingeln."
+msgstr "Skat can now ring on this device."
+
 msgctxt "start.rulePoints"
 msgid "Laufende Augen zeigen"
 msgstr "Show running points"

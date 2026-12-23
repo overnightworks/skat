@@ -2,14 +2,14 @@ import argparse
 import logging
 import signal
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, NotRequired, TypedDict, Unpack
+from typing import TYPE_CHECKING, Final, NotRequired, TypedDict, Unpack
 
 import logline
 import structlog
 import uvicorn
 from sqlalchemy.engine import make_url
 
-from skat.host.app import PodLinks, create_app
+from skat.host.app import STANDARD_CLOCKS, PodLinks, WebPush, create_app
 from skat.store.migrate import ReadinessProbe, create_store_engine, migrate, require_served_revision
 from skat.store.redis_clients import (
     shared_held_answers,
@@ -28,9 +28,10 @@ from skat.table.service import TableService
 from skat.web.constants import GRACEFUL_SHUTDOWN_SECONDS
 from skat.web.presence_timers import PRODUCTION_TIMERS, PresenceTimers
 from skat.web.routes import BUILD_DIRECTORY
-from skat.web.secret_files import read_secret_file
+from skat.web.secret_files import StartRefusedError, read_secret_file
 from skat.web.settings import DatabaseSettings, ServerSettings, from_environment
 from skat.web.sign_in import ISSUER_OVER_HTTPS, LoggingAuditSink
+from skat.web_push.sender import VapidKey, WebPushSender
 
 if TYPE_CHECKING:
     import socket
@@ -38,10 +39,15 @@ if TYPE_CHECKING:
     from pathlib import Path
     from types import FrameType
 
+    import httpx2
     from fastapi import FastAPI
     from sqlalchemy import Engine
+    from webauth.ports import WallClock
     from webauth.web_auth import IssuerCalls
 
+
+# A push's whole send ends below uvicorn's bound on running work, so a stopping pod normally finishes it.
+WEB_PUSH_TIME_LIMIT_SECONDS: Final = GRACEFUL_SHUTDOWN_SECONDS - 1
 
 log = structlog.get_logger()
 _STEP_LOGGER = logging.getLogger(__name__)
@@ -109,6 +115,27 @@ def create_database_engine(settings: DatabaseSettings) -> Engine:
     return create_store_engine(url.render_as_string(hide_password=False))
 
 
+def web_push_sender(
+    settings: ServerSettings,
+    *,
+    wall_clock: WallClock = STANDARD_CLOCKS.wall,
+    time_limit_seconds: float = WEB_PUSH_TIME_LIMIT_SECONDS,
+    transport: httpx2.AsyncBaseTransport | None = None,
+) -> WebPushSender:
+    """The sender of web pushes: signed with the key in its file and naming the public origin as their contact."""
+    pem = read_secret_file(settings.web_push_key_file, "web_push_key_file")
+    key = VapidKey.from_pem(pem.get_secret_value())
+    if key is None:
+        raise StartRefusedError("web_push_key_file names no P-256 private key as PKCS#8 PEM")
+    return WebPushSender(
+        key,
+        contact=settings.public_origin,
+        wall_clock=wall_clock,
+        time_limit_seconds=time_limit_seconds,
+        transport=transport,
+    )
+
+
 def command_line_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="skat")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -168,6 +195,7 @@ def _run(
             migrate(create_database_engine(database), operator_account_id=database.operator_account_id)
         return
     settings = from_environment(ServerSettings)
+    sender = web_push_sender(settings)
     engine = create_database_engine(settings)
     require_served_revision(engine)
     app = create_app(
@@ -175,7 +203,7 @@ def _run(
         page_build=build_directory,
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
-        web_push=PostgresWebPushSubscriptions(engine),
+        web_push=WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),
         pods=PodLinks(
             rate_limits=shared_rate_limits(settings.redis_url),

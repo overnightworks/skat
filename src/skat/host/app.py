@@ -96,6 +96,7 @@ if TYPE_CHECKING:
     from skat.web.sign_in import ExpirableSessions
     from skat.web.wakes import WakeChannel
     from skat.web.web_push import WebPushSubscriptions
+    from skat.web_push.sender import WebPushSender
 
 
 UNPLAYED_SWEEP_SECONDS: Final = 3600
@@ -144,6 +145,14 @@ def end_with_sigterm() -> None:
 def _agent_changes(store: PlaceStore) -> ResourceChanges:
     """The changes the pods tell their listening agents through `store`."""
     return ResourceChanges(store)
+
+
+@dataclass(frozen=True, kw_only=True)
+class WebPush:
+    """What the web push routes work with: the store of the browsers' subscriptions and the sender that rings them."""
+
+    subscriptions: WebPushSubscriptions
+    sender: WebPushSender
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -636,7 +645,7 @@ def create_app(
     page_build: Path,
     tables: TableService,
     rule_sets: RuleSetService,
-    web_push: WebPushSubscriptions,
+    web_push: WebPush,
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
@@ -672,7 +681,9 @@ def create_app(
     caller_groups = _caller_groups(relying_party, sign_in_configs, stores, pods.held_answers)
     app.include_router(create_calling_router(tables, presence, roster, caller_groups))
     app.include_router(create_rule_sets_router(rule_sets))
-    app.include_router(create_web_push_router(web_push))
+    app.include_router(
+        create_web_push_router(web_push.subscriptions, web_push.sender, public_origin=settings.public_origin)
+    )
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(
