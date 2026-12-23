@@ -31,7 +31,7 @@ from tests.support.skat_process import CHECKOUT_SOURCE, SkatProcess, migrate_as_
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 EXPAND = ("CREATE TABLE added_by_a_newer_release (id integer PRIMARY KEY)",)
 ANOTHER_EXPAND = ("CREATE TABLE added_by_a_later_release (id integer PRIMARY KEY)",)

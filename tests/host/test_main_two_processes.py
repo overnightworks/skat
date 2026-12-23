@@ -23,7 +23,7 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 FORM_POST = {"content-type": "application/x-www-form-urlencoded", "origin": TEST_PUBLIC_ORIGIN}
 IDLED = timedelta(hours=1)

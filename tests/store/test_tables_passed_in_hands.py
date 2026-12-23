@@ -49,7 +49,7 @@ from tests.support.series_store import (
 )
 from tests.support.stored_game import Game, StoredHand, restarted
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 BAGUETTE = TableOptions(baguette=BaguetteOptions())
 RAMSCH = RamschSetting(

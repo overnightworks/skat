@@ -10,7 +10,7 @@ from tests.support.migrations import migrated_from, only_row, run_in_transaction
 from tests.support.rule_set_rows import sets_of
 from tests.support.series_store import series_rows
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 COUNT_OF_HANDS = text("SELECT count(*) FROM passed_in_hands")
 

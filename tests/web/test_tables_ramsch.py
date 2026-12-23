@@ -38,6 +38,8 @@ from tests.web.support.ramsch_stage import list_rows, read
 from tests.web.support.series import deal_next, headers_of, play_the_dealt_series, tap_new_series, tap_weiter
 from tests.web.support.skat import streams_of
 
+pytestmark = pytest.mark.integration
+
 SEATS = {position: seat for seat, position in positions_from(DEALER_SEAT).items()}
 FOREHAND_SEAT, MIDDLEHAND_SEAT, REARHAND_SEAT = SEATS[FOREHAND], SEATS[MIDDLEHAND], SEATS[REARHAND]
 POINTS = {"occasion": "passed-in", "scoring": "points", "jungfrau": "doubles-loser", "durchmarsch": "wins-120"}

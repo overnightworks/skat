@@ -5,6 +5,8 @@ from tandem import Roster
 
 from skat.web.presence_roster import AgentHolders, Present
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("streams_settled", "agents_settled", "settled"),

@@ -2,12 +2,15 @@
 for its recovery, and none for a run that found nothing to do.
 """
 
+import pytest
 from fastapi.testclient import TestClient
 from logline import Outcome
 from logline.testing import captured
 
 from skat.table.service import TableService
 from tests.support.unplayed_tables import UNPLAYED_DAYS, UnplayedTables
+
+pytestmark = pytest.mark.integration
 
 EVENT = "table_sweep.ended"
 

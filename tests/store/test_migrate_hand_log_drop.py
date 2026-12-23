@@ -17,7 +17,7 @@ from tests.support.step_tables import (
 from tests.support.stored_game import save
 from tests.support.table_rows import stored_value
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 DEALT_SCENES = {scene.name: scene for scene in scenes() if scene.dealt}
 RUNNING_HANDS = {

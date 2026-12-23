@@ -19,7 +19,7 @@ from tests.support.migrations import (
     upgrade_to,
 )
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 STORE_TABLES = {
     "tables",

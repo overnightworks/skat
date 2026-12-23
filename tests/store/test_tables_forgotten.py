@@ -14,7 +14,7 @@ from tests.support.series_store import ALL_THREE, pass_the_hand_in
 from tests.support.stored_game import ENDED_AT, Game, ended_at, listed_game
 from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 ENDED_TABLE_DAYS = 7
 FORGOTTEN_AT = ENDED_AT + timedelta(days=ENDED_TABLE_DAYS)

@@ -27,6 +27,8 @@ from tests.web.support.series import deal_the_next_game
 from tests.web.support.skat import FakeTime, running_skat, stored, streams_of
 from tests.web.support.two_agents import FOREHAND_SEAT, REARHAND_SEAT, TwoAgentsTable
 
+pytestmark = pytest.mark.integration
+
 OTHER_AGENT_SUBJECT = "other-agent-subject"
 STALE = {"refused": "stale_invitation"}
 SPONSOR_AWAY = {"refused": "sponsor_away"}

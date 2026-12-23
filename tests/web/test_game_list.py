@@ -10,6 +10,8 @@ from tests.support.payload_cards import DEALER_SEAT
 from tests.web.support.series import play_a_series
 from tests.web.support.skat import FETCH, UNKNOWN_ID
 
+pytestmark = pytest.mark.integration
+
 
 def read_list(skat, headers, table_id):
     skat.client.cookies.clear()

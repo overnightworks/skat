@@ -18,7 +18,7 @@ from tests.support.hand_log_scenes import (
 )
 from tests.support.stored_game import ended_at, save
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 SCENES = {scene.name: scene for scene in scenes()}
 DEALT_SCENES = {name: scene for name, scene in SCENES.items() if scene.dealt}

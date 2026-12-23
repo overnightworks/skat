@@ -9,7 +9,7 @@ from redis import Redis
 
 from skat.store.redis_clients import WAKE_KEY_PREFIX, shared_held_answers
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 SESSION = "session-of-anna"
 LAPSES_AFTER_SECONDS = 30

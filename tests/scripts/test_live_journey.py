@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from tests.support.pods import Pods
     from tests.support.two_pod_edge import TwoPodEdge
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 # Short enough to run in seconds. At this tick a run asks more in a minute than one address's request limit allows, so
 # only the run's length keeps it under; the longest, with one pod replaced, must still fit the replacement in its span.

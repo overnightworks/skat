@@ -11,6 +11,8 @@ from agents.member import SET_TURN_STATE_TOOL
 from skat.table.turn_state import THINKING_CAP_SECONDS
 from tests.web.support.skat import issuer_skat, streams_of
 
+pytestmark = pytest.mark.integration
+
 AGENTS_SEAT = 2
 NOT_HELD = {"refused": "not_held"}
 

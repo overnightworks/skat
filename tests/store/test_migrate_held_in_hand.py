@@ -10,7 +10,7 @@ from tests.support.attendance import streaming
 from tests.support.migrations import run_in_transaction, upgrade_to
 from tests.support.postgres import stored_table
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 TABLE = "0123456789abcdef0123456789abcdef"
 SUITS = "ARRAY['diamonds', 'hearts', 'spades', 'clubs']"

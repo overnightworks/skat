@@ -4,6 +4,8 @@ from skat.engine.deal import Deal, Position
 from skat.web.declaration_tokens import GameToken
 from tests.web.support.playing import HERZ_GAME, PLAIN_DEAL, PLAIN_HAND, Table, cards, game_of, three_pass
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 EVERY_VIEWER = [
     pytest.param(MIDDLEHAND, id="declarer"),

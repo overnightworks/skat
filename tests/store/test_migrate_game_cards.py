@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from skat.store.game_list import read_game_cards
 from tests.support.migrations import list_row, migrated_from, run_in_transaction
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 def card_row(pile="trick", seat=1, trick=1, place=1, suit="hearts", rank="ace", ordinal=1):

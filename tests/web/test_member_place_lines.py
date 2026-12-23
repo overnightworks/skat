@@ -14,6 +14,8 @@ from tests.web.support.ramsch_stage import step
 from tests.web.support.skat import AgentTable, issuer_skat
 from tests.web.support.two_agents import TwoAgentsTable
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 
 skat = pytest.fixture(name="skat")(issuer_skat)

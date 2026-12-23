@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 
     from tests.support.sign_in_settings import SignInSettings
 
+pytestmark = pytest.mark.integration
+
 SIGN_IN_BUDGET = RateLimitPolicy().sign_in
 DEFAULT_BUDGET = RateLimitPolicy().default
 SIGN_IN_BUDGET_REQUESTS = SIGN_IN_BUDGET.max_requests

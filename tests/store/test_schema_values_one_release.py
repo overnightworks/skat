@@ -8,7 +8,7 @@ from skat.store.schema import metadata
 from tests.support.migrations import FixtureRevision, has_revision, upgrade_to, write_revisions
 from tests.support.schema_contractions import admissions, schema_facts, unreadable_by_the_release_before
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 RELEASE_TAG_PATTERN = "v*"
 VERSIONS = "versions"

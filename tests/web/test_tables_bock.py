@@ -14,6 +14,8 @@ from tests.support.played_game import an_entry
 from tests.web.support.playing import HERZ_GAME, Table, bock_of, cards, gains_of, say, with_pending
 from tests.web.support.series import deal_next, headers_of, pass_the_hand_in, tap_new_series, tap_weiter
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND = Position.FOREHAND, Position.MIDDLEHAND
 # Played by the middlehand's Herz Hand game or Grand Hand game against the known deal, found by a seeded search.
 SIXTY_SIXTY = cards("S8 SA D9 SK DQ S7 H7 HK CJ CK SQ DT CT SJ HJ S9 HA C9 DJ CA H8 D8 C8 ST HQ C7 H9 D7 CQ HT")

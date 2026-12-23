@@ -88,6 +88,8 @@ from skat.web.tables import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+pytestmark = pytest.mark.integration
+
 
 def test_main_check_committed_wire_module_exits_clean() -> None:
     assert generate_wire.main(["--check"]) == 0

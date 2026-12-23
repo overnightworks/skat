@@ -13,7 +13,7 @@ from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.stored_game import Game, count_rows, count_steps_of_kind, person, seated_game
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 KONTRA, RE, SUPRA, HIRSCH = Word.KONTRA, Word.RE, Word.SUPRA, Word.HIRSCH

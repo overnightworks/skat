@@ -7,7 +7,7 @@ from skat.table.records import TableId
 from skat.table.service import TableService
 from tests.support.migrations import migrated_from, run_in_transaction
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromTablesStoredAtTheRevisionBefore:

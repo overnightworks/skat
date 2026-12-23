@@ -53,6 +53,8 @@ if TYPE_CHECKING:
     from httpx2 import Response
     from webauth.testing.single_process_stores import SingleProcessAccountStore, SingleProcessSessionStore
 
+pytestmark = pytest.mark.integration
+
 RETURN_TO_QUERY = SIGN_IN_PATHS.login_redirect.redirect_query_param
 SESSION_COOKIE = "__Host-session_id"
 PENDING_COOKIE_PREFIX = "__Host-oidc_pending_"

@@ -5,6 +5,8 @@ from tests.support.payload_cards import cards_in, wire_cards
 from tests.web.support.playing import FOREHAND, MIDDLEHAND, PLAIN_DEAL, REARHAND, cards
 from tests.web.support.ramsch_stage import accepted, read, stage_table
 
+pytestmark = pytest.mark.integration
+
 TWELVE = (*PLAIN_DEAL.forehand, *PLAIN_DEAL.skat)
 WITHOUT_JACKS = tuple(each for each in TWELVE if each.rank is not Rank.JACK)
 

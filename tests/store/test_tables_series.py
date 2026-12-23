@@ -53,7 +53,7 @@ from tests.support.series_store import (
 )
 from tests.support.stored_game import save
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 def series_of(transactions, table_id):

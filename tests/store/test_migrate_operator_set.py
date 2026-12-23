@@ -12,7 +12,7 @@ from tests.support.migrations import upgrade_to
 from tests.support.rule_set_rows import a_set, row_count, save, sets_of
 from tests.support.step_tables import add_columns
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture

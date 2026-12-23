@@ -12,6 +12,8 @@ from tests.web.support.agent import Agent, owners_agent, write_invitation
 from tests.web.support.playing import FOREHAND
 from tests.web.support.skat import running_skat, streams_of
 
+pytestmark = pytest.mark.integration
+
 OTHER_AGENT_SUBJECTS = ("agent-two-subject", "agent-three-subject")
 ROSTER_LOST = ConnectionError("the roster does not answer")
 

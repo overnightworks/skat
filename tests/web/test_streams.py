@@ -40,6 +40,8 @@ from tests.web.support.streams import (
     stream_of,
 )
 
+pytestmark = pytest.mark.integration
+
 IDLE_HEARTBEATS = 3
 
 

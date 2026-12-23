@@ -6,7 +6,7 @@ from skat.table.service import TableService
 from tests.support.seated_tables import seated_table
 from tests.web.support.skat import FakeTime, Skat
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 UNPLAYED_DAYS = 90
 

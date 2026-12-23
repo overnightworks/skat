@@ -16,6 +16,8 @@ from tests.web.support.agent import Agent, table_of_two_agents_and_a_person, vie
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import account_of, advance, changing_skat
 
+pytestmark = pytest.mark.integration
+
 REARHAND = Position.REARHAND
 AWAITED_AGENT_SUBJECT = "awaited-agent"
 OTHER_AGENT_SUBJECT = "other-agent"

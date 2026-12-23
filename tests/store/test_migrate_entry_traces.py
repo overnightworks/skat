@@ -5,7 +5,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.records import EntryTraces, TableId
 from tests.support.migrations import migrated_from
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 class TestFromATableTheRevisionBeforeWrote:

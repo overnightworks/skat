@@ -8,6 +8,8 @@ from tests.web.support.ramsch_stage import AgentRamschTable
 from tests.web.support.skat import issuer_skat
 from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
+pytestmark = pytest.mark.integration
+
 RAMSCH = {
     "ramsch": {"occasion": "passed-in", "scoring": "points", "jungfrau": "doubles-loser", "durchmarsch": "wins-120"}
 }

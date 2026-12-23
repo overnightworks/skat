@@ -24,6 +24,8 @@ from tests.web.support.skat import running_skat
 if TYPE_CHECKING:
     from enum import StrEnum
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(running_skat)
 
 # No table option answer or request carries this variant, so the text names it once the web can set it.

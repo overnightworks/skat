@@ -17,6 +17,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import Table, reason_of
 from tests.web.support.skat import FETCH, UNKNOWN_ID
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 BID, HOLD, PASS, PLAY = AuctionAction.BID, AuctionAction.HOLD, AuctionAction.PASS, AuctionAction.PLAY
 NOT_YOUR_TURN, OVER, STALE_VERSION = BidRefusal.NOT_YOUR_TURN, BidRefusal.OVER, Refusal.STALE_VERSION

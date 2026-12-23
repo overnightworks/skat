@@ -6,7 +6,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.records import TableId
 from tests.support.migrations import held_at, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 TABLE = "0123456789abcdef0123456789abcdef"
 STORED_INVITATION = (

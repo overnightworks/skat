@@ -51,6 +51,8 @@ from tests.web.support.shortening import (
 from tests.web.support.skat import AgentTable, HeldSkat, IssuerSkat, restarted, streams_of
 from tests.web.support.table_read import equals_the_page_where_it_holds_a_value
 
+pytestmark = pytest.mark.integration
+
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 # The declarer holds eight cards once he has played to the second trick.
 
