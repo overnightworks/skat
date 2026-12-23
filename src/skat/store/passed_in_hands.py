@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import CheckConstraint, Column, ForeignKeyConstraint, SmallInteger, Table, Text, insert, select
 
 from skat.engine.deal import SEATS
+from skat.store.game_list import seat_fields_from, seats_columns_of
 from skat.store.schema import metadata, one_of, series, unstored_steps
 from skat.table.game_list import PassedInHand
 from skat.table.records import OccupantKind
@@ -49,10 +50,7 @@ passed_in_hands = Table(
 
 def passed_in_hand_from(row: Row[Any]) -> PassedInHand:
     """The hand a stored row holds."""
-    accounts = (row.seat_1_account, row.seat_2_account, row.seat_3_account)
-    names = (row.seat_1_name, row.seat_2_name, row.seat_3_name)
-    kinds = (OccupantKind(row.seat_1_kind), OccupantKind(row.seat_2_kind), OccupantKind(row.seat_3_kind))
-    return PassedInHand(accounts, names, kinds, row.after_game)
+    return PassedInHand(**seat_fields_from(row, OccupantKind), after_game=row.after_game)
 
 
 def read_passed_in_hands(connection: Connection, table_id: str, series_number: int) -> tuple[PassedInHand, ...]:
@@ -65,14 +63,6 @@ def read_passed_in_hands(connection: Connection, table_id: str, series_number: i
     return tuple(passed_in_hand_from(row) for row in rows)
 
 
-def _row_of(hand: PassedInHand) -> dict[str, object]:
-    seats = zip(SEATS, hand.seat_accounts, hand.seat_names, hand.seat_kinds, strict=True)
-    values: dict[str, object] = {"after_game": hand.after_game}
-    for seat, account, name, kind in seats:
-        values |= {f"seat_{seat}_account": account, f"seat_{seat}_name": name, f"seat_{seat}_kind": kind.value}
-    return values
-
-
 def append_passed_in_hands(
     connection: Connection, table_id: str, series_number: int, hands: tuple[PassedInHand, ...]
 ) -> None:
@@ -81,4 +71,5 @@ def append_passed_in_hands(
     fresh = unstored_steps(table_id, stored, hands)
     for ordinal, hand in enumerate(fresh, start=len(stored) + 1):
         key = {"table_id": table_id, "series_number": series_number, "ordinal": ordinal}
-        connection.execute(insert(passed_in_hands).values(**key, **_row_of(hand)))
+        row = {**key, "after_game": hand.after_game, **seats_columns_of(hand)}
+        connection.execute(insert(passed_in_hands).values(row))

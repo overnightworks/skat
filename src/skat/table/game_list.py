@@ -146,18 +146,20 @@ class PassedInHand:
     after_game: int
 
 
-class _SeatFields(TypedDict):
+class SeatFields[Kind: OccupantKind | None](TypedDict):
+    """Who sat in a hand, by seat, as each of its records holds it; `Kind` says whether a kind may be missing."""
+
     seat_accounts: tuple[str, str, str]
     seat_names: tuple[str | None, str | None, str | None]
-    seat_kinds: tuple[OccupantKind, OccupantKind, OccupantKind]
+    seat_kinds: tuple[Kind, Kind, Kind]
 
 
-def _seat_fields(table: TableRecord) -> _SeatFields:
+def _seat_fields(table: TableRecord) -> SeatFields[OccupantKind]:
     """Who sits where as a hand ends, by seat."""
     occupants = tuple(chair.occupant for chair in table.chairs if chair.occupant is not None)
     # Every hand command is refused while a chair is open, so a hand ends with three seated people.
     first, second, third = occupants
-    return _SeatFields(
+    return SeatFields(
         seat_accounts=(first.account_id, second.account_id, third.account_id),
         seat_names=(first.display_name, second.display_name, third.display_name),
         seat_kinds=(first.kind, second.kind, third.kind),
