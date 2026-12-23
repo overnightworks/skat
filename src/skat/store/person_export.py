@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from skat.engine.cards import Card
     from skat.engine.deal import Position
     from skat.store.accounts import AccountRecord
+    from skat.store.hand_log import StepRow
     from skat.table.game_cards import GameCards
     from skat.table.game_list import GameEntry
     from skat.table.records import Chair, TableRecord
@@ -236,14 +237,41 @@ def _nudged(table: TableRecord, own: Chair) -> list[int]:
     ]
 
 
+def _count_left_out_of_hand(table: TableRecord, own: Chair | None, dealt: bool, left_out: Counter[LeftOut]) -> None:
+    """Counts the other seats that hold cards, steps, a vote or a nudge, and the skat."""
+    others = set(SEATS) if dealt else _seats_that_acted(table)
+    left_out[LeftOut.HAND_SEAT] += len(others - ({own.seat} if own else set()))
+    left_out[LeftOut.SKAT] += table.hand is not None
+
+
+def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow]) -> _Entry:
+    """What the running or last hand holds for the seat at `position`: its cards, steps, claim and demand."""
+    declaring = declaring_of(table)
+    declarer = declaring is not None and declaring.declarer is position
+    asked = table.progress.give_up
+    demanded = table.progress.give_up_demanded
+    return _given(
+        cards=None if table.hand is None else _cards(table.hand.hands[position]),
+        # The declarer's take, put-back and declaration are stored without a position.
+        steps=[
+            _given(**{name: value for name, value in asdict(step).items() if name not in _NO_STEP_FACTS})
+            | {"kind": step.kind.value}
+            for step in steps
+            if step.position == POSITION_TEXT[position]
+            or (declarer and step.position is None and step.kind is not StepKind.DEAL)
+        ],
+        claim=ANNOUNCEMENT_TEXT[asked.claim]
+        if isinstance(asked, ShorteningAsked) and asked.asker is position
+        else None,
+        demanded=ANNOUNCEMENT_TEXT[demanded] if declarer and demanded is not Announcement.NONE else None,
+    )
+
+
 def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) -> _Entry | None:
     """Her part of the table's hand and votes, by the seat she holds; a chair she left counts as another's."""
     own = seat_of(table, places.subject)
     steps = encoded(table)
-    dealt = table.hand is not None or bool(steps)
-    others = set(SEATS) if dealt else _seats_that_acted(table)
-    left_out[LeftOut.HAND_SEAT] += len(others - ({own.seat} if own else set()))
-    left_out[LeftOut.SKAT] += table.hand is not None
+    _count_left_out_of_hand(table, own, table.hand is not None or bool(steps), left_out)
     if own is None:
         return None
     position = None if table.dealer is None else positions_from(table.dealer)[own.seat]
@@ -251,25 +279,7 @@ def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) 
     said = votes if position is None else [*_answers(table, position), *votes]
     entry = _given(answers=said, nudged=_nudged(table, own))
     if position is not None:
-        declaring = declaring_of(table)
-        declarer = declaring is not None and declaring.declarer is position
-        asked = table.progress.give_up
-        demanded = table.progress.give_up_demanded
-        entry |= _given(
-            cards=None if table.hand is None else _cards(table.hand.hands[position]),
-            # The declarer's take, put-back and declaration are stored without a position.
-            steps=[
-                _given(**{name: value for name, value in asdict(step).items() if name not in _NO_STEP_FACTS})
-                | {"kind": step.kind.value}
-                for step in steps
-                if step.position == POSITION_TEXT[position]
-                or (declarer and step.position is None and step.kind is not StepKind.DEAL)
-            ],
-            claim=ANNOUNCEMENT_TEXT[asked.claim]
-            if isinstance(asked, ShorteningAsked) and asked.asker is position
-            else None,
-            demanded=ANNOUNCEMENT_TEXT[demanded] if declarer and demanded is not Announcement.NONE else None,
-        )
+        entry |= _held_at(table, position, steps)
     return {"table": table.id.value, "seat": own.seat} | entry if entry else None
 
 
