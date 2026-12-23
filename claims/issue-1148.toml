@@ -1,0 +1,8 @@
+claim_id = "6d9631d25cd54ec5b96663b8109f247d"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "16ede54f242533eb041cb0dae810b1c2f662049e"
+branch = "claude/issue-1148-bid-scale-one-frame-later"
+scope = ["frontend/src/lib/looks/lampe/BidPanel.svelte", "frontend/src/lib/looks/lampe/BidScale.svelte", "frontend/src/lib/looks/lampe/BidScale.svelte.test.ts", "frontend/src/lib/looks/lampe/auction.css", "tests/e2e/test_table_bid_scale.py"]
+opened_commit = "8a615a511ad1007880f57689c680c15dddc50384"
+whole_reason = "The scale leaves the hand's frame in one change: the component, its caller, its reserved height and their proof."
