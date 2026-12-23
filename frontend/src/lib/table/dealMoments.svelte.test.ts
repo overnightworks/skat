@@ -146,7 +146,7 @@ describe("the deal's moment", () => {
         expect([...backs, ...skat].flatMap(({ rear }) => rear.playing)).toEqual([]);
     });
 
-    it("plays the wave and the sort on the own cards two frames after the flights, under which they stay", () => {
+    it("plays the wave and the sort on the own cards after the flights, under which they stay", () => {
         const { own, backs, skat } = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
         start();
