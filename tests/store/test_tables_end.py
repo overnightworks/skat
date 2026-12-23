@@ -47,7 +47,7 @@ from tests.support.table_rows import (
     wait_until_a_session_waits_for_a_lock,
 )
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 HAND_TABLES = ("hand_cards", "hand_steps", "hands")
 

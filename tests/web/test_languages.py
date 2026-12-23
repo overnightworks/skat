@@ -15,6 +15,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import skat_app
 
+pytestmark = pytest.mark.integration
+
 
 def member_client(
     sign_in_settings,

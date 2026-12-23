@@ -36,6 +36,8 @@ from tests.web.support.ramsch_stage import accepted, list_rows, play_stage, read
 from tests.web.support.series import deal_next, headers_of, tap_new_series, tap_weiter
 from tests.web.support.skat import AgentTable, issuer_skat
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 

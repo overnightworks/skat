@@ -13,6 +13,8 @@ from skat.web.mcp import DECLARE_GAME_TOOL, READ_SERIES_LIST_TOOL, READ_TABLE_TO
 from skat.web.tables import TableAnswer
 from tests.web.support.skat import issuer_skat
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 

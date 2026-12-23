@@ -24,6 +24,8 @@ from tests.web.support.calling import inviting
 from tests.web.support.changes import RecordedChanges
 from tests.web.support.skat import FakeTime, Skat, account_of, advance, changing_skat, stored_but_for_the_claims
 
+pytestmark = pytest.mark.integration
+
 MIDDLEHAND = Position.MIDDLEHAND
 OTHER_AGENT_SUBJECT = "other-agent-subject"
 TABLE = "a-table"

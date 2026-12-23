@@ -19,7 +19,7 @@ from skat.table.records import RamschOccasion, RamschSetting, TableId, TableOpti
 from tests.support.attendance import streaming
 from tests.support.stored_game import AUCTION_STEPS, StoredHand, count_steps_of_kind, person, restarted, seated_table_id
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 SETTING = RamschSetting(
     RamschOccasion.PASSED_IN,

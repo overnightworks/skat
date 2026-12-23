@@ -21,6 +21,8 @@ from tests.web.support.playing import DECLARER_SEAT, EIGHT_CARDS, Table, card, c
 from tests.web.support.presence import OvertakenStore, occupied_seats
 from tests.web.support.skat import Skat, streams_of
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 OPPONENTS = [pytest.param(FOREHAND, id="forehand"), pytest.param(REARHAND, id="rearhand")]
 # Seats: the declarer (middlehand) sits in seat 1, rearhand in seat 2, forehand in seat 3.

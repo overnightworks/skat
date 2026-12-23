@@ -20,7 +20,7 @@ from tests.support.postgres import service_on
 from tests.support.seated_tables import MOZART, SEATED, send_away_by_opener, table_held_by_mozart
 from tests.support.stored_game import AUCTION_STEPS, count_rows, count_steps_of_kind, person, save, seated_table_id
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER, VISITOR, _ = SEATED
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)

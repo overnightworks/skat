@@ -13,6 +13,8 @@ from skat.web_push.target import CheckedSubscription, checked_subscription
 from tests.support.push_service import Device, PushService
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
+pytestmark = pytest.mark.integration
+
 
 def decoded(text):
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))

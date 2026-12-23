@@ -46,6 +46,8 @@ from tests.web.support.streams import (
     stream_of,
 )
 
+pytestmark = pytest.mark.integration
+
 
 class TestPauseSweep:
     def test_asks_for_the_deal_of_a_table_whose_pause_is_over_with_who_is_connected_then(self, holding, time, deals):

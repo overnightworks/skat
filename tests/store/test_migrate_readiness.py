@@ -12,6 +12,8 @@ from skat.store.migrate import (
     ReadinessProbe,
 )
 
+pytestmark = pytest.mark.integration
+
 READY = DatabaseHealth(serves_queries=True, revision_served=True)
 UNREACHABLE = DatabaseHealth(serves_queries=False, revision_served=False)
 REVISION_NOT_SERVED = DatabaseHealth(serves_queries=True, revision_served=False)

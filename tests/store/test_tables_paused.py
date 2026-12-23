@@ -12,7 +12,7 @@ from skat.table.service import TableService
 from skat.table.transactions import PausedFacts
 from tests.support.seated_tables import seated_table
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER = Actor(account_id="account-anna", display_name="Anna")
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)

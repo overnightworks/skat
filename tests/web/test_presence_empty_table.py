@@ -20,6 +20,8 @@ from tests.web.support.presence import (
     serve_lapses,
 )
 
+pytestmark = pytest.mark.integration
+
 
 class TestTheEmptySweep:
     def test_asks_for_the_end_of_a_table_whose_wait_is_up_with_who_is_connected_then(self, holding, time, ends):

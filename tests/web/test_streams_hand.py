@@ -14,6 +14,8 @@ from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import FETCH, Skat, unnamed_lines
 from tests.web.support.streams import SHORT_HEARTBEAT_SECONDS, EventsRoute
 
+pytestmark = pytest.mark.integration
+
 BID_VALUE = 18
 
 

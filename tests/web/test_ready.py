@@ -28,6 +28,8 @@ from tests.web.support.presence import (
 from tests.web.support.series import agree_to_end, refuse_to_end
 from tests.web.support.skat import FakeTime, Skat, advance, streams_of, three_seated_and_a_watcher
 
+pytestmark = pytest.mark.integration
+
 FIRST_RESULT = 1
 
 

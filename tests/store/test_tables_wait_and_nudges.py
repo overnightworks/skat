@@ -38,7 +38,7 @@ from tests.support.table_rows import (
     wait_until_a_session_waits_for_a_lock,
 )
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 STEP_SECONDS = 5
 EVERYONE = streaming(actor.account_id for actor in SEATED)

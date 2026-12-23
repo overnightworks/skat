@@ -13,6 +13,8 @@ from tests.web.support.playing import HERZ_GAME, Table
 from tests.web.support.series import headers_of, pass_the_hand_in
 from tests.web.support.skat import FETCH, NAVIGATION, AgentTable, Skat
 
+pytestmark = pytest.mark.integration
+
 DEALT_AT = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
 

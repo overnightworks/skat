@@ -32,7 +32,7 @@ from tests.support.played_game import a_game_cards
 from tests.support.seated_tables import SEATED, seated_table
 from tests.support.stored_game import StoredHand, save
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 HAND_TABLES = ("hand_cards", "hand_steps")
 NOBODY_CONNECTED = streaming()

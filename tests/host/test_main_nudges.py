@@ -19,7 +19,7 @@ from tests.support.attendance import streaming
 if TYPE_CHECKING:
     from tests.support.pods import Pods
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 MINUTE_AND_MORE = timedelta(seconds=90)
 # Well under the stream's heartbeat, which also recovers a lost wake: a change that arrives in this time came by wake.

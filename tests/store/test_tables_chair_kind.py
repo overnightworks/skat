@@ -7,7 +7,7 @@ from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 PERSON = Actor(account_id="account-anna", display_name="Anna")
 AGENT = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)

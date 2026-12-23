@@ -18,6 +18,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import FOREHAND, MIDDLEHAND, REARHAND, Table
 from tests.web.support.skat import UNKNOWN_ID, WaitsOnTheClock, stored, streams_of
 
+pytestmark = pytest.mark.integration
+
 # Seats 1, 2 and 3 hold middlehand, rearhand and forehand; the middlehand is on turn.
 ON_TURN, SECOND, THIRD = 1, 2, 3
 

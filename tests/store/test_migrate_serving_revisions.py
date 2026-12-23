@@ -13,7 +13,7 @@ from tests.support.migrations import (
 )
 from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 HEAD = "head"
 EXPAND = ("SELECT 1",)

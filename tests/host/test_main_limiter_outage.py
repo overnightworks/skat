@@ -27,7 +27,7 @@ from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
 from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 # Short, so that a stream whose state changed shows the change within a moment of the next heartbeat.
 HEARTBEAT_SECONDS = 0.2

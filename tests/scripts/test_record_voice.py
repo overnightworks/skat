@@ -16,6 +16,8 @@ from skat.web.words import LANGUAGES
 if TYPE_CHECKING:
     from pathlib import Path
 
+pytestmark = pytest.mark.integration
+
 SERVICE = record_voice.Service("http://127.0.0.1:9/", "workload-token", "person-token")
 
 

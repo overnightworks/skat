@@ -42,6 +42,8 @@ from tests.support.pods import without_password
 from tests.support.sign_in_settings import throwaway_web_push_key
 from tests.support.skat_issuer import discovery_calls
 
+pytestmark = pytest.mark.integration
+
 
 class ServerRecorder:
     """Stands in for the server runner and keeps what it was asked to run."""
@@ -111,14 +113,12 @@ def configured_environment(sign_in_settings, monkeypatch, tmp_path):
     return configure
 
 
-@pytest.mark.postgres
 class TestMain:
     def test_starts_server_with_configured_host_and_port(self, server, configured_environment, database_url):
         configured_environment(database_url, host="127.0.0.1", port=9090)
         start_serving(server)
         assert [(run["host"], run["port"]) for run in server.runs] == [("127.0.0.1", 9090)]
 
-    @pytest.mark.redis
     def test_writes_each_request_of_the_served_app_as_one_json_line_of_the_skat_service(
         self, server, configured_environment, database_url, redis_url, capsys
     ):
@@ -130,7 +130,6 @@ class TestMain:
         request_lines = logline.testing.LogStream(capsys.readouterr().out).request_lines()
         assert [(line["service"], line["status"]) for line in request_lines] == [("skat", 200)]
 
-    @pytest.mark.redis
     def test_writes_a_started_and_a_stopped_line_around_the_serve_and_one_ready_line_when_the_app_is_served(
         self, server, configured_environment, database_url, redis_url, capsys
     ):
@@ -349,7 +348,6 @@ class TestMain:
         assert server.runs == []
 
 
-@pytest.mark.postgres
 class TestMigrate:
     @pytest.fixture
     def only_the_database_setting(self, monkeypatch, tmp_path, unmigrated_database_url):

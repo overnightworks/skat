@@ -11,6 +11,8 @@ from logline.testing import captured
 from skat.table.service import TableService
 from tests.support.unplayed_tables import UnplayedTables
 
+pytestmark = pytest.mark.integration
+
 EVENT = "end_answers_read.failed"
 
 

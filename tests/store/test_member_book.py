@@ -19,7 +19,7 @@ from tests.support.calls import call_facts, viewer_of
 from tests.support.faulty_tables import BothReadBeforeEitherWrites
 from tests.support.table_rows import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")

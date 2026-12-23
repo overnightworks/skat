@@ -15,7 +15,7 @@ from skat.table.reacting import (
     Thrown,
 )
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 TABLE_A = "a" * 32
 TABLE_B = "b" * 32

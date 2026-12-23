@@ -50,7 +50,7 @@ from tests.support.stored_game import AUCTION_STEPS, count_steps_of_kind, next_d
 from tests.support.table_rows import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.web.support.skat import FakeTime, Skat, streams_of
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER, VISITOR, THIRD_PLAYER = SEATED
 # A well-formed style id that no manifest names.

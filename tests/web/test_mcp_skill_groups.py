@@ -13,6 +13,8 @@ from tests.web.support.member_client import MemberClient
 from tests.web.support.skat import running_skat
 from tests.web.support.skill_groups import tools_named_by_skills
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(running_skat)
 
 GROUPS = ["skat-endings", "skat-ramsch", "skat-series"]

@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from tests.support.pods import Pods
     from tests.support.skat_process import SkatProcess
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 SEATS = 3
 TRICKS = 10

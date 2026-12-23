@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from tests.support.pods import Pods
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 # What a loaded runner may add to the pause and the sweep.
 MARGIN_SECONDS = 30

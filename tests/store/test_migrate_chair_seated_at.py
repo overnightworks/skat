@@ -3,7 +3,7 @@ from sqlalchemy import text
 
 from tests.support.migrations import upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 TABLE = "0123456789abcdef0123456789abcdef"
 TABLE_VERSION = 9

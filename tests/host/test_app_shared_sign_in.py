@@ -30,7 +30,7 @@ from tests.support.sign_in_settings import LOGIN_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.skat_issuer import SkatIssuer
 from tests.web.support.skat import mcp_message
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 FETCH = {"accept": "application/json"}
 FORM_POST = {"content-type": "application/x-www-form-urlencoded"}

@@ -14,7 +14,7 @@ from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.stored_game import seated_game
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 OPENER = Actor(account_id="account-opener", display_name="Anna")
 
