@@ -94,6 +94,7 @@
         face.kind === "table"
             ? surfaceScene(
                   face.table,
+                  kitWords,
                   tapCounts(),
                   {
                       notice: seatNote()?.text ?? null,
