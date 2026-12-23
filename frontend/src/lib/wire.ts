@@ -17,6 +17,9 @@ export const ACCOUNT_CONSOLE_PATH = "/account";
 export const TABLES_PATH = "/api/tables";
 export const RULE_SETS_PATH = "/api/rule-sets";
 export const LOBBY_EVENTS_PATH = "/api/lobby/events";
+export const SERVICE_WORKER_PATH = "/service-worker.js";
+export const WEB_PUSH_KEY_PATH = "/api/web-push/key";
+export const WEB_PUSH_SUBSCRIPTIONS_PATH = "/api/web-push/subscriptions";
 export const TABLE_PAGE_PREFIX = "/t/";
 export const TABLE_ID_PATTERN = "[0-9a-f]{32}";
 export const DEFAULT_TABLE_STYLE = "klassik";
@@ -512,6 +515,9 @@ export type InvitingAgentRowAnswer = {
     outcome: null;
     ends_in_seconds: number;
 };
+export type KeyAnswer = {
+    key: string;
+};
 export type KontraAnswer = {
     said: SaidWordAnswer[];
     factor: number;
@@ -848,6 +854,9 @@ export type StandingAnswer = {
     won: number;
     lost: number;
     place: number;
+};
+export type SubscriptionAnswer = {
+    id: string;
 };
 export type TableAnswer = {
     id: string;

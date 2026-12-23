@@ -5,6 +5,9 @@ DEFAULT_PORT = 8080
 
 HOME_PATH = "/"
 MANIFEST_PATH = "/manifest.webmanifest"
+# The root, so the worker's scope is all of Skat.
+SERVICE_WORKER_PATH = "/service-worker.js"
+WEB_PUSH_KEY_PATH = "/api/web-push/key"
 HEALTH_PATH = "/health"
 HEALTH_LIVE_PATH = f"{HEALTH_PATH}/live"
 # The edge probes, open without a session and outside the request limits and the Redis outage refusal.

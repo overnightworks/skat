@@ -24,7 +24,9 @@ from skat.web.constants import (
     LOGOUT_PATH,
     MANIFEST_PATH,
     NO_ACCESS_PATH,
+    SERVICE_WORKER_PATH,
     SIGN_IN_PATHS,
+    WEB_PUSH_KEY_PATH,
 )
 from skat.web.words import SOURCE_LANGUAGE
 from tests.support.fake_rule_sets import in_memory_rule_sets
@@ -166,6 +168,7 @@ class TestSignedOut:
             (ACCOUNT_PATH, FETCH_ACCEPT),
             (ACCOUNT_CONSOLE_PATH, FETCH_ACCEPT),
             ("/", {"accept": "*/*"}),
+            (WEB_PUSH_KEY_PATH, FETCH_ACCEPT),
         ],
     )
     def test_a_call_that_is_not_a_navigation_gets_401_and_no_location(self, application, path, headers):
@@ -213,13 +216,22 @@ class TestSignedOut:
     def test_every_file_and_page_that_is_not_public_stays_behind_the_sign_in(self, application, path):
         assert application.get(path, **FETCH_ACCEPT).status_code == 401
 
-    def test_the_version_file_is_public_because_the_page_asks_for_it_on_every_focus(self, application):
-        response = application.get(VERSION_FILE, **FETCH_ACCEPT)
+    @pytest.mark.parametrize(
+        "path",
+        [
+            pytest.param(VERSION_FILE, id="the version file, which the page asks for on every focus"),
+            pytest.param(SERVICE_WORKER_PATH, id="the service worker, which a signed-out device updates"),
+        ],
+    )
+    def test_what_must_reach_a_device_without_a_session_is_public_and_revalidated(self, application, path):
+        response = application.get(path, **FETCH_ACCEPT)
 
         assert (response.status_code, response.headers["cache-control"]) == (200, "no-cache")
 
     @pytest.mark.parametrize("method", ["POST", "PUT", "DELETE"])
-    @pytest.mark.parametrize("path", [LOGIN_PATH, CALL_SIGN_IN_PATH, NO_ACCESS_PATH, VERSION_FILE, IMMUTABLE_FILE])
+    @pytest.mark.parametrize(
+        "path", [LOGIN_PATH, CALL_SIGN_IN_PATH, NO_ACCESS_PATH, VERSION_FILE, IMMUTABLE_FILE, SERVICE_WORKER_PATH]
+    )
     def test_a_write_to_a_public_path_without_a_session_meets_the_gate(self, application, path, method):
         response = application.request(method, path, **{"sec-fetch-site": "same-origin"})
         assert response.status_code == 401

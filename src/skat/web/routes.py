@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from webauth.dependencies import request_theme
 from webauth.page_shell import PageBuildError, PageShell, SignInPageAddresses
+from webauth.policies import PathRules, PublicRule
 
 from skat.web.constants import (
     APP_ASSET_PATH,
@@ -20,6 +21,7 @@ from skat.web.constants import (
     LOGIN_PATH,
     MANIFEST_PATH,
     NO_ACCESS_PATH,
+    SERVICE_WORKER_PATH,
 )
 from skat.web.languages import APP_LANGUAGES, language_of_request
 from skat.web.mcp import Exclusion, excluded
@@ -30,17 +32,19 @@ if TYPE_CHECKING:
 
     from starlette.exceptions import HTTPException
     from webauth.page_shell import BuiltSignInPages, FramedSignInPage
-    from webauth.policies import PublicRule
 
 BUILD_DIRECTORY = Path(__file__).parent / "build"
 READ_METHODS = ["GET", "HEAD"]
-# The files of the build's root that the installed app needs, each with the type it is served as. The page links the
-# manifest with credentials, so the session gate keeps them behind the sign-in.
-INSTALL_FILES = {
+# The files of the build's root that the installed app and its push need, each with the type it is served as. The page
+# links the manifest with credentials, so the session gate keeps it and its icons behind the sign-in.
+ROOT_FILES = {
     MANIFEST_PATH: "application/manifest+json",
     "/icon-192.png": "image/png",
     "/icon-512.png": "image/png",
+    SERVICE_WORKER_PATH: "text/javascript",
 }
+# A push subscription outlives a session by far, and a repaired worker must reach its device without one.
+WORKER_PUBLIC_RULE = PublicRule(PathRules(exact=frozenset({SERVICE_WORKER_PATH})), methods=frozenset(READ_METHODS))
 # The first path segments that answer machines: an unknown address below them keeps its plain 404.
 _MACHINE_SEGMENTS = frozenset({"api", MCP_ENDPOINT_PATH.strip("/"), HEALTH_PATH.strip("/"), APP_ASSET_PATH.strip("/")})
 
@@ -65,12 +69,12 @@ class BuiltPages:
 
     @property
     def public_rules(self) -> tuple[PublicRule, ...]:
-        return (self.sign_in.public_rule, self.framed.public_rule)
+        return (self.sign_in.public_rule, self.framed.public_rule, WORKER_PUBLIC_RULE)
 
 
 def load_built_pages(build: Path) -> BuiltPages:
     """Reads the build once; a page is served in the language the request's session and browser ask for."""
-    missing = [path for path in INSTALL_FILES if not (build / path.lstrip("/")).is_file()]
+    missing = [path for path in ROOT_FILES if not (build / path.lstrip("/")).is_file()]
     if missing:
         raise PageBuildRefusedError(
             f"The page build under {build} is refused: it lacks {', '.join(missing)}; run make frontend"
@@ -102,9 +106,10 @@ def unknown_address_handler(pages: BuiltPages) -> Callable[[Request, Exception],
     return answer
 
 
-def _install_file(file: Path, media_type: str) -> Callable[[], Response]:
+def _root_file(file: Path, media_type: str) -> Callable[[], Response]:
     def serve() -> Response:
-        return FileResponse(file, media_type=media_type)
+        # Their names stay across releases, so a browser asks again before it uses what it holds.
+        return FileResponse(file, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
     return serve
 
@@ -130,10 +135,10 @@ def create_router(
     def home_page(request: Request) -> Response:
         return pages.shell.page(request)
 
-    for path, media_type in INSTALL_FILES.items():
+    for path, media_type in ROOT_FILES.items():
         router.add_api_route(
             path,
-            _install_file(pages.build / path.lstrip("/"), media_type),
+            _root_file(pages.build / path.lstrip("/"), media_type),
             methods=READ_METHODS,
             openapi_extra=excluded(Exclusion.BROWSER_PAGE),
         )
