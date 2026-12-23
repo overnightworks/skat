@@ -5,7 +5,7 @@ encrypted push, the worker and the notification are real, and only the browser's
 import json
 import os
 import secrets
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import pytest
 
@@ -13,6 +13,7 @@ from skat.web.constants import SERVICE_WORKER_PATH
 from skat.web.web_push import WEB_PUSH_SUBSCRIPTIONS_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import serving
+from tests.e2e.support.server import LOOPBACK_HOST
 from tests.support.polling import poll_until
 from tests.support.push_service import Device
 
@@ -76,11 +77,17 @@ TAP_THE_NOTIFICATION = """async () => {
 
 
 @pytest.fixture(scope="module")
-def browser(launch_browser: Callable[..., Browser]) -> Iterator[Browser]:
+def browser(launch_browser: Callable[..., Browser], browser_type_launch_args: dict[str, Any]) -> Iterator[Browser]:
     """The full Chromium, for the headless shell shows no notification. It reaches no session bus, so a test's
-    notification pops up on no desktop.
+    notification pops up on no desktop, and it finds no host but loopback, for its own background services would
+    otherwise call their maker.
     """
-    full = launch_browser(channel="chromium", env={**os.environ, "DBUS_SESSION_BUS_ADDRESS": "disabled:"})
+    loopback_only = f"--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE {LOOPBACK_HOST}"
+    full = launch_browser(
+        channel="chromium",
+        args=[*browser_type_launch_args["args"], loopback_only],
+        env={**os.environ, "DBUS_SESSION_BUS_ADDRESS": "disabled:"},
+    )
     yield full
     full.close()
 
