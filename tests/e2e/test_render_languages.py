@@ -284,6 +284,11 @@ def assert_render_pass_of_each_text(page: Page, language: Language, surface: Sur
     )
 
 
+def table_surface(open_it: Callable[[Visit], Page]) -> Surface:
+    """A surface of the table, whose boxes overflow the same way whatever its moment."""
+    return Surface(open_it, THE_TABLE_OVERFLOWS, THE_TABLE_DECORATIONS, on_the_table=True)
+
+
 SURFACES = [
     pytest.param(Surface(sign_in_page(LOGIN_PATH, 200, "signIn.logIn")), id="signed-out"),
     pytest.param(Surface(sign_in_page(CALL_SIGN_IN_PATH, 200, "signIn.logIn")), id="call"),
@@ -292,51 +297,11 @@ SURFACES = [
     pytest.param(Surface(hydrated_call_sign_in_page), id="call-hydrated"),
     pytest.param(Surface(start_page_with_an_open_table, allow_overflow=THE_LOBBY_OVERFLOWS), id="start"),
     pytest.param(Surface(error_page), id="page-not-found"),
-    pytest.param(
-        Surface(
-            table_while_bidding,
-            allow_overflow=THE_TABLE_OVERFLOWS,
-            allow_overflow_with_content=THE_TABLE_DECORATIONS,
-            on_the_table=True,
-        ),
-        id="table-bidding",
-    ),
-    pytest.param(
-        Surface(
-            table_while_the_declarer_declares,
-            allow_overflow=THE_TABLE_OVERFLOWS,
-            allow_overflow_with_content=THE_TABLE_DECORATIONS,
-            on_the_table=True,
-        ),
-        id="table-declaring",
-    ),
-    pytest.param(
-        Surface(
-            table_in_play_with_a_kontra_said,
-            allow_overflow=THE_TABLE_OVERFLOWS,
-            allow_overflow_with_content=THE_TABLE_DECORATIONS,
-            on_the_table=True,
-        ),
-        id="table-kontra",
-    ),
-    pytest.param(
-        Surface(
-            table_on_a_result(waiting=False),
-            allow_overflow=THE_TABLE_OVERFLOWS,
-            allow_overflow_with_content=THE_TABLE_DECORATIONS,
-            on_the_table=True,
-        ),
-        id="table-result",
-    ),
-    pytest.param(
-        Surface(
-            table_on_a_result(waiting=True),
-            allow_overflow=THE_TABLE_OVERFLOWS,
-            allow_overflow_with_content=THE_TABLE_DECORATIONS,
-            on_the_table=True,
-        ),
-        id="table-weiter-bar-waiting",
-    ),
+    pytest.param(table_surface(table_while_bidding), id="table-bidding"),
+    pytest.param(table_surface(table_while_the_declarer_declares), id="table-declaring"),
+    pytest.param(table_surface(table_in_play_with_a_kontra_said), id="table-kontra"),
+    pytest.param(table_surface(table_on_a_result(waiting=False)), id="table-result"),
+    pytest.param(table_surface(table_on_a_result(waiting=True)), id="table-weiter-bar-waiting"),
 ]
 
 
