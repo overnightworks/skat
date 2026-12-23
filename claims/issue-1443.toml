@@ -1,0 +1,8 @@
+claim_id = "cff7459080334a48bc2806acb83cccea"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "d9b1ee081db994473fbf5e86f2ddfe9b37455ba0"
+branch = "claude/issue-1443-call-windows"
+scope = ["docs/ARCHITECTURE.md", "docs/mockups/lampe.html", "frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/call.css", "frontend/src/lib/looks/lampe/chairs.css", "frontend/src/lib/looks/lampe/entry.ts", "frontend/src/lib/table/anchors.ts"]
+opened_commit = "d92558b7ae8b10ef6ea9de6b766a41b3adcb0156"
+whole_reason = "The window, its ring, its fixed place and what stands beside it are one layout: a window without the room beside it covers names and cards."
