@@ -126,6 +126,14 @@ def greet(call: Call) -> None:
     call.visitor.evaluate("greet()")
 
 
+def wait_for_the_lobby(call: Call, server: RunningServer) -> None:
+    """The chairs of an ended table go before the page does, so wait for its address and then for the lobby."""
+    frame = call.visitor.locator(FRAME).element_handle().content_frame()
+    assert frame is not None
+    frame.wait_for_url(f"{server.base_url}/")
+    expect(call.table.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
+
+
 def place_all(call: Call) -> list[str]:
     """The call places every key of the latest seats and draws its stand-ins."""
     keys = [seat["key"] for seat in call.visitor.evaluate("lastSeats()")["seats"]]
@@ -540,7 +548,7 @@ def test_a_page_that_leaves_the_table_answers_no_further_hello_with_seats(
             PostgresTableTransactions(framing_server.engine), table_id_of(call.path), datetime.now(UTC), None
         )
         # The open stream's next heartbeat reads the table a silent minute ended: the page leaves.
-        chairs_of(call.table).first.wait_for(state="detached")
+        wait_for_the_lobby(call, framing_server)
         call.visitor.evaluate(TWO_FRAMES)
         posted_before = len(seat_messages(call))
 
@@ -560,7 +568,7 @@ def test_a_table_opened_from_the_lobby_a_closed_table_left_for_posts_no_ready(
             PostgresTableTransactions(framing_server.engine), table_id_of(call.path), datetime.now(UTC), None
         )
         # The open stream's next heartbeat reads the table a silent minute ended: the page leaves for the lobby.
-        chairs_of(call.table).first.wait_for(state="detached")
+        wait_for_the_lobby(call, framing_server)
         call.table.get_by_role("button", name=NEW_TABLE_BUTTON).click()
 
         # The new table's page reads the call's origin once, and a `ready` would follow that answer.

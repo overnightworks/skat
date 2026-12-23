@@ -224,7 +224,13 @@
 
 /* The chair on turn stands in the lamp's light inside a brass ring; the ring and the word carry the turn, the light
    only follows them. */
-[data-look="lampe"] .chair[data-turn="true"] .portrait::before {
+[data-look="lampe"] .halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+}
+
+[data-look="lampe"] .halo::before {
     content: "";
     position: absolute;
     inset: calc(-7 * var(--u));
@@ -233,7 +239,7 @@
     box-shadow: 0 0 calc(14 * var(--u)) rgba(255, 210, 120, 0.8);
 }
 
-[data-look="lampe"] .chair[data-turn="true"] .portrait::after {
+[data-look="lampe"] .halo::after {
     content: "";
     position: absolute;
     inset: calc(-1 * var(--glow));
@@ -244,7 +250,7 @@
 
 /* In the portrait composition the right chair's light ends at the room's edge, where it is cut anyway, so it never widens the stage. */
 @media (orientation: portrait) {
-    [data-look="lampe"] .chair[data-turn="true"][data-place="right"] .portrait::after {
+    [data-look="lampe"] .chair[data-place="right"] .halo::after {
         inset: calc(-1 * var(--glow)) calc(-1 * var(--edge)) calc(-1 * var(--glow)) calc(-1 * var(--glow));
         border-radius: 0;
         background: radial-gradient(
@@ -270,7 +276,7 @@
     visibility: hidden;
 }
 
-[data-look="lampe"] .chair[data-see-through] .portrait::after {
+[data-look="lampe"] .chair[data-see-through] .halo::after {
     display: none;
 }
 

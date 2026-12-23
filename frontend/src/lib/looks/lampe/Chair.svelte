@@ -92,6 +92,9 @@
         <span class="pill" aria-hidden="true" {@attach marks({ role: "backdrop" })}></span>
     {/if}
     <span class="portrait" aria-hidden="true" {@attach marks(self)}>
+        {#if chair.onTurn}
+            <span class="halo"></span>
+        {/if}
         {#if sitter.kind === "free"}
             <span class="free">
                 {#if chair.free === "locked"}
