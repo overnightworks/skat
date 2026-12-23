@@ -71,9 +71,11 @@
     <div class="coasters">
         {#each view.rows as row (row.seat)}
             <div class="reck" class:win={row.won} data-seat={row.seat}>
-                <span class="dot" aria-hidden="true">{row.initial}</span>
+                <span class="dot typed-name" aria-hidden="true">{row.initial}</span>
                 <span class="nm">
-                    {row.name}{#if row.gone}<em>{words["table.seriesGone"]}</em>{/if}
+                    <span class:typed-name={row.typed}>{row.name}</span>{#if row.gone}<em>
+                            {words["table.seriesGone"]}
+                        </em>{/if}
                 </span>
                 <span class="dl" class:minus={row.gain <= 0}>{row.gainText}</span>
             </div>

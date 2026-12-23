@@ -298,7 +298,7 @@ const translated = {
     "result.course": "Course of the game",
     "result.declarerWins": (gaps: { readonly name: string }) => gaps.name + " wins",
     "result.declarerLoses": (gaps: { readonly name: string }) => gaps.name + " loses",
-    "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,
+    "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }): readonly (string | { readonly marker: "declarer" | "game"; readonly text: string })[] => [{ marker: "declarer", text: gaps.declarer }, ", ", { marker: "game", text: gaps.game }],
     "result.missedSchneider": "Schneider declared, not reached",
     "result.missedSchwarz": "Schwarz declared, not reached",
     "result.missedDemandedSchneider": "Schneider required, not reached",

@@ -142,6 +142,7 @@ describe("chairScenes", () => {
                 place: "left",
                 sitter: { kind: "person", name: "Anna", away: false },
                 who: "Anna",
+                whoTyped: true,
                 mine: false,
                 hand: null,
                 onTurn: false,
@@ -166,6 +167,7 @@ describe("chairScenes", () => {
                 place: "right",
                 sitter: { kind: "agent", name: "Karl", away: false, keepDays: null, stopped: null, thinking: null },
                 who: "Karl",
+                whoTyped: true,
                 mine: false,
                 hand: null,
                 onTurn: false,
@@ -190,6 +192,7 @@ describe("chairScenes", () => {
                 place: "near",
                 sitter: { kind: "free" },
                 who: "Frei",
+                whoTyped: false,
                 mine: false,
                 hand: null,
                 onTurn: false,
@@ -400,7 +403,7 @@ describe("chairScenes", () => {
 
         const [away, , own] = chairScenes(seats);
 
-        expect(own).toMatchObject({ who: "Du", mine: true, name: "Du, Vorhand, 10 Karten" });
+        expect(own).toMatchObject({ who: "Du", whoTyped: false, mine: true, name: "Du, Vorhand, 10 Karten" });
         expect(away).toMatchObject({
             sitter: { kind: "person", name: "player 2", away: true },
             name: "player 2, nicht da, Mittelhand, 10 Karten",

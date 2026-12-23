@@ -35,6 +35,8 @@ export type SeatCard = {
     seat: number;
     free: boolean;
     name: string;
+    // Whether the name is one a person typed, not the word for the own or a free chair.
+    typed: boolean;
     initial: string;
     agent: boolean;
     turn: boolean;
@@ -161,6 +163,7 @@ function seatOf(
         seat: chair.seat,
         free: name === null,
         name: chair.is_mine ? words["lobby.sideYou"] : (name ?? words["lobby.seatFree"]),
+        typed: !chair.is_mine && name !== null,
         initial: name === null ? "" : name.slice(0, 1),
         agent: chair.occupant_kind === "agent",
         turn: chair.is_turn,
