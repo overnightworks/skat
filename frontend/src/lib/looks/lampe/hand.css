@@ -399,13 +399,29 @@
 [data-look="lampe"] .play-row {
     position: absolute;
     right: calc(12 * var(--u));
-    bottom: calc(var(--peek) + var(--lift) + 66 * var(--u) + env(safe-area-inset-bottom));
+    --stands-at: calc(var(--peek) + var(--lift) + 66 * var(--u) + env(safe-area-inset-bottom));
+    bottom: var(--stands-at);
     z-index: 7;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: calc(8 * var(--u));
     max-width: calc(100% - 24 * var(--u));
+}
+
+/* Held upright, the viewer's chair grows by the rows its coaster, its tags and its taken tricks need: what stands above
+   it rises with it. With var() in it the declaration parses anywhere and a browser without anchor positioning would
+   unset the place, so only one that has it takes the rules. */
+@supports (anchor-name: --own-chair) {
+    @media (orientation: portrait) {
+        [data-look="lampe"]:has(.holding) .chair[data-place="near"] {
+            anchor-name: --own-chair;
+        }
+
+        [data-look="lampe"]:has(.holding) .play-row {
+            bottom: max(var(--stands-at), anchor(--own-chair top) + 4 * var(--u));
+        }
+    }
 }
 
 [data-look="lampe"] .word-keys {

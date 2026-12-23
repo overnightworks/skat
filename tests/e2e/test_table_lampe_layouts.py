@@ -2,14 +2,15 @@
 and played with the own chair, the hand and the key the table waits on in view at each step,
 and a game's sheet reads at 390 pixels.
 
-On the screens held upright the own name reads whole and no part of the own chair covers another, and the keys of the
-near row cover no part of the chair or of each other, with the Anruf key, without it and in a call's frame.
+On the screens held upright the own name reads whole and no part of the own chair covers another, the keys of the
+near row cover no part of the chair or of each other, and the play row covers no part of the chair, with the Anruf key,
+without it and in a call's frame.
 
 The module runs on `lampe` alone, which draws these layouts.
 """
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -29,7 +30,14 @@ from tests.e2e.support.call_frame import (
     table_url,
 )
 from tests.e2e.support.declaring import ANNOUNCE, button_of, hand_key
-from tests.e2e.support.hands import cards_to_play_now, deal_playing_table, pile_tricks_of, playable_cards, tap
+from tests.e2e.support.hands import (
+    card_in_hand,
+    cards_to_play_now,
+    deal_playing_table,
+    pile_tricks_of,
+    playable_cards,
+    tap,
+)
 from tests.e2e.support.lampe import (
     OUTERMOST_CARD_IN_VIEW,
     expect_the_own_chair_the_hand_and_the_waited_key_in_the_viewport,
@@ -44,7 +52,7 @@ from tests.support.played_game import CARDS_IN_A_GAME
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from playwright.sync_api import Frame, Locator
+    from playwright.sync_api import Frame, FrameLocator, Locator
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.hands import PlayingTable
@@ -58,9 +66,11 @@ CALL = text(SOURCE_LANGUAGE, "table.call")
 NEAR_CHAIR = '.chair[data-place="near"]'
 # The chair's box and whatever grows out of it.
 OWN_CHAIR = (NEAR_CHAIR, f"{NEAR_CHAIR} *")
+# What stands above the own chair: the line and keys of a turn in play.
+PLAY_ROW = ".play-row"
 CARDS_IN_A_TRICK = 3
-# Eight of a game's ten tricks.
-CARDS_BEFORE_THE_LAST_TRICKS = CARDS_IN_A_GAME - 2 * CARDS_IN_A_TRICK
+# Eight of a game's ten tricks and the lead of the ninth, which the seat on turn has to follow.
+CARDS_INTO_THE_NINTH_TRICK = CARDS_IN_A_GAME - 2 * CARDS_IN_A_TRICK + 1
 KEYS_OF_THE_NEAR_ROW = (".call-key", ".tray-key", ".last-key")
 TALL_UPRIGHT = {"viewport": {"width": 1200, "height": 1920}}
 # The browser lays boxes out at fractions of a pixel.
@@ -172,25 +182,49 @@ def expect_the_own_chair_to_read(scope: Page | Frame, keys: tuple[str, ...]) -> 
         assert covered_by(scope, key, (*OWN_CHAIR, *keys[position + 1 :])) == []
 
 
-def tricks_on_every_page(table: PlayingTable, tricks: int) -> int:
+def expect_the_panel_to_leave_the_own_chair(
+    table: PlayingTable, scope: Page | Frame, hand: Page | FrameLocator, seat: int, panel: str
+) -> None:
+    """`panel` stands on `seat`'s page and covers no part of its own chair; `hand` is where that page's cards are read.
+
+    Off turn the play row holds a line only for a card chosen ahead, so one is chosen, and taken back before it falls.
+    """
+    chosen = None
+    if panel == PLAY_ROW and seat != table.turn_seat():
+        chosen = card_in_hand(hand, sorted(table.own_cards(seat))[0])
+        tap(chosen)
+    expect(scope.locator(panel)).to_be_visible()
+    assert covered_by(scope, panel, OWN_CHAIR) == []
+    if chosen is not None:
+        tap(chosen)
+        expect(scope.locator(panel)).to_have_count(0)
+
+
+class Step(NamedTuple):
+    """Where the two games stand: the tricks on the piles, and the panel above the chair."""
+
+    table: PlayingTable
+    tricks: int
+    panel: str | None
+
+
+def shown_on_every_page(table: PlayingTable, tricks: int, panel: str | None = None) -> Step:
     for person in table.pages.values():
         expect(pile_tricks_of(person)).to_have_count(tricks)
-    return tricks
+    return Step(table, tricks, panel)
 
 
-def play_into_the_second_game_in_steps(table: PlayingTable) -> Iterator[int]:
-    """The first game up to its last tricks and its result, then the second up to its last tricks, where the total's
+def play_into_the_second_game_in_steps(table: PlayingTable) -> Iterator[Step]:
+    """The first game up to its ninth trick and its result, then the second up to its ninth trick, where the total's
     coaster lies on the chair beside the taken tricks; the declarer takes what he can, so his pile grows long.
-
-    Each step is shown on every seated person's page and yields how many tricks lie on the piles.
     """
-    played = table.play_until_the_declarer_takes_a_trick(at_most=CARDS_BEFORE_THE_LAST_TRICKS)
-    yield tricks_on_every_page(table, played // CARDS_IN_A_TRICK)
+    played = table.play_until_the_declarer_takes_a_trick(at_most=CARDS_INTO_THE_NINTH_TRICK)
+    yield shown_on_every_page(table, played // CARDS_IN_A_TRICK, PLAY_ROW)
     table.play_until_the_declarer_takes_a_trick()
-    yield tricks_on_every_page(table, 0)
+    yield shown_on_every_page(table, 0)
     second = table.deal_the_next_game()
-    played = second.play_until_the_declarer_takes_a_trick(at_most=CARDS_BEFORE_THE_LAST_TRICKS)
-    yield tricks_on_every_page(second, played // CARDS_IN_A_TRICK)
+    played = second.play_until_the_declarer_takes_a_trick(at_most=CARDS_INTO_THE_NINTH_TRICK)
+    yield shown_on_every_page(second, played // CARDS_IN_A_TRICK, PLAY_ROW)
 
 
 @pytest.mark.parametrize("call_app", [True, False], ids=["with-the-anruf-key", "without-a-call-origin"])
@@ -209,9 +243,11 @@ def test_the_own_chair_reads_whole_beside_the_keys_of_the_near_row_into_the_seco
         open_person, server, member_of, page_errors, {**form_factor, "server": server}, console=False
     )
 
-    for _ in play_into_the_second_game_in_steps(table):
-        for seated in table.pages.values():
+    for step in play_into_the_second_game_in_steps(table):
+        for seat, seated in step.table.pages.items():
             expect(seated.get_by_role("link", name=CALL)).to_have_count(int(call_app))
+            if step.panel is not None:
+                expect_the_panel_to_leave_the_own_chair(step.table, seated, seated, seat, step.panel)
             expect_the_own_chair_to_read(seated, KEYS_OF_THE_NEAR_ROW if call_app else KEYS_OF_THE_NEAR_ROW[1:])
 
 
@@ -228,14 +264,17 @@ def test_the_own_chair_reads_whole_in_a_calls_frame_into_the_second_game(
     address = table_url(framing_server, f"{TABLE_PAGE_PREFIX}{table.declaring.table_id}")
     held = page_holding(address, frame_of_size(*HOPIN_FRAME_SIZES["374x564"]))
 
-    for tricks in play_into_the_second_game_in_steps(table):
-        for seated in table.pages.values():
+    for step in play_into_the_second_game_in_steps(table):
+        for seat, seated in step.table.pages.items():
             framed = seated.context.new_page()
             with served_from(CALL_ORIGIN, framed, browser_coverage, held):
                 framed.goto(f"{CALL_ORIGIN}/")
-                expect(pile_tricks_of(framed.frame_locator(FRAME))).to_have_count(tricks)
+                call = framed.frame_locator(FRAME)
+                expect(pile_tricks_of(call)).to_have_count(step.tricks)
                 frame = framed.locator(FRAME).element_handle().content_frame()
                 assert frame is not None
+                if step.panel is not None:
+                    expect_the_panel_to_leave_the_own_chair(step.table, frame, call, seat, step.panel)
                 expect_the_own_chair_to_read(frame, KEYS_OF_THE_NEAR_ROW[1:])
             framed.close()
 
