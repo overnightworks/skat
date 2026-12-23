@@ -246,10 +246,12 @@ def _nudged(table: TableRecord, own: Chair) -> list[int]:
 
 
 def _shared(table: TableRecord, own: Chair, subject: str) -> bool:
-    """Whether another account sat on her chair in this hand. A step and most of what stays with a chair name no
-    account, so what that sitter did cannot be told from what she did.
+    """Whether another account may have sat on her chair in this hand. A step and most of what stays with a chair name
+    no account, so what that sitter did cannot be told from what she did. A passed-in hand keeps its steps and drops the
+    marks of who left a chair, so each of its chairs may have had another sitter.
     """
-    return any(mark.seat == own.seat and mark.account_id != subject for mark in table.progress.seats_held)
+    passed_in = table.hand is None and bool(table.progress.auction)
+    return passed_in or any(mark.seat == own.seat and mark.account_id != subject for mark in table.progress.seats_held)
 
 
 def _count_left_out_of_hand(

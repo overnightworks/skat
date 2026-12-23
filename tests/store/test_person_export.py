@@ -27,6 +27,7 @@ from skat.store.people import (
 )
 from skat.store.schema import RANK_TEXT, SUIT_TEXT, accounts
 from skat.store.tables import PostgresTableTransactions
+from skat.table.auction import apply_step
 from skat.table.game_list import GameEnding
 from skat.table.records import (
     HandProgress,
@@ -583,6 +584,33 @@ def test_who_takes_a_chair_in_a_running_hand_gets_nothing_the_earlier_sitter_did
         {"table": record.id.value, "seat": 1, "answers": ["voted-to-abort"], "cards": still_held}
     ]
     assert held.withheld == (others("other_account", 1), others("hand_seat", 3), others("skat", 1))
+
+
+def passed_in_after(change_of_sitter=lambda record: record):
+    """The table whose third pass ended the hand, `change_of_sitter` applied to its chairs before that pass."""
+    record = table_in(HandProgress())
+    for position in (Position.MIDDLEHAND, Position.REARHAND):
+        record = apply_step(record, Pass(position)).table
+    return apply_step(change_of_sitter(record), Pass(Position.FOREHAND)).table
+
+
+@pytest.mark.parametrize(
+    ("record", "subject"),
+    [
+        pytest.param(taken_over(passed_in_after(), MIDDLEHAND), TAKER, id="at a chair taken after the hand"),
+        pytest.param(
+            passed_in_after(lambda record: taken_over(record, MIDDLEHAND)),
+            TAKER,
+            id="at a chair taken during the hand",
+        ),
+        pytest.param(passed_in_after(), MIDDLEHAND, id="at a chair she passed from herself"),
+    ],
+)
+def test_a_passed_in_hands_pass_is_withheld_and_never_listed_as_the_sitters_step(engine, record, subject):
+    held = export_of_the_stored(engine, record, subject)
+
+    assert "hands" not in held.data
+    assert Withheld("hand_seat", 3, WithheldReason.OTHERS) in held.withheld
 
 
 @pytest.mark.parametrize(
