@@ -39,7 +39,7 @@ from skat.web.auction import TABLE_AUCTION_PASS_SUFFIX
 from skat.web.presence_timers import PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLES_PATH
 from tests.support.attendance import streaming
-from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, end_the_table, lapse_the_empty_wait
+from tests.support.ended_tables import end_the_table
 from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableTransactions
 from tests.support.played_game import after_the_first_game
 from tests.support.postgres import service_on
@@ -47,6 +47,7 @@ from tests.support.seated_tables import SEATED, seated_table
 from tests.support.series_store import read
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.stored_game import AUCTION_STEPS, count_steps_of_kind, next_deals
+from tests.support.table_rows import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.web.support.skat import FakeTime, Skat, streams_of
 
 pytestmark = pytest.mark.postgres

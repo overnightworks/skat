@@ -27,7 +27,6 @@ from skat.table.series_end import END_ANSWER_SECONDS
 from skat.table.service import TableService
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
-from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, FaultyTableTransactions
 from tests.support.held_writes import HeldWrite, HoldingAfterSave
 from tests.support.played_game import (
@@ -39,7 +38,14 @@ from tests.support.played_game import (
 )
 from tests.support.seated_tables import NOBODY_CONNECTED, OPENER, SEATED, seated_table, undealt_table
 from tests.support.stored_game import ended_at, listed_game, save
-from tests.support.table_rows import WorkInAThread, rows_of, table_value, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import (
+    POSTGRES_EMPTY_SECONDS,
+    WorkInAThread,
+    lapse_the_empty_wait,
+    rows_of,
+    table_value,
+    wait_until_a_session_waits_for_a_lock,
+)
 
 pytestmark = pytest.mark.postgres
 

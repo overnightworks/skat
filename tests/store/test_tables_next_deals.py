@@ -16,11 +16,17 @@ from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS, dealt_next, drawn_hand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
-from tests.support.ended_tables import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait, pass_in, pause_due_in
+from tests.support.ended_tables import pass_in
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table, undealt_table
 from tests.support.stored_game import ENDED_AT, ended_at
 from tests.support.stored_game import next_deals as stored_next_deals
-from tests.support.table_rows import WorkInAThread, wait_until_a_session_waits_for_a_lock
+from tests.support.table_rows import (
+    POSTGRES_EMPTY_SECONDS,
+    WorkInAThread,
+    lapse_the_empty_wait,
+    pause_due_in,
+    wait_until_a_session_waits_for_a_lock,
+)
 
 pytestmark = pytest.mark.postgres
 

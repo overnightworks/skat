@@ -20,7 +20,7 @@ from skat.table.rules import STAND_UP
 from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.ended_tables import pass_in, pause_due_in
+from tests.support.ended_tables import pass_in
 from tests.support.seated_tables import (
     OPENER,
     SEATED,
@@ -33,6 +33,7 @@ from tests.support.table_rows import (
     WorkInAThread,
     chair_columns,
     hold_due_in,
+    pause_due_in,
     table_value,
     wait_until_a_session_waits_for_a_lock,
 )
