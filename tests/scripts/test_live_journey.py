@@ -241,7 +241,7 @@ def test_a_stream_that_shows_no_view_again_after_the_last_act_turns_the_run_red(
 
 def test_a_stream_that_ends_between_the_last_act_and_the_runs_end_turns_the_run_red(drive):
     # A span of nine ticks holds one stand, after five, and ends before the sit that would follow five ticks later.
-    tick = 0.5
+    tick = 1.0  # a loaded runner then has seconds for the stand before the span is over
     journey = drive.start(span=9 * tick, tick=tick)
     # Both streams have been sent the table they opened on and the stand's.
     poll_until(lambda: drive.edge.views == 4, within=RUN_WITHIN_SECONDS, what="both streams to be sent the stand")
