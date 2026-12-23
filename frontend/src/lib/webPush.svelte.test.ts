@@ -273,6 +273,21 @@ describe("turning push off", () => {
         expect(browser.subscribed).toBe(false);
         expect(page.pushSwitch()).toMatchObject({ on: false, failed: false });
     });
+
+    it("leaves the row to the next visit when another tab holds the lock past its limit", async () => {
+        const { browser, page } = await turnedOn();
+        const other = await openPage();
+        browser.at.store = never;
+        void other.visitPush();
+        await settled();
+
+        const tap = page.turnPushOff();
+        browser.endLast(RUN_LIMIT);
+        await tap;
+
+        expect(chosen(page)).toBe(false);
+        expect(page.pushSwitch()).toMatchObject({ on: true, busy: false, failed: true });
+    });
 });
 
 describe("a visit", () => {
@@ -356,18 +371,32 @@ describe("a visit", () => {
             shown: { on: false, failed: false, blocked: true },
             subscribed: false,
         },
-    ])("brings Skat and the browser in line after $found", async ({ kept, permission, requests, shown, subscribed }) => {
-        const browser = fakeBrowser();
+    ])(
+        "brings Skat and the browser in line after $found",
+        async ({ kept, permission, requests, shown, subscribed }) => {
+            const browser = fakeBrowser();
+            const page = await openPage();
+            keep(page, browser, kept);
+            browser.permission = permission ?? "granted";
+
+            await page.visitPush();
+
+            expect(browser.requests).toEqual(requests);
+            expect(browser.subscribed).toBe(subscribed);
+            expect(page.pushSwitch()).toMatchObject(shown);
+            expect(chosen(page)).toBe(shown.on);
+        },
+    );
+
+    it("registers no worker in a browser that reaches push through one", async () => {
+        const browser = fakeBrowser({ throughWorker: true });
         const page = await openPage();
-        keep(page, browser, kept);
-        browser.permission = permission ?? "granted";
+        keep(page, browser, { choice: true, subscribed: false, row: false });
 
         await page.visitPush();
 
-        expect(browser.requests).toEqual(requests);
-        expect(browser.subscribed).toBe(subscribed);
-        expect(page.pushSwitch()).toMatchObject(shown);
-        expect(chosen(page)).toBe(shown.on);
+        expect(browser.workers).toEqual([]);
+        expect(page.pushSwitch()).toMatchObject({ on: false, failed: true });
     });
 
     it("shows the remembered row as on before the browser has answered", async () => {
@@ -548,12 +577,14 @@ describe("signing out", () => {
 describe("where no push can be had", () => {
     it.each<{ place: string; arrange: () => void }>([
         { place: "in a call's frame", arrange: () => vi.stubGlobal("top", {}) },
-        { place: "in a browser without notifications", arrange: () => vi.stubGlobal("Notification", undefined) },
+        {
+            place: "in a browser without notifications",
+            arrange: () => Reflect.deleteProperty(window, "Notification"),
+        },
         { place: "in a browser without push", arrange: () => vi.stubGlobal("pushManager", undefined) },
     ])("shows no switch and visits nothing $place", async ({ arrange }) => {
         const browser = fakeBrowser();
         arrange();
-        if (window.Notification === undefined) Reflect.deleteProperty(window, "Notification");
         const page = await openPage();
         window.localStorage.setItem(page.ROW_KEY, ROW_ID);
 
@@ -582,7 +613,7 @@ describe("the stored subscription", () => {
     it("is what the browser says about it", async () => {
         const bodies: unknown[] = [];
         fakeBrowser();
-        const answered = window.fetch;
+        const answered = window.fetch.bind(window);
         vi.stubGlobal("fetch", (path: string, init?: RequestInit) => {
             if (init?.method === "PUT") bodies.push(JSON.parse(init.body as string));
             return answered(path, init);

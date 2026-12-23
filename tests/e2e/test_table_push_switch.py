@@ -99,6 +99,25 @@ class Person(NamedTuple):
     stored: list[tuple[str, int]]
 
 
+def answer_notifications(page: Page, server: RunningServer, permission: str) -> None:
+    """What the person has decided about Skat's notifications, before the page is there."""
+    if permission == "granted":
+        page.context.grant_permissions(["notifications"], origin=server.base_url)
+        return
+    # Playwright grants only; a denial goes through the browser's own protocol, for this person's context.
+    devtools = page.context.new_cdp_session(page)
+    context = devtools.send("Target.getTargetInfo")["targetInfo"]["browserContextId"]
+    devtools.send(
+        "Browser.setPermission",
+        {
+            "permission": {"name": "notifications"},
+            "setting": permission,
+            "origin": server.base_url,
+            "browserContextId": context,
+        },
+    )
+
+
 def person_at_a_table(
     open_person: Callable[..., Page],
     server: RunningServer,
@@ -110,11 +129,9 @@ def person_at_a_table(
     before_the_page: str | None = None,
 ) -> Person:
     page = record_page_errors(open_person(), page_errors, console=console)
-    devtools = page.context.new_cdp_session(page)
-    devtools.send(
-        "Browser.setPermission",
-        {"permission": {"name": "notifications"}, "setting": permission, "origin": server.base_url},
-    )
+    # The full Chromium asks for an icon at Skat's root, which Skat's pages do not declare.
+    page.context.route(f"{server.base_url}/favicon.ico", lambda route: route.fulfill(status=204))
+    answer_notifications(page, server, permission)
     device = Device()
     endpoint = f"{endpoint_prefix}{secrets.token_urlsafe(12)}"
     arguments = json.dumps([server.push_service.public_key, endpoint, device.keys])

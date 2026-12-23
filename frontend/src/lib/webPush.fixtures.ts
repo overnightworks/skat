@@ -17,15 +17,12 @@ export const broken: Hold = () => Promise.reject(new Error("broken"));
 /** Holds a step until the test lets it go. */
 export function gate(): { readonly hold: Hold; readonly open: () => void; readonly reached: () => boolean } {
     const waiting: (() => void)[] = [];
-    let opened = false;
     return {
         hold: () =>
             new Promise<void>((resolve) => {
-                if (opened) resolve();
-                else waiting.push(resolve);
+                waiting.push(resolve);
             }),
         open: () => {
-            opened = true;
             for (const resolve of waiting) resolve();
         },
         reached: () => waiting.length > 0,
@@ -133,7 +130,7 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
     };
     if (throughWorker) {
         const registration = { pushManager };
-        vi.stubGlobal("PushManager", class {});
+        vi.stubGlobal("PushManager", {});
         Object.defineProperty(navigator, "serviceWorker", {
             configurable: true,
             value: {

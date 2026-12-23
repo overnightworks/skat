@@ -349,6 +349,46 @@
     color: var(--ink-2);
 }
 
+/* A switch with a sentence under it: it takes no tap while it works, its knob in the middle, or while notifications are
+   blocked, and a failure stands heavier. */
+[data-look="lampe"] .sound-row.noted {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-content: center;
+    padding: 10px 16px 12px;
+    cursor: default;
+}
+
+[data-look="lampe"] .sound-toggle {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+[data-look="lampe"] .sound-toggle:has([aria-disabled="true"]),
+[data-look="lampe"] .sound-switch[aria-disabled="true"] {
+    cursor: default;
+}
+
+[data-look="lampe"] .sound-switch[aria-disabled="true"] {
+    opacity: 0.45;
+}
+
+[data-look="lampe"] .sound-switch[aria-busy="true"]::before {
+    left: 13px;
+}
+
+[data-look="lampe"] .sound-switch[aria-busy="true"]::after {
+    display: none;
+}
+
+[data-look="lampe"] .sound-note.failed {
+    color: var(--ink);
+    font-weight: 700;
+}
+
 [data-look="lampe"] .sound-stack.greyed .sound-segments {
     opacity: 0.45;
 }

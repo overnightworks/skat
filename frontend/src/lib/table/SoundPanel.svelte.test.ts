@@ -7,7 +7,7 @@ let mounted: ReturnType<typeof mount> | undefined;
 let asked: boolean[];
 
 function draw(row: { on: boolean; held?: boolean; busy?: boolean; note?: string; failed?: boolean }): HTMLInputElement {
-    const rows: SoundRow[] = [{ kind: "switch", label: "Row", change: (on) => asked.push(on), ...row }];
+    const rows: SoundRow[] = [{ kind: "switch", label: "Row", change: (on: boolean) => asked.push(on), ...row }];
     mounted = mount(SoundPanel, { target: document.body, props: { title: "Panel", rows } });
     flushSync();
     return document.querySelector("input[role=switch]") as HTMLInputElement;
