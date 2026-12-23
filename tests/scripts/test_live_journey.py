@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.postgres, pytest.mark.redis]
 
-# Short enough to run in seconds, long enough to stay inside one address's request limit.
+# Short enough to run in seconds. At this tick a run asks more in a minute than one address's request limit allows, so
+# only the run's length keeps it under; the longest, with one pod replaced, must still fit the replacement in its span.
 TICK_SECONDS = 0.2
 SETTLE_SECONDS = 1
 # What a loaded runner may take for a whole run.

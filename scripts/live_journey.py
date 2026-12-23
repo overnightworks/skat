@@ -261,12 +261,17 @@ class Journey:
         await self.shown_by_both(self.version)
 
     async def resent(self, client: Client, path: str, body: CommandRequest) -> str:
-        """Whether a failed act, sent again with its command id, was applied once."""
+        """Whether a failed act, sent again with its command id, was applied once; `version` where the table's version
+        is below the one the act gives.
+        """
         try:
             response = await client.request("act", "POST", path, json=body.model_dump(mode="json"))
         except RedError:
             return "failed"
-        return "once" if TableAnswer.model_validate_json(response.content).version == self.version + 1 else "twice"
+        applied = TableAnswer.model_validate_json(response.content).version - self.version
+        if applied == 1:
+            return "once"
+        return "twice" if applied > 1 else "version"
 
     async def read_pages(self) -> None:
         roaming = self.clients[1]
