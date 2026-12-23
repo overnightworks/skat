@@ -34,7 +34,7 @@ from tests.e2e.support.tables import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
     from types import ModuleType
 
     from skat.table.records import PlanMode
@@ -73,6 +73,13 @@ def position_of(person: Page, server: RunningServer, table_id: str) -> str:
     )
 
 
+def table_by_position(server: RunningServer, table_id: str, players: Iterable[Page], beside: Page) -> BiddingTable:
+    """A dealt table as a test steps its auction: each of `players` at the position the server gives it, and `beside`
+    as the page that looks on."""
+    seated = {position_of(player, server, table_id): player for player in players}
+    return BiddingTable(server, table_id, seated["forehand"], seated["middlehand"], seated["rearhand"], beside)
+
+
 def duel_as_read_by(table: BiddingTable, page: Page, bidder: str, listener: str) -> str:
     """The line `page` reads out for who bids against whom, by position; a seat reads its own name as „Du“."""
     seated = {"forehand": table.forehand, "middlehand": table.middlehand, "rearhand": table.rearhand}
@@ -109,11 +116,8 @@ def dealt_table(
     auction = table_answer(opener, server, table_id)
     everyone = (opener, second, third, watcher)
     expect_every_page_to_show_the_turn_at(everyone, auction["hand"]["auction"]["turn_seat"])
-    by_position = {position_of(player, server, table_id): player for player in (opener, second, third)}
     give_the_table_its_style(opener, everyone, style)
-    return BiddingTable(
-        server, table_id, by_position["forehand"], by_position["middlehand"], by_position["rearhand"], watcher
-    )
+    return table_by_position(server, table_id, (opener, second, third), watcher)
 
 
 STEP_SUFFIXES = {

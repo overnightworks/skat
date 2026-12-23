@@ -241,6 +241,13 @@ def lit_deal_step(scope: Scope) -> int | None:
     return None if lit < 0 else lit
 
 
+# The deal's step row and the skat's place on the felt, and what stands of a bid there: its value, who said it and the
+# duel. Selectors, so that their boxes are read in one pass.
+DEAL_STEP_ROW = ".dealsteps"
+SKAT_PLACE = ".skat"
+STANDING_BID = (".standing .value", ".standing .by", ".standing .duel")
+
+
 def watchers(scope: Scope) -> Locator:
     """The count of people who watch, beside the table's menu key."""
     return scope.get_by_role("main", name=TABLE).locator(".watchers b")

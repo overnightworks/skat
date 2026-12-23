@@ -14,7 +14,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import AuctionAction
 from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.bidding import BiddingTable, position_of, step, word_said_by
+from tests.e2e.support.bidding import step, table_by_position, word_said_by
 from tests.e2e.support.browser import NEW_TABLE_BUTTON
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
@@ -311,16 +311,7 @@ def test_a_placed_that_drops_a_key_closes_only_that_chairs_hole(
 
 def bid_behind_the_page(call: Call, server: RunningServer) -> None:
     """The middlehand's first bid, taken as the player's other device would."""
-    table_id = table_id_of(call.path)
-    by_position = {position_of(person, server, table_id): person for person in (call.visitor, *call.others)}
-    table = BiddingTable(
-        server,
-        table_id,
-        by_position["forehand"],
-        by_position["middlehand"],
-        by_position["rearhand"],
-        call.visitor,
-    )
+    table = table_by_position(server, table_id_of(call.path), (call.visitor, *call.others), call.visitor)
     step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
 
 

@@ -1,6 +1,6 @@
 """The deal as a seated player's page of the new look sees it: the page holds every card at once, and its bid control
 waits until the cards have landed, a tap or a key press. Meanwhile the felt lights the deal's steps and the badge names
-who gives which game."""
+who gives which game, and a bid that arrives stands beside the steps."""
 
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
@@ -8,14 +8,17 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import Page, expect
 
+from skat.engine.bidding import VALID_BIDS
+from skat.table.auction import AuctionAction
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe
-from tests.e2e.support.bidding import bid_bar_of, gives
+from tests.e2e.support.bidding import bid_bar_of, gives, step, table_by_position
+from tests.e2e.support.boxes import covered_by
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.deal import count_tags_of, skat_cards_of
 from tests.e2e.support.hands import own_cards
 from tests.e2e.support.motion import hold_the_clock, run_until, run_while
-from tests.e2e.support.people import PHONE
+from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_answer, table_id_of, watch
 
 if TYPE_CHECKING:
@@ -40,6 +43,33 @@ def expect_every_card(page: Page, answer: dict[str, Any]) -> None:
     expect(skat_cards_of(page)).to_have_count(answer["hand"]["skat_count"])
 
 
+def dealt_while_a_page_looks_on(
+    open_person: Callable[..., Page],
+    server: RunningServer,
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+    *,
+    reduced_motion: str = MOVES,
+) -> tuple[Page, tuple[Page, Page]]:
+    """A seated player's page that looked on while its table's hand was dealt and holds every card of it, with a clock
+    only the test moves, and the pages of the two who sit with him at the table, which deal nothing."""
+
+    def person(username: str, **options: Any) -> Page:
+        return record_page_errors(open_person(username=username, **options, **form_factor), page_errors)
+
+    opener = person("anna")
+    path = open_new_table(opener, server)
+    seen, third = person("ben", reduced_motion=reduced_motion), person("cleo")
+    hold_the_clock(seen)
+    for looker in (seen, third):
+        watch(looker, server, path)
+    sit_through_the_api(seen, server, path, 2)
+    # The sit that fills the third chair deals.
+    sit_through_the_api(third, server, path, 3)
+    expect_every_card(seen, table_answer(seen, server, table_id_of(path)))
+    return seen, (opener, third)
+
+
 def page_that_sees_the_deal(
     open_person: Callable[..., Page],
     server: RunningServer,
@@ -48,20 +78,11 @@ def page_that_sees_the_deal(
     *,
     reduced_motion: str = MOVES,
 ) -> Page:
-    """A seated player's page that looked on while its table's hand was dealt and holds every card of it, with a clock
-    only the test moves."""
-
-    def person(username: str, **options: Any) -> Page:
-        return record_page_errors(open_person(username=username, **options, **form_factor), page_errors)
-
-    path = open_new_table(person("anna"), server)
-    seen = person("ben", reduced_motion=reduced_motion)
-    hold_the_clock(seen)
-    watch(seen, server, path)
-    sit_through_the_api(seen, server, path, 2)
-    # The sit that fills the third chair deals.
-    sit_through_the_api(person("cleo"), server, path, 3)
-    expect_every_card(seen, table_answer(seen, server, table_id_of(path)))
+    """A seated player's page that looked on while its table's hand was dealt, as `dealt_while_a_page_looks_on` sets
+    it up."""
+    seen, _others = dealt_while_a_page_looks_on(
+        open_person, server, page_errors, form_factor, reduced_motion=reduced_motion
+    )
     return seen
 
 
@@ -146,6 +167,21 @@ def test_the_felt_names_the_steps_and_the_badge_the_dealer_and_the_game_until_th
     end_the_deal(seen)
 
     expect_no_deal_shown(seen, e2e_server)
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_a_bid_that_arrives_while_the_page_deals_stands_with_its_bidder_and_duel_clear_of_the_steps_and_the_skat(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    seen, others = dealt_while_a_page_looks_on(open_person, e2e_server, page_errors, form_factor)
+    table = table_by_position(e2e_server, table_id_of(urlsplit(seen.url).path), (seen, *others), seen)
+
+    step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
+
+    for part in lampe.STANDING_BID:
+        expect(seen.locator(part)).to_be_visible()
+    assert covered_by(seen, lampe.DEAL_STEP_ROW, lampe.STANDING_BID) == []
+    assert covered_by(seen, lampe.SKAT_PLACE, lampe.STANDING_BID) == []
 
 
 @pytest.mark.parametrize("form_factor", ONE_WIDTH)

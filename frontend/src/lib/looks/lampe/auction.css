@@ -126,9 +126,9 @@
     white-space: nowrap;
 }
 
-/* While no value stands yet, the steps lie in the room the row keeps for it, so the lines under it keep their place
-   when the deal is over; a value that stands already stands under the steps. */
-[data-look="lampe"] .dealsteps:has(+ .standing > .value:empty) {
+/* The steps lie in the room the row keeps for the value, so who said it and the duel keep their place while the page
+   deals and when the deal is over; a value that stands meanwhile is drawn smaller under them. */
+[data-look="lampe"] .dealsteps:has(+ .standing) {
     position: absolute;
 }
 
@@ -169,16 +169,26 @@
 }
 
 [data-look="lampe"] .standing .value {
-    min-height: calc(76 * var(--u));
+    --value-room: calc(76 * var(--u));
+    min-height: var(--value-room);
     color: var(--brass-hi);
     font-family: var(--font-display);
-    font-size: calc(76 * var(--u));
+    font-size: var(--value-room);
     font-weight: 500;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     text-shadow:
         0 calc(2 * var(--u)) 0 rgba(120, 80, 20, 0.7),
         0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+/* While the deal's steps lie in its room, the value is drawn under them in what they leave of it: the steps take their
+   line of 25 units, 8 of padding and two hairlines, and the row's gap of 8 lies between. */
+[data-look="lampe"] .dealsteps + .standing > .value:not(:empty) {
+    --under-the-steps: calc(41 * var(--u) + 2px);
+    min-height: 0;
+    margin-top: var(--under-the-steps);
+    font-size: calc(var(--value-room) - var(--under-the-steps));
 }
 
 [data-look="lampe"] .standing .by {
@@ -336,8 +346,7 @@
     }
 
     [data-look="lampe"] .standing .value {
-        min-height: calc(96 * var(--u));
-        font-size: calc(96 * var(--u));
+        --value-room: calc(96 * var(--u));
     }
 
     [data-look="lampe"] .chair[data-place="left"] .bubble,
