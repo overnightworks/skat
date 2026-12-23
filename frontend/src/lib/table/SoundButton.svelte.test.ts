@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { forgetPopover, stubPopover, stubResizeObserver } from "#lib/table/panel.fixtures.ts";
 import SoundButton from "#lib/table/SoundButton.svelte";
-import { fakeBrowser, forgetBrowser, gate, ROW_ID, settled } from "#lib/webPush.fixtures.ts";
+import { type FakeBrowser, fakeBrowser, forgetBrowser, gate, ROW_ID, settled } from "#lib/webPush.fixtures.ts";
 import { ROW_KEY, WANTED_KEY } from "#lib/webPush.svelte.ts";
 import { WEB_PUSH_SUBSCRIPTIONS_PATH } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
@@ -23,7 +23,8 @@ afterEach(async () => {
 });
 
 describe("the push switch behind the speaker key", () => {
-    it("visits when the panel opens, and says to wait and takes no tap while a tap runs", async () => {
+    // Opens the panel on a device that can ring.
+    async function openPanel(): Promise<FakeBrowser> {
         const browser = fakeBrowser();
         browser.permission = "granted";
         browser.subscribed = true;
@@ -34,15 +35,24 @@ describe("the push switch behind the speaker key", () => {
 
         (document.querySelector("button.sound-button") as HTMLButtonElement).click();
         await settled();
+        return browser;
+    }
+
+    it("visits when the panel opens", async () => {
+        const browser = await openPanel();
 
         expect(browser.requests).toEqual([`PUT ${WEB_PUSH_SUBSCRIPTIONS_PATH}`]);
+    });
 
+    it("says to wait and takes no tap while a tap runs", async () => {
+        const browser = await openPanel();
         const row = [...document.querySelectorAll(".sound-row")].find((each) =>
             each.textContent.includes(words["sound.push"]),
         ) as HTMLElement;
         const box = row.querySelector("input[role=switch]") as HTMLInputElement;
         const removal = gate();
         browser.at.delete = removal.hold;
+
         box.click();
         flushSync();
 
