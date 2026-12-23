@@ -3,6 +3,7 @@ its route cookie names, spreads the others, takes a process out before it is sto
 """
 
 import http.client
+import json
 import secrets
 import socket
 import threading
@@ -33,8 +34,10 @@ class Fault(Enum):
     BAD_GATEWAY = auto()  # answered 502 without reaching a process
     ANSWER_LOST = auto()  # the process does the request, the client's connection closes unanswered
     SILENT_STREAM = auto()  # a stream opens and never sends an event
+    ANSWER_SKIPS_A_VERSION = auto()  # the process's table answer names one version more
     # Armed by a request, these strike the first table view a stream is sent from then on.
     STREAM_ENDS = auto()  # that stream ends after the view, and no stream opened from then on sends an event
+    VIEW_SKIPS_A_VERSION = auto()  # the view names one version more
 
 
 @dataclass
@@ -97,7 +100,7 @@ class TwoPodEdge(ThreadingHTTPServer):
                 if path.endswith(arranged.path_end):
                     if arranged.once:
                         self._arranged.remove(arranged)
-                    if arranged.fault is Fault.STREAM_ENDS:
+                    if arranged.fault in {Fault.STREAM_ENDS, Fault.VIEW_SKIPS_A_VERSION}:
                         self._at_next_view = arranged.fault
                         return None
                     return arranged.fault
@@ -142,6 +145,12 @@ class TwoPodEdge(ThreadingHTTPServer):
             self._streams.discard(upstream)
 
 
+def _a_version_on(table: bytes) -> bytes:
+    answer = json.loads(table)
+    answer["version"] += 1
+    return json.dumps(answer).encode()
+
+
 class _Forwarder(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server: TwoPodEdge
@@ -182,6 +191,8 @@ class _Forwarder(BaseHTTPRequestHandler):
                 answered.append(("Set-Cookie", f"{ROUTE_COOKIE}={pod.route}; Path=/; Secure; HttpOnly"))
             streaming = response.headers.get_content_type() == "text/event-stream"
             whole = b"" if streaming else response.read()
+        if fault is Fault.ANSWER_SKIPS_A_VERSION:
+            whole = _a_version_on(whole)
         if fault is Fault.ANSWER_LOST:
             self.close_connection = True
         elif streaming:
@@ -209,6 +220,9 @@ class _Forwarder(BaseHTTPRequestHandler):
             self._head(response.status, headers, ("Transfer-Encoding", "chunked"))
             while chunk := response.read1():
                 fault = self.server.struck() if chunk.startswith(b"data: ") else None
+                if fault is Fault.VIEW_SKIPS_A_VERSION:
+                    data, end, rest = chunk.removeprefix(b"data: ").partition(b"\n")
+                    chunk = b"data: " + _a_version_on(data) + end + rest
                 self.wfile.write(b"%X\r\n%s\r\n" % (len(chunk), chunk))
                 if fault is Fault.STREAM_ENDS:
                     break

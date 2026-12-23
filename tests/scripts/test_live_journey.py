@@ -11,7 +11,7 @@ import pytest
 from scripts.live_journey import ROUTE_COOKIE
 from skat.web.constants import ACCOUNT_PATH, LOGOUT_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_STAND_SUFFIX
-from tests.support.page_build import fixture_build_of_release
+from tests.support.page_build import IMMUTABLE_FILE, fixture_build_of_release
 from tests.support.pods import running_pods
 from tests.support.polling import poll_until
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
@@ -170,6 +170,18 @@ def streams_that_cannot_reopen(drive: Drive) -> None:
     drive.edge.cut_streams()
 
 
+def a_page_file_refused(drive: Drive) -> None:
+    drive.edge.arrange(Fault.BAD_GATEWAY, IMMUTABLE_FILE)
+
+
+def an_acts_answer_a_version_on(drive: Drive) -> None:
+    drive.edge.arrange(Fault.ANSWER_SKIPS_A_VERSION, TABLE_STAND_SUFFIX)
+
+
+def a_view_a_version_on(drive: Drive) -> None:
+    drive.edge.arrange(Fault.VIEW_SKIPS_A_VERSION, TABLE_STAND_SUFFIX)
+
+
 def an_ended_session(drive: Drive) -> None:
     ended = drive.pods.first.request(
         "POST",
@@ -190,6 +202,9 @@ def an_ended_session(drive: Drive) -> None:
         ),
         pytest.param(streams_that_cannot_reopen, "result=red step=stream code=502 ", id="stream-cannot-reopen"),
         pytest.param(an_ended_session, "result=red session=401 ", id="session-ended"),
+        pytest.param(a_page_file_refused, "result=red step=page code=502 ", id="page-file-refused"),
+        pytest.param(an_acts_answer_a_version_on, "result=red step=act code=version ", id="act-skips-a-version"),
+        pytest.param(a_view_a_version_on, "result=red step=stream code=version ", id="view-skips-a-version"),
     ],
 )
 def test_a_broken_moment_turns_the_run_red_and_names_it(drive, broken_by: Callable[[Drive], None], cause):
