@@ -267,6 +267,17 @@ def _still_held(table: TableRecord, deal: Deal, position: Position) -> list[Card
     return [card for card in deal.hands[position] if card in held]
 
 
+def _own_steps(steps: Sequence[StepRow], position: Position, *, declarer: bool) -> list[_Entry]:
+    """The stored steps of the seat at `position`; the declarer's take, put-back and declaration name none."""
+    return [
+        _given(**{name: value for name, value in asdict(step).items() if name not in _NO_STEP_FACTS})
+        | {"kind": step.kind.value}
+        for step in steps
+        if step.position == POSITION_TEXT[position]
+        or (declarer and step.position is None and step.kind is not StepKind.DEAL)
+    ]
+
+
 def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow], *, shared: bool) -> _Entry:
     """What the running or last hand holds for the seat at `position`: its cards, steps, claim and demand. At a chair
     another account sat on, of the cards only those still held are hers, and no step or demand is.
@@ -280,16 +291,7 @@ def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow], *
         cards = _still_held(table, table.hand, position) if shared else table.hand.hands[position]
     return _given(
         cards=None if cards is None else _cards(cards),
-        # The declarer's take, put-back and declaration are stored without a position.
-        steps=[]
-        if shared
-        else [
-            _given(**{name: value for name, value in asdict(step).items() if name not in _NO_STEP_FACTS})
-            | {"kind": step.kind.value}
-            for step in steps
-            if step.position == POSITION_TEXT[position]
-            or (declarer and step.position is None and step.kind is not StepKind.DEAL)
-        ],
+        steps=[] if shared else _own_steps(steps, position, declarer=declarer),
         claim=ANNOUNCEMENT_TEXT[asked.claim]
         if isinstance(asked, ShorteningAsked) and asked.asker is position
         else None,
