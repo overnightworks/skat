@@ -74,5 +74,7 @@ class TestFromATableAndASetAtRevisionSeventySeven:
         ids=["ordinal", "after-game", "kind-of-seat-1", "kind-of-seat-2", "kind-of-seat-3"],
     )
     def test_a_row_that_is_no_passed_in_hand_is_refused(self, migrated, changed, refused_by):
+        row = passed_in_row(**changed)
+
         with pytest.raises(IntegrityError, match=refused_by):
-            run_in_transaction(migrated, passed_in_row(**changed))
+            run_in_transaction(migrated, row)
