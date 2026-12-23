@@ -7,8 +7,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from skat.host.main import web_push_sender
+from skat.web.web_push import SubscriptionRequest
 from skat.web_push.sender import MAXIMUM_HELD_TOKENS, encrypted_record
-from skat.web_push.target import checked_subscription
+from skat.web_push.target import CheckedSubscription, checked_subscription
 from tests.support.push_service import Device, PushService
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 
@@ -80,3 +81,15 @@ def test_a_dump_of_the_sender_shows_no_token_it_holds(sender_and_service):
     send_to(sender, [0])
 
     assert service.pushes[0].token not in repr(vars(sender))
+
+
+def test_a_dump_of_a_subscription_shows_neither_its_address_nor_its_keys():
+    """The address and the keys together ring the device, so no traceback or debugger output may print one."""
+    endpoint, keys = "https://web.push.apple.com/device", Device().keys
+    request = SubscriptionRequest.model_validate({"endpoint": endpoint, "keys": keys})
+    subscription = checked_subscription(endpoint, keys["p256dh"], keys["auth"])
+    assert isinstance(subscription, CheckedSubscription)
+
+    dumped = repr(request) + repr(subscription)
+
+    assert not [secret for secret in (endpoint, keys["p256dh"], keys["auth"]) if secret in dumped]
