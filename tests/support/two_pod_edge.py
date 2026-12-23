@@ -64,6 +64,7 @@ class TwoPodEdge(ThreadingHTTPServer):
         super().__init__((LOOPBACK, 0), _Forwarder)
         self.origin = f"http://{LOOPBACK}:{self.server_port}"
         self.requests = 0
+        self.unrouted: Counter[int] = Counter()  # per pod, the requests that named no route
         self._pods = [_Pod(process) for process in processes]
         self._turns: Counter[str] = Counter()
         self._arranged: list[_Arranged] = []
@@ -134,6 +135,8 @@ class TwoPodEdge(ThreadingHTTPServer):
                 # Each path takes its own turns, so no fixed order of requests keeps one path on one process.
                 pod = serving[self._turns[path] % len(serving)]
                 self._turns[path] += 1
+            if route is None:
+                self.unrouted[self._pods.index(pod)] += 1
             pod.in_flight += 1
         try:
             yield pod, moved

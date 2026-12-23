@@ -166,6 +166,8 @@ def test_a_run_without_the_replacement_of_both_pods_is_green_and_says_not_rolled
     result = counted(line)
     assert (status, result["result"], result["rolled"], result["builds"]) == (0, "green", "no", builds), line
     assert int(result["version"]) == 1 + int(result["acts"]) > 1
+    # The client without the route cookie sends none, the sign-in's included, so both pods answer it.
+    assert set(drive.edge.unrouted) == {0, 1}
 
 
 def a_bad_gateway_on_a_probe(drive: Drive) -> None:
