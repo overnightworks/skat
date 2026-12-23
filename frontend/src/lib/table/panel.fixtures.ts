@@ -16,3 +16,12 @@ export function stubResizeObserver(): void {
         },
     );
 }
+
+/** jsdom draws no popover: the panel only has to be told to show. `forgetPopover` takes it away. */
+export function stubPopover(): void {
+    HTMLElement.prototype.showPopover = () => undefined;
+}
+
+export function forgetPopover(): void {
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+}

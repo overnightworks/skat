@@ -3,6 +3,7 @@ import { flushSync, mount, unmount } from "svelte";
 import type { KitWords } from "overnightworks-design";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentsPanel, resetAgentsPanel } from "#lib/table/agentsPanel.svelte.ts";
+import { forgetPopover, stubPopover } from "#lib/table/panel.fixtures.ts";
 import TableMenu from "#lib/table/TableMenu.svelte";
 import { words } from "#lib/words.ts";
 
@@ -228,9 +229,8 @@ describe("the menu's agents row", () => {
         onendseries: () => undefined,
     };
 
-    // jsdom draws no popover: the panel only has to be told to show.
     beforeEach(() => {
-        HTMLElement.prototype.showPopover = () => undefined;
+        stubPopover();
     });
 
     async function openMenuWhenTheServerAnswers(shown: boolean): Promise<void> {
@@ -244,7 +244,7 @@ describe("the menu's agents row", () => {
 
     afterEach(async () => {
         vi.unstubAllGlobals();
-        Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+        forgetPopover();
         if (mounted !== undefined) await unmount(mounted);
         mounted = undefined;
         document.body.replaceChildren();
