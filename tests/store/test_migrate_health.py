@@ -16,7 +16,7 @@ from skat.store.migrate import (
 from tests.support.database_relay import READY_FOR_QUERY
 from tests.support.migrations import head_revision, serve_only
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 WELL_PAST_THE_DEADLINE_SECONDS = 30
 SHORT_DEADLINE_SECONDS = 1

@@ -12,6 +12,8 @@ from tests.web.support.agent import SUBJECT, agent_account_id
 from tests.web.support.playing import card, card_body
 from tests.web.support.skat import FETCH, issuer_skat, mcp_message, stored
 
+pytestmark = pytest.mark.integration
+
 MIDDLEHAND = Position.MIDDLEHAND
 OWNER = "the-agents-owner"
 

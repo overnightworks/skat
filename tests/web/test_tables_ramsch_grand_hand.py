@@ -37,6 +37,8 @@ from tests.web.support.ramsch_stage import (
 )
 from tests.web.support.series import deal_the_next_game
 
+pytestmark = pytest.mark.integration
+
 
 def grand_hand_table(skat, deal=PLAIN_DEAL, **changed):
     """A table whose stage lets a seat declare a Grand Hand instead of the Ramsch."""

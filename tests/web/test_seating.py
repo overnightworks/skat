@@ -24,6 +24,8 @@ from tests.web.support.calling import (
 from tests.web.support.sharing import ServedList
 from tests.web.support.skat import running_skat, streams_of
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def served():

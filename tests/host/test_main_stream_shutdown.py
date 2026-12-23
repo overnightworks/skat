@@ -3,6 +3,7 @@ import socket
 import time
 from contextlib import closing
 
+import pytest
 from webauth.config import installed_web_auth_config
 
 from skat.host.app import create_app
@@ -16,6 +17,8 @@ from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server, uvicorn_errors
 from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
+
+pytestmark = pytest.mark.integration
 
 LOOPBACK_HOST = "127.0.0.1"
 

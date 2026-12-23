@@ -10,7 +10,7 @@ from agents.tools import Principal
 
 from skat.store.redis_clients import shared_place_store
 
-pytestmark = pytest.mark.redis
+pytestmark = pytest.mark.integration
 
 NOVA = Principal(iss="an-issuer", sub="agent-nova")
 TURN_WITHIN_SECONDS = 10

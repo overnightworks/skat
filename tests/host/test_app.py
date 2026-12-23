@@ -42,6 +42,8 @@ from tests.web.support.skat import FakeTime
 if TYPE_CHECKING:
     from skat.web.settings import ServerSettings
 
+pytestmark = pytest.mark.integration
+
 # What a loaded runner may take to run the scheduled note.
 NOTED_WITHIN_SECONDS = 10
 OPENER = Actor(account_id="account-anna", display_name="Anna")

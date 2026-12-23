@@ -17,6 +17,8 @@ from tests.web.support.agent import person_steps
 from tests.web.support.playing import FOREHAND, Table
 from tests.web.support.skat import FETCH, issuer_skat, unnamed_lines
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 LIMIT = {"kind": "limit", "value": 30, "mode": "fixed"}

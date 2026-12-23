@@ -21,7 +21,7 @@ from tests.support.faulty_tables import BothReadBeforeEitherWrites, FaultyTableT
 from tests.support.played_game import HERZ_HAND
 from tests.support.stored_game import DECLARING_STEPS, a_step_appended, count_steps_of_kind, person, seated_table_id
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 def step_id(number):

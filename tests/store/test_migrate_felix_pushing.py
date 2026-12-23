@@ -33,7 +33,7 @@ from tests.support.migrations import upgrade_to
 from tests.support.rule_set_rows import a_set, row_count, save_before_grand_hand, sets_of
 from tests.support.stored_game import person, seated_table_id
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture

@@ -8,7 +8,7 @@ from skat.store.migrate import migrate
 from skat.store.tables import metadata
 from tests.support.migrations import list_row, run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 RAMSCH_COLUMNS = {
     "table_id": "'t'",

@@ -10,7 +10,7 @@ from skat.table.rule_sets import SWITCH_ON_OPTIONS, RuleSet
 from tests.support.migrations import upgrade_to
 from tests.support.rule_set_rows import a_set, row_count, save, sets_of
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture

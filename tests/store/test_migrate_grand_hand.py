@@ -10,7 +10,7 @@ from skat.store.tables import metadata
 from tests.support.migrations import run_in_transaction, upgrade_to
 from tests.support.rule_set_rows import sets_of
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 RAMSCH_OPTIONS = (
     "ramsch_occasion = 'passed-in', ramsch_scoring = 'points', ramsch_jungfrau = 'off', ramsch_durchmarsch = 'off'"

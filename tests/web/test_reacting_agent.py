@@ -8,6 +8,8 @@ from tests.support.page_build import fixture_objects
 from tests.web.support.playing import REARHAND
 from tests.web.support.skat import running_skat
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(running_skat)
 
 

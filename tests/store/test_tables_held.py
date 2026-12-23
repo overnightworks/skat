@@ -8,7 +8,7 @@ from skat.table.transactions import OccupiedChair, TableVersion
 from skat.web.settings import DEFAULT_EMPTY_TABLE_SECONDS
 from tests.support.attendance import streaming
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 ANNA = Actor(account_id="account-anna", display_name="Anna")
 BEN = Actor(account_id="account-ben", display_name="Ben")

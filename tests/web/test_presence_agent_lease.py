@@ -41,6 +41,8 @@ from tests.web.support.skat import (
     streams_of,
 )
 
+pytestmark = pytest.mark.integration
+
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 SEAT_OF = seats_from(DEALER_SEAT)
 AGENT_SEAT = SEAT_OF[MIDDLEHAND]

@@ -4,9 +4,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from logline.testing import LogLine, parse_lines
 
 import skat
+
+pytestmark = pytest.mark.integration
 
 SOURCE_ROOT = Path(skat.__file__).parents[1]
 CRASH_ENTRY = ["-m", "skat.host.main", "migrate"]

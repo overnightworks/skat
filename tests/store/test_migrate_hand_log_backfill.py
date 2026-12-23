@@ -28,7 +28,7 @@ from tests.support.step_tables import (
 )
 from tests.support.stored_game import ended_at, save
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 SCENES = {scene.name: scene for scene in scenes()}
 # A table of the release before the hand log cannot hold an offer or a refusal of a give-up.

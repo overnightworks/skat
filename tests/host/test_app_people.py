@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from tests.support.sign_in_settings import SignInSettings
     from tests.support.signed_in import SignedInMember
 
-pytestmark = [pytest.mark.postgres, pytest.mark.redis]
+pytestmark = pytest.mark.integration
 
 UNKNOWN_SUBJECT = "subject-nobody-has-signed-in-as"
 FETCH = {"accept": "application/json"}

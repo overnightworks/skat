@@ -7,7 +7,7 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.records import OccupantKind, TableId
 from tests.support.migrations import run_in_transaction, upgrade_to
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 TABLE = "0123456789abcdef0123456789abcdef"
 

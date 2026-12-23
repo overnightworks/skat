@@ -14,6 +14,8 @@ from tests.web.support.lobby_scene import DAYS, DORA, Scene
 from tests.web.support.skat import issuer_skat
 from tests.web.support.streams import EventsRoute, run_on_a_loop_of_its_own
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 

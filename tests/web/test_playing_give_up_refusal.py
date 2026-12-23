@@ -17,6 +17,8 @@ from tests.web.support.series import entries_of
 from tests.web.support.shortening import both_say_yes, shortens
 from tests.web.support.skat import issuer_skat
 
+pytestmark = pytest.mark.integration
+
 skat = pytest.fixture(name="skat")(issuer_skat)
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND

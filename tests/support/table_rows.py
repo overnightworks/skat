@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, NoReturn
 
 import pytest
-from sqlalchemy import TextClause, delete, event, func, insert, select, text
+from sqlalchemy import TextClause, delete, event, func, insert, select, text, update
 from sqlalchemy.sql.util import find_tables
 
 from skat.store.schema import (
@@ -12,6 +12,7 @@ from skat.store.schema import (
     chair_holds,
     chairs,
     metadata,
+    next_deals,
     rule_sets,
     serving_revisions,
     sessions,
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from sqlalchemy import Column
+
+POSTGRES_EMPTY_SECONDS = 1
 
 
 class WorkInAThread(threading.Thread):
@@ -163,4 +166,23 @@ def hold_due_in(engine, table_id, account_id, seconds):
                 account_id=account_id,
                 due_at=func.now() + timedelta(seconds=seconds),
             )
+        )
+
+
+def lapse_the_empty_wait(engine, table_id):
+    """Make the wait of a table in Postgres up: its stamp is the database clock's, so it is moved back."""
+    with engine.begin() as connection:
+        connection.execute(
+            update(tables)
+            .where(tables.c.id == str(table_id))
+            .values(empty_since=func.now() - func.make_interval(0, 0, 0, 0, 0, 0, POSTGRES_EMPTY_SECONDS + 1))
+        )
+
+
+def pause_due_in(engine, table_id, seconds):
+    with engine.begin() as connection:
+        connection.execute(
+            update(next_deals)
+            .where(next_deals.c.table_id == table_id.value)
+            .values(due_at=func.now() + timedelta(seconds=seconds))
         )

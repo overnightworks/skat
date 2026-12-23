@@ -9,6 +9,8 @@ from webauth.web_auth import IssuerCalls
 
 from skat.web.sign_in import IssuerRefusal, timed_issuer_calls
 
+pytestmark = pytest.mark.integration
+
 REQUEST = TokenRequest(url="https://issuer.test/token", form={}, authorization=SecretStr("Basic secret"))
 
 

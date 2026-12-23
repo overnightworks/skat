@@ -12,6 +12,8 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import FOREHAND, MIDDLEHAND, REARHAND, Table
 from tests.web.support.skat import UNKNOWN_ID, WaitsOnTheClock, streams_of
 
+pytestmark = pytest.mark.integration
+
 # The chairs by name: Anna holds seat 1 (middlehand), Ben seat 2 and Cleo seat 3; Dora has none.
 SEAT_OF = {"anna": 1, "ben": 2, "cleo": 3}
 

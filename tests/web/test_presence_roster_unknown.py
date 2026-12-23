@@ -14,6 +14,8 @@ from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY
 from tests.support.idle_presence import AGENT_FACTS
 from tests.web.support.presence import OTHER_TABLE, TABLE, connect, failed_timers, run, stop_during_a_hanging_read
 
+pytestmark = pytest.mark.integration
+
 UNREACHABLE = ConnectionError("redis is unreachable")
 
 

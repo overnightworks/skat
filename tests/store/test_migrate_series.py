@@ -21,7 +21,7 @@ from tests.support.migrations import list_row, migrated_from, only_row, run_in_t
 from tests.support.played_game import an_end_proposal
 from tests.support.postgres import created_database, stored_table
 
-pytestmark = pytest.mark.postgres
+pytestmark = pytest.mark.integration
 
 PEOPLE = {
     1: Actor(account_id="account-anna", display_name="Anna"),
