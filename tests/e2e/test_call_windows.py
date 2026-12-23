@@ -1,0 +1,384 @@
+"""In a call every chair of the new look is a window with nothing of Skat in it, which no turn moves."""
+
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from playwright.sync_api import expect
+
+from skat.engine.bidding import VALID_BIDS
+from skat.table.asking import ASK_AGAIN_AFTER
+from skat.table.auction import AuctionAction
+from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
+from skat.web.tables import TABLE_PAGE_PREFIX
+from tests.e2e.support.bidding import BiddingTable, dealt_table, step
+from tests.e2e.support.boxes import covered_by
+from tests.e2e.support.browser_coverage import served_from
+from tests.e2e.support.call_frame import (
+    CALL_ORIGIN,
+    FRAME,
+    HOPIN_FRAME_SIZES,
+    THREE_CHAIRS,
+    TWO_FRAMES,
+    greeting_page_holding,
+    serve_on_the_frame_site,
+    table_url,
+    wait_for_seats,
+)
+from tests.e2e.support.hands import deal_playing_table
+from tests.e2e.support.kontra import ContestedTable, say_kontra_as_an_opponent
+from tests.e2e.support.listening_agent import ListeningAgent
+from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
+from tests.e2e.support.tables import (
+    call_through_the_api,
+    chairs_of,
+    open_new_table,
+    sit_through_the_api,
+    table_id_of,
+    watch,
+)
+from tests.e2e.support.waited_clock import WaitedClock
+from tests.support.played_game import CARDS_IN_A_GAME
+from tests.support.sign_in_settings import A_CALLERS_GROUP
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterator
+
+    from playwright.sync_api import FloatRect, Frame, Page
+
+    from tests.e2e.support.browser_coverage import BrowserCoverage
+    from tests.e2e.support.hands import PlayingTable
+    from tests.e2e.support.server import RunningServer
+    from tests.support.signed_in import SignedInMember
+
+pytestmark = pytest.mark.e2e
+
+
+def screen_of(form_factor: dict[str, Any]) -> tuple[int, int]:
+    return form_factor["viewport"]["width"], form_factor["viewport"]["height"]
+
+
+# The call app's frames on a phone and a desktop, and a phone's and a desktop's screen, filled.
+SIZES = [*HOPIN_FRAME_SIZES.values(), screen_of(PHONE), screen_of(DESKTOP)]
+INVITATION_WITHIN_SECONDS = 20
+CARDS_LAID = 2
+WINDOWS = ".chair > .portrait"
+# Everything of Skat that stands on the table; a thrown emote, the result card and a panel the viewer opened apart.
+MARKS = (
+    ".chair .card",
+    ".chair .tag",
+    ".chair .bubble",
+    ".chair .grumble",
+    ".chair .seat-stamp",
+    ".chair .rung",
+    ".chair .tap",
+    ".chair .backs i:not(.leaving)",
+    ".chair .pile i",
+    ".chair .open-hand li",
+    ".chair .free-act",
+    ".trick .laid",
+    ".holding .held",
+    ".skat-card",
+    ".deck",
+    ".plaque-row > *",
+    ".badge",
+    ".top button",
+    ".top a",
+    ".play-row button",
+    ".bid button",
+    ".declare button",
+    ".last-key",
+    ".tray-key",
+)
+# What may not cover an agent's name and AI mark.
+OVER_A_PLATE = (".bid", ".declare", ".chair .bubble", ".chair .seat-stamp", ".chair .rung", ".holding .held", ".laid")
+# The call's three switches at the top left of an agent's window.
+SWITCHES_WIDTH = 86
+SWITCHES_HEIGHT = 32
+RING = "rgb(1, 2, 3)"
+TURN_RING = "rgb(4, 5, 6)"
+MARK_THE_RINGS = f"""table => {{
+    table.style.setProperty("--window-ring", "0 0 0 3px {RING}");
+    table.style.setProperty("--window-turn", "0 0 0 3px {TURN_RING}");
+}}"""
+
+
+@pytest.fixture(scope="module")
+def server_clock() -> WaitedClock:
+    return WaitedClock()
+
+
+@pytest.fixture(scope="module")
+def framing_server(
+    e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory, server_clock: WaitedClock
+) -> Iterator[RunningServer]:
+    yield from serve_on_the_frame_site(
+        e2e_server, tmp_path_factory.mktemp("call-windows"), clock=server_clock, call_origin=CALL_ORIGIN
+    )
+
+
+@contextmanager
+def in_a_call(
+    person: Page, coverage: BrowserCoverage, server: RunningServer, table_id: str
+) -> Generator[tuple[Page, Frame]]:
+    """`person`'s table in the call's frame, in a tab of its own, with the call's page around it and the frame."""
+    page = person.context.new_page()
+    page.clock.install()
+    held = greeting_page_holding(
+        table_url(server, f"{TABLE_PAGE_PREFIX}{table_id}"),
+        server.base_url,
+        greets_every_ready=True,
+        filling_the_screen=True,
+    )
+    with served_from(CALL_ORIGIN, page, coverage, held):
+        page.goto(f"{CALL_ORIGIN}/")
+        expect(chairs_of(page.frame_locator(FRAME))).to_have_count(THREE_CHAIRS)
+        frame = page.locator(FRAME).element_handle().content_frame()
+        assert frame is not None
+        yield page, frame
+    page.close()
+
+
+def place_every_seat(page: Page) -> None:
+    """The call places every key of the seats it was told, so each of those chairs is see-through."""
+    wait_for_seats(page)
+    page.evaluate("placeEverySeats = true; place(lastSeats().seats.map((seat) => seat.key))")
+
+
+def at_every_size(page: Page, frame: Frame, *, held: bool = False) -> Iterator[tuple[int, int]]:
+    """Each size in turn. A page whose clock is `held` draws its next frames only as the test lets time run."""
+    for width, height in SIZES:
+        page.set_viewport_size({"width": width, "height": height})
+        if held:
+            page.clock.run_for(100)
+        else:
+            frame.evaluate(TWO_FRAMES)
+        yield width, height
+
+
+def shots_in(output_path: str) -> Path:
+    directory = Path(output_path)
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def expect_nothing_of_skat_in_a_window(
+    page: Page, frame: Frame, shots: Path, state: str, *, held: bool = False
+) -> None:
+    for width, height in at_every_size(page, frame, held=held):
+        page.screenshot(path=shots / f"{state}-{width}x{height}.png")
+        assert covered_by(frame, WINDOWS, MARKS) == [], f"{state} at {width}x{height}"
+
+
+def rings_of(frame: Frame) -> list[tuple[bool, str]]:
+    """For each chair, whether it is on turn and the shadow its window draws."""
+    return [
+        (on_turn == "true", shadow)
+        for on_turn, shadow in frame.locator(".chair").evaluate_all(
+            "chairs => chairs.map((chair) => [chair.dataset.turn,"
+            " getComputedStyle(chair.querySelector(':scope > .portrait')).boxShadow])"
+        )
+    ]
+
+
+def expect_the_look_s_rings(frame: Frame) -> None:
+    for on_turn, shadow in rings_of(frame):
+        assert (TURN_RING if on_turn else RING) in shadow
+        assert (RING if on_turn else TURN_RING) not in shadow
+
+
+def window_boxes(frame: Frame) -> list[FloatRect | None]:
+    return [window.bounding_box() for window in frame.locator(WINDOWS).all()]
+
+
+def the_turn_seat(table: PlayingTable) -> int:
+    return table.declaring.view(table.declaring.declarer_seat)["hand"]["auction"]["turn_seat"]
+
+
+def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_nudge(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    server_clock: WaitedClock,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    shots = shots_in(output_path)
+    table = deal_playing_table(
+        open_person,
+        framing_server,
+        member_of,
+        page_errors,
+        {**PHONE, "server": framing_server},
+        console=False,
+        declaring=ContestedTable,
+    )
+    say_kontra_as_an_opponent(table)
+    for _ in range(CARDS_LAID):
+        table.play_through_the_api(sorted(table.legal_cards(table.turn_seat()))[0])
+    table_id = table.declaring.table_id
+    seated = table.pages[table.seat_at["forehand"]]
+
+    for person, state in ((seated, "play"), (table.watcher, "watching-play")):
+        with in_a_call(person, browser_coverage, framing_server, table_id) as (page, frame):
+            expect(frame.locator(".laid")).to_have_count(CARDS_LAID)
+            expect(frame.locator(".seat-stamp")).to_have_count(1)
+            place_every_seat(page)
+            frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
+            expect_the_look_s_rings(frame)
+            expect_nothing_of_skat_in_a_window(page, frame, shots, state)
+
+    table.play_out(CARDS_IN_A_GAME - CARDS_LAID)
+    with in_a_call(seated, browser_coverage, framing_server, table_id) as (page, frame):
+        place_every_seat(page)
+        frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
+        expect(frame.locator(".chair[data-turn='true']")).to_have_count(0)
+        expect_the_look_s_rings(frame)
+
+    table.start_the_next_hand()
+    declaring = table.declaring
+    seat_at = {chair["hand"]["position"]: chair["seat"] for chair in declaring.chairs()}
+    declaring.step(seat_at["middlehand"], TABLE_AUCTION_BID_SUFFIX, value=VALID_BIDS[0])
+    declaring.step(seat_at["forehand"], TABLE_AUCTION_PASS_SUFFIX)
+    awaited = seat_at["rearhand"]
+    nudger = declaring.people[seat_at["middlehand"]]
+
+    with in_a_call(declaring.people[awaited], browser_coverage, framing_server, table_id) as (page, frame):
+        expect(frame.locator(".bid")).to_be_visible()
+        expect(frame.locator(".tap.coaster")).to_have_count(THREE_CHAIRS)
+        place_every_seat(page)
+        frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
+        expect(frame.locator(".chair[data-out='true']")).to_have_count(1)
+        expect_the_look_s_rings(frame)
+        expect_nothing_of_skat_in_a_window(page, frame, shots, "bidding")
+
+    with (
+        in_a_call(nudger, browser_coverage, framing_server, table_id) as (page, frame),
+        in_a_call(table.watcher, browser_coverage, framing_server, table_id) as (watching_page, watching),
+    ):
+        place_every_seat(page)
+        place_every_seat(watching_page)
+        page.clock.fast_forward(int(ASK_AGAIN_AFTER * 500))
+        server_clock.pass_seconds(ASK_AGAIN_AFTER)
+        page.clock.fast_forward(int(ASK_AGAIN_AFTER * 500))
+        bell = frame.locator(".tap.bell")
+        expect(bell).to_have_count(1)
+        for held in (page, watching_page):
+            held.clock.pause_at(held.evaluate("Date.now()") + 1000)
+        bell.click()
+        for shown, table_frame, state in ((page, frame, "nudge"), (watching_page, watching, "watching-nudge")):
+            expect(table_frame.locator(".rung")).to_have_count(1)
+            expect(table_frame.locator(".grumble")).to_have_count(1)
+            expect_nothing_of_skat_in_a_window(shown, table_frame, shots, state, held=True)
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("watching", [False, True], ids=["seated", "watching"])
+@pytest.mark.usefixtures("realm_reusing_refresh_tokens")
+def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_and_ai_mark(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+    watching: bool,
+) -> None:
+    owner = open_person(server=framing_server, username=f"felix-{uuid.uuid4().hex[:8]}", groups=(A_CALLERS_GROUP,))
+    path = open_new_table(owner, framing_server)
+    other = open_person(server=framing_server, username=f"ben-{uuid.uuid4().hex[:8]}")
+    watch(other, framing_server, path)
+    name = "Leonardo"
+    agent = ListeningAgent(framing_server, member_of(owner).account.id, name, f"agent-{uuid.uuid4().hex[:8]}")
+    agent_chair = f".chair:has(.name:text-is('{name}'))"
+    viewer = owner
+    try:
+        if watching:
+            # A watcher's near chair is the third, so the agent takes it once the second is taken.
+            sit_through_the_api(other, framing_server, path, 2)
+            viewer = open_person(server=framing_server, username=f"dora-{uuid.uuid4().hex[:8]}")
+            watch(viewer, framing_server, path)
+        call_through_the_api(owner, framing_server, path, name, INVITATION_WITHIN_SECONDS)
+        agent.accept(agent.invitation_within(owner, INVITATION_WITHIN_SECONDS))
+        if not watching:
+            sit_through_the_api(other, framing_server, path, 3)
+        with in_a_call(viewer, browser_coverage, framing_server, table_id_of(path)) as (page, frame):
+            expect(frame.locator(".chair .ki")).to_have_count(1)
+            expect(frame.locator(".chair[data-place='near'] .ki")).to_have_count(int(watching))
+            window = frame.locator(f"{agent_chair} > .portrait")
+            figure = window.locator("svg.agent")
+            expect(figure).to_be_visible()
+            wait_for_seats(page)
+            unplaced = window_boxes(frame)
+            place_every_seat(page)
+            expect(figure).to_be_hidden()
+            assert window_boxes(frame) == unplaced
+            seats = page.evaluate("lastSeats()")["seats"]
+            assert {seat["shape"] for seat in seats} == {"rect"}
+            assert all(corner > 0 for seat in seats for corner in seat["radius"].values())
+            frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
+            expect_the_look_s_rings(frame)
+            selector = ".chair:has(.ki) > .portrait"
+            for width, height in at_every_size(page, frame):
+                box = frame.locator(selector).bounding_box()
+                assert box is not None
+                assert box["width"] >= SWITCHES_WIDTH, f"{width}x{height}"
+                assert box["height"] > SWITCHES_HEIGHT, f"{width}x{height}"
+                assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == []
+                whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
+                assert whole, f"the agent's name is cut off at {width}x{height}"
+                assert covered_by(frame, WINDOWS, MARKS) == [], f"agent at {width}x{height}"
+                page.screenshot(path=shots_in(output_path) / f"agent-{width}x{height}.png")
+    finally:
+        agent.close()
+    assert page_errors == []
+
+
+def test_a_bid_and_a_hold_move_no_window_and_post_no_seats(
+    open_person: Callable[..., Page],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+) -> None:
+    table: BiddingTable = dealt_table(open_person, framing_server, page_errors, {**PHONE, "server": framing_server})
+    with in_a_call(table.middlehand, browser_coverage, framing_server, table.id) as (page, frame):
+        place_every_seat(page)
+        frame.evaluate(TWO_FRAMES)
+        posted = page.evaluate("messages.filter((message) => message.type === 'seats').length")
+        boxes = window_boxes(frame)
+
+        step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
+        expect(frame.locator(".bubble")).to_have_count(1)
+        frame.evaluate(TWO_FRAMES)
+        assert window_boxes(frame) == boxes
+        step(table.forehand, table, AuctionAction.HOLD)
+        expect(frame.locator(".bubble")).to_have_count(2)
+        frame.evaluate(TWO_FRAMES)
+
+        assert window_boxes(frame) == boxes
+        assert page.evaluate("messages.filter((message) => message.type === 'seats').length") == posted
+    assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", FORM_FACTORS)
+def test_the_own_portrait_keeps_its_box_outside_a_frame_as_the_turn_comes_and_goes(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    table = dealt_table(open_person, e2e_server, page_errors, form_factor)
+    person = table.middlehand
+    watch(person, e2e_server, f"{TABLE_PAGE_PREFIX}{table.id}")
+    own = person.locator(".chair[data-place='near']")
+    portrait = own.locator(":scope > .portrait")
+    expect(own).to_have_attribute("data-turn", "true")
+    box = portrait.bounding_box()
+
+    step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
+    expect(own).to_have_attribute("data-turn", "false")
+    assert portrait.bounding_box() == box
+    step(table.forehand, table, AuctionAction.HOLD)
+    expect(own).to_have_attribute("data-turn", "true")
+    assert portrait.bounding_box() == box
+    assert page_errors == []

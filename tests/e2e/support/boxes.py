@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import Frame, Page
 
 # The boxes are read in the browser in one pass, so a mark that leaves meanwhile is no stale handle that blocks a call.
 OVERLAPS = """
@@ -33,7 +33,7 @@ COVERED_BY = (
 )
 
 
-def covered_by(page: Page, covering: str, covered: tuple[str, ...]) -> list[str]:
+def covered_by(page: Page | Frame, covering: str, covered: tuple[str, ...]) -> list[str]:
     """The selectors among `covered` whose shown elements overlap a shown element of `covering`, in one browser pass.
 
     It raises when no element of `covering` is shown, since nothing is then checked.

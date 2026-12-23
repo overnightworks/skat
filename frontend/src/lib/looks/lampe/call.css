@@ -1,0 +1,283 @@
+/* Unter der Lampe, framed in a call: the portrait of each chair becomes an upright window, which the call lays its video
+   in. Nothing of the room stands inside a window: who sits there and what the chair says or stamps stand beside it, and
+   the turn is a gold frame round it. */
+[data-look="lampe"][data-framed="true"] {
+    --window-radius: calc(16 * var(--u));
+    --window-width: calc(112 * var(--u));
+    /* A short frame shortens the window, never its width, so the trick keeps its place on the felt. */
+    --window-height: clamp(calc(84 * var(--u)), calc(100dvh - 600 * var(--u)), calc(140 * var(--u)));
+    --own-window-width: calc(56 * var(--u));
+    --own-window-height: calc(72 * var(--u));
+    --window-ring: 0 0 0 calc(2 * var(--u)) rgba(255, 236, 200, 0.4);
+    --window-turn: 0 0 0 calc(3 * var(--u)) var(--brass-hi), 0 0 calc(22 * var(--u)) rgba(255, 210, 120, 0.7);
+}
+
+/* The viewer's own camera is small; a watcher's near chair is nobody's own and takes the full window. */
+[data-look="lampe"][data-framed="true"] .chair[data-mine="true"] {
+    --window-radius: calc(10 * var(--u));
+    --window-width: var(--own-window-width);
+    --window-height: var(--own-window-height);
+}
+
+[data-look="lampe"][data-framed="true"] .chair .portrait {
+    --call-tile-shape: rect;
+    width: var(--window-width);
+    height: var(--window-height);
+    border-radius: var(--window-radius);
+    box-shadow:
+        var(--window-ring),
+        0 calc(8 * var(--u)) calc(16 * var(--u)) rgba(0, 0, 0, 0.55);
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-turn="true"] .portrait {
+    box-shadow: var(--window-turn);
+}
+
+[data-look="lampe"][data-framed="true"] .chair .halo {
+    display: none;
+}
+
+[data-look="lampe"][data-framed="true"] .chair :is(.avatar, .free) {
+    border-radius: inherit;
+}
+
+[data-look="lampe"][data-framed="true"] .chair .avatar {
+    font-size: calc(40 * var(--u));
+    box-shadow: none;
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-mine="true"] .avatar {
+    font-size: calc(24 * var(--u));
+}
+
+/* An agent's window stands even before the call places the agent. */
+[data-look="lampe"][data-framed="true"] .chair:not([data-see-through]) .portrait:has(> .agent) {
+    background: #171009;
+}
+
+/* An out or absent chair greys its plate, never the ring of a window the call fills. A filter on the plate would tie the
+   coaster beside the window to it. */
+[data-look="lampe"][data-framed="true"] .chair[data-see-through] .portrait {
+    opacity: 1;
+    filter: none;
+}
+
+[data-look="lampe"][data-framed="true"] .chair:is([data-out="true"], [data-away="true"]) .card {
+    opacity: 0.5;
+    filter: none;
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-place="near"] {
+    border-radius: calc(14 * var(--u));
+}
+
+/* The cowbell hangs on the plate, never over the window. */
+[data-look="lampe"][data-framed="true"] .chair .rung {
+    grid-area: plate;
+    place-self: start end;
+    translate: none;
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-place="right"] .rung {
+    place-self: start start;
+}
+
+/* A free chair shows its keys under its plate. */
+[data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]):has(.free-acts) {
+    grid-template-areas: "portrait portrait" "plate plate" "acts acts";
+}
+
+/* A name stays whole where its marks would crowd it: they go under it. */
+[data-look="lampe"][data-framed="true"] .chair .who {
+    flex-wrap: wrap;
+    row-gap: calc(3 * var(--u));
+}
+
+/* A far chair's column ends beside the own window, so what the nudged one grumbles stands beside the far window. */
+[data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .grumble {
+    top: calc(var(--window-height) / 2);
+    translate: none;
+    /* No wider than what is left between a phone's two windows. */
+    max-width: calc(120 * var(--u));
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-place="left"] .grumble {
+    left: calc(var(--window-width) + 8 * var(--u));
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-place="right"] .grumble {
+    right: calc(var(--window-width) + 8 * var(--u));
+    left: auto;
+}
+
+/* What the near chair says and stamps stands above its plate, beside the window: the bid panel ends just over it. */
+[data-look="lampe"][data-framed="true"] .chair[data-place="near"] :is(.bubble, .seat-stamp) {
+    top: calc(-14 * var(--u));
+    bottom: auto;
+    left: calc(var(--window-width) + 8 * var(--u));
+    translate: none;
+}
+
+/* Over a watcher's near chair no panel stands: its words go above the window and leave the whole plate to be read. */
+[data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) :is(.bubble, .seat-stamp) {
+    top: auto;
+    bottom: calc(100% + 8 * var(--u));
+    left: 0;
+}
+
+@media (orientation: portrait) {
+    [data-look="lampe"][data-framed="true"] {
+        /* What the windows push the felt and all that lies on it down by. */
+        --felt-down: calc(42 * var(--u));
+    }
+
+    /* The badge grows by a line with a Kontra, and the windows stand under it. */
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) {
+        top: calc(68 * var(--u));
+        row-gap: calc(4 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"] {
+        grid-template-columns: auto 1fr;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] {
+        grid-template-columns: 1fr auto;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"]:not(:has(.free-acts)) {
+        grid-template-areas: "portrait portrait" "plate plate" "backs pile";
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"]:not(:has(.free-acts)) {
+        grid-template-areas: "portrait portrait" "plate plate" "pile backs";
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] .portrait {
+        justify-self: end;
+    }
+
+    [data-look="lampe"][data-framed="true"] .plane-wrap {
+        top: calc(104 * var(--u) + var(--window-height));
+    }
+
+    [data-look="lampe"][data-framed="true"] :is(.trick-area, .skat, .deck, .plaque-row) {
+        margin-top: var(--felt-down);
+    }
+
+    /* Beside the window, on its inner side: what the chair says at its head, its coaster and bell at its foot. */
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .bubble {
+        top: calc(2 * var(--u));
+        padding-inline: calc(9 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"] .bubble {
+        left: calc(100% + 8 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] .bubble {
+        right: calc(100% + 8 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .seat-stamp {
+        top: calc(8 * var(--u));
+        font-size: calc(13 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"] .seat-stamp {
+        left: calc(var(--window-width) + 5 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] .seat-stamp {
+        right: calc(var(--window-width) + 5 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .taps {
+        position: absolute;
+        top: calc(var(--window-height) - 34 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"] .taps {
+        left: calc(var(--window-width) + 10 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] .taps {
+        right: calc(var(--window-width) + 10 * var(--u));
+    }
+
+    /* A watcher's near chair: a window like the others, its words beside it. */
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) {
+        grid-template-columns: auto 1fr;
+        grid-template-areas: "portrait plate";
+        align-items: end;
+        row-gap: calc(4 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"]
+        .chair[data-place="near"]:not([data-mine="true"]):has(> :is(.backs, .open-hand, .taken)) {
+        grid-template-columns: auto auto 1fr;
+        grid-template-areas: "portrait plate plate" "portrait backs pile";
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .backs i + i {
+        margin-left: calc(-21 * var(--u));
+    }
+}
+
+@media (orientation: landscape) {
+    [data-look="lampe"][data-framed="true"] {
+        /* A wide frame leaves room beside the sheet: the windows grow into it. */
+        --beside: max(0px, calc((100vw - var(--sheet-width) * var(--u)) / 2));
+        --window-width: max(calc(190 * var(--u)), min(calc(190 * var(--u) + var(--beside)), 44dvh));
+        --window-height: calc(var(--window-width) * 0.75);
+        --own-window-width: calc(120 * var(--u));
+        --own-window-height: calc(90 * var(--u));
+    }
+
+    /* The far windows stand under the header, so the own bar covers nothing of the chair above it. */
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) {
+        width: var(--window-width);
+        top: calc(124 * var(--u));
+        row-gap: calc(5 * var(--u));
+        grid-template-columns: auto auto;
+        justify-content: center;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]):not(:has(.free-acts)) {
+        grid-template-areas: "portrait portrait" "plate plate" "backs pile";
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"] {
+        left: calc(218 * var(--u) - var(--window-width));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] {
+        right: calc(218 * var(--u) - var(--window-width));
+    }
+
+    [data-look="lampe"][data-framed="true"]
+        .chair:is([data-place="left"], [data-place="right"])
+        :is(.bubble, .seat-stamp) {
+        top: calc(10 * var(--u));
+        bottom: auto;
+        translate: none;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="left"] :is(.bubble, .seat-stamp) {
+        left: calc(100% + 8 * var(--u));
+        right: auto;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] :is(.bubble, .seat-stamp) {
+        left: auto;
+        right: calc(100% + 8 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) {
+        --window-width: calc(190 * var(--u));
+        --window-height: calc(142 * var(--u));
+        grid-template-columns: auto auto 1fr;
+        grid-template-areas: "portrait plate plate" "portrait backs pile";
+        align-items: end;
+    }
+}

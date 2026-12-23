@@ -2,6 +2,7 @@
 
 import json
 import struct
+import time
 import zlib
 from contextlib import contextmanager
 from functools import partial
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
+    from tests.e2e.support.waited_clock import WaitedClock
 
 # One site, as hopin and Skat share one in production: a frame of another site gets no session cookie.
 SKAT_HOST = f"skat.{FRAME_SITE}"
@@ -66,12 +68,23 @@ BAD_MESSAGES = [
 
 
 def serve_on_the_frame_site(
-    e2e_server: RunningServer, directory: Path, **overrides: str | None
+    e2e_server: RunningServer,
+    directory: Path,
+    *,
+    clock: WaitedClock | None = None,
+    **overrides: str | None,
 ) -> Iterator[RunningServer]:
+    """A second server on `e2e_server`'s database for the frame's site, whose waits follow `clock` when one is given."""
     loopback = loopback_sign_in(directory, SKAT_HOST, **overrides)
     tls = directory / "tls"
     tls.mkdir()
-    with running_skat(loopback, tls, e2e_server.engine) as server:
+    with running_skat(
+        loopback,
+        tls,
+        e2e_server.engine,
+        chair_clock=clock or time.monotonic,
+        now=None if clock is None else clock.moment,
+    ) as server:
         yield server
 
 

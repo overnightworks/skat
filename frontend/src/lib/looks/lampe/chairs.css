@@ -80,7 +80,9 @@
     align-self: start;
 }
 
+/* It sits at the foot of its bar, so the tags the bar grows by move it nowhere. */
 [data-look="lampe"] .chair[data-place="near"] .portrait {
+    align-self: end;
     width: calc(40 * var(--u));
     height: calc(40 * var(--u));
 }

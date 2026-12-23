@@ -87,6 +87,7 @@ FAMILY_OF_MODULE = {
         {Family.SEATS, Family.DEAL, Family.AUCTION, Family.CALL, Family.FRAME, Family.PAGE_STATES}
     ),
     "test_call_sign_in": frozenset({Family.CALL_PAGE, Family.FRAME, Family.PAGE_STATES}),
+    "test_call_windows": frozenset({Family.CALL_WINDOWS, Family.CHAIRS, Family.AGENTS}),
     "test_calling_agents": frozenset({Family.SEATS, Family.HAND, Family.FRAME, Family.AGENTS}),
     "test_chair_hold": frozenset({Family.SEATS}),
     "test_chair_hold_between_games": frozenset({Family.SEATS, Family.RESULT}),
@@ -246,12 +247,21 @@ FAMILY_OF_MODULE = {
 # the slam of the Kontra and Re stamp.
 FAMILIES_ON = {
     Look.TODAY: frozenset(Family)
-    - {Family.CHAIRS, Family.OFF_TABLE, Family.GAME_ROW, Family.CARD_AHEAD, Family.JUMP_AHEAD, Family.SKAT_TAG},
+    - {
+        Family.CHAIRS,
+        Family.OFF_TABLE,
+        Family.GAME_ROW,
+        Family.CARD_AHEAD,
+        Family.JUMP_AHEAD,
+        Family.SKAT_TAG,
+        Family.CALL_WINDOWS,
+    },
     Look.LAMPE: frozenset(
         {
             Family.AGENTS,
             Family.CALL,
             Family.CALL_PAGE,
+            Family.CALL_WINDOWS,
             Family.CHAIRS,
             Family.SEATS,
             Family.HAND,
