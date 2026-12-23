@@ -1,8 +1,0 @@
-claim_id = "05e52e481eb8431abdb6ccdf51518b4e"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "b0362214df9e2f1aa2b9bfcfae2f9a434cb22057"
-branch = "claude/issue-1412-confirming-push"
-scope = [".aco/ahead-of-caller.toml", "README.md", "docs/ARCHITECTURE.md", "frontend/src/lib/catalogs/de.po", "frontend/src/lib/catalogs/en.po", "frontend/src/lib/words", "pyproject.toml", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/store/web_push_subscriptions.py", "src/skat/table/records.py", "src/skat/web/settings.py", "src/skat/web/web_push.py", "src/skat/web/web_push_target.py", "src/skat/web/words.py", "src/skat/web_push", "uv.lock"]
-opened_commit = "798f0eee15c732af8f2806682254fce0446e4865"
-whole_reason = "The key, the sender, the call after the commit and the deletion are one push that nothing can prove until all of them exist."
