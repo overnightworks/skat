@@ -29,8 +29,8 @@ export function gate(): { readonly hold: Hold; readonly open: () => void; readon
     };
 }
 
-/** Waits for everything the fakes have already answered. */
-export const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
+/** Waits for everything the fakes have already answered: they answer in microtasks, which one turn outlasts. */
+export const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 // Grants the lock to one request after another; a request's signal ends only its waiting.
 function fakeLocks(): LockManager {
