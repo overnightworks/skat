@@ -305,6 +305,18 @@ wheels = [
 ]
 
 [[package]]
+name = "http-ece"
+version = "1.2.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/91/16/ab7b1c0a1fe8bd96deefdb864de0837506f6618d786af5029c20dc4d1ce7/http_ece-1.2.3.tar.gz", hash = "sha256:c8189e4452769d3fd25f4bbaeeeb13338f64ee6fc1188bb8cd8a992a3c69acdd", size = 10233, upload-time = "2026-12-17T10:40:03.189Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f8/49/799c9e3fc4d5fe3c4bd117127ae59573db97a09ad3dd77878cd581448e67/http_ece-1.2.3-py2.py3-none-any.whl", hash = "sha256:1c4ea1a0cdaf443a7eee581d6cf433731fefb7eb1124b4d06e865fa090522198", size = 9715, upload-time = "2026-12-17T10:40:01.846Z" },
+]
+
+[[package]]
 name = "httpcore2"
 version = "2.16.2"
 source = { registry = "https://pypi.org/simple" }
@@ -566,8 +578,8 @@ redis = [
 
 [[package]]
 name = "overnightworks-design"
-version = "0.51.0"
-source = { git = "https://github.com/overnightworks/design?tag=v0.51.0#946ca09139ddf4234795925a11688b85db52deeb" }
+version = "0.54.0"
+source = { git = "https://github.com/overnightworks/design?tag=v0.54.0#61c1b9dc71e2d639376ff6f01abdb5ef62b8c73e" }
 
 [package.optional-dependencies]
 catalogs = [
@@ -576,8 +588,8 @@ catalogs = [
 
 [[package]]
 name = "overnightworks-logline"
-version = "1.22.0"
-source = { git = "https://github.com/overnightworks/logline?tag=v1.22.0#b13ab82f197729e1f1dc74ef1d2215f0420f4cbb" }
+version = "1.23.0"
+source = { git = "https://github.com/overnightworks/logline?tag=v1.23.0#9be360ba9e0074508f59e3f62e38fec39675f620" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "structlog" },
@@ -591,6 +603,7 @@ dependencies = [
     { name = "alembic" },
     { name = "cryptography" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "overnightworks-agents", extra = ["mcp-client", "mcp-server", "redis"] },
     { name = "overnightworks-logline" },
     { name = "overnightworks-tandem" },
@@ -598,6 +611,7 @@ dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "pyjwt" },
     { name = "sqlalchemy" },
     { name = "structlog" },
     { name = "urllib3" },
@@ -607,10 +621,9 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
-    { name = "httpx2" },
+    { name = "http-ece" },
     { name = "import-linter" },
     { name = "overnightworks-design", extra = ["catalogs"] },
-    { name = "pyjwt" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "pytest-playwright" },
@@ -626,13 +639,15 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.123.7" },
+    { name = "httpx2", specifier = ">=2.13.1" },
     { name = "overnightworks-agents", extras = ["mcp-server", "mcp-client", "redis"], git = "https://github.com/overnightworks/agents?tag=v0.115.0" },
-    { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.22.0" },
+    { name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?tag=v1.23.0" },
     { name = "overnightworks-tandem", git = "https://github.com/overnightworks/tandem?tag=v0.22.0" },
-    { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.60.0" },
+    { name = "overnightworks-webauth", extras = ["redis", "postgres"], git = "https://github.com/overnightworks/webauth?tag=v0.61.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pydantic-settings", specifier = ">=2.7" },
+    { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "sqlalchemy", specifier = ">=2.1.6" },
     { name = "structlog", specifier = ">=24.4" },
     { name = "urllib3", specifier = ">=2.6.3,<3" },
@@ -642,10 +657,9 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7.10.0" },
-    { name = "httpx2", specifier = ">=2.13.1" },
+    { name = "http-ece", specifier = ">=1.2.3" },
     { name = "import-linter", specifier = ">=2.3" },
-    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.51.0" },
-    { name = "pyjwt", specifier = ">=2.15.1" },
+    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.54.0" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-playwright", specifier = ">=0.10.0" },
@@ -667,8 +681,8 @@ dependencies = [
 
 [[package]]
 name = "overnightworks-webauth"
-version = "0.60.0"
-source = { git = "https://github.com/overnightworks/webauth?tag=v0.60.0#8a20835945a6b18cf5e16e35b4a17b098c57cc95" }
+version = "0.61.0"
+source = { git = "https://github.com/overnightworks/webauth?tag=v0.61.0#5e4c35f7d482c7750fe0592b0eb03442900468a9" }
 dependencies = [
     { name = "anyio" },
     { name = "cryptography" },

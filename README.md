@@ -33,10 +33,13 @@ Every setting is an environment variable. The secrets are read from the files na
 | `REALM_MCP_SCOPE` | required | The scope, and audience, a token for `/mcp` carries. |
 | `REALM_AGENT_GROUP` | required | The group of agents' own accounts, which `/mcp` admits from any client, as a group path. |
 | `REALM_MCP_CLIENT_ID` | required | The client agents sign in with. |
+| `REALM_ADMIN_GROUP` | unset | The group of Skat's admins, as a group path below `REALM_LOGIN_GROUP`; unset or empty, nobody is one. Signing in stores the role `admin` for its members, which grants nothing; the group's one right is the people routes. Skat refuses to start if it is not a well-formed group path below the login group. |
+| `REALM_PEOPLE_CLIENT_ID` | unset | The one client whose access token, held by an admin, the people routes below `/api/admin/people/` take: platform's export and erasure of one person's data. Unset or empty, the routes do not exist. **Leave it unset:** the routes answer nothing yet, so every admitted call gets a 500 and changes nothing. Set, it needs `REALM_ADMIN_GROUP` and a `REALM_LOGIN_GROUP` of the form `/apps/<name>`, or Skat refuses to start. |
 | `SKAT_OIDC_CLIENT_SECRET_FILE` | required | Absolute path of the file holding the client secret. |
 | `SKAT_PUBLIC_ORIGIN` | required | The https origin people open Skat at, written as the browser writes an origin: a lowercase host, no path, no port 443. |
 | `SKAT_CALL_ORIGIN` | unset | The one https origin whose pages may frame Skat, in the same form as `SKAT_PUBLIC_ORIGIN`. Unset or empty, no page may. Set, a seated player's bottom strip also carries an Anruf key that opens `<origin>/c/new?app=skat&context=<table id>` in a new tab. |
 | `SKAT_SESSION_SECRET_FILE` | required | Absolute path of the file holding the session signing key. |
+| `SKAT_WEB_PUSH_KEY_FILE` | required | Absolute path of the file holding the key that signs web pushes: a P-256 private key as unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`); Skat refuses to start on anything else and derives the public key from it. A browser subscribes with that public key, so a subscription made under one key cannot be rung with another. |
 | `SKAT_DATABASE_URL` | required | The Postgres connection URL without a password, as `postgresql://user@host/database`; Skat refuses to start if it carries a password or any query parameter. |
 | `SKAT_DATABASE_PASSWORD_FILE` | required | Absolute path of the file holding only the database password. |
 | `SKAT_REDIS_URL` | required | The URL of the Redis every pod shares, as `redis://host:6379/0` (`rediss://` for TLS); Skat refuses to start if it carries credentials or any query parameter. Redis keeps the sign-in and request limits, which hold across pods, carries the wakes that tell every pod's streams a table changed, counts who watches which table through a lease per open stream that lapses 30 seconds after a pod dies, tells every pod which agents listen and what changed for them, and holds each agent's name and owner for a lease from its latest call; it holds nothing durable. A pod refuses to start without a subscription to the wakes within ten seconds. While it cannot answer, every request but `/health` and `/health/live` is refused with a 503. `skat migrate` does not read it. |
@@ -59,6 +62,14 @@ Every setting is an environment variable. The secrets are read from the files na
 ## Postgres connections
 
 A pod holds at most 16 connections to Postgres: a pool of 5, an overflow of 10 and the one connection of the readiness check. The deployment declares this figure.
+
+## Live journey
+
+`scripts/live_journey.py` shows that a rollout interrupts nobody: it opens one private table as the test person, keeps two table streams open (one client with the route cookie, one without), probes every second, stands up and sits down about every five seconds and reads the table page and series list. It plays no hand; CI does that over two processes. It is run on demand, from platform's checkout:
+
+- Prepare a checkout of `main`: `mise trust && mise install && mise exec -- uv sync --locked`.
+- Run: delete the old report, then `mise run live:check skat --tier journeys --checkout <dir>`; a run that fails before the script starts would otherwise leave it in place. A run ends a minute after a rollout, else after 15 minutes. Start a rollout only once the report says `ready`. It must be to a new release, since a restart of the same one reads `rolled=no`, and must finish at least two minutes before the 15 minutes are over.
+- Read `test-results/live-journeys/report.txt` in that checkout. The last line starts with `result=green` or `result=red`, which names the failing step and code. Only `rolled=yes` proves a rollout: every pod was replaced. A green run with `rolled=no` proves none. A report without a result line was cut off, as by TERM or Ctrl-C, and proves nothing. Skat has no precondition that skips the run.
 
 ## Release
 

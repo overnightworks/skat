@@ -466,6 +466,7 @@ type Key = Literal[
     'table.takeOverApostrophe',
     'table.takeOverUnnamed',
     'logout.button',
+    'push.confirmation',
     'start.rulePoints',
     'start.rulePointsLine',
     'start.ruleSets',
@@ -620,7 +621,6 @@ type Key = Literal[
     'table.landmark',
     'table.chairFree',
     'table.chairAgent',
-    'table.chairKeeps',
     'table.chairCards',
     'table.chairOnTurn',
     'look.lampeName',
@@ -1149,6 +1149,7 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'table.takeOverApostrophe': 'Du übernimmst {name}’ Karten.',
         'table.takeOverUnnamed': 'Du übernimmst die Karten dieses Platzes.',
         'logout.button': 'Abmelden',
+        'push.confirmation': 'Skat kann jetzt auf diesem Gerät klingeln.',
         'start.rulePoints': 'Laufende Augen zeigen',
         'start.rulePointsLine': 'Alle sehen die Augen im Spiel',
         'start.ruleSets': 'Regeln',
@@ -1303,10 +1304,6 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'table.landmark': 'Skattisch',
         'table.chairFree': 'Freier Platz',
         'table.chairAgent': 'KI',
-        'table.chairKeeps': {
-            'one': 'merkt sich {count} Tag',
-            'other': 'merkt sich {count} Tage',
-        },
         'table.chairCards': {
             'one': '{count} Karte',
             'other': '{count} Karten',
@@ -1819,6 +1816,7 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'table.takeOverApostrophe': 'You take over {name}’s cards.',
         'table.takeOverUnnamed': 'You take over the cards of this seat.',
         'logout.button': 'Log out',
+        'push.confirmation': 'Skat can now ring on this device.',
         'start.rulePoints': 'Show running points',
         'start.rulePointsLine': 'Everyone sees the points during play',
         'start.ruleSets': 'Rules',
@@ -1973,10 +1971,6 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'table.landmark': 'Skat table',
         'table.chairFree': 'Free chair',
         'table.chairAgent': 'AI',
-        'table.chairKeeps': {
-            'one': 'remembers {count} day',
-            'other': 'remembers {count} days',
-        },
         'table.chairCards': {
             'one': '{count} card',
             'other': '{count} cards',

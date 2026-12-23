@@ -5,6 +5,14 @@ import signal
 import logline
 import logline.testing
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from cryptography.hazmat.primitives.serialization import (
+    BestAvailableEncryption,
+    Encoding,
+    NoEncryption,
+    PrivateFormat,
+    PublicFormat,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from logline import Outcome
@@ -31,6 +39,7 @@ from tests.e2e.support.server import SERVER_STOP_TIMEOUT_SECONDS
 from tests.support.migrations import head_revision, revision_before_head, serve_only, upgrade_to
 from tests.support.page_build import FIXTURE_DIRECTORY, fixture_build_with_looks
 from tests.support.pods import without_password
+from tests.support.sign_in_settings import throwaway_web_push_key
 from tests.support.skat_issuer import discovery_calls
 
 
@@ -60,6 +69,30 @@ def logging_restored_after_main():
     """Gives back the logging state that `main` configures."""
     with logline.testing.configured("skat"):
         yield
+
+
+def private_pem(key, form=PrivateFormat.PKCS8, encryption=None):
+    return key.private_bytes(Encoding.PEM, form, NoEncryption() if encryption is None else encryption).decode()
+
+
+def p256_key():
+    return ec.generate_private_key(ec.SECP256R1())
+
+
+def public_pem():
+    return p256_key().public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode()
+
+
+# Every file that holds no key Skat can sign with, by what is wrong with it.
+UNUSABLE_WEB_PUSH_KEYS = {
+    "no PEM": lambda: secrets.token_urlsafe(48),
+    "a damaged key": lambda: throwaway_web_push_key()[:120] + "\n-----END PRIVATE KEY-----\n",
+    "another curve": lambda: private_pem(ec.generate_private_key(ec.SECP384R1())),
+    "RSA": lambda: private_pem(rsa.generate_private_key(public_exponent=65537, key_size=2048)),
+    "the older EC form": lambda: private_pem(p256_key(), PrivateFormat.TraditionalOpenSSL),
+    "encrypted": lambda: private_pem(p256_key(), encryption=BestAvailableEncryption(b"passphrase-of-the-test")),
+    "a public key": public_pem,
+}
 
 
 @pytest.fixture
@@ -242,6 +275,35 @@ class TestMain:
 
         assert str(password_file) not in str(refusal.value)
         assert server.runs == []
+
+    @pytest.mark.parametrize("state", ["missing", "a directory", "empty", *UNUSABLE_WEB_PUSH_KEYS])
+    def test_refuses_to_serve_without_a_key_it_can_sign_pushes_with_naming_the_setting_and_none_of_the_content(
+        self, server, configured_environment, tmp_path, capsys, state
+    ):
+        key_file = {"missing": tmp_path / "missing-file", "a directory": tmp_path}.get(state, tmp_path / "key-file")
+        content = UNUSABLE_WEB_PUSH_KEYS.get(state, str)()
+        if state not in {"missing", "a directory"}:
+            key_file.write_text(content)
+        configured_environment(web_push_key_file=key_file)
+
+        with pytest.raises(StartRefusedError, match="web_push_key_file") as refusal:
+            start_serving(server)
+
+        output = capsys.readouterr()
+        said = str(refusal.value) + output.out + output.err
+        assert [line for line in [str(key_file), *content.splitlines()] if line in said] == []
+        assert server.runs == []
+
+    def test_starts_on_a_key_file_of_several_lines_without_a_final_newline(
+        self, server, configured_environment, database_url, tmp_path
+    ):
+        key_file = tmp_path / "key-file"
+        key_file.write_text(throwaway_web_push_key().removesuffix("\n"))
+        configured_environment(database_url, web_push_key_file=key_file)
+
+        start_serving(server)
+
+        assert len(server.runs) == 1
 
     @pytest.mark.parametrize("password", ["a-b_c", "-_", "p@ss/w:rd?#%"])
     def test_builds_the_engine_on_the_database_url_with_the_password_from_its_file_whatever_its_characters(

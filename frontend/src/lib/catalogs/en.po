@@ -1901,6 +1901,10 @@ msgctxt "logout.button"
 msgid "Abmelden"
 msgstr "Log out"
 
+msgctxt "push.confirmation"
+msgid "Skat kann jetzt auf diesem Gerät klingeln."
+msgstr "Skat can now ring on this device."
+
 msgctxt "start.rulePoints"
 msgid "Laufende Augen zeigen"
 msgstr "Show running points"
@@ -2516,14 +2520,6 @@ msgstr "Free chair"
 msgctxt "table.chairAgent"
 msgid "KI"
 msgstr "AI"
-
-msgctxt "table.chairKeeps.one"
-msgid "merkt sich {count} Tag"
-msgstr "remembers {count} day"
-
-msgctxt "table.chairKeeps.other"
-msgid "merkt sich {count} Tage"
-msgstr "remembers {count} days"
 
 msgctxt "table.chairCards.one"
 msgid "{count} Karte"

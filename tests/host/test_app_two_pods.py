@@ -24,7 +24,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
-from tests.support.in_memory_stores import UnusedWebPushSubscriptions, in_memory_stores
+from tests.support.in_memory_stores import in_memory_stores, unused_ports
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.redis import pod_links, settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server, uvicorn_errors
@@ -63,7 +63,7 @@ def pods(sign_in_settings, redis_url):
                 page_build=FIXTURE_DIRECTORY,
                 tables=tables,
                 rule_sets=in_memory_rule_sets(),
-                web_push=UnusedWebPushSubscriptions(),
+                **unused_ports(),
                 stores=stores,
                 issuer_calls=issuer.calls,
                 pods=pod_links(redis_url),

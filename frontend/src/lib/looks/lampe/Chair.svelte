@@ -57,7 +57,7 @@
     const self = $derived({ role: "chair", seat: chair.seat } as const);
     const away = $derived(sitter.kind !== "free" && sitter.away);
     const keep = $derived(
-        sitter.kind === "agent" && sitter.keepDays !== null ? words["table.chairKeeps"](sitter.keepDays) : null,
+        sitter.kind === "agent" && sitter.keepDays !== null ? kitWords["aiMark.keeps"](sitter.keepDays) : null,
     );
     const position = $derived(chair.hand === null ? null : positionWord(chair.hand.position));
     const gives = $derived(chair.hand?.dealer === true || chair.auction.gives);

@@ -51,6 +51,7 @@
 <main
     class="lampe"
     data-look="lampe"
+    data-theme="dark"
     data-motion={scene.motion}
     data-framed={scene.framed}
     aria-label={scene.name}

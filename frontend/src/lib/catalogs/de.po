@@ -1899,6 +1899,10 @@ msgctxt "logout.button"
 msgid "Abmelden"
 msgstr ""
 
+msgctxt "push.confirmation"
+msgid "Skat kann jetzt auf diesem Gerät klingeln."
+msgstr ""
+
 msgctxt "start.rulePoints"
 msgid "Laufende Augen zeigen"
 msgstr ""
@@ -2513,14 +2517,6 @@ msgstr ""
 
 msgctxt "table.chairAgent"
 msgid "KI"
-msgstr ""
-
-msgctxt "table.chairKeeps.one"
-msgid "merkt sich {count} Tag"
-msgstr ""
-
-msgctxt "table.chairKeeps.other"
-msgid "merkt sich {count} Tage"
 msgstr ""
 
 msgctxt "table.chairCards.one"

@@ -13,7 +13,7 @@ import {
 
 const nova = (state: "available" | "inviting" | "here" | "ended", ends = 120): AgentRow =>
     state === "ended"
-        ? { key: "key-nova", name: "Nova", state, outcome: "no-answer", ends_in_seconds: null, may_call_again: true }
+        ? { key: "key-nova", name: "Nova", state, outcome: "no-answer", ends_in_seconds: null, callsAgain: true }
         : state === "inviting"
           ? { key: "key-nova", name: "Nova", state, outcome: null, ends_in_seconds: ends }
           : { key: "key-nova", name: "Nova", state, outcome: null, ends_in_seconds: null };
@@ -57,15 +57,26 @@ describe("the control that calls agents", () => {
             expect(fetcher).toHaveBeenCalledWith(agentsPath, undefined);
         });
 
-        it("reads a call that ended because someone at the table has not said yes to agents as busy", async () => {
-            const ended = { ...nova("ended"), outcome: "not-everyone-agreed" };
-            answerWith(Response.json({ shown: true, full: false, rows: [ended] }));
+        it.each([true, false])(
+            "reads an ended row's may_call_again %s as the kit's callsAgain, with its outcome as the server sends it",
+            async (mayCallAgain) => {
+                const sent = {
+                    key: "key-nova",
+                    name: "Nova",
+                    state: "ended",
+                    outcome: "not-everyone-agreed",
+                    ends_in_seconds: null,
+                };
+                answerWith(
+                    Response.json({ shown: true, full: false, rows: [{ ...sent, may_call_again: mayCallAgain }] }),
+                );
 
-            expect(await readAgents(TABLE_ID)).toEqual({
-                kind: "control",
-                control: { shown: true, full: false, rows: [{ ...ended, outcome: "busy" }] },
-            });
-        });
+                expect(await readAgents(TABLE_ID)).toEqual({
+                    kind: "control",
+                    control: { shown: true, full: false, rows: [{ ...sent, callsAgain: mayCallAgain }] },
+                });
+            },
+        );
 
         it.each([
             ["a table that is not there", new Response(null, { status: 404 }), "missing"],
@@ -106,7 +117,7 @@ describe("the control that calls agents", () => {
             });
         });
 
-        it.each(["not-allowed", "owner-absent", "place-full", "agent-unavailable", "try-again"])(
+        it.each(["not-allowed", "owner-absent", "place-full", "agent-unavailable", "try-again", "not-everyone-agreed"])(
             "answers the refusal %s as the kit's reason",
             async (reason) => {
                 answerWith(Response.json({ reason }, { status: 409 }));
@@ -114,12 +125,6 @@ describe("the control that calls agents", () => {
                 expect(await callAgent(TABLE_ID, "key-nova")).toEqual({ kind: "refused", reason });
             },
         );
-
-        it("answers the refusal of a table where someone has not said yes to agents as the agent unavailable", async () => {
-            answerWith(Response.json({ reason: "not-everyone-agreed" }, { status: 409 }));
-
-            expect(await callAgent(TABLE_ID, "key-nova")).toEqual({ kind: "refused", reason: "agent-unavailable" });
-        });
 
         it.each([
             ["a reason the kit has no sentence for", Response.json({ reason: "boom" }, { status: 409 })],
