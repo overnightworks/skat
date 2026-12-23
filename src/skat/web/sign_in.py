@@ -13,6 +13,7 @@ from logline import StepTimer
 from webauth.config import SessionLifetime, WebAuthConfig, WebAuthSettingError
 from webauth.oidc import OidcClientConfig, ProviderMetadataFetch, TokenRequestPost, discover_oidc_client_config
 from webauth.policies import CsrfPolicy
+from webauth.ports import AuditSink
 from webauth.proxies import TrustedProxies
 from webauth.sign_in_routes import LogoutPageText
 from webauth.web_auth import IssuerCalls, OidcSignIn, WebAuth, WebAuthSettings, WebAuthStores
@@ -62,7 +63,7 @@ logger = structlog.get_logger()
 _STEP_LOGGER = logging.getLogger(__name__)
 
 
-class LoggingAuditSink:
+class LoggingAuditSink(AuditSink):
     """Logs each account event by its kind, the issuer's subject and the role, never a username."""
 
     def account_event(self, event: AccountEvent) -> None:
