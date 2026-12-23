@@ -55,8 +55,8 @@ FORGED_CALLBACK = f"{AUTH_CALLBACK_PATH}?state=forged&code=x"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
 A_NAME_THAT_FILLS_ITS_PLATE = "bartholomaeus-reichenbach"
 A_TYPED_NAME = "silas"
-# The names the people of a table carry, each one the source language reads as a text of its own, so a place that shows
-# a name without marking it as the person's own text fails the pass.
+# Names of people at a table or in the lobby, each one the source language reads as a text of its own, so a place that
+# shows a name without marking it as the person's own text fails the pass.
 TABLE_OPENER = text(SOURCE_LANGUAGE, "table.dealer")
 TABLE_JOINERS = (text(SOURCE_LANGUAGE, "table.push"), text(SOURCE_LANGUAGE, "table.seatFree"))
 
@@ -129,8 +129,10 @@ def hydrated_call_sign_in_page(visit: Visit) -> Page:
 
 
 def start_page_with_an_open_table(visit: Visit) -> Page:
-    # An open table, so the page shows the words of a lobby entry too, with a name that fills the nameplate of the
-    # row's last chair, so that plate hangs over the row's edge.
+    # Open tables, so the page shows the words of a lobby entry too: one opened under a name that the pass knows as a
+    # catalog text, and one with a name that fills the nameplate of the row's last chair, so that plate hangs over the
+    # row's edge.
+    open_new_table(visit.open_person(username=TABLE_OPENER), visit.server)
     opener = visit.open_person(username=A_TYPED_NAME)
     path = open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
     sitter = visit.open_person(username=A_NAME_THAT_FILLS_ITS_PLATE)
@@ -139,7 +141,7 @@ def start_page_with_an_open_table(visit: Visit) -> Page:
     person = visit.open_signed_in()
     person.goto(f"{visit.server.base_url}/")
     expect(person.get_by_role("button", name=text(visit.language, "start.newTable"))).to_be_visible()
-    for name in (A_TYPED_NAME, A_NAME_THAT_FILLS_ITS_PLATE):
+    for name in (TABLE_OPENER, A_TYPED_NAME, A_NAME_THAT_FILLS_ITS_PLATE):
         expect(person.get_by_text(name, exact=True).first).to_be_attached()
     return person
 
