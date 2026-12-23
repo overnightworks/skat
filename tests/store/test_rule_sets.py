@@ -8,7 +8,15 @@ from skat.engine.bock import BockOptions, BockOverlap, BockTrigger
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschScoring
 from skat.store.rule_sets import PostgresRuleSets
-from skat.table.records import Actor, GiveUpOptions, RamschOccasion, RamschSetting, RuleSetId, TableOptions
+from skat.table.records import (
+    Actor,
+    BaguetteOptions,
+    GiveUpOptions,
+    RamschOccasion,
+    RamschSetting,
+    RuleSetId,
+    TableOptions,
+)
 from skat.table.rule_sets import DuplicateRuleSetError, RuleSet, RuleSetRefusal, RuleSetService
 
 pytestmark = pytest.mark.postgres
@@ -56,6 +64,7 @@ class TestStoredOptions:
             TableOptions(give_up=GiveUpOptions(partner_agrees=True)),
             TableOptions(give_up=GiveUpOptions(any_time=True)),
             TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True)),
+            TableOptions(baguette=BaguetteOptions(penalty=70)),
         ],
     )
     def test_the_options_of_a_set_read_back_as_saved(self, service, options):

@@ -5,10 +5,12 @@ import pytest
 from skat.engine.bock import BockOptions, BockOverlap, BockTrigger
 from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.store.migrations.operator_set import install_operator_set
+from skat.store.schema import rule_sets
 from skat.table.records import GiveUpOptions, RuleSetId, TableOptions
 from skat.table.rule_sets import SWITCH_ON_OPTIONS, RuleSet
 from tests.support.migrations import upgrade_to
 from tests.support.rule_set_rows import a_set, row_count, save, sets_of
+from tests.support.step_tables import add_columns
 
 pytestmark = pytest.mark.postgres
 
@@ -98,6 +100,7 @@ class TestTheRefusalVariantOfFelix:
     @pytest.fixture
     def before_the_variant(self, unmigrated_engine):
         upgrade_to(unmigrated_engine, self.BEFORE_THE_VARIANT)
+        add_columns(unmigrated_engine, (rule_sets.c.baguette_penalty,))
         return unmigrated_engine
 
     def test_felix_is_replaced_keeping_its_id_with_the_variant_on_and_every_other_option_unchanged(

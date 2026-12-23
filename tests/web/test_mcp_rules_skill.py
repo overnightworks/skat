@@ -26,6 +26,9 @@ if TYPE_CHECKING:
 
 skat = pytest.fixture(name="skat")(running_skat)
 
+# No table option answer or request carries this variant, so the text names it once the web can set it.
+OPTIONS_NOT_YET_SET_BY_THE_WEB = frozenset({"baguette"})
+
 RULES_SKILL_NAME = "skat-rules"
 # The core sits in every agent's history after its read, so its body is held below a limit set above the measured size.
 CORE_BODY_LIMIT_BYTES = 3_700
@@ -102,4 +105,6 @@ class TestTheSkillsTogetherNameWhatTheAppPlays:
         options = [field.name for field in dataclasses.fields(TableOptions)]
         give_up = [f"give_up.{field.name}" for field in dataclasses.fields(GiveUpOptions)]
 
-        assert [name for name in (*options, *give_up) if name not in text] == []
+        named = [name for name in (*options, *give_up) if name not in OPTIONS_NOT_YET_SET_BY_THE_WEB]
+
+        assert [name for name in named if name not in text] == []

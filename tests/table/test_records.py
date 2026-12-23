@@ -2,8 +2,13 @@
 
 from datetime import UTC, datetime
 
+import pytest
+
 from skat.table.records import (
+    BAGUETTE_PENALTY_MAX,
+    BAGUETTE_PENALTY_MIN,
     Actor,
+    BaguetteOptions,
     Decision,
     StandUp,
     TableRecord,
@@ -47,3 +52,14 @@ def test_a_clocked_kind_reads_the_clock_only_when_it_decides():
 
     assert kind.decide(a_table(), ACTOR, REQUEST, clock).holder == NOON.isoformat()
     assert len(readings) == 1
+
+
+@pytest.mark.parametrize("penalty", [BAGUETTE_PENALTY_MIN, BAGUETTE_PENALTY_MAX], ids=["lowest", "highest"])
+def test_a_baguette_penalty_within_its_bounds_is_kept(penalty):
+    assert BaguetteOptions(penalty).penalty == penalty
+
+
+@pytest.mark.parametrize("penalty", [BAGUETTE_PENALTY_MIN - 1, BAGUETTE_PENALTY_MAX + 1], ids=["zero", "above"])
+def test_a_baguette_penalty_outside_its_bounds_is_refused(penalty):
+    with pytest.raises(ValueError, match="penalty"):
+        BaguetteOptions(penalty)

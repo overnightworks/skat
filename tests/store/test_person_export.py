@@ -160,6 +160,7 @@ ANNAS_DATA = {
         {"table": OPENED, "opened": True, "closed": False, "opener_name": "Anna"},
         {"table": CLOSED, "opened": False, "closed": True, "closed_by_name": "Anna"},
     ],
+    "passed_in_hands": [{"table": SERIES, "series": 1, "after_game": 1, "seat": 2, "name": "Anna"}],
     "hands": [
         {
             "table": RUNNING,
@@ -229,7 +230,8 @@ ANNAS_WITHHELD = (
     others("other_receipt", 1),
     secret("push_address", 1),
     secret("invitation_id", 1),
-    others("game_seat", 4),
+    # The two other seats of her two games and of the hand passed in.
+    others("game_seat", 6),
     # Two seats in her running hand, one at the table where only Benedikt voted, three where she left the chair.
     others("hand_seat", 6),
     # The two running hands and her declared game, which alone stores its cards.
@@ -411,6 +413,10 @@ NAMING_NOBODY = {
     "game_list.kind",
     "game_list.ending",
     "game_list.demanded",
+    "passed_in_hands.table_id",
+    "passed_in_hands.seat_1_kind",
+    "passed_in_hands.seat_2_kind",
+    "passed_in_hands.seat_3_kind",
     "game_cards.table_id",
     "game_cards.pile",
     "game_cards.suit",

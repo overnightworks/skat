@@ -20,6 +20,7 @@ from skat.table.look_ids import DEFAULT_TABLE_STYLE, StyleId
 from skat.table.ready import MARK_READY, ReadyCommand
 from skat.table.records import (
     Actor,
+    BaguetteOptions,
     CreateTable,
     GiveUpOptions,
     HandProgress,
@@ -80,6 +81,7 @@ def test_a_created_table_reads_back_the_same_after_a_reload(service):
         pytest.param(
             TableOptions(give_up=GiveUpOptions(refusing_costs_schneider=True)), id="give-up-refusing-costs-schneider"
         ),
+        pytest.param(TableOptions(baguette=BaguetteOptions(penalty=70)), id="baguette-penalty"),
     ],
 )
 def test_a_table_opened_with_a_switch_on_reads_it_back_after_a_reload(service, options):
