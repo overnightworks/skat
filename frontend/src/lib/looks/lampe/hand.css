@@ -375,7 +375,8 @@
 /* The bid panel and the declarer's tray stand above that chair, so the viewer sees her own seat while she bids, and
    between the felt and the hand below the hand's layer, so a card carried into the hand passes over them. */
 [data-look="lampe"]:has(.holding) :is(.bid, .declare) {
-    bottom: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
+    --stands-at: calc(var(--peek) + var(--lift) + 64 * var(--u) + env(safe-area-inset-bottom));
+    bottom: var(--stands-at);
 }
 
 [data-look="lampe"]:has(.holding) .declare {
@@ -418,7 +419,7 @@
             anchor-name: --own-chair;
         }
 
-        [data-look="lampe"]:has(.holding) .play-row {
+        [data-look="lampe"]:has(.holding) :is(.play-row, .bid, .declare) {
             bottom: max(var(--stands-at), anchor(--own-chair top) + 4 * var(--u));
         }
     }
