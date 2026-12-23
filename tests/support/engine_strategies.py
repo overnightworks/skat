@@ -178,7 +178,8 @@ def games(draw: st.DrawFn, kinds: tuple[GameKind, ...] = tuple(GameKind)) -> Cou
 @st.composite
 def ended_games(draw: st.DrawFn) -> PlayedOut:
     """A game ended by its cards, or at any card before by a side throwing down, giving up or shortening."""
-    state = draw(st.sampled_from(draw(games()).states))
+    course = draw(games())
+    state = draw(st.just(course.end) | st.sampled_from(course.states))
     if state.result is not None:
         return state.result
     outcomes = (
