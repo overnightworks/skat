@@ -17,9 +17,9 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 async function goTo(navigate) {
-    // A tap never leaves Skat: an address of another origin leads to Skat's start page instead.
+    // A tap never leaves Skat: an address of another origin, or none, leads to Skat's start page instead.
     const { origin } = self.location;
-    const target = new URL(navigate, origin);
+    const target = new URL(typeof navigate === "string" ? navigate : origin, origin);
     const address = target.origin === origin ? target.href : `${origin}/`;
     // A worker just registered controls no open page yet, and without these a tap would open a second window.
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

@@ -228,12 +228,13 @@ def test_the_worker_shows_the_push_skat_sent_and_a_tap_goes_to_the_open_window(
     [
         pytest.param("{skat}/t/a", "opened", "{skat}/t/a", id="opens-an-address-no-window-is-at"),
         pytest.param("{skat}@elsewhere.example/t/a", "focused", "{skat}/", id="never-leaves-skat"),
+        pytest.param(None, "focused", "{skat}/", id="without-an-address-goes-to-the-start-page"),
     ],
 )
 def test_the_worker_keeps_every_member_of_a_push_and_a_tap_goes_to_its_address_in_skat(
-    skat_worker: RegisteredWorker, e2e_server: RunningServer, navigate: str, call: str, address: str
+    skat_worker: RegisteredWorker, e2e_server: RunningServer, navigate: str | None, call: str, address: str
 ) -> None:
-    navigate = navigate.format(skat=e2e_server.base_url)
+    navigate = navigate and navigate.format(skat=e2e_server.base_url)
     message = {"title": "Skat", "body": "Du bist dran.", "tag": "turn", "navigate": navigate, "data": {"table": "a"}}
 
     skat_worker.deliver(json.dumps({"web_push": 8030, "notification": message}))
