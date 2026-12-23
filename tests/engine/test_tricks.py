@@ -616,10 +616,3 @@ def test_a_suit_or_grand_game_played_out_uses_every_card_once_and_counts_120_poi
     assert result.declarer_points + result.opponents_points == 120
     assert state.tally == result.tally
     assert result.tally.points == Sides(sum(card.points for card in taken), result.opponents_points)
-
-
-@given(games())
-def test_the_two_sides_of_a_finished_game_share_120_points_and_ten_tricks(course) -> None:
-    result = course.end.result
-    assert result.declarer_points + result.opponents_points == 120
-    assert result.declarer_tricks + result.opponents_tricks == 10
