@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
                 "src/routes/(start)/agents.ts",
                 "src/routes/(start)/nudge.ts",
                 "src/routes/(start)/openingRules.ts",
+                // The browser coverage of the end-to-end run holds the pages' bundles, never the worker.
+                "static/service-worker.js",
             ],
             // wire.ts is generated.
             // The words loader and the per-language word modules are generated.
