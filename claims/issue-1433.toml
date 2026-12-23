@@ -1,0 +1,7 @@
+claim_id = "8a93899eb0504dcebcffd40f08b97e71"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "3a12931c4a0343b8c576c16559fdc8a98c68164b"
+branch = "claude/issue-1433-call-seats-leave-flake"
+scope = ["tests/e2e/test_call_seats.py"]
+opened_commit = "e8917f381fb5e78cfa63dc92429087c3d29dbf44"
