@@ -43,6 +43,7 @@ from tests.support.played_game import (
     table_in,
 )
 from tests.support.postgres import created_database
+from tests.support.seated_tables import a_table
 from tests.support.seeded_people import (
     AGENTS,
     ANNA,
@@ -513,14 +514,21 @@ def test_an_unreachable_database_raises_the_error_the_routes_answer_503_for(data
     engine.dispose()
 
 
-def export_of_the_stored(engine, record, subject) -> HeldExport:
+def export_of_the_stored(engine, record, subject, *, played_at=AT) -> HeldExport:
     with PostgresTableTransactions(engine).begin() as transaction:
-        store_record(transaction, record, played_at=AT)
+        store_record(transaction, record, played_at=played_at)
     return export_of(engine, subject)
 
 
 def with_progress(record, **changes):
     return replace(record, progress=replace(record.progress, **changes))
+
+
+def test_a_chair_at_a_table_before_its_first_deal_adds_no_hand(engine):
+    held = export_of_the_stored(engine, a_table(), "account-anna", played_at=None)
+
+    assert [chair["seat"] for chair in held.data["chairs"]] == [1]
+    assert "hands" not in held.data
 
 
 MIDDLEHAND, FOREHAND, REARHAND = "account-middlehand", "account-forehand", "account-rearhand"

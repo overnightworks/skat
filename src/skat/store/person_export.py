@@ -272,14 +272,12 @@ def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) 
     own = seat_of(table, places.subject)
     steps = encoded(table)
     _count_left_out_of_hand(table, own, table.hand is not None or bool(steps), left_out)
-    if own is None:
+    # Before the first deal a seat holds nothing and has nothing to answer, vote or nudge about.
+    if own is None or table.dealer is None:
         return None
-    position = None if table.dealer is None else positions_from(table.dealer)[own.seat]
-    votes = _votes(table, own.seat)
-    said = votes if position is None else [*_answers(table, position), *votes]
-    entry = _given(answers=said, nudged=_nudged(table, own))
-    if position is not None:
-        entry |= _held_at(table, position, steps)
+    position = positions_from(table.dealer)[own.seat]
+    said = [*_answers(table, position), *_votes(table, own.seat)]
+    entry = _given(answers=said, nudged=_nudged(table, own)) | _held_at(table, position, steps)
     return {"table": table.id.value, "seat": own.seat} | entry if entry else None
 
 
