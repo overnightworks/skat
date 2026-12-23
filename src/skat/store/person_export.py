@@ -12,9 +12,9 @@ from webauth.ports import HeldExport, Withheld, WithheldReason
 
 from skat.engine.deal import SEATS, positions_from
 from skat.engine.declaration import Announcement
-from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND
+from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND, result_columns_of
 from skat.store.hand_log import StepKind, encoded
-from skat.store.schema import ANNOUNCEMENT_TEXT, GAME_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
+from skat.store.schema import ANNOUNCEMENT_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
 from skat.table.game_list import RamschEntry
 from skat.table.hand_state import declaring_of
 from skat.table.records import GiveUpAsked, ShorteningAsked
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from skat.engine.deal import Position
     from skat.store.accounts import AccountRecord
     from skat.table.game_cards import GameCards
-    from skat.table.game_list import GameEntry, ListEntry
+    from skat.table.game_list import GameEntry
     from skat.table.records import Chair, TableRecord
 
 
@@ -274,30 +274,6 @@ def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) 
 _NO_STEP_FACTS: Final = frozenset({"kind", "position", "traceparent"})
 
 
-def _declared(entry: ListEntry) -> _Entry:
-    matadors = entry.matadors
-    return _given(
-        game=GAME_TEXT[entry.declaration.kind],
-        hand=entry.declaration.hand,
-        ouvert=entry.declaration.ouvert,
-        announcement=ANNOUNCEMENT_TEXT[entry.declaration.announcement],
-        schneider=entry.schneider,
-        schwarz=entry.schwarz,
-        matadors_mit=None if matadors is None else matadors.mit,
-        matadors_count=None if matadors is None else matadors.count,
-        won=entry.won,
-        bid=entry.bid,
-        game_value=entry.game_value,
-        settled_value=entry.settled_value,
-        score=entry.score,
-        declarer_points=entry.declarer_points,
-        kontra_word=None if entry.kontra_word is None else entry.kontra_word.value,
-        bock_factor=entry.bock_factor,
-        ending=entry.ending.value,
-        demanded=ANNOUNCEMENT_TEXT[entry.demanded],
-    )
-
-
 def _outcome(entry: GameEntry, seat: int) -> _Entry:
     """What the game came to for the seat."""
     if isinstance(entry, RamschEntry):
@@ -310,7 +286,7 @@ def _outcome(entry: GameEntry, seat: int) -> _Entry:
     return _given(
         kind=DECLARED_KIND,
         ended=entry.ending.value if entry.ended_by_seat == seat else None,
-        declarer=_declared(entry) if entry.declarer_seat == seat else None,
+        declarer=_given(**result_columns_of(entry)) if entry.declarer_seat == seat else None,
     )
 
 
