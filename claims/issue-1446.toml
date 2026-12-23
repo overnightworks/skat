@@ -1,8 +1,0 @@
-claim_id = "091ab2ceee22456db02d66e49cf3b122"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "7d92e12d45fa7eda8f422cedd4614efa65592a99"
-branch = "claude/issue-1446-engine-properties"
-scope = ["pyproject.toml", "tests/conftest.py", "tests/engine", "tests/support", "uv.lock"]
-opened_commit = "bcc624b9b89ebc9f30e5f1718734b3d680310382"
-whole_reason = "The strategies, the properties and the examples they replace are one proof of the engine."
