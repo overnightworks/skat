@@ -145,6 +145,16 @@ class WebPushSender:
             del self._tokens[next(iter(self._tokens))]
         return held.value
 
+    async def _status(self, endpoint: str, body: bytes, headers: dict[str, str]) -> int:
+        """The status the push service answers. The client is for this push alone, so no cookie and no kept connection
+        passes to another device's push; it follows no redirect, and the answer's body stays unread.
+        """
+        async with (
+            httpx2.AsyncClient(transport=self._transport) as client,
+            client.stream("POST", endpoint, content=body, headers=headers) as response,
+        ):
+            return response.status_code
+
     async def send(
         self, subscription: CheckedSubscription, payload: bytes, *, time_to_live_seconds: int, topic: str
     ) -> PushOutcome:
@@ -164,14 +174,8 @@ class WebPushSender:
             salt=secrets.token_bytes(SALT_BYTES),
         )
         try:
-            # A client for this push alone: no cookie and no kept connection passes to another device's push. It
-            # follows no redirect, and the answer's body stays unread.
-            async with (
-                asyncio.timeout(self._time_limit_seconds),
-                httpx2.AsyncClient(transport=self._transport) as client,
-                client.stream("POST", subscription.endpoint, content=body, headers=headers) as response,
-            ):
-                status = response.status_code
+            async with asyncio.timeout(self._time_limit_seconds):
+                status = await self._status(subscription.endpoint, body, headers)
         except TimeoutError:
             return PushOutcome.TIMED_OUT
         except httpx2.HTTPError:
