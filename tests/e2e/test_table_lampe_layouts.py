@@ -43,6 +43,8 @@ pytestmark = pytest.mark.e2e
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
 CALL = text(SOURCE_LANGUAGE, "table.call")
 NEAR_CHAIR = '.chair[data-place="near"]'
+# The chair's box and whatever grows out of it.
+OWN_CHAIR = (NEAR_CHAIR, f"{NEAR_CHAIR} *")
 CARDS_IN_A_TRICK = 3
 TALL_UPRIGHT = {"viewport": {"width": 1200, "height": 1920}}
 # The browser lays boxes out at fractions of a pixel.
@@ -163,9 +165,9 @@ def test_the_keys_of_the_near_row_cover_no_part_of_the_own_chair_after_a_trick_a
     for cards in (CARDS_IN_A_TRICK, CARDS_IN_A_GAME - CARDS_IN_A_TRICK):
         table.play_out(cards)
         expect(seated.get_by_role("link", name=CALL)).to_be_visible()
-        assert covered_by(seated, ".call-key", (NEAR_CHAIR, ".tray-key", ".last-key")) == []
-        assert covered_by(seated, ".tray-key", (NEAR_CHAIR, ".last-key")) == []
-        assert covered_by(seated, ".last-key", (NEAR_CHAIR,)) == []
+        assert covered_by(seated, ".call-key", (*OWN_CHAIR, ".tray-key", ".last-key")) == []
+        assert covered_by(seated, ".tray-key", (*OWN_CHAIR, ".last-key")) == []
+        assert covered_by(seated, ".last-key", OWN_CHAIR) == []
 
 
 def test_a_games_sheet_reads_at_390_pixels(
