@@ -5,6 +5,20 @@
     --coaster-paper: #efe2c4;
     --coaster-edge: #c9b48a;
     --coaster-ink: #3b2618;
+    /* The keys of the near row left of the last trick's: the side of the square ones, and the room each takes of the
+       row with its gap, which the own chair leaves free. */
+    --key-side: max(44px, calc(44 * var(--u)));
+    --tray-key-room: 0px;
+    --call-key-width: var(--key-side);
+    --call-key-room: 0px;
+}
+
+[data-look="lampe"]:has(.tray-key) {
+    --tray-key-room: calc(var(--key-side) + 6 * var(--u));
+}
+
+[data-look="lampe"]:has(.call-key) {
+    --call-key-room: calc(var(--call-key-width) + 6 * var(--u));
 }
 
 /* The key stands left of the last trick's, level with it, and rises with it over a hand held up. The Anruf key, a
@@ -15,8 +29,8 @@
     z-index: 5;
     display: grid;
     place-items: center;
-    width: max(44px, calc(44 * var(--u)));
-    height: max(44px, calc(44 * var(--u)));
+    width: var(--key-side);
+    height: var(--key-side);
     padding: 0;
     border: 0;
     border-radius: calc(12 * var(--u));
@@ -31,13 +45,13 @@
 }
 
 [data-look="lampe"] .call-key {
-    right: calc(var(--last-key-room) + 12 * var(--u) + max(44px, 44 * var(--u)));
+    right: calc(var(--last-key-room) + var(--tray-key-room) + 6 * var(--u));
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: calc(5 * var(--u));
     width: auto;
-    min-width: max(44px, calc(44 * var(--u)));
+    min-width: var(--call-key-width);
     font-size: max(12px, calc(12 * var(--u)));
     font-weight: 700;
     text-decoration: none;
@@ -53,7 +67,28 @@
     white-space: nowrap;
 }
 
+/* Held upright it has none for the last trick's word either, once the Anruf key stands beside it. */
+@media (orientation: portrait) and (max-width: 599px) {
+    [data-look="lampe"]:has(.call-key) {
+        --last-key-room: calc(10 * var(--u) + var(--key-side));
+    }
+
+    [data-look="lampe"]:has(.call-key) .last-key span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 @media (min-width: 600px) {
+    /* Wide enough for the word in every language. */
+    [data-look="lampe"] {
+        --call-key-width: calc(80 * var(--u));
+    }
+
     [data-look="lampe"] .call-key {
         padding: 0 calc(10 * var(--u));
     }

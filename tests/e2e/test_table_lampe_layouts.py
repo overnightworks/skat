@@ -2,6 +2,8 @@
 and played with the own chair, the hand and the key the table waits on in view at each step,
 and a game's sheet reads at 390 pixels.
 
+The keys of the near row cover no part of the own chair or of each other on the screens held upright.
+
 The module runs on `lampe` alone, which draws these layouts.
 """
 
@@ -13,6 +15,8 @@ from playwright.sync_api import Page, expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import STEP_KEY, dealt_table, pass_key
+from tests.e2e.support.boxes import covered_by
+from tests.e2e.support.call_frame import CALL_ORIGIN, serve_on_the_frame_site
 from tests.e2e.support.declaring import ANNOUNCE, button_of, hand_key
 from tests.e2e.support.hands import cards_to_play_now, deal_playing_table, playable_cards, tap
 from tests.e2e.support.lampe import (
@@ -22,12 +26,12 @@ from tests.e2e.support.lampe import (
     result_course,
     wood,
 )
-from tests.e2e.support.people import DESKTOP, PHONE, PHONE_SIDEWAYS, TABLET_SIDEWAYS, TABLET_UPRIGHT
+from tests.e2e.support.people import DESKTOP, PHONE, PHONE_SIDEWAYS, SMALL_PHONE, TABLET_SIDEWAYS, TABLET_UPRIGHT
 from tests.e2e.support.series import open_the_game
 from tests.support.played_game import CARDS_IN_A_GAME
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from playwright.sync_api import Locator
 
@@ -37,6 +41,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 KREUZ = text(SOURCE_LANGUAGE, "game.kreuz")
+CALL = text(SOURCE_LANGUAGE, "table.call")
+NEAR_CHAIR = '.chair[data-place="near"]'
 CARDS_IN_A_TRICK = 3
 TALL_UPRIGHT = {"viewport": {"width": 1200, "height": 1920}}
 # The browser lays boxes out at fractions of a pixel.
@@ -46,6 +52,20 @@ SIZES = [
     pytest.param(TABLET_UPRIGHT, id="768x1024"),
     pytest.param(TABLET_SIDEWAYS, id="1024x768"),
 ]
+
+
+UPRIGHT_SCREENS = [
+    pytest.param(SMALL_PHONE, id="360x740"),
+    pytest.param({**PHONE, "viewport": {"width": 375, "height": 667}}, id="375x667"),
+    pytest.param(PHONE, id="390x844"),
+    pytest.param(TABLET_UPRIGHT, id="768x1024"),
+]
+
+
+@pytest.fixture(scope="module")
+def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """A server with the call app's origin set, where a seated person has the Anruf key."""
+    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("near-row"), call_origin=CALL_ORIGIN)
 
 
 def step_key(person: Page) -> Locator:
@@ -121,6 +141,31 @@ def test_the_tilted_table_stays_inside_the_backdrop_a_call_clips(
 
     assert wood_below_the_backdrop <= HALF_A_PIXEL
     assert page_errors == []
+
+
+@pytest.mark.parametrize("form_factor", UPRIGHT_SCREENS)
+def test_the_keys_of_the_near_row_cover_no_part_of_the_own_chair_after_a_trick_and_after_the_result(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+) -> None:
+    table = deal_playing_table(
+        open_person,
+        framing_server,
+        member_of,
+        page_errors,
+        {**form_factor, "server": framing_server},
+        console=False,
+    )
+    seated = table.pages[table.declarer_seat]
+    for cards in (CARDS_IN_A_TRICK, CARDS_IN_A_GAME - CARDS_IN_A_TRICK):
+        table.play_out(cards)
+        expect(seated.get_by_role("link", name=CALL)).to_be_visible()
+        assert covered_by(seated, ".call-key", (NEAR_CHAIR, ".tray-key", ".last-key")) == []
+        assert covered_by(seated, ".tray-key", (NEAR_CHAIR, ".last-key")) == []
+        assert covered_by(seated, ".last-key", (NEAR_CHAIR,)) == []
 
 
 def test_a_games_sheet_reads_at_390_pixels(
