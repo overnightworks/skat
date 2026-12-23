@@ -80,6 +80,14 @@ class WebPushSubscriptionId(OpaqueId):
 
 
 @dataclass(frozen=True)
+class StoredWebPushSubscription:
+    """What a store of a subscription did: the id its row has, and whether no row held its address before."""
+
+    id: WebPushSubscriptionId
+    is_new: bool
+
+
+@dataclass(frozen=True)
 class Actor:
     """The account behind a request, as the server resolved it; a client never names one.
 

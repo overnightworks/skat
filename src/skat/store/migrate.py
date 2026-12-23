@@ -13,9 +13,8 @@ import psycopg
 import structlog
 from alembic import command
 from alembic.config import Config
-from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, Engine, create_engine, delete, insert, inspect, text
+from sqlalchemy import Connection, Engine, column, create_engine, delete, insert, inspect, select, table, text
 from sqlalchemy.engine import make_url
 
 from skat.store.schema import serving_revisions
@@ -27,6 +26,8 @@ if TYPE_CHECKING:
     from alembic.script.revision import Revision
 
 MIGRATIONS_DIRECTORY: Final = Path(__file__).parent / "migrations"
+# Alembic's default name for the table of the revisions a database is at, which `env.py` leaves as it is.
+ALEMBIC_VERSION_TABLE: Final = "alembic_version"
 # Serialises concurrent `skat migrate` runs; any constant shared by all of them does.
 MIGRATION_LOCK_KEY: Final = 7_184_203_551
 # Serialises the sign-in entries of this app's pods on its database; any constant distinct from the migration key does.
@@ -115,7 +116,7 @@ def migrate(engine: Engine, operator_account_id: str | None = None) -> None:
         connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
         connection.commit()
         try:
-            held = MigrationContext.configure(connection).get_current_heads()
+            held = _held_revisions(connection)
             # The read opened a transaction, which would keep Alembic from committing its own.
             connection.rollback()
             if set(held) <= {each.revision for each in migration_scripts().walk_revisions()}:
@@ -129,6 +130,16 @@ def migrate(engine: Engine, operator_account_id: str | None = None) -> None:
             connection.rollback()
             connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": MIGRATION_LOCK_KEY})
             connection.commit()
+
+
+def _held_revisions(connection: Connection) -> list[str]:
+    """The revisions the database is at, none while it is unmigrated. It reads the table itself, because a
+    `MigrationContext` of its own would log Alembic's context lines before `env.py` logs them.
+    """
+    if not inspect(connection).has_table(ALEMBIC_VERSION_TABLE):
+        return []
+    revisions = table(ALEMBIC_VERSION_TABLE, column("version_num"))
+    return list(connection.execute(select(revisions.c.version_num)).scalars())
 
 
 @cache

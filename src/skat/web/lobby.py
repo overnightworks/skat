@@ -30,7 +30,7 @@ from skat.web.wakes import AccountTopic, OpenTablesTopic, TableTopic
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from webauth.ports import SessionRecordStore
+    from webauth.ports import SessionTransaction
 
     from skat.table.lobby import LobbyEntryView, OpenEntryView
     from skat.table.records import Actor
@@ -335,7 +335,7 @@ def create_lobby_router(
     tables: TableService,
     presence: Presence,
     wakes: WakeList,
-    sessions: SessionRecordStore,
+    session_transaction: SessionTransaction,
     slots: StreamSlots,
     heartbeat_seconds: float,
     paused_table_days: int,
@@ -358,7 +358,7 @@ def create_lobby_router(
             LobbySource(tables, presence, wakes, account_id, paused_table_days),
             OpenTablesSource(tables, presence, wakes, account_id, paused_table_days),
         ]
-        admit = session_admission(request, sessions)
+        admit = session_admission(request, session_transaction)
 
         messages = messages_with_end_log(
             stream_messages(sources, admit, lambda: presence.stopped, heartbeat_seconds=heartbeat_seconds),

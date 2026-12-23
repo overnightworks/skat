@@ -34,6 +34,7 @@
 <main
     class="lampe page"
     data-look="lampe"
+    data-theme="dark"
     data-framed={scene.framed}
     aria-label={scene.name}
     class:lost={scene.status !== null}

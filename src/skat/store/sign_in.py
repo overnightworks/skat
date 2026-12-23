@@ -1,75 +1,65 @@
-from contextlib import contextmanager, nullcontext
+"""Skat's transactions around webauth's Postgres session store: a session is read in one, and a sign-in entry, which
+runs one at a time across pods, is another. Skat opens and commits them; webauth commits nothing.
+"""
+
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from sqlalchemy import text
-from webauth.ports import SignInStores
-from webauth.postgres import database_errors_as_store_errors
+from webauth.postgres import PostgresSessionStore, database_errors_as_store_errors, delete_expired, sign_in_entry
 
 from skat.store.accounts import PostgresAccounts
 from skat.store.migrate import SIGN_IN_LOCK_KEY
-from skat.store.sessions import PostgresSessionRecords
+from skat.store.schema import sessions
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+    from datetime import datetime
 
     from sqlalchemy import Engine
-    from webauth.ports import AccountEvent, AuditSink
+    from sqlalchemy.engine import Connection
+    from webauth.ports import AuditSink, SignInStores
 
 __all__ = ["PostgresSignInStores"]
 
 
-class _DeferredAudit:
-    """Holds an entry's events until its writes are done, so an entry that fails reports none."""
-
-    def __init__(self) -> None:
-        self._events: list[AccountEvent] = []
-
-    def account_event(self, event: AccountEvent) -> None:
-        self._events.append(event)
-
-    def report_to(self, sink: AuditSink) -> None:
-        for event in self._events:
-            sink.account_event(event)
-
-
-class PostgresSignInTransaction:
-    """One sign-in entry: a database transaction under a Postgres advisory lock that every sign-in entry of this
-    app's pods takes first on its database, so entries run one at a time across pods.
-
-    The entry's events reach the sink as its last step, still inside the transaction: a sink that fails rolls the
-    entry back with it, and an entry that raises reports no event.
+class PostgresSignInStores:
+    """The sessions and accounts over one engine: `session_transaction` for the session gate, `transaction` for the
+    sign-in routes and `delete_expired` for the sweep, each one database transaction of its own. A database failure,
+    that of opening or committing the transaction included, raises webauth's store errors.
     """
 
-    def __init__(self, engine: Engine, audit: AuditSink) -> None:
+    def __init__(self, engine: Engine, *, audit: AuditSink) -> None:
         self._engine = engine
         self._audit = audit
 
     @contextmanager
-    def __call__(self) -> Generator[SignInStores]:
-        deferred = _DeferredAudit()
+    def _begin(self) -> Generator[Connection]:
         with database_errors_as_store_errors(), self._engine.begin() as connection:
-            connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": SIGN_IN_LOCK_KEY})
-            yield SignInStores(
+            yield connection
+
+    @contextmanager
+    def session_transaction(self) -> Generator[PostgresSessionStore]:
+        with self._begin() as connection:
+            yield PostgresSessionStore(connection, PostgresAccounts(connection), sessions)
+
+    @contextmanager
+    def transaction(self) -> Generator[SignInStores]:
+        """One sign-in entry under the advisory lock every sign-in entry of this app's pods takes on its database. Its
+        events reach the sink as its last step, so a sink that fails rolls the entry back.
+        """
+        with (
+            self._begin() as connection,
+            sign_in_entry(
+                connection,
+                advisory_lock_key=SIGN_IN_LOCK_KEY,
                 accounts=PostgresAccounts(connection),
-                sessions=PostgresSessionRecords(lambda: nullcontext(connection)),
-                audit=deferred,
-            )
-            deferred.report_to(self._audit)
+                audit=self._audit,
+                sessions_table=sessions,
+            ) as stores,
+        ):
+            yield stores
 
-
-class PostgresSignInStores:
-    """Skat's sessions and sign-in entry over one engine: `sessions` for the session gate, one transaction per call,
-    and `transaction` for the sign-in routes.
-    """
-
-    def __init__(self, engine: Engine, *, audit: AuditSink) -> None:
-        self._sessions = PostgresSessionRecords(engine.begin)
-        self._transaction = PostgresSignInTransaction(engine, audit)
-
-    @property
-    def sessions(self) -> PostgresSessionRecords:
-        return self._sessions
-
-    @property
-    def transaction(self) -> PostgresSignInTransaction:
-        return self._transaction
+    def delete_expired(self, now: datetime) -> int:
+        """Deletes the sessions expired at `now` and returns how many went; a repeat deletes none."""
+        with self._begin() as connection:
+            return delete_expired(connection, sessions, now)
