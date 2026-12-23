@@ -430,6 +430,11 @@ def _end_streams(presence: Presence, changes: ResourceChanges) -> None:
     changes.end_listens()
 
 
+def _include_account_routers(app: FastAPI, rule_sets: RuleSetService, web_push: WebPush, public_origin: str) -> None:
+    app.include_router(create_rule_sets_router(rule_sets))
+    app.include_router(create_web_push_router(web_push.subscriptions, web_push.sender, public_origin=public_origin))
+
+
 def _include_table_sub_routers(
     app: FastAPI,
     settings: ServerSettings,
@@ -682,10 +687,7 @@ def create_app(
     _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)
     caller_groups = _caller_groups(relying_party, sign_in_configs, stores, pods.held_answers)
     app.include_router(create_calling_router(tables, presence, roster, caller_groups))
-    app.include_router(create_rule_sets_router(rule_sets))
-    app.include_router(
-        create_web_push_router(web_push.subscriptions, web_push.sender, public_origin=settings.public_origin)
-    )
+    _include_account_routers(app, rule_sets, web_push, settings.public_origin)
     _include_table_sub_routers(app, settings, tables, presence, pods.reactions, looks)
     app.include_router(create_nudging_router(tables, presence, view_changed_signal(changes, relying_party.issuer)))
     _include_stream_routers(
