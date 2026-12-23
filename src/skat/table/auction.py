@@ -116,7 +116,7 @@ def apply_step(table: TableRecord, step: AuctionStep) -> Decision:
             changed,
             hand=None,
             progress=replace(changed.progress, seats_held=frozenset(), plans=frozenset()),
-            passed_in_hands=_passed_in_hands_after(changed),
+            passed_in_hands=_passed_in_hands_after(table),
             bock=bock_after(table, result, None),
         )
     return Decision(changed)
