@@ -14,10 +14,11 @@ from skat.engine.deal import SEATS, positions_from
 from skat.engine.declaration import Announcement
 from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND, result_columns_of
 from skat.store.hand_log import StepKind, encoded
-from skat.store.schema import ANNOUNCEMENT_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
+from skat.store.schema import ANNOUNCEMENT_TEXT, POSITION_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
 from skat.table.game_list import RamschEntry
 from skat.table.hand_state import declaring_of
 from skat.table.records import GiveUpAsked, ShorteningAsked
+from skat.table.rules import seat_of
 from skat.table.send_away import SEND_AWAY_COMMAND
 
 if TYPE_CHECKING:
@@ -237,10 +238,7 @@ def _nudged(table: TableRecord, own: Chair) -> list[int]:
 
 def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) -> _Entry | None:
     """Her part of the table's hand and votes, by the seat she holds; a chair she left counts as another's."""
-    own = next(
-        (each for each in table.chairs if each.occupant is not None and each.occupant.account_id == places.subject),
-        None,
-    )
+    own = seat_of(table, places.subject)
     steps = encoded(table)
     dealt = table.hand is not None or bool(steps)
     others = set(SEATS) if dealt else _seats_that_acted(table)
@@ -255,7 +253,6 @@ def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) 
     if position is not None:
         declaring = declaring_of(table)
         declarer = declaring is not None and declaring.declarer is position
-        text = position.name.lower()
         asked = table.progress.give_up
         demanded = table.progress.give_up_demanded
         entry |= _given(
@@ -265,7 +262,8 @@ def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) 
                 _given(**{name: value for name, value in asdict(step).items() if name not in _NO_STEP_FACTS})
                 | {"kind": step.kind.value}
                 for step in steps
-                if step.position == text or (declarer and step.position is None and step.kind is not StepKind.DEAL)
+                if step.position == POSITION_TEXT[position]
+                or (declarer and step.position is None and step.kind is not StepKind.DEAL)
             ],
             claim=ANNOUNCEMENT_TEXT[asked.claim]
             if isinstance(asked, ShorteningAsked) and asked.asker is position
