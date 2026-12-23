@@ -131,6 +131,11 @@ class WebPushSender:
         self._transport = transport
         self._tokens: dict[str, _Token] = {}
 
+    @property
+    def public_key(self) -> str:
+        """The public half of the signing key, which a browser subscribes with."""
+        return self._key.public_key
+
     def _token(self, audience: str) -> str:
         """The service's token, a new one once the held one has little left; the service signed for longest ago goes
         first when too many are held.
@@ -159,7 +164,7 @@ class WebPushSender:
         self, subscription: CheckedSubscription, payload: bytes, *, time_to_live_seconds: int, topic: str
     ) -> PushOutcome:
         headers = {
-            "Authorization": f"vapid t={self._token(subscription.origin)}, k={self._key.public_key}",
+            "Authorization": f"vapid t={self._token(subscription.origin)}, k={self.public_key}",
             "Content-Encoding": "aes128gcm",
             "Content-Type": "application/octet-stream",
             "TTL": str(time_to_live_seconds),

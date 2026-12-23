@@ -25,7 +25,9 @@ flowchart LR
 
 ## 2. Building Block View
 
-Each pod is one process serving the static SvelteKit build through webauth's page shell, the JSON routes, the server-sent-event streams and the MCP front. It refuses to start without the page build and the looks it announces, its settings, a subscription to the wakes and a database that lists its revision as served. It also serves the build's web manifest and its two icons, which make Skat installable: the page links the manifest with credentials, so they stay behind the session, and a build without them is refused. Skat installs without a service worker; it holds no offline copy.
+Each pod is one process serving the static SvelteKit build through webauth's page shell, the JSON routes, the server-sent-event streams and the MCP front. It refuses to start without the page build and the looks it announces, its settings, a subscription to the wakes and a database that lists its revision as served. It also serves the build's web manifest and its two icons, which make Skat installable, and Skat's service worker; a build without one of these files is refused, and a browser revalidates each at every use. The page links the manifest with credentials, so it and the icons stay behind the session.
+
+The service worker (`frontend/static/service-worker.js`, served at `/service-worker.js`, so its scope is all of Skat) shows the notification a push holds; a tap focuses an open Skat window or opens one. A new version takes over at once. It has no `fetch` handler and no cache, so Skat holds no offline copy. Installing Skat does not need it, and no page registers it. It is public, because a push subscription outlives a session and a repaired worker must reach a signed-out device. Deleting the file leaves an installed worker in place: it is taken away by a worker at the same address that unregisters itself, which in Chrome also ends the device's push subscription.
 
 ```mermaid
 flowchart TB
