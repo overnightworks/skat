@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { stubResizeObserver } from "#lib/table/panel.fixtures.ts";
 import SoundButton from "#lib/table/SoundButton.svelte";
 import { fakeBrowser, forgetBrowser, gate, ROW_ID, settled } from "#lib/webPush.fixtures.ts";
 import { ROW_KEY, WANTED_KEY } from "#lib/webPush.svelte.ts";
@@ -10,18 +11,7 @@ import { words } from "#lib/words.ts";
 let mounted: ReturnType<typeof mount> | undefined;
 
 beforeEach(() => {
-    vi.stubGlobal(
-        "ResizeObserver",
-        class {
-            observe(): void {
-                return undefined;
-            }
-
-            disconnect(): void {
-                return undefined;
-            }
-        },
-    );
+    stubResizeObserver();
     // jsdom draws no popover: the panel only has to be told to show.
     HTMLElement.prototype.showPopover = () => undefined;
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubResizeObserver } from "#lib/table/panel.fixtures.ts";
 import SoundPanel, { type SoundRow } from "#lib/table/SoundPanel.svelte";
 
 let mounted: ReturnType<typeof mount> | undefined;
@@ -15,18 +16,7 @@ function draw(row: { on: boolean; held?: boolean; busy?: boolean; note?: string;
 
 beforeEach(() => {
     asked = [];
-    vi.stubGlobal(
-        "ResizeObserver",
-        class {
-            observe(): void {
-                return undefined;
-            }
-
-            disconnect(): void {
-                return undefined;
-            }
-        },
-    );
+    stubResizeObserver();
 });
 
 afterEach(async () => {
