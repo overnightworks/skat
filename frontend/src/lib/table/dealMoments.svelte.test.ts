@@ -205,16 +205,16 @@ describe("the deal's moment", () => {
     });
 
     it("lets a card lie at once that no look has drawn when the cards fly", () => {
-        const drawn = drawnDealt();
+        const drawn = laidAt({ role: "skat", index: 0 }, ON_THE_FELT[0] as Place);
         mark(drawnAt(DECK), { role: "deck" });
         start();
         deals();
         drawsFrames();
 
-        const late = laidAt({ role: "skat", index: ON_THE_FELT.length }, ON_THE_FELT[0] as Place);
+        const late = laidAt({ role: "skat", index: 1 }, ON_THE_FELT[1] as Place);
         drawsFrames();
 
-        expect(playingOn(...everyPieceOf(drawn))).not.toEqual([]);
+        expect(drawn.card.playing.map(moves)).toEqual([true]);
         expect(playingOn(late)).toEqual([]);
     });
 
