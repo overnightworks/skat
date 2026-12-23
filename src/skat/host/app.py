@@ -65,6 +65,7 @@ from skat.web.sign_in import (
     build_sign_in_configs,
     build_web_auth,
     create_pages_router,
+    install_web_auth,
 )
 from skat.web.stopping import create_stopping_router
 from skat.web.streams import StreamSlots, StreamSource, create_streams_router
@@ -81,7 +82,7 @@ if TYPE_CHECKING:
     from agents.mcp_server import AgentPlaceStore, MemberLeases, PlaceStore
     from agents.sharing import SharingList
     from webauth.oidc import OidcRelyingParty
-    from webauth.ports import RateLimitBackend, SessionTransaction, WallClock
+    from webauth.ports import PersonHoldings, RateLimitBackend, SessionTransaction, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
 
     from skat.table.reacting import ReactionLog
@@ -646,6 +647,7 @@ def create_app(
     tables: TableService,
     rule_sets: RuleSetService,
     web_push: WebPush,
+    person_holdings: PersonHoldings,
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
@@ -692,5 +694,11 @@ def create_app(
     app.state.stop_streams = partial(_end_streams, presence, changes)
     app.include_router(create_pages_router(pages))
     mcp = _mount_agent_front(app, settings, tables, presence, changes, relying_party.issuer)
-    auth.install(app, bearer=mcp.bearer_gate, people=None)
+    install_web_auth(
+        auth,
+        app,
+        bearer=mcp.bearer_gate,
+        people_client_id=settings.realm.people_client_id,
+        holdings=person_holdings,
+    )
     return app

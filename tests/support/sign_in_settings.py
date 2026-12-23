@@ -27,6 +27,10 @@ REALM_ENVIRONMENT = {
     "REALM_MCP_CLIENT_ID": "test-agents",
 }
 TEST_REALM = RealmSettings.model_validate(REALM_ENVIRONMENT)
+ADMIN_GROUP = "/apps/test/admin"
+PEOPLE_CLIENT_ID = "test-people"
+# The keys that turn the people routes on; the platform hands none of them unless a test sets them.
+PEOPLE_ENVIRONMENT = {"REALM_ADMIN_GROUP": ADMIN_GROUP, "REALM_PEOPLE_CLIENT_ID": PEOPLE_CLIENT_ID}
 LOGIN_GROUP = str(TEST_REALM.login_group)
 MCP_GROUP = str(TEST_REALM.mcp_group)
 AGENT_GROUP = str(TEST_REALM.agent_group)
