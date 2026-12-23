@@ -578,13 +578,23 @@ redis = [
 
 [[package]]
 name = "overnightworks-design"
-version = "0.54.0"
-source = { git = "https://github.com/overnightworks/design?tag=v0.54.0#61c1b9dc71e2d639376ff6f01abdb5ef62b8c73e" }
+version = "0.54.1"
+source = { url = "https://github.com/overnightworks/design/releases/download/v0.54.1/overnightworks_design-0.54.1-py3-none-any.whl" }
+wheels = [
+    { url = "https://github.com/overnightworks/design/releases/download/v0.54.1/overnightworks_design-0.54.1-py3-none-any.whl", hash = "sha256:d46ada0f3c9269fdaf2d7526e6dd9da7bfaf2209ebefcfe31357885e98b7dcf4" },
+]
 
 [package.optional-dependencies]
 catalogs = [
     { name = "babel" },
 ]
+
+[package.metadata]
+requires-dist = [
+    { name = "babel", marker = "extra == 'po'", specifier = ">=2.18,<3" },
+    { name = "overnightworks-design", extras = ["po"], marker = "extra == 'catalogs'" },
+]
+provides-extras = ["catalogs", "po"]
 
 [[package]]
 name = "overnightworks-logline"
@@ -659,7 +669,7 @@ dev = [
     { name = "coverage", specifier = ">=7.10.0" },
     { name = "http-ece", specifier = ">=1.2.3" },
     { name = "import-linter", specifier = ">=2.3" },
-    { name = "overnightworks-design", extras = ["catalogs"], git = "https://github.com/overnightworks/design?tag=v0.54.0" },
+    { name = "overnightworks-design", extras = ["catalogs"], url = "https://github.com/overnightworks/design/releases/download/v0.54.1/overnightworks_design-0.54.1-py3-none-any.whl" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-playwright", specifier = ">=0.10.0" },
