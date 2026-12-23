@@ -1,8 +1,0 @@
-claim_id = "38e096bcc4af4e629c4d7d291fd9eee9"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "3a12931c4a0343b8c576c16559fdc8a98c68164b"
-branch = "claude/issue-1318-render-pass-per-look"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "frontend/src/lib/looks/lampe/Chair.svelte", "frontend/src/lib/looks/lampe/chairs.css", "pyproject.toml", "quality/config.toml", "tests/e2e/support", "tests/e2e/test_render_languages.py", "uv.lock"]
-opened_commit = "432531a94ec9a0aa0c7f50c67ab9a1224406e03f"
-whole_reason = "One render-pass module, the scene builders it uses and the release that owns the pass."
