@@ -216,6 +216,11 @@ export async function visitPush(): Promise<void> {
     if (found !== undefined) await show(found, "visit");
 }
 
+// The back/forward cache brings back a page that had posted its sign-out, with the module as it was.
+function releaseSignOut(shownAgain: PageTransitionEvent): void {
+    if (shownAgain.persisted) signingOut = false;
+}
+
 /**
  * Takes the account menu's log-out form: a device that holds push is emptied first, without the lock and without the
  * sign-in's reload, which would cancel the post, and then the form is posted whatever happened.
@@ -228,12 +233,13 @@ export function signOut(event: SubmitEvent): void {
     if (held(WANTED_KEY) === null && held(ROW_KEY) === null) return;
     event.preventDefault();
     signingOut = true;
+    window.addEventListener("pageshow", releaseSignOut);
     const form = event.target as HTMLFormElement;
     void empty(fetchOrNull).then(() => {
         // The menu that held the form may be gone by now, and a form outside the document is not submitted.
         const post = form.cloneNode() as HTMLFormElement;
         document.body.append(post);
+        // The page stands until the post is answered, and a second post would find the session already gone.
         post.submit();
-        signingOut = false;
     });
 }

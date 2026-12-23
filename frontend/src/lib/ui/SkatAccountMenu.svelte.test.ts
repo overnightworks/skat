@@ -31,9 +31,16 @@ function logOut(): SubmitEvent {
 
 beforeEach(openMenu);
 
+// As the back/forward cache brings a page back.
+function showAgain(persisted: boolean): void {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+}
+
 afterEach(async () => {
     await closeMenu();
     forgetBrowser();
+    // The module outlives a case, and a page that posted takes no further submit.
+    showAgain(true);
 });
 
 describe("signing out through the account menu", () => {
@@ -50,9 +57,27 @@ describe("signing out through the account menu", () => {
         expect(posts).toEqual([]);
         removal.open();
         await settled();
+        // The page still stands while its post waits for the answer.
+        const late = logOut();
 
         expect(again.defaultPrevented).toBe(true);
+        expect(late.defaultPrevented).toBe(true);
         expect(posts).toEqual([{ path: LOGOUT_PATH, inDocument: true }]);
+    });
+
+    it.each([
+        { shown: "comes back from the back/forward cache", persisted: true, swallowed: false },
+        { shown: "is only shown for the first time", persisted: false, swallowed: true },
+    ])("swallows a submit after the post: $swallowed once the page $shown", async ({ persisted, swallowed }) => {
+        fakeBrowser();
+        recordPosts();
+        window.localStorage.setItem(ROW_KEY, ROW_ID);
+        logOut();
+        await settled();
+
+        showAgain(persisted);
+
+        expect(logOut().defaultPrevented).toBe(swallowed);
     });
 
     it("still posts once when the menu is taken away during the wait", async () => {
