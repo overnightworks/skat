@@ -1,0 +1,197 @@
+// A browser and Skat as the push switch meets them: what the browser keeps, what Skat answers, when a limit ends, and
+// what a sign-out posts.
+import { vi } from "vitest";
+import { WEB_PUSH_KEY_PATH } from "#lib/wire.ts";
+
+export const ENDPOINT = "https://push.example/send/one-device";
+export const ROW_ID = "row-1";
+export const SKAT_KEY = "skat-public-key";
+
+/** A step of the browser or of Skat that a test holds up or breaks. */
+export type Step = "permission" | "key" | "store" | "delete" | "subscription" | "subscribe" | "unsubscribe";
+type Hold = () => Promise<void>;
+
+export const never: Hold = () => new Promise<void>(() => undefined);
+export const broken: Hold = () => Promise.reject(new Error("broken"));
+
+/** Holds a step until the test lets it go. */
+export function gate(): { readonly hold: Hold; readonly open: () => void; readonly reached: () => boolean } {
+    const waiting: (() => void)[] = [];
+    let opened = false;
+    return {
+        hold: () =>
+            new Promise<void>((resolve) => {
+                if (opened) resolve();
+                else waiting.push(resolve);
+            }),
+        open: () => {
+            opened = true;
+            for (const resolve of waiting) resolve();
+        },
+        reached: () => waiting.length > 0,
+    };
+}
+
+/** Waits for everything the fakes have already answered. */
+export const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
+
+// Grants the lock to one request after another; a request's signal ends only its waiting.
+function fakeLocks(): LockManager {
+    let tail: Promise<unknown> = Promise.resolve();
+    const request = (_name: string, options: { signal: AbortSignal }, run: () => Promise<unknown>) => {
+        const before = tail;
+        const granted = new Promise<void>((resolve, reject) => {
+            options.signal.addEventListener("abort", () => {
+                reject(options.signal.reason as Error);
+            });
+            void before.then(() => {
+                resolve();
+            });
+        });
+        const result = granted.then(run);
+        tail = before.then(() => result).catch(() => undefined);
+        return result;
+    };
+    return { request } as unknown as LockManager;
+}
+
+export interface FakeBrowser {
+    permission: NotificationPermission;
+    /** What the person answers when the browser asks. */
+    answer: NotificationPermission;
+    subscribed: boolean;
+    readonly at: Partial<Record<Step, Hold>>;
+    readonly status: { key: number; store: number; delete: number };
+    /** The question and every request to Skat, in their order. */
+    readonly requests: string[];
+    /** The key each subscription was asked with. */
+    readonly keys: unknown[];
+    /** The workers the page registered. */
+    readonly workers: string[];
+    /** The pages the browser was told to load again. */
+    reloads: number;
+    /** Ends every limit of this length that runs. */
+    end(milliseconds: number): void;
+    /** Ends the limit of this length that began last. */
+    endLast(milliseconds: number): void;
+}
+
+/** `throughWorker`: a browser that subscribes through a worker, as every one does that has no `window.pushManager`. */
+export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
+    const limits: { milliseconds: number; end: () => void }[] = [];
+    const ofLength = (milliseconds: number) => limits.filter((limit) => limit.milliseconds === milliseconds);
+    const browser: FakeBrowser = {
+        permission: "default",
+        answer: "granted",
+        subscribed: false,
+        at: {},
+        status: { key: 200, store: 200, delete: 204 },
+        requests: [],
+        keys: [],
+        workers: [],
+        reloads: 0,
+        end: (milliseconds) => {
+            for (const limit of ofLength(milliseconds)) limit.end();
+        },
+        endLast: (milliseconds) => {
+            ofLength(milliseconds).at(-1)?.end();
+        },
+    };
+    const at = async (step: Step): Promise<void> => {
+        await browser.at[step]?.();
+    };
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) => {
+        const controller = new AbortController();
+        limits.push({
+            milliseconds,
+            end: () => {
+                controller.abort(new DOMException("the limit ended", "TimeoutError"));
+            },
+        });
+        return controller.signal;
+    });
+
+    const subscription = {
+        toJSON: () => ({ endpoint: ENDPOINT }),
+        unsubscribe: async () => {
+            await at("unsubscribe");
+            browser.subscribed = false;
+            return true;
+        },
+    };
+    const pushManager = {
+        getSubscription: async () => {
+            await at("subscription");
+            return browser.subscribed ? subscription : null;
+        },
+        subscribe: async (options: PushSubscriptionOptionsInit) => {
+            await at("subscribe");
+            browser.keys.push(options.applicationServerKey);
+            browser.subscribed = true;
+            return subscription;
+        },
+    };
+    if (throughWorker) {
+        const registration = { pushManager };
+        vi.stubGlobal("PushManager", class {});
+        Object.defineProperty(navigator, "serviceWorker", {
+            configurable: true,
+            value: {
+                getRegistration: () => Promise.resolve(browser.workers.length > 0 ? registration : undefined),
+                register: (path: string) => {
+                    browser.workers.push(path);
+                    return Promise.resolve(registration);
+                },
+                ready: Promise.resolve(registration),
+            },
+        });
+    } else {
+        vi.stubGlobal("pushManager", pushManager);
+    }
+    vi.stubGlobal("Notification", {
+        get permission() {
+            return browser.permission;
+        },
+        requestPermission: async () => {
+            browser.requests.push("ASK");
+            await at("permission");
+            browser.permission = browser.answer;
+            return browser.answer;
+        },
+    });
+    Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks() });
+    vi.stubGlobal("location", {
+        href: "https://skat.example/",
+        reload: () => {
+            browser.reloads += 1;
+        },
+    });
+    vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        browser.requests.push(`${method} ${path}`);
+        const step = path === WEB_PUSH_KEY_PATH ? "key" : method === "PUT" ? "store" : "delete";
+        await at(step);
+        const status = browser.status[step];
+        if (status === 204) return new Response(null, { status });
+        return Response.json(step === "key" ? { key: SKAT_KEY } : { id: ROW_ID }, { status });
+    });
+    return browser;
+}
+
+/** Stands in for the browser's form post, which jsdom lacks: what was posted where, and from inside the document. */
+export function recordPosts(): { readonly path: string; readonly inDocument: boolean }[] {
+    const posts: { path: string; inDocument: boolean }[] = [];
+    vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(function (this: HTMLFormElement) {
+        posts.push({ path: new URL(this.action).pathname, inDocument: this.isConnected });
+    });
+    return posts;
+}
+
+export function forgetBrowser(): void {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, "locks");
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    window.localStorage.clear();
+    document.body.replaceChildren();
+}
