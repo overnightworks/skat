@@ -8,6 +8,7 @@ dependencies = [
     "alembic>=1.16",
     "cryptography>=50.0.2",
     "fastapi>=0.123.7",
+    "httpx2>=2.13.1",
     "overnightworks-agents[mcp-server,mcp-client,redis]",
     "overnightworks-logline",
     "overnightworks-tandem",
@@ -15,6 +16,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
+    "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.6",
     "structlog>=24.4",
     "urllib3>=2.6.3,<3",
@@ -33,7 +35,7 @@ overnightworks-agents = { git = "https://github.com/overnightworks/agents", tag 
 overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v0.51.0" }
 overnightworks-logline = { git = "https://github.com/overnightworks/logline", tag = "v1.22.0" }
 overnightworks-tandem = { git = "https://github.com/overnightworks/tandem", tag = "v0.22.0" }
-overnightworks-webauth = { git = "https://github.com/overnightworks/webauth", tag = "v0.60.0" }
+overnightworks-webauth = { git = "https://github.com/overnightworks/webauth", tag = "v0.61.0" }
 
 [tool.uv]
 # The overnightworks libraries are built from their git tags; a named package
@@ -189,9 +191,10 @@ containers = ["skat"]
 # The host composes the app and starts the server; the web adapter transports and
 # the store persists, side by side and unaware of each other; the table core below
 # both holds the table's rules and knows neither; the engine at the bottom holds
-# Skat's own rules and knows nothing above it. Nothing below the host imports it.
+# Skat's own rules and knows nothing above it. Web push beside the engine takes a subscription and sends a message, and
+# imports nothing of Skat. Nothing below the host imports the host.
 exhaustive = true
-layers = ["host", "web | store", "table", "engine"]
+layers = ["host", "web | store", "table", "engine | web_push"]
 
 [[tool.importlinter.contracts]]
 id = "table-core"
@@ -220,6 +223,8 @@ forbidden_modules = [
     "mcp",
     "redis",
     "tandem",
+    "httpx2",
+    "skat.web_push",
 ]
 
 [[tool.importlinter.contracts]]
@@ -234,10 +239,9 @@ layers = ["main", "app"]
 [dependency-groups]
 dev = [
     "coverage>=7.10.0",
-    "httpx2>=2.13.1",
+    "http-ece>=1.2.3",
     "import-linter>=2.3",
     "overnightworks-design[catalogs]",
-    "pyjwt>=2.15.1",
     "pyright>=1.1.414",
     "pytest>=9.0.2",
     "pytest-randomly>=5.1.0",

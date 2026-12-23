@@ -19,7 +19,7 @@ from tests.support.attendance import streaming
 from tests.support.fake_rule_sets import in_memory_rule_sets
 from tests.support.fake_tables import in_memory_tables
 from tests.support.held_roster import HeldRosterReads
-from tests.support.in_memory_stores import UnusedWebPushSubscriptions, in_memory_stores
+from tests.support.in_memory_stores import in_memory_stores, unused_web_push
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.redis import pod_links
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
@@ -64,7 +64,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
         page_build=FIXTURE_DIRECTORY,
         tables=tables,
         rule_sets=in_memory_rule_sets(),
-        web_push=UnusedWebPushSubscriptions(),
+        **unused_web_push(),
         stores=stores,
         heartbeat_seconds=HEARTBEAT_SECONDS,
         pods=replace(shared, stream_leases=roster, end_process=lambda: process_ended.append(True)),

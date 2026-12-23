@@ -3,6 +3,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 from webauth.config import installed_web_auth_config
+from webauth.ports import AccountTheme
 
 from skat.web import languages
 from skat.web.constants import AUTH_CALLBACK_PATH, CALL_SIGN_IN_PATH, HOME_PATH, LOGIN_PATH, NO_ACCESS_PATH
@@ -15,10 +16,18 @@ from tests.support.signed_in import signed_in_member
 from tests.web.support.skat import skat_app
 
 
-def member_client(sign_in_settings, *, account_language: str | None, accept_language: str | None) -> TestClient:
+def member_client(
+    sign_in_settings,
+    *,
+    account_language: str | None,
+    accept_language: str | None,
+    account_theme: AccountTheme | None = None,
+) -> TestClient:
     stores = in_memory_stores()
     app = skat_app(sign_in_settings, stores)
-    member = signed_in_member(stores, installed_web_auth_config(app), account_language=account_language)
+    member = signed_in_member(
+        stores, installed_web_auth_config(app), account_language=account_language, account_theme=account_theme
+    )
     headers = {"cookie": member.session.cookie_header}
     if accept_language is not None:
         headers["accept-language"] = accept_language
@@ -142,3 +151,20 @@ class TestSignInPageLanguage:
             varied = {token.strip().lower() for token in response.headers["vary"].split(",")}
             assert {"accept-language", "cookie"} <= varied
         assert len({response.headers["etag"] for response in responses}) == len(LANGUAGES)
+
+
+class TestThePersonsChoiceOfLightOrDark:
+    @SHELL_PATHS
+    @pytest.mark.parametrize(
+        ("account_theme", "themes"),
+        [(AccountTheme.DARK, [b"dark"]), (AccountTheme.LIGHT, [b"light"]), (None, [])],
+        ids=["dark", "light", "no choice"],
+    )
+    def test_is_the_theme_of_the_page(self, sign_in_settings, path, account_theme, themes):
+        client = member_client(
+            sign_in_settings, account_language=None, accept_language=None, account_theme=account_theme
+        )
+
+        page = client.get(path)
+
+        assert re.findall(rb'data-theme="([^"]*)"', re.search(rb"<html[^>]*>", page.content).group()) == themes

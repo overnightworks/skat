@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
     from datetime import datetime
 
-    from webauth.ports import SessionRecordStore
+    from webauth.ports import AuthenticatedUser, SessionTransaction
 
     from skat.table.reacting import ReactionLog, Thrown
     from skat.table.records import Actor
@@ -377,15 +377,21 @@ def event_stream_response(messages: AsyncIterator[str], release: Callable[[], No
     return StreamingResponse(held, media_type=EVENT_STREAM, headers=STREAM_HEADERS)
 
 
-def session_admission(request: Request, sessions: SessionRecordStore) -> Callable[[], Awaitable[Actor | None]]:
+def session_admission(
+    request: Request, session_transaction: SessionTransaction
+) -> Callable[[], Awaitable[Actor | None]]:
     """The admission a stream repeats before every read: the actor of the request's session, None once it is refused."""
     # The gate admitted this request by its cookie.
     config = installed_web_auth_config(request.app)
     session_id = present(session_id_from_request(request, config))
 
+    def admitted() -> AuthenticatedUser | ConnectionRefusal:
+        with session_transaction() as sessions:
+            return admit_session(session_id, sessions=sessions, config=config)
+
     async def admit() -> Actor | None:
-        # Each admission is one call into the store, which takes its own guard; it renews the session.
-        admission = await run_in_threadpool(admit_session, session_id, sessions=sessions, config=config)
+        # Each admission is one transaction on one worker thread; it renews the session.
+        admission = await run_in_threadpool(admitted)
         if isinstance(admission, ConnectionRefusal):
             return None
         return actor_for(admission)
@@ -452,7 +458,7 @@ def create_streams_router(
     tables: TableService,
     presence: Presence,
     reactions: ReactionLog,
-    sessions: SessionRecordStore,
+    session_transaction: SessionTransaction,
     slots: StreamSlots,
     heartbeat_seconds: float,
     attention_of: Callable[[str, str], StreamSource],
@@ -492,7 +498,7 @@ def create_streams_router(
 
         if probing:
             return stream_probe_response()
-        admit = session_admission(request, sessions)
+        admit = session_admission(request, session_transaction)
 
         sources = partial(_table_sources, tables, presence, reactions, attention_of, table_id, opened_as.account_id)
         messages = messages_with_end_log(
