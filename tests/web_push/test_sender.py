@@ -93,3 +93,5 @@ def test_a_dump_of_a_subscription_shows_neither_its_address_nor_its_keys():
     dumped = repr(request) + repr(subscription)
 
     assert not [secret for secret in (endpoint, keys["p256dh"], keys["auth"]) if secret in dumped]
+    # The checked record holds the secret as bytes, which a dump prints in another form than the browser's text.
+    assert repr(subscription.auth) not in repr(subscription)
