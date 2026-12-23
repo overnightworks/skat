@@ -1,8 +1,0 @@
-claim_id = "0c9ab1613a964926afc0cf735b61b1f2"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "26832aff6d665c4d27551b0259ef7b9291ceb22d"
-branch = "claude/issue-1408-l8a-2-framed-header-menu-anruf-key-fit"
-scope = ["docs/ARCHITECTURE.md", "frontend/src/lib/looks/lampe", "frontend/src/lib/table/CallKey.svelte", "frontend/src/lib/table/TableMenu.svelte", "frontend/src/lib/ui/CallKey.svelte", "frontend/src/routes/(start)/t/[id]/+page.svelte"]
-opened_commit = "8229b4811165fb68a6c997a193475d5a9a511c59"
-whole_reason = "The look's framed header, menu, key and fit are proven together by the three call modules this slice turns on."
