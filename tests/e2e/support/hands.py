@@ -185,6 +185,20 @@ class PlayingTable:
         }
         self.declaring.sessions[seat].post(f"{self.declaring.api_path}{TABLE_READY_SUFFIX}", body)
 
+    def start_the_next_hand(self) -> None:
+        """Everyone says „Weiter“, and the result leaves every page."""
+        for seat in self.names:
+            self.ready_through_the_api(seat)
+        for person in self.everyone:
+            expect(result_card(person)).to_have_count(0)
+
+    def deal_the_next_game(self) -> PlayingTable:
+        """The next hand, bid and declared as this one was."""
+        self.start_the_next_hand()
+        self.declaring.bid_the_next_hand()
+        assert self.game is not None, "a table whose game was declared on the page has no named game"
+        return PlayingTable(self.declaring, self.game.name.lower())
+
     def play_until_the_declarer_takes_a_trick(self, *, at_most: int | None = None) -> int:
         """The declarer plays his strongest legal card and each opponent its weakest, until the hand ends or `at_most`
         cards were played.

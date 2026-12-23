@@ -696,6 +696,13 @@
         grid-template-columns: auto 1fr auto;
         grid-template-areas: "portrait plate plate" "backs backs pile";
     }
+
+    /* The keys at the right of the row leave a seated person's bar too narrow for the taken tricks beside the name:
+       they lie under the plate. */
+    [data-look="lampe"] .chair[data-place="near"]:has(> .taken):not(:has(> :is(.backs, .open-hand))) {
+        grid-template-columns: auto 1fr;
+        grid-template-areas: "portrait plate" "portrait pile";
+    }
 }
 
 @media (orientation: landscape) {

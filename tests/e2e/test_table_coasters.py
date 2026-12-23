@@ -10,7 +10,6 @@ from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.passed_in_series import game_count
 from tests.e2e.support.people import FORM_FACTORS, PHONE, WIDTHS
 from tests.e2e.support.ramsch import RamschTable
-from tests.e2e.support.result_card import result_card
 from tests.e2e.support.series import series_count
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import NEW_SERIES, chair_of, sit_in
@@ -67,14 +66,6 @@ def totals_of(table: PlayingTable) -> dict[int, int]:
     return {chair["seat"]: chair["total"] for chair in table.view(table.declarer_seat)["chairs"]}
 
 
-def start_the_next_hand(table: PlayingTable) -> None:
-    """Everyone says „Weiter“, and the result leaves every page."""
-    for seat in table.names:
-        table.ready_through_the_api(seat)
-    for person in table.everyone:
-        expect(result_card(person)).to_have_count(0)
-
-
 @pytest.mark.parametrize("form_factor", WIDTHS)
 def test_no_coaster_before_the_first_result_then_every_chair_shows_its_persons_total(
     play_a_table: Callable[..., PlayingTable], page_errors: list[str], form_factor: dict[str, Any]
@@ -101,7 +92,7 @@ def test_the_coasters_stay_in_the_next_hand(
     table.play_out(CARDS_IN_A_GAME)
     totals = totals_of(table)
 
-    start_the_next_hand(table)
+    table.start_the_next_hand()
 
     expect_the_totals(table, totals)
     assert page_errors == []
@@ -155,7 +146,7 @@ def test_a_tap_on_a_coaster_sounds_on_every_page(
     table = deal_a_game(form_factor)
     table.play_out(CARDS_IN_A_GAME)
     # A phone's result card lies over the coasters of the far chairs, so the tap comes once the next hand runs.
-    start_the_next_hand(table)
+    table.start_the_next_hand()
     for person in table.everyone:
         expect(coasters(person)).to_have_count(len(table.names))
     heard_before = ready_to_hear(table)
