@@ -11,10 +11,10 @@
         bar,
         bid,
         pick,
+        standing,
         standingMark,
-    }: { bar: BidBar; bid: BidChoice; pick: number | null; standingMark: string | null } = $props();
-
-    const standing = $derived(bar.scale.find((each) => each.standing)?.value ?? null);
+    }: { bar: BidBar; bid: BidChoice; pick: number | null; standing: number | null; standingMark: string | null } =
+        $props();
 
     // The values are drawn one frame after the hand, so that the hand's own frame stays short: the first callback still
     // belongs to that frame, so they wait for the second.

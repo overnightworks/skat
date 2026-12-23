@@ -23,7 +23,10 @@ describe("the bid scale", () => {
             );
         });
         bar = seatedBar({ turn_seat: MIDDLEHAND, awaiting: "bid" });
-        mounted = mount(BidScale, { target: document.body, props: { bar, bid, pick: null, standingMark: null } });
+        mounted = mount(BidScale, {
+            target: document.body,
+            props: { bar, bid, pick: null, standing: null, standingMark: null },
+        });
         flushSync();
     });
 

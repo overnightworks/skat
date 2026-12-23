@@ -30,6 +30,7 @@ from tests.e2e.support.bidding import (
     step,
 )
 from tests.e2e.support.deal import skat_cards_of
+from tests.e2e.support.looks import Look, look_of
 from tests.e2e.support.people import FORM_FACTORS, WIDTHS
 from tests.e2e.support.turn_key import let_it_move
 
@@ -108,6 +109,12 @@ def expect_the_scale_to_stand_at(person: Page, value: int, out_of_sight: int) ->
     bid_readers(person).open_the_scale(person)
     expect(on_the_scale(person, value)).to_be_in_viewport(ratio=1)
     expect(on_the_scale(person, out_of_sight)).not_to_be_in_viewport()
+    if look_of(person) is Look.LAMPE:
+        # The values come a frame late, so the scale holds their height before: nothing may move when they do.
+        height, reserved = scale(person).evaluate(
+            "(box) => [box.getBoundingClientRect().height, parseFloat(getComputedStyle(box).minHeight)]"
+        )
+        assert height == pytest.approx(reserved)
 
 
 @pytest.mark.parametrize("form_factor", FORM_FACTORS)

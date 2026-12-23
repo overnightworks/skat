@@ -104,7 +104,7 @@
                 {@render jumpBadge(bar.jump)}
             {/if}
         </div>
-        <BidScale {bar} {bid} {pick} standingMark={part.standingMark} />
+        <BidScale {bar} {bid} {pick} standing={standing?.value ?? null} standingMark={part.standingMark} />
         <p class="legend" aria-hidden="true">
             <span class="reaches">{words["bid.handReaches"]}</span>
             <span class="games">
