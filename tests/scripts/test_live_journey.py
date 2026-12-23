@@ -266,6 +266,8 @@ def test_without_a_usable_storage_state_the_run_fails_and_sends_no_request(tmp_p
     state = tmp_path / "state.json"
     if content is not None:
         state.write_text(content)
+    # A run before this one left its report.
+    (tmp_path / "report.txt").write_text("ready\nresult=green rolled=yes\n")
 
     with two_pod_edge(()) as edge:
         journey = RunningJourney(tmp_path, edge.origin, state, span=1)

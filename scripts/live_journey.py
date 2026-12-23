@@ -419,12 +419,14 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--settle", type=float, default=60.0, help="seconds the run goes on after a rollout")
     options = parser.parse_args(arguments)
     origin: str = options.origin
+    # Emptied before anything can fail, so no earlier run's lines are read as this one's.
+    report = Report(options.report)
     try:
         session = session_cookies(options.storage_state, urlsplit(origin).hostname or "")
     except ValueError as error:
         parser.error(str(error))
     spans = {"tick": options.tick, "span": options.span, "settle": options.settle}
-    return asyncio.run(drive(origin, session, Report(options.report), **spans))
+    return asyncio.run(drive(origin, session, report, **spans))
 
 
 if __name__ == "__main__":

@@ -66,8 +66,8 @@ A pod holds at most 16 connections to Postgres: a pool of 5, an overflow of 10 a
 `scripts/live_journey.py` shows that a rollout interrupts nobody: it opens one private table as the test person, keeps two table streams open (one client with the route cookie, one without), probes every second, stands up and sits down about every five seconds and reads the table page and series list. It plays no hand; CI does that over two processes. It is run on demand, from platform's checkout:
 
 - Prepare a checkout of `main`: `mise trust && mise install && mise exec -- uv sync --locked`.
-- Run: `mise run live:check skat --tier journeys --checkout <dir>`. A run ends a minute after a rollout, else after 15 minutes. Start a rollout only once the report says `ready`.
-- Read `test-results/live-journeys/report.txt` in that checkout. The last line starts with `result=green` or `result=red`, which names the failing step and code. Only `rolled=yes` proves a rollout: every pod was replaced. A green run with `rolled=no` proves none. Skat has no precondition that skips the run.
+- Run: delete the old report, then `mise run live:check skat --tier journeys --checkout <dir>`; a run that fails before the script starts would otherwise leave it in place. A run ends a minute after a rollout, else after 15 minutes. Start a rollout only once the report says `ready`. It must be to a new release, since a restart of the same one reads `rolled=no`, and must finish at least two minutes before the 15 minutes are over.
+- Read `test-results/live-journeys/report.txt` in that checkout. The last line starts with `result=green` or `result=red`, which names the failing step and code. Only `rolled=yes` proves a rollout: every pod was replaced. A green run with `rolled=no` proves none. A report without a result line was cut off, as by TERM or Ctrl-C, and proves nothing. Skat has no precondition that skips the run.
 
 ## Release
 
