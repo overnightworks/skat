@@ -59,6 +59,8 @@ A_TYPED_NAME = "silas"
 # shows a name without marking it as the person's own text fails the pass.
 TABLE_OPENER = text(SOURCE_LANGUAGE, "table.dealer")
 TABLE_JOINERS = (text(SOURCE_LANGUAGE, "table.push"), text(SOURCE_LANGUAGE, "table.seatFree"))
+# A catalog text whose first letter is one too, so the initial on a lobby chair's tile needs the mark as the name does.
+LOBBY_OPENER = text(SOURCE_LANGUAGE, "game.rankQueen")
 
 
 @dataclass(frozen=True)
@@ -132,7 +134,7 @@ def start_page_with_an_open_table(visit: Visit) -> Page:
     # Open tables, so the page shows the words of a lobby entry too: one opened under a name that the pass knows as a
     # catalog text, and one with a name that fills the nameplate of the row's last chair, so that plate hangs over the
     # row's edge.
-    open_new_table(visit.open_person(username=TABLE_OPENER), visit.server)
+    open_new_table(visit.open_person(username=LOBBY_OPENER), visit.server)
     opener = visit.open_person(username=A_TYPED_NAME)
     path = open_table_with_options(opener, visit.server, RawSession(visit.server, visit.member_of(opener)), {})
     sitter = visit.open_person(username=A_NAME_THAT_FILLS_ITS_PLATE)
@@ -141,7 +143,7 @@ def start_page_with_an_open_table(visit: Visit) -> Page:
     person = visit.open_signed_in()
     person.goto(f"{visit.server.base_url}/")
     expect(person.get_by_role("button", name=text(visit.language, "start.newTable"))).to_be_visible()
-    for name in (TABLE_OPENER, A_TYPED_NAME, A_NAME_THAT_FILLS_ITS_PLATE):
+    for name in (LOBBY_OPENER, A_TYPED_NAME, A_NAME_THAT_FILLS_ITS_PLATE):
         expect(person.get_by_text(name, exact=True).first).to_be_attached()
     return person
 
