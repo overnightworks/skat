@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bidBar, type BidBar, type ScaleValue } from "#lib/bidBar.ts";
-import { EVERY_HAND_DEALT, FOREHAND, MIDDLEHAND, table as dealtTable } from "#lib/cues.fixtures.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { seatedBar } from "#lib/bidBar.fixtures.ts";
+import type { BidBar, ScaleValue } from "#lib/bidBar.ts";
+import { FOREHAND, MIDDLEHAND } from "#lib/cues.fixtures.ts";
 import { words } from "#lib/words.ts";
-import type { Hand, Table } from "../../routes/(start)/tables.ts";
 import type { BidPart } from "./auction.ts";
 import { BidChoice, bidSentence, HOLD_MILLISECONDS, TAKEN_BACK_MILLISECONDS } from "./bidChoice.svelte.ts";
 import type { AuctionIntents, PlanSet } from "./intents.ts";
@@ -23,23 +22,14 @@ const ABOVE_HAND: ScaleValue = {
 const WITHIN_HAND: ScaleValue = { ...ABOVE_HAND, value: 24, overHand: false, holdHint: false };
 
 // The bar of the middlehand, answering the forehand's bid.
-function seatedBar(): BidBar {
-    const dealt: Table = dealtTable(1, EVERY_HAND_DEALT, { declaring: null });
-    const seated: Table = {
-        ...dealt,
-        chairs: dealt.chairs.map((chair) => ({ ...chair, is_mine: chair.seat === MIDDLEHAND })),
-        hand: {
-            ...(dealt.hand as Hand),
-            auction: auctionWith({
-                turn_seat: MIDDLEHAND,
-                facing_seat: FOREHAND,
-                awaiting: "answer",
-                standing: 18,
-                hand_values: [...REACHED],
-            }),
-        },
-    };
-    return bidBar(seated) as BidBar;
+function answeringBar(): BidBar {
+    return seatedBar({
+        turn_seat: MIDDLEHAND,
+        facing_seat: FOREHAND,
+        awaiting: "answer",
+        standing: 18,
+        hand_values: [...REACHED],
+    });
 }
 
 describe("the bid control's choice", () => {
@@ -52,7 +42,7 @@ describe("the bid control's choice", () => {
 
     beforeEach(() => {
         vi.useFakeTimers();
-        watched.part = { bar: seatedBar(), passed: null, version: 1, strip: null, standingMark: null };
+        watched.part = { bar: answeringBar(), passed: null, version: 1, strip: null, standingMark: null };
         sending = { step: true, plan: { takenBack: null, version: 1 } };
         const send: AuctionIntents = {
             step: () => Promise.resolve(sending.step),
@@ -156,7 +146,7 @@ describe("the bid control's choice", () => {
     });
 
     it("says „Weg“ as a step on his turn and as a plan ahead off it", async () => {
-        const bar = seatedBar();
+        const bar = answeringBar();
         sending.plan = { takenBack: "limit", version: 1 };
 
         choice.tapPass({ ...bar, onTurn: false }, { kind: "pass" });
