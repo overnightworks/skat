@@ -127,8 +127,9 @@ function rest(playing: Ending[]): void {
     for (const end of playing.splice(0)) end();
 }
 
-// The viewer's own cards, lying face down where they landed, turn over and sort, a frame after their flights: each
-// waits beneath its flight, which stays in effect until the card turns.
+// The viewer's own cards, lying face down where they landed, turn over and sort. That is played two frames after their
+// flights, since the wait for it starts inside a frame's callback; each card waits beneath its flight, which stays in
+// effect until the card turns.
 function turnOver({ readings, set, game, playing }: Played, turned: readonly Turned[]): void {
     for (const { anchor, own } of turned) {
         const { turnsAfter, seconds, tracks } = waveTimeline(set, game, own);
@@ -182,7 +183,7 @@ function hold(deal: Played): void {
  * It plays a deal only from its start: once the stage deals a game and the look has drawn the deck. The frame that
  * draws the hand is the page's longest, so the deal costs it nothing but a hold: every card is kept unseen where it
  * rests, no place is read and no flight is drawn there. The flights are measured and played in the frame after, and
- * the wave and the sort in the one after that. It tells the stage that the cards leave once it has played its last
+ * the wave and the sort two frames after that. It tells the stage that the cards leave once it has played its last
  * part, so no part ends after the stage's deal, however long the page took to draw the hand.
  *
  * Every card rests, and a frame it still waits for is called off, as soon as the stage deals no more, whether the last

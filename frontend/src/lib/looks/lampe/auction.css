@@ -801,4 +801,18 @@
         white-space: normal;
         overflow-wrap: anywhere;
     }
+
+    /* The deal's two lines keep to three rows, the most the auction's lines take, so a long dealer's name leaves the
+       badge above the left chair's plate; what the third row cannot hold is cut. The game line is a block there, so
+       its rows keep its own height. */
+    [data-look="lampe"] .badge .says.deal {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+    }
+
+    [data-look="lampe"] .badge .says.deal .by {
+        display: block;
+    }
 }

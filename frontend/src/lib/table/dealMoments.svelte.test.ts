@@ -78,8 +78,9 @@ describe("the deal's moment", () => {
         flushSync();
     }
 
-    // The page draws its next frames: what waited for the frame after the one being drawn runs in each. A callback of
-    // the frame being drawn comes first, so a frame takes two rounds of callbacks.
+    // The page draws on until `count` waits of `afterTheFrame` have ended, one after another. A wait takes two rounds
+    // of frame callbacks: the frame being drawn and the next when it starts outside a callback, the next two frames
+    // when it starts inside one, as the wave's does.
     function drawsFrames(count = 1): void {
         for (let round = 0; round < 2 * count; round += 1) vi.advanceTimersToNextFrame();
         flushSync();
@@ -145,7 +146,7 @@ describe("the deal's moment", () => {
         expect([...backs, ...skat].flatMap(({ rear }) => rear.playing)).toEqual([]);
     });
 
-    it("plays the wave and the sort on the viewer's own cards a frame after the flights, under which they stay", () => {
+    it("plays the wave and the sort on the own cards two frames after the flights, under which they stay", () => {
         const { own, backs, skat } = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
         start();

@@ -14,6 +14,7 @@ import {
     type DealtWave,
     type OwnDealtCard,
 } from "#lib/takt/deal.ts";
+import { turnOverSeconds } from "#lib/takt/handling.ts";
 import { drawnAt } from "#lib/takt/timeline.fixtures.ts";
 import type { Place, Pose } from "#lib/takt/timeline.ts";
 import type { Card, Position } from "../../routes/(start)/tables.ts";
@@ -259,10 +260,10 @@ describe.each(WITH_A_WAVE)("a deal with a wave in $id", (set) => {
         expect(turns).toEqual([...turns].sort((sooner, later) => sooner - later));
     });
 
-    it("slides no own card along the fan before the last of them has begun to turn", () => {
-        const lastTurns = Math.max(...OWN.map((card) => waveOf(card).turnsAfter));
+    it("slides no own card along the fan before the last of them has turned over", () => {
+        const lastTurned = Math.max(...OWN.map((card) => waveOf(card).turnsAfter)) + turnOverSeconds(set.hand);
         // A card that turns is lifted where it lies, so it stays over its place across the page.
-        const across = OWN.map((card) => sixPlaces(onThePage(card, waveOf(card).tracks.card(lastTurns)).x));
+        const across = OWN.map((card) => sixPlaces(onThePage(card, waveOf(card).tracks.card(lastTurned)).x));
 
         expect(across).toEqual(OWN.map((card) => card.to.x));
     });

@@ -71,7 +71,7 @@
             <Badge mark={scene.deal === null ? lampOrNone : "deck"}>
                 {#if scene.deal !== null}
                     {@const { gives, game } = scene.deal.badge}
-                    <span class="says">
+                    <span class="says deal">
                         {#if gives !== null}
                             <b>{gives}</b>
                         {/if}
