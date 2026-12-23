@@ -7,6 +7,7 @@ import time
 from functools import partial
 
 import pytest
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from logline.testing import captured
 from sqlalchemy import select, text
 
@@ -21,6 +22,7 @@ from tests.support.push_service import (
     PushService,
     answering,
     base64url,
+    point,
     refused_connection,
     silence,
     unforeseen_failure,
@@ -32,6 +34,7 @@ from tests.web.support.skat import Skat
 pytestmark = pytest.mark.postgres
 
 SUBSCRIPTIONS = "/api/web-push/subscriptions"
+KEY = "/api/web-push/key"
 CHROME_ENDPOINT = "https://fcm.googleapis.com/fcm/send/dev1ce-t0ken"
 MAXIMUM_ENDPOINT_LENGTH = 2048
 
@@ -54,7 +57,8 @@ class Devices:
     line may hold.
     """
 
-    def __init__(self, skat, engine, logs, service):
+    def __init__(self, skat, engine, logs, service, key_file):
+        self.key_file = key_file
         self.skat = skat
         self.engine = engine
         self.logs = logs
@@ -94,6 +98,9 @@ class Devices:
     def removed(self, headers, subscription_id):
         return self.remove(headers, subscription_id).status_code
 
+    def public_key(self, headers):
+        return self.skat.client.get(KEY, headers=headers)
+
     def rows(self):
         with self.engine.connect() as connection:
             return connection.execute(select(web_push_subscriptions)).all()
@@ -112,7 +119,7 @@ def devices_with(sign_in_settings, engine):
             sender = web_push_sender(sign_in.settings, transport=service.transport, wall_clock=clock, **options)
             web_push = WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender)
             skat = Skat(lambda: sign_in, web_push=web_push)
-            built.append(Devices(skat, engine, logs, service))
+            built.append(Devices(skat, engine, logs, service, sign_in.settings.web_push_key_file))
             return built[-1]
 
         yield build
@@ -242,6 +249,26 @@ class TestStoring:
 
         assert devices.removed(anna, subscription_id) == 404
         assert len(devices.rows()) == 1
+
+
+class TestKey:
+    def test_the_key_is_the_public_half_of_the_configured_key_and_verifies_a_pushs_token(self, devices):
+        anna, _ = devices.person()
+        devices.stored(anna, subscription())
+
+        answer = devices.public_key(anna)
+
+        configured = load_pem_private_key(devices.key_file.read_bytes(), password=None).public_key()
+        assert (answer.status_code, answer.json()) == (200, {"key": base64url(point(configured))})
+        # The service takes a push only when its token verifies against the configured key, which it names as `k`.
+        (push,) = devices.service.pushes
+        assert push.faults == ()
+        assert push.headers["authorization"].endswith(f"k={answer.json()['key']}")
+
+    def test_the_key_answer_forbids_a_cache(self, devices):
+        anna, _ = devices.person()
+
+        assert devices.public_key(anna).headers.get("cache-control") == "no-store"
 
 
 class TestNoStore:

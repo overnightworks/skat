@@ -1,5 +1,5 @@
-"""A browser's web push subscription, stored for the signed-in account and removed again, and the push that confirms a
-new one.
+"""The key a browser subscribes to web push with, its subscription, stored for the signed-in account and removed again,
+and the push that confirms a new one.
 
 A subscription's address and keys let their holder ring the device, so no answer and no log line repeats one.
 """
@@ -18,6 +18,7 @@ from logline import StepTimer, unit_trace
 from pydantic import BaseModel, ConfigDict, Field
 
 from skat.table.records import WebPushSubscriptionId
+from skat.web.constants import WEB_PUSH_KEY_PATH
 from skat.web.languages import language_of_request
 from skat.web.mcp import Exclusion, excluded
 from skat.web.tables import actor_of
@@ -81,6 +82,10 @@ class SubscriptionRequest(BaseModel):
     keys: SubscriptionKeys
 
 
+class KeyAnswer(BaseModel):
+    key: str
+
+
 class SubscriptionAnswer(BaseModel):
     id: str
 
@@ -129,6 +134,11 @@ def create_web_push_router(
     subscriptions: WebPushSubscriptions, sender: WebPushSender, *, public_origin: str
 ) -> APIRouter:
     router = APIRouter()
+
+    @router.get(WEB_PUSH_KEY_PATH, openapi_extra=excluded(Exclusion.DEVICE_SUBSCRIPTION))
+    async def web_push_key(response: Response) -> KeyAnswer:
+        response.headers.update(NO_STORE)
+        return KeyAnswer(key=sender.public_key)
 
     @router.put(
         WEB_PUSH_SUBSCRIPTIONS_PATH,

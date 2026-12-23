@@ -1,10 +1,10 @@
 """The committed page build the tests serve.
 
-It holds a shell with one inline script, the three plain sign-in pages of each language with their stylesheet,
-the font it references, the framed call sign-in page of each language with a bootstrap script of its own and a
-module file it links, one immutable file, the chunk carrying the route announcer markup, the version file and the
-`looks.json` of the default look and of a second look whose style no source names; the objects of both are named by
-no source.
+It holds the files of the build's root that the app serves, a shell with one inline script, the three plain sign-in
+pages of each language with their stylesheet, the font it references, the framed call sign-in page of each language
+with a bootstrap script of its own and a module file it links, one immutable file, the chunk carrying the route
+announcer markup, the version file and the `looks.json` of the default look and of a second look whose style no source
+names; the objects of both are named by no source.
 """
 
 import json

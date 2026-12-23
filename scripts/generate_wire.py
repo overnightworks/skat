@@ -78,9 +78,11 @@ from skat.web.constants import (
     MODE_QUERY_NAME,
     NO_ACCESS_PATH,
     RETURN_PATH_QUERY_NAME,
+    SERVICE_WORKER_PATH,
     SIGNED_IN_AGAIN_QUERY_NAME,
     STREAM_HEARTBEAT_SECONDS,
     VERSION_FILE_PATH,
+    WEB_PUSH_KEY_PATH,
 )
 from skat.web.declaration_tokens import GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.declaring import (
@@ -139,6 +141,7 @@ from skat.web.tables import (
     TableAnswer,
 )
 from skat.web.turn_state_answer import StopOutcome
+from skat.web.web_push import WEB_PUSH_SUBSCRIPTIONS_PATH, KeyAnswer, SubscriptionAnswer
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -214,6 +217,8 @@ ANSWER_ROOTS = (
     RefusalAnswer,
     AgentControlAnswer,
     CallRefusalAnswer,
+    KeyAnswer,
+    SubscriptionAnswer,
 )
 ENUM_TUPLES = {tokens.__name__: name for name, tokens in TOKEN_TUPLES.items()}
 SCALAR_TYPES = {"string": "string", "integer": "number", "number": "number", "boolean": "boolean", "null": "null"}
@@ -418,6 +423,9 @@ def _page_path_constants() -> dict[str, str]:
         "TABLES_PATH": TABLES_PATH,
         "RULE_SETS_PATH": RULE_SETS_PATH,
         "LOBBY_EVENTS_PATH": LOBBY_EVENTS_PATH,
+        "SERVICE_WORKER_PATH": SERVICE_WORKER_PATH,
+        "WEB_PUSH_KEY_PATH": WEB_PUSH_KEY_PATH,
+        "WEB_PUSH_SUBSCRIPTIONS_PATH": WEB_PUSH_SUBSCRIPTIONS_PATH,
     }
 
 

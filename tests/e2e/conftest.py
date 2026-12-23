@@ -109,6 +109,7 @@ FAMILY_OF_MODULE = {
             Family.PAGE_STATES,
         }
     ),
+    "test_render_languages_off_table": frozenset({Family.OFF_TABLE}),
     "test_rule_set_choice": frozenset({Family.OFF_TABLE}),
     "test_seat_refusal": frozenset({Family.SEATS, Family.AGENTS, Family.FRAME}),
     "test_server_port": frozenset({Family.OFF_TABLE}),
@@ -237,6 +238,7 @@ FAMILY_OF_MODULE = {
     "test_table_voice": frozenset({Family.KONTRA, Family.FRAME, Family.SETTINGS}),
     "test_table_watch": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_tables": frozenset({Family.SEATS, Family.FRAME, Family.PAGE_STATES}),
+    "test_web_push": frozenset({Family.OFF_TABLE}),
 }
 
 # The regions each look draws. Today's surface gives a chair no name and chooses no card ahead, which ends when it goes,

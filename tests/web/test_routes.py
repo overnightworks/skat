@@ -8,7 +8,14 @@ from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException
 from webauth.policies import SecurityHeadersPolicy, default_content_security_policy
 
-from skat.web.constants import APP_ASSET_PATH, HEALTH_LIVE_PATH, HEALTH_PATH, HOME_PATH, MANIFEST_PATH
+from skat.web.constants import (
+    APP_ASSET_PATH,
+    HEALTH_LIVE_PATH,
+    HEALTH_PATH,
+    HOME_PATH,
+    MANIFEST_PATH,
+    SERVICE_WORKER_PATH,
+)
 from skat.web.routes import PageBuildRefusedError, create_router, load_built_pages, unknown_address_handler
 from skat.web.sign_in import build_web_auth
 from tests.support.in_memory_stores import in_memory_stores
@@ -134,7 +141,7 @@ class TestAppAssets:
         assert content_type in response.headers["content-type"]
 
 
-class TestInstallFiles:
+class TestRootFiles:
     @pytest.fixture
     def ungated_client(self, database, pod):
         application = FastAPI()
@@ -147,23 +154,26 @@ class TestInstallFiles:
             (MANIFEST_PATH, "application/manifest+json"),
             ("/icon-192.png", "image/png"),
             ("/icon-512.png", "image/png"),
+            (SERVICE_WORKER_PATH, "text/javascript; charset=utf-8"),
         ],
     )
-    def test_serves_the_manifest_and_the_icons_with_their_types(self, ungated_client, path, content_type):
+    def test_serves_each_root_file_with_its_type_and_has_it_revalidated(self, ungated_client, path, content_type):
         response = ungated_client.get(path)
 
         assert response.status_code == 200
         assert response.headers["content-type"] == content_type
+        assert response.headers["cache-control"] == "no-cache"
 
-    def test_a_page_build_without_the_manifest_is_refused(self, tmp_path):
+    @pytest.mark.parametrize("file", ["manifest.webmanifest", "service-worker.js"])
+    def test_a_page_build_without_a_root_file_is_refused_and_names_it(self, tmp_path, file):
         build = tmp_path / "build"
         shutil.copytree(FIXTURE_DIRECTORY, build)
-        (build / "manifest.webmanifest").unlink()
+        (build / file).unlink()
 
-        with pytest.raises(PageBuildRefusedError, match=re.escape("manifest.webmanifest")):
+        with pytest.raises(PageBuildRefusedError, match=re.escape(file)):
             load_built_pages(build)
 
-    def test_a_page_build_with_the_install_files_but_without_the_shell_is_refused_and_names_the_build_command(
+    def test_a_page_build_with_the_root_files_but_without_the_shell_is_refused_and_names_the_build_command(
         self, tmp_path
     ):
         build = tmp_path / "build"
