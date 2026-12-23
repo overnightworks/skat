@@ -16,7 +16,7 @@ from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND, result_columns_of
 from skat.store.hand_log import StepKind, encoded
 from skat.store.schema import ANNOUNCEMENT_TEXT, POSITION_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
 from skat.table.game_list import RamschEntry
-from skat.table.hand_state import declaring_of
+from skat.table.hand_state import declaring_of, game_of, hands_now, pushing_of
 from skat.table.records import GiveUpAsked, ShorteningAsked
 from skat.table.rules import seat_of
 from skat.table.send_away import SEND_AWAY_COMMAND
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from webauth.ports import ExportValue
 
     from skat.engine.cards import Card
-    from skat.engine.deal import Position
+    from skat.engine.deal import Deal, Position
     from skat.store.accounts import AccountRecord
     from skat.store.hand_log import StepRow
     from skat.table.game_cards import GameCards
@@ -186,8 +186,10 @@ def _invitation(subject: str, row: Row[Any], left_out: Counter[LeftOut]) -> _Ent
     )
 
 
-def _answers(table: TableRecord, position: Position) -> list[str]:
-    """What the seat at `position` said about the running or last hand, beside its steps."""
+def _answers(table: TableRecord, position: Position, *, shared: bool) -> list[str]:
+    """What the seat at `position` said about the running or last hand, beside its steps. At a chair another account
+    sat on in this hand, the answers that can stay with a chair through a change of sitter are left out.
+    """
     progress = table.progress
     asked = progress.give_up
     gave_up = isinstance(asked, GiveUpAsked) and asked.asker is position
@@ -199,11 +201,13 @@ def _answers(table: TableRecord, position: Position) -> list[str]:
         ("asked-to-shorten", isinstance(asked, ShorteningAsked) and asked.asker is position),
         ("declined-give-up", isinstance(asked, GiveUpAsked) and asked.declined_by is position),
         ("agreed-to-shorten", isinstance(asked, ShorteningAsked) and asked.agreed_by is position),
+    ]
+    kept_at_the_chair = [
         ("refused-to-shorten", progress.shortening_refused_by is position),
         ("played-open", position in progress.played_open),
         *(sorted((f"no-{each.word.value}", each.position is position) for each in progress.no_words)),
     ]
-    return [word for word, hers in said if hers]
+    return [word for word, hers in [*said, *([] if shared else kept_at_the_chair)] if hers]
 
 
 def _votes(table: TableRecord, seat: int) -> list[str]:
@@ -237,23 +241,45 @@ def _nudged(table: TableRecord, own: Chair) -> list[int]:
     ]
 
 
-def _count_left_out_of_hand(table: TableRecord, own: Chair | None, dealt: bool, left_out: Counter[LeftOut]) -> None:
-    """Counts the other seats that hold cards, steps, a vote or a nudge, and the skat."""
+def _shared(table: TableRecord, own: Chair, subject: str) -> bool:
+    """Whether another account sat on her chair in this hand. A step and most of what stays with a chair name no
+    account, so what that sitter did cannot be told from what she did.
+    """
+    return any(mark.seat == own.seat and mark.account_id != subject for mark in table.progress.seats_held)
+
+
+def _count_left_out_of_hand(
+    table: TableRecord, hers_alone: int | None, dealt: bool, left_out: Counter[LeftOut]
+) -> None:
+    """Counts the seats not hers alone that hold cards, steps, a vote or a nudge, and the skat."""
     others = set(SEATS) if dealt else _seats_that_acted(table)
-    left_out[LeftOut.HAND_SEAT] += len(others - ({own.seat} if own else set()))
+    left_out[LeftOut.HAND_SEAT] += len(others - {hers_alone})
     left_out[LeftOut.SKAT] += table.hand is not None
 
 
-def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow]) -> _Entry:
-    """What the running or last hand holds for the seat at `position`: its cards, steps, claim and demand."""
+def _still_held(table: TableRecord, deal: Deal, position: Position) -> list[Card]:
+    """The cards dealt to the seat at `position` that it holds now."""
+    held = hands_now(deal, declaring_of(table), game_of(table), pushing_of(table))[position]
+    return [card for card in deal.hands[position] if card in held]
+
+
+def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow], *, shared: bool) -> _Entry:
+    """What the running or last hand holds for the seat at `position`: its cards, steps, claim and demand. At a chair
+    another account sat on, of the cards only those still held are hers, and no step or demand is.
+    """
     declaring = declaring_of(table)
     declarer = declaring is not None and declaring.declarer is position
     asked = table.progress.give_up
     demanded = table.progress.give_up_demanded
+    cards = None
+    if table.hand is not None:
+        cards = _still_held(table, table.hand, position) if shared else table.hand.hands[position]
     return _given(
-        cards=None if table.hand is None else _cards(table.hand.hands[position]),
+        cards=None if cards is None else _cards(cards),
         # The declarer's take, put-back and declaration are stored without a position.
-        steps=[
+        steps=[]
+        if shared
+        else [
             _given(**{name: value for name, value in asdict(step).items() if name not in _NO_STEP_FACTS})
             | {"kind": step.kind.value}
             for step in steps
@@ -263,21 +289,25 @@ def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow]) -
         claim=ANNOUNCEMENT_TEXT[asked.claim]
         if isinstance(asked, ShorteningAsked) and asked.asker is position
         else None,
-        demanded=ANNOUNCEMENT_TEXT[demanded] if declarer and demanded is not Announcement.NONE else None,
+        demanded=ANNOUNCEMENT_TEXT[demanded] if declarer and not shared and demanded is not Announcement.NONE else None,
     )
 
 
 def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) -> _Entry | None:
-    """Her part of the table's hand and votes, by the seat she holds; a chair she left counts as another's."""
+    """Her part of the table's hand and votes, by the seat she holds; a chair she left counts as another's, and one
+    another account sat on in this hand counts as another's beside what is still hers.
+    """
     own = seat_of(table, places.subject)
+    shared = own is not None and _shared(table, own, places.subject)
     steps = encoded(table)
-    _count_left_out_of_hand(table, own, table.hand is not None or bool(steps), left_out)
+    hers_alone = None if own is None or shared else own.seat
+    _count_left_out_of_hand(table, hers_alone, table.hand is not None or bool(steps), left_out)
     # Before the first deal a seat holds nothing and has nothing to answer, vote or nudge about.
     if own is None or table.dealer is None:
         return None
     position = positions_from(table.dealer)[own.seat]
-    said = [*_answers(table, position), *_votes(table, own.seat)]
-    entry = _given(answers=said, nudged=_nudged(table, own)) | _held_at(table, position, steps)
+    said = [*_answers(table, position, shared=shared), *_votes(table, own.seat)]
+    entry = _given(answers=said, nudged=_nudged(table, own)) | _held_at(table, position, steps, shared=shared)
     return {"table": table.id.value, "seat": own.seat} | entry if entry else None
 
 

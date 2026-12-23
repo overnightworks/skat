@@ -9,10 +9,13 @@ from agents.calling import CallOutcome, control_outcome
 from sqlalchemy import event, func, select, text
 from webauth.ports import HeldExport, StoreUnavailableError, Withheld, WithheldReason
 
+from skat.engine.bidding import Bid, Pass
 from skat.engine.cards import DECK
 from skat.engine.deal import Position
-from skat.engine.declaration import Announcement
-from skat.engine.kontra import Word
+from skat.engine.declaration import Announcement, Declare, PutBack, TakeSkat
+from skat.engine.games import GameKind
+from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer, Word
+from skat.engine.tricks import CardPlayed
 from skat.store.migrate import create_store_engine
 from skat.store.people import (
     ID_COLUMNS,
@@ -25,8 +28,17 @@ from skat.store.people import (
 from skat.store.schema import RANK_TEXT, SUIT_TEXT, accounts
 from skat.store.tables import PostgresTableTransactions
 from skat.table.game_list import GameEnding
-from skat.table.records import NoWordSaid, Refusal, Series, TableId
-from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
+from skat.table.records import (
+    HandProgress,
+    NoWordSaid,
+    Occupant,
+    OccupantKind,
+    Refusal,
+    Series,
+    TableId,
+    TableOptions,
+)
+from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND, seat_of, with_occupant
 from skat.table.send_away import SEND_AWAY_COMMAND
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS
 from tests.support.played_game import (
@@ -532,6 +544,7 @@ def test_a_chair_at_a_table_before_its_first_deal_adds_no_hand(engine):
 
 
 MIDDLEHAND, FOREHAND, REARHAND = "account-middlehand", "account-forehand", "account-rearhand"
+TAKER = "account-taker"
 DEMANDED = with_progress(
     table_in(declared_herz_hand()),
     shortening_refused_by=Position.REARHAND,
@@ -539,6 +552,37 @@ DEMANDED = with_progress(
     give_up_demanded=Announcement.SCHNEIDER,
     no_words=frozenset({NoWordSaid(Position.REARHAND, Word.KONTRA)}),
 )
+FIRST_CARD_WORDS = TableOptions(
+    kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.FIRST_CARD)
+)
+
+
+def taken_over(record, leaver, sitter=TAKER):
+    """The record once `leaver` stood up in the running hand and `sitter` sat down on that chair."""
+    seat = seat_of(record, leaver).seat
+    freed = with_occupant(record, seat, None)
+    return with_occupant(freed, seat, Occupant(sitter, "Taker", OccupantKind.PERSON))
+
+
+def test_who_takes_a_chair_in_a_running_hand_gets_nothing_the_earlier_sitter_did(engine):
+    declared = HandProgress(
+        auction=(Bid(Position.MIDDLEHAND, 18), Pass(Position.FOREHAND), Pass(Position.REARHAND)),
+        declaring=(
+            TakeSkat(),
+            PutBack((DECK[10], DECK[11])),
+            Declare(GameKind.HERZ, hand=False, ouvert=False, announcement=Announcement.NONE),
+        ),
+        plays=(CardPlayed(Position.FOREHAND, DECK[0]), CardPlayed(Position.MIDDLEHAND, DECK[16])),
+    )
+    record = with_progress(taken_over(table_in(declared), MIDDLEHAND), abort_yes=frozenset({1}))
+
+    held = export_of_the_stored(engine, record, TAKER)
+
+    still_held = cards(12, 13, 14, 15, 17, 18, 19)
+    assert held.data["hands"] == [
+        {"table": record.id.value, "seat": 1, "answers": ["voted-to-abort"], "cards": still_held}
+    ]
+    assert held.withheld == (others("other_account", 1), others("hand_seat", 3), others("skat", 1))
 
 
 @pytest.mark.parametrize(
@@ -575,6 +619,19 @@ DEMANDED = with_progress(
             id="her no to a shortening, her open cards and her no word",
         ),
         pytest.param(DEMANDED, MIDDLEHAND, {"demanded": "schneider"}, id="the level her refusals raised as declarer"),
+        pytest.param(
+            taken_over(replace(DEMANDED, options=FIRST_CARD_WORDS), REARHAND),
+            TAKER,
+            {},
+            id="what an earlier sitter's no, open cards and no word left at the chair",
+        ),
+        pytest.param(taken_over(DEMANDED, MIDDLEHAND), TAKER, {}, id="the level an earlier declarer's refusals raised"),
+        pytest.param(
+            taken_over(DEMANDED, MIDDLEHAND, sitter=MIDDLEHAND),
+            MIDDLEHAND,
+            {"demanded": "schneider"},
+            id="her own chair she left and took back",
+        ),
         pytest.param(
             between_games(series=Series(12, 1, end_proposal=an_end_proposal(1))),
             MIDDLEHAND,
