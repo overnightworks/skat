@@ -1,8 +1,0 @@
-claim_id = "6842f326db6f4550a7df8b0e733f45d3"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "d9b1ee081db994473fbf5e86f2ddfe9b37455ba0"
-branch = "claude/issue-1276-core-tests-no-adapter"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "tests"]
-opened_commit = "8091ea2d29cd724c9037a44943d969dbcf5ba334"
-whole_reason = "One gate contract and the test markers it requires across the suite; the contract is red until the last module is marked."
