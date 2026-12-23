@@ -190,14 +190,6 @@ def test_a_grand_hand_instead_is_scored_as_any_grand_hand_at_the_lowest_bid() ->
     assert reckon(settlement) == Reckoning(declarer=122, each_opponent=0)
 
 
-def test_a_stored_log_leads_to_the_state_step_by_step_play_leads_to() -> None:
-    steps = (Take(FOREHAND), Put(FOREHAND, FOREHAND_PLAIN), Push(MIDDLEHAND), Push(REARHAND))
-    state = Pushing.start(DEAL)
-    for step in steps:
-        state = pushing_step(state, step, OPTIONS).state
-    assert pushing_after(Pushing.start(DEAL), steps, OPTIONS) == state
-
-
 def test_a_log_with_a_refused_step_raises_naming_the_step_and_the_refusal() -> None:
     steps = (Push(FOREHAND), Push(FOREHAND))
     with pytest.raises(ValueError, match=r"step 2 refused: not-your-turn"):

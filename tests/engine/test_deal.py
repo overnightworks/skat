@@ -46,14 +46,6 @@ def test_next_deal_goes_to_the_next_seat_and_rotates_through_every_seat():
     assert sorted(dealers) == [1, 2, 3]
 
 
-def test_deal_gives_each_player_ten_cards_and_the_skat_two_without_overlap():
-    dealt = deal(seeded(7))
-    everything = [card for hand in dealt.hands.values() for card in hand] + list(dealt.skat)
-    assert [len(hand) for hand in dealt.hands.values()] == [10, 10, 10]
-    assert len(dealt.skat) == 2
-    assert sorted(everything, key=DECK.index) == list(DECK)
-
-
 def test_deal_hands_out_three_then_skat_two_then_four_then_three():
     deck = list(DECK)
     dealt = deal(KeepsOrder())

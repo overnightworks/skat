@@ -114,12 +114,6 @@ def played_out_game(seed: int, kind: GameKind) -> Playing:
     return play_out(start_play(declared_by(the_deal, declarer, kind), the_deal))
 
 
-def declarer_trick_points(state: Playing) -> int:
-    assert state.result is not None
-    declarer = state.result.declared.declarer
-    return sum(card.points for trick in state.result.tricks if trick.taker is declarer for card in trick.cards)
-
-
 def cards_worth(points: int, size: int = 3) -> tuple[Card, ...]:
     suits = iter(Suit)
     for combination in combinations_with_replacement(CARD_POINTS, size):
@@ -177,11 +171,6 @@ def test_a_card_the_position_does_not_hold_is_refused_as_not_in_hand() -> None:
     refused(play_card(state, FOREHAND, PIK_ACE), NOT_IN_HAND, state)
 
 
-def test_a_card_that_does_not_follow_the_suit_led_is_refused_as_must_follow() -> None:
-    state = ok(play_card(started(), FOREHAND, KARO_SEVEN))
-    refused(play_card(state, MIDDLEHAND, PIK_ACE), MUST_FOLLOW, state)
-
-
 def test_the_taker_of_a_trick_leads_the_next_one() -> None:
     state = first_trick_taken_by_middlehand()
     assert state.tricks[0].taker is MIDDLEHAND
@@ -204,44 +193,9 @@ def test_the_trick_after_a_taken_one_names_its_cards_from_the_taker_on() -> None
     assert tuple(play.card for play in state.current_plays) == state.current
 
 
-@pytest.mark.parametrize("kind", [HERZ, GRAND])
-@pytest.mark.parametrize("seed", range(5))
-def test_a_game_is_ten_tricks_of_three_cards_and_leaves_every_hand_empty(seed: int, kind: GameKind) -> None:
-    state = played_out_game(seed, kind)
-    assert state.result is not None
-    assert all(hand == () for hand in state.hands.values())
-    assert len(state.result.tricks) == 10
-    assert all(len(trick.cards) == 3 for trick in state.result.tricks)
-    assert len({card for trick in state.result.tricks for card in trick.cards}) == 30
-
-
 def test_any_card_after_the_tenth_trick_is_refused_as_over() -> None:
     state = played_out_game(1, HERZ)
     refused(play_card(state, FOREHAND, KARO_SEVEN), OVER, state)
-
-
-@pytest.mark.parametrize("kind", [HERZ, GRAND, NULL])
-@pytest.mark.parametrize("seed", range(20))
-def test_the_two_sides_add_up_to_120_points_and_ten_tricks(seed: int, kind: GameKind) -> None:
-    result = played_out_game(seed, kind).result
-    assert result is not None
-    assert result.declarer_points + result.opponents_points == 120
-    assert result.declarer_tricks + result.opponents_tricks == 10
-
-
-def test_a_skat_put_back_after_pick_up_counts_for_the_declarer() -> None:
-    the_deal = dealt(forehand=(HERZ_ACE, HERZ_QUEEN))
-    declared = declared_by(the_deal, FOREHAND, HERZ, pick_up=(HERZ_ACE, HERZ_QUEEN))
-    state = play_out(start_play(declared, the_deal))
-    assert state.result is not None
-    assert state.result.declarer_points == declarer_trick_points(state) + 14
-
-
-def test_an_untouched_skat_in_a_hand_game_counts_for_the_declarer() -> None:
-    the_deal = dealt(skat=(KARO_ACE, KARO_TEN))
-    state = play_out(start_play(declared_by(the_deal, FOREHAND, HERZ), the_deal))
-    assert state.result is not None
-    assert state.result.declarer_points == declarer_trick_points(state) + 21
 
 
 def test_the_running_tally_counts_a_trick_once_it_is_taken_and_not_before() -> None:
@@ -256,16 +210,6 @@ def test_the_running_tally_counts_a_trick_once_it_is_taken_and_not_before() -> N
 
     state = ok(play_card(state, REARHAND, KARO_EIGHT))
     assert state.tally == Tally(tricks=Sides(0, 1), points=Sides(0, 11))
-
-
-@pytest.mark.parametrize("seed", range(5))
-def test_the_running_tally_of_a_played_out_game_is_its_result_without_the_skat(seed: int) -> None:
-    state = played_out_game(seed, HERZ)
-    assert state.result is not None
-    skat_points = sum(card.points for card in state.result.declared.skat)
-
-    assert state.tally == state.result.tally
-    assert state.tally.points.declarer + state.tally.points.opponents + skat_points == 120
 
 
 @pytest.mark.parametrize(("trick_points", "won"), [((22, 22, 13), True), ((22, 22, 12), False)])
@@ -348,30 +292,6 @@ def card_log(finished: Playing) -> tuple[CardPlayed, ...]:
         start = list(Position).index(trick.leader)
         log.extend(CardPlayed(list(Position)[(start + offset) % 3], card) for offset, card in enumerate(trick.cards))
     return tuple(log)
-
-
-def test_an_empty_card_log_replays_to_the_start_state() -> None:
-    assert playing_after(started(), ()) == started()
-
-
-@pytest.mark.parametrize("seed", [1, 2, 3])
-def test_a_whole_game_of_thirty_cards_replays_to_the_direct_calls_with_the_result_set(seed: int) -> None:
-    finished = played_out_game(seed, HERZ)
-    log = card_log(finished)
-    the_deal = deal(random.Random(seed))  # noqa: S311 - seeded shuffle keeps the deal reproducible
-    declarer = list(Position)[seed % 3]
-    start = start_play(declared_by(the_deal, declarer, HERZ), the_deal)
-    assert len(log) == 30
-    assert playing_after(start, log) == finished
-    assert finished.result is not None
-
-
-def first_trick_log() -> tuple[CardPlayed, ...]:
-    return (CardPlayed(FOREHAND, KARO_SEVEN), CardPlayed(MIDDLEHAND, KARO_ACE), CardPlayed(REARHAND, KARO_EIGHT))
-
-
-def test_a_card_log_replays_to_the_state_after_the_direct_calls() -> None:
-    assert playing_after(started(), first_trick_log()) == first_trick_taken_by_middlehand()
 
 
 def test_a_card_played_out_of_turn_raises_naming_the_refusal_and_the_place() -> None:

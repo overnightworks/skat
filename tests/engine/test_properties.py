@@ -176,17 +176,16 @@ def takers_hold_the_winning_card(tricks_taken, kind: GameKind) -> None:
             if suit_of(card, kind) in (led, TRUMP) and not any(beats(other, card, kind) for other in trick.cards)
         ]
         assert trick.taker is positions[(positions.index(trick.leader) + winner) % 3]
+    assert [trick.leader for trick in tricks_taken[1:]] == [trick.taker for trick in tricks_taken[:-1]]
 
 
 @given(games())
 def test_each_trick_of_a_game_goes_to_the_player_of_its_winning_card_who_leads_next(course) -> None:
-    tricks_taken = course.end.tricks
-    takers_hold_the_winning_card(tricks_taken, course.start.declared.declaration.kind)
-    assert [trick.leader for trick in tricks_taken[1:]] == [trick.taker for trick in tricks_taken[:-1]]
+    takers_hold_the_winning_card(course.end.tricks, course.start.declared.declaration.kind)
 
 
 @given(ramsches())
-def test_each_trick_of_a_ramsch_goes_to_the_player_of_its_winning_card_in_grand(course) -> None:
+def test_each_trick_of_a_ramsch_goes_to_the_player_of_its_winning_card_in_grand_who_leads_next(course) -> None:
     takers_hold_the_winning_card(course.end.tricks, GameKind.GRAND)
 
 
