@@ -1,6 +1,8 @@
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
-from skat.engine.bidding import Declared
+from skat.engine.bidding import VALID_BIDS, Declared
 from skat.engine.cards import DECK, Card, Rank, Suit
 from skat.engine.deal import Deal, Position
 from skat.engine.declaration import Announcement, Declaring, declare, put_back, take_skat
@@ -8,6 +10,7 @@ from skat.engine.games import GameKind, Trump
 from skat.engine.score import Reckoning, Settlement, announcement_missed, list_bonus, overbid, reckon, settle
 from skat.engine.tricks import CompletedTrick, PlayedOut
 from skat.engine.value import value_of
+from tests.support.engine_strategies import ended_games
 from tests.support.playing_scenes import trick_worth
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -172,3 +175,18 @@ def test_the_reckonings_of_three_declared_and_three_lost_by_the_others_sum_to_th
 @pytest.mark.parametrize(("game_value", "bid", "expected"), [(23, 24, True), (24, 24, False), (25, 24, False)])
 def test_a_game_is_overbid_exactly_when_its_value_is_below_the_bid(game_value: int, bid: int, expected: bool) -> None:
     assert overbid(game_value, bid) is expected
+
+
+@settings(max_examples=60)
+@given(ended_games(), st.none() | st.sampled_from(VALID_BIDS))
+def test_a_won_game_writes_its_value_and_a_lost_one_twice_it_as_a_minus_never_below_the_bid(played, other_bid) -> None:
+    bid = played.declared.bid if other_bid is None else other_bid
+    valuation = value_of(played, bid)
+    short = valuation.value < bid
+
+    settlement = settle(played, bid)
+
+    assert settlement.won is (valuation.won and not short)
+    assert settlement.value >= bid
+    assert short or settlement.value == valuation.value
+    assert settlement.score == (settlement.value if settlement.won else -2 * settlement.value)

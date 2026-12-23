@@ -1,9 +1,11 @@
 from functools import cache
 
 import pytest
+from hypothesis import given
 
 from skat.engine.cards import DECK, Card, Rank, Suit
 from skat.engine.deal import Deal, Position
+from skat.engine.games import GameKind
 from skat.engine.ramsch import (
     DurchmarschRule,
     JungfrauRule,
@@ -18,6 +20,8 @@ from skat.engine.ramsch import (
     start_ramsch,
 )
 from skat.engine.tricks import CardPlayed, CompletedTrick, PlayRefusal
+from tests.support.engine_strategies import ramsches
+from tests.support.isko_rules import assert_each_trick_goes_to_its_winning_card, assert_every_card_follows_the_rule
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 POSITIONS = (FOREHAND, MIDDLEHAND, REARHAND)
@@ -434,3 +438,26 @@ def test_the_skat_counts_for_the_seats_the_scoring_names(
     played: RamschPlayedOut, options: RamschOptions, takers: set[Position]
 ) -> None:
     assert skat_takers(played, options.scoring) == takers
+
+
+@given(ramsches())
+def test_a_ramsch_accepts_a_card_exactly_when_the_rule_of_following_suit_in_grand_allows_it(course) -> None:
+    assert_every_card_follows_the_rule(course, play_ramsch_card, GameKind.GRAND)
+
+
+@given(ramsches())
+def test_each_trick_of_a_ramsch_goes_to_the_player_of_its_winning_card_in_grand_who_leads_next(course) -> None:
+    assert_each_trick_goes_to_its_winning_card(course.end.tricks, GameKind.GRAND)
+
+
+@given(ramsches())
+def test_a_ramsch_uses_every_card_once_and_its_players_and_the_skat_hold_120_points(course) -> None:
+    result = course.end.result
+    cards = [card for trick in result.tricks for card in trick.cards]
+
+    assert len(result.tricks) == 10
+    assert len(cards) == 30
+    assert set(cards) | set(result.skat) == set(DECK)
+    assert sum(result.tricks_of(position) for position in POSITIONS) == 10
+    skat_points = sum(card.points for card in result.skat)
+    assert sum(result.points_of(position) for position in POSITIONS) + skat_points == 120

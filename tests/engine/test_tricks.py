@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from itertools import combinations_with_replacement
 
 import pytest
+from hypothesis import assume, given
 
 from skat.engine.bidding import Declared
 from skat.engine.cards import DECK, Card, Rank, Suit
@@ -31,6 +32,8 @@ from skat.engine.tricks import (
     playing_after,
     start_play,
 )
+from tests.support.engine_strategies import games
+from tests.support.isko_rules import assert_each_trick_goes_to_its_winning_card, assert_every_card_follows_the_rule
 from tests.support.playing_scenes import first_accepted, scenario
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -580,3 +583,43 @@ def test_a_given_up_game_counts_only_the_declarers_completed_tricks_never_the_sk
 
     assert result is not None
     assert (result.declarer_points, result.opponents_points) == (21, 99)
+
+
+SUIT_AND_GRAND = (GameKind.KARO, GameKind.HERZ, GameKind.PIK, GameKind.KREUZ, GameKind.GRAND)
+
+
+@given(games())
+def test_a_game_accepts_a_card_exactly_when_the_rule_of_following_suit_allows_it(course) -> None:
+    assert_every_card_follows_the_rule(course, play_card, course.start.declared.declaration.kind)
+
+
+@given(games())
+def test_each_trick_of_a_game_goes_to_the_player_of_its_winning_card_who_leads_next(course) -> None:
+    assert_each_trick_goes_to_its_winning_card(course.end.tricks, course.start.declared.declaration.kind)
+
+
+@given(games(SUIT_AND_GRAND))
+def test_a_suit_or_grand_game_played_out_uses_every_card_once_and_counts_120_points(course) -> None:
+    state = course.end
+    result = state.result
+    assume(result.ending is Ending.PLAYED_OUT)
+    declared = result.declared
+    taken = [card for trick in result.tricks if trick.taker is declared.declarer for card in trick.cards]
+    lost = [card for trick in result.tricks if trick.taker is not declared.declarer for card in trick.cards]
+
+    assert len(result.tricks) == 10
+    assert all(hand == () for hand in state.hands.values())
+    assert len(taken + lost) == 30
+    assert set(taken + lost) | set(declared.skat) == set(DECK)
+    assert result.declarer_points == sum(card.points for card in (*taken, *declared.skat))
+    assert result.opponents_points == sum(card.points for card in lost)
+    assert result.declarer_points + result.opponents_points == 120
+    assert state.tally == result.tally
+    assert result.tally.points == Sides(sum(card.points for card in taken), result.opponents_points)
+
+
+@given(games())
+def test_the_two_sides_of_a_finished_game_share_120_points_and_ten_tricks(course) -> None:
+    result = course.end.result
+    assert result.declarer_points + result.opponents_points == 120
+    assert result.declarer_tricks + result.opponents_tricks == 10
