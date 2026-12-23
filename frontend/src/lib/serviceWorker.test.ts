@@ -25,9 +25,10 @@ class BrowserDouble {
     }
 
     registration = {
-        showNotification: (title: string, options: NotificationOptions): Promise<void> => {
+        showNotification: async (title: string, options: NotificationOptions): Promise<void> => {
+            // Recorded a task later, so only work the worker hands to `waitUntil` counts.
+            await new Promise((resolve) => setTimeout(resolve));
             this.shown.push({ title, options });
-            return Promise.resolve();
         },
     };
 
@@ -112,17 +113,17 @@ describe("Skat's service worker", () => {
     it.each([
         {
             case: "focuses the open window at its address",
-            navigate: SKAT,
-            windows: ["https://elsewhere.example/", `${SKAT}/table/a`],
-            focused: [`${SKAT}/table/a`],
+            navigate: `${SKAT}/t/a`,
+            windows: [`${SKAT}/`, `${SKAT}/t/a`],
+            focused: [`${SKAT}/t/a`],
             opened: [],
         },
         {
-            case: "opens its address when no window is there",
-            navigate: SKAT,
-            windows: ["https://elsewhere.example/"],
+            case: "opens its address when no window is at it",
+            navigate: `${SKAT}/t/a`,
+            windows: [`${SKAT}/`],
             focused: [],
-            opened: [`${SKAT}/`],
+            opened: [`${SKAT}/t/a`],
         },
         {
             case: "opens Skat's start page for an address outside Skat",
