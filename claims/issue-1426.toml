@@ -1,0 +1,8 @@
+claim_id = "79160d182e974408919a62fbdfcd6d73"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "16ede54f242533eb041cb0dae810b1c2f662049e"
+branch = "claude/issue-1426-people-routes-way-in"
+scope = [".aco/ahead-of-caller.toml", "README.md", "docs/ARCHITECTURE.md", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/store/people.py", "src/skat/web/gate.py", "src/skat/web/settings.py", "src/skat/web/sign_in.py", "tests"]
+opened_commit = "022364f4d79c4b133fbb6e145265ab2b86321206"
+whole_reason = "The two settings, the gate that reads them and the routes behind it are one way in; apart, a route would stand without its check or a check without its route."
