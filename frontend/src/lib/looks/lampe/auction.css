@@ -110,6 +110,42 @@
     --plaque-row: calc(216 * var(--u));
 }
 
+/* The deal's steps while the page deals: the one being dealt lit as a brass plate, those dealt bright, the rest quiet.
+   The stage steps them, so a step changes at once and nothing here moves. */
+[data-look="lampe"] .dealsteps {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    margin: 0;
+    color: color-mix(in srgb, var(--ink) 50%, transparent);
+    font-family: var(--font-display);
+    font-size: calc(20 * var(--u));
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+[data-look="lampe"] .dealsteps span {
+    padding: calc(4 * var(--u)) calc(10 * var(--u));
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: calc(10 * var(--u));
+}
+
+[data-look="lampe"] .dealsteps [data-state="done"] {
+    color: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+[data-look="lampe"] .dealsteps [data-state="lit"] {
+    border-color: var(--brass-hi);
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 0 calc(20 * var(--u)) rgba(var(--lamp-light), 0.5);
+}
+
+[data-look="lampe"] .dealsteps i {
+    font-style: normal;
+    opacity: 0.5;
+}
+
 /* The value that stands, large on the felt, with who said it and the duel under it. */
 [data-look="lampe"] .standing,
 [data-look="lampe"] .plaque {

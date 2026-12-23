@@ -44,8 +44,10 @@
 
     const notice = $derived(seatSentence(scene));
     // The game in play shows its plaque in the badge, in place of the mark; while the auction runs the badge tells it,
-    // and while the declarer decides it tells who decides at which bid.
+    // and while the declarer decides it tells who decides at which bid. While the page deals, the badge tells the deal
+    // before any of them, since the auction already runs under it.
     const plaque = $derived(scene.auction.running ? null : scene.summary);
+    const lampOrNone = $derived(plaque === null ? "lamp" : null);
 </script>
 
 <main
@@ -66,8 +68,18 @@
             {#if !scene.framed}
                 <LobbyKey lobby={scene.lobby} />
             {/if}
-            <Badge mark={plaque === null}>
-                {#if plaque !== null}
+            <Badge mark={scene.deal === null ? lampOrNone : "deck"}>
+                {#if scene.deal !== null}
+                    {@const { gives, game } = scene.deal.badge}
+                    <span class="says">
+                        {#if gives !== null}
+                            <b>{gives}</b>
+                        {/if}
+                        {#if game !== null}
+                            <span class="by">{game}</span>
+                        {/if}
+                    </span>
+                {:else if plaque !== null}
                     <Plaque summary={plaque} />
                 {:else if scene.auction.running}
                     <span class="says">
@@ -126,6 +138,16 @@
             </div>
         </header>
         <div class="plaque-row">
+            {#if scene.deal !== null}
+                <p class="dealsteps" aria-hidden="true">
+                    {#each scene.deal.steps as step, index (index)}
+                        {#if index > 0}
+                            <i>–</i>
+                        {/if}
+                        <span data-state={step.state}>{step.label}</span>
+                    {/each}
+                </p>
+            {/if}
             {#if scene.request === null}
                 <Auction auction={scene.auction} />
             {:else if scene.request.kind === "series-end"}
@@ -175,8 +197,8 @@
         {#if scene.skat !== null}
             <Skat skat={scene.skat} />
         {/if}
-        {#if scene.deck !== null}
-            <i class="deck" data-side={scene.deck} aria-hidden="true" {@attach marks({ role: "deck" })}></i>
+        {#if scene.deal !== null}
+            <i class="deck" data-side={scene.deal.side} aria-hidden="true" {@attach marks({ role: "deck" })}></i>
         {/if}
         {#if scene.result !== null}
             <Result result={scene.result} {intents} />

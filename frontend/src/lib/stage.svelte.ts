@@ -15,7 +15,7 @@ import {
 } from "./stage.ts";
 import { soundForGlide, soundForTurn } from "./tableSound.ts";
 import { runPace } from "./takt/bids.ts";
-import { dealSeconds } from "./takt/deal.ts";
+import { dealSeconds, stepsEndAfter } from "./takt/deal.ts";
 import type { LastTrick, Table } from "../routes/(start)/tables.ts";
 
 // The one stage of the page's table: the pacing of the trick that is on the move, apart from the received table.
@@ -30,8 +30,9 @@ let closingWon = $state<boolean | null>(null);
 // The chairs that changed hands in the latest update, while their motion lasts.
 let moving: readonly ChairCue[] = $state([]);
 let movingTimer: ReturnType<typeof setTimeout> | undefined;
-// Whether the cards of a new deal are flying in; a table that is shown as it stands never deals.
-let dealing = $state(false);
+// The step of a new deal whose cards are flying in, counted from the first, and one past the last once every card has
+// landed while the deal still lasts; none while nothing is dealt, and a table that is shown as it stands never deals.
+let dealingStep = $state<number | null>(null);
 let dealTimer: ReturnType<typeof setTimeout> | undefined;
 // Whether the table tells the words of a run, of which it has not told the last.
 let speaking = $state(false);
@@ -158,22 +159,44 @@ export function resetStage(): void {
 
 /** Whether the cards of a new deal fly in now, so only a deal this page saw moves them. */
 export function isDealing(): boolean {
-    return dealing;
+    return dealingStep !== null;
+}
+
+/**
+ * The step of the deal whose packets leave the deck now, counted from the first; one past the last once every card
+ * has landed, while the own cards still turn and sort; none while nothing is dealt.
+ */
+export function dealStep(): number | null {
+    return dealingStep;
 }
 
 /** Ends the deal at once, so every card lies where it rests; nothing while none deals. */
 export function endDealing(): void {
     clearTimeout(dealTimer);
-    dealing = false;
+    dealingStep = null;
 }
 
-// A deal lasts as long as its timeline in the set the stage moves in. A stage that does not move deals nothing.
+// A deal lasts as long as its timeline in the set the stage moves in, and one timer walks its steps: each is dealt
+// until it is over, and after the last every step is dealt until the deal is. A stage that does not move deals nothing.
 function startDealing(): void {
     endDealing();
     const set = motionOnStage();
     if (set === undefined) return;
-    dealing = true;
-    dealTimer = setTimeout(endDealing, dealSeconds(set) * MILLISECONDS);
+    const startedAt = Date.now();
+    const ends = [...stepsEndAfter(set), dealSeconds(set)];
+    const deal = (step: number): void => {
+        const end = ends[step] as number;
+        dealingStep = step;
+        dealTimer = setTimeout(
+            () => {
+                // A deal that is over as its last card lands has no time in which every step is dealt.
+                if ((ends[step + 1] ?? end) > end) deal(step + 1);
+                else endDealing();
+            },
+            startedAt + end * MILLISECONDS - Date.now(),
+        );
+    };
+    deal(0);
 }
 
 /**
@@ -194,7 +217,7 @@ function motionSetInForce(): MotionSet | undefined {
  * while a motion set is in force. Every other key and every fact of the table stands at once.
  */
 export function dealHoldsTheKeys(): boolean {
-    return dealing && motionSetInForce() !== undefined;
+    return isDealing() && motionSetInForce() !== undefined;
 }
 
 /** Whether the stage moves a trick now: a hidden window and a device without motion show every table at once. */

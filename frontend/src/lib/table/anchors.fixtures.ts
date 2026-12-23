@@ -43,7 +43,7 @@ export function drawnAt({ x, y, width, turn }: Place): Drawn {
         const played = {
             frames: frames as Keyframe[],
             milliseconds: duration as number,
-            stays: fill === "forwards",
+            stays: fill === "forwards" || fill === "both",
             adds: composite === "add",
         };
         playing.push(played);

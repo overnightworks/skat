@@ -191,6 +191,23 @@ describe("a part that starts later in its track", () => {
         expect(played[0]?.after).toBe("both");
     });
 
+    it.each([
+        { held: "rests after it", stays: false, after: "none" },
+        { held: "stays as it ends", stays: true, after: "forwards" },
+    ] as const)(
+        "leaves what already plays on it in effect until its start when it waits beneath, and $held",
+        ({ stays, after }) => {
+            const { played, part } = recordingPart();
+
+            fade(part, instant, 3, { startsAfter: 2.5, stays, waitsBeneath: true });
+
+            const [{ frames, waitsMilliseconds, after: filled }] = played as [(typeof played)[number]];
+            expect(filled).toBe(after);
+            expect(waitsMilliseconds).toBe(2500);
+            expect(frames[0]?.opacity).toBe(2.5);
+        },
+    );
+
     it("waits no time when it starts with its track", () => {
         const { played, part } = recordingPart();
 

@@ -27,13 +27,15 @@ export type Sides = "back" | "back-from-edge" | "turns-up";
 export interface Flight {
     readonly from: Place;
     readonly to: Place;
+    /** Where the flown element rests, for a flight that lands elsewhere; without it the element rests where it lands. */
+    readonly rests?: Place;
     readonly sides: Sides;
     /** What tells this flight from every other of its game. Every view that shows it names it alike, and it names no card. */
     readonly label: string;
 }
 
 /** One card carried by hand between two places the page measured. */
-export interface Carry extends Omit<Flight, "label"> {
+export interface Carry extends Omit<Flight, "label" | "rests"> {
     /** Which of the cards that are carried together this is, counted from 0; every view counts them alike. */
     readonly index: number;
 }
@@ -42,6 +44,12 @@ export interface CarryTracks {
     readonly card: Track<Pose>;
     /** How much of the card's back shows over its face. */
     readonly rear: Track<number>;
+}
+
+/** A card that lies at one place, face down, while its element rests at another. */
+export interface TurnOver {
+    readonly at: Place;
+    readonly rests: Place;
 }
 
 /** A held card that slides from where it stood to where the stylesheet rests it now. */
@@ -62,7 +70,8 @@ const TURN_LASTS = 0.44;
 const OPENS_WITHIN = 0.4;
 // A card that turns in no set fades in over this share of its way.
 const FADES_IN = 0.4;
-// A sliding card hops over its neighbours by this share of the set's arc once it travels this many widths or more.
+// A sliding card hops over its neighbours by this share of the set's arc once it travels this many widths or more, and a
+// lying card that turns over is lifted as high.
 const HOP = 0.3;
 const HOP_FULL_AT_WIDTHS = 2.5;
 // A later card of one moment waits at least this share of the set's stagger longer than the one before it.
@@ -71,12 +80,32 @@ const STAGGER_AT_LEAST = 0.6;
 // A hand moves a card off quickly and sets it down slowly.
 const carried = (share: number): number => smooth(share ** 0.8);
 
+// How much of its face a card shows as it turns over: its back, edge-on halfway, then its face.
+const turnedOver = (turned: number): number => -Math.cos(Math.PI * turned);
+
+/** How long a card of the set takes to turn over, carried or lying. */
+export const turnOverSeconds = (hand: HandSet): number => TURN_LASTS * hand.carrySeconds;
+
+/** How long a held card of the set takes at most to slide to its place, its own wait included. */
+export const longestSlideSeconds = (hand: HandSet): number => hand.staggerSeconds + hand.slideSeconds;
+
+// The card and its back as the page draws a card aloft whose element rests at `rests`.
+const drawnTracks = (rests: Place, aloft: (seconds: number) => Aloft): CarryTracks => ({
+    card: (seconds) => drawnFrom(rests, aloft(seconds)).card,
+    rear: (seconds) => (aloft(seconds).facing <= 0 ? 1 : 0),
+});
+
 /**
  * A card flies from one place to another without touching the felt between them: it rises along the set's arc, bows a
  * little to one side and tilts as a hand would hold it, and settles into its place. What it shows on its way is the
- * flight's `sides`. It leaves at once, and no two labels fly alike.
+ * flight's `sides`. It leaves at once, and no two labels fly alike. Its way over the page is the same wherever its
+ * element rests.
  */
-export function flightTimeline(hand: HandSet, seed: string, { from, to, sides, label }: Flight): Timeline<CarryTracks> {
+export function flightTimeline(
+    hand: HandSet,
+    seed: string,
+    { from, to, rests = to, sides, label }: Flight,
+): Timeline<CarryTracks> {
     const draws = fork(seed, label);
     const bow = hand.arc * BOW_REACH * draws.between(-1, 1) * to.width;
     const tilt = hand.arc * TILT_DEGREES * draws.between(-1, 1);
@@ -89,7 +118,7 @@ export function flightTimeline(hand: HandSet, seed: string, { from, to, sides, l
     function facing(flown: number): number {
         if (sides === "back") return -1;
         if (sides === "back-from-edge") return -smooth(phase(flown, 0, OPENS_WITHIN));
-        return turnsAt === null ? 1 : -Math.cos(Math.PI * phase(flown, turnsAt - TURN_LASTS / 2, TURN_LASTS));
+        return turnsAt === null ? 1 : turnedOver(phase(flown, turnsAt - TURN_LASTS / 2, TURN_LASTS));
     }
 
     function aloft(seconds: number): Aloft {
@@ -102,19 +131,36 @@ export function flightTimeline(hand: HandSet, seed: string, { from, to, sides, l
             y: to.y + away.y * ahead + (away.x / length) * bow * air,
             up,
             turn: to.turn + turn * ahead + tilt * air,
-            size: mix(1, from.width / to.width, ahead) * (1 + NEARER_GROWS * up),
+            size: (mix(to.width, from.width, ahead) / rests.width) * (1 + NEARER_GROWS * up),
             facing: facing(flown),
             shown: sides === "turns-up" && turnsAt === null ? phase(flown, 0, FADES_IN) : 1,
         };
     }
 
-    return {
-        seconds: hand.carrySeconds,
-        tracks: {
-            card: (seconds) => drawnFrom(to, aloft(seconds)).card,
-            rear: (seconds) => (aloft(seconds).facing <= 0 ? 1 : 0),
-        },
-    };
+    return { seconds: hand.carrySeconds, tracks: drawnTracks(rests, aloft) };
+}
+
+/**
+ * A card that lies face down turns over where it lies, as a carried card of the set turns over: lifted a little as a
+ * hand takes it, edge-on halfway, then its face.
+ */
+export function turnOverTimeline(hand: HandSet, { at, rests }: TurnOver): Timeline<CarryTracks> {
+    const lasts = turnOverSeconds(hand);
+
+    function aloft(seconds: number): Aloft {
+        const turned = phase(seconds, 0, lasts);
+        return {
+            x: at.x,
+            y: at.y,
+            up: hand.arc * HOP * Math.sin(Math.PI * turned),
+            turn: at.turn,
+            size: at.width / rests.width,
+            facing: turnedOver(turned),
+            shown: 1,
+        };
+    }
+
+    return { seconds: lasts, tracks: drawnTracks(rests, aloft) };
 }
 
 /** A flight whose card lies where it starts until it leaves, `leavesAfter` seconds after the cue. */

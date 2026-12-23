@@ -5,7 +5,7 @@ import { MOTION_SETS } from "#lib/motionSets.ts";
 import { timingOf, type Timing } from "#lib/stage.ts";
 import { BID_EIGHTEEN, FakePort, OWN_SEAT, soundAt, tableSeenFrom } from "#lib/tableSound.fixtures.ts";
 import { runPace } from "#lib/takt/bids.ts";
-import { dealSeconds } from "#lib/takt/deal.ts";
+import { dealSeconds, stepsEndAfter } from "#lib/takt/deal.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 import type { LastTrick, Playing, Table } from "../routes/(start)/tables.ts";
 
@@ -475,6 +475,29 @@ describe.each(Object.values(MOTION_SETS))("the deal on the page's stage in $id",
         vi.advanceTimersByTime(1);
         expect(onAndHolding()).toEqual([false, false]);
     });
+
+    it("deals the next step as each one's first packet leaves the deck", async () => {
+        const { stage } = await stageOnAPage(IN_THE_SET);
+        const leaves = stepsEndAfter(set)
+            .slice(0, -1)
+            .map((seconds) => seconds * 1000);
+        let passed = 0;
+        const stepAt = (milliseconds: number): number | null => {
+            vi.advanceTimersByTime(milliseconds - passed);
+            passed = milliseconds;
+            return stage.dealStep();
+        };
+        expect(stage.dealStep()).toBeNull();
+
+        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+
+        expect(stage.dealStep()).toBe(0);
+        expect(leaves.map((at) => [stepAt(Math.floor(at) - 1), stepAt(Math.ceil(at))])).toEqual([
+            [0, 1],
+            [1, 2],
+            [2, 3],
+        ]);
+    });
 });
 
 describe("the deal on the page's stage", () => {
@@ -496,6 +519,26 @@ describe("the deal on the page's stage", () => {
 
         vi.advanceTimersByTime(1);
         expect(stage.isDealing()).toBe(false);
+    });
+
+    it("has dealt every step once the last card has landed, while the own cards still turn and sort", async () => {
+        const stage = await dealing();
+        const [landed, ...before] = stepsEndAfter(MOTION_SETS.verspielt).reverse();
+
+        vi.advanceTimersByTime(Math.ceil((landed as number) * 1000));
+
+        expect(stage.dealStep()).toBe(before.length + 1);
+        expect(stage.isDealing()).toBe(true);
+    });
+
+    it("starts at its first step again with a deal that follows another", async () => {
+        const stage = await dealing();
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
+        expect(stage.dealStep()).not.toBe(0);
+
+        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+
+        expect(stage.dealStep()).toBe(0);
     });
 
     it("starts over with a deal that follows another", async () => {
@@ -545,6 +588,7 @@ describe("the deal on the page's stage", () => {
         stage[by]();
 
         expect(stage.isDealing()).toBe(false);
+        expect(stage.dealStep()).toBeNull();
         expect(stage.dealHoldsTheKeys()).toBe(false);
     });
 

@@ -588,7 +588,7 @@ describe("surfaceScene", () => {
             note: null,
             hand: null,
             skat: null,
-            deck: null,
+            deal: null,
             cardUnderWay: false,
             follow: null,
             summary: null,
@@ -676,15 +676,15 @@ describe("surfaceScene", () => {
         const sitting = withChair(inHand(), FOREHAND, { is_mine: true });
         const dealerPlace = chairScenes(sitting, kitWords).find((chair) => chair.hand?.dealer)?.place;
 
-        const dealing = surfaceScene(sitting, kitWords, {}, SAID, { dealing: true });
+        const dealing = surfaceScene(sitting, kitWords, {}, SAID, { dealStep: 0 });
         const dealt = surfaceScene(sitting, kitWords, {}, SAID);
 
         expect(dealerPlace).toBeDefined();
-        expect(dealing.deck).toBe(dealerPlace);
+        expect(dealing.deal?.side).toBe(dealerPlace);
         expect(dealing.auction).toEqual(auctionOf(sitting, true));
-        expect(dealt.deck).toBeNull();
+        expect(dealt.deal).toBeNull();
         expect(dealt.auction).toEqual(auctionOf(sitting));
-        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { dealing: true }).deck).toBeNull();
+        expect(surfaceScene(BETWEEN_HANDS, kitWords, {}, SAID, { dealStep: 0 }).deal).toBeNull();
     });
 
     it("carries the motion set in force through to the scene, none while no motion is in force", () => {

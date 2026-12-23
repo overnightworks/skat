@@ -187,6 +187,7 @@ const translated = {
     "table.weiter": "Continue",
     "table.always": "Always continue",
     "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => "Game " + gaps.game + " of " + numberFormat.format(gaps.count),
+    "table.seriesGame": (gaps: { readonly game: string }) => "Game " + gaps.game + " of the series",
     "table.seriesList": "List of games",
     "table.seriesListTitle": "Games",
     "table.seriesListEmpty": "No game played yet",

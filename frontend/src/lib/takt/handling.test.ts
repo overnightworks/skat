@@ -4,11 +4,13 @@ import {
     carryTimeline,
     flightTimeline,
     slideTimeline,
+    turnOverTimeline,
     type Carry,
     type Flight,
     type HandSet,
     type Sides,
     type Slide,
+    type TurnOver,
 } from "#lib/takt/handling.ts";
 import { drawnAt } from "#lib/takt/timeline.fixtures.ts";
 import { sampled, type Place, type Pose, type Timeline, type Track } from "#lib/takt/timeline.ts";
@@ -35,6 +37,14 @@ const carried = (sides: Sides, about: Partial<Carry> = {}): Carry => ({
     ...about,
 });
 const SLIDE: Slide = { card: ACE, from: IN_THE_HAND, to: FURTHER_IN_THE_HAND };
+
+// A place as near to `place` as a sum of pixels and degrees leaves it.
+const nearly = ({ x, y, width, turn }: Place): Record<keyof Place, unknown> => ({
+    x: expect.closeTo(x, 6),
+    y: expect.closeTo(y, 6),
+    width: expect.closeTo(width, 6),
+    turn: expect.closeTo(turn, 6),
+});
 
 const framesOf = <Look>({ seconds, tracks }: Timeline<{ card: Track<Look> }>): Look[] =>
     sampled(tracks.card, seconds, FRAME_SECONDS);
@@ -109,6 +119,16 @@ describe.each(SETS)("a flight between two places in $id", ({ hand }) => {
 
         expect(midway()).toEqual(midway());
     });
+
+    it("lands where it is flown to though its element rests elsewhere, and flies the same way over the page", () => {
+        const { seconds, tracks } = flightTimeline(hand, SEED, { ...FLOWN, rests: FURTHER_IN_THE_HAND });
+        const drawn = (since: number): Place => drawnAt(FURTHER_IN_THE_HAND, tracks.card(since));
+        const atItsRest = drawnAt(IN_THE_HAND, flightTimeline(hand, SEED, FLOWN).tracks.card(seconds / 2));
+
+        expect(drawn(0)).toEqual(nearly(ON_THE_FELT));
+        expect(drawn(seconds / 2)).toEqual(nearly(atItsRest));
+        expect(drawn(seconds)).toEqual(nearly(IN_THE_HAND));
+    });
 });
 
 describe("a flight in a set that carries a card in a bow", () => {
@@ -146,6 +166,32 @@ describe("a card carried in a set that turns it over", () => {
         const halfway = drawnAt(IN_THE_HAND, tracks.card(seconds / 2));
 
         expect(halfway.y).toBeLessThan(Math.min(IN_THE_HAND.y, FURTHER_IN_THE_HAND.y));
+    });
+});
+
+describe("a lying card that turns over", () => {
+    const LYING: TurnOver = { at: IN_THE_HAND, rests: FURTHER_IN_THE_HAND };
+    const turning = turnOverTimeline(ARCHING, LYING);
+
+    it("shows its back first and its face last, and stands edge-on between them", () => {
+        const rear = sampled(turning.tracks.rear, turning.seconds, FRAME_SECONDS);
+        const widths = framesOf(turning).map(({ wide, tall }) => wide / tall);
+
+        expect(rear[0]).toBe(1);
+        expect(rear.at(-1)).toBe(0);
+        expect(rear).toEqual([...rear].sort((one, other) => other - one));
+        expect(Math.min(...widths)).toBeLessThan(0.2);
+    });
+
+    it("lies where it lay before and after, though its element rests elsewhere", () => {
+        const lies = (since: number): Place => drawnAt(FURTHER_IN_THE_HAND, turning.tracks.card(since));
+
+        expect(lies(0)).toEqual(nearly(IN_THE_HAND));
+        expect(lies(turning.seconds)).toEqual(nearly(IN_THE_HAND));
+    });
+
+    it("turns over in less time than the set carries a card", () => {
+        expect(turning.seconds).toBeLessThan(ARCHING.carrySeconds);
     });
 });
 

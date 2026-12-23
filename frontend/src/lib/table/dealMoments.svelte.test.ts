@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
-import { drawnAt, laidAt, mark, playingOn, startsOff, takeAllAway } from "./anchors.fixtures.ts";
+import { drawnAt, laidAt, mark, playingOn, startsOff, takeAllAway, type Played } from "./anchors.fixtures.ts";
 import { dealMoments, type DealReadings } from "./dealMoments.svelte.ts";
 
 const [VIEWER, LEFT, RIGHT] = [0, 1, 2];
@@ -25,7 +25,8 @@ const ON_THE_FELT: Place[] = [
     { x: 205, y: 373, width: 46, turn: 0 },
 ];
 
-const MOVING: MotionSet = MOTION_SETS.verspielt;
+// The one set turns the viewer's own cards over in a wave after their flights, the other flies them flat.
+const [MOVING, FLAT]: MotionSet[] = [MOTION_SETS.verspielt, MOTION_SETS.dezent];
 type Chairs = ReturnType<DealReadings["chairs"]>;
 // The viewer gives, a chair holds two backs beside it, and one lies open, whose cards are no backs.
 const CHAIRS: Chairs = [
@@ -37,6 +38,10 @@ const BETWEEN_HANDS: Chairs = CHAIRS.map((chair) => ({ ...chair, faceDown: null,
 
 type Pieces = ReturnType<typeof laidAt>;
 const off = (from: Place, to: Place): number[] => [from.x - to.x, from.y - to.y];
+// A play that holds its piece unseen where it rests, and moves nothing.
+const hides = ({ frames, stays }: Played): boolean =>
+    stays && frames.every((frame) => frame.opacity === 0 && frame.transform === undefined);
+const moves = ({ frames }: Played): boolean => frames.every((frame) => frame.transform !== undefined);
 
 describe("the deal's moment", () => {
     let dealing = $state(false);
@@ -67,9 +72,16 @@ describe("the deal's moment", () => {
         flushSync();
     }
 
-    // The stage deals the game the page shows, as a `dealt` cue makes it.
+    // The stage deals the game the page shows, as a `dealt` cue makes it, and the page draws the hand in this frame.
     function deals(): void {
         dealing = true;
+        flushSync();
+    }
+
+    // The page draws its next frames: what waited for the frame after the one being drawn runs in each. A callback of
+    // the frame being drawn comes first, so a frame takes two rounds of callbacks.
+    function drawsFrames(count = 1): void {
+        for (let round = 0; round < 2 * count; round += 1) vi.advanceTimersToNextFrame();
         flushSync();
     }
 
@@ -85,24 +97,39 @@ describe("the deal's moment", () => {
     const everyPieceOf = ({ own, backs, skat }: ReturnType<typeof drawnDealt>): Pieces[] => [...own, ...backs, ...skat];
 
     beforeEach(() => {
+        vi.useFakeTimers();
         [dealing, motion, game, chairs, ended, left] = [false, MOVING, "a game", CHAIRS, 0, 0];
     });
 
     afterEach(() => {
         stop?.();
         takeAllAway();
+        vi.useRealTimers();
     });
 
-    it("flies every card the look drew from the deck to where it rests, each once", () => {
+    it("hides every card where it rests in the frame that draws the hand, and plays no flight in it", () => {
         const drawn = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
         start();
 
         deals();
-        flushSync();
+
+        expect(everyPieceOf(drawn).map(({ card }) => card.playing.map(hides))).toEqual(
+            everyPieceOf(drawn).map(() => [true]),
+        );
+        expect(everyPieceOf(drawn).flatMap(({ rear }) => rear.playing)).toEqual([]);
+    });
+
+    it("flies every card the look drew from the deck one frame later, each once, and hides none any more", () => {
+        const drawn = drawnDealt();
+        mark(drawnAt(DECK), { role: "deck" });
+        start();
+        deals();
+
+        drawsFrames();
 
         const rests = [...IN_THE_HAND, ...IN_THE_FAN, ...ON_THE_FELT];
-        expect(everyPieceOf(drawn).map(({ card }) => card.playing.length)).toEqual(rests.map(() => 1));
+        expect(everyPieceOf(drawn).map(({ card }) => card.playing.map(moves))).toEqual(rests.map(() => [true]));
         expect(everyPieceOf(drawn).map(({ card }) => startsOff(card))).toEqual(rests.map((place) => off(DECK, place)));
     });
 
@@ -110,11 +137,37 @@ describe("the deal's moment", () => {
         const { own, backs, skat } = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
         start();
-
         deals();
+
+        drawsFrames();
 
         expect(own.map(({ rear }) => rear.playing.length)).toEqual([1, 1]);
         expect([...backs, ...skat].flatMap(({ rear }) => rear.playing)).toEqual([]);
+    });
+
+    it("plays the wave and the sort on the viewer's own cards a frame after the flights, under which they stay", () => {
+        const { own, backs, skat } = drawnDealt();
+        mark(drawnAt(DECK), { role: "deck" });
+        start();
+        deals();
+
+        drawsFrames(2);
+
+        expect(own.map(({ card, rear }) => [card.playing.length, rear.playing.length])).toEqual(own.map(() => [2, 2]));
+        expect(own.flatMap(({ card }) => card.playing.map(({ stays }) => stays))).toEqual([true, true, true, true]);
+        expect([...backs, ...skat].map(({ card }) => card.playing.length)).toEqual([1, 1, 1, 1]);
+    });
+
+    it("plays no wave in a set that turns no card over", () => {
+        const { own } = drawnDealt();
+        mark(drawnAt(DECK), { role: "deck" });
+        motion = FLAT;
+        start();
+        deals();
+
+        drawsFrames(2);
+
+        expect(own.map(({ card, rear }) => [card.playing.length, rear.playing.length])).toEqual(own.map(() => [1, 1]));
     });
 
     it("waits for the look to draw the deck, then deals", () => {
@@ -122,48 +175,80 @@ describe("the deal's moment", () => {
         start();
 
         deals();
+        drawsFrames(2);
         expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
 
         mark(drawnAt(DECK), { role: "deck" });
         flushSync();
-        expect(playingOn(...everyPieceOf(drawn))).not.toEqual([]);
+        drawsFrames();
+        expect(everyPieceOf(drawn).map(({ card }) => card.playing.map(moves))).toEqual(
+            everyPieceOf(drawn).map(() => [true]),
+        );
     });
 
-    it("tells the stage that the cards leave the deck once it deals them", () => {
+    it.each([
+        { set: MOVING, played: "its wave", frames: 2 },
+        { set: FLAT, played: "its flights", frames: 1 },
+    ])("tells the stage in $set.id that the cards leave the deck once it has played $played", ({ set, frames }) => {
         drawnDealt();
+        mark(drawnAt(DECK), { role: "deck" });
+        motion = set;
         start();
-
         deals();
+
+        drawsFrames(frames - 1);
         expect(left).toBe(0);
 
-        mark(drawnAt(DECK), { role: "deck" });
-        flushSync();
+        drawsFrames();
         expect(left).toBe(1);
     });
 
-    it("lets a card lie at once that no look has drawn when the deal starts", () => {
-        const first = laidAt({ role: "held", card: SEVEN }, IN_THE_HAND[0] as Place);
+    it("lets a card lie at once that no look has drawn when the cards fly", () => {
+        const drawn = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
         start();
-
         deals();
-        const late = laidAt({ role: "held", card: ACE }, IN_THE_HAND[1] as Place);
-        flushSync();
+        drawsFrames();
 
-        expect(first.card.playing).toHaveLength(1);
+        const late = laidAt({ role: "skat", index: ON_THE_FELT.length }, ON_THE_FELT[0] as Place);
+        drawsFrames();
+
+        expect(playingOn(...everyPieceOf(drawn))).not.toEqual([]);
         expect(playingOn(late)).toEqual([]);
     });
 
-    it("lets every card rest once the stage deals no more", () => {
+    it.each([
+        { frame: "the frame that draws the hand", frames: 0 },
+        { frame: "the frame that plays the flights", frames: 1 },
+        { frame: "the frame that plays the wave", frames: 2 },
+    ])("leaves nothing playing, hidden or waiting when the stage deals no more in $frame", ({ frames }) => {
+        const drawn = drawnDealt();
+        mark(drawnAt(DECK), { role: "deck" });
+        start();
+        deals();
+        drawsFrames(frames);
+        const leftBefore = left;
+
+        dealing = false;
+        flushSync();
+        expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
+
+        drawsFrames(2);
+        expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
+        expect(left).toBe(leftBefore);
+    });
+
+    it("plays nothing once the surface is taken down before the cards fly", () => {
         const drawn = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
         start();
         deals();
 
-        dealing = false;
-        flushSync();
+        stop?.();
+        drawsFrames(2);
 
         expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
+        expect(left).toBe(0);
     });
 
     it("lets every card rest once the stage moves in no set, and deals nothing in none", () => {
@@ -171,14 +256,17 @@ describe("the deal's moment", () => {
         mark(drawnAt(DECK), { role: "deck" });
         start();
         deals();
+        drawsFrames();
 
         motion = undefined;
         flushSync();
+        drawsFrames(2);
         expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
 
         dealing = false;
         flushSync();
         deals();
+        drawsFrames(2);
         expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
     });
 
@@ -189,6 +277,7 @@ describe("the deal's moment", () => {
         start();
 
         deals();
+        drawsFrames(2);
 
         expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
         expect(ended).toBe(0);
@@ -201,6 +290,7 @@ describe("the deal's moment", () => {
         start();
 
         deals();
+        drawsFrames(2);
 
         expect(playingOn(...drawn.own, ...drawn.backs)).toEqual([]);
         expect(drawn.skat.map(({ card }) => card.playing.length)).toEqual([1, 1]);
@@ -212,6 +302,7 @@ describe("the deal's moment", () => {
         dealing = true;
 
         start();
+        drawsFrames(2);
 
         expect(playingOn(...everyPieceOf(drawn))).toEqual([]);
         expect(ended).toBe(1);
@@ -222,10 +313,14 @@ describe("the deal's moment", () => {
         mark(drawnAt(DECK), { role: "deck" });
         start();
         deals();
+        drawsFrames(2);
 
         game = "the next game";
         flushSync();
+        drawsFrames();
 
-        expect(everyPieceOf(drawn).map(({ card }) => card.playing.length)).toEqual(everyPieceOf(drawn).map(() => 1));
+        expect(everyPieceOf(drawn).map(({ card }) => card.playing.map(moves))).toEqual(
+            everyPieceOf(drawn).map(() => [true]),
+        );
     });
 });
