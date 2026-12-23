@@ -205,7 +205,7 @@ def _run(
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
         web_push=WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender),
-        person_holdings=SkatPersonHoldings(),
+        person_holdings=SkatPersonHoldings(engine),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),
         pods=PodLinks(
             rate_limits=shared_rate_limits(settings.redis_url),

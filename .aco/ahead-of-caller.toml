@@ -22,3 +22,8 @@ reason = "No host passes a list source until agents' reader of the served list a
 path = "src/skat/store/people.py"
 item = "overnightworks/platform#953"
 reason = "The server reaches these holdings only once it mounts the people routes, which needs REALM_PEOPLE_CLIENT_ID; platform hands skat that key and the admin group with platform#953, so until then they run only in tests."
+
+[[code]]
+path = "src/skat/store/person_export.py"
+item = "overnightworks/platform#953"
+reason = "Only the people routes' export reaches this shape, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."

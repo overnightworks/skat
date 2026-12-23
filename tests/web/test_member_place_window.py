@@ -22,8 +22,8 @@ from tests.support.played_game import (
     HERZ_HAND,
     SEATING,
     SKAT_TEXT,
+    a_listed_game,
     a_ramsch_entry,
-    after_a_game,
     an_entry,
     declared_herz_hand,
     table_in,
@@ -50,10 +50,6 @@ def window_of_table(table, account=MIDDLEHAND_ACCOUNT):
 
 def told(window):
     return [(line.name, line.kind, line.text, line.own) for line in window.entries]
-
-
-def ended(entry):
-    return after_a_game(table_in(HandProgress()), entry)
 
 
 class TestEachActIsALineOfItsKind:
@@ -106,7 +102,7 @@ class TestEachActIsALineOfItsKind:
 
 class TestTheEndOfAHand:
     def test_a_game_played_out_ends_in_a_line_with_the_declarer_the_game_and_the_score(self):
-        window = window_of_table(ended(an_entry()))
+        window = window_of_table(a_listed_game(an_entry()))
 
         assert told(window) == [("Table", "result", "ends the game: seat 1 won kreuz for 36", False)]
 
@@ -120,7 +116,7 @@ class TestTheEndOfAHand:
         ],
     )
     def test_a_game_ended_early_tells_who_ended_it_before_its_result(self, ending, kind, text):
-        window = window_of_table(ended(replace(an_entry(), ending=ending, ended_by_seat=1)))
+        window = window_of_table(a_listed_game(replace(an_entry(), ending=ending, ended_by_seat=1)))
 
         assert [(line.name, line.kind, line.text, line.own) for line in window.entries[:1]] == [
             ("Seat 1", kind, text, True)
@@ -128,12 +124,12 @@ class TestTheEndOfAHand:
         assert window.entries[-1].kind == "result"
 
     def test_a_lost_game_is_told_as_lost(self):
-        window = window_of_table(ended(replace(an_entry(), won=False, score=-72)))
+        window = window_of_table(a_listed_game(replace(an_entry(), won=False, score=-72)))
 
         assert window.entries[-1].text == "ends the game: seat 1 lost kreuz for -72"
 
     def test_a_ramsch_ends_in_a_line_with_the_score_of_each_seat(self):
-        window = window_of_table(ended(a_ramsch_entry()))
+        window = window_of_table(a_listed_game(a_ramsch_entry()))
 
         assert told(window) == [
             ("Table", "result", "ends the Ramsch, the scores are seat 1 -47, seat 2 +0, seat 3 +0", False)
