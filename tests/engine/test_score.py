@@ -177,7 +177,7 @@ def test_a_game_is_overbid_exactly_when_its_value_is_below_the_bid(game_value: i
     assert overbid(game_value, bid) is expected
 
 
-@settings(max_examples=60)
+@settings(max_examples=120)
 @given(ended_games(), st.none() | st.sampled_from(VALID_BIDS))
 def test_a_won_game_writes_its_value_and_a_lost_one_twice_it_as_a_minus_never_below_the_bid(played, other_bid) -> None:
     bid = played.declared.bid if other_bid is None else other_bid
