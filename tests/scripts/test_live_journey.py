@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -33,6 +34,13 @@ SETTLE_SECONDS = 1
 # What a loaded runner may take for a whole run.
 RUN_WITHIN_SECONDS = 120
 SCRIPT = REPOSITORY / "scripts" / "live_journey.py"
+
+
+# What a report's line may say beside "ready", word by word, which no table id, address or cookie fits.
+REPORTED = re.compile(
+    r"result=(green|red)|rolled=(yes|no)|(step|resent)=[a-z]+|code=([0-9]+|[a-z-]+|[A-Za-z]+Error)|session=401"
+    r"|(builds|requests|acts|version|reconnects|cuts|longest_gap_ms)=[0-9]+"
+)
 
 
 def storage_state(path: Path, cookie_header: str) -> Path:
@@ -72,9 +80,11 @@ class RunningJourney:
         poll_until(reported, within=RUN_WITHIN_SECONDS, what="the journey to be ready")
 
     def ended(self) -> tuple[int, str]:
-        """The exit status and the report's last line."""
+        """The exit status and the report's last line; every line of the report holds codes and counts only."""
         output, _ = self.process.communicate(timeout=RUN_WITHIN_SECONDS)
         assert output == b""
+        for line in self.lines():
+            assert line == "ready" or all(REPORTED.fullmatch(word) for word in line.split()), line
         return self.process.returncode, self.lines()[-1]
 
 
@@ -214,7 +224,6 @@ def test_a_broken_moment_turns_the_run_red_and_names_it(drive, broken_by: Callab
     status, line = journey.ended()
 
     assert (status, line[: len(cause)]) == (1, cause)
-    assert drive.cookie.partition("=")[2] not in line
 
 
 def test_a_stream_that_shows_no_view_again_after_the_last_act_turns_the_run_red(drive):
