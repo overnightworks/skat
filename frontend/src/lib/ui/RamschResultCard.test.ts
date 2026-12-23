@@ -38,7 +38,7 @@ describe("the Ramsch result card's factor chips", () => {
     });
 
     it("marks a gone player's row", () => {
-        const row = { initial: "x", gain: 0, gainText: "0", won: false };
+        const row = { initial: "x", typed: true, gain: 0, gainText: "0", won: false };
         const view = {
             ...cardView([]),
             rows: [

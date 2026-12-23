@@ -21,7 +21,8 @@ const TRICK_SLOTS = ["left", "right", "near"] as const;
 
 export type TrickSlot = (typeof TRICK_SLOTS)[number];
 export type LaidCard = { card: Card; seat: number; slot: TrickSlot; name: string; initial: string };
-export type SideNames = { declarer: string; opponents: string };
+// Each side's name with whether it is names people typed rather than skat's own word for the side.
+export type SideNames = { declarer: string; declarerTyped: boolean; opponents: string; opponentsTyped: boolean };
 // What the hand needs while its holder is on turn to play: a first tap lifts a legal card, a second plays it, and a
 // card moved upward past the threshold plays at once; a play settles as accepted or refused.
 export type PlayingHand = {
@@ -116,9 +117,17 @@ export function sideNames(
 ): SideNames {
     const declarer = declarerName ?? (chairs.find((chair) => chair.seat === declarerSeat) as Chair).occupant_name ?? "";
     const mine = chairs.find((chair) => chair.is_mine);
-    if (mine === undefined) return { declarer, opponents: words["play.sideThem"] };
-    if (mine.seat === declarerSeat) return { declarer: words["result.sideYou"], opponents: words["result.sideThem"] };
-    return { declarer, opponents: words["play.sideUs"] };
+    const named = { declarer, declarerTyped: true, opponentsTyped: false };
+    if (mine === undefined) return { ...named, opponents: words["play.sideThem"] };
+    if (mine.seat === declarerSeat) {
+        return {
+            declarer: words["result.sideYou"],
+            declarerTyped: false,
+            opponents: words["result.sideThem"],
+            opponentsTyped: false,
+        };
+    }
+    return { ...named, opponents: words["play.sideUs"] };
 }
 
 export type GameInPlay = { declaration: NonNullable<Declaring["declaration"]>; declarerSeat: number; playing: Playing };

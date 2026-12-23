@@ -11,6 +11,7 @@
 </script>
 
 {#snippet side({ text }: { text: string })}<span class="side">{text}</span>{/snippet}
+{#snippet typedSide({ text }: { text: string })}<span class="side typed-name">{text}</span>{/snippet}
 {#snippet tally({ text }: { text: string })}<span class="tally">{text}</span>{/snippet}
 
 <div class="points" role="group" aria-label={words["result.trickPoints"]}>
@@ -18,13 +19,13 @@
         <span class="declarer">
             <Marked
                 parts={words["result.sidePoints"]({ side: sides.declarer, points: String(points.declarer) })}
-                marked={{ side, tally }}
+                marked={{ side: sides.declarerTyped ? typedSide : side, tally }}
             />
         </span>
         <span class="opponents">
             <Marked
                 parts={words["result.sidePoints"]({ side: sides.opponents, points: String(points.opponents) })}
-                marked={{ side, tally }}
+                marked={{ side: sides.opponentsTyped ? typedSide : side, tally }}
             />
         </span>
     </span>

@@ -113,7 +113,7 @@
                 </g>
             </svg>
         {:else}
-            <span class="avatar">{sitter.name.slice(0, 1)}</span>
+            <span class="avatar typed-name">{sitter.name.slice(0, 1)}</span>
         {/if}
         {#if chair.auction.word !== null}
             <span class="bubble"><span class="said">{chair.auction.word}</span></span>
@@ -124,7 +124,7 @@
     <span class="card">
         <span class="who">
             <span class="plate">
-                <b class="name">{chair.who}</b>
+                <b class="name" class:typed-name={chair.whoTyped}>{chair.who}</b>
                 {#if sitter.kind === "agent"}
                     <span class="tag ki" aria-hidden="true">{words["table.chairAgent"]}</span>
                 {/if}

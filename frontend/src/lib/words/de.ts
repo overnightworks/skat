@@ -214,7 +214,7 @@ export type Words = {
     readonly "result.course": string;
     readonly "result.declarerWins": (gaps: { readonly name: string }) => string;
     readonly "result.declarerLoses": (gaps: { readonly name: string }) => string;
-    readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => string;
+    readonly "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => readonly (string | { readonly marker: "declarer" | "game"; readonly text: string })[];
     readonly "result.missedSchneider": string;
     readonly "result.missedSchwarz": string;
     readonly "result.missedDemandedSchneider": string;
@@ -918,7 +918,7 @@ export const words: Words = {
     "result.course": "Spielverlauf",
     "result.declarerWins": (gaps: { readonly name: string }) => gaps.name + " gewinnt",
     "result.declarerLoses": (gaps: { readonly name: string }) => gaps.name + " verliert",
-    "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }) => gaps.declarer + ", " + gaps.game,
+    "result.opponentGameLine": (gaps: { readonly declarer: string; readonly game: string }): readonly (string | { readonly marker: "declarer" | "game"; readonly text: string })[] => [{ marker: "declarer", text: gaps.declarer }, ", ", { marker: "game", text: gaps.game }],
     "result.missedSchneider": "Schneider angesagt, nicht erreicht",
     "result.missedSchwarz": "Schwarz angesagt, nicht erreicht",
     "result.missedDemandedSchneider": "Schneider Pflicht, nicht erreicht",

@@ -44,8 +44,9 @@ export interface DecidingCard {
     readonly seat: number;
     readonly card: Card;
     readonly name: string;
-    /** The initial of whoever laid it. */
+    /** The initial of whoever laid it, and whether it is of a name a person typed. */
     readonly player: string;
+    readonly typed: boolean;
     readonly took: boolean;
     /** How the declarer's game ended, on the card that took the trick. */
     readonly seal: Seal | null;
@@ -104,6 +105,7 @@ function decidingOf({ trick, declarerWon }: DecidingTrick): DecidingScene {
                 card,
                 name: cardName(card),
                 player: by.initial,
+                typed: by.typed,
                 took,
                 seal: took ? outcomeSeal(declarerWon) : null,
             };

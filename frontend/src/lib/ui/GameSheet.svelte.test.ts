@@ -19,7 +19,7 @@ const ROW: GameRow = {
     game: null,
 };
 
-describe("the skat line of an opened Ramsch", () => {
+describe("an opened Ramsch", () => {
     let mounted: ReturnType<typeof mount> | undefined;
 
     afterEach(async () => {
@@ -51,6 +51,13 @@ describe("the skat line of an opened Ramsch", () => {
             dot: pair?.querySelector(`[aria-label="${TAKER}"]`) != null,
         };
     }
+
+    it("marks the initial in a seat's dot as a typed name only for a named seat", async () => {
+        await opened(RAMSCH_SHEET);
+
+        const initials = [...document.querySelectorAll(".seat-eyes [role=img] span")];
+        expect(initials.map((initial) => initial.classList.contains("typed-name"))).toEqual([true, false, true]);
+    });
 
     it("puts the dot of who got the skat beside the skat when it lay as dealt", async () => {
         const pairs = await opened(RAMSCH_SHEET);

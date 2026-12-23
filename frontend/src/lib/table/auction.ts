@@ -157,10 +157,14 @@ export function chairAuction(table: Table, seat: number, auctionWon = false): Ch
     return { word: wordOf(marks.bubble), out: marks.passed, waits: marks.waits, gives: false };
 }
 
+/** The name somebody typed that `nameIn` answers with for the chair; null where it answers with skat's own word. */
+export function typedNameIn(chair: Chair): string | null {
+    return chair.is_mine ? null : chair.occupant_name;
+}
+
 /** How the table names the chair: „Du“ for the viewer's own, else who sits there, or that the seat is free. */
 export function nameIn(chair: Chair): string {
-    if (chair.is_mine) return words["table.sideYou"];
-    return chair.occupant_name ?? words["table.seatFree"];
+    return typedNameIn(chair) ?? words[chair.is_mine ? "table.sideYou" : "table.seatFree"];
 }
 
 function standingOf(table: Table): Standing | null {

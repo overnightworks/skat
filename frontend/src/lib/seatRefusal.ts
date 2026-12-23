@@ -1,4 +1,5 @@
 import type { KitWords, MarkedPart } from "overnightworks-design";
+import { markedText } from "#lib/markedText.ts";
 import type { RefusalAnswer } from "#lib/wire.ts";
 
 // Why a person was refused a chair for an agent's sake: an agent sits there and she has not said yes to agents, with
@@ -35,7 +36,7 @@ export function seatRefusalLine(refusal: SeatRefusal | null, kit: KitWords): Sea
         refusal.kind === "not-known-yes" ? kit["seatRefusal.notKnownYes"] : [kit["seatRefusal.agentsUnavailable"]];
     return {
         parts,
-        text: parts.map((part) => (typeof part === "string" ? part : part.text)).join(""),
+        text: markedText(parts),
         choiceUrl: refusal.kind === "not-known-yes" ? refusal.choiceUrl : null,
     };
 }
