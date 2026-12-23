@@ -2,7 +2,6 @@
 Postgres. The options go to the create command itself, so the store is proven without a route.
 """
 
-import threading
 from contextlib import nullcontext
 from dataclasses import replace
 
@@ -43,11 +42,12 @@ from tests.support.series_store import (
     pass_command,
     pass_on,
     pass_the_hand_in,
+    race,
     read,
     seat_on,
     tap_all,
 )
-from tests.support.stored_game import Game, StoredHand, restarted
+from tests.support.stored_game import Game, StoredHand, restarted, seated_table_id
 
 pytestmark = pytest.mark.integration
 
@@ -74,10 +74,6 @@ def with_dora_at(seat, after_game):
     names = ["Anna", "Ben", "Cleo"]
     accounts[seat - 1], names[seat - 1] = DORA.account_id, DORA.display_name
     return PassedInHand(tuple(accounts), tuple(names), PERSONS, after_game)
-
-
-def table_with(service, options=BAGUETTE, series_length=None):
-    return seated_table(service, options=options, series_length=series_length).value
 
 
 def recorded(transactions, table_id):
@@ -116,7 +112,7 @@ def change_sitter(service, transactions, table_id, seat):
 def test_three_passes_store_who_sat_in_the_hand_and_a_second_service_reads_it(
     service, transactions, database_url, series_length
 ):
-    table_id = table_with(service, series_length=series_length)
+    table_id = seated_table_id(service, BAGUETTE, series_length)
 
     pass_the_hand_in(service, transactions, table_id)
 
@@ -131,7 +127,7 @@ def test_three_passes_store_who_sat_in_the_hand_and_a_second_service_reads_it(
 def test_each_passed_in_hand_holds_the_number_of_games_finished_before_it_in_the_order_passed(
     service, transactions, stored, series_length
 ):
-    table_id = table_with(service, series_length=series_length)
+    table_id = seated_table_id(service, BAGUETTE, series_length)
     pass_the_hand_in(service, transactions, table_id)
     deal_next(service, table_id)
     pass_the_hand_in(service, transactions, table_id)
@@ -149,7 +145,7 @@ def test_each_passed_in_hand_holds_the_number_of_games_finished_before_it_in_the
 def test_a_chair_that_changes_hands_between_two_passed_in_hands_is_named_by_who_sat_in_each(
     service, transactions, series_length
 ):
-    table_id = table_with(service, series_length=series_length)
+    table_id = seated_table_id(service, BAGUETTE, series_length)
     pass_the_hand_in(service, transactions, table_id)
 
     change_sitter(service, transactions, table_id, 3)
@@ -159,7 +155,7 @@ def test_a_chair_that_changes_hands_between_two_passed_in_hands_is_named_by_who_
 
 
 def test_a_chair_left_and_taken_during_the_auction_names_who_sits_when_the_hand_ends(service, transactions):
-    table_id = table_with(service)
+    table_id = seated_table_id(service, BAGUETTE)
     pass_on(service, transactions, table_id, Position.MIDDLEHAND)
     seat = seat_on(read(transactions, table_id), Position.REARHAND)
 
@@ -194,7 +190,7 @@ def say_forehands_pass_ahead(service, transactions, table_id):
 
 @pytest.mark.parametrize("series_length", [6, None], ids=["series-of-six", "no-series-end"])
 def test_a_third_pass_said_ahead_stores_one_hand(service, transactions, series_length):
-    table_id = table_with(service, series_length=series_length)
+    table_id = seated_table_id(service, BAGUETTE, series_length)
     say_forehands_pass_ahead(service, transactions, table_id)
 
     pass_on(service, transactions, table_id, Position.MIDDLEHAND)
@@ -205,30 +201,23 @@ def test_a_third_pass_said_ahead_stores_one_hand(service, transactions, series_l
 
 
 def test_the_third_pass_sent_twice_at_once_stores_one_hand(service, transactions):
-    table_id = table_with(service)
+    table_id = seated_table_id(service, BAGUETTE)
     pass_on(service, transactions, table_id, Position.MIDDLEHAND)
     pass_on(service, transactions, table_id, Position.REARHAND)
     record = read(transactions, table_id)
     forehand = actor_at(record, seat_on(record, Position.FOREHAND))
     command = pass_command(record, table_id)
     racing = TableService(BothReadBeforeEitherWrites(transactions, 2))
-    refusals = []
 
     def send():
-        refusals.append(racing.run(AUCTION_STEP, forehand, command, streaming()).refusal)
+        return racing.run(AUCTION_STEP, forehand, command, streaming()).refusal
 
-    threads = [threading.Thread(target=send), threading.Thread(target=send)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
-
-    assert refusals == [None, None]
+    assert race(send, send) == {"first": None, "second": None}
     assert recorded(transactions, table_id) == (the_first_three(0),)
 
 
 def test_a_hand_aborted_in_its_auction_stores_nothing(service, transactions):
-    table_id = table_with(service)
+    table_id = seated_table_id(service, BAGUETTE)
     pass_on(service, transactions, table_id, Position.MIDDLEHAND)
     service.run(STAND_UP, SEATED[2], StandUp("command-stand", table_id), streaming())
 
@@ -245,7 +234,7 @@ def test_a_hand_aborted_in_its_auction_stores_nothing(service, transactions):
 def test_three_passes_that_start_a_ramsch_store_no_hand_and_the_ramsch_one_list_entry(
     service, transactions, stored, series_length, baguette
 ):
-    table_id = table_with(service, TableOptions(ramsch=RAMSCH, baguette=baguette), series_length)
+    table_id = seated_table_id(service, TableOptions(ramsch=RAMSCH, baguette=baguette), series_length)
     pass_the_hand_in(service, transactions, table_id)
     ramsch = StoredHand(service, transactions, stored, table_id)
     ramsch.actors = {position: PEOPLE[seat] for seat, position in positions_from(ramsch.record.dealer).items()}
@@ -262,7 +251,7 @@ def test_a_table_with_ramsch_only_after_bock_rounds_stores_the_hand_it_passes_in
         ramsch=replace(RAMSCH, occasion=RamschOccasion.BOCK_ROUNDS),
         baguette=BaguetteOptions(),
     )
-    table_id = table_with(service, options)
+    table_id = seated_table_id(service, options)
 
     pass_the_hand_in(service, transactions, table_id)
 
@@ -272,7 +261,7 @@ def test_a_table_with_ramsch_only_after_bock_rounds_stores_the_hand_it_passes_in
 def test_the_next_series_starts_with_no_hand_and_the_series_before_keeps_its_rows(
     service, transactions, stored, engine
 ):
-    table_id = table_with(service, series_length=6)
+    table_id = seated_table_id(service, BAGUETTE, 6)
     pass_the_hand_in(service, transactions, table_id)
     deal_next(service, table_id)
     play_a_game(service, transactions, stored, table_id)
@@ -293,7 +282,7 @@ def test_the_next_series_starts_with_no_hand_and_the_series_before_keeps_its_row
 
 @pytest.mark.parametrize("series_length", [6, None], ids=["series-of-six", "no-series-end"])
 def test_a_table_without_the_variant_stores_no_hand(service, transactions, engine, series_length):
-    table_id = table_with(service, TableOptions(), series_length)
+    table_id = seated_table_id(service, TableOptions(), series_length)
     pass_the_hand_in(service, transactions, table_id)
     deal_next(service, table_id)
     change_sitter(service, transactions, table_id, 3)
