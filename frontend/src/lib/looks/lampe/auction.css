@@ -113,6 +113,8 @@
 /* The deal's steps while the page deals: the one being dealt lit as a brass plate, those dealt bright, the rest quiet.
    The stage steps them, so a step changes at once and nothing here moves. */
 [data-look="lampe"] .dealsteps {
+    position: relative;
+    z-index: 3;
     display: flex;
     align-items: center;
     gap: calc(6 * var(--u));
@@ -122,6 +124,12 @@
     font-size: calc(20 * var(--u));
     font-weight: 800;
     white-space: nowrap;
+}
+
+/* While no value stands yet, the steps lie in the room the row keeps for it, so the lines under it keep their place
+   when the deal is over; a value that stands already stands under the steps. */
+[data-look="lampe"] .dealsteps:has(+ .standing > .value:empty) {
+    position: absolute;
 }
 
 [data-look="lampe"] .dealsteps span {

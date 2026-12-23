@@ -225,6 +225,22 @@ def counter_word(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".badge .says b")
 
 
+def badge_lines(scope: Scope) -> Locator:
+    """The lines the badge says, one under the other: while the page deals, who gives and which game of the series."""
+    return scope.get_by_role("main", name=TABLE).locator(".badge .says > *")
+
+
+def deal_steps(scope: Scope) -> Locator:
+    """The steps of the deal on the felt in the order they are dealt, while the page deals."""
+    return scope.get_by_role("main", name=TABLE).locator(".dealsteps span")
+
+
+def lit_deal_step(scope: Scope) -> int | None:
+    """Which step of the deal is lit now, counted from the first; none while none is."""
+    lit = deal_steps(scope).evaluate_all("steps => steps.findIndex((step) => step.dataset.state === 'lit')")
+    return None if lit < 0 else lit
+
+
 def watchers(scope: Scope) -> Locator:
     """The count of people who watch, beside the table's menu key."""
     return scope.get_by_role("main", name=TABLE).locator(".watchers b")

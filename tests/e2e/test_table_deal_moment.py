@@ -1,16 +1,20 @@
 """The deal as a seated player's page of the new look sees it: the page holds every card at once, and its bid control
-waits until the cards have landed, a tap or a key press."""
+waits until the cards have landed, a tap or a key press. Meanwhile the felt lights the deal's steps and the badge names
+who gives which game."""
 
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.support.bidding import bid_bar_of
+from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support import lampe
+from tests.e2e.support.bidding import bid_bar_of, gives
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.deal import count_tags_of, skat_cards_of
 from tests.e2e.support.hands import own_cards
-from tests.e2e.support.motion import hold_the_clock, run_until
+from tests.e2e.support.motion import hold_the_clock, run_until, run_while
 from tests.e2e.support.people import PHONE
 from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_answer, table_id_of, watch
 
@@ -25,6 +29,7 @@ pytestmark = pytest.mark.e2e
 ONE_WIDTH = [pytest.param(PHONE, id="390")]
 MOVES = "no-preference"
 ASKS_FOR_LESS = "reduce"
+SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
 
 
 def expect_every_card(page: Page, answer: dict[str, Any]) -> None:
@@ -60,6 +65,31 @@ def page_that_sees_the_deal(
     return seen
 
 
+def deal_lines(page: Page, server: RunningServer) -> list[str]:
+    """What the badge says of the deal the page saw: who gives, over which game of the series it is."""
+    answer = table_answer(page, server, table_id_of(urlsplit(page.url).path))
+    dealer = next(chair for chair in answer["chairs"] if chair["seat"] == answer["hand"]["dealer_seat"])
+    game = text(SOURCE_LANGUAGE, "table.seriesGame", game=str(answer["series"]["game_number"]))
+    return [gives(dealer["occupant_name"]), game]
+
+
+def expect_the_deal_shown(page: Page, server: RunningServer) -> None:
+    """The felt names the deal's four steps and the badge says who gives which game."""
+    skat = table_answer(page, server, table_id_of(urlsplit(page.url).path))["hand"]["skat_count"]
+    expect(lampe.deal_steps(page)).to_have_text(["3", f"{SKAT} {skat}", "4", "3"])
+    expect(lampe.badge_lines(page)).to_have_text(deal_lines(page, server))
+
+
+def expect_no_deal_shown(page: Page, server: RunningServer) -> None:
+    """The felt names no step, and the badge says nothing of the deal."""
+    expect(lampe.deal_steps(page)).to_have_count(0)
+    expect(lampe.badge_lines(page)).not_to_have_text(deal_lines(page, server))
+
+
+def play_to_the_bid_control(page: Page) -> None:
+    run_until(page, bid_bar_of(page), 1)
+
+
 def tap_the_page(page: Page) -> None:
     size = page.viewport_size
     assert size is not None
@@ -78,6 +108,53 @@ def test_a_page_that_moves_gets_the_bid_control_only_once_the_clock_has_passed_t
 
     expect(bid_bar_of(seen)).to_have_count(0)
     assert run_until(seen, bid_bar_of(seen), 1) > 0
+
+
+@pytest.mark.parametrize("form_factor", ONE_WIDTH)
+def test_the_lit_step_goes_through_the_four_in_order_while_the_clock_moves_through_the_deal(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    seen = page_that_sees_the_deal(open_person, e2e_server, page_errors, form_factor)
+    lit: list[int] = []
+
+    def the_deal_plays() -> bool:
+        step = lampe.lit_deal_step(seen)
+        if step is not None and step not in lit[-1:]:
+            lit.append(step)
+        return bid_bar_of(seen).count() == 0
+
+    run_while(seen, the_deal_plays, "the bid control")
+
+    assert lit == [0, 1, 2, 3]
+
+
+@pytest.mark.parametrize("form_factor", ONE_WIDTH)
+@pytest.mark.parametrize(
+    "end_the_deal",
+    [pytest.param(play_to_the_bid_control, id="its last part"), pytest.param(tap_the_page, id="a tap on the page")],
+)
+def test_the_felt_names_the_steps_and_the_badge_the_dealer_and_the_game_until_the_deal_is_over(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+    end_the_deal: Callable[[Page], None],
+) -> None:
+    seen = page_that_sees_the_deal(open_person, e2e_server, page_errors, form_factor)
+    expect_the_deal_shown(seen, e2e_server)
+
+    end_the_deal(seen)
+
+    expect_no_deal_shown(seen, e2e_server)
+
+
+@pytest.mark.parametrize("form_factor", ONE_WIDTH)
+def test_a_page_that_asks_for_less_motion_shows_no_step_and_no_deal_in_its_badge(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    seen = page_that_sees_the_deal(open_person, e2e_server, page_errors, form_factor, reduced_motion=ASKS_FOR_LESS)
+
+    expect_no_deal_shown(seen, e2e_server)
 
 
 @pytest.mark.parametrize("form_factor", ONE_WIDTH)

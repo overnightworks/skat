@@ -115,6 +115,63 @@ function measured(laid: readonly Laid[]): Flown[] {
     });
 }
 
+// One deal as the moment plays it: its set and game, and how to end each part it plays and each frame it waits for.
+interface Played {
+    readonly readings: DealReadings;
+    readonly set: MotionSet;
+    readonly game: string;
+    readonly playing: Ending[];
+}
+
+function rest(playing: Ending[]): void {
+    for (const end of playing.splice(0)) end();
+}
+
+// The viewer's own cards, lying face down where they landed, turn over and sort, a frame after their flights: each
+// waits beneath its flight, which stays in effect until the card turns.
+function turnOver({ readings, set, game, playing }: Played, turned: readonly Turned[]): void {
+    for (const { anchor, own } of turned) {
+        const { turnsAfter, seconds, tracks } = waveTimeline(set, game, own);
+        const waiting = { startsAfter: turnsAfter, stays: true, waitsBeneath: true };
+        playing.push(playPartsAt(anchor, tracks, seconds, waiting));
+    }
+    readings.leaves();
+}
+
+// The cards fly, a frame after the hand was drawn: the hold on each ends as its flight takes over. An own card that
+// waits for the wave stays as it landed until the wave plays over it.
+function fly(deal: Played): void {
+    const { readings, set, game, playing } = deal;
+    rest(playing);
+    const cards = measured(laidOut(readings, set, game));
+    const wave = turnsInAWave(set);
+    for (const { anchor, card, own } of cards) {
+        const { leavesAfter, seconds, tracks } = dealtTimeline(set, game, card);
+        const leaving = { startsAfter: leavesAfter, stays: wave && own !== null };
+        playing.push(playPartsAt(anchor, tracks, seconds, leaving));
+    }
+    const turned = wave ? cards.flatMap(({ anchor, own }): Turned[] => (own === null ? [] : [{ anchor, own }])) : [];
+    if (turned.length === 0) {
+        readings.leaves();
+        return;
+    }
+    const turns = afterTheFrame(() => {
+        turnOver(deal, turned);
+    });
+    playing.push(turns);
+}
+
+// The hand is drawn in this frame: each card is kept unseen where it rests until its flight is played.
+function hold(deal: Played): void {
+    const { readings, set, game, playing } = deal;
+    for (const { anchor } of laidOut(readings, set, game))
+        playing.push(playPartsAt(anchor, UNSEEN, 0, { stays: true }));
+    const flies = afterTheFrame(() => {
+        fly(deal);
+    });
+    playing.push(flies);
+}
+
 /**
  * The deal on a look that marks its deck and its cards: every card the look draws at rest lies on the dealer's deck and
  * flies from it to its place with its packet, in the set the stage moves in. In a set that deals with a wave the
@@ -136,56 +193,9 @@ export function dealMoments(readings: DealReadings): void {
     // The game the stage dealt when the page was last drawn: none while it dealt none, nothing before the first drawing.
     let dealt: string | null | undefined;
     let waitsForTheDeck = false;
-    // How to end what the deal plays and what it waits for.
     const playing: Ending[] = [];
-
-    const rest = (): void => {
-        for (const end of playing.splice(0)) end();
-    };
-
-    // The viewer's own cards, lying face down where they landed, turn over and sort, a frame after their flights: each
-    // waits beneath its flight, which stays in effect until the card turns.
-    const turnOver = (set: MotionSet, game: string, turned: readonly Turned[]): void => {
-        for (const { anchor, own } of turned) {
-            const { turnsAfter, seconds, tracks } = waveTimeline(set, game, own);
-            const waiting = { startsAfter: turnsAfter, stays: true, waitsBeneath: true };
-            playing.push(playPartsAt(anchor, tracks, seconds, waiting));
-        }
-        readings.leaves();
-    };
-
-    // The cards fly, a frame after the hand was drawn: the hold on each ends as its flight takes over. An own card that
-    // waits for the wave stays as it landed until the wave plays over it.
-    const fly = (set: MotionSet, game: string): void => {
-        rest();
-        const cards = measured(laidOut(readings, set, game));
-        const wave = turnsInAWave(set);
-        for (const { anchor, card, own } of cards) {
-            const { leavesAfter, seconds, tracks } = dealtTimeline(set, game, card);
-            const leaving = { startsAfter: leavesAfter, stays: wave && own !== null };
-            playing.push(playPartsAt(anchor, tracks, seconds, leaving));
-        }
-        const turned = wave
-            ? cards.flatMap(({ anchor, own }): Turned[] => (own === null ? [] : [{ anchor, own }]))
-            : [];
-        if (turned.length === 0) readings.leaves();
-        else
-            playing.push(
-                afterTheFrame(() => {
-                    turnOver(set, game, turned);
-                }),
-            );
-    };
-
-    // The hand is drawn in this frame: each card is kept unseen where it rests until its flight is played.
-    const hold = (set: MotionSet, game: string): void => {
-        for (const { anchor } of laidOut(readings, set, game))
-            playing.push(playPartsAt(anchor, UNSEEN, 0, { stays: true }));
-        playing.push(
-            afterTheFrame(() => {
-                fly(set, game);
-            }),
-        );
+    const restAll = (): void => {
+        rest(playing);
     };
 
     $effect(() => {
@@ -194,7 +204,7 @@ export function dealMoments(readings: DealReadings): void {
         dealt = on?.game ?? null;
         if (on === null) {
             waitsForTheDeck = false;
-            rest();
+            restAll();
             return;
         }
         if (before === undefined) {
@@ -202,15 +212,15 @@ export function dealMoments(readings: DealReadings): void {
             return;
         }
         if (on.game !== before) {
-            rest();
+            restAll();
             waitsForTheDeck = true;
         }
         if (!waitsForTheDeck || markedAt(DECK) === undefined) return;
         waitsForTheDeck = false;
         untrack(() => {
-            hold(on.set, on.game);
+            hold({ readings, set: on.set, game: on.game, playing });
         });
     });
 
-    $effect(() => rest);
+    $effect(() => restAll);
 }
