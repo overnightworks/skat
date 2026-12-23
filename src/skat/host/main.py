@@ -9,7 +9,7 @@ import structlog
 import uvicorn
 from sqlalchemy.engine import make_url
 
-from skat.host.app import STANDARD_CLOCKS, PodLinks, create_app
+from skat.host.app import STANDARD_CLOCKS, PodLinks, WebPush, create_app
 from skat.store.migrate import ReadinessProbe, create_store_engine, migrate, require_served_revision
 from skat.store.redis_clients import (
     shared_held_answers,
@@ -203,8 +203,7 @@ def _run(
         page_build=build_directory,
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
-        web_push=PostgresWebPushSubscriptions(engine),
-        web_push_sender=sender,
+        web_push=WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),
         pods=PodLinks(
             rate_limits=shared_rate_limits(settings.redis_url),

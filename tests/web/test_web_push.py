@@ -10,6 +10,7 @@ import pytest
 from logline.testing import captured
 from sqlalchemy import select, text
 
+from skat.host.app import WebPush
 from skat.host.main import web_push_sender
 from skat.store.schema import web_push_subscriptions
 from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
@@ -109,7 +110,8 @@ def devices_with(sign_in_settings, engine):
         def build(*, clock=time.time, **options):
             service = PushService(sign_in.settings.web_push_key_file, contact=TEST_PUBLIC_ORIGIN, clock=clock)
             sender = web_push_sender(sign_in.settings, transport=service.transport, wall_clock=clock, **options)
-            skat = Skat(lambda: sign_in, web_push=PostgresWebPushSubscriptions(engine), web_push_sender=sender)
+            web_push = WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender)
+            skat = Skat(lambda: sign_in, web_push=web_push)
             built.append(Devices(skat, engine, logs, service))
             return built[-1]
 

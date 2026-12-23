@@ -5,7 +5,7 @@ from tandem.testing import FakeWakeBus
 from webauth.rate_limit import SingleProcessRateLimitBackend
 from webauth.testing.single_process_stores import SingleProcessStores
 
-from skat.host.app import PodLinks
+from skat.host.app import PodLinks, WebPush
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.in_memory_held_answers import InMemoryHeldAnswers
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
@@ -46,7 +46,7 @@ class UnusedWebPushSender:
 
 def unused_web_push():
     """The web push ports of `create_app` for an app whose test drives no subscription."""
-    return {"web_push": UnusedWebPushSubscriptions(), "web_push_sender": UnusedWebPushSender()}
+    return {"web_push": WebPush(subscriptions=UnusedWebPushSubscriptions(), sender=UnusedWebPushSender())}
 
 
 def single_pod(*, chair_clock=None, chair_scheduler=None, **overrides: object) -> dict[str, object]:

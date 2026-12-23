@@ -17,7 +17,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from webauth.config import installed_web_auth_config
 
-from skat.host.app import UNPLAYED_SWEEP_SECONDS, Clocks, ServerRounds, create_app
+from skat.host.app import UNPLAYED_SWEEP_SECONDS, Clocks, ServerRounds, WebPush, create_app
 from skat.host.main import streams_ending_server, uvicorn_options, web_push_sender
 from skat.store.migrate import ReadinessProbe, create_store_engine
 from skat.store.rule_sets import PostgresRuleSets
@@ -235,9 +235,9 @@ class RunningServer:
                 database_ready=ReadinessProbe.over(self.engine),
                 **{
                     **single_pod(sharing_list=self._sharing_list),
-                    "web_push": PostgresWebPushSubscriptions(self.engine),
-                    "web_push_sender": web_push_sender(
-                        self._loopback.sign_in.settings, transport=self.push_service.transport
+                    "web_push": WebPush(
+                        subscriptions=PostgresWebPushSubscriptions(self.engine),
+                        sender=web_push_sender(self._loopback.sign_in.settings, transport=self.push_service.transport),
                     ),
                 },
             )
