@@ -242,6 +242,12 @@ class DeclaringTable(TableViews):
             self._hold_the_clock_of(*self.others, self.watcher)
         self._win_the_auction(seat_at)
 
+    def bid_the_next_hand(self) -> None:
+        """The auction of the hand dealt after a result, won by the seat at the declarer's position."""
+        seat_at = self._seat_at()
+        self._name_the_declarer(seat_at)
+        self._win_the_auction(seat_at)
+
     def _seat_at(self) -> dict[str, int]:
         return {chair["hand"]["position"]: chair["seat"] for chair in self.chairs()}
 

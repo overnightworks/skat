@@ -41,6 +41,7 @@ describe("the menu of the lamp look", () => {
             props: {
                 table: {
                     seated: true,
+                    framed: false,
                     handRuns: false,
                     rules: [{ id: "points", name: "Laufende Punkte", settings: ["aus den Stichen"] }],
                     game: {
@@ -156,6 +157,7 @@ describe("the menu's row that proposes to end the series", () => {
             props: {
                 table: {
                     seated: true,
+                    framed: false,
                     handRuns: false,
                     rules: [],
                     game: {
@@ -204,6 +206,7 @@ describe("the menu's agents row", () => {
 
     const rows = {
         seated: true,
+        framed: false,
         handRuns: false,
         rules: [],
         game: {

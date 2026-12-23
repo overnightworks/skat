@@ -10,7 +10,7 @@ from skat.engine.kontra import KontraReach
 from skat.engine.tricks import TRICKS_IN_A_GAME, CardPlayed
 from skat.engine.value import Matadors
 from skat.table.game_cards import GameCards, SeatedCard
-from skat.table.game_list import GameEnding, ListEntry, RamschEntry, series_list_view_of, standings_of
+from skat.table.game_list import GameEnding, GameEntry, ListEntry, RamschEntry, series_list_view_of, standings_of
 from skat.table.hand_state import game_of
 from skat.table.playing import card_played
 from skat.table.records import (
@@ -135,13 +135,18 @@ def an_entry(seat_accounts: tuple[str, str, str] = ANNA_BEN_CLEO) -> ListEntry:
     )
 
 
-def after_a_game(record: TableRecord, entry: ListEntry, *ready_seats: int) -> TableRecord:
+def after_a_game(record: TableRecord, entry: GameEntry, *ready_seats: int) -> TableRecord:
     """The seated table as a game's last card leaves it: `entry` seated at the table's chairs ends its list."""
     seat_accounts = tuple(chair.occupant.account_id for chair in record.chairs)
     chairs = tuple(replace(chair, ready=chair.seat in ready_seats) for chair in record.chairs)
     seat_kinds = tuple(chair.occupant.kind for chair in record.chairs)
     listed = replace(entry, seat_accounts=seat_accounts, seat_kinds=seat_kinds)
     return replace(record, chairs=chairs, hand=None, progress=HandProgress(), game_list=(*record.game_list, listed))
+
+
+def a_listed_game(entry: GameEntry) -> TableRecord:
+    """The table whose one finished game is `entry`, with the middlehand at seat 1."""
+    return after_a_game(table_in(HandProgress()), entry)
 
 
 def after_the_first_game(record: TableRecord, *ready_seats: int) -> TableRecord:

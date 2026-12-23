@@ -2,6 +2,7 @@
     /** What a running table adds to the menu: standing, its link and its rules, and the game group the table offers. */
     export interface TableRows {
         seated: boolean;
+        framed: boolean;
         handRuns: boolean;
         rules: readonly RuleRow[];
         game: GameRows;
@@ -107,12 +108,15 @@
             {/if}
             <LookSwitch rowClass="row look-switch" />
             {#if table !== null}
-                <CopyLinkKey
-                    oncopy={() => {
-                        open = false;
-                        table.oncopy();
-                    }}
-                />
+                <!-- A call hands its own link round, so a seated person in its frame is offered none; a watcher is. -->
+                {#if !(table.framed && table.seated)}
+                    <CopyLinkKey
+                        oncopy={() => {
+                            open = false;
+                            table.oncopy();
+                        }}
+                    />
+                {/if}
                 {#if table.agents.shown}
                     <button
                         type="button"

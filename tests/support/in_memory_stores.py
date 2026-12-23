@@ -3,11 +3,11 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from tandem.testing import FakeWakeBus
+from webauth.ports import PersonHoldings
 from webauth.rate_limit import SingleProcessRateLimitBackend
 from webauth.testing.single_process_stores import SingleProcessSessionStore, SingleProcessStores
 
 from skat.host.app import PodLinks, WebPush
-from skat.store.people import SkatPersonHoldings
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.in_memory_held_answers import InMemoryHeldAnswers
 from tests.support.in_memory_lease_record import InMemoryAgentPlace
@@ -59,11 +59,20 @@ class UnusedWebPushSender:
         raise NotImplementedError
 
 
+class UnusedPersonHoldings(PersonHoldings):
+    """The people holdings of an app whose test drives no people route."""
+
+    def _unused(self, subject):
+        raise NotImplementedError
+
+    export = census = stop_work = erase = _unused
+
+
 def unused_ports():
     """The ports of `create_app` for an app whose test drives no web push subscription and no people route."""
     return {
         "web_push": WebPush(subscriptions=UnusedWebPushSubscriptions(), sender=UnusedWebPushSender()),
-        "person_holdings": SkatPersonHoldings(),
+        "person_holdings": UnusedPersonHoldings(),
     }
 
 

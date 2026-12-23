@@ -379,11 +379,19 @@ def _columns_of(entry: GameEntry) -> dict[str, object]:
             "bock_factor": entry.bock_factor,
             "pushes": entry.pushes,
         }
-    matadors = entry.matadors
     return {
         **_seats_columns_of(entry),
         "kind": DECLARED_KIND,
         "declarer_seat": entry.declarer_seat,
+        "ended_by_seat": entry.ended_by_seat,
+        **result_columns_of(entry),
+    }
+
+
+def result_columns_of(entry: ListEntry) -> dict[str, str | int | bool | None]:
+    """The declaration and result of a declared game, each as stored."""
+    matadors = entry.matadors
+    return {
         "game": GAME_TEXT[entry.declaration.kind],
         "hand": entry.declaration.hand,
         "ouvert": entry.declaration.ouvert,
@@ -401,7 +409,6 @@ def _columns_of(entry: GameEntry) -> dict[str, object]:
         "kontra_word": None if entry.kontra_word is None else entry.kontra_word.value,
         "bock_factor": entry.bock_factor,
         "ending": entry.ending.value,
-        "ended_by_seat": entry.ended_by_seat,
         "demanded": ANNOUNCEMENT_TEXT[entry.demanded],
     }
 

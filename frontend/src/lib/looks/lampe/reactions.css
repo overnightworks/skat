@@ -5,18 +5,32 @@
     --coaster-paper: #efe2c4;
     --coaster-edge: #c9b48a;
     --coaster-ink: #3b2618;
+    /* The keys of the near row left of the last trick's: the side of the square ones, and the room each takes of the
+       row with its gap, which the own chair leaves free. */
+    --key-side: max(44px, calc(44 * var(--u)));
+    --tray-key-room: 0px;
+    --call-key-width: var(--key-side);
+    --call-key-room: 0px;
 }
 
-/* The key stands left of the last trick's, level with it, and rises with it over a hand held up. */
-[data-look="lampe"] .tray-key {
+[data-look="lampe"]:has(.tray-key) {
+    --tray-key-room: calc(var(--key-side) + 6 * var(--u));
+}
+
+[data-look="lampe"]:has(.call-key) {
+    --call-key-room: calc(var(--call-key-width) + 6 * var(--u));
+}
+
+/* The key stands left of the last trick's, level with it, and rises with it over a hand held up. The Anruf key, a
+   seated person's outside a call, stands left of it in the same way. */
+[data-look="lampe"] :is(.tray-key, .call-key) {
     position: absolute;
-    right: calc(var(--last-key-room) + 6 * var(--u));
     bottom: calc(16 * var(--u) + env(safe-area-inset-bottom));
     z-index: 5;
     display: grid;
     place-items: center;
-    width: max(44px, calc(44 * var(--u)));
-    height: max(44px, calc(44 * var(--u)));
+    width: var(--key-side);
+    height: var(--key-side);
     padding: 0;
     border: 0;
     border-radius: calc(12 * var(--u));
@@ -26,7 +40,68 @@
     cursor: pointer;
 }
 
-[data-look="lampe"]:has(.holding) .tray-key {
+[data-look="lampe"] .tray-key {
+    right: calc(var(--last-key-room) + 6 * var(--u));
+}
+
+[data-look="lampe"] .call-key {
+    right: calc(var(--last-key-room) + var(--tray-key-room) + 6 * var(--u));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(5 * var(--u));
+    width: auto;
+    min-width: var(--call-key-width);
+    font-size: max(12px, calc(12 * var(--u)));
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* A phone's near row has no room for the word, which stays the key's name. */
+[data-look="lampe"] .call-key .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Held upright it has none for the last trick's word either, once the Anruf key stands beside it. */
+@media (orientation: portrait) and (max-width: 599px) {
+    [data-look="lampe"]:has(.call-key) {
+        --last-key-room: calc(10 * var(--u) + var(--key-side));
+    }
+
+    [data-look="lampe"]:has(.call-key) .last-key span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 600px) {
+    /* Wide enough for the word in every language. */
+    [data-look="lampe"] {
+        --call-key-width: calc(80 * var(--u));
+    }
+
+    [data-look="lampe"] .call-key {
+        padding: 0 calc(10 * var(--u));
+    }
+
+    [data-look="lampe"] .call-key .word {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+    }
+}
+
+[data-look="lampe"]:has(.holding) :is(.tray-key, .call-key) {
     bottom: calc(var(--peek) + var(--lift) + 8 * var(--u) + env(safe-area-inset-bottom));
 }
 
@@ -37,6 +112,12 @@
     stroke: currentColor;
     stroke-width: 1.7;
     stroke-linecap: round;
+}
+
+[data-look="lampe"] .call-key svg {
+    flex: none;
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
 }
 
 [data-look="lampe"] .tray {
@@ -239,6 +320,17 @@
     grid-column: 2;
     grid-row: 1 / span 3;
     margin-top: 0;
+}
+
+/* Held upright, the bar is too narrow for the tags beside the coaster: they run under the name and the coaster. */
+@media (orientation: portrait) {
+    [data-look="lampe"] .chair[data-place="near"] .card:has(.taps) .tags {
+        grid-column: 1 / -1;
+    }
+
+    [data-look="lampe"] .chair[data-place="near"] .card:has(.taps) .taps {
+        grid-row: 1;
+    }
 }
 
 /* The cowbell a nudge rings hangs from its strap over the portrait, wherever the chair stands, and swings from the top

@@ -10,6 +10,9 @@ from skat.engine.schieberamsch import Pushing, RamschOn, pushing_after
 from skat.engine.tricks import Playing, playing_after, start_play
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from skat.engine.cards import Card
     from skat.engine.deal import Deal, Position
     from skat.engine.ramsch import RamschPlaying
     from skat.table.records import StandingRequest, TableRecord
@@ -123,6 +126,19 @@ def game_of(table: TableRecord) -> Playing | RamschPlaying | None:
     if not isinstance(stage.result, RamschOn):
         return None
     return ramsch_after(start_ramsch(stage.deal), table.progress.plays)
+
+
+def hands_now(
+    deal: Deal, state: Declaring | None, playing: Playing | RamschPlaying | None, stage: Pushing | None
+) -> Mapping[Position, tuple[Card, ...]]:
+    """Each position's cards now: what is left in play, the declarer's own while declaring, a Ramsch stage's cards as
+    they lie, else the deal.
+    """
+    if playing is not None:
+        return playing.hands
+    if state is not None:
+        return {**deal.hands, state.declarer: state.hand}
+    return deal.hands if stage is None else stage.deal.hands
 
 
 def an_opponents_request_stands(state: Playing | RamschPlaying | None, asked: StandingRequest | None) -> bool:

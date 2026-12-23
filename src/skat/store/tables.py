@@ -201,6 +201,13 @@ def _table_record(
     return with_standing_ask(record)
 
 
+def read_table_unlocked(connection: Connection, table_id: str) -> TableRecord | EndedTable | None:
+    """The table as `connection`'s transaction sees it, with no lock on its row, for a reader that holds no command
+    back and whose transaction reads one snapshot.
+    """
+    return _table_record(connection, table_id, row_lock=None)
+
+
 def _forget_played_hand(connection: Connection, table_id: str) -> None:
     """A played-out or aborted hand keeps nothing but its list entry, if it has one: its cards, its answers of no word
     and its log go.

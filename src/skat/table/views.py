@@ -22,7 +22,14 @@ from skat.table.game_list import (
     standings_of,
     total_of,
 )
-from skat.table.hand_state import an_opponents_request_stands, auction_of, declaring_of, game_of, pushing_of
+from skat.table.hand_state import (
+    an_opponents_request_stands,
+    auction_of,
+    declaring_of,
+    game_of,
+    hands_now,
+    pushing_of,
+)
 from skat.table.kontra import kontra_view_of
 from skat.table.playing import PlayingView, playing_view_of
 from skat.table.pushing import PushingView, pushing_view_of
@@ -38,7 +45,6 @@ from skat.table.rules import (
 from skat.table.turn_state import TurnStateView, turn_state_view_of
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from datetime import datetime
 
     from skat.engine.cards import Card
@@ -213,19 +219,6 @@ def _is_occupied_by(chair: Chair, account_id: str) -> bool:
     return chair.occupant is not None and chair.occupant.account_id == account_id
 
 
-def _hands_now(
-    deal: Deal, state: Declaring | None, playing: Playing | RamschPlaying | None, stage: Pushing | None
-) -> Mapping[Position, tuple[Card, ...]]:
-    """Each position's cards now: what is left in play, the declarer's own while declaring, a Ramsch stage's cards as
-    they lie, else the deal.
-    """
-    if playing is not None:
-        return playing.hands
-    if state is not None:
-        return {**deal.hands, state.declarer: state.hand}
-    return deal.hands if stage is None else stage.deal.hands
-
-
 def _skat_count(deal: Deal, state: Declaring | None, stage: Pushing | None) -> int:
     """The cards of the skat as it lies: the declarer's while he declares, a stage's while a Ramsch is pushed."""
     if state is not None:
@@ -262,7 +255,7 @@ def _hand_views(table: TableRecord, viewer_account_id: str) -> tuple[HandView | 
     state = declaring_of(table)
     playing = game_of(table)
     stage = pushing_of(table)
-    hands = _hands_now(table.hand, state, playing, stage)
+    hands = hands_now(table.hand, state, playing, stage)
     viewer_positions = frozenset(
         positions[chair.seat] for chair in table.chairs if _is_occupied_by(chair, viewer_account_id)
     )

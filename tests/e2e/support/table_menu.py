@@ -42,11 +42,15 @@ def open_table_menu(person: Page | FrameLocator) -> Locator:
     return menu
 
 
+def menu_panel(person: Page | FrameLocator) -> Locator:
+    """The table's menu, open or not."""
+    return on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
+
+
 def close_table_menu(person: Page) -> None:
     """The table's menu closed by Escape, the way a person dismisses it."""
     person.keyboard.press("Escape")
-    menu = on_its_look(person, Family.FRAME, {Look.TODAY: old_surface.table_menu, Look.LAMPE: lampe.table_menu})(person)
-    expect(menu).to_be_hidden()
+    expect(menu_panel(person)).to_be_hidden()
 
 
 def _tap_the_corner_of_today(person: Page) -> None:

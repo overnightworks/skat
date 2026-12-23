@@ -2,8 +2,10 @@
 issuer.
 """
 
+import io
 import json
 import time
+import zipfile
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
@@ -28,6 +30,7 @@ from skat.web.constants import ACCOUNT_PATH
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.pods import without_password
+from tests.support.seeded_people import ANNA, ANNAS_PUSH_ADDRESS, seed_people
 from tests.support.sign_in_settings import (
     ADMIN_GROUP,
     LOGIN_GROUP,
@@ -59,6 +62,14 @@ class PeopleCall(Enum):
     def request(self, client: TestClient, subject: str, headers: dict[str, str]):
         method, path = self.value
         return client.request(method, PEOPLE_PATH_PREFIX + path.format(subject=subject), headers=headers)
+
+
+# What an admitted call answers: the export is built, the dry run and the erasure fail before anything changes.
+ADMITTED_ANSWERS = {
+    PeopleCall.EXPORT: HTTPStatus.OK,
+    PeopleCall.DRY_RUN: HTTPStatus.INTERNAL_SERVER_ERROR,
+    PeopleCall.ERASURE: HTTPStatus.INTERNAL_SERVER_ERROR,
+}
 
 
 def bearer(token: str) -> dict[str, str]:
@@ -96,8 +107,8 @@ def serving(sign_in_settings, database_url, redis_url, monkeypatch):
     """`skat serve` on this test's database and Redis, with the `people` keys the platform would hand."""
 
     @contextmanager
-    def serve(people=PEOPLE_ENVIRONMENT):
-        sign_in = sign_in_settings(database_url=without_password(database_url), redis_url=redis_url)
+    def serve(people=PEOPLE_ENVIRONMENT, served_database=database_url):
+        sign_in = sign_in_settings(database_url=without_password(served_database), redis_url=redis_url)
         for name, value in {**sign_in.environment, **people}.items():
             monkeypatch.setenv(name, value)
         issuer = SkatIssuer(sign_in)
@@ -140,19 +151,15 @@ CALLERS = [
         id="an admin's session cookie alone",
     ),
     pytest.param(people_token_of(groups=[LOGIN_GROUP]), HTTPStatus.FORBIDDEN, id="outside the admin group"),
-    pytest.param(people_token_of(), HTTPStatus.INTERNAL_SERVER_ERROR, id="in the admin group"),
-    pytest.param(
-        people_token_of(groups=[f"{ADMIN_GROUP}/operators"]),
-        HTTPStatus.INTERNAL_SERVER_ERROR,
-        id="in a group below the admin group",
-    ),
+    pytest.param(people_token_of(), None, id="in the admin group"),
+    pytest.param(people_token_of(groups=[f"{ADMIN_GROUP}/operators"]), None, id="in a group below the admin group"),
 ]
 
 
 @pytest.mark.parametrize("call", PeopleCall)
-@pytest.mark.parametrize(("headers_of", "status"), CALLERS)
+@pytest.mark.parametrize(("headers_of", "refusal"), CALLERS)
 def test_a_people_call_is_admitted_only_with_the_token_of_an_admin_of_the_people_client_and_makes_no_account(
-    serving, call, headers_of, status
+    serving, call, headers_of, refusal
 ):
     with serving() as skat:
         headers = headers_of(skat)
@@ -160,7 +167,7 @@ def test_a_people_call_is_admitted_only_with_the_token_of_an_admin_of_the_people
 
         answer = call.request(skat.client, UNKNOWN_SUBJECT, headers)
 
-        assert answer.status_code == status
+        assert answer.status_code == (refusal or ADMITTED_ANSWERS[call])
         assert skat.account_ids() == before
 
 
@@ -172,8 +179,45 @@ def test_an_admitted_call_changes_nothing_and_the_persons_session_still_admits_h
         answers = [call.request(skat.client, person.account.id, token).status_code for call in PeopleCall]
 
         still = skat.client.get(ACCOUNT_PATH, headers={**FETCH, "cookie": person.session.cookie_header})
-        assert answers == [HTTPStatus.INTERNAL_SERVER_ERROR] * len(PeopleCall)
+        assert answers == [ADMITTED_ANSWERS[call] for call in PeopleCall]
         assert (still.status_code, skat.account_ids()) == (HTTPStatus.OK, {person.account.id})
+
+
+def test_an_admin_gets_a_zip_whose_export_json_holds_what_skat_keeps_about_the_person(serving):
+    with serving() as skat:
+        seed_people(skat.engine)
+        with skat.stores.transaction() as entry:
+            account = entry.accounts.get(ANNA)
+        session = signed_in_member(skat.stores, installed_web_auth_config(skat.client.app), account=account).session
+        token = skat.issuer.people_token()
+
+        with logline.testing.captured("skat") as logs:
+            answer = PeopleCall.EXPORT.request(skat.client, ANNA, bearer(token))
+
+        document = json.loads(zipfile.ZipFile(io.BytesIO(answer.content)).read("export.json"))
+        assert (answer.status_code, answer.headers["content-type"]) == (HTTPStatus.OK, "application/zip")
+        assert (document["subject"], document["data"]["account"]["username"]) == (ANNA, "Anna")
+        assert {"games", "hands", "receipts", "tables", "sessions"} <= document["data"].keys()
+        assert {"push_address", "other_account", "session_id"} <= {each["kind"] for each in document["withheld"]}
+        cookie = session.cookie_header.partition("=")[2]
+        assert [secret for secret in (cookie, token, ANNAS_PUSH_ADDRESS) if secret in json.dumps(document)] == []
+        written = json.dumps(logs.all())
+        names = (ANNA, PEOPLE_CALLER_SUBJECT, "Anna", ANNAS_PUSH_ADDRESS, token)
+        assert [value for value in names if value in written] == []
+
+
+def test_an_export_while_the_database_is_unreachable_answers_503_with_retry_after(
+    serving, database_url, relay_in_front_of
+):
+    relay = relay_in_front_of(database_url)
+    with serving(served_database=relay.url) as skat:
+        token = bearer(skat.issuer.people_token())
+        relay.sever()
+
+        answer = PeopleCall.EXPORT.request(skat.client, UNKNOWN_SUBJECT, token)
+
+        assert (answer.status_code, "retry-after" in answer.headers) == (HTTPStatus.SERVICE_UNAVAILABLE, True)
+        relay.forward()
 
 
 @pytest.mark.parametrize(

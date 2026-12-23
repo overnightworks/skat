@@ -207,13 +207,15 @@
     stroke: rgba(255, 255, 255, 0.18);
 }
 
-/* The table: one tilted plane that holds the wooden rim and the felt. */
+/* The table: one tilted plane that holds the wooden rim and the felt. The plane reaches below the room's edge by the
+   overhang; the wrapper is the backdrop a call clips, so it reaches down by the same and the wood stays inside it. */
 [data-look="lampe"] .plane-wrap {
+    --plane-overhang: calc(70 * var(--u));
     position: absolute;
     left: 0;
     right: 0;
     top: calc(168 * var(--u));
-    bottom: 0;
+    bottom: calc(-1 * var(--plane-overhang));
     perspective: calc(1000 * var(--u));
     perspective-origin: 50% 0%;
     z-index: 1;
@@ -224,7 +226,7 @@
     left: calc(6 * var(--u));
     right: calc(6 * var(--u));
     top: 0;
-    bottom: calc(-70 * var(--u));
+    bottom: 0;
     transform: rotateX(var(--tilt));
     transform-origin: 50% 100%;
 }
@@ -404,6 +406,7 @@
     }
 
     [data-look="lampe"] .plane-wrap {
+        --plane-overhang: calc(40 * var(--u));
         top: calc(128 * var(--u));
         perspective: calc(1400 * var(--u));
     }
@@ -411,7 +414,6 @@
     [data-look="lampe"] .plane {
         left: calc(190 * var(--u));
         right: calc(190 * var(--u));
-        bottom: calc(-40 * var(--u));
     }
 
     [data-look="lampe"] .wood {
