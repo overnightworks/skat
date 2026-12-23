@@ -210,15 +210,20 @@ def _answers(table: TableRecord, position: Position, *, shared: bool) -> list[st
     return [word for word, hers in [*said, *([] if shared else kept_at_the_chair)] if hers]
 
 
+def _refused_the_end(table: TableRecord) -> frozenset[int]:
+    """The seats whose no to ending the series stands. It stays with a chair through a change of sitter and no mark says
+    whether one happened, so it is no answer of who sits there; a no she tapped herself stands in her receipts.
+    """
+    return frozenset[int]() if table.series is None else table.series.end_refused_by
+
+
 def _votes(table: TableRecord, seat: int) -> list[str]:
     """How the seat voted to abort the hand or to end the series."""
     proposal = None if table.series is None else table.series.end_proposal
-    refused = frozenset[int]() if table.series is None else table.series.end_refused_by
     said = [
         ("voted-to-abort", seat in table.progress.abort_yes),
         ("proposed-series-end", proposal is not None and proposal.proposer == seat),
         ("agreed-to-series-end", proposal is not None and seat in proposal.agreed - {proposal.proposer}),
-        ("refused-series-end", seat in refused),
     ]
     return [word for word, hers in said if hers]
 
@@ -227,9 +232,8 @@ def _seats_that_acted(table: TableRecord) -> set[int]:
     """The seats that stored a vote or a nudge at a table without a hand."""
     proposal = None if table.series is None else table.series.end_proposal
     agreed = frozenset[int]() if proposal is None else proposal.agreed
-    refused = frozenset[int]() if table.series is None else table.series.end_refused_by
     nudgers = {seat for chair in table.chairs if chair.nudges is not None for seat in chair.nudges.nudgers}
-    return {*agreed, *refused, *nudgers}
+    return {*agreed, *_refused_the_end(table), *nudgers}
 
 
 def _nudged(table: TableRecord, own: Chair) -> list[int]:
@@ -295,12 +299,12 @@ def _held_at(table: TableRecord, position: Position, steps: Sequence[StepRow], *
 
 def _hand(places: PersonPlaces, table: TableRecord, left_out: Counter[LeftOut]) -> _Entry | None:
     """Her part of the table's hand and votes, by the seat she holds; a chair she left counts as another's, and one
-    another account sat on in this hand counts as another's beside what is still hers.
+    that may hold another account's acts counts as another's beside what is hers.
     """
     own = seat_of(table, places.subject)
     shared = own is not None and _shared(table, own, places.subject)
     steps = encoded(table)
-    hers_alone = None if own is None or shared else own.seat
+    hers_alone = None if own is None or shared or own.seat in _refused_the_end(table) else own.seat
     _count_left_out_of_hand(table, hers_alone, table.hand is not None or bool(steps), left_out)
     # Before the first deal a seat holds nothing and has nothing to answer, vote or nudge about.
     if own is None or table.dealer is None:

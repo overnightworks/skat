@@ -640,12 +640,6 @@ def test_who_takes_a_chair_in_a_running_hand_gets_nothing_the_earlier_sitter_did
             {"answers": ["proposed-series-end"]},
             id="her proposal to end the series",
         ),
-        pytest.param(
-            between_games(series=Series(12, 1, end_refused_by=frozenset({1}))),
-            MIDDLEHAND,
-            {"answers": ["refused-series-end"]},
-            id="her no to ending the series",
-        ),
     ],
 )
 def test_what_her_seat_answered_stands_with_her_hand(engine, record, subject, expected):
@@ -653,6 +647,23 @@ def test_what_her_seat_answered_stands_with_her_hand(engine, record, subject, ex
 
     (hand,) = held.data["hands"]
     assert {key: hand[key] for key in ("answers", "claim", "demanded") if key in hand} == expected
+
+
+SERIES_END_REFUSED = between_games(series=Series(12, 1, end_refused_by=frozenset({1})))
+
+
+@pytest.mark.parametrize(
+    ("record", "subject"),
+    [
+        pytest.param(taken_over(SERIES_END_REFUSED, MIDDLEHAND), TAKER, id="at a chair an earlier sitter refused from"),
+        pytest.param(SERIES_END_REFUSED, MIDDLEHAND, id="at a chair she may have refused from herself"),
+    ],
+)
+def test_a_chairs_no_to_ending_the_series_is_withheld_and_never_listed_as_the_sitters_answer(engine, record, subject):
+    held = export_of_the_stored(engine, record, subject)
+
+    assert "hands" not in held.data
+    assert Withheld("hand_seat", 1, WithheldReason.OTHERS) in held.withheld
 
 
 @pytest.mark.parametrize(
