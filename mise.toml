@@ -1,0 +1,13 @@
+# Platform's live-check runs `live:journeys` with only HOME, a PATH of /usr/bin:/bin and LANG, so every tool the task
+# needs is named here. uv's version is the Dockerfile's, so a uv bump is one edit.
+[tools]
+uv = '{{ exec(command="grep -om1 uv:[0-9.]* Dockerfile | cut -d: -f2") | trim }}'
+
+# The checkout is the caller's to prepare (the locked sync, README.md), so the task syncs nothing.
+[tasks."live:journeys"]
+description = "Drive one private table of a running Skat as a signed-in person, through a rollout if one happens"
+usage = '''
+flag "--origin <origin>" required=#true help="Skat's origin, without a trailing slash"
+flag "--storage-state <file>" required=#true help="a Playwright storage state holding the person's session cookies"
+'''
+run = 'uv run --no-sync python scripts/live_journey.py --origin "${usage_origin?}" --storage-state "${usage_storage_state?}"'
