@@ -1,7 +1,10 @@
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
+from operator import itemgetter
 from typing import TYPE_CHECKING, TypedDict
 
+from skat.engine.baguette import CountedHand, walk_baguettes
 from skat.engine.bock import bock_factor, bock_settlement
 from skat.engine.deal import SEATS, positions_from, seats_from
 from skat.engine.declaration import Announcement
@@ -251,7 +254,7 @@ def ramsch_entry_of(played: RamschPlayedOut, table: TableRecord) -> RamschEntry:
     )
 
 
-def reach_of(options: TableOptions) -> KontraReach:
+def _reach_of(options: TableOptions) -> KontraReach:
     """What the doubling of the standings follows; a table without Kontra has no word to double by."""
     return KontraReach.KONTRA_RE if options.kontra is None else options.kontra.reach
 
@@ -389,24 +392,65 @@ def _gains(entry: GameEntry, reach: KontraReach) -> tuple[SeatGain, ...]:
     )
 
 
-def total_of(game_list: tuple[GameEntry, ...], account_id: str, reach: KontraReach) -> int:
-    """What the account has gained over the list, on whichever chair it held in each game."""
-    return sum(
-        gain.gain
-        for entry in game_list
-        for gain in _gains(entry, reach)
-        if entry.seat_accounts[gain.seat - 1] == account_id
-    )
+def _declarer_of(hand: GameEntry | PassedInHand) -> str | None:
+    """The account that declared the hand, None for a Ramsch and a passed-in hand."""
+    return hand.seat_accounts[hand.declarer_seat - 1] if isinstance(hand, ListEntry) else None
 
 
-def _standing_without_place(game_list: tuple[GameEntry, ...], account_id: str, reach: KontraReach) -> Standing:
-    """Won and lost count the games the account declared; a Ramsch has no declarer, so it adds to the total alone."""
-    declared = [
-        entry
-        for entry in game_list
-        if isinstance(entry, ListEntry) and entry.seat_accounts[entry.declarer_seat - 1] == account_id
-    ]
-    last = next(entry for entry in reversed(game_list) if account_id in entry.seat_accounts)
+def _hands_as_played(played: PlayedSeries) -> tuple[GameEntry | PassedInHand, ...]:
+    """The series' games and passed-in hands in the order played: a passed-in hand stands behind its `after_game`-th
+    game, several behind one game in their stored order.
+    """
+    games = ((number, 0, entry) for number, entry in enumerate(played.game_list, 1))
+    passed_in = ((hand.after_game, 1, hand) for hand in played.passed_in_hands)
+    return tuple(hand for _, _, hand in sorted((*games, *passed_in), key=itemgetter(0, 1)))
+
+
+def _bookings_of(played: PlayedSeries) -> Counter[str]:
+    """What the series' Baguettes take from each account that earned one, a negative number; empty without the
+    variant.
+    """
+    options = played.options.baguette
+    bookings: Counter[str] = Counter()
+    if options is None:
+        return bookings
+    hands = (CountedHand(hand.seat_accounts, _declarer_of(hand)) for hand in _hands_as_played(played))
+    for baguette in walk_baguettes(hands).baguettes:
+        bookings[baguette.person] -= options.penalty
+    return bookings
+
+
+def holds_booking(played: PlayedSeries) -> bool:
+    """Whether anyone earned a Baguette in the series."""
+    return bool(_bookings_of(played))
+
+
+def _totals(played: PlayedSeries, bookings: Counter[str]) -> Counter[str]:
+    reach = _reach_of(played.options)
+    totals: Counter[str] = Counter()
+    for entry in played.game_list:
+        for gain in _gains(entry, reach):
+            totals[entry.seat_accounts[gain.seat - 1]] += gain.gain
+    for account_id, points in bookings.items():
+        totals[account_id] += points
+    return totals
+
+
+def totals_of(played: PlayedSeries) -> Counter[str]:
+    """What each account has gained over the series, on whichever chair it held in each hand, its Baguettes taken off.
+
+    It holds every account with a line, a game or a booking, and counts 0 for every other one.
+    """
+    return _totals(played, _bookings_of(played))
+
+
+def _standing_without_place(
+    account_id: str, last: GameEntry | PassedInHand, total: int, game_list: tuple[GameEntry, ...]
+) -> Standing:
+    """Named and seated as `last`, the last hand that seated the account, has it. Won and lost count the games the
+    account declared; a Ramsch and a passed-in hand have no declarer.
+    """
+    declared = [entry for entry in game_list if isinstance(entry, ListEntry) and _declarer_of(entry) == account_id]
     won = sum(entry.won for entry in declared)
     index = last.seat_accounts.index(account_id)
     return Standing(
@@ -414,7 +458,7 @@ def _standing_without_place(game_list: tuple[GameEntry, ...], account_id: str, r
         last.seat_names[index],
         index + 1,
         last.seat_kinds[index],
-        total_of(game_list, account_id, reach),
+        total,
         won,
         len(declared) - won,
         place=0,
@@ -425,13 +469,24 @@ def _rank_key(standing: Standing) -> tuple[int, int, int]:
     return -standing.total, -standing.won, standing.lost
 
 
-def standings_of(game_list: tuple[GameEntry, ...], reach: KontraReach) -> tuple[Standing, ...]:
-    """Every account the list seated, ranked by total, then more games won, then fewer lost as declarer.
+def standings_of(played: PlayedSeries) -> tuple[Standing, ...]:
+    """Every account a game or a passed-in hand of the series seated, ranked by total, then more games won, then fewer
+    lost as declarer; nobody while the series holds neither a finished game nor a booking.
 
     Accounts with all three equal share a place, and the next place counts everyone above it.
     """
-    accounts = dict.fromkeys(account for entry in game_list for account in entry.seat_accounts)
-    standings = sorted((_standing_without_place(game_list, account, reach) for account in accounts), key=_rank_key)
+    bookings = _bookings_of(played)
+    if not (played.game_list or bookings):
+        return ()
+    totals = _totals(played, bookings)
+    last_seated = {account: hand for hand in _hands_as_played(played) for account in hand.seat_accounts}
+    standings = sorted(
+        (
+            _standing_without_place(account, last, totals[account], played.game_list)
+            for account, last in last_seated.items()
+        ),
+        key=_rank_key,
+    )
     keys = [_rank_key(each) for each in standings]
     return tuple(replace(each, place=1 + sum(key < _rank_key(each) for key in keys)) for each in standings)
 
@@ -460,7 +515,7 @@ def result_view_of(table: TableRecord) -> ResultView | RamschResultView | None:
             divided_by_ten=rules is not None and rules.divided_by_ten,
         )
     breakdown = entry.breakdown
-    reach = reach_of(table.options)
+    reach = _reach_of(table.options)
     reckoning = _reckoning_of(entry, reach)
     return ResultView(
         ordinal=ordinal,
