@@ -182,6 +182,13 @@ export async function turnPushOn(): Promise<void> {
         return;
     }
     shown.busy = true;
+    // A page that is being left says so and then aborts what it still asks for. That is no failed tap: the choice stays
+    // and the next visit finishes it. `beforeunload` is heard ahead of the abort, `pagehide` only in some browsers.
+    let left = false;
+    const leave = (): void => {
+        left = true;
+    };
+    window.addEventListener("beforeunload", leave);
     try {
         await alone(async (signal) => {
             window.localStorage.setItem(WANTED_KEY, "1");
@@ -189,8 +196,9 @@ export async function turnPushOn(): Promise<void> {
             await align(signal);
         });
     } catch {
-        await empty(fetchSigningInAgain);
+        if (!left) await empty(fetchSigningInAgain);
     }
+    window.removeEventListener("beforeunload", leave);
     await show(true, "tap");
     shown.busy = false;
 }

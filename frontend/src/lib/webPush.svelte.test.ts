@@ -165,6 +165,28 @@ describe("turning push on", () => {
         expect(chosen(page)).toBe(false);
     });
 
+    it("leaves a tap whose page is left before Skat's answer to the next visit", async () => {
+        const browser = fakeBrowser();
+        const store = gate();
+        // A browser aborts what a left page still asks for, after it has said that the page is being left.
+        browser.at.store = () => store.hold().then(broken);
+        const page = await openPage();
+        const tap = page.turnPushOn();
+        await settled();
+
+        window.dispatchEvent(new Event("beforeunload"));
+        store.open();
+        await tap;
+
+        expect(chosen(page)).toBe(true);
+        expect(browser.subscribed).toBe(true);
+        Object.assign(browser.at, { store: undefined });
+        const next = await openPage();
+        await next.visitPush();
+        expect(next.pushSwitch()).toEqual({ on: true, busy: false, failed: false, blocked: false });
+        expect(browser.requests).toEqual(["ASK", ASK_KEY, STORE, STORE]);
+    });
+
     it("lets a subscription that arrives after its limit reach nobody", async () => {
         const browser = fakeBrowser();
         const subscribing = gate();

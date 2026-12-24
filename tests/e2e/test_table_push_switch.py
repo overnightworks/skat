@@ -6,6 +6,7 @@ stood in for; the page, the store route, the push, the worker and the notificati
 import json
 import secrets
 from typing import TYPE_CHECKING, Any, NamedTuple
+from urllib.parse import urljoin
 
 import pytest
 from playwright.sync_api import expect
@@ -31,7 +32,7 @@ from tests.support.signed_in import signed_in_member
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from playwright.sync_api import Locator, Page, Response
+    from playwright.sync_api import Locator, Page, Response, Route
 
     from tests.e2e.support.server import RunningServer
     from tests.support.push_service import Push
@@ -267,6 +268,40 @@ def test_a_subscription_skat_refuses_leaves_the_switch_off_with_its_sentence(
     assert person.stored == [("PUT", 422)]
     assert person.page.evaluate(KEPT) == []
     assert page_errors == []
+
+
+def leave_for_the_start_page(page: Page, table: str) -> None:
+    page.goto(urljoin(table, "/"))
+    page.goto(table)
+
+
+@pytest.mark.parametrize(
+    "leave",
+    [
+        pytest.param(lambda page, _table: page.reload(), id="reloaded"),
+        pytest.param(leave_for_the_start_page, id="left-for-another-page"),
+    ],
+)
+def test_a_page_left_while_the_store_waits_leaves_the_tap_to_the_next_visit(
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    leave: Callable[[Page, str], object],
+) -> None:
+    # The page that is left loses its stream; only its script errors are judged.
+    person = person_at_a_table(open_person, e2e_server, page_errors, console=False)
+    page = person.page
+    table = page.url
+    stores = f"{e2e_server.base_url}{WEB_PUSH_SUBSCRIPTIONS_PATH}"
+    held: list[Route] = []
+    page.route(stores, lambda route: held.append(route))
+    open_the_panel(page).click()
+    poll_until(lambda: held, within=WAIT_SECONDS, what="the store request", pause=serving(page))
+
+    page.unroute(stores)
+    leave(page, table)
+
+    expect_the_switch(open_the_panel(page), on=True, note=ONLY_A_TEST)
 
 
 def test_a_denied_permission_greys_the_switch_and_passes_no_tap_on(
