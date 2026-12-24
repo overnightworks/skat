@@ -5,14 +5,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SkatAccountMenu from "#lib/ui/SkatAccountMenu.svelte";
 import { fakeBrowser, forgetBrowser, gate, recordPosts, ROW_ID, settled } from "#lib/webPush.fixtures.ts";
 import { ROW_KEY } from "#lib/webPush.svelte.ts";
-import { LOGOUT_PATH } from "#lib/wire.ts";
+import { ACCOUNT_CONSOLE_PATH, LOGOUT_PATH } from "#lib/wire.ts";
 
 let mounted: ReturnType<typeof mount> | undefined;
+let accountOpenings = 0;
 
 function openMenu(): void {
+    accountOpenings = 0;
     mounted = mount(SkatAccountMenu, {
         target: document.body,
-        props: { kitWords: {} as KitWords, onAccountOpen: () => undefined },
+        props: { kitWords: {} as KitWords, onAccountOpen: () => (accountOpenings += 1) },
     });
     flushSync();
 }
@@ -41,6 +43,14 @@ afterEach(async () => {
     forgetBrowser();
     // The module outlives a case, and a page that posted takes no further submit.
     showAgain(true);
+});
+
+describe("opening the account through the account menu", () => {
+    it("tells the page, which then closes the menu", () => {
+        document.querySelector<HTMLAnchorElement>(`a[href="${ACCOUNT_CONSOLE_PATH}"]`)?.click();
+
+        expect(accountOpenings).toBe(1);
+    });
 });
 
 describe("signing out through the account menu", () => {
