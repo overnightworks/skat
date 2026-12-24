@@ -142,7 +142,7 @@ class TestChairHolds:
         record = opened(transactions)
 
         with transactions.begin() as transaction:
-            for person, seconds in ((ANNA, 90.5), (BEN, 60), (CLEO, -5)):
+            for person, seconds in ((ANNA, 90.25), (BEN, 60), (CLEO, -5)):
                 transaction.store_leave(record.id, person.account_id, seconds, newest_wins=True)
             seconds_left = transaction.hold_seconds_left(record.id)
 
