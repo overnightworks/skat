@@ -309,6 +309,11 @@
         --badge-room: calc(103 * var(--u));
     }
 
+    /* A wrapping badge would take the header's whole room here and lie over the lamp. */
+    [data-look="lampe"][data-framed="true"] .top .summary {
+        max-width: calc(300 * var(--u));
+    }
+
     /* The far windows stand under the header, so the own bar covers nothing of the chair above it. */
     [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) {
         width: var(--window-width);
