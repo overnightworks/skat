@@ -1,15 +1,16 @@
 """What Skat holds about a person, for webauth's people routes, which `WebAuth.install(..., people=)` mounts.
 
-`find_person` is the one list of the places that name a person or an agent; the export shows them. The dry run and the
-erasure answer nothing yet: each fails, so its route answers a plain 500 and changes nothing.
+`find_person` is the one list of the places that name a person or an agent; the export shows them and the dry run
+counts them. The erasure answers nothing yet: it fails, so its route answers a plain 500 and changes nothing.
 """
 
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from functools import cache, partial
 from typing import TYPE_CHECKING, Any, Final, NoReturn, override
 
 from sqlalchemy import ARRAY, and_, any_, exists, literal, or_, select, union
-from webauth.ports import PersonHoldings
+from webauth.ports import OthersAction, PersonHoldings
 from webauth.postgres import database_errors_as_store_errors
 
 from skat.engine.deal import SEATS
@@ -18,6 +19,7 @@ from skat.store.accounts import PostgresAccounts
 from skat.store.auction import auction_plans
 from skat.store.game_list import game_list, read_game_cards, read_game_list
 from skat.store.passed_in_hands import passed_in_hands
+from skat.store.person_census import REDACTED_INVITATION, Counted, Kind, census_of
 from skat.store.person_export import FoundGame, NamedTable, PersonPlaces, export_of
 from skat.store.schema import (
     accounts,
@@ -35,11 +37,11 @@ from skat.table.rules import CREATE_TABLE_COMMAND
 from skat.table.send_away import SEND_AWAY_COMMAND
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
+    from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 
     from sqlalchemy import Column, ColumnElement, Row, Table
     from sqlalchemy.engine import Connection, Engine
-    from webauth.ports import HeldExport
+    from webauth.ports import HeldExport, PersonCounts
 
 
 def _holds(column: Column[Any], subject: str) -> ColumnElement[bool]:
@@ -63,27 +65,32 @@ def _seats_of(rows: Table) -> tuple[tuple[Column[Any], Column[Any]], ...]:
     return tuple((rows.c[f"seat_{seat}_account"], rows.c[f"seat_{seat}_name"]) for seat in SEATS)
 
 
-_SEATS: Final = (*_seats_of(game_list), *_seats_of(passed_in_hands))
+_GAME_SEATS: Final = _seats_of(game_list)
+_PASSED_IN_SEATS: Final = _seats_of(passed_in_hands)
+_SEATS: Final = (*_GAME_SEATS, *_PASSED_IN_SEATS)
+_REDACTED_CHAIR: Final = Counted(Kind.CHAIR, OthersAction.REDACT)
+_OWN_CHAIR: Final = Counted(Kind.CHAIR)
 # The queries are built from the columns declared here: a column that names a person belongs in one of these.
-# Every column that holds a person's id: a row that holds the subject in one of its table's names her.
-ID_COLUMNS: Final = (
-    accounts.c.id,
-    rule_sets.c.owner_account,
-    web_push_subscriptions.c.account_id,
-    auction_plans.c.account_id,
-    receipts.c.account_id,
-    chairs.c.account_id,
-    chairs.c.owner_account,
-    chairs.c.held_in_hand,
-    chairs.c.turn_state_account,
-    chairs.c.continue_account,
-    chairs.c.keep_account,
-    chair_holds.c.account_id,
-    member_book.c.agent_account,
-    member_book.c.owner_account,
-    member_book.c.inviter_account,
-    *(account for account, _ in _SEATS),
-)
+# Every column that holds a person's id, with what an erasure does to a row that holds the subject there.
+ID_COLUMNS: Final[Mapping[Column[Any], Counted]] = {
+    accounts.c.id: Counted(Kind.ACCOUNT),
+    rule_sets.c.owner_account: Counted(Kind.RULE_SET),
+    web_push_subscriptions.c.account_id: Counted(Kind.PUSH_SUBSCRIPTION),
+    auction_plans.c.account_id: Counted(Kind.AUCTION_PLAN),
+    receipts.c.account_id: Counted(Kind.RECEIPT),
+    chairs.c.account_id: _OWN_CHAIR,
+    chairs.c.owner_account: Counted(Kind.AGENT, OthersAction.REDACT),
+    chairs.c.held_in_hand: _REDACTED_CHAIR,
+    chairs.c.turn_state_account: _OWN_CHAIR,
+    chairs.c.continue_account: _OWN_CHAIR,
+    chairs.c.keep_account: _OWN_CHAIR,
+    chair_holds.c.account_id: Counted(Kind.CHAIR_HOLD),
+    member_book.c.agent_account: Counted(Kind.INVITATION),
+    member_book.c.owner_account: REDACTED_INVITATION,
+    member_book.c.inviter_account: REDACTED_INVITATION,
+    **{account: Counted(Kind.GAME, OthersAction.REDACT) for account, _ in _GAME_SEATS},
+    **{account: Counted(Kind.PASSED_IN_HAND, OthersAction.REDACT) for account, _ in _PASSED_IN_SEATS},
+}
 # Every column that holds a name stored beside the subject, with the rows in which it is theirs.
 NAMES_BESIDE: Final = (
     (accounts.c.username, partial(_holds, accounts.c.id)),
@@ -172,40 +179,42 @@ def find_person(connection: Connection, subject: str) -> PersonPlaces:
     places are those of one moment.
     """
     names = _names_of(connection, subject)
-    # Every table with an id column is read. Its rows reach the export only through a field of PersonPlaces: a new
-    # table also needs that field and its section in person_export.py, or its rows are dropped without a word.
     id_tables = dict.fromkeys(column.table for column in ID_COLUMNS)
     naming = {table: _rows_naming(connection, table, subject) for table in id_tables}
-    chair_rows = naming[chairs]
     # A chair exists only at a live table.
-    live = dict.fromkeys(row.table_id for row in chair_rows if subject in (row.account_id, *row.held_in_hand))
+    live = dict.fromkeys(row.table_id for row in naming[chairs] if subject in (row.account_id, *row.held_in_hand))
+    agents_only = dict.fromkeys(
+        row.table_id for row in naming[chairs] if row.owner_account == subject and row.table_id not in live
+    )
+
+    def read_live(table_ids: Iterable[str]) -> tuple[TableRecord, ...]:
+        return tuple(instance_of(read_table_unlocked(connection, each), TableRecord) for each in table_ids)
+
     return PersonPlaces(
         subject=subject,
         names=names,
         account=PostgresAccounts(connection).get(subject),
-        rule_sets=naming[rule_sets],
-        push_subscriptions=naming[web_push_subscriptions],
-        auction_plans=naming[auction_plans],
-        receipts=naming[receipts],
+        rows=naming,
         receipts_of_others=_receipts_of_others(connection, subject, names),
-        chairs=chair_rows,
-        chair_holds=naming[chair_holds],
-        book_entries=naming[member_book],
         tables=_tables_naming(connection, subject, names),
-        live_tables=tuple(instance_of(read_table_unlocked(connection, table_id), TableRecord) for table_id in live),
+        live_tables=read_live(live),
+        agents_tables=read_live(agents_only),
         games=tuple(_games_of(connection, subject, naming[game_list])),
-        passed_in_hands=naming[passed_in_hands],
     )
 
 
+_WALL_CLOCK: Final = partial(datetime.now, UTC)
+
+
 class SkatPersonHoldings(PersonHoldings):
-    """Skat's `PersonHoldings` over the store's engine. An export reads one snapshot and writes nothing; a database
-    that cannot be reached raises `StoreUnavailableError`, which webauth answers with 503. An erasure fails in
-    `stop_work`, before webauth ends a session and so before it would call `erase`.
+    """Skat's `PersonHoldings` over the store's engine. An export and a census each read one snapshot and write
+    nothing; a database that cannot be reached raises `StoreUnavailableError`, which webauth answers with 503. Only the
+    erasure is unanswered: it fails in `stop_work`, before webauth ends a session and so before it would call `erase`.
     """
 
-    def __init__(self, engine: Engine) -> None:
+    def __init__(self, engine: Engine, now: Callable[[], datetime] = _WALL_CLOCK) -> None:
         self._engine = engine
+        self._now = now
 
     @override
     def export(self, subject: str) -> HeldExport:
@@ -213,11 +222,17 @@ class SkatPersonHoldings(PersonHoldings):
             places = find_person(connection, subject)
         return export_of(places)
 
+    @override
+    def census(self, subject: str) -> PersonCounts:
+        with self._snapshot() as connection:
+            places = find_person(connection, subject)
+        return census_of(places, ID_COLUMNS, self._now())
+
     def _unanswered(self, subject: str) -> NoReturn:
         # The message names no subject: it ends up in the log of the failed request.
-        raise NotImplementedError("Skat neither counts nor erases a person yet")
+        raise NotImplementedError("Skat does not erase a person yet")
 
-    census = stop_work = erase = _unanswered
+    stop_work = erase = _unanswered
 
     @contextmanager
     def _snapshot(self) -> Generator[Connection]:
