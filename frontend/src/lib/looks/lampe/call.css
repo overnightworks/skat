@@ -278,10 +278,6 @@
         grid-template-areas: "portrait plate plate" "backs backs pile";
     }
 
-    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .backs i + i {
-        margin-left: calc(-21 * var(--u));
-    }
-
     /* This plate is too narrow to share a row with the name: the coaster takes a row of its own, and the cowbell hangs
        above the chair instead of in a corner of the plate. */
     [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .card:has(.taps) {
