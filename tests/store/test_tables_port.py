@@ -335,9 +335,10 @@ class TestConstraints:
 
     def test_a_dealt_table_without_a_last_played_time_is_refused(self, side):
         record = opened(side.transactions)
+        undated = a_dealt(record)
 
         with pytest.raises(side.dealt_without_time):
-            save(side.transactions, a_dealt(record))
+            save(side.transactions, undated)
 
         assert read(side.transactions, record).dealer is None
 
