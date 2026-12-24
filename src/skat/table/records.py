@@ -713,6 +713,14 @@ class PlayedSeries:
     game_list: tuple[GameEntry, ...]
     passed_in_hands: tuple[PassedInHand, ...]
 
+    def with_game(self, entry: GameEntry) -> PlayedSeries:
+        """The series with `entry` played as its next game."""
+        return PlayedSeries(self.number, self.options, (*self.game_list, entry), self.passed_in_hands)
+
+    def with_passed_in_hand(self, hand: PassedInHand) -> PlayedSeries:
+        """The series with `hand` passed in as its latest one."""
+        return PlayedSeries(self.number, self.options, self.game_list, (*self.passed_in_hands, hand))
+
 
 @dataclass(frozen=True)
 class EndedTable:
