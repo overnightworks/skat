@@ -201,10 +201,9 @@ class TestChairHolds:
         other = opened(transactions, 2)
         left(transactions, other, ANNA, 60)
 
-        assert due_holds(transactions, 2) == (
-            HeldChair(record.id, BEN.account_id),
-            HeldChair(record.id, CLEO.account_id),
-        )
+        earliest = (HeldChair(record.id, BEN.account_id), HeldChair(record.id, CLEO.account_id))
+        assert due_holds(transactions) == (*earliest, HeldChair(record.id, ANNA.account_id))
+        assert due_holds(transactions, 2) == earliest
 
 
 class TestNextDeals:
@@ -244,6 +243,7 @@ class TestNextDeals:
         for record, seconds in ((first, -10), (second, -30), (third, -20), (ahead, 60)):
             paused(transactions, record, seconds)
 
+        assert due_next_deals(transactions) == (second.id, third.id, first.id)
         assert due_next_deals(transactions, 2) == (second.id, third.id)
 
     def test_a_deleted_pause_is_never_due(self, transactions):
@@ -299,6 +299,7 @@ class TestDueAsks:
             asking(transactions, record, NOW + timedelta(seconds=seconds))
         asking(transactions, none, None)
 
+        assert due_asks(transactions) == (second.id, third.id, first.id)
         assert due_asks(transactions, 2) == (second.id, third.id)
 
     def test_an_ended_table_keeps_its_due_claim_until_it_is_cleared(self, transactions):
