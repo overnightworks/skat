@@ -6,6 +6,7 @@ from playwright.sync_api import Page, Route, expect
 
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.browser import pass_on
 from tests.e2e.support.declaring import DeclaringTable
 from tests.e2e.support.hands import PlayingTable
 from tests.e2e.support.people import PHONE, WIDTHS
@@ -42,20 +43,20 @@ CARD_UNPLAYED = text(SOURCE_LANGUAGE, "table.sheetCardUnplayed")
 
 
 def without_cards(route: Route) -> None:
-    sheet = route.fetch().json()
+    sheet = pass_on(route).json()
     sheet["cards"] = None
     route.fulfill(json=sheet)
 
 
 def with_the_skat_laid(route: Route) -> None:
-    sheet = route.fetch().json()
+    sheet = pass_on(route).json()
     sheet["cards"]["laid_skat"] = sheet["cards"]["skat"]
     route.fulfill(json=sheet)
 
 
 def as_the_list_names_it(fields: dict[str, object]) -> Callable[[Route], None]:
     def named(route: Route) -> None:
-        answer = route.fetch().json()
+        answer = pass_on(route).json()
         for entry in answer["entries"]:
             entry.update(fields)
         route.fulfill(json=answer)

@@ -6,7 +6,11 @@ from playwright.sync_api import Page, expect
 from skat.web.constants import VERSION_FILE_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import old_surface
-from tests.e2e.support.browser import NEW_TABLE_BUTTON, wait_until_sent_requests_are_reported
+from tests.e2e.support.browser import (
+    NEW_TABLE_BUTTON,
+    pass_on,
+    wait_until_sent_requests_are_reported,
+)
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.tables import open_new_table, watch
 
@@ -108,7 +112,7 @@ def test_a_route_that_does_not_exist_shows_its_status_and_sentence_and_no_notice
     # A host that answers every address with the app's page, as a static host does, leaves the 404 to the app.
     person.route(
         f"{server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}",
-        lambda route: route.fulfill(response=route.fetch(url=f"{server.base_url}/")),
+        lambda route: route.fulfill(response=pass_on(route, url=f"{server.base_url}/")),
     )
 
     person.goto(f"{server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}")
