@@ -37,11 +37,11 @@ UPRIGHT_PHONES = [
 ]
 PLAYERS = ("anna", "ben", "cleo")
 # Three at a table whose names an upright phone's badge cannot hold, whoever of them gives, and three whose names it
-# holds: first names as most people bear them, the picture's own dealer among them. Each of those is too wide for the
-# narrowest phone's badge at the size who gives has on a wider screen, so the case's outcome does not hang on the lot
-# that draws the dealer.
+# holds: first names of six and seven letters, as most people bear them. Each of those is too wide for the narrowest
+# phone's badge at the size who gives has on a common phone, and for that phone's at the size of a wider screen, so
+# the case's outcome does not hang on the lot that draws the dealer.
 LONG_NAMES = ("maximiliane-katharina", "friedrich-wilhelm", "annegret-hildegard")
-SHORT_NAMES = ("Jonas", "Anna", "Marie")
+SHORT_NAMES = ("Thomas", "Andreas", "Susanne")
 MOVES = "no-preference"
 ASKS_FOR_LESS = "reduce"
 SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
@@ -63,11 +63,10 @@ def dealt_while_a_page_looks_on(
     *,
     reduced_motion: str = MOVES,
     names: tuple[str, str, str] = PLAYERS,
-    watcher: str | None = None,
 ) -> tuple[Page, tuple[Page, Page]]:
     """A seated player's page that looked on while its table's hand was dealt and holds every card of it, with a clock
     only the test moves, and the pages of the two who sit with him at the table, which deal nothing. The three are
-    called `names`, and `watcher` looks on with them without sitting down."""
+    called `names`."""
 
     def person(username: str, **options: Any) -> Page:
         return record_page_errors(open_person(username=username, **options, **form_factor), page_errors)
@@ -76,8 +75,7 @@ def dealt_while_a_page_looks_on(
     path = open_new_table(opener, server)
     seen, third = person(names[1], reduced_motion=reduced_motion), person(names[2])
     hold_the_clock(seen)
-    lookers = (seen, third) if watcher is None else (seen, third, person(watcher))
-    for looker in lookers:
+    for looker in (seen, third):
         watch(looker, server, path)
     sit_through_the_api(seen, server, path, 2)
     # The sit that fills the third chair deals.
@@ -206,9 +204,8 @@ def test_only_a_long_dealers_name_gives_way_in_an_upright_phones_badge_and_the_h
     names: tuple[str, str, str],
     name_stands_whole: bool,
 ) -> None:
-    seen, _others = dealt_while_a_page_looks_on(
-        open_person, e2e_server, page_errors, form_factor, names=names, watcher="dora"
-    )
+    # Nobody looks on: the watchers' count reads 0, as wide as one figure gets, which leaves the badge the least room.
+    seen, _others = dealt_while_a_page_looks_on(open_person, e2e_server, page_errors, form_factor, names=names)
     dealer, game = dealer_and_game(seen, e2e_server)
     around_the_name = gives(dealer).replace(dealer, "").strip()
     expect(lampe.badge_lines(seen)).to_have_text([gives(dealer), game])

@@ -231,14 +231,17 @@ def badge_lines(scope: Scope) -> Locator:
 
 
 # How the badge draws each phrase it is asked for: the rows the phrase's text takes, as their tops in whole pixels, and
-# whether every row lies, give or take a pixel, inside the badge's box and the box of each element around the phrase
-# that cuts what it cannot hold. What an ellipsis or a clamp cuts off is still laid out, past the box that cuts it, so
-# a phrase the badge cuts is not whole, however little of it is missing.
+# whether every row lies inside the badge's box and the box of each element around the phrase that cuts what it cannot
+# hold. What an ellipsis or a clamp cuts off is still laid out, past the box that cuts it. An ellipsis leaves the text
+# wider than its box by what is missing, however little, so a row that reaches past a box's side at all is cut. A
+# clamp leaves a whole row under its box, and a row whose type is higher than its line reaches over the line's box
+# while it is whole, so there a row's middle says whether the box holds it.
 PHRASES_IN_THE_BADGE = """(phrases) => {
     const badge = document.querySelector("main[data-look='lampe'] .badge");
-    const inside = (row, box) =>
-        row.left >= box.left - 1 && row.right <= box.right + 1
-        && row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+    const inside = (row, box) => {
+        const middle = (row.top + row.bottom) / 2;
+        return row.left >= box.left && row.right <= box.right && middle >= box.top && middle <= box.bottom;
+    };
     const boxesThatCut = (text) => {
         const boxes = [badge.getBoundingClientRect()];
         for (let holder = text.parentElement; holder !== badge; holder = holder.parentElement) {

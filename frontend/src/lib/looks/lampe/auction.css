@@ -841,3 +841,12 @@
         font-size: calc(12 * var(--u));
     }
 }
+
+/* A phone narrower than 375 pixels leaves even that size too little: the header shrinks with the room while its keys
+   keep the size a thumb needs, so the badge gives up more than the unit does. There who gives stands a step smaller,
+   and a first name of six or seven letters has room to spare beside its verb. */
+@media (orientation: portrait) and (max-width: 374px) {
+    [data-look="lampe"] .badge .says.deal b {
+        font-size: calc(11 * var(--u));
+    }
+}
