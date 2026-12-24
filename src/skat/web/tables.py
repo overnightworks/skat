@@ -14,6 +14,7 @@ from skat.engine.narrowing import present
 from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.look_ids import StyleId  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.nudging import NudgeRefusal, nudge_states
+from skat.table.offered_commands import OfferedCommand  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.reacting import ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
 from skat.table.records import (
@@ -419,6 +420,13 @@ class TableAnswer(BaseModel):
     )
     bock: BockAnswer | None
     ended: EndedAnswer | None
+    offers: Annotated[
+        list[OfferedCommand],
+        Field(
+            description="The names of the commands, not of the tools, that you may start now; an abort and an end of "
+            "the series are your first yes, offered while no vote or proposal stands."
+        ),
+    ]
     reactions: list[ReactionAnswer]
 
 
@@ -653,6 +661,7 @@ def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
         style=view.style,
         bock=None if view.bock is None else BockAnswer(games_left=view.bock.games_left, factor=view.bock.factor),
         ended=ended_answer_of(view.ended),
+        offers=list(view.offers),
         reactions=[reaction_answer_of(view, thrown) for thrown in reactions],
     )
 
