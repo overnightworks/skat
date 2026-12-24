@@ -11,6 +11,7 @@ import {
     ROW_ID,
     settled,
     SKAT_KEY,
+    stubDevice,
     type FakeBrowser,
     type Step,
 } from "#lib/webPush.fixtures.ts";
@@ -24,6 +25,7 @@ const STORE = `PUT ${WEB_PUSH_SUBSCRIPTIONS_PATH}`;
 const REMOVE = `DELETE ${WEB_PUSH_SUBSCRIPTIONS_PATH}/${ROW_ID}`;
 
 type Module = typeof import("#lib/webPush.svelte.ts");
+type PushBlock = import("#lib/webPush.svelte.ts").PushBlock;
 
 // Each load is a page of its own; two share the browser as two tabs do.
 async function openPage(): Promise<Module> {
@@ -98,7 +100,7 @@ describe("turning push on", () => {
 
     it.each([
         { answer: "default" as const, blocked: false },
-        { answer: "denied" as const, blocked: true },
+        { answer: "denied" as const, blocked: "denied" },
     ])("does nothing more when the question ends with $answer", async ({ answer, blocked }) => {
         const browser = fakeBrowser();
         browser.answer = answer;
@@ -364,7 +366,7 @@ describe("a visit", () => {
         kept: Kept;
         permission?: NotificationPermission;
         requests: string[];
-        shown: { on: boolean; failed: boolean; blocked?: boolean };
+        shown: { on: boolean; failed: boolean; blocked?: PushBlock | false };
         subscribed: boolean;
     }>([
         {
@@ -436,7 +438,7 @@ describe("a visit", () => {
             kept: { choice: false, subscribed: false, row: false },
             permission: "denied",
             requests: [],
-            shown: { on: false, failed: false, blocked: true },
+            shown: { on: false, failed: false, blocked: "denied" },
             subscribed: false,
         },
     ])(
@@ -705,10 +707,12 @@ describe("where no push can be had", () => {
     it.each<{ place: string; arrange: () => void }>([
         { place: "in a call's frame", arrange: () => vi.stubGlobal("top", {}) },
         {
-            place: "in a browser without notifications",
-            arrange: () => Reflect.deleteProperty(window, "Notification"),
+            place: "in the frame of a browser without push",
+            arrange: () => {
+                vi.stubGlobal("top", {});
+                vi.stubGlobal("pushManager", undefined);
+            },
         },
-        { place: "in a browser without push", arrange: () => vi.stubGlobal("pushManager", undefined) },
     ])("shows no switch and visits nothing $place", async ({ arrange }) => {
         const browser = fakeBrowser();
         arrange();
@@ -719,6 +723,67 @@ describe("where no push can be had", () => {
 
         expect(page.pushSwitch()).toBeUndefined();
         expect(browser.requests).toEqual([]);
+    });
+
+    const noPushManager = (): void => {
+        vi.stubGlobal("pushManager", undefined);
+    };
+
+    it.each<{ browserKind: string; blocked: PushBlock; arrange: () => void }>([
+        {
+            browserKind: "an iPhone outside the Home Screen",
+            blocked: "homeScreen",
+            arrange: () => {
+                noPushManager();
+                stubDevice({ standalone: false, maxTouchPoints: 5 });
+            },
+        },
+        {
+            browserKind: "an iPhone outside the Home Screen without notifications",
+            blocked: "homeScreen",
+            arrange: () => {
+                Reflect.deleteProperty(window, "Notification");
+                stubDevice({ standalone: false, maxTouchPoints: 5 });
+            },
+        },
+        {
+            browserKind: "a Mac without push",
+            blocked: "browser",
+            arrange: () => {
+                noPushManager();
+                stubDevice({ standalone: false, maxTouchPoints: 0 });
+            },
+        },
+        {
+            browserKind: "an iPhone's Home Screen app without push",
+            blocked: "browser",
+            arrange: () => {
+                noPushManager();
+                stubDevice({ standalone: true, maxTouchPoints: 5 });
+            },
+        },
+        {
+            browserKind: "a touch browser that knows no Home Screen and no notifications",
+            blocked: "browser",
+            arrange: () => {
+                Reflect.deleteProperty(window, "Notification");
+                stubDevice({ maxTouchPoints: 5 });
+            },
+        },
+    ])("greys the switch and visits nothing in $browserKind", async ({ blocked, arrange }) => {
+        const browser = fakeBrowser();
+        arrange();
+        const page = await openPage();
+        window.localStorage.setItem(page.WANTED_KEY, "1");
+        window.localStorage.setItem(page.ROW_KEY, ROW_ID);
+
+        await page.visitPush();
+
+        expect(page.pushSwitch()).toEqual({ on: false, busy: false, failed: false, blocked });
+        expect(browser.requests).toEqual([]);
+        expect(browser.workers).toEqual([]);
+        expect(window.localStorage.getItem(page.ROW_KEY)).toBe(ROW_ID);
+        expect(chosen(page)).toBe(true);
     });
 
     it("still empties the device at a sign-out in a call's frame", async () => {
