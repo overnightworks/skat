@@ -266,9 +266,10 @@
 
 @media (orientation: landscape) {
     [data-look="lampe"][data-framed="true"] {
-        /* A wide frame leaves room beside the sheet: the windows grow into it. */
+        /* A wide frame leaves room beside the sheet: the windows grow into it, no higher than 330 px, since a nudge
+           jolts a window by a share of its height and the call app drops a press that moves 30 px. */
         --beside: max(0px, calc((100vw - var(--sheet-width) * var(--u)) / 2));
-        --window-width: max(calc(190 * var(--u)), min(calc(190 * var(--u) + var(--beside)), 44dvh));
+        --window-width: max(calc(190 * var(--u)), min(calc(190 * var(--u) + var(--beside)), 44dvh, 440px));
         --window-height: calc(var(--window-width) * 0.75);
         --own-window-width: calc(120 * var(--u));
         --own-window-height: calc(90 * var(--u));

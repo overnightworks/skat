@@ -112,6 +112,9 @@ OVER_A_PLATE = (
 # The call's three switches at the top left of an agent's window.
 SWITCHES_WIDTH = 86
 SWITCHES_HEIGHT = 32
+# A cowbell jolts a window by a share of its height, which stays under the 30 px at which the call app drops presses.
+TALLEST_WINDOW = 330
+LARGE_SCREENS = ((2544, 1300), (2560, 1440))
 RING = "rgb(1, 2, 3)"
 TURN_RING = "rgb(4, 5, 6)"
 MARK_THE_RINGS = f"""table => {{
@@ -490,6 +493,22 @@ def test_a_bid_and_a_hold_move_no_window_and_post_no_seats(
 
         assert window_boxes(frame) == boxes
         assert page.evaluate("messages.filter((message) => message.type === 'seats').length") == posted
+    assert page_errors == []
+
+
+def test_a_window_on_a_large_screen_stays_low_enough_to_jolt(
+    open_person: Callable[..., Page],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+) -> None:
+    table = dealt_table(open_person, framing_server, page_errors, {**PHONE, "server": framing_server})
+    with in_a_call(table.middlehand, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
+        for width, height in LARGE_SCREENS:
+            page.set_viewport_size({"width": width, "height": height})
+            frame.evaluate(TWO_FRAMES)
+            tallest = max(box["height"] for box in window_boxes(frame) if box is not None)
+            assert tallest <= TALLEST_WINDOW, f"{width}x{height}"
     assert page_errors == []
 
 
