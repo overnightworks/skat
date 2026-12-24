@@ -8,6 +8,7 @@ from skat.table.records import SERIES_LENGTH_STEP
 from skat.web.ready import TABLE_NEW_SERIES_SUFFIX, TABLE_NEXT_SETTINGS_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.browser import pass_on
 from tests.e2e.support.looks import NEXT_SERIES_SHEET, next_series_sheet
 from tests.e2e.support.passed_in_series import (
     CHANGE,
@@ -114,7 +115,7 @@ def test_the_seat_that_saves_the_next_series_never_sees_its_own_sheet_say_the_se
     expect(sheet.get_by_role("button", name=SAVE, exact=True)).to_be_disabled()
 
     # The stream delivers the new revision while the save is still unanswered.
-    answer = held[0].fetch()
+    answer = pass_on(held[0])
     expect(next_line(first)).to_contain_text(longer)
     held[0].fulfill(response=answer)
 

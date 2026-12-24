@@ -8,7 +8,11 @@ from playwright.sync_api import Locator, Page, expect
 from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.browser import (
+    NEW_TABLE_BUTTON,
+    pass_on,
+    record_page_errors,
+)
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.tables import (
@@ -296,7 +300,7 @@ def test_a_rule_switched_off_after_a_lost_answer_opens_a_table_without_it_under_
         if len(attempts) > 1:
             route.continue_()
         else:
-            route.fetch()
+            pass_on(route)
             route.abort()
 
     person.route(f"**{TABLES_PATH}", lose_the_first_answer)
@@ -518,7 +522,7 @@ def test_a_save_answered_after_the_list_already_holds_the_set_offers_the_set_onc
         if route.request.method == "GET":
             reads.append(route)
             return
-        saves.append((route, route.fetch()))
+        saves.append((route, pass_on(route)))
         reads[0].continue_()
 
     person.route(f"**{RULE_SETS_PATH}", hold_both_answers)
