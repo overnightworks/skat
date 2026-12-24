@@ -9,17 +9,58 @@ pytestmark = pytest.mark.integration
 # The first revision written for a pod that may run beside an older release; the earlier ones contracted freely.
 FIRST_CHECKED_REVISION = "0049"
 
+# Postgres prints a CASE on a line of its own, so a newline follows the word that joins it to what stands before.
+CASED = "CASE WHEN id > 5 THEN kept <> 'z' ELSE true END"
 SCRATCH = (
     "CREATE TABLE other (id integer PRIMARY KEY)",
     "CREATE TABLE scratch (id integer PRIMARY KEY, name text, kept text NOT NULL DEFAULT 'x', other_id integer,"
-    " status text, CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b')))",
+    " status text, colour text, level integer, tags text[],"
+    " CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b')),"
+    " CONSTRAINT scratch_colour_is_known CHECK (colour <> '' AND colour IN ('red', 'green', 'blue')),"
+    " CONSTRAINT scratch_level_is_known CHECK (level IN (1, 2, 3)),"
+    " CONSTRAINT scratch_tags_are_known CHECK (cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b']),"
+    # `id > 0` holds only in one arm, and stands last there, where a cut that opened the OR would set it free.
+    " CONSTRAINT scratch_named_or_ranked CHECK (name IS NULL OR (status IS NOT NULL AND id > 0)),"
+    f" CONSTRAINT scratch_kept_is_known CHECK (kept IN ('x', 'y') AND {CASED}),"
+    # `level > 0` holds only in the arm before the OR.
+    f" CONSTRAINT scratch_ranked_or_cased CHECK (level > 0 AND name IS NULL OR {CASED}),"
+    # `id < 100` stands only between the ANDs inside a CASE.
+    " CONSTRAINT scratch_bounded_in_a_case"
+    " CHECK (CASE WHEN id > 0 AND id < 100 AND name IS NULL THEN true ELSE false END),"
+    # The CASE opens a condition in parentheses, where Postgres prints a newline before it too.
+    f" CONSTRAINT scratch_either_beside_a_list CHECK (other_id IN (1, 2) AND ({CASED} OR id = 1)))",
     "CREATE UNIQUE INDEX scratch_other_while_kept ON scratch (other_id) WHERE kept = 'x'",
 )
-WIDEN_STATUS = (
-    "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-    "ADD CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b', 'c'))"
-)
+
+
+def replaced_check(name, condition):
+    return f"ALTER TABLE scratch DROP CONSTRAINT {name}, ADD CONSTRAINT {name} CHECK ({condition})"
+
+
+WIDEN_STATUS = replaced_check("scratch_status_is_known", "status IN ('a', 'b', 'c')")
+
+
 CONTRACTING_STEPS = {
+    "narrows a list that stands beside another condition": (
+        replaced_check("scratch_colour_is_known", "colour <> '' AND colour IN ('red', 'green')"),
+        "check",
+    ),
+    "narrows a list of numbers": (replaced_check("scratch_level_is_known", "level IN (1, 2)"), "check"),
+    "adds a condition beside a list": (
+        replaced_check(
+            "scratch_colour_is_known", "colour <> '' AND colour <> 'x' AND colour IN ('red', 'green', 'blue')"
+        ),
+        "check",
+    ),
+    "requires of every row what only one arm of an OR required": ("ALTER TABLE scratch ADD CHECK (id > 0)", "check"),
+    "requires of every row what only one arm before an OR CASE required": (
+        "ALTER TABLE scratch ADD CHECK (level > 0)",
+        "check",
+    ),
+    "requires of every row what stands between the ANDs inside a CASE": (
+        "ALTER TABLE scratch ADD CHECK (id < 100)",
+        "check",
+    ),
     "drops a table": ("DROP TABLE other", "table other is dropped"),
     "drops a column": ("ALTER TABLE scratch DROP COLUMN name", "column name is dropped"),
     "changes a column type": ("ALTER TABLE scratch ALTER COLUMN name TYPE varchar(5)", "changes its type"),
@@ -75,8 +116,7 @@ CONTRACTING_STEPS = {
         "check",
     ),
     "narrows a list of admitted values": (
-        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status IN ('a'))",
+        replaced_check("scratch_status_is_known", "status IN ('a')"),
         "check",
     ),
     "holds back a value that is already admitted": (
@@ -84,8 +124,7 @@ CONTRACTING_STEPS = {
         "check",
     ),
     "replaces a list with a format a listed value misses": (
-        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^a$')",
+        replaced_check("scratch_status_is_known", "status ~ '^a$'"),
         "check",
     ),
     "replaces nothing with a format on a column that had no list": (
@@ -117,11 +156,27 @@ EXPANDING_STEPS = {
     "adds a nullable column with a list check and no default": (
         "ALTER TABLE scratch ADD COLUMN mode text, ADD CHECK (mode IN ('a', 'b'))"
     ),
-    "replaces a list with a format every listed value meets": (
-        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^[a-z]$')"
+    "replaces a list with a format every listed value meets": replaced_check(
+        "scratch_status_is_known", "status ~ '^[a-z]$'"
     ),
     "adds a plain index": "CREATE INDEX scratch_name ON scratch (name)",
+    "widens a list that stands beside another condition": replaced_check(
+        "scratch_colour_is_known", "colour <> '' AND colour IN ('red', 'green', 'blue', 'white')"
+    ),
+    "widens a list of numbers": replaced_check("scratch_level_is_known", "level IN (1, 2, 3, 4)"),
+    "widens an array list and holds the new value back": (
+        replaced_check("scratch_tags_are_known", "cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b', 'c']")
+        + ", ADD CONSTRAINT tag_held_back CHECK (NOT (tags && ARRAY['c']))"
+    ),
+    "widens a list that stands before a CASE": replaced_check(
+        "scratch_kept_is_known", f"kept IN ('x', 'y', 'w') AND {CASED}"
+    ),
+    "gives a CASE that stood beside a list a check of its own": (
+        replaced_check("scratch_kept_is_known", "kept IN ('x', 'y')") + f", ADD CHECK ({CASED})"
+    ),
+    "gives a parenthesised CASE that stood beside a list a check of its own": (
+        replaced_check("scratch_either_beside_a_list", "other_id IN (1, 2)") + f", ADD CHECK ({CASED} OR id = 1)"
+    ),
 }
 
 
