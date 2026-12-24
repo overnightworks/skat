@@ -55,7 +55,7 @@ def _conditions(check: str) -> list[str]:
     parentheses around the whole of it, so that it reads the same alone and beside another. A check with an OR at that
     level stays whole: Postgres prints the arms without parentheses, so an AND there belongs to an arm.
     """
-    # Postgres prints a CASE that opens a check behind a newline.
+    # Postgres prints a CASE that opens a check, or a condition in parentheses, behind a newline.
     check = check.strip()
     depth = 0
     start = 0
@@ -71,7 +71,7 @@ def _conditions(check: str) -> list[str]:
             parts.append(check[start : token.start()])
             start = token.end()
     parts.append(check[start:])
-    return [part[1:-1] if _encloses(part) else part for part in parts]
+    return [(part[1:-1] if _encloses(part) else part).strip() for part in parts]
 
 
 @dataclass(frozen=True)

@@ -26,7 +26,9 @@ SCRATCH = (
     f" CONSTRAINT scratch_ranked_or_cased CHECK (level > 0 AND name IS NULL OR {CASED}),"
     # `id < 100` stands only between the ANDs inside a CASE.
     " CONSTRAINT scratch_bounded_in_a_case"
-    " CHECK (CASE WHEN id > 0 AND id < 100 AND name IS NULL THEN true ELSE false END))",
+    " CHECK (CASE WHEN id > 0 AND id < 100 AND name IS NULL THEN true ELSE false END),"
+    # The CASE opens a condition in parentheses, where Postgres prints a newline before it too.
+    f" CONSTRAINT scratch_either_beside_a_list CHECK (other_id IN (1, 2) AND ({CASED} OR id = 1)))",
     "CREATE UNIQUE INDEX scratch_other_while_kept ON scratch (other_id) WHERE kept = 'x'",
 )
 
@@ -171,6 +173,9 @@ EXPANDING_STEPS = {
     ),
     "gives a CASE that stood beside a list a check of its own": (
         replaced_check("scratch_kept_is_known", "kept IN ('x', 'y')") + f", ADD CHECK ({CASED})"
+    ),
+    "gives a parenthesised CASE that stood beside a list a check of its own": (
+        replaced_check("scratch_either_beside_a_list", "other_id IN (1, 2)") + f", ADD CHECK ({CASED} OR id = 1)"
     ),
 }
 
