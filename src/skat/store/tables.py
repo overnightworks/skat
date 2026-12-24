@@ -483,30 +483,16 @@ class _PostgresTableTransaction:
         )
 
     def forget_ended_before(self, cutoff: datetime) -> int:
-        # Whatever it writes hangs on a due table, so those are locked first, as every writer of several tables does.
-        lock_tables(
-            self._connection,
-            and_(
-                tables.c.ended_at <= cutoff,
-                or_(
-                    ~exists().where(game_list.c.table_id == tables.c.id),
-                    tables.c.closed_by_name.is_not(None),
-                ),
-            ),
-        )
-        gameless = (
-            select(tables.c.id)
-            .where(tables.c.ended_at <= cutoff, ~exists().where(game_list.c.table_id == tables.c.id))
-            .scalar_subquery()
-        )
+        due = tables.c.ended_at <= cutoff
+        without_a_game = and_(due, ~exists().where(game_list.c.table_id == tables.c.id))
+        naming_its_closer = and_(due, tables.c.closed_by_name.is_not(None))
+        # Whatever it writes hangs on one of these tables, so they are locked first, as every writer of several does.
+        lock_tables(self._connection, or_(without_a_game, naming_its_closer))
+        gameless = select(tables.c.id).where(without_a_game).scalar_subquery()
         self._connection.execute(delete(receipts).where(receipts.c.table_id.in_(gameless)))
         self._connection.execute(delete(series).where(series.c.table_id.in_(gameless)))
         deleted = self._connection.execute(delete(tables).where(tables.c.id.in_(gameless))).rowcount
-        self._connection.execute(
-            update(tables)
-            .where(tables.c.ended_at <= cutoff, tables.c.closed_by_name.is_not(None))
-            .values(closed_by_name=None)
-        )
+        self._connection.execute(update(tables).where(naming_its_closer).values(closed_by_name=None))
         return deleted
 
     def empty_wait(self, table_id: TableId, empty_seconds: int) -> EmptyWait:
