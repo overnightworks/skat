@@ -364,6 +364,8 @@ class TestReceiptsAndRollback:
                 transaction.store_leave(record.id, ANNA.account_id, -5, newest_wins=True)
                 transaction.store_next_deal(record.id, -5, replace=True)
                 transaction.store_ask_due(record.id, NOW)
+                transaction.stamp_empty_since(record.id)
+                transaction.save_book_entry(BookEntry(record.id, "account-mozart"))
                 transaction.add_table(a_table(table_id=table_id_of(2)), ANNA.display_name)
                 transaction.save_table(after_the_first_game(other), played_at=None)
                 transaction.store_ask_due(other.id, NOW)
@@ -377,6 +379,10 @@ class TestReceiptsAndRollback:
         assert (due_holds(transactions), due_next_deals(transactions), due_asks(transactions)) == ((), (), ())
         with transactions.begin() as transaction:
             assert transaction.table(table_id_of(2)) is None
+            assert transaction.empty_wait(record.id, 0) is EmptyWait.UNSET
+            assert transaction.book_accounts_at(record.id) == frozenset()
+            facts = transaction.paused_facts(other.id)
+            assert (facts.last_played_at, facts.opener_name) == (PLAYED_AT, ANNA.display_name)
         ended_at(transactions, other.id)
         assert read(transactions, other).last_series is None
         assert forgotten(transactions, ENDED_AT) == 1
