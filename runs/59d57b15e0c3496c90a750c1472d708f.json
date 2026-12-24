@@ -433,6 +433,11 @@
         "sample": "none",
         "recut": false
       }
+    },
+    {
+      "run": "ca6285745e974264aa5e8c575bf34f19-4",
+      "start_tip": "d1ad69e82492227ca5e726ff2d09e127f6465db9",
+      "follows": true
     }
   ]
 }
