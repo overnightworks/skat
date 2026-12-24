@@ -11,12 +11,12 @@ from sqlalchemy.exc import IntegrityError
 from skat.engine.baguette import GAMES_IN_A_BAGUETTE
 from skat.store.tables import PostgresTableTransactions
 from skat.table.member_place import BookEntry
-from skat.table.records import BaguetteOptions, Ending, EndReason, HandProgress, Receipt, Series, TableId, TableOptions
+from skat.table.records import BaguetteOptions, Ending, EndReason, HandProgress, Receipt, Series, TableOptions
 from skat.table.rules import CREATE_TABLE_COMMAND, EmptyWait
 from skat.table.transactions import DuplicateReceiptError, HeldChair, TableTransactions
 from tests.support.fake_tables import DealtWithoutTimeError, FakeTableStore, FreeChairReadyError
 from tests.support.played_game import a_passed_in_hand, after_the_first_game, table_in
-from tests.support.seated_tables import ANNA, BEN, CLEO, a_table, chairs_of
+from tests.support.seated_tables import ANNA, BEN, CLEO, a_table, chairs_of, table_id_of
 from tests.support.stored_game import ENDED_AT, ended_at, save
 
 if TYPE_CHECKING:
@@ -59,13 +59,9 @@ def transactions(side):
     return side.transactions
 
 
-def table_id(number):
-    return TableId(f"{number:032x}")
-
-
 def opened(transactions, number=1, **fields) -> TableRecord:
     """A stored table with Anna, Ben and Cleo seated and no hand dealt."""
-    record = a_table(table_id=table_id(number), **fields)
+    record = a_table(table_id=table_id_of(number), **fields)
     with transactions.begin() as transaction:
         transaction.add_table(record, ANNA.display_name)
     return record
@@ -174,8 +170,8 @@ class TestChairHolds:
         opened(transactions)
 
         with transactions.begin() as transaction:
-            transaction.store_leave(table_id(number), account, 60, newest_wins=True)
-            stored = transaction.hold_seconds_left(table_id(number))
+            transaction.store_leave(table_id_of(number), account, 60, newest_wins=True)
+            stored = transaction.hold_seconds_left(table_id_of(number))
 
         assert stored == {}
 
@@ -357,7 +353,7 @@ class TestReceiptsAndRollback:
                 transaction.store_leave(record.id, ANNA.account_id, -5, newest_wins=True)
                 transaction.store_next_deal(record.id, -5, replace=True)
                 transaction.store_ask_due(record.id, NOW)
-                transaction.add_table(a_table(table_id=table_id(2)), ANNA.display_name)
+                transaction.add_table(a_table(table_id=table_id_of(2)), ANNA.display_name)
                 raise AbandonedError
 
         with pytest.raises(AbandonedError):
@@ -366,7 +362,7 @@ class TestReceiptsAndRollback:
         assert replayed(transactions, "one") is None
         assert (due_holds(transactions), due_next_deals(transactions), due_asks(transactions)) == ((), (), ())
         with transactions.begin() as transaction:
-            assert transaction.table(table_id(2)) is None
+            assert transaction.table(table_id_of(2)) is None
 
 
 class TestEndingATable:

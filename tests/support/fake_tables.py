@@ -296,8 +296,6 @@ class FakeTableStore:
             self.tables[table_id.value] = replace(table, ask_due_at=at)
         elif at is None:
             self.ended_ask_due.pop(table_id.value, None)
-        elif table is not None:
-            self.ended_ask_due[table_id.value] = at
 
     def live_end_asks(self) -> tuple[LiveAsk, ...]:
         return tuple(
