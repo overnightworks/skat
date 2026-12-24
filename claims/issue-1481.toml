@@ -1,8 +1,0 @@
-claim_id = "b717e4dd476548369ea1dc98f8bd1500"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "f8b1969b9927fa5008a59cdd3610240f68d7f0c2"
-branch = "claude/issue-1481-people-keys"
-scope = ["docs/ARCHITECTURE.md", "src/skat/store/accounts.py", "src/skat/store/sign_in.py", "src/skat/web/settings.py", "src/skat/web/sign_in.py", "tests/store/test_sign_in_stores.py", "tests/support/in_memory_stores.py", "tests/web/test_settings.py", "tests/web/test_sign_in_config.py", "tests/web/test_sign_in_routes.py"]
-opened_commit = "288ad1c8e230261dda1121b07847c61a83ee7a18"
-whole_reason = "Each part is a few lines and all of them are what platform waits for before it hands over the two keys."
