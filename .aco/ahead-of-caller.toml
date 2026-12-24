@@ -29,9 +29,19 @@ item = "overnightworks/platform#953"
 reason = "Only the people routes' export reaches this shape, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
 
 [[code]]
+path = "src/skat/store/person_census.py"
+item = "overnightworks/platform#953"
+reason = "Only the people routes' dry run reaches this count, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
+
+[[code]]
+path = "src/skat/table/leaving.py"
+item = "overnightworks/platform#953"
+reason = "Only the dry run's count asks who leaves a table, and the server mounts the people routes only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
+
+[[code]]
 path = "src/skat/store/passed_in_hands.py"
 item = "#815"
-reason = "Only a table with „Brötchen und Baguette“ on reads or writes these rows, and no request can switch the variant on until #815's switch does, so until then the store runs only in tests."
+reason = "Only a table with „Brötchen und Baguette“ on writes these rows, and no request can switch the variant on until #815's switch does; the person export, itself ahead of its caller under platform#953, reads them for every subject."
 
 [[code]]
 path = "src/skat/table/auction.py"

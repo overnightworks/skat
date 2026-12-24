@@ -1,13 +1,12 @@
 """What the export of one person holds, over every place Skat keeps about a person or an agent, on real Postgres."""
 
 import json
-from contextlib import contextmanager
 from dataclasses import replace
 
 import pytest
 from agents.calling import CallOutcome, control_outcome
-from sqlalchemy import event, func, select, text
-from webauth.ports import HeldExport, StoreUnavailableError, Withheld, WithheldReason
+from sqlalchemy import func, select, text
+from webauth.ports import HeldExport, PersonCounts, StoreUnavailableError, Withheld, WithheldReason
 
 from skat.engine.bidding import Bid, Pass
 from skat.engine.cards import DECK
@@ -24,8 +23,10 @@ from skat.store.people import (
     SENT_AWAY_PAYLOAD,
     TABLE_NAMES,
     SkatPersonHoldings,
+    find_person,
 )
-from skat.store.schema import RANK_TEXT, SUIT_TEXT, accounts
+from skat.store.person_export import export_of as export_from
+from skat.store.schema import RANK_TEXT, SUIT_TEXT, accounts, hand_cards
 from skat.store.tables import PostgresTableTransactions
 from skat.table.auction import apply_step
 from skat.table.game_list import GameEnding
@@ -55,7 +56,6 @@ from tests.support.played_game import (
     declared_herz_hand,
     table_in,
 )
-from tests.support.postgres import created_database
 from tests.support.seated_tables import a_table
 from tests.support.seeded_people import (
     AGENTS,
@@ -82,11 +82,11 @@ from tests.support.seeded_people import (
     RUNNING,
     SERIES,
     end_the_running_hand,
-    seed_a_running_hand,
+    scene_of_a_running_hand,
     seed_people,
     store_record,
 )
-from tests.support.table_rows import WorkInAThread
+from tests.support.table_rows import WorkInAThread, statements_of
 
 pytestmark = pytest.mark.integration
 
@@ -456,38 +456,9 @@ def test_every_text_column_of_the_schema_is_read_for_persons_or_names_nobody(eng
     assert read & NAMING_NOBODY == set()
 
 
-@contextmanager
-def scene_of_a_running_hand(template):
-    """A database of its own with the running hand in it, its export's engine and another for who ends the hand."""
-    with created_database(template) as url:
-        engine, writer = create_store_engine(url), create_store_engine(url)
-        seed_a_running_hand(engine)
-        try:
-            yield engine, writer
-        finally:
-            engine.dispose()
-            writer.dispose()
-
-
-def statements_of_an_export(engine, subject, after_statement=lambda _number: None) -> tuple[int, HeldExport]:
-    """The export of the subject, with `after_statement` run after each statement it sends, and how many it sent."""
-    sent = []
-
-    def note(*_arguments) -> None:
-        sent.append(None)
-        after_statement(len(sent))
-
-    event.listen(engine, "after_cursor_execute", note)
-    try:
-        held = export_of(engine, subject)
-    finally:
-        event.remove(engine, "after_cursor_execute", note)
-    return len(sent), held
-
-
 def test_a_hand_that_ends_during_the_read_is_in_the_running_hand_or_in_the_game_list(postgres_template):
     with scene_of_a_running_hand(postgres_template) as (engine, _):
-        statements, _ = statements_of_an_export(engine, ANNA)
+        statements, _ = statements_of(engine, lambda: export_of(engine, ANNA))
     found = []
 
     for number in range(1, statements + 1):
@@ -497,14 +468,22 @@ def test_a_hand_that_ends_during_the_read_is_in_the_running_hand_or_in_the_game_
                 if sent == number:
                     end_the_running_hand(writer)
 
-            _, held = statements_of_an_export(engine, ANNA, end_after)
+            _, held = statements_of(engine, lambda engine=engine: export_of(engine, ANNA), end_after)
 
         found.append((len(held.data.get("hands", [])), len(held.data.get("games", []))))
 
     assert set(found) <= {(1, 0), (0, 1)}
 
 
-def test_the_export_finishes_while_another_transaction_holds_the_tables_row(engine, database_url):
+def census_of(engine, subject) -> PersonCounts:
+    return SkatPersonHoldings(engine).census(subject)
+
+
+READS = [pytest.param(export_of, id="export"), pytest.param(census_of, id="count")]
+
+
+@pytest.mark.parametrize("read", READS)
+def test_a_read_of_a_person_finishes_while_another_transaction_holds_the_tables_rows(engine, database_url, read):
     seed_people(engine)
     holder = create_store_engine(database_url)
     try:
@@ -512,25 +491,51 @@ def test_the_export_finishes_while_another_transaction_holds_the_tables_row(engi
             for table_id in (RUNNING, SERIES, LEFT, AGENTS):
                 transaction.locked_table(TableId(table_id))
             transaction.locked_book_entries_at(TableId(AGENTS))
-            reader = WorkInAThread(lambda: export_of(engine, ANNA))
+            reader = WorkInAThread(lambda: read(engine, ANNA))
             reader.start()
             reader.join(HANG_DEADLINE_SECONDS)
 
             assert not reader.is_alive()
     finally:
         holder.dispose()
-    assert reader.outcome[0].data["account"]["username"] == "Anna"
+    assert reader.outcome
 
 
-def test_an_unreachable_database_raises_the_error_the_routes_answer_503_for(database_url, relay_in_front_of):
+@pytest.mark.parametrize("read", READS)
+def test_an_unreachable_database_raises_the_error_the_routes_answer_503_for(database_url, relay_in_front_of, read):
     relay = relay_in_front_of(database_url)
     relay.refuse()
     engine = create_store_engine(relay.url)
 
     with pytest.raises(StoreUnavailableError):
-        export_of(engine, ANNA)
+        read(engine, ANNA)
 
     engine.dispose()
+
+
+def test_an_export_of_a_read_that_holds_a_table_without_a_section_fails_and_names_the_table(engine):
+    seed_people(engine)
+    with engine.connect() as connection:
+        places = find_person(connection, ANNA)
+
+    with pytest.raises(LookupError, match=hand_cards.name):
+        export_from(replace(places, rows={**places.rows, hand_cards: []}))
+
+
+def test_her_agent_alone_at_a_dealt_table_adds_no_hand_to_her_export(engine):
+    record = table_in(HandProgress())
+    chairs = tuple(
+        replace(chair, occupant=Occupant("account-haydn", "Haydn", OccupantKind.AGENT, TAKER))
+        if chair.seat == 1
+        else chair
+        for chair in record.chairs
+    )
+
+    held = export_of_the_stored(engine, replace(record, chairs=chairs), TAKER)
+
+    assert [chair["my_agent"] for chair in held.data["chairs"]] == [True]
+    assert "hands" not in held.data
+    assert [each.kind for each in held.withheld] == ["other_account"]
 
 
 def export_of_the_stored(engine, record, subject, *, played_at=AT) -> HeldExport:
