@@ -1,7 +1,7 @@
 """In a call every chair of the new look is a window with nothing of Skat in it, which no turn moves."""
 
 import uuid
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -643,6 +643,35 @@ def test_a_bid_and_a_hold_move_no_window_and_post_no_seats(
 
         assert window_boxes(frame) == boxes
         assert page.evaluate("messages.filter((message) => message.type === 'seats').length") == posted
+    assert page_errors == []
+
+
+def test_a_first_trick_moves_no_window_of_the_frame_that_has_its_taker_at_the_far_right(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+) -> None:
+    table = deal_long_named_table(open_person, framing_server, member_of, page_errors, DeclaringTable)
+    table_id = table.declaring.table_id
+    with ExitStack() as calls:
+        frames = {
+            seat: calls.enter_context(in_a_call(person, browser_coverage, framing_server, table_id, page_errors))[1]
+            for seat, person in table.pages.items()
+        }
+        boxes = {}
+        for seat, frame in frames.items():
+            frame.evaluate(TWO_FRAMES)
+            boxes[seat] = window_boxes(frame)
+
+        table.play_out(THREE_CHAIRS)
+        # Each viewer sees the next seat at the far left and the one after it at the far right.
+        viewer = table.turn_seat() % THREE_CHAIRS + 1
+        expect(frames[viewer].locator(".chair[data-place='right'] .pile i").first).to_be_visible()
+        frames[viewer].evaluate(TWO_FRAMES)
+
+        assert window_boxes(frames[viewer]) == boxes[viewer]
     assert page_errors == []
 
 
