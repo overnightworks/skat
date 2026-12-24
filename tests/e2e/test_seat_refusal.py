@@ -16,10 +16,10 @@ from playwright.sync_api import expect
 from skat.table.records import SERIES_LENGTH_DEFAULT
 from skat.web.mcp import SIT_DOWN_TOOL
 from skat.web.tables import TABLE_SIT_SUFFIX, TABLES_PATH
-from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.kit_words import kit_text
+from tests.e2e.support.lobby import sit_keys
 from tests.e2e.support.people import DESKTOP, PHONE, McpAgent
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.server import skat_on_new_database
@@ -116,8 +116,7 @@ def shown_on_top(shown: Locator) -> bool:
 def sit_key_in_lobby(guest: Page, server: RunningServer, owner_name: str) -> Locator:
     """The lobby key that sits the guest at the table `owner_name` opened."""
     open_start_page(guest, server)
-    title = text(SOURCE_LANGUAGE, "lobby.title", name=owner_name)
-    return guest.get_by_role("button", name=text(SOURCE_LANGUAGE, "lobby.sitAt", title=title))
+    return sit_keys(guest, owner_name)
 
 
 def sentence(person: Page, words: str) -> Locator:

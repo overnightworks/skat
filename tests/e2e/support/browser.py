@@ -13,7 +13,7 @@ from tests.support.sign_in_settings import LOGIN_GROUP
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from playwright.sync_api import ConsoleMessage, Page, Request, Route
+    from playwright.sync_api import APIResponse, ConsoleMessage, Page, Request, Route
 
     from tests.e2e.support.server import RunningServer
 
@@ -42,6 +42,9 @@ CHROMIUM_ERROR_PAGE_URL = "chrome-error://chromewebdata/"
 # A tap target is at least this many CSS pixels on each side.
 TAP_TARGET_PIXELS = 44
 REPORTING_QUERY = "?reported"
+# A request on a connection the server closed for idling meets a reset. Playwright retries only that error, so sending
+# a request again, a write included, is safe.
+RESET_RETRIES = 3
 
 
 def serving(page: Page) -> Callable[[float], object]:
@@ -49,6 +52,13 @@ def serving(page: Page) -> Callable[[float], object]:
     requests of the app a poll waits for, only while the page's own thread waits.
     """
     return lambda seconds: page.wait_for_timeout(seconds * 1000)
+
+
+def pass_on(
+    route: Route, *, url: str | None = None, headers: dict[str, str] | None = None, max_redirects: int | None = None
+) -> APIResponse:
+    """The server's answer to the routed request, sent on by Playwright, whose idle connection the server may close."""
+    return route.fetch(url=url, headers=headers, max_redirects=max_redirects, max_retries=RESET_RETRIES)
 
 
 def wait_until_sent_requests_are_reported(page: Page) -> None:
@@ -145,7 +155,7 @@ def sign_in_at_issuer(
         first_hop = None
         url = request.url
         for _ in range(MAX_REDIRECT_HOPS):
-            hop = route.fetch(url=url, headers=headers, max_redirects=0)
+            hop = pass_on(route, url=url, headers=headers, max_redirects=0)
             first_hop = first_hop or hop
             if urlsplit(url).path == AUTH_START_PATH:
                 started.append(url)

@@ -15,7 +15,10 @@ from skat.table.auction import AuctionAction
 from skat.web.call import CALL_ORIGIN_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import BiddingTable, position_of, step, word_said_by
-from tests.e2e.support.browser import NEW_TABLE_BUTTON
+from tests.e2e.support.browser import (
+    NEW_TABLE_BUTTON,
+    pass_on,
+)
 from tests.e2e.support.browser_coverage import served_from
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
@@ -381,7 +384,7 @@ def test_a_bid_step_reads_the_keys_again_and_a_chair_whose_key_differs_closes_it
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
 
         def answer_a_differing_key_for_the_middle_chair(route: Route) -> None:
-            answer = route.fetch()
+            answer = pass_on(route)
             read = answer.json()
             read["keys"] = sorted(read["keys"], key=lambda entry: entry["seat"])
             read["keys"][1]["key"] = FOREIGN_KEY
@@ -522,7 +525,7 @@ def test_a_view_that_arrives_while_the_keys_are_read_is_answered_with_a_read_of_
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, other_seats=(2,)) as call:
         held: list[tuple[Route, APIResponse]] = []
         # The answer is read now and handed to the page later, so it is the keys of the view before the stand-up.
-        call.visitor.route("**/person-keys", lambda route: held.append((route, route.fetch())))
+        call.visitor.route("**/person-keys", lambda route: held.append((route, pass_on(route))))
         greet(call)
         until(call, lambda: len(held) == 1)
 

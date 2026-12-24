@@ -18,6 +18,7 @@ from skat.web.constants import (
 )
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.browser import pass_on
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.render_pass import (
     FURTHER_LANGUAGES,
@@ -104,7 +105,7 @@ def error_page(visit: Visit) -> Page:
     person = visit.open_signed_in(console=False)
     person.route(
         f"{visit.server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}",
-        lambda route: route.fulfill(response=route.fetch(url=f"{visit.server.base_url}/")),
+        lambda route: route.fulfill(response=pass_on(route, url=f"{visit.server.base_url}/")),
     )
     person.goto(f"{visit.server.base_url}{ROUTE_THAT_DOES_NOT_EXIST}")
     expect(person.get_by_text(text(visit.language, "app.pageNotFound"))).to_be_visible()
