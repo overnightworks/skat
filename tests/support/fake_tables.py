@@ -48,6 +48,7 @@ if TYPE_CHECKING:
 
     from skat.table.game_cards import GameCards
     from skat.table.member_place import BookEntry
+    from skat.table.records import PlayedSeries
 
 
 class FreeChairReadyError(Exception):
@@ -72,6 +73,8 @@ class FakeTableStore:
         self.receipts: dict[tuple[str, str], Receipt] = {}
         self.ended_at: dict[str, datetime] = {}
         self.with_games: set[str] = set()
+        self.recorded_series: dict[str, PlayedSeries] = {}
+        self.ended_ask_due: dict[str, datetime] = {}
         self.empty_since_by_table: dict[str, datetime | None] = {}
         self.last_played_at: dict[str, datetime] = {}
         self.opener_names: dict[str, str] = {}
@@ -90,6 +93,8 @@ class FakeTableStore:
                 self.receipts,
                 self.ended_at,
                 self.with_games,
+                self.recorded_series,
+                self.ended_ask_due,
                 self.empty_since_by_table,
                 self.last_played_at,
                 self.opener_names,
@@ -106,6 +111,8 @@ class FakeTableStore:
                 self.receipts,
                 self.ended_at,
                 self.with_games,
+                self.recorded_series,
+                self.ended_ask_due,
                 self.empty_since_by_table,
                 self.last_played_at,
                 self.opener_names,
@@ -149,7 +156,18 @@ class FakeTableStore:
         if table.dealer is not None and table.id.value not in self.last_played_at:
             message = f"table {table.id.value} is dealt and holds no last played time"
             raise DealtWithoutTimeError(message)
+        self._record_series(table)
         self.tables[table.id.value] = table
+
+    def _record_series(self, table: TableRecord) -> None:
+        """Keep what outlives the record's series, as the store's rows do: that a game was played, and the latest
+        series with a game or a booking.
+        """
+        played = current_series_of(table)
+        if played.game_list:
+            self.with_games.add(table.id.value)
+        if played.game_list or holds_booking(played):
+            self.recorded_series[table.id.value] = played
 
     def save_turn_state(self, table_id: TableId, chair: Chair) -> None:
         table = self.tables[table_id.value]
@@ -176,12 +194,15 @@ class FakeTableStore:
 
     def end_table(self, table_id: TableId, at: datetime, ending: Ending) -> None:
         table = self.tables[table_id.value]
-        played = current_series_of(table)
-        last_series = played if table.game_list or holds_booking(played) else None
-        self.tables[table_id.value] = EndedTable(table.id, table.version + 1, ending, last_series)
+        # A scenario plants records past `save_table`, so the ending one is recorded here too.
+        self._record_series(table)
+        self.tables[table_id.value] = EndedTable(
+            table.id, table.version + 1, ending, self.recorded_series.get(table_id.value)
+        )
         self.ended_at[table_id.value] = at
-        if table.game_list:
-            self.with_games.add(table_id.value)
+        if table.ask_due_at is not None:
+            self.ended_ask_due[table_id.value] = table.ask_due_at
+        self.holds = {key: due for key, due in self.holds.items() if key[0] != table_id.value}
         self.last_played_at.pop(table_id.value, None)
         self.opener_names.pop(table_id.value, None)
         self.next_deals.pop(table_id.value, None)
@@ -200,8 +221,7 @@ class FakeTableStore:
             self.receipts = {
                 key: receipt for key, receipt in self.receipts.items() if receipt.table_id.value != table_id
             }
-            self.holds = {key: due for key, due in self.holds.items() if key[0] != table_id}
-            self.next_deals.pop(table_id, None)
+            self.ended_ask_due.pop(table_id, None)
         for table_id in due & self.with_games:
             ended = self.tables[table_id]
             self.tables[table_id] = replace(ended, ending=replace(ended.ending, closed_by_name=None))
@@ -262,17 +282,22 @@ class FakeTableStore:
         return tuple(TableId(table_id) for _, table_id in due[:limit])
 
     def due_asks(self, now: datetime, limit: int) -> tuple[TableId, ...]:
-        due = sorted(
-            (table.ask_due_at, table_id)
+        live = {
+            table_id: table.ask_due_at
             for table_id, table in self.tables.items()
-            if isinstance(table, TableRecord) and table.ask_due_at is not None and table.ask_due_at <= now
-        )
+            if isinstance(table, TableRecord) and table.ask_due_at is not None
+        }
+        due = sorted((at, table_id) for table_id, at in (live | self.ended_ask_due).items() if at <= now)
         return tuple(TableId(table_id) for _, table_id in due[:limit])
 
     def store_ask_due(self, table_id: TableId, at: datetime | None) -> None:
         table = self.tables.get(table_id.value)
         if isinstance(table, TableRecord):
             self.tables[table_id.value] = replace(table, ask_due_at=at)
+        elif at is None:
+            self.ended_ask_due.pop(table_id.value, None)
+        elif table is not None:
+            self.ended_ask_due[table_id.value] = at
 
     def live_end_asks(self) -> tuple[LiveAsk, ...]:
         return tuple(
