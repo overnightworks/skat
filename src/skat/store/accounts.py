@@ -27,7 +27,7 @@ def account_of(row: Row[Any]) -> AccountRecord:
 
 
 class PostgresAccounts(SubjectUserStore):
-    """The accounts of one sign-in entry, in the entry's transaction; the account's id is the issuer's subject.
+    """The accounts on one connection, in the transaction its caller holds; the account's id is the issuer's subject.
 
     `get` compares the id exactly, because Postgres compares text under a deterministic collation by its bytes.
     """
