@@ -2,9 +2,11 @@ import random
 from typing import TYPE_CHECKING
 
 import pytest
+from hypothesis import given
 
 from skat.engine.cards import DECK
 from skat.engine.deal import SEATS, Position, deal, draw_dealer, next_dealer, positions_from, seats_from
+from tests.support.engine_strategies import deals
 
 if TYPE_CHECKING:
     from collections.abc import MutableSequence
@@ -44,14 +46,6 @@ def test_next_deal_goes_to_the_next_seat_and_rotates_through_every_seat():
     for _ in range(2):
         dealers.append(next_dealer(dealers[-1]))
     assert sorted(dealers) == [1, 2, 3]
-
-
-def test_deal_gives_each_player_ten_cards_and_the_skat_two_without_overlap():
-    dealt = deal(seeded(7))
-    everything = [card for hand in dealt.hands.values() for card in hand] + list(dealt.skat)
-    assert [len(hand) for hand in dealt.hands.values()] == [10, 10, 10]
-    assert len(dealt.skat) == 2
-    assert sorted(everything, key=DECK.index) == list(DECK)
 
 
 def test_deal_hands_out_three_then_skat_two_then_four_then_three():
@@ -113,3 +107,13 @@ def test_the_dealer_is_drawn_first_so_the_deal_after_it_differs_from_a_deal_on_a
     draw_dealer(source)
 
     assert deal(source) != deal(seeded(11))
+
+
+@given(deals())
+def test_a_deal_hands_out_the_32_different_cards_as_three_tens_and_a_skat_of_two(dealt) -> None:
+    hands = tuple(dealt.hands.values())
+    assert [len(hand) for hand in hands] == [10, 10, 10]
+    assert len(dealt.skat) == 2
+    everything = [card for hand in hands for card in hand] + list(dealt.skat)
+    assert len(set(everything)) == 32
+    assert set(everything) == set(DECK)

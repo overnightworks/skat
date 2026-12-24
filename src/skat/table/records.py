@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from skat.engine.ramsch import RamschOptions
     from skat.engine.schieberamsch import DeclareGrandHand, Push, PushingRule, Put, Take
     from skat.engine.tricks import CardPlayed
-    from skat.table.game_list import GameEntry
+    from skat.table.game_list import GameEntry, PassedInHand
     from skat.table.look_ids import StyleId
 
 TABLE_ID_BYTES: Final = 16
@@ -32,6 +32,8 @@ SERIES_LENGTH_STEP: Final = 3
 SERIES_LENGTH_MIN: Final = 3
 SERIES_LENGTH_MAX: Final = 99
 SERIES_LENGTH_DEFAULT: Final = 36
+BAGUETTE_PENALTY_MIN: Final = 1
+BAGUETTE_PENALTY_MAX: Final = 1000
 _TABLE_ID = re.compile(TABLE_ID_PATTERN)
 
 
@@ -155,6 +157,18 @@ class GiveUpOptions:
 
 
 @dataclass(frozen=True)
+class BaguetteOptions:
+    """The house rule „Brötchen und Baguette“: the points its penalty takes."""
+
+    penalty: int = 50
+
+    def __post_init__(self) -> None:
+        if not BAGUETTE_PENALTY_MIN <= self.penalty <= BAGUETTE_PENALTY_MAX:
+            message = f"a Baguette penalty runs from {BAGUETTE_PENALTY_MIN} to {BAGUETTE_PENALTY_MAX} points"
+            raise ValueError(message)
+
+
+@dataclass(frozen=True)
 class TableOptions:
     """The rule options a series is played with; they stay fixed for that series and the default is the official rules.
 
@@ -163,6 +177,7 @@ class TableOptions:
     `bock` makes the table deal Bock rounds as its triggers and overlap say; None plays without.
     `ramsch` makes the table play a Ramsch where its occasion says, a hand all three pass instead of passing it in;
     None plays the International Skat Order, which has no Ramsch. `give_up` holds the special rules of giving up.
+    `baguette` makes the table keep who sat in each hand all three pass in; None plays without.
     """
 
     show_running_points: bool = False
@@ -170,6 +185,7 @@ class TableOptions:
     bock: BockOptions | None = None
     ramsch: RamschSetting | None = None
     give_up: GiveUpOptions = GiveUpOptions()
+    baguette: BaguetteOptions | None = None
 
 
 @dataclass(frozen=True)
@@ -621,12 +637,12 @@ class EntryTraces:
 
 @dataclass(frozen=True)
 class TableRecord:
-    """A table as stored; its game list outlives every deal of its series and goes with the next series' first deal
-    or with the table. `bock` holds the pending Bock rounds, none at a table without Bock and after a series' end.
-    `style` is the look the whole table shares; it stays over hands and series. `waiting_since` is the time its version
-    last changed, which the service stamps where it saves a change of the version; `ask_due_at` is the time the next
-    pulse of an ask falls due, stamped with it and None while no agent sits there or no ask is left. `traces` are the
-    traces its version and its acts entered in."""
+    """A table as stored; its game list and the hands all three passed in, kept only with the Baguette option, outlive
+    every deal of their series and go with the next series' first deal or with the table. `bock` holds the pending Bock
+    rounds, none at a table without Bock and after a series' end. `style` is the look the whole table shares; it stays
+    over hands and series. `waiting_since` is the time its version last changed, which the service stamps where it saves
+    a change of the version; `ask_due_at` is the time the next pulse of an ask falls due, stamped with it and None while
+    no agent sits there or no ask is left. `traces` are the traces its version and its acts entered in."""
 
     id: TableId
     version: int
@@ -635,6 +651,7 @@ class TableRecord:
     hand: Deal | None
     progress: HandProgress
     game_list: tuple[GameEntry, ...]
+    passed_in_hands: tuple[PassedInHand, ...]
     series: Series | None
     options: TableOptions
     bock: BockRounds

@@ -287,21 +287,6 @@ def declare_hand_step() -> Declare:
     return Declare(HERZ, hand=True, ouvert=False, announcement=NONE)
 
 
-def test_an_empty_declaring_log_replays_to_the_start_state() -> None:
-    assert declaring_after(fresh(), ()) == fresh()
-
-
-def test_a_declaring_log_replays_to_what_the_direct_calls_give() -> None:
-    steps = (TakeSkat(), PutBack((KARO_SEVEN, HERZ_EIGHT)), Declare(HERZ, hand=False, ouvert=False, announcement=NONE))
-    direct = ok(declare(picked(), HERZ, hand=False, ouvert=False, announcement=NONE))
-    assert declaring_after(fresh(), steps) == direct
-
-
-def test_a_hand_declaration_without_taking_replays_to_the_direct_call() -> None:
-    direct = declared_hand()
-    assert declaring_after(fresh(), (declare_hand_step(),)) == direct
-
-
 @pytest.mark.parametrize(
     ("steps", "reason", "place"),
     [

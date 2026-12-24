@@ -34,6 +34,7 @@ from skat.table.member_view import act_traces
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from sqlalchemy import Column
     from sqlalchemy.engine import Engine
 
     from skat.engine.bidding import AuctionStep
@@ -141,6 +142,8 @@ def allow_saves_without_a_stamp(engine: Engine) -> None:
 NEWER_COLUMNS = (
     series.c.give_up_refusing_costs_schneider,
     rule_sets.c.give_up_refusing_costs_schneider,
+    series.c.baguette_penalty,
+    rule_sets.c.baguette_penalty,
     hands.c.give_up_offer,
     hands.c.give_up_demanded,
     game_list.c.demanded,
@@ -156,8 +159,13 @@ def allow_saves_of_a_newer_store(engine: Engine) -> None:
     """The tables of an old revision made to take the saves of this release, which write the columns the migrations
     after the old revision add; `migrate_after_saves` takes them away again before those migrations add them.
     """
+    add_columns(engine, NEWER_COLUMNS)
+
+
+def add_columns(engine: Engine, columns: tuple[Column, ...]) -> None:
+    """The tables of an old revision given columns of this release, so this release reads and writes them."""
     with engine.begin() as connection:
-        for column in NEWER_COLUMNS:
+        for column in columns:
             definition = CreateColumn(column).compile(dialect=engine.dialect)
             connection.execute(text(f"ALTER TABLE {column.table.name} ADD COLUMN {definition}"))  # noqa: S608 - the schema's columns
 

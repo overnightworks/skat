@@ -24,7 +24,7 @@ from tests.support.attendance import streaming
 
 if TYPE_CHECKING:
     from skat.engine.deal import Deal
-    from skat.table.game_list import GameEntry
+    from skat.table.game_list import GameEntry, PassedInHand
 
 NOBODY_CONNECTED = streaming()
 ANNA = Actor(account_id="account-anna", display_name="Anna")
@@ -54,6 +54,7 @@ def a_table(
     hand: Deal | None = None,
     progress: HandProgress | None = None,
     game_list: tuple[GameEntry, ...] = (),
+    passed_in_hands: tuple[PassedInHand, ...] = (),
     series: Series | None = None,
     options: TableOptions | None = None,
     bock: BockRounds | None = None,
@@ -72,6 +73,7 @@ def a_table(
         hand=hand,
         progress=progress or HandProgress(),
         game_list=game_list,
+        passed_in_hands=passed_in_hands,
         series=series,
         options=options or TableOptions(),
         bock=bock or BockRounds.start(),
