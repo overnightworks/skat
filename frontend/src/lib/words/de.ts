@@ -450,6 +450,8 @@ export type Words = {
     readonly "sound.pushWorking": string;
     readonly "sound.pushFailed": string;
     readonly "sound.pushBlocked": string;
+    readonly "sound.pushNeedsHomeScreen": string;
+    readonly "sound.pushUnsupported": string;
     readonly "sound.vibration": string;
     readonly "sound.motionDezent": string;
     readonly "sound.motionVerspielt": string;
@@ -1181,6 +1183,8 @@ export const words: Words = {
     "sound.pushWorking": "Einen Moment …",
     "sound.pushFailed": "Das hat nicht geklappt. Versuch es noch einmal.",
     "sound.pushBlocked": "Benachrichtigungen sind für Skat gesperrt. Das änderst du in den Einstellungen.",
+    "sound.pushNeedsHomeScreen": "Leg Skat auf den Home-Bildschirm, dann geht es.",
+    "sound.pushUnsupported": "Dieser Browser kann das nicht.",
     "sound.vibration": "Vibration",
     "sound.motionDezent": "dezent",
     "sound.motionVerspielt": "verspielt",

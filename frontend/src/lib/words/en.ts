@@ -555,6 +555,8 @@ const translated = {
     "sound.pushWorking": "One moment …",
     "sound.pushFailed": "That didn't work. Try again.",
     "sound.pushBlocked": "Notifications are blocked for Skat. You can change that in the settings.",
+    "sound.pushNeedsHomeScreen": "Put Skat on your Home Screen, then it works.",
+    "sound.pushUnsupported": "This browser can't do that.",
     "sound.vibration": "Vibration",
     "sound.motionDezent": "subtle",
     "sound.motionVerspielt": "playful",
