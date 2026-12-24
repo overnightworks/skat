@@ -465,6 +465,38 @@ def test_a_watchers_near_chair_keeps_its_cards_and_tricks_clear_of_the_keys(
     assert page_errors == []
 
 
+def expect_the_agents_window_to_keep_its_place(page: Page, frame: Frame, name: str) -> None:
+    """Placing the seats hides the agent's figure, moves no window and posts each one as a rect with round corners."""
+    figure = frame.locator(f".chair:has(.name:text-is('{name}')) > .portrait svg.agent")
+    expect(figure).to_be_visible()
+    wait_for_seats(page)
+    unplaced = window_boxes(frame)
+    place_every_seat(page)
+    expect(figure).to_be_hidden()
+    assert window_boxes(frame) == unplaced
+    seats = page.evaluate("lastSeats()")["seats"]
+    assert {seat["shape"] for seat in seats} == {"rect"}
+    assert all(corner > 0 for seat in seats for corner in seat["radius"].values())
+    frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
+    expect_the_look_s_rings(frame)
+
+
+def expect_the_agents_switches_beside_its_plate(page: Page, frame: Frame, shots: Path) -> None:
+    """At every size the agent's window holds the call's switches and its plate keeps the name and the AI mark."""
+    for width, height in at_every_size(page, frame):
+        box = frame.locator(".chair:has(.ki) > .portrait").bounding_box()
+        assert box is not None
+        shown_width = min(box["x"] + box["width"], width) - max(box["x"], 0)
+        shown_height = min(box["y"] + box["height"], height) - max(box["y"], 0)
+        assert shown_width >= SWITCHES_WIDTH, f"{width}x{height}"
+        assert shown_height > SWITCHES_HEIGHT, f"{width}x{height}"
+        assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == []
+        whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
+        assert whole, f"the agent's name is cut off at {width}x{height}"
+        assert covered_by(frame, WINDOWS, MARKS) == [], f"agent at {width}x{height}"
+        page.screenshot(path=shots / f"agent-{width}x{height}.png")
+
+
 @pytest.mark.parametrize("watching", [False, True], ids=["seated", "watching"])
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
 def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_and_ai_mark(
@@ -483,7 +515,6 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
     watch(other, framing_server, path)
     name = "Leonardo"
     agent = ListeningAgent(framing_server, member_of(owner).account.id, name, f"agent-{uuid.uuid4().hex[:8]}")
-    agent_chair = f".chair:has(.name:text-is('{name}'))"
     viewer = owner
     try:
         if watching:
@@ -498,32 +529,8 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
         with in_a_call(viewer, browser_coverage, framing_server, table_id_of(path), page_errors) as (page, frame):
             expect(frame.locator(".chair .ki")).to_have_count(1)
             expect(frame.locator(".chair[data-place='near'] .ki")).to_have_count(int(watching))
-            window = frame.locator(f"{agent_chair} > .portrait")
-            figure = window.locator("svg.agent")
-            expect(figure).to_be_visible()
-            wait_for_seats(page)
-            unplaced = window_boxes(frame)
-            place_every_seat(page)
-            expect(figure).to_be_hidden()
-            assert window_boxes(frame) == unplaced
-            seats = page.evaluate("lastSeats()")["seats"]
-            assert {seat["shape"] for seat in seats} == {"rect"}
-            assert all(corner > 0 for seat in seats for corner in seat["radius"].values())
-            frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
-            expect_the_look_s_rings(frame)
-            selector = ".chair:has(.ki) > .portrait"
-            for width, height in at_every_size(page, frame):
-                box = frame.locator(selector).bounding_box()
-                assert box is not None
-                shown_width = min(box["x"] + box["width"], width) - max(box["x"], 0)
-                shown_height = min(box["y"] + box["height"], height) - max(box["y"], 0)
-                assert shown_width >= SWITCHES_WIDTH, f"{width}x{height}"
-                assert shown_height > SWITCHES_HEIGHT, f"{width}x{height}"
-                assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == []
-                whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
-                assert whole, f"the agent's name is cut off at {width}x{height}"
-                assert covered_by(frame, WINDOWS, MARKS) == [], f"agent at {width}x{height}"
-                page.screenshot(path=shots_in(output_path) / f"agent-{width}x{height}.png")
+            expect_the_agents_window_to_keep_its_place(page, frame, name)
+            expect_the_agents_switches_beside_its_plate(page, frame, shots_in(output_path))
 
             page.clock.pause_at(page.evaluate("Date.now()") + 1000)
             table_id = table_id_of(path)
