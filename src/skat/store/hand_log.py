@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Final
 from sqlalchemy import (
     ARRAY,
     Boolean,
+    CheckConstraint,
     Column,
     ForeignKey,
     Index,
@@ -159,6 +160,11 @@ hands = Table(
     Column("stamp_version", Integer),
     *standing_checks("hands", "aborted"),
     one_of("give_up_demanded", ANNOUNCEMENT_TEXT.values(), "hands_give_up_demanded_is_an_announcement"),
+    CheckConstraint(
+        "NOT give_up_offer OR (give_up_asked_by IS NOT NULL AND give_up_claim IS NULL"
+        " AND give_up_declined_by IS NULL AND give_up_agreed_by IS NULL AND NOT give_up_open)",
+        name="hands_an_offer_is_asked_of_the_declarer_alone",
+    ),
 )
 
 

@@ -318,9 +318,7 @@ def _nudge_times_of_table() -> ScalarSelect[list[datetime]]:
     chair = aliased(chairs)
     return (
         select(func.array_agg(aggregate_order_by(chair.c.nudged_at, chair.c.seat)))
-        .where(
-            chair.c.table_id == tables.c.id, chair.c.nudge_version == tables.c.version, chair.c.nudged_at.is_not(None)
-        )
+        .where(chair.c.table_id == tables.c.id, chair.c.nudge_version == tables.c.version)
         .scalar_subquery()
     )
 

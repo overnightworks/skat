@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING, Any, Final
 
+from agents.calling import ControlOutcome
+from agents.turn import StopOutcome
 from sqlalchemy import (
     ARRAY,
     Boolean,
@@ -429,7 +431,7 @@ chairs = Table(
     Column("turn_state_thinking", Boolean),
     Column("turn_state_at", DateTime(timezone=True)),
     # The nudges made at one table version: the seats that nudged in order and the time of the last nudge. They count
-    # only while `nudge_version` is the table's version and all three are set, so nothing clears them.
+    # only while `nudge_version` is the table's version, so nothing clears them.
     Column("nudge_version", Integer),
     Column("nudge_seats", ARRAY(SmallInteger)),
     Column("nudged_at", DateTime(timezone=True)),
@@ -448,6 +450,18 @@ chairs = Table(
     CheckConstraint(
         f"owner_account IS NULL OR occupant_kind IS NOT DISTINCT FROM '{OccupantKind.AGENT.value}'",
         name="chairs_owner_only_of_an_agent",
+    ),
+    one_of(
+        "turn_state_stopped",
+        (outcome.value for outcome in StopOutcome),
+        "chairs_turn_state_stopped_is_a_stop_outcome",
+    ),
+    CheckConstraint(
+        "num_nonnulls(nudge_version, nudge_seats, nudged_at) IN (0, 3)", name="chairs_nudges_are_all_or_nothing"
+    ),
+    CheckConstraint(
+        "cardinality(nudge_seats) >= 1 AND nudge_seats <@ ARRAY[1, 2, 3]::smallint[] AND seat <> ALL (nudge_seats)",
+        name="chairs_nudge_seats_are_other_seats",
     ),
     Index("chairs_by_account", "account_id", postgresql_where=text("account_id IS NOT NULL")),
 )
@@ -488,6 +502,7 @@ member_book = Table(
         " AND inviter_account IS NOT NULL)",
         name="member_book_holds_an_invitation_or_an_ended_call",
     ),
+    one_of("ended_outcome", (outcome.value for outcome in ControlOutcome), "member_book_ended_outcome_is_an_outcome"),
     CheckConstraint("epoch >= 0", name="member_book_epoch_is_not_negative"),
 )
 

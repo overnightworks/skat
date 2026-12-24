@@ -40,10 +40,8 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
 
 
 def _nudges_of(seat: Row[*tuple[Any, ...]]) -> Nudges | None:
-    """The chair's nudges, None unless all three columns are set; whether they belong to the table's version is the
-    view's to judge.
-    """
-    if seat.nudge_version is None or seat.nudge_seats is None or seat.nudged_at is None:
+    """The chair's nudges; whether they belong to the table's version is the view's to judge."""
+    if seat.nudge_version is None:
         return None
     return Nudges(seat.nudge_version, tuple(seat.nudge_seats), seat.nudged_at)
 
