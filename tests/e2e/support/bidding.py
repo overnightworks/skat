@@ -2,6 +2,7 @@
 
 import uuid
 from dataclasses import dataclass
+from http import HTTPMethod
 from typing import TYPE_CHECKING, Any
 
 from playwright.sync_api import Locator, Page, expect
@@ -20,7 +21,7 @@ from skat.web.declaration_tokens import GameToken
 from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.browser import RESET_RETRIES, record_page_errors
+from tests.e2e.support.browser import record_page_errors, request_from_server
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.style import give_the_table_its_style
 from tests.e2e.support.tables import (
@@ -124,11 +125,12 @@ STEP_SUFFIXES = {
 
 
 def send(person: Page, table: BiddingTable, suffix: str, payload: dict[str, Any]) -> None:
-    response = person.request.post(
+    response = request_from_server(
+        person,
         f"{table.server.base_url}{TABLES_PATH}/{table.id}{suffix}",
+        method=HTTPMethod.POST,
         data={"command_id": uuid.uuid4().hex, **payload},
         headers={"Origin": table.server.base_url},
-        max_retries=RESET_RETRIES,
     )
     assert response.ok, response.text()
 

@@ -2,6 +2,7 @@
 sits, or taps „Bitten zu gehen“ on the row of a seated agent and the chair opens.
 """
 
+from http import HTTPMethod
 from typing import TYPE_CHECKING
 
 import pytest
@@ -11,7 +12,7 @@ from playwright.sync_api import expect
 from skat.web.calling import TABLE_AGENT_CALL_SUFFIX, TABLE_AGENT_SEND_AWAY_SUFFIX, TABLE_AGENTS_SUFFIX
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
-from tests.e2e.support.browser import record_page_errors, subject_of
+from tests.e2e.support.browser import record_page_errors, request_from_server, subject_of
 from tests.e2e.support.call_frame import call_label, sits_note
 from tests.e2e.support.early_end import seat_notice
 from tests.e2e.support.kit_words import kit_text
@@ -232,10 +233,11 @@ def test_two_owners_in_no_group_each_list_call_and_send_away_only_their_own_agen
             open_agents_panel(owner)
             expect(owner.get_by_role("button", name=call_label(own))).to_be_visible()
             expect(owner.get_by_role("button", name=call_label(others))).to_have_count(0)
-            (row,) = owner.request.get(agents_url).json()["rows"]
+            (row,) = request_from_server(owner, agents_url).json()["rows"]
             keys.append(row["key"])
         for owner, others_key in zip(owners, reversed(keys), strict=True):
-            crafted = owner.request.post(f"{agents_url}/{others_key}{TABLE_AGENT_CALL_SUFFIX}", headers=headers)
+            call = f"{agents_url}/{others_key}{TABLE_AGENT_CALL_SUFFIX}"
+            crafted = request_from_server(owner, call, method=HTTPMethod.POST, headers=headers)
             assert (crafted.status, crafted.json()) == (409, {"reason": "not-allowed"})
 
         for owner, name, agent, seat in zip(owners, names, agents, (2, 3), strict=True):
@@ -246,8 +248,10 @@ def test_two_owners_in_no_group_each_list_call_and_send_away_only_their_own_agen
         for owner, own, others, others_key in zip(owners, names, reversed(names), reversed(keys), strict=True):
             expect(owner.get_by_role("button", name=ask_to_leave_label(own))).to_be_visible()
             expect(owner.get_by_role("button", name=ask_to_leave_label(others))).to_have_count(0)
-            crafted = owner.request.post(
+            crafted = request_from_server(
+                owner,
                 f"{agents_url}/{others_key}{TABLE_AGENT_SEND_AWAY_SUFFIX}",
+                method=HTTPMethod.POST,
                 data={"command_id": f"crafted-send-away-of-{others}"},
                 headers=headers,
             )
