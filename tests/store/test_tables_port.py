@@ -379,6 +379,7 @@ class TestReceiptsAndRollback:
             assert transaction.table(table_id_of(2)) is None
         ended_at(transactions, other.id)
         assert read(transactions, other).last_series is None
+        assert forgotten(transactions, ENDED_AT) == 1
 
 
 class TestEndingATable:
