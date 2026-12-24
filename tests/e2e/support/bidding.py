@@ -33,10 +33,11 @@ from tests.e2e.support.tables import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
     from types import ModuleType
 
     from skat.table.records import PlanMode
+    from skat.web.words import Language
     from tests.e2e.support.looks import Scope
     from tests.e2e.support.server import RunningServer
 
@@ -70,6 +71,13 @@ def position_of(person: Page, server: RunningServer, table_id: str) -> str:
     return next(
         chair["hand"]["position"] for chair in table_answer(person, server, table_id)["chairs"] if chair["is_mine"]
     )
+
+
+def table_by_position(server: RunningServer, table_id: str, players: Iterable[Page], beside: Page) -> BiddingTable:
+    """A dealt table as a test steps its auction: each of `players` at the position the server gives it, and `beside`
+    as the page that looks on."""
+    seated = {position_of(player, server, table_id): player for player in players}
+    return BiddingTable(server, table_id, seated["forehand"], seated["middlehand"], seated["rearhand"], beside)
 
 
 def duel_as_read_by(table: BiddingTable, page: Page, bidder: str, listener: str) -> str:
@@ -108,11 +116,8 @@ def dealt_table(
     auction = table_answer(opener, server, table_id)
     everyone = (opener, second, third, watcher)
     expect_every_page_to_show_the_turn_at(everyone, auction["hand"]["auction"]["turn_seat"])
-    by_position = {position_of(player, server, table_id): player for player in (opener, second, third)}
     give_the_table_its_style(opener, everyone, style)
-    return BiddingTable(
-        server, table_id, by_position["forehand"], by_position["middlehand"], by_position["rearhand"], watcher
-    )
+    return table_by_position(server, table_id, (opener, second, third), watcher)
 
 
 STEP_SUFFIXES = {
@@ -271,8 +276,8 @@ def next_dealer(table: BiddingTable) -> tuple[int, str]:
     return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
 
 
-def gives(name: str) -> str:
-    return text(SOURCE_LANGUAGE, "table.gives", name=name)
+def gives(name: str, language: Language = SOURCE_LANGUAGE) -> str:
+    return text(language, "table.gives", name=name)
 
 
 def bid_bar_of(person: Scope) -> Locator:

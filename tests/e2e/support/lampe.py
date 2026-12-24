@@ -81,11 +81,11 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from skat.table.records import PlanMode
+    from skat.web.words import Language
     from tests.e2e.support.looks import Scope
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
-HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 AGENTS = text(SOURCE_LANGUAGE, "table.agents")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
@@ -197,7 +197,7 @@ def position_marks(scope: Scope) -> Locator:
 
 def skat_cards(scope: Scope) -> Locator:
     """The cards of the skat lying face down on the felt."""
-    return scope.get_by_role("main", name=TABLE).locator(".skat-card")
+    return room(scope).locator(".skat-card")
 
 
 def count_tags(scope: Scope | Locator) -> Locator:
@@ -223,6 +223,77 @@ def waits_marks(scope: Scope | Locator) -> Locator:
 def counter_word(scope: Scope) -> Locator:
     """What the badge says while the hand is bid."""
     return scope.get_by_role("main", name=TABLE).locator(".badge .says b")
+
+
+def badge_lines(scope: Scope) -> Locator:
+    """The lines the badge says, one under the other: while the page deals, who gives and which game of the series."""
+    return room(scope).locator(".badge .says > *")
+
+
+# How the badge draws each phrase it is asked for: the rows the phrase's text takes, as their tops in whole pixels, and
+# whether every row lies inside the badge's box and the box of each element around the phrase that cuts what it cannot
+# hold. What an ellipsis or a clamp cuts off is still laid out, past the box that cuts it. An ellipsis leaves the text
+# wider than its box by what is missing, however little, so a row that reaches past a box's side at all is cut. A
+# clamp leaves a whole row under its box, and a row whose type is higher than its line reaches over the line's box
+# while it is whole, so there a row's middle says whether the box holds it.
+PHRASES_IN_THE_BADGE = """(phrases) => {
+    const badge = document.querySelector("main[data-look='lampe'] .badge");
+    const inside = (row, box) => {
+        const middle = (row.top + row.bottom) / 2;
+        return row.left >= box.left && row.right <= box.right && middle >= box.top && middle <= box.bottom;
+    };
+    const boxesThatCut = (text) => {
+        const boxes = [badge.getBoundingClientRect()];
+        for (let holder = text.parentElement; holder !== badge; holder = holder.parentElement) {
+            if (getComputedStyle(holder).overflowX !== "visible") boxes.push(holder.getBoundingClientRect());
+        }
+        return boxes;
+    };
+    const texts = [];
+    const walker = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    return phrases.map((phrase) => {
+        const text = texts.find((each) => each.data.includes(phrase));
+        const range = document.createRange();
+        range.setStart(text, text.data.indexOf(phrase));
+        range.setEnd(text, text.data.indexOf(phrase) + phrase.length);
+        const rows = [...range.getClientRects()];
+        const boxes = boxesThatCut(text);
+        return {
+            rows: [...new Set(rows.map((row) => Math.round(row.top)))],
+            whole: rows.every((row) => boxes.every((box) => inside(row, box))),
+        };
+    });
+}"""
+
+
+def phrases_in_the_badge(page: Page, phrases: list[str]) -> list[dict[str, Any]]:
+    """How the badge draws each of `phrases`, which it must say: the rows it takes and whether it stands whole."""
+    return page.evaluate(PHRASES_IN_THE_BADGE, phrases)
+
+
+def header_key_widths(scope: Scope) -> list[float]:
+    """How wide each key of the header stands: the lobby key and what the tools hold."""
+    keys = header(scope).locator(".lobby-key, .tools > *")
+    return keys.evaluate_all("keys => keys.map((key) => key.getBoundingClientRect().width)")
+
+
+def deal_steps(scope: Scope) -> Locator:
+    """The steps of the deal on the felt in the order they are dealt, while the page deals."""
+    return room(scope).locator(".dealsteps span")
+
+
+def lit_deal_step(scope: Scope) -> int | None:
+    """Which step of the deal is lit now, counted from the first; none while none is."""
+    lit = deal_steps(scope).evaluate_all("steps => steps.findIndex((step) => step.dataset.state === 'lit')")
+    return None if lit < 0 else lit
+
+
+# The deal's step row and the skat's place on the felt, and what stands of a bid there: its value, who said it and the
+# duel. Selectors, so that their boxes are read in one pass.
+DEAL_STEP_ROW = ".dealsteps"
+SKAT_PLACE = ".skat"
+STANDING_BID = (".standing .value", ".standing .by", ".standing .duel")
 
 
 def watchers(scope: Scope) -> Locator:
@@ -468,12 +539,13 @@ def header_plaque(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".top .badge .summary")
 
 
-def own_hand(scope: Scope) -> Locator:
-    return scope.get_by_role("main", name=TABLE).get_by_role("list", name=HAND)
+def own_hand(scope: Scope, language: Language = SOURCE_LANGUAGE) -> Locator:
+    """The own hand, a list named in the language the page reads in."""
+    return room(scope).get_by_role("list", name=text(language, "play.handName"))
 
 
-def own_cards(scope: Scope) -> Locator:
-    return own_hand(scope).get_by_role("listitem")
+def own_cards(scope: Scope, language: Language = SOURCE_LANGUAGE) -> Locator:
+    return own_hand(scope, language).get_by_role("listitem")
 
 
 def playable_cards(scope: Scope) -> Locator:

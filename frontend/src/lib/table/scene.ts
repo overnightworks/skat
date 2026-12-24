@@ -10,6 +10,7 @@ import type { SeatRefusalLine } from "#lib/seatRefusal.ts";
 import { auctionOf, declaringPlaqueOf, type AuctionScene, type ChairAuction, type DeclaringPlaque } from "./auction.ts";
 import { chairScenes, type Nudging } from "./chairs.ts";
 import { askedChair, type FreeChair } from "./choice.ts";
+import { dealScene, type Dealing, type DealScene } from "./dealScene.ts";
 import { declareScene, NOTHING_DECLARED, type DeclareScene, type DeclareTalk } from "./declaring.ts";
 import { followLine, handScene, type HandScene } from "./hand.ts";
 import { lobbyKey, type LobbyKey } from "./lobbyKey.svelte.ts";
@@ -323,10 +324,10 @@ export interface TableSurfaceScene extends TableScene, RoomScene {
     /** The skat face down on the felt; none between hands and once it is taken. */
     readonly skat: SkatScene | null;
     /**
-     * The dealer's deck, which lies on the felt while the page deals the hand: the chair at whose side it lies, the
-     * dealer's. None while nothing is dealt, which is every table a page finds dealt.
+     * The deal while the page deals the hand: the side the dealer's deck lies at, its steps and the badge's lines. None
+     * while nothing is dealt, which is every table a page finds dealt.
      */
-    readonly deck: ChairPlace | null;
+    readonly deal: DealScene | null;
     /** The viewer plays a card that is on its way, so no other card takes a tap. */
     readonly cardUnderWay: boolean;
     /** What the card led asks the viewer to follow, on the viewer's turn. */
@@ -409,8 +410,11 @@ export interface Happenings {
     readonly auctionWon?: boolean;
     /** What the reactions' moment tells: the throws this page saw arrive, and the latest one's sentence. */
     readonly reactions?: ReactionTalk;
-    /** The page deals the hand it saw dealt: the deck lies on the felt, and the viewer's bid keys wait for the last card. */
-    readonly dealing?: boolean;
+    /**
+     * How far the page has dealt the hand it saw dealt: the deck lies on the felt, and the viewer's bid keys wait until
+     * the deal is over. None while the page deals nothing.
+     */
+    readonly dealing?: Dealing | null;
     readonly declaring?: DeclareTalk;
     readonly series?: SeriesTalk;
     /** The next series' sheet the viewer opened. */
@@ -444,12 +448,6 @@ function sentencesAboutChairs(
     };
 }
 
-// The dealer's side of the felt, where the deck lies while the page deals; none while it deals nothing or nobody gives.
-function deckSide(chairs: readonly ChairScene[], dealing: boolean): ChairPlace | null {
-    const dealer = dealing ? chairs.find((chair) => chair.hand?.dealer) : undefined;
-    return dealer?.place ?? null;
-}
-
 /** The scene of a running table as the page shows it. */
 export function surfaceScene(
     table: Table,
@@ -462,7 +460,7 @@ export function surfaceScene(
         trick = NO_TRICK_INPUT,
         status = null,
         auctionWon = false,
-        dealing = false,
+        dealing = null,
         declaring = NOTHING_DECLARED,
         series = NOTHING_SERIES_TALK,
         nextSeries = null,
@@ -488,7 +486,7 @@ export function surfaceScene(
         ...sentencesAboutChairs(table, said),
         hand: handScene(table, played.lifted, result.sentFrom, declaring, played.ahead),
         skat: skatScene(table),
-        deck: deckSide(chairs, dealing),
+        deal: dealScene(table, chairs, dealing),
         cardUnderWay: played.sentAtVersion === table.version,
         follow: followLine(table),
         summary: summaryScene(table),
@@ -498,7 +496,7 @@ export function surfaceScene(
         motion: trick.motion,
         lobby: lobbyKey(said.waiting),
         rules: table.options === null ? [] : tableRules(table.options, table.bock).rows,
-        auction: auctionOf(table, dealing),
+        auction: auctionOf(table, dealing !== null),
         declaringPlaque: declaringPlaqueOf(table, auctionWon),
         request: requestScene(table, result.sentFrom),
         game: gameRows(table, result.sentFrom),

@@ -43,7 +43,7 @@ export function drawnAt({ x, y, width, turn }: Place): Drawn {
         const played = {
             frames: frames as Keyframe[],
             milliseconds: duration as number,
-            stays: fill === "forwards",
+            stays: fill === "forwards" || fill === "both",
             adds: composite === "add",
         };
         playing.push(played);
@@ -75,15 +75,21 @@ export function playOut(...drawn: readonly Drawn[]): void {
 export const playingOn = (...drawn: Readonly<Record<string, Drawn>>[]): Played[] =>
     drawn.flatMap((each) => Object.values(each)).flatMap(({ playing }) => playing);
 
+// The numbers a frame moves its piece by, in the order the player writes them.
+const numbersOf = (frame: Keyframe | undefined): number[] =>
+    [...String(frame?.transform).matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
+
 /**
  * The numbers of the frame the first move a piece plays starts with, in the order the player writes them: how far
  * across and down the page off the place it rests at, its turn, and the shares of its width and of its height.
  */
-export const startOf = (piece: Drawn): number[] =>
-    [...String(piece.playing[0]?.frames[0]?.transform).matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
+export const startOf = (piece: Drawn): number[] => numbersOf(piece.playing[0]?.frames[0]);
 
 /** How far across and down the page the first move a piece plays starts off the place it rests at. */
 export const startsOff = (piece: Drawn): number[] => startOf(piece).slice(0, 2);
+
+/** How far across and down the page a play ends off the place its piece rests at. */
+export const endsOff = ({ frames }: Played): number[] => numbersOf(frames.at(-1)).slice(0, 2);
 
 const unmarking: (() => void)[] = [];
 

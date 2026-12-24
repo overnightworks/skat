@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { afterTheFrame } from "#lib/afterTheFrame.ts";
     import { flagsAt, type BidBar } from "#lib/bidBar.ts";
     import PinMark from "#lib/looks/lampe/PinMark.svelte";
     import type { BidChoice } from "#lib/table/scene.ts";
@@ -16,19 +17,13 @@
     }: { bar: BidBar; bid: BidChoice; pick: number | null; standing: number | null; standingMark: string | null } =
         $props();
 
-    // The values are drawn one frame after the hand, so that the hand's own frame stays short: the first callback still
-    // belongs to that frame, so they wait for the second.
+    // The values are drawn one frame after the hand, so that the hand's own frame stays short.
     let drawn = $state(false);
-    $effect(() => {
-        let frame = requestAnimationFrame(() => {
-            frame = requestAnimationFrame(() => {
-                drawn = true;
-            });
-        });
-        return () => {
-            cancelAnimationFrame(frame);
-        };
-    });
+    $effect(() =>
+        afterTheFrame(() => {
+            drawn = true;
+        }),
+    );
 
     // The scale lies where the auction stands, with the values just bid still in sight, and follows it as it moves.
     function atTheStanding(standing: number | null) {

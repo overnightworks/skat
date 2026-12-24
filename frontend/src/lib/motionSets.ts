@@ -21,7 +21,7 @@ export interface MotionSet {
     readonly trick: GatherSet;
     /** How a card is carried between the skat and a hand and how a hand's cards slide into their places; Takt plays it, and the set's CSS keeps none of it. */
     readonly hand: HandSet;
-    /** The rhythm in which the packets of a deal leave the dealer's deck; each card flies as the set carries one, and the set's CSS keeps none of it. */
+    /** The rhythm in which the packets of a deal leave the dealer's deck; each card flies as the set carries one, a set whose hand turns cards over deals with a wave and a sort of the own cards, and the set's CSS keeps none of it. */
     readonly deal: DealSet;
     /** How long a chair that is taken fills and its gold ring glows; the set's CSS keeps the same time. */
     readonly chairSitsSeconds: number;
@@ -126,7 +126,7 @@ export const MOTION_SETS = {
             lastHoldSeconds: 0.23,
         },
         hand: { carrySeconds: 0.5, arc: 0.45, turnsOverAt: 0.42, slideSeconds: 0.34, staggerSeconds: 0.08 },
-        deal: { packetSeconds: 0.22, roundPauseSeconds: 0.3 },
+        deal: { packetSeconds: 0.13, roundPauseSeconds: 0.12 },
         chairSitsSeconds: 1.4,
         chairEmptiesSeconds: 0.4,
         resultLandsSeconds: 0.83,

@@ -9,6 +9,7 @@ import {
     type Chair,
     type Game,
     type NextSettings,
+    type Series,
     type SeriesEndAnswer,
     type Standing,
     type Table,
@@ -19,11 +20,23 @@ export function seriesOver(table: Table): boolean {
     return table.series?.over === true;
 }
 
-// The quiet mark on the felt; none before the first deal and none once the standings take its place.
-export function seriesCountText(table: Table): string | null {
+// The series while the felt counts its games: none before the first deal and none once the standings take their place.
+function countedSeries(table: Table): Series | null {
     const series = table.series;
-    if (series === null || series.over || series.game_number === 0) return null;
+    return series === null || series.over || series.game_number === 0 ? null : series;
+}
+
+// The quiet mark on the felt, while the series counts its games.
+export function seriesCountText(table: Table): string | null {
+    const series = countedSeries(table);
+    if (series === null) return null;
     return words["table.seriesCount"]({ game: String(series.game_number), count: series.game_count });
+}
+
+// The game a deal names in the badge, while the series counts its games.
+export function seriesGameText(table: Table): string | null {
+    const series = countedSeries(table);
+    return series === null ? null : words["table.seriesGame"]({ game: String(series.game_number) });
 }
 
 const SERIES_END_BUTTONS: AskButton<SeriesEndAnswer>[] = [

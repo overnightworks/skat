@@ -53,7 +53,7 @@ describe("a sampled track", () => {
     const FRAME_SECONDS = 1 / 60;
     const clock = (seconds: number): number => seconds;
 
-    it.each([{ seconds: 0.28 }, { seconds: 0.5 }, { seconds: 0.01 }])(
+    it.each([{ seconds: 0.28 }, { seconds: 0.5 }, { seconds: 0.01 }, { seconds: 0 }])(
         "is read at the cue, at the end and evenly between, no further apart than a frame, over $seconds s",
         ({ seconds }) => {
             const instants = sampled(clock, seconds, FRAME_SECONDS);

@@ -291,3 +291,12 @@
         padding: 0 calc(6 * var(--u));
     }
 }
+
+/* A phone's page that is low for its width takes its unit from its height, so its sheet stands narrower than its
+   screen, while the header's keys keep the size a thumb needs. There the header reaches past the sheet to the screen's
+   sides, and the badge has what the keys leave of the whole width. */
+@media (orientation: portrait) and (max-width: 599px) {
+    [data-look="lampe"] .top {
+        margin-inline: calc((100% - 100vw) / 2);
+    }
+}
