@@ -201,8 +201,10 @@
         grid-template-columns: auto 1fr;
     }
 
+    /* Cards and tricks wider than the column reach toward the felt, never pushing the window out. */
     [data-look="lampe"][data-framed="true"] .chair[data-place="right"] {
         grid-template-columns: 1fr auto;
+        justify-content: end;
     }
 
     [data-look="lampe"][data-framed="true"] .chair[data-place="left"]:not(:has(.free-acts)) {
