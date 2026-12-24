@@ -41,6 +41,17 @@ class RecordingAudit:
         self.events.append(event)
 
 
+class AuditCountingTheStoredAccounts:
+    """Records each event beside the accounts another connection reads at the moment the event is reported."""
+
+    def __init__(self, engine):
+        self.engine = engine
+        self.reports = []
+
+    def account_event(self, event):
+        self.reports.append((event, row_count(self.engine, accounts)))
+
+
 @pytest.fixture
 def audit():
     return RecordingAudit()
@@ -138,13 +149,22 @@ class TestASignInEntry:
 
         assert (row_count(engine, accounts), row_count(engine, sessions), audit.events) == (0, 0, [])
 
-    def test_whose_audit_sink_raises_when_the_events_are_reported_is_rolled_back(self, engine, stores, audit):
+    def test_reports_each_event_once_and_only_after_another_connection_reads_its_rows(self, engine):
+        audit = AuditCountingTheStoredAccounts(engine)
+        stores = PostgresSignInStores(engine, audit=audit)
+
+        sign_in(stores)
+        sign_in(stores)
+
+        assert audit.reports == [(created_event(), 1)]
+
+    def test_whose_audit_sink_raises_stays_stored_and_raises_the_sinks_error(self, engine, stores, audit):
         audit.failure = RuntimeError("the sink fails")
 
         with pytest.raises(RuntimeError, match="the sink fails"):
             sign_in(stores)
 
-        assert (row_count(engine, accounts), row_count(engine, sessions)) == (0, 0)
+        assert (row_count(engine, accounts), row_count(engine, sessions)) == (1, 1)
 
     def test_of_a_subjects_first_sign_in_on_two_apps_at_once_stores_one_account_and_both_sessions(self, engine, audit):
         first_has_read = threading.Event()
@@ -266,9 +286,19 @@ class TestAnUnreachableDatabase:
         with pytest.raises(StoreUnavailableError):
             call(PostgresAccounts(cut_connection))
 
-    def test_raises_store_unavailable_when_a_sign_in_entry_cannot_commit(self, engine, stores):
-        with pytest.raises(StoreUnavailableError), stores.transaction():
-            cut_every_other_connection(engine)
+    def test_raises_store_unavailable_and_reports_no_event_when_a_sign_in_entry_cannot_commit(
+        self, engine, stores, audit
+    ):
+        def create_then_cut():
+            with stores.transaction() as entry:
+                entry.accounts.create_for_subject(SUBJECT, "Anna", "user", AccountKind.PERSON)
+                entry.audit.account_event(created_event())
+                cut_every_other_connection(engine)
+
+        with pytest.raises(StoreUnavailableError):
+            create_then_cut()
+
+        assert (row_count(engine, accounts), audit.events) == (0, [])
 
     def test_raises_store_unavailable_when_a_session_transaction_cannot_commit(self, engine, stores):
         def write_then_cut():

@@ -5,6 +5,7 @@ runs one at a time across pods, is another. Skat opens and commits them; webauth
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
+from webauth.ports import DeferredAudit
 from webauth.postgres import PostgresSessionStore, database_errors_as_store_errors, delete_expired, sign_in_entry
 
 from skat.store.accounts import PostgresAccounts
@@ -45,19 +46,22 @@ class PostgresSignInStores:
     @contextmanager
     def transaction(self) -> Generator[SignInStores]:
         """One sign-in entry under the advisory lock every sign-in entry of this app's pods takes on its database. Its
-        events reach the sink as its last step, so a sink that fails rolls the entry back.
+        events reach the sink once the entry has committed, so an entry that stores nothing reports none, and a sink
+        that fails leaves the entry stored.
         """
+        events = DeferredAudit()
         with (
             self._begin() as connection,
             sign_in_entry(
                 connection,
                 advisory_lock_key=SIGN_IN_LOCK_KEY,
                 accounts=PostgresAccounts(connection),
-                audit=self._audit,
+                audit=events,
                 sessions_table=sessions,
             ) as stores,
         ):
             yield stores
+        events.flush_to(self._audit)
 
     def delete_expired(self, now: datetime) -> int:
         """Deletes the sessions expired at `now` and returns how many went; a repeat deletes none."""
