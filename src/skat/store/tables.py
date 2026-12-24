@@ -353,7 +353,7 @@ def _stored_refusal(token: str, command: str) -> CommandRefusal:
     try:
         return parsed_refusal(token)
     except KeyError:
-        log.warning("receipt.refusal_unknown", token=token, command=command)
+        log.warning("receipt.refusal_unknown", reason=token, command=command)
         return Refusal.NOT_ALLOWED
 
 

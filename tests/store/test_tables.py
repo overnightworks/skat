@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-import structlog.testing
+from logline.testing import captured
 from sqlalchemy import func, select, table, text
 from sqlalchemy.exc import IntegrityError
 
@@ -269,19 +269,13 @@ class TestSeating:
             ).scalar_one()
         before = rows_of(engine, table_id)
 
-        with structlog.testing.capture_logs() as logged:
+        with captured("skat") as logs:
             again = service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
 
         assert again.refusal is Refusal.NOT_ALLOWED
         assert rows_of(engine, table_id) == before
-        assert logged == [
-            {
-                "event": "receipt.refusal_unknown",
-                "log_level": "warning",
-                "token": "from-a-newer-release",
-                "command": command,
-            }
-        ]
+        (line,) = logs.events("receipt.refusal_unknown")
+        assert (line["level"], line.get("reason"), line["command"]) == ("warning", "from-a-newer-release", command)
 
     def test_a_command_id_reused_for_another_chair_is_refused(self, service, table_id):
         service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
