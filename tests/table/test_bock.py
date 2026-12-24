@@ -98,7 +98,10 @@ def baguette_table(total):
 
 
 class TestTheTotalEndingIn00WithABaguette:
-    """Seat 1 is an opponent in the ninth hand without being declarer: it gains 40 and pays a Baguette of 50."""
+    """Seat 1 pays a Baguette of 50 in the ninth hand.
+
+    In the played game it is also an opponent and gains 40; the third pass leaves it no opponent and gives it nothing.
+    """
 
     @pytest.mark.parametrize(
         ("total", "rounds"),
