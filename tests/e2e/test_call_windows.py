@@ -611,7 +611,6 @@ def test_the_own_portrait_keeps_its_box_outside_a_frame_as_the_turn_comes_and_go
 ) -> None:
     table = dealt_table(open_person, e2e_server, page_errors, form_factor)
     person = table.middlehand
-    watch(person, e2e_server, f"{TABLE_PAGE_PREFIX}{table.id}")
     own = person.locator(".chair[data-place='near']")
     portrait = own.locator(":scope > .portrait")
     expect(own).to_have_attribute("data-turn", "true")
