@@ -18,6 +18,7 @@ import { SERVICE_WORKER_PATH, WEB_PUSH_KEY_PATH, WEB_PUSH_SUBSCRIPTIONS_PATH } f
 
 const RUN_LIMIT = 10_000;
 const SHORT_LIMIT = 2_000;
+const LEAVING_LIMIT = 1_000;
 const ASK_KEY = `GET ${WEB_PUSH_KEY_PATH}`;
 const STORE = `PUT ${WEB_PUSH_SUBSCRIPTIONS_PATH}`;
 const REMOVE = `DELETE ${WEB_PUSH_SUBSCRIPTIONS_PATH}/${ROW_ID}`;
@@ -157,7 +158,11 @@ describe("turning push on", () => {
         arrange(browser);
         const page = await openPage();
 
-        await page.turnPushOn();
+        const tap = page.turnPushOn();
+        await settled();
+        // The page stays: a failure Skat did not answer waits out the word that it is being left.
+        browser.end(LEAVING_LIMIT);
+        await tap;
 
         expect(page.pushSwitch()).toMatchObject({ on: false, busy: false, failed: true });
         expect(browser.subscribed).toBe(false);
@@ -181,17 +186,27 @@ describe("turning push on", () => {
         },
     );
 
-    it("leaves a tap whose page is left before Skat's answer to the next visit", async () => {
+    it.each([
+        { word: "beforeunload", said: "before" },
+        { word: "beforeunload", said: "after" },
+        { word: "pagehide", said: "after" },
+    ])("leaves a tap to the next visit when its page says $word $said the request is dropped", async ({ word, said }) => {
         const browser = fakeBrowser();
         const store = gate();
-        // A browser aborts what a left page still asks for, after it has said that the page is being left.
+        // A browser drops what a left page still asks for.
         browser.at.store = () => store.hold().then(broken);
         const page = await openPage();
         const tap = page.turnPushOn();
         await settled();
+        const say = () => window.dispatchEvent(new Event(word));
 
-        window.dispatchEvent(new Event("beforeunload"));
+        if (said === "before") say();
         store.open();
+        await settled();
+        if (said === "after") {
+            expect(page.pushSwitch()?.busy).toBe(true);
+            say();
+        }
         await tap;
 
         expect(chosen(page)).toBe(true);
@@ -212,6 +227,8 @@ describe("turning push on", () => {
         const tap = page.turnPushOn();
         await settled();
         browser.end(RUN_LIMIT);
+        await settled();
+        browser.end(LEAVING_LIMIT);
         await tap;
         subscribing.open();
         await settled();

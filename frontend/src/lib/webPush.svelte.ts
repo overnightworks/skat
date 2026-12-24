@@ -20,6 +20,8 @@ const RUN_LIMIT_MILLISECONDS = 10_000;
 // Emptying the device after a failed tap or at a sign-out.
 const EMPTY_LIMIT_MILLISECONDS = 2_000;
 const LOOK_LIMIT_MILLISECONDS = 2_000;
+// How long a failed tap waits to hear that its page is being left.
+const LEAVING_LIMIT_MILLISECONDS = 1_000;
 const REMOVED_STATUS = 204;
 const UNKNOWN_STATUS = 404;
 
@@ -180,6 +182,20 @@ async function show(wanted: boolean, after: "tap" | "visit"): Promise<void> {
     shown.blocked = Notification.permission === "denied";
 }
 
+// Whether the page has said that it is being left, or says so within the limit: a browser may drop what a page asks
+// for first and say so only afterwards.
+async function isLeft(leaving: AbortSignal): Promise<boolean> {
+    if (!leaving.aborted) {
+        const said = new Promise<void>((resolve) => {
+            leaving.addEventListener("abort", () => {
+                resolve();
+            });
+        });
+        await within(AbortSignal.timeout(LEAVING_LIMIT_MILLISECONDS), said).catch(() => undefined);
+    }
+    return leaving.aborted;
+}
+
 /** What the switch shows, or undefined where there is no switch. */
 export function pushSwitch(): PushSwitch | undefined {
     if (!offered()) return undefined;
@@ -196,13 +212,14 @@ export async function turnPushOn(): Promise<void> {
         return;
     }
     shown.busy = true;
-    // A page that is being left says so and then aborts what it still asks for. That is no failed tap: the choice stays
-    // and the next visit finishes it. `beforeunload` is heard ahead of the abort, `pagehide` only in some browsers.
+    // A page that is being left drops what it still asks for. That is no failed tap: the choice stays and the next
+    // visit finishes it. Not every browser says both `beforeunload` and `pagehide`.
     const leaving = new AbortController();
     const leave = (): void => {
         leaving.abort();
     };
     window.addEventListener("beforeunload", leave);
+    window.addEventListener("pagehide", leave);
     try {
         await alone(async (signal) => {
             window.localStorage.setItem(WANTED_KEY, "1");
@@ -211,9 +228,10 @@ export async function turnPushOn(): Promise<void> {
         });
     } catch (failure) {
         // A refusal is not asked whether the page is left: the reload into the sign-in says so itself.
-        if (failure instanceof Refused || !leaving.signal.aborted) await empty(askInRun);
+        if (failure instanceof Refused || !(await isLeft(leaving.signal))) await empty(askInRun);
     }
     window.removeEventListener("beforeunload", leave);
+    window.removeEventListener("pagehide", leave);
     await show(true, "tap");
     shown.busy = false;
 }
