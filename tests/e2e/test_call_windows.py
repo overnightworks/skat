@@ -50,7 +50,7 @@ from tests.support.sign_in_settings import A_CALLERS_GROUP
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
 
-    from playwright.sync_api import FloatRect, Frame, Page
+    from playwright.sync_api import FloatRect, Frame, Locator, Page
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.declaring import AuctionCall
@@ -208,6 +208,21 @@ def expect_the_look_s_rings(frame: Frame) -> None:
             assert (chair["opacity"], chair["filter"]) == ("1", "none")
 
 
+def off_centre(sheet: Locator) -> list[str]:
+    """The parts of `sheet` that do not stand in its middle; the eyes' bar, which keeps its own width, apart."""
+    return sheet.evaluate(
+        """sheet => {
+            const middle = (box) => box.left + box.width / 2;
+            const box = sheet.getBoundingClientRect();
+            const { paddingLeft, paddingRight } = getComputedStyle(sheet);
+            const own = middle(box) + (parseFloat(paddingLeft) - parseFloat(paddingRight)) / 2;
+            return [...sheet.querySelectorAll(":scope > :not(.eyes)")]
+                .filter((part) => Math.abs(middle(part.getBoundingClientRect()) - own) > 1)
+                .map((part) => part.className);
+        }"""
+    )
+
+
 def window_boxes(frame: Frame) -> list[FloatRect | None]:
     return [window.bounding_box() for window in frame.locator(WINDOWS).all()]
 
@@ -274,6 +289,10 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
         frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
         expect(frame.locator(".chair[data-turn='true']")).to_have_count(0)
         expect_the_look_s_rings(frame)
+        expect(frame.locator(".result .summary")).to_be_visible()
+        for width, height in at_every_size(page, frame):
+            if height > width:
+                assert off_centre(frame.locator(".result .summary")) == [], f"result at {width}x{height}"
 
     table.start_the_next_hand()
     declaring = table.declaring
