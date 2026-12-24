@@ -1,16 +1,17 @@
 from datetime import UTC, datetime
 
 import pytest
-from agents.calling import ControlOutcome
+from agents.calling import ControlOutcome, control_outcome
 from agents.turn import StopOutcome
 from sqlalchemy import insert, text, update
 from sqlalchemy.exc import IntegrityError
 
+from skat.engine.deal import Position
 from skat.store.hand_log import hands
 from skat.store.migrate import migrate
 from skat.store.schema import chairs, member_book, series, tables
 from skat.store.tables import PostgresTableTransactions
-from skat.table.records import TableId
+from skat.table.records import GiveUpAsked, TableId
 from tests.support.migrations import applied_revisions, held_at, run_in_transaction, served_revisions, upgrade_to
 
 pytestmark = pytest.mark.integration
@@ -66,6 +67,10 @@ def chair_rows():
     ]
 
 
+def book_rows():
+    return [book_row(outcome, invited=invited) for outcome in ControlOutcome for invited in (True, False)]
+
+
 @pytest.fixture
 def before_the_upgrade(unmigrated_engine):
     """A database at 0078 holding what the releases before wrote into the columns the upgrade closes."""
@@ -76,9 +81,7 @@ def before_the_upgrade(unmigrated_engine):
         insert(series).values([{"table_id": FIRST, "number": 1}, {"table_id": SECOND, "number": 1}]),
         insert(chairs).values(chair_rows()),
         insert(hands).values(table_id=FIRST, give_up_asked_by="forehand", give_up_offer=True),
-        insert(member_book).values(
-            [book_row(outcome, invited=invited) for outcome in ControlOutcome for invited in (True, False)]
-        ),
+        insert(member_book).values(book_rows()),
     )
 
 
@@ -103,11 +106,24 @@ def read_by_the_store(engine):
 
 
 def test_the_rows_the_releases_before_wrote_stay_and_read_the_same(before_the_upgrade):
-    before = stored_rows(before_the_upgrade), read_by_the_store(before_the_upgrade)
+    before = stored_rows(before_the_upgrade)
+
+    upgrade_to(before_the_upgrade, "0079")
+
+    assert stored_rows(before_the_upgrade) == before
 
     upgrade_to(before_the_upgrade, "head")
+    read = read_by_the_store(before_the_upgrade)
 
-    assert (stored_rows(before_the_upgrade), read_by_the_store(before_the_upgrade)) == before
+    assert [
+        (chair.turn_state and chair.turn_state.stopped, chair.nudges and list(chair.nudges.nudgers))
+        for table, _ in read
+        for chair in table.chairs
+    ] == [(row["turn_state_stopped"], row["nudge_seats"]) for row in chair_rows()]
+    assert read[0][0].progress.give_up == GiveUpAsked(Position.FOREHAND, offer=True)
+    assert {
+        (entry.agent_account, control_outcome(entry.ended_call.outcome).value) for _, book in read for entry in book
+    } == {(row["agent_account"], row["ended_outcome"]) for row in book_rows()}
 
 
 def one_chair(**changed):
@@ -136,6 +152,11 @@ def nudged(seats):
         ),
         pytest.param(
             one_chair(nudge_seats=[2], nudged_at=AT), "chairs_nudges_are_all_or_nothing", id="nudges-without-a-version"
+        ),
+        pytest.param(
+            one_chair(nudge_version=VERSION, nudge_seats=[2]),
+            "chairs_nudges_are_all_or_nothing",
+            id="nudges-without-a-time",
         ),
         pytest.param(nudged([]), "chairs_nudge_seats_are_other_seats", id="no-nudger"),
         pytest.param(nudged([4]), "chairs_nudge_seats_are_other_seats", id="a-fourth-seat"),
