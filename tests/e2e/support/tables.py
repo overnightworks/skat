@@ -14,7 +14,7 @@ from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.browser import NEW_TABLE_BUTTON, serving
+from tests.e2e.support.browser import NEW_TABLE_BUTTON, RESET_RETRIES, serving
 from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, on_its_look
 from tests.support.polling import poll_until
 
@@ -33,8 +33,6 @@ SIT_DOWN = text(SOURCE_LANGUAGE, "table.sitDown")
 NEW_SERIES = text(SOURCE_LANGUAGE, "table.newSeries")
 # The browser asks again a few seconds after a failed stream.
 RECONNECT_MILLISECONDS = 15_000
-# A request on a connection the server closed for idling meets a reset; Playwright retries only that error.
-RESET_RETRIES = 3
 TABLE_URL = re.compile(rf"{re.escape(TABLE_PAGE_PREFIX)}{TABLE_ID_PATTERN}$")
 
 

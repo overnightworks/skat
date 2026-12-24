@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from logline.testing import captured
 from sqlalchemy import func, select, table, text
 from sqlalchemy.exc import IntegrityError
 
@@ -48,7 +49,7 @@ from tests.support.seated_tables import SEATED, seated_table
 from tests.support.series_store import read
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.stored_game import AUCTION_STEPS, count_steps_of_kind, next_deals
-from tests.support.table_rows import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
+from tests.support.table_rows import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait, rows_of
 from tests.web.support.skat import FakeTime, Skat, streams_of
 
 pytestmark = pytest.mark.integration
@@ -256,6 +257,26 @@ class TestSeating:
         assert (first.refusal, first.holder) == (Refusal.SEAT_TAKEN, "Anna")
         assert (again.refusal, again.holder) == (Refusal.SEAT_TAKEN, "Anna")
         assert count(engine, "receipts") == 3
+
+    def test_a_retry_whose_stored_refusal_nobody_knows_is_not_allowed_and_logged(self, service, engine, table_id):
+        service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
+        with engine.begin() as connection:
+            command = connection.execute(
+                text(
+                    "UPDATE receipts SET refusal = 'from-a-newer-release' WHERE command_id = 'command-sit'"
+                    " RETURNING command"
+                )
+            ).scalar_one()
+        before = rows_of(engine, table_id)
+
+        with captured("skat") as logs:
+            again = service.sit(VISITOR, SitDown("command-sit", table_id, 1), streaming())
+
+        assert again.refusal is Refusal.NOT_ALLOWED
+        assert rows_of(engine, table_id) == before
+        (line,) = logs.events("receipt.refusal_unknown")
+        assert (line["level"], line.get("reason"), line["command"]) == ("warning", "from-a-newer-release", command)
+        assert not {VISITOR.account_id, table_id} & set(line.values())
 
     def test_a_command_id_reused_for_another_chair_is_refused(self, service, table_id):
         service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
