@@ -72,16 +72,24 @@ class LeadingFirstCardTable(LeadingTable):
 
 
 def say_kontra_as_an_opponent(table: PlayingTable) -> None:
-    seat = table.seat_at["forehand"]
+    say_the_word(table, table.seat_at["forehand"], Word.KONTRA)
+
+
+def say_re_as_the_declarer(table: PlayingTable) -> None:
+    say_the_word(table, table.declarer_seat, Word.RE)
+
+
+def say_the_word(table: PlayingTable, seat: int, word: Word) -> None:
+    """The seat answers with `word`, the one the server offers it now."""
     view = table.view(seat)
-    assert view["hand"]["playing"]["kontra"]["my_word"] == Word.KONTRA
+    assert view["hand"]["playing"]["kontra"]["my_word"] == word
     body = {
         "command_id": f"kontra-result-word-{next(command_numbers):04d}",
         "version": view["version"],
-        "word": "kontra",
+        "word": word.value,
     }
     table.declaring.sessions[seat].post(f"{table.declaring.api_path}{TABLE_KONTRA_SUFFIX}", body)
-    assert table.playing()["kontra"]["factor"] == Word.KONTRA.factor
+    assert table.playing()["kontra"]["factor"] == word.factor
 
 
 def says_kontra(table: PlayingTable) -> Page:

@@ -16,7 +16,6 @@ from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
 from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
-from tests.e2e.support.bock import BockTable, passed_in_bock
 from tests.e2e.support.boxes import covered_by
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import (
@@ -36,8 +35,10 @@ from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import (
     FIRST_CARD_OPTIONS,
     ContestedTable,
+    FirstCardTable,
     LeadingTable,
     say_kontra_as_an_opponent,
+    say_re_as_the_declarer,
 )
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
@@ -349,18 +350,16 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
     assert page_errors == []
 
 
-class FullBadgeTable(BockTable):
-    """A table whose header says all it can while a card is played: running points, a Bock round, a Kontra and the
-    wait of the first card.
+class FullBadgeTable(FirstCardTable):
+    """A table whose header says all it can while the first card waits: running points, a Bock round, which the game
+    before started with its Re, and a Kontra.
     """
 
     options: ClassVar[Mapping[str, object]] = {
-        **passed_in_bock(),
         "kontra": FIRST_CARD_OPTIONS,
+        "bock": {"triggers": ["re"], "overlap": "append"},
         "show_running_points": True,
     }
-    # Only an opponent who bid says Kontra here, so the forehand bids before dropping out.
-    auction: ClassVar[tuple[AuctionCall, ...]] = ContestedTable.auction
 
 
 def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
@@ -382,6 +381,12 @@ def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
         opener_name="maximiliane-mustermann",
         joiners=("leonardo-da-vinci", "theodora-hohenstein"),
     )
+    say_kontra_as_an_opponent(table)
+    say_re_as_the_declarer(table)
+    table.play_out(CARDS_IN_A_GAME)
+    table.start_the_next_hand()
+    table.declaring.bid_the_next_hand()
+    table = table.declare_the_next_game()
     say_kontra_as_an_opponent(table)
     seated = table.pages[table.seat_at["forehand"]]
 
