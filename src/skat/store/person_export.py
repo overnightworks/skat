@@ -12,10 +12,23 @@ from webauth.ports import HeldExport, Withheld, WithheldReason
 
 from skat.engine.deal import SEATS, positions_from
 from skat.engine.declaration import Announcement
-from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND, result_columns_of
+from skat.store.auction import auction_plans
+from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND, game_list, result_columns_of
 from skat.store.hand_log import StepKind, encoded
-from skat.store.passed_in_hands import passed_in_hand_from
-from skat.store.schema import ANNOUNCEMENT_TEXT, POSITION_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
+from skat.store.passed_in_hands import passed_in_hand_from, passed_in_hands
+from skat.store.schema import (
+    ANNOUNCEMENT_TEXT,
+    POSITION_TEXT,
+    RANK_TEXT,
+    SUIT_TEXT,
+    accounts,
+    chair_holds,
+    chairs,
+    member_book,
+    receipts,
+    rule_sets,
+    web_push_subscriptions,
+)
 from skat.table.game_list import RamschEntry
 from skat.table.hand_state import declaring_of, game_of, hands_now, pushing_of
 from skat.table.records import GiveUpAsked, ShorteningAsked
@@ -23,10 +36,10 @@ from skat.table.rules import seat_of
 from skat.table.send_away import SEND_AWAY_COMMAND
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from datetime import datetime
 
-    from sqlalchemy import Row
+    from sqlalchemy import Row, Table
     from webauth.ports import ExportValue
 
     from skat.engine.cards import Card
@@ -65,25 +78,20 @@ class FoundGame:
 @dataclass(frozen=True, kw_only=True)
 class PersonPlaces:
     """Every place that names the subject, as one moment of the store holds it. `names` are the username and every
-    name stored beside the subject; a column that holds a name alone is matched against them. `live_tables` are those
-    at which she holds a chair or left one in the running hand. The rows are those of the tables their fields name.
+    name stored beside the subject; a column that holds a name alone is matched against them. `rows` holds, for each
+    table with an id column, its rows that hold the subject in one. `live_tables` are those at which she holds a chair
+    or left one in the running hand, `agents_tables` those at which only an agent of hers sits.
     """
 
     subject: str
     names: frozenset[str]
     account: AccountRecord | None
-    rule_sets: Sequence[Row[Any]]
-    push_subscriptions: Sequence[Row[Any]]
-    auction_plans: Sequence[Row[Any]]
-    receipts: Sequence[Row[Any]]
+    rows: Mapping[Table, Sequence[Row[Any]]]
     receipts_of_others: Sequence[Row[Any]]
-    chairs: Sequence[Row[Any]]
-    chair_holds: Sequence[Row[Any]]
-    book_entries: Sequence[Row[Any]]
     tables: Sequence[NamedTable]
     live_tables: Sequence[TableRecord]
+    agents_tables: Sequence[TableRecord]
     games: Sequence[FoundGame]
-    passed_in_hands: Sequence[Row[Any]]
 
 
 class LeftOut(StrEnum):
@@ -123,9 +131,9 @@ def _rule_set(row: Row[Any]) -> _Entry:
     return {"name": row.name, "options": _given(**options)}
 
 
-def _receipts(places: PersonPlaces, left_out: Counter[LeftOut]) -> list[_Entry]:
+def _receipts(places: PersonPlaces, rows: Sequence[Row[Any]], left_out: Counter[LeftOut]) -> list[_Entry]:
     entries: list[_Entry] = []
-    for row in places.receipts:
+    for row in rows:
         # A send-away's payload is its table and the account sent away, which the table already says.
         sent_away = row.command == SEND_AWAY_COMMAND
         agent = row.payload.removeprefix(f"{row.table_id}:") if sent_away else places.subject
@@ -388,27 +396,60 @@ def _passed_in_hand(subject: str, row: Row[Any], left_out: Counter[LeftOut]) -> 
     )
 
 
+def _account(places: PersonPlaces, _rows: Sequence[Row[Any]], _left_out: Counter[LeftOut]) -> ExportValue:
+    account = places.account
+    if account is None:
+        return None
+    return {"username": account.username, "role": account.role, "kind": account.kind.value}
+
+
+def _push_subscriptions(_places: PersonPlaces, rows: Sequence[Row[Any]], left_out: Counter[LeftOut]) -> ExportValue:
+    left_out[LeftOut.PUSH_ADDRESS] += len(rows)
+    return [{"language": row.language, "stored_on": row.stored_at.astimezone(UTC).date().isoformat()} for row in rows]
+
+
+type _Section = Callable[[PersonPlaces, Sequence[Row[Any]], Counter[LeftOut]], ExportValue]
+
+
+# The section of each table with an id column, from the rows that name her; the account and the games are shown as the
+# read reads them.
+_SECTIONS: Final[Mapping[Table, tuple[str, _Section]]] = {
+    accounts: ("account", _account),
+    rule_sets: ("rule_sets", lambda _places, rows, _left_out: [_rule_set(row) for row in rows]),
+    web_push_subscriptions: ("push_subscriptions", _push_subscriptions),
+    auction_plans: (
+        "auction_plans",
+        lambda _places, rows, _left_out: [
+            _given(table=row.table_id, seat=row.seat, kind=row.kind, value=row.value, mode=row.mode) for row in rows
+        ],
+    ),
+    receipts: ("receipts", _receipts),
+    chairs: ("chairs", lambda places, rows, left_out: [_chair(places, row, left_out) for row in rows]),
+    chair_holds: (
+        "chair_holds",
+        lambda _places, rows, _left_out: [{"table": row.table_id, "due_at": row.due_at} for row in rows],
+    ),
+    member_book: (
+        "invitations",
+        lambda places, rows, left_out: [_invitation(places.subject, row, left_out) for row in rows],
+    ),
+    game_list: ("games", lambda places, _rows, left_out: [_game(game, left_out) for game in places.games]),
+    passed_in_hands: (
+        "passed_in_hands",
+        lambda places, rows, left_out: [_passed_in_hand(places.subject, row, left_out) for row in rows],
+    ),
+}
+
+
 def _sections(places: PersonPlaces, left_out: Counter[LeftOut]) -> dict[str, ExportValue]:
-    subject, account = places.subject, places.account
-    left_out[LeftOut.PUSH_ADDRESS] += len(places.push_subscriptions)
+    without = sorted(table.name for table in places.rows.keys() - _SECTIONS.keys())
+    if without:
+        # The message names tables and no person: it ends up in the log of the failed request.
+        message = f"the export has no section for the tables {', '.join(without)}"
+        raise LookupError(message)
+    sections = {name: section(places, places.rows[table], left_out) for table, (name, section) in _SECTIONS.items()}
     hands = [_hand(places, table, left_out) for table in places.live_tables]
-    return {
-        "account": None
-        if account is None
-        else {"username": account.username, "role": account.role, "kind": account.kind.value},
-        "rule_sets": [_rule_set(row) for row in places.rule_sets],
-        "push_subscriptions": [
-            {"language": row.language, "stored_on": row.stored_at.astimezone(UTC).date().isoformat()}
-            for row in places.push_subscriptions
-        ],
-        "auction_plans": [
-            _given(table=row.table_id, seat=row.seat, kind=row.kind, value=row.value, mode=row.mode)
-            for row in places.auction_plans
-        ],
-        "receipts": _receipts(places, left_out),
-        "chairs": [_chair(places, row, left_out) for row in places.chairs],
-        "chair_holds": [{"table": row.table_id, "due_at": row.due_at} for row in places.chair_holds],
-        "invitations": [_invitation(subject, row, left_out) for row in places.book_entries],
+    return sections | {
         "tables": [
             _given(
                 table=each.table_id,
@@ -420,8 +461,6 @@ def _sections(places: PersonPlaces, left_out: Counter[LeftOut]) -> dict[str, Exp
             for each in places.tables
         ],
         "hands": [hand for hand in hands if hand is not None],
-        "games": [_game(game, left_out) for game in places.games],
-        "passed_in_hands": [_passed_in_hand(subject, row, left_out) for row in places.passed_in_hands],
     }
 
 

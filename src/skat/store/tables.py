@@ -208,7 +208,9 @@ def _table_record(
 
 def read_table_unlocked(connection: Connection, table_id: str) -> TableRecord | EndedTable | None:
     """The table as `connection`'s transaction sees it, with no lock on its row, for a reader that holds no command
-    back and whose transaction reads one snapshot.
+    back. In a transaction that does not read one snapshot its statements may see different moments, so a commit
+    between them shows in part. The standing read takes that: of the table it uses only whether a hand was ever dealt,
+    which stays until the table ends, the chairs and who sits on them.
     """
     return _table_record(connection, table_id, row_lock=None)
 
@@ -373,6 +375,9 @@ class _PostgresTableTransaction:
 
     def table(self, table_id: TableId) -> TableRecord | EndedTable | None:
         return _table_record(self._connection, table_id.value)
+
+    def unlocked_table(self, table_id: TableId) -> TableRecord | EndedTable | None:
+        return read_table_unlocked(self._connection, table_id.value)
 
     def locked_table(self, table_id: TableId) -> TableRecord | None:
         self._holds_row = True

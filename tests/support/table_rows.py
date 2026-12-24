@@ -88,6 +88,32 @@ def store_tables_touched(engine) -> Iterator[set[str]]:
         event.remove(engine, "before_execute", note)
 
 
+def every_row(engine) -> dict[str, list[str]]:
+    """Every row of every table the schema declares, to compare the store before and after."""
+    with engine.connect() as connection:
+        return {each.name: sorted(map(repr, connection.execute(select(each)))) for each in metadata.sorted_tables}
+
+
+def statements_of[Answer](
+    engine, call: Callable[[], Answer], after_statement: Callable[[int], None] = lambda _number: None
+) -> tuple[int, Answer]:
+    """What `call` answers on the engine, with `after_statement` run after each statement it sends there, and how many
+    it sent.
+    """
+    sent: list[None] = []
+
+    def note(*_arguments) -> None:
+        sent.append(None)
+        after_statement(len(sent))
+
+    event.listen(engine, "after_cursor_execute", note)
+    try:
+        answer = call()
+    finally:
+        event.remove(engine, "after_cursor_execute", note)
+    return len(sent), answer
+
+
 def stored_value[Value](engine, column: Column[Value], table_id: str) -> Value | None:
     """The value the column holds in the table's one row of its store table, or None without such a row."""
     with engine.connect() as connection:

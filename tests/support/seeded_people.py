@@ -5,6 +5,7 @@ through the store's own writes into a test's Postgres.
 username; Benedikt and Cleopatra are the others, and the namesake is another account shown as Anna.
 """
 
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -17,6 +18,7 @@ from skat.engine.deal import Deal, Position
 from skat.engine.kontra import Word, WordSaid
 from skat.engine.tricks import CardPlayed
 from skat.store.accounts import PostgresAccounts
+from skat.store.migrate import create_store_engine
 from skat.store.rule_sets import PostgresRuleSets
 from skat.store.schema import chair_holds, chairs, web_push_subscriptions
 from skat.store.tables import PostgresTableTransactions
@@ -52,6 +54,7 @@ from skat.table.rule_sets import RuleSet
 from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
 from skat.table.send_away import SEND_AWAY_COMMAND
 from tests.support.played_game import a_game_cards, a_ramsch_entry, an_end_proposal, an_entry, declared_herz_hand
+from tests.support.postgres import created_database
 from tests.support.seated_tables import a_table
 
 ANNA = "subject-anna-3f"
@@ -260,6 +263,19 @@ def seed_a_running_hand(engine) -> None:
         PostgresAccounts(connection).create_for_subject(ANNA, "Anna", "user", AccountKind.PERSON)
     with PostgresTableTransactions(engine).begin() as transaction:
         store_record(transaction, _the_running_table(), opener="Anna", played_at=AT)
+
+
+@contextmanager
+def scene_of_a_running_hand(template):
+    """A database of its own with the running hand in it, its reader's engine and another for who ends the hand."""
+    with created_database(template) as url:
+        engine, writer = create_store_engine(url), create_store_engine(url)
+        seed_a_running_hand(engine)
+        try:
+            yield engine, writer
+        finally:
+            engine.dispose()
+            writer.dispose()
 
 
 def end_the_running_hand(engine) -> None:
