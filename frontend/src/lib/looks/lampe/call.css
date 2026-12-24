@@ -325,7 +325,7 @@
 
 /* A short upright frame has no room for all of that above the bid panel: the own window shortens and the panel closes
    up, which lowers its upper edge, and a far plate shows the marks and tags in one row under the name. */
-@media (orientation: portrait) and (min-aspect-ratio: 13/25) {
+@media (orientation: portrait) and (min-aspect-ratio: 12/25) {
     [data-look="lampe"][data-framed="true"] {
         --own-window-height: calc(40 * var(--u));
     }
