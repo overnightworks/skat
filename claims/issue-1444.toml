@@ -1,0 +1,8 @@
+claim_id = "ad51d6ef7298474cb65a4fe41af41019"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "7604a611009376b62530140061116f63c5deb315"
+branch = "claude/issue-1444-erasure-dry-run"
+scope = [".aco/ahead-of-caller.toml", "README.md", "docs/ARCHITECTURE.md", "src/skat/store/people.py", "src/skat/store/person_census.py", "src/skat/store/person_export.py", "src/skat/store/tables.py", "src/skat/table/leaving.py", "src/skat/table/member_place.py", "src/skat/table/transactions.py", "tests"]
+opened_commit = "3c4861564aeaf44e3a524921e07576a9e1ac6052"
+whole_reason = "The count and the export read one list, and the count is only right with the rule of who leaves; the standing read is six lines that must land before slice 4 locks many tables, and share the proof of reading a table without its lock."
