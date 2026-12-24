@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from skat.engine.ramsch import RamschPlayedOut
     from skat.engine.tricks import PlayedOut
     from skat.table.game_list import GameEntry
-    from skat.table.records import PlayedSeries, TableRecord
+    from skat.table.records import TableRecord
 
 
 @dataclass(frozen=True)
@@ -26,16 +26,14 @@ class BockView:
     factor: int
 
 
-def _with_hand(played: PlayedSeries, hand: GameEntry | PassedInHand) -> PlayedSeries:
-    if isinstance(hand, PassedInHand):
-        return replace(played, passed_in_hands=(*played.passed_in_hands, hand))
-    return replace(played, game_list=(*played.game_list, hand))
-
-
 def _total_changes(table: TableRecord, hand: GameEntry | PassedInHand) -> tuple[TotalChange, ...]:
     """Each seated account's total before the running hand and after its points and Baguettes together."""
     played = current_series_of(table)
-    before, after = totals_of(played), totals_of(_with_hand(played, hand))
+    if isinstance(hand, PassedInHand):
+        with_hand = replace(played, passed_in_hands=(*played.passed_in_hands, hand))
+    else:
+        with_hand = replace(played, game_list=(*played.game_list, hand))
+    before, after = totals_of(played), totals_of(with_hand)
     accounts = (chair.occupant.account_id for chair in table.chairs if chair.occupant is not None)
     return tuple(TotalChange(before[account], after[account]) for account in accounts)
 

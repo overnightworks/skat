@@ -41,7 +41,7 @@ reason = "The branch of apply_step that records who sat in a passed-in hand runs
 [[code]]
 path = "src/skat/table/bock.py"
 item = "#815"
-reason = "The branch of _with_hand that adds a passed-in hand to the series runs only at a table with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
+reason = "The branch of _total_changes that adds a passed-in hand to the series runs only at a table with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
 
 [[code]]
 path = "src/skat/engine/baguette.py"
