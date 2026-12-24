@@ -72,7 +72,7 @@ def unused_ports():
     """The ports of `create_app` for an app whose test drives no web push subscription and no people route."""
     return {
         "web_push": WebPush(subscriptions=UnusedWebPushSubscriptions(), sender=UnusedWebPushSender()),
-        "person_holdings": UnusedPersonHoldings(),
+        "person_holdings": lambda _tell_left: UnusedPersonHoldings(),
     }
 
 

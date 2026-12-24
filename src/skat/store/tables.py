@@ -341,6 +341,18 @@ def _hold_of(table_id: TableId, account_id: str) -> tuple[ColumnElement[bool], .
     return chair_holds.c.table_id == table_id.value, chair_holds.c.account_id == account_id
 
 
+def lock_tables(connection: Connection, where: ColumnElement[bool]) -> None:
+    """Lock the rows of the tables `where` selects until the transaction of `connection` ends, in the order of their
+    ids, in which every writer that holds several takes them, so that two of them never wait for each other.
+    """
+    connection.execute(select(tables.c.id).where(where).order_by(tables.c.id).with_for_update())
+
+
+def table_transaction_on(connection: Connection) -> TableTransaction:
+    """The tables' transaction on a connection whose transaction the caller began and ends."""
+    return _PostgresTableTransaction(connection)
+
+
 class _PostgresTableTransaction:
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
@@ -471,6 +483,17 @@ class _PostgresTableTransaction:
         )
 
     def forget_ended_before(self, cutoff: datetime) -> int:
+        # Whatever it writes hangs on a due table, so those are locked first, as every writer of several tables does.
+        lock_tables(
+            self._connection,
+            and_(
+                tables.c.ended_at <= cutoff,
+                or_(
+                    ~exists().where(game_list.c.table_id == tables.c.id),
+                    tables.c.closed_by_name.is_not(None),
+                ),
+            ),
+        )
         gameless = (
             select(tables.c.id)
             .where(tables.c.ended_at <= cutoff, ~exists().where(game_list.c.table_id == tables.c.id))

@@ -93,6 +93,21 @@ def table_in(progress: HandProgress, options: TableOptions | None = None) -> Tab
     )
 
 
+def a_hand_with_an_open_chair_and_the_others_yes(*, her_agent_alone_sits: bool) -> TableRecord:
+    """The middlehand's account at seat 1, or her agent Haydn in its place, the rearhand at seat 2 and seat 3 open;
+    seat 2 said yes to aborting.
+    """
+    record = table_in(HandProgress(abort_yes=frozenset({2})))
+    haydn = Occupant("account-haydn", "Haydn", OccupantKind.AGENT, "account-middlehand")
+    chairs = tuple(
+        replace(chair, occupant=haydn if her_agent_alone_sits and chair.seat == 1 else chair.occupant)
+        if chair.seat != 3
+        else replace(chair, occupant=None)
+        for chair in record.chairs
+    )
+    return replace(record, chairs=chairs)
+
+
 def a_whole_game(table: TableRecord) -> tuple[CardPlayed, ...]:
     """All thirty cards, each the first in deck order the engine accepts from the player on turn, of the declared
     game or of the Ramsch the table plays.

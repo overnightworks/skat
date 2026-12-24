@@ -91,7 +91,6 @@ class PersonPlaces:
     tables: Sequence[NamedTable]
     live_tables: Sequence[TableRecord]
     agents_tables: Sequence[TableRecord]
-    games: Sequence[FoundGame]
 
 
 class LeftOut(StrEnum):
@@ -411,43 +410,46 @@ def _push_subscriptions(_places: PersonPlaces, rows: Sequence[Row[Any]], left_ou
 type _Section = Callable[[PersonPlaces, Sequence[Row[Any]], Counter[LeftOut]], ExportValue]
 
 
-# The section of each table with an id column, from the rows that name her; the account and the games are shown as the
-# read reads them.
-_SECTIONS: Final[Mapping[Table, tuple[str, _Section]]] = {
-    accounts: ("account", _account),
-    rule_sets: ("rule_sets", lambda _places, rows, _left_out: [_rule_set(row) for row in rows]),
-    web_push_subscriptions: ("push_subscriptions", _push_subscriptions),
-    auction_plans: (
-        "auction_plans",
-        lambda _places, rows, _left_out: [
-            _given(table=row.table_id, seat=row.seat, kind=row.kind, value=row.value, mode=row.mode) for row in rows
-        ],
-    ),
-    receipts: ("receipts", _receipts),
-    chairs: ("chairs", lambda places, rows, left_out: [_chair(places, row, left_out) for row in rows]),
-    chair_holds: (
-        "chair_holds",
-        lambda _places, rows, _left_out: [{"table": row.table_id, "due_at": row.due_at} for row in rows],
-    ),
-    member_book: (
-        "invitations",
-        lambda places, rows, left_out: [_invitation(places.subject, row, left_out) for row in rows],
-    ),
-    game_list: ("games", lambda places, _rows, left_out: [_game(game, left_out) for game in places.games]),
-    passed_in_hands: (
-        "passed_in_hands",
-        lambda places, rows, left_out: [_passed_in_hand(places.subject, row, left_out) for row in rows],
-    ),
-}
+def _sections_by_table(games: Sequence[FoundGame]) -> Mapping[Table, tuple[str, _Section]]:
+    """The section of each table with an id column, from the rows that name her; the account is shown as the read reads
+    it, and the games as `games` holds them.
+    """
+    return {
+        accounts: ("account", _account),
+        rule_sets: ("rule_sets", lambda _places, rows, _left_out: [_rule_set(row) for row in rows]),
+        web_push_subscriptions: ("push_subscriptions", _push_subscriptions),
+        auction_plans: (
+            "auction_plans",
+            lambda _places, rows, _left_out: [
+                _given(table=row.table_id, seat=row.seat, kind=row.kind, value=row.value, mode=row.mode) for row in rows
+            ],
+        ),
+        receipts: ("receipts", _receipts),
+        chairs: ("chairs", lambda places, rows, left_out: [_chair(places, row, left_out) for row in rows]),
+        chair_holds: (
+            "chair_holds",
+            lambda _places, rows, _left_out: [{"table": row.table_id, "due_at": row.due_at} for row in rows],
+        ),
+        member_book: (
+            "invitations",
+            lambda places, rows, left_out: [_invitation(places.subject, row, left_out) for row in rows],
+        ),
+        game_list: ("games", lambda _places, _rows, left_out: [_game(game, left_out) for game in games]),
+        passed_in_hands: (
+            "passed_in_hands",
+            lambda places, rows, left_out: [_passed_in_hand(places.subject, row, left_out) for row in rows],
+        ),
+    }
 
 
-def _sections(places: PersonPlaces, left_out: Counter[LeftOut]) -> dict[str, ExportValue]:
-    without = sorted(table.name for table in places.rows.keys() - _SECTIONS.keys())
+def _sections(places: PersonPlaces, games: Sequence[FoundGame], left_out: Counter[LeftOut]) -> dict[str, ExportValue]:
+    by_table = _sections_by_table(games)
+    without = sorted(table.name for table in places.rows.keys() - by_table.keys())
     if without:
         # The message names tables and no person: it ends up in the log of the failed request.
         message = f"the export has no section for the tables {', '.join(without)}"
         raise LookupError(message)
-    sections = {name: section(places, places.rows[table], left_out) for table, (name, section) in _SECTIONS.items()}
+    sections = {name: section(places, places.rows[table], left_out) for table, (name, section) in by_table.items()}
     hands = [_hand(places, table, left_out) for table in places.live_tables]
     return sections | {
         "tables": [
@@ -464,10 +466,12 @@ def _sections(places: PersonPlaces, left_out: Counter[LeftOut]) -> dict[str, Exp
     }
 
 
-def export_of(places: PersonPlaces) -> HeldExport:
-    """The export of what the read found; an empty section and a word that withholds nothing are left out."""
+def export_of(places: PersonPlaces, games: Sequence[FoundGame]) -> HeldExport:
+    """The export of what the read found and of the games read with their cards; an empty section and a word that
+    withholds nothing are left out.
+    """
     left_out: Counter[LeftOut] = Counter()
-    data = {name: section for name, section in _sections(places, left_out).items() if section}
+    data = {name: section for name, section in _sections(places, games, left_out).items() if section}
     withheld = tuple(
         Withheld(word.value, left_out[word], WithheldReason.SECRET if word in _SECRETS else WithheldReason.OTHERS)
         for word in LeftOut

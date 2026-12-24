@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import pytest
 from agents.calling import CallOutcome, control_outcome
-from sqlalchemy import func, select, text
-from webauth.ports import HeldExport, PersonCounts, StoreUnavailableError, Withheld, WithheldReason
+from sqlalchemy import func, select
+from webauth.ports import HeldExport, StoreUnavailableError, Withheld, WithheldReason
 
 from skat.engine.bidding import Bid, Pass
 from skat.engine.cards import DECK
@@ -22,7 +22,6 @@ from skat.store.people import (
     RECEIPT_NAMES,
     SENT_AWAY_PAYLOAD,
     TABLE_NAMES,
-    SkatPersonHoldings,
     find_person,
 )
 from skat.store.person_export import export_of as export_from
@@ -81,12 +80,14 @@ from tests.support.seeded_people import (
     OPENED,
     RUNNING,
     SERIES,
+    census_of,
     end_the_running_hand,
+    holdings_on,
     scene_of_a_running_hand,
     seed_people,
     store_record,
 )
-from tests.support.table_rows import WorkInAThread, statements_of
+from tests.support.table_rows import WorkInAThread, statements_of, text_columns
 
 pytestmark = pytest.mark.integration
 
@@ -263,7 +264,7 @@ MOZARTS_WITHHELD = (
 
 
 def export_of(engine, subject) -> HeldExport:
-    return SkatPersonHoldings(engine).export(subject)
+    return holdings_on(engine).export(subject)
 
 
 def written(held: HeldExport) -> str:
@@ -438,17 +439,7 @@ FRAMES_TABLE = "sessions"
 
 def test_every_text_column_of_the_schema_is_read_for_persons_or_names_nobody(engine):
     with engine.connect() as connection:
-        stored = {
-            f"{row.table_name}.{row.column_name}"
-            for row in connection.execute(
-                text(
-                    "SELECT table_name, column_name FROM information_schema.columns"
-                    " WHERE table_schema = current_schema() AND udt_name IN ('text', '_text', 'varchar')"
-                    " AND table_name <> :frames"
-                ),
-                {"frames": FRAMES_TABLE},
-            )
-        }
+        stored = {f"{table}.{column}" for table, column in text_columns(connection) if table != FRAMES_TABLE}
     columns = (*ID_COLUMNS, *(name for name, _ in NAMES_BESIDE), *RECEIPT_NAMES, *TABLE_NAMES, SENT_AWAY_PAYLOAD)
     read = {f"{column.table.name}.{column.name}" for column in columns}
 
@@ -473,10 +464,6 @@ def test_a_hand_that_ends_during_the_read_is_in_the_running_hand_or_in_the_game_
         found.append((len(held.data.get("hands", [])), len(held.data.get("games", []))))
 
     assert set(found) <= {(1, 0), (0, 1)}
-
-
-def census_of(engine, subject) -> PersonCounts:
-    return SkatPersonHoldings(engine).census(subject)
 
 
 READS = [pytest.param(export_of, id="export"), pytest.param(census_of, id="count")]
@@ -519,7 +506,7 @@ def test_an_export_of_a_read_that_holds_a_table_without_a_section_fails_and_name
         places = find_person(connection, ANNA)
 
     with pytest.raises(LookupError, match=hand_cards.name):
-        export_from(replace(places, rows={**places.rows, hand_cards: []}))
+        export_from(replace(places, rows={**places.rows, hand_cards: []}), ())
 
 
 def test_her_agent_alone_at_a_dealt_table_adds_no_hand_to_her_export(engine):

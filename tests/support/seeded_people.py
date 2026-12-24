@@ -7,11 +7,12 @@ username; Benedikt and Cleopatra are the others, and the namesake is another acc
 
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from agents.calling import CallOutcome, EndedCall
 from sqlalchemy import insert, update
-from webauth.ports import AccountKind
+from webauth.ports import AccountKind, OthersAction
 
 from skat.engine.cards import DECK
 from skat.engine.deal import Deal, Position
@@ -19,6 +20,7 @@ from skat.engine.kontra import Word, WordSaid
 from skat.engine.tricks import CardPlayed
 from skat.store.accounts import PostgresAccounts
 from skat.store.migrate import create_store_engine
+from skat.store.people import SkatPersonHoldings
 from skat.store.rule_sets import PostgresRuleSets
 from skat.store.schema import chair_holds, chairs, web_push_subscriptions
 from skat.store.tables import PostgresTableTransactions
@@ -57,6 +59,9 @@ from tests.support.played_game import a_game_cards, a_ramsch_entry, an_end_propo
 from tests.support.postgres import created_database
 from tests.support.seated_tables import a_table
 
+if TYPE_CHECKING:
+    from webauth.ports import PersonCounts
+
 ANNA = "subject-anna-3f"
 BENEDIKT = "subject-benedikt-7c"
 CLEOPATRA = "subject-cleopatra-9d"
@@ -75,6 +80,65 @@ ANNAS_PUSH_ADDRESS = "https://push.example/anna-device"
 ANNAS_PUSH_KEYS = ("anna-p256dh-key", "anna-auth-key")
 ANNAS_INVITATION = "invitation-to-liszt"
 MOZARTS_INVITATION = "invitation-to-mozart"
+
+# The seeded calls run out at AT.
+BEFORE_THE_CALLS_RUN_OUT = AT - timedelta(minutes=1)
+OWN_KINDS = (
+    "account",
+    "rule_set",
+    "push_subscription",
+    "auction_plan",
+    "receipt",
+    "chair",
+    "chair_hold",
+    "invitation",
+)
+
+
+def hers(**counted: int) -> dict[str, int]:
+    """The counts of every kind that is a person's own, zeros where none is named."""
+    return dict.fromkeys(OWN_KINDS, 0) | counted
+
+
+ANNAS_KINDS = hers(account=1, rule_set=1, push_subscription=1, auction_plan=1, receipt=3, chair=3, chair_hold=1)
+ANNAS_OTHERS = {
+    ("chair", OthersAction.REDACT): 1,
+    ("agent", OthersAction.REDACT): 1,
+    ("game", OthersAction.REDACT): 2,
+    ("receipt", OthersAction.REDACT): 1,
+    ("table", OthersAction.REDACT): 3,
+    ("invitation", OthersAction.REDACT): 1,
+    ("invitation", OthersAction.END): 1,
+    ("passed_in_hand", OthersAction.REDACT): 1,
+}
+MOZARTS_KINDS = hers(account=1, chair=1, invitation=1)
+MOZARTS_OTHERS = {
+    ("game", OthersAction.REDACT): 1,
+    ("receipt", OthersAction.REDACT): 2,
+    ("invitation", OthersAction.END): 1,
+}
+
+
+def own(counts: PersonCounts) -> dict[str, int]:
+    assert sorted(each.kind for each in counts.kinds) == sorted(OWN_KINDS)
+    return {each.kind: each.count for each in counts.kinds}
+
+
+def of_others(counts: PersonCounts) -> dict[tuple[str, OthersAction], int]:
+    listed = {(each.kind, each.action): each.count for each in counts.affects_others}
+    assert len(listed) == len(counts.affects_others)
+    return listed
+
+
+def holdings_on(engine, *, now: datetime = BEFORE_THE_CALLS_RUN_OUT, tell_left=lambda _departed: None):
+    """Skat's people holdings on the engine, their clock standing at `now`; `tell_left` hears what an erasure left."""
+    return SkatPersonHoldings(engine, tell_left, now=lambda: now)
+
+
+def census_of(engine, subject, now: datetime = BEFORE_THE_CALLS_RUN_OUT) -> PersonCounts:
+    """What the dry run of the subject counts on the engine, its clock standing at `now`."""
+    return holdings_on(engine, now=now).census(subject)
+
 
 _NAMES = {ANNA: "Anna", BENEDIKT: "Benedikt", CLEOPATRA: "Cleopatra", NAMESAKE: "Anna"}
 _AGENT_NAMES = {HAYDN: "Haydn", MOZART: "Mozart"}
@@ -255,6 +319,15 @@ def _seed_beside_the_tables(engine) -> None:
                 keep_days=7,
             )
         )
+
+
+HERS_ONLY = "9" * 32
+
+
+def a_table_holding_only_a_game_of_hers(*, series: Series | None = None):
+    """A table at which the only trace of Anna is a finished game: Benedikt and Cleopatra sit at it."""
+    entry = replace(an_entry((ANNA, BENEDIKT, CLEOPATRA)), seat_names=("Anna", "Benedikt", "Cleopatra"))
+    return _table(HERS_ONLY, _taken(2, BENEDIKT), _taken(3, CLEOPATRA), dealer=1, game_list=(entry,), series=series)
 
 
 def seed_a_running_hand(engine) -> None:
