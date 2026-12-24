@@ -44,6 +44,9 @@ STORE_MAX_OVERFLOW: Final = 10
 HEALTH_DEADLINE_SECONDS: Final = 5
 # Bounds the work the health check leaves on a database that is slow but answering.
 HEALTH_STATEMENT_TIMEOUT_MILLISECONDS: Final = 2_000
+# Bounds how long a migration waits for each lock: a waiting `ALTER TABLE` holds up every later reader and writer of
+# its table, on both pods of a rollout.
+MIGRATION_LOCK_TIMEOUT_MILLISECONDS: Final = 2_000
 # The time within which readiness follows the database, far below the period in which the edge probes: a verdict
 # answers every ask until the time left after the patience has run from the start of its probe, and an unfinished
 # probe is awaited for the patience, from its start, before its asks read unready.
