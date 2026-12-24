@@ -12,11 +12,28 @@ from skat.table.game_list import (
     RamschSeriesSeat,
     SeriesEntryView,
     result_view_of,
-    total_of,
+    totals_of,
 )
-from skat.table.records import HandProgress, OccupantKind, RamschOccasion, RamschSetting, TableOptions
+from skat.table.records import (
+    BaguetteOptions,
+    HandProgress,
+    OccupantKind,
+    RamschOccasion,
+    RamschSetting,
+    TableOptions,
+)
 from skat.table.rules import result_pending
-from tests.support.played_game import ANNA_BEN_CLEO, a_ramsch_entry, an_entry, list_rows_of, standing_rows, table_in
+from tests.support.played_game import (
+    ANNA_BEN_CLEO,
+    a_passed_in_hand,
+    a_ramsch_entry,
+    a_series,
+    an_entry,
+    kontra_options,
+    list_rows_of,
+    standing_rows,
+    table_in,
+)
 
 REACH = KontraReach.KONTRA_RE
 ANNA, BEN, CLEO = ANNA_BEN_CLEO
@@ -26,11 +43,12 @@ DECLARED_THEN_RAMSCH = (an_entry(), a_ramsch_entry())
 
 class TestARamschInTheList:
     def test_totals_count_both_kinds_of_game(self):
-        assert [total_of(DECLARED_THEN_RAMSCH, account, REACH) for account in ANNA_BEN_CLEO] == [86 - 47, 0, 0]
+        assert [totals_of(a_series(DECLARED_THEN_RAMSCH))[account] for account in ANNA_BEN_CLEO] == [86 - 47, 0, 0]
 
     def test_a_ramsch_scores_without_the_fifty_and_the_forty_whatever_the_kontra_reach(self):
         for reach in KontraReach:
-            assert total_of((a_ramsch_entry((-47, 0, 0)),), ANNA, reach) == -47
+            series = a_series((a_ramsch_entry((-47, 0, 0)),), options=kontra_options(reach))
+            assert totals_of(series)[ANNA] == -47
 
     def test_standings_count_the_games_a_person_declared_only(self):
         assert standing_rows(DECLARED_THEN_RAMSCH) == [(ANNA, 1, 39, 1, 0), (BEN, 2, 0, 0, 0), (CLEO, 2, 0, 0, 0)]
@@ -41,7 +59,16 @@ class TestARamschInTheList:
     def test_a_chair_keeps_its_total_over_a_ramsch_played_on_another_chair(self):
         moved = a_ramsch_entry((0, 0, -30), (CLEO, BEN, ANNA))
 
-        assert [total_of((moved,), account, REACH) for account in ANNA_BEN_CLEO] == [-30, 0, 0]
+        assert [totals_of(a_series((moved,)))[account] for account in ANNA_BEN_CLEO] == [-30, 0, 0]
+
+    def test_a_ramsch_counts_one_for_every_seated_person(self):
+        series = a_series(
+            (a_ramsch_entry(),),
+            tuple(a_passed_in_hand() for _ in range(8)),
+            TableOptions(baguette=BaguetteOptions()),
+        )
+
+        assert [totals_of(series)[account] for account in ANNA_BEN_CLEO] == [-97, -50, -50]
 
 
 class TestTheRamschResult:

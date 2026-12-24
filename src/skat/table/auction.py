@@ -82,11 +82,11 @@ def _ramsch_on_the_third_pass(table: TableRecord) -> bool:
     return ramsch is not None and ramsch.occasion.on_the_third_pass
 
 
-def _passed_in_hands_after(table: TableRecord) -> tuple[PassedInHand, ...]:
-    """The hands all three passed in once the running one is: kept only where the Baguette option counts them."""
-    if table.options.baguette is None:
-        return table.passed_in_hands
-    return (*table.passed_in_hands, passed_in_hand_of(table))
+def _recorded_pass_in(table: TableRecord) -> PassedInHand | None:
+    """What the table records of the running hand once all three passed it in: who sat in it, kept only where the
+    Baguette option counts it.
+    """
+    return None if table.options.baguette is None else passed_in_hand_of(table)
 
 
 def decide_step(table: TableRecord, actor: Actor, command: AuctionCommand) -> Decision:
@@ -112,12 +112,13 @@ def apply_step(table: TableRecord, step: AuctionStep) -> Decision:
     changed = replace(table, version=table.version + 1, progress=replace(table.progress, auction=steps))
     result = outcome.auction.result
     if isinstance(result, PassedIn) and not _ramsch_on_the_third_pass(table):
+        recorded = _recorded_pass_in(table)
         changed = replace(
             changed,
             hand=None,
             progress=replace(changed.progress, seats_held=frozenset(), plans=frozenset()),
-            passed_in_hands=_passed_in_hands_after(table),
-            bock=bock_after(table, result, None),
+            passed_in_hands=table.passed_in_hands if recorded is None else (*table.passed_in_hands, recorded),
+            bock=bock_after(table, result, recorded),
         )
     return Decision(changed)
 

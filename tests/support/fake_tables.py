@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from functools import cached_property
 from typing import TYPE_CHECKING
 
+from skat.table.game_list import holds_booking
 from skat.table.records import (
     Chair,
     EndedTable,
@@ -21,7 +22,14 @@ from skat.table.records import (
     TableRecord,
     Visibility,
 )
-from skat.table.rules import CREATE_TABLE_COMMAND, STAND_UP, EmptyWait, played_series_of, seat_of
+from skat.table.rules import (
+    CREATE_TABLE_COMMAND,
+    STAND_UP,
+    EmptyWait,
+    current_series_of,
+    played_series_of,
+    seat_of,
+)
 from skat.table.series_end import series_asked_at
 from skat.table.service import TableService
 from skat.table.transactions import (
@@ -165,7 +173,8 @@ class FakeTableStore:
 
     def end_table(self, table_id: TableId, at: datetime, ending: Ending) -> None:
         table = self.tables[table_id.value]
-        last_series = played_series_of(table) if table.game_list else None
+        played = current_series_of(table)
+        last_series = played if table.game_list or holds_booking(played) else None
         self.tables[table_id.value] = EndedTable(table.id, table.version + 1, ending, last_series)
         self.ended_at[table_id.value] = at
         if table.game_list:

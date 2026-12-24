@@ -2,13 +2,27 @@ from dataclasses import replace
 
 import pytest
 
+from skat.engine.bidding import PassedIn
 from skat.engine.bock import BockOptions, BockOverlap, BockRounds, BockTrigger
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschPlayedOut, RamschScoring
 from skat.engine.tricks import play_card
 from skat.table.bock import BockView, bock_after, bock_view_of
 from skat.table.hand_state import playing_of
-from skat.table.records import HandProgress, RamschOccasion, RamschSetting, Series, TableOptions
-from tests.support.played_game import a_ramsch_entry, an_entry, before_the_last_card, table_in
+from skat.table.records import (
+    BaguetteOptions,
+    HandProgress,
+    RamschOccasion,
+    RamschSetting,
+    Series,
+    TableOptions,
+)
+from tests.support.played_game import (
+    a_passed_in_hand,
+    a_ramsch_entry,
+    an_entry,
+    before_the_last_card,
+    table_in,
+)
 
 PASSED_IN, TOTAL_ENDING_IN_00 = BockTrigger.PASSED_IN, BockTrigger.TOTAL_ENDING_IN_00
 SEAT_ACCOUNTS = ("account-middlehand", "account-rearhand", "account-forehand")
@@ -69,6 +83,38 @@ class TestTheTotalEndingIn00:
         table = bock_table((TOTAL_ENDING_IN_00,), game_list=(earlier,))
 
         assert bock_after(table, the_game_just_ended(), this_game) == BockRounds(rounds)
+
+
+def eight_hands_with_seat_one_at(total):
+    """Eight hands nobody declared, after which seat 1 stands at `total` and every chair has eight in a row."""
+    first = a_ramsch_entry((total, 0, 0), SEAT_ACCOUNTS)
+    return (first, *(a_ramsch_entry((0, 0, 0), SEAT_ACCOUNTS) for _ in range(7)))
+
+
+def baguette_table(total):
+    table = bock_table((TOTAL_ENDING_IN_00,), game_list=eight_hands_with_seat_one_at(total))
+    return replace(table, options=replace(table.options, baguette=BaguetteOptions()))
+
+
+class TestTheTotalEndingIn00WithABaguette:
+    """Seat 1 is an opponent in the ninth hand without being declarer: it gains 40 and pays a Baguette of 50."""
+
+    @pytest.mark.parametrize(
+        ("total", "rounds"),
+        [
+            pytest.param(60, (), id="60-to-50-past-100-triggers-nothing"),
+            pytest.param(110, (3,), id="110-to-100-triggers"),
+        ],
+    )
+    def test_it_compares_the_total_before_the_hand_with_the_one_after_its_points_and_baguette(self, total, rounds):
+        this_game = entry(2, won=False, score=-72)
+
+        assert bock_after(baguette_table(total), the_game_just_ended(), this_game) == BockRounds(rounds)
+
+    def test_a_passed_in_hand_that_books_a_baguette_can_set_it_off(self):
+        passed = a_passed_in_hand(after_game=8, accounts=SEAT_ACCOUNTS)
+
+        assert bock_after(baguette_table(150), PassedIn(), passed) == BockRounds((3,))
 
 
 class TestARamschEnd:

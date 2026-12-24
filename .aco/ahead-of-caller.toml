@@ -31,9 +31,24 @@ reason = "Only the people routes' export reaches this shape, and the server moun
 [[code]]
 path = "src/skat/store/passed_in_hands.py"
 item = "#815"
-reason = "Only a table with „Brötchen und Baguette“ on reads or writes these rows, and no request can switch the variant on until #815's switch does, so until then the store runs only in tests."
+reason = "Only a table with „Brötchen und Baguette“ on writes or reads these rows, and no request can switch the variant on until #815's switch does, so until then all but the read an ended table makes of which series hold hands runs only in tests."
 
 [[code]]
 path = "src/skat/table/auction.py"
 item = "#815"
 reason = "The branch of apply_step that records who sat in a passed-in hand runs only at a table with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
+
+[[code]]
+path = "src/skat/engine/baguette.py"
+item = "#815"
+reason = "The walk that counts Baguettes runs only for a series played with „Brötchen und Baguette“ on, which no request can set until #815's switch does, so until then it runs only in tests."
+
+[[code]]
+path = "src/skat/table/game_list.py"
+item = "#815"
+reason = "The Baguette bookings in totals and standings need a series played with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
+
+[[code]]
+path = "src/skat/store/series.py"
+item = "#815"
+reason = "An ended table shows a series after its last one with games only where passed-in hands booked a Baguette, which no request can bring about until #815's switch sets the variant; the rest of the module is reached."

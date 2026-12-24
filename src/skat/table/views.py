@@ -17,10 +17,9 @@ from skat.table.game_list import (
     ResultView,
     Standing,
     pushes_factor,
-    reach_of,
     result_view_of,
     standings_of,
-    total_of,
+    totals_of,
 )
 from skat.table.hand_state import (
     an_opponents_request_stands,
@@ -35,6 +34,7 @@ from skat.table.playing import PlayingView, playing_view_of
 from skat.table.pushing import PushingView, pushing_view_of
 from skat.table.records import CommandRefusal, EndedTable, EndReason, OccupantKind
 from skat.table.rules import (
+    current_series_of,
     hand_runs,
     next_settings_of,
     seat_held_in_hand,
@@ -45,6 +45,7 @@ from skat.table.rules import (
 from skat.table.turn_state import TurnStateView, turn_state_view_of
 
 if TYPE_CHECKING:
+    from collections import Counter
     from datetime import datetime
 
     from skat.engine.cards import Card
@@ -152,11 +153,12 @@ class AbortedView:
 @dataclass(frozen=True)
 class EndedView:
     """Why the table ended: for an empty one the whole seconds nobody was there, for an unplayed one the days that
-    passed without a deal or step of play, for a closed one without a game the display name of the account that closed
-    it; the others are None.
+    passed without a deal or step of play, for a closed one without a series shown the display name of the account that
+    closed it; the others are None.
 
-    A table that finished a game also carries what its last series played: `game_count` games and the `standings` of
-    every account they seated, ranked by that series' own options. Such a table never names who ended it.
+    A table that finished a game or booked a Baguette also carries what its last such series played: `game_count` games
+    and the `standings` of every account its hands seated, ranked by that series' own options. Such a table never names
+    who ended it.
     """
 
     reason: EndReason
@@ -298,14 +300,14 @@ def _hand_views(table: TableRecord, viewer_account_id: str) -> tuple[HandView | 
     return hand_view, {seat: ChairHand(position, len(hands[position])) for seat, position in positions.items()}
 
 
-def _total_shown(table: TableRecord, chair: Chair) -> int | None:
-    """No chair shows a total before its table's first result, except from a later series' first deal on, when every
-    occupied chair shows 0 until that series' first result.
+def _total_shown(table: TableRecord, totals: Counter[str], chair: Chair) -> int | None:
+    """No chair shows a total before its series' first line, a finished game or a booking, except from a later series'
+    first deal on, when every occupied chair shows 0 until that line.
     """
     in_a_later_series = table.series is not None and table.series.number > 1
-    if chair.occupant is None or not (table.game_list or in_a_later_series):
+    if chair.occupant is None or not (totals or in_a_later_series):
         return None
-    return total_of(table.game_list, chair.occupant.account_id, reach_of(table.options))
+    return totals[chair.occupant.account_id]
 
 
 def _passed_in_view(table: TableRecord) -> PassedInView | None:
@@ -337,7 +339,7 @@ def _series_view(table: TableRecord) -> SeriesView | None:
         table.series.deals,
         table.series.length,
         over,
-        standings_of(table.game_list, reach_of(table.options)) if over else None,
+        standings_of(current_series_of(table)) if over else None,
         None if over else table.series.end_proposal,
         frozenset() if over else table.series.end_refused_by,
         table.series.new_series_asked_at if over else None,
@@ -375,7 +377,7 @@ def _ended_view_of(table: EndedTable) -> TableView:
             table.ending.empty_seconds,
             table.ending.unplayed_days,
             table.ending.closed_by_name if played is None else None,
-            None if played is None else standings_of(played.game_list, reach_of(played.options)),
+            None if played is None else standings_of(played),
             None if played is None else len(played.game_list),
         ),
     )
@@ -389,6 +391,7 @@ def _chair_views(
     now: datetime | None,
 ) -> tuple[ChairView, ...]:
     seat_to_return_to = seat_held_in_hand(table, viewer_account_id)
+    totals = totals_of(current_series_of(table))
     return tuple(
         ChairView(
             seat=chair.seat,
@@ -400,7 +403,7 @@ def _chair_views(
             and chair.occupant.account_id not in connected_accounts,
             ready=chair.ready,
             hand=chair_hands.get(chair.seat),
-            total=_total_shown(table, chair),
+            total=_total_shown(table, totals, chair),
             former_holder_name=table.progress.former_holder_name(chair.seat),
             is_mine_to_return=chair.seat == seat_to_return_to,
             turn_state=turn_state_view_of(chair.turn_state, now),
@@ -433,7 +436,7 @@ def view_of(
     many runs and whether the series is over, and carries the standings once it is. A table with Bock says how many Bock
     games are still to come and by what the running or next game's list score is multiplied.
     `series_number` counts a table with no series as in its first. An ended table holds nothing of a hand; it names who
-    closed it only when it finished no game.
+    closed it only when it shows no series.
     """
     if isinstance(table, EndedTable):
         return _ended_view_of(table)

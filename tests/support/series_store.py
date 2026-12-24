@@ -3,14 +3,15 @@ import threading
 from sqlalchemy import select
 
 from skat.engine.deal import Position, positions_from
-from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
+from skat.engine.kontra import KontraReach
 from skat.store.schema import series
 from skat.table.auction import AuctionAction, AuctionCommand
 from skat.table.auction_plans import AUCTION_STEP
 from skat.table.ready import NEW_SERIES, NewSeriesCommand
-from skat.table.records import TableId, TableOptions
+from skat.table.records import TableId
 from tests.support.attendance import streaming
 from tests.support.open_chairs import actor_at
+from tests.support.played_game import kontra_options
 from tests.support.seated_tables import SEATED
 
 OPENER, VISITOR, THIRD_PLAYER = SEATED
@@ -66,10 +67,6 @@ def race(first, second):
     for thread in threads:
         thread.join()
     return answers
-
-
-def kontra_options(reach):
-    return TableOptions(kontra=KontraOptions(KontraSayer.ANY_OPPONENT, reach, KontraDeadline.OWN_CARD))
 
 
 FIRST_SERIES_OPTIONS = kontra_options(KontraReach.KONTRA_RE_STANDINGS)
