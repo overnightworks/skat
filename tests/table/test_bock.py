@@ -19,6 +19,7 @@ from skat.table.records import (
     TableOptions,
 )
 from tests.support.played_game import (
+    a_passed_in_hand,
     a_ramsch_entry,
     an_entry,
     before_the_last_card,
@@ -86,15 +87,18 @@ class TestTheTotalEndingIn00:
         assert bock_after(table, the_game_just_ended(), this_game) == BockRounds(rounds)
 
 
-def eight_hands_with_seat_one_at(total):
-    """Eight hands nobody declared, after which seat 1 stands at `total` and every chair has eight in a row."""
-    first = a_ramsch_entry((total, 0, 0), SEAT_ACCOUNTS)
-    return (first, *(a_ramsch_entry((0, 0, 0), SEAT_ACCOUNTS) for _ in range(7)))
-
-
 def baguette_table(total):
-    table = bock_table((TOTAL_ENDING_IN_00,), game_list=eight_hands_with_seat_one_at(total))
-    return replace(table, options=replace(table.options, baguette=BaguetteOptions()))
+    """Eight hands nobody declared, one of them passed in, after which seat 1 stands at `total` and every chair has
+    eight in a row.
+    """
+    first = a_ramsch_entry((total, 0, 0), SEAT_ACCOUNTS)
+    game_list = (first, *(a_ramsch_entry((0, 0, 0), SEAT_ACCOUNTS) for _ in range(6)))
+    table = bock_table((TOTAL_ENDING_IN_00,), game_list=game_list)
+    return replace(
+        table,
+        options=replace(table.options, baguette=BaguetteOptions()),
+        passed_in_hands=(a_passed_in_hand(after_game=1, accounts=SEAT_ACCOUNTS),),
+    )
 
 
 class TestTheTotalEndingIn00WithABaguette:
