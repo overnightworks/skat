@@ -1,0 +1,8 @@
+claim_id = "167093713f4345d3baaececfbe12edf4"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "f8b1969b9927fa5008a59cdd3610240f68d7f0c2"
+branch = "claude/issue-1482-closed-values"
+scope = ["docs/ARCHITECTURE.md", "src/skat/store/chair_rows.py", "src/skat/store/hand_log.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "src/skat/store/tables.py", "tests"]
+opened_commit = "953c70309fdcd2d9fd03659fcf7cae6180c7ab8d"
+whole_reason = "The five rules are one migration, and a release holds one contraction, so a split would take one release per part."
