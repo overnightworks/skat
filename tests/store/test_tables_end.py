@@ -785,7 +785,9 @@ class TestTheSeriesAnEndedTableThatPlaysBaguetteShows:
         """The table in its next series, with `passed_in_hands` passed in and no game finished."""
         series = replace(record.series, number=record.series.number + 1)
         save(transactions, replace(record, series=series, game_list=(), passed_in_hands=()))
-        save(transactions, replace(record, series=series, game_list=(), passed_in_hands=passed_in_hands))
+        passed = replace(record, series=series, game_list=(), passed_in_hands=passed_in_hands)
+        save(transactions, passed)
+        return passed
 
     def passed_in(self, number):
         accounts = tuple(person.account_id for person in SEATED)
@@ -798,7 +800,8 @@ class TestTheSeriesAnEndedTableThatPlaysBaguetteShows:
 
     def test_a_last_series_with_a_booking_and_no_game_is_shown(self, transactions, stored, table, show):
         first = self.after_a_first_series_with_a_game(transactions, stored, table)
-        self.next_series(transactions, first, self.passed_in(9))
+        second = self.next_series(transactions, first, self.passed_in(18))
+        self.next_series(transactions, second, self.passed_in(9))
 
         ended = show()
 
