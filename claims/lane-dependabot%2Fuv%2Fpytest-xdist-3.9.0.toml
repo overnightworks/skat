@@ -1,7 +1,0 @@
-claim_id = "6816fe0003174c108c307f5deaa4d968"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "87fbadb4b07dbc0be69b3b91a9891212b48007b1"
-branch = "dependabot/uv/pytest-xdist-3.9.0"
-scope = ["uv.lock"]
-opened_commit = "f084125cfedf3aeda18dd123f47df8310abdf4eb"
