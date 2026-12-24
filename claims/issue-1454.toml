@@ -1,0 +1,8 @@
+claim_id = "1e5d7e2d49424f53adc3145ba36b933a"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "751b382f3ca686b82a10c44fd3ca119420e838a2"
+branch = "claude/issue-1454-web-tests-own"
+scope = ["quality/baseline.toml", "tests/support", "tests/web"]
+opened_commit = "62a3b70c2b9461a93b5cfd0cf2251fb2632f7049"
+whole_reason = "One rule for what the web tests keep, judged file by file against the same twins."
