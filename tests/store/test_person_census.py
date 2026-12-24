@@ -5,21 +5,16 @@ from datetime import timedelta
 import pytest
 from agents.calling import CallOutcome, EndedCall
 from sqlalchemy import func, select
-from webauth.ports import AccountKind, OthersAction
+from webauth.ports import OthersAction
 
-from skat.store.accounts import PostgresAccounts
 from skat.store.schema import accounts
 from skat.store.tables import PostgresTableTransactions
 from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import (
-    Ending,
-    EndReason,
     HandProgress,
-    Receipt,
     SeatHeld,
     TableId,
 )
-from skat.table.rules import CREATE_TABLE_COMMAND
 from tests.support.played_game import a_hand_with_an_open_chair_and_the_others_yes, table_in
 from tests.support.seated_tables import a_table
 from tests.support.seeded_people import (
@@ -36,6 +31,7 @@ from tests.support.seeded_people import (
     of_others,
     own,
     scene_of_a_running_hand,
+    seed_an_ended_table_she_opened,
     seed_people,
     store_record,
 )
@@ -110,15 +106,9 @@ def test_a_chair_she_left_and_took_back_counts_as_hers_and_as_the_tables_record(
 
 
 def test_an_ended_table_that_stores_no_name_of_hers_adds_no_table_and_her_receipt_still_counts(engine):
-    record = a_table()
-    with engine.begin() as connection:
-        PostgresAccounts(connection).create_for_subject("account-anna", "Anna", "user", AccountKind.PERSON)
-    with PostgresTableTransactions(engine).begin() as transaction:
-        store_record(transaction, record, opener="Anna")
-        transaction.add_receipt(Receipt("account-anna", "a-1", CREATE_TABLE_COMMAND, "{}", record.id))
-        transaction.end_table(record.id, AT, Ending(EndReason.CLOSED, closed_by_name="Benedikt"))
+    seed_an_ended_table_she_opened(engine)
 
-    counts = census_of(engine, "account-anna")
+    counts = census_of(engine, ANNA)
 
     assert (own(counts)["receipt"], of_others(counts)) == (1, {})
 

@@ -69,6 +69,7 @@ from tests.support.seeded_people import (
     holdings_on,
     of_others,
     own,
+    seed_an_ended_table_she_opened,
     seed_people,
     store_record,
 )
@@ -230,6 +231,17 @@ def test_an_erasure_of_an_unknown_subject_answers_zeros_and_makes_no_account(eng
 
     assert (own(erased), of_others(erased)) == (hers(), {})
     assert every_row(engine) == before
+
+
+def test_an_erasure_leaves_an_ended_table_that_stores_no_name_of_hers_as_it_is_and_tells_of_no_change(engine):
+    seed_an_ended_table_she_opened(engine)
+    before = keyed_rows(engine)["tables"]
+    left = []
+
+    erase(engine, ANNA, tell_left=left.append)
+
+    assert keyed_rows(engine)["tables"] == before
+    assert [departed.changed_tables for departed in left] == [frozenset()]
 
 
 def test_an_erasure_reads_no_games_cards_and_the_export_shows_them(engine):
