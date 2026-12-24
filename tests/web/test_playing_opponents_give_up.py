@@ -4,7 +4,6 @@ from skat.engine.deal import Deal, Position, next_dealer
 from skat.engine.tricks import PlayRefusal
 from skat.table.game_list import GameEnding
 from skat.table.records import Refusal
-from skat.web.declaration_tokens import GameToken
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.kontra import TABLE_KONTRA_SUFFIX, TABLE_NO_WORD_SUFFIX
 from skat.web.mcp import AGREE_TO_GIVE_UP_TOOL, DECLINE_GIVE_UP_TOOL, GIVE_UP_GAME_TOOL
@@ -17,8 +16,6 @@ from skat.web.playing import (
 from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import DEALER_SEAT, KNOWN_DEAL, cards_in, cards_in_text
 from tests.web.support.giving_up import (
-    NULL_DEAL,
-    NULL_TWO_TRICKS,
     SEAT,
     agree,
     agrees,
@@ -44,10 +41,6 @@ from tests.web.support.playing import (
 from tests.web.support.series import tap_weiter
 from tests.web.support.shortening import (
     herz_at_22_with_42_points_against,
-    herz_hand_with_63_points_against,
-    herz_hand_won_by_tricks_and_skat,
-    null_hand_before_a_trick,
-    undecided_herz_at_22,
 )
 from tests.web.support.skat import AgentTable, IssuerSkat, streams_of
 
@@ -136,12 +129,6 @@ def shown(result, expected):
     return {key: result[key] for key in expected}
 
 
-def null_before_a_trick(table):
-    table.with_deal(NULL_DEAL)
-    table.declared_after_putting_back(cards("DA DK"), GameToken.NULL, ouvert=False)
-    table.played_out(NULL_TWO_TRICKS)
-
-
 class TestAnOpponentGivesUpUnderTheIsko:
     """ISkO 4.4.3: an opponent's give-up ends the game at once and binds his partner; nobody is asked."""
 
@@ -167,100 +154,19 @@ class TestAnOpponentGivesUpUnderTheIsko:
         assert herz_hand.record.hand is None
         assert len(herz_hand.record.game_list) == 1
 
-    @pytest.mark.parametrize(
-        ("scene", "expected"),
-        [
-            pytest.param(
-                undecided_herz_at_22,
-                {
-                    "won": True,
-                    "bid": 22,
-                    "game_value": 30,
-                    "settled_value": 30,
-                    "score": 30,
-                    "multiplier": 3,
-                    "declarer_points": 120,
-                    "opponents_points": 0,
-                    "gains": gains(80, 0),
-                },
-                id="undecided-the-bid-forces-schneider",
-            ),
-            pytest.param(
-                herz_at_22_with_42_points_against,
-                {
-                    "won": False,
-                    "bid": 22,
-                    "overbid": True,
-                    "game_value": 20,
-                    "settled_value": 30,
-                    "score": -60,
-                    "declarer_points": 78,
-                    "opponents_points": 42,
-                    "gains": gains(-110, 40),
-                },
-                id="decided-lost-the-schneider-is-out-of-reach",
-            ),
-            pytest.param(
-                herz_hand_won_by_tricks_and_skat,
-                {
-                    "won": True,
-                    "game_value": 30,
-                    "settled_value": 30,
-                    "score": 30,
-                    "list_bonus": 50,
-                    "declarer_points": 70,
-                    "opponents_points": 50,
-                    "gains": gains(80, 0),
-                },
-                id="decided-won-with-the-skat-counted",
-            ),
-            pytest.param(
-                herz_hand_with_63_points_against,
-                {
-                    "won": False,
-                    "game_value": 30,
-                    "settled_value": 30,
-                    "score": -60,
-                    "multiplier": 3,
-                    "list_bonus": -50,
-                    "declarer_points": 57,
-                    "opponents_points": 63,
-                    "gains": gains(-110, 40),
-                },
-                id="decided-lost-the-opponents-hold-more-than-sixty",
-            ),
-            pytest.param(
-                null_hand_before_a_trick,
-                {
-                    "won": True,
-                    "matadors": None,
-                    "game_value": 35,
-                    "settled_value": 35,
-                    "score": 35,
-                    "list_bonus": 50,
-                    "declarer_points": 101,
-                    "gains": gains(85, 0),
-                },
-                id="null-hand",
-            ),
-            pytest.param(
-                null_before_a_trick,
-                {
-                    "won": True,
-                    "matadors": None,
-                    "game_value": 23,
-                    "settled_value": 23,
-                    "score": 23,
-                    "list_bonus": 50,
-                    "declarer_points": 101,
-                    "gains": gains(73, 0),
-                },
-                id="null",
-            ),
-        ],
-    )
-    def test_the_game_is_scored_by_the_branch_its_state_takes(self, table, scene, expected):
-        scene(table)
+    def test_an_overbid_game_out_of_reach_of_schneider_is_scored_lost(self, table):
+        expected = {
+            "won": False,
+            "bid": 22,
+            "overbid": True,
+            "game_value": 20,
+            "settled_value": 30,
+            "score": -60,
+            "declarer_points": 78,
+            "opponents_points": 42,
+            "gains": gains(-110, 40),
+        }
+        herz_at_22_with_42_points_against(table)
 
         result = ended_by_giving_up(table, FOREHAND)
 

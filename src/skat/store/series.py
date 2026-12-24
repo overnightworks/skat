@@ -13,7 +13,9 @@ from sqlalchemy import insert, select, update
 
 from skat.engine.bock import BockRounds
 from skat.store.game_list import last_series_with_games, read_game_list
+from skat.store.passed_in_hands import read_passed_in_hands, series_with_passed_in_hands_above
 from skat.store.schema import option_values, options_of, series
+from skat.table.game_list import holds_booking
 from skat.table.records import EndProposal, NextSettings, PlayedSeries, Series
 from skat.table.rules import series_number_of
 
@@ -178,11 +180,23 @@ def bock_of(row: Row[Any]) -> BockRounds:
     return BockRounds(tuple(row.bock_rounds), row.ramsch_round_games)
 
 
-def last_played_series(connection: Connection, table_id: str) -> PlayedSeries | None:
-    """The highest series of the table that has games, read with its own options; None if no game was finished."""
-    number = last_series_with_games(connection, table_id)
-    if number is None:
-        return None
+def _played_series(connection: Connection, table_id: str, number: int) -> PlayedSeries:
+    options = options_of(series_row(connection, table_id, number))
     return PlayedSeries(
-        number, options_of(series_row(connection, table_id, number)), read_game_list(connection, table_id, number)
+        number,
+        options,
+        read_game_list(connection, table_id, number),
+        () if options.baguette is None else read_passed_in_hands(connection, table_id, number),
     )
+
+
+def last_played_series(connection: Connection, table_id: str) -> PlayedSeries | None:
+    """The highest series of the table with a finished game or a booked Baguette, read with its own options; None for a
+    table with neither.
+    """
+    with_games = last_series_with_games(connection, table_id)
+    for number in series_with_passed_in_hands_above(connection, table_id, with_games or 0):
+        later = _played_series(connection, table_id, number)
+        if holds_booking(later):
+            return later
+    return None if with_games is None else _played_series(connection, table_id, with_games)

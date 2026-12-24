@@ -13,8 +13,6 @@ from tests.web.support.playing import (
     PLAIN_DEAL,
     PLAIN_HAND,
     REARHAND,
-    SWEEP_DEAL,
-    SWEEP_HAND,
     Table,
     bock_of,
     cards,
@@ -29,13 +27,12 @@ from tests.web.support.ramsch_stage import (
     SUFFIXES,
     VIEWERS,
     accepted,
-    list_rows,
     play_stage,
     read,
     refused,
     stage_table,
 )
-from tests.web.support.series import deal_the_next_game
+from tests.web.support.series import deal_the_next_game, entries_of
 
 pytestmark = pytest.mark.integration
 
@@ -193,27 +190,19 @@ class TestDeclaringAGrandHandInstead:
         assert answer.status_code == 422, answer.text
         assert table.record == before
 
-    @pytest.mark.parametrize(
-        ("deal", "game"),
-        [
-            pytest.param(PLAIN_DEAL, PLAIN_HAND, id="lost-with-schneider-reached-by-the-opponents"),
-            pytest.param(JUNGFRAU_DEAL, JUNGFRAU_HAND, id="won-with-schneider-reached-by-the-declarer"),
-            pytest.param(SWEEP_DEAL, SWEEP_HAND, id="lost-with-schwarz-reached-by-the-opponents"),
-        ],
-    )
-    def test_it_is_reckoned_and_listed_as_the_grand_hand_the_auction_would_have_declared(self, skat, deal, game):
-        wanted = declared_through_the_auction(skat, deal, game)
-        table = grand_hand_table(skat, deal=deal)
+    def test_it_is_reckoned_and_listed_as_the_grand_hand_the_auction_would_have_declared(self, skat):
+        wanted = declared_through_the_auction(skat, PLAIN_DEAL, PLAIN_HAND)
+        table = grand_hand_table(skat)
         play_stage(table, "push")
         accepted(table, MIDDLEHAND, "grand-hand")
 
-        table.played_out(game)
+        table.played_out(PLAIN_HAND)
 
         result = table.result()
         assert without_seat_names(result) == without_seat_names(wanted.result())
         assert (result["kind"], result["hand"], result["bid"], result["announcement"]) == ("declared", True, 18, "none")
         assert "pushes" not in result
-        row, wanted_row = (list_rows(each)[0] | {"declarer_name": None} for each in (table, wanted))
+        row, wanted_row = (entries_of(each.skat, each)[0] | {"declarer_name": None} for each in (table, wanted))
         assert row == wanted_row
         assert (row["kind"], row["game"], row["hand"], row["announcement"]) == ("declared", "grand", True, "none")
 

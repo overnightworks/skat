@@ -124,9 +124,8 @@ class StoredHand(PlaysOfRecord):
                 for each in DECK
                 if each in state.hands[state.turn] and play_ramsch_card(state, state.turn, each).refusal is None
             )
-            command = PlayCardCommand(
-                f"card-{len(self.record.progress.plays)}", self.table_id, self.record.version, card
-            )
+            # A table's version names one card however many Ramsches it plays.
+            command = PlayCardCommand(f"ramsch-{self.record.version}", self.table_id, self.record.version, card)
             assert self.service.run(PLAY_CARD, self.actors[state.turn], command, streaming()).refusal is None
 
 

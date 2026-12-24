@@ -31,8 +31,8 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.uv.sources]
-overnightworks-agents = { git = "https://github.com/overnightworks/agents", tag = "v0.116.0" }
-overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v0.54.1" }
+overnightworks-agents = { git = "https://github.com/overnightworks/agents", tag = "v0.120.0" }
+overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v0.56.0" }
 overnightworks-logline = { git = "https://github.com/overnightworks/logline", tag = "v1.24.0" }
 overnightworks-tandem = { git = "https://github.com/overnightworks/tandem", tag = "v0.22.0" }
 overnightworks-webauth = { git = "https://github.com/overnightworks/webauth", tag = "v0.62.0" }

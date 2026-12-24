@@ -63,6 +63,17 @@ def read_passed_in_hands(connection: Connection, table_id: str, series_number: i
     return tuple(passed_in_hand_from(row) for row in rows)
 
 
+def series_with_passed_in_hands_above(connection: Connection, table_id: str, series_number: int) -> tuple[int, ...]:
+    """The table's series after `series_number` that hold passed-in hands, the latest first."""
+    query = (
+        select(passed_in_hands.c.series_number)
+        .where(passed_in_hands.c.table_id == table_id, passed_in_hands.c.series_number > series_number)
+        .distinct()
+        .order_by(passed_in_hands.c.series_number.desc())
+    )
+    return tuple(connection.execute(query).scalars())
+
+
 def append_passed_in_hands(
     connection: Connection, table_id: str, series_number: int, hands: tuple[PassedInHand, ...]
 ) -> None:

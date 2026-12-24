@@ -1,19 +1,4 @@
 [[code]]
-path = "src/skat/web/web_push.py"
-item = "#1315"
-reason = "No page calls the routes that hand out the web push key and store and remove a browser's subscription, so they, their store and the confirming push a new one gets run only in tests until #1315's switch calls them."
-
-[[code]]
-path = "src/skat/web_push"
-item = "#1315"
-reason = "Only the start of the server reaches this package, to read the signing key: the accepted push services, the sender and the public key it hands out run only in tests until #1315's switch calls the routes for the key and for storing a subscription."
-
-[[code]]
-path = "frontend/static/service-worker.js"
-item = "#1315"
-reason = "No page registers the service worker, so it runs only in tests until #1315's switch registers it."
-
-[[code]]
 path = "src/skat/table/sharing.py"
 item = "#1159"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #1159 passes the realm's list from the composition root."
@@ -41,9 +26,29 @@ reason = "Only the dry run's count asks who leaves a table, and the server mount
 [[code]]
 path = "src/skat/store/passed_in_hands.py"
 item = "#815"
-reason = "Only a table with „Brötchen und Baguette“ on writes these rows, and no request can switch the variant on until #815's switch does; the person export, itself ahead of its caller under platform#953, reads them for every subject."
+reason = "Only a table with „Brötchen und Baguette“ on writes these rows, and no request can switch the variant on until #815's switch does, so until then the appends run only in tests; an ended table reads which series hold hands, and the person export, itself ahead of its caller under platform#953, reads the rows for every subject."
 
 [[code]]
 path = "src/skat/table/auction.py"
 item = "#815"
 reason = "The branch of apply_step that records who sat in a passed-in hand runs only at a table with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
+
+[[code]]
+path = "src/skat/table/bock.py"
+item = "#815"
+reason = "The branch of _total_changes that adds a passed-in hand to the series runs only at a table with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
+
+[[code]]
+path = "src/skat/engine/baguette.py"
+item = "#815"
+reason = "The walk that counts Baguettes runs only for a series played with „Brötchen und Baguette“ on, which no request can set until #815's switch does, so until then it runs only in tests."
+
+[[code]]
+path = "src/skat/table/game_list.py"
+item = "#815"
+reason = "The Baguette bookings in totals and standings need a series played with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
+
+[[code]]
+path = "src/skat/store/series.py"
+item = "#815"
+reason = "An ended table shows a series after its last one with games only where passed-in hands booked a Baguette, which no request can bring about until #815's switch sets the variant; the rest of the module is reached."

@@ -12,6 +12,7 @@ from skat.engine.value import Matadors
 from skat.table.game_list import GameEnding, ListEntry
 from skat.table.records import (
     SERIES_LENGTH_MIN,
+    BaguetteOptions,
     Chair,
     EndedTable,
     Ending,
@@ -24,7 +25,7 @@ from skat.table.records import (
     TableRecord,
 )
 from skat.table.views import view_of
-from tests.support.played_game import an_end_proposal
+from tests.support.played_game import a_passed_in_hand, an_end_proposal
 from tests.support.seated_tables import a_table
 
 ANNA, BEN, CLEO, DORA = "account-anna", "account-ben", "account-cleo", "account-dora"
@@ -376,6 +377,21 @@ class TestChairTotals:
         views = [view_of(table, viewer, NOBODY_CONNECTED) for viewer in (ANNA, BEN, DORA)]
 
         assert [[chair.total for chair in view.chairs] for view in views] == [[expected] * 3] * 3
+
+    @pytest.mark.parametrize(
+        ("hands", "expected"),
+        [pytest.param(8, None, id="no-booking"), pytest.param(9, -50, id="a-booking")],
+    )
+    def test_a_booking_counts_as_a_first_line_in_a_first_series_of_passed_in_hands(self, hands, expected):
+        table = replace(
+            seated_table(1),
+            options=TableOptions(baguette=BaguetteOptions()),
+            passed_in_hands=tuple(a_passed_in_hand() for _ in range(hands)),
+        )
+
+        view = view_of(table, ANNA, NOBODY_CONNECTED)
+
+        assert [chair.total for chair in view.chairs] == [expected] * 3
 
     def test_a_free_chair_carries_none_in_a_later_series(self):
         table = seated_table(1)

@@ -114,15 +114,16 @@ def null_hand_before_a_trick(table):
     table.played_out(NULL_TWO_TRICKS)
 
 
+ALREADY_LOST = pytest.param(
+    herz_at_22_with_42_points_against,
+    NONE,
+    {"won": False, "opponents_points": 42, "declarer_points": 78},
+    id="already-lost-stays-lost",
+)
 SETTLED_GAMES = pytest.mark.parametrize(
     ("scene", "claim", "expected"),
     [
-        pytest.param(
-            herz_at_22_with_42_points_against,
-            NONE,
-            {"won": False, "opponents_points": 42, "declarer_points": 78},
-            id="already-lost-stays-lost",
-        ),
+        ALREADY_LOST,
         pytest.param(
             herz_hand_with_63_points_against,
             NONE,
