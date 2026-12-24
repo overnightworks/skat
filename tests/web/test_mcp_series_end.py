@@ -44,11 +44,14 @@ class TestEndingTheSeriesEarly:
         assert not proposed.is_error, proposed.text
         proposal = agent.read(between_games.table_id).json()["series"]["end_proposal"]
         assert (proposal["proposer_seat"], proposal["agreed_seats"]) == (1, [1])
+        assert agent.view(between_games.table_id)["awaits_you"] is False
 
         refused = agent.call(REFUSE_TO_END_SERIES_TOOL, table_id=between_games.table_id, command_id="agent-refuse-0001")
 
         assert not refused.is_error, refused.text
         assert "end_proposal" not in agent.read(between_games.table_id).json()["series"]
+        view = agent.view(between_games.table_id)
+        assert (view["awaits_you"], view["state"]["case"]) == (True, "result")
 
     def test_a_refused_call_is_a_failed_result_with_the_reason_and_spends_the_id(self, agent, between_games):
         answer = agent.call(REFUSE_TO_END_SERIES_TOOL, table_id=between_games.table_id, command_id="agent-refuse-0001")
