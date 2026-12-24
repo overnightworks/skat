@@ -83,6 +83,9 @@ class _FaultyTransaction:
     def table(self, table_id: TableId) -> TableRecord | EndedTable | None:
         return self._inner.table(table_id)
 
+    def unlocked_table(self, table_id: TableId) -> TableRecord | EndedTable | None:
+        return self._inner.unlocked_table(table_id)
+
     def game_cards(self, table_id: TableId, number: int) -> GameCards | None:
         return self._inner.game_cards(table_id, number)
 
