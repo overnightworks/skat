@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.tables import TABLES_PATH
+from tests.e2e.support.browser import pass_on
 from tests.e2e.support.hands import read
 from tests.e2e.support.looks import (
     BOCK_CHIP,
@@ -61,7 +62,7 @@ def server_error(route: Route) -> None:
 
 def three_putters(route: Route) -> None:
     """Answers the sheet with every seat having put two of its dealt cards away."""
-    sheet = route.fetch().json()
+    sheet = pass_on(route).json()
     dealt = [dealt["card"] for hand in sheet["cards"]["hands"] for dealt in hand["cards"]]
     sheet["cards"]["put_away"] = [
         {"seat": seat, "card": dealt[PUT_AWAY_PER_SEAT * (seat - 1) + each]}

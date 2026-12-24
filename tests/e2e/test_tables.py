@@ -17,6 +17,7 @@ from tests.e2e.support.browser import (
     NEW_TABLE_BUTTON,
     go_to_the_issuer,
     open_documents,
+    pass_on,
     record_page_errors,
     sign_in_at_issuer,
 )
@@ -392,11 +393,11 @@ def test_a_table_that_could_not_be_opened_says_so_and_a_retry_opens_it(
             route.fulfill(status=SERVER_ERROR, body="{}")
         elif failure == "lost connection":
             # The server opens the table; only its answer is lost.
-            route.fetch()
+            pass_on(route)
             route.abort()
         else:
             # The server opens the table; its answer arrives with a body that cannot be read.
-            route.fetch()
+            pass_on(route)
             route.fulfill(status=OK, body="{")
 
     person.route(TABLES_ROUTE, fail_the_first_attempt)
@@ -422,7 +423,7 @@ def lose_the_first_answer_of_opening_a_table(person: Page) -> list[dict[str, Any
         if len(attempts) > 1:
             route.continue_()
         else:
-            route.fetch()
+            pass_on(route)
             route.abort()
 
     person.route(TABLES_ROUTE, lose_the_first_answer)

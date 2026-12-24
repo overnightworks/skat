@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+import structlog
 from sqlalchemy import Integer, and_, delete, exists, func, insert, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.dialects.postgresql import insert as upsert
@@ -60,6 +61,7 @@ from skat.table.records import (
     HandProgress,
     Nudges,
     Receipt,
+    Refusal,
     Replay,
     SeatHeld,
     TableId,
@@ -88,10 +90,13 @@ if TYPE_CHECKING:
 
     from skat.table.game_cards import GameCards
     from skat.table.member_place import BookEntry
+    from skat.table.records import CommandRefusal
 
 __all__ = ["DealtHandRewrittenError", "PostgresTableTransactions", "metadata"]
 
 UNIQUE_VIOLATION: Final = "23505"
+
+log = structlog.get_logger()
 
 
 class DealtHandRewrittenError(Exception):
@@ -341,6 +346,17 @@ def _hold_of(table_id: TableId, account_id: str) -> tuple[ColumnElement[bool], .
     return chair_holds.c.table_id == table_id.value, chair_holds.c.account_id == account_id
 
 
+def _stored_refusal(token: str, command: str) -> CommandRefusal:
+    """The refusal a receipt holds. A newer release beside this one may have stored a token this one does not know;
+    the command was refused all the same and changed nothing.
+    """
+    try:
+        return parsed_refusal(token)
+    except KeyError:
+        log.warning("receipt.refusal_unknown", reason=token, command=command)
+        return Refusal.NOT_ALLOWED
+
+
 def lock_tables(connection: Connection, where: ColumnElement[bool]) -> None:
     """Lock the rows of the tables `where` selects until the transaction of `connection` ends, in the order of their
     ids, in which every writer that holds several takes them, so that two of them never wait for each other.
@@ -381,7 +397,7 @@ class _PostgresTableTransaction:
             command=receipt.command,
             payload=receipt.payload,
             table=table,
-            refusal=None if receipt.refusal is None else parsed_refusal(receipt.refusal),
+            refusal=None if receipt.refusal is None else _stored_refusal(receipt.refusal, receipt.command),
             holder=receipt.holder,
         )
 

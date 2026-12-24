@@ -20,11 +20,10 @@ from skat.web.declaration_tokens import GameToken
 from skat.web.tables import TABLES_PATH, PlanKind
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.browser import record_page_errors
+from tests.e2e.support.browser import RESET_RETRIES, record_page_errors
 from tests.e2e.support.looks import Family, Look, on_its_look
 from tests.e2e.support.style import give_the_table_its_style
 from tests.e2e.support.tables import (
-    RESET_RETRIES,
     expect_every_page_to_show_the_turn_at,
     open_new_table,
     sit_through_the_api,

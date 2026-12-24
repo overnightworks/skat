@@ -6,18 +6,23 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import inspect, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
+from skat.store import migrate as store_migrate
 from skat.store.migrate import create_store_engine, migrate
 from skat.store.tables import metadata
 from tests.support.migrations import (
+    FixtureRevision,
     applied_revisions,
     head_revision,
     list_row,
     only_row,
     run_in_transaction,
+    served_revisions,
     upgrade_to,
+    write_revisions,
 )
+from tests.support.table_rows import HANG_DEADLINE_SECONDS, WorkInAThread
 
 pytestmark = pytest.mark.integration
 
@@ -140,6 +145,29 @@ def test_two_migrations_at_once_serialise_and_both_succeed(unmigrated_database_u
     assert applied_revisions(engines[0]) == {head_revision()}
     for engine in engines:
         engine.dispose()
+
+
+def test_a_migration_gives_up_on_a_held_lock_and_changes_nothing(engine, tmp_path, monkeypatch):
+    monkeypatch.setattr(store_migrate, "MIGRATION_LOCK_TIMEOUT_MILLISECONDS", 200)
+    write_revisions(tmp_path, FixtureRevision("alters_chairs", ("ALTER TABLE chairs ADD COLUMN extra text",)))
+
+    def run():
+        upgrade_to(engine, "alters_chairs", extra_versions=tmp_path)
+
+    blocked = WorkInAThread(run)
+    with engine.connect() as reader:
+        reader.execute(text("SELECT count(*) FROM chairs"))
+        blocked.start()
+        with pytest.raises(OperationalError, match="lock timeout"):
+            blocked.join(HANG_DEADLINE_SECONDS)
+
+    assert applied_revisions(engine) == served_revisions(engine) == {head_revision()}
+    assert "extra" not in {column["name"] for column in inspect(engine).get_columns("chairs")}
+
+    run()
+
+    assert applied_revisions(engine) == {"alters_chairs"}
+    assert "alters_chairs" in served_revisions(engine)
 
 
 class TestFromAHandAtRevisionThree:

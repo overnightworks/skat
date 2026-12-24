@@ -15,6 +15,7 @@ from tests.e2e.support.browser import (
     record_page_errors,
 )
 from tests.e2e.support.kit_words import kit_text
+from tests.e2e.support.lobby import title_heading
 from tests.e2e.support.lobby_stream import open_table_answer, serve_streams_in_turn, stream_of
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, WIDTHS
 from tests.e2e.support.sessions import end_session, session_is_stored
@@ -143,7 +144,7 @@ def test_a_table_opening_on_the_empty_page_changes_the_scene_to_the_lobby(
 
     person.goto(f"{e2e_server.base_url}/")
 
-    expect(person.get_by_role("heading", name=text(SOURCE_LANGUAGE, "lobby.title", name="Ina"))).to_be_visible()
+    expect(title_heading(person, "Ina")).to_be_visible()
     expect(lull_line(person)).to_have_count(0)
     expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
 
