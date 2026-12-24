@@ -229,9 +229,9 @@ export async function turnPushOn(): Promise<void> {
             await subscribe(signal);
             await align(signal);
         });
-    } catch (failure) {
+    } catch (error) {
         // A refusal is not asked whether the page is left: the reload into the sign-in says so itself.
-        if (failure instanceof Refused || !(await isLeft(leaving.signal))) await empty(askInRun);
+        if (error instanceof Refused || !(await isLeft(leaving.signal))) await empty(askInRun);
     }
     window.removeEventListener("beforeunload", leave);
     window.removeEventListener("pagehide", leave);
