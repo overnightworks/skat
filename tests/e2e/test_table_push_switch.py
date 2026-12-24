@@ -6,7 +6,7 @@ stood in for; the page, the store route, the push, the worker and the notificati
 import json
 import secrets
 from typing import TYPE_CHECKING, Any, NamedTuple
-from urllib.parse import urljoin
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import expect
@@ -24,7 +24,12 @@ from tests.e2e.support.notifications import (
 )
 from tests.e2e.support.notifications import browser as browser
 from tests.e2e.support.table_menu import ACCOUNT, menu_button
-from tests.e2e.support.tables import open_new_table
+from tests.e2e.support.tables import (
+    expect_the_table_shown,
+    open_from_the_page,
+    open_new_table,
+    open_start_page,
+)
 from tests.support.polling import poll_until
 from tests.support.push_service import Device
 from tests.support.signed_in import signed_in_member
@@ -270,15 +275,20 @@ def test_a_subscription_skat_refuses_leaves_the_switch_off_with_its_sentence(
     assert page_errors == []
 
 
-def leave_for_the_start_page(page: Page, table: str) -> None:
-    page.goto(urljoin(table, "/"))
-    page.goto(table)
+def reload_the_table(page: Page, _server: RunningServer, _table: str) -> None:
+    page.reload()
+
+
+def leave_for_the_start_page(page: Page, server: RunningServer, table: str) -> None:
+    open_start_page(page, server)
+    open_from_the_page(page, server, urlsplit(table).path)
+    expect_the_table_shown(page)
 
 
 @pytest.mark.parametrize(
     "leave",
     [
-        pytest.param(lambda page, _table: page.reload(), id="reloaded"),
+        pytest.param(reload_the_table, id="reloaded"),
         pytest.param(leave_for_the_start_page, id="left-for-another-page"),
     ],
 )
@@ -286,7 +296,7 @@ def test_a_page_left_while_the_store_waits_leaves_the_tap_to_the_next_visit(
     open_person: Callable[..., Page],
     e2e_server: RunningServer,
     page_errors: list[str],
-    leave: Callable[[Page, str], object],
+    leave: Callable[[Page, RunningServer, str], None],
 ) -> None:
     # The page that is left loses its stream; only its script errors are judged.
     person = person_at_a_table(open_person, e2e_server, page_errors, console=False)
@@ -299,7 +309,7 @@ def test_a_page_left_while_the_store_waits_leaves_the_tap_to_the_next_visit(
     poll_until(lambda: held, within=WAIT_SECONDS, what="the store request", pause=serving(page))
 
     page.unroute(stores)
-    leave(page, table)
+    leave(page, e2e_server, table)
 
     expect_the_switch(open_the_panel(page), on=True, note=ONLY_A_TEST)
 
