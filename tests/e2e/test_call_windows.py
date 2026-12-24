@@ -17,7 +17,7 @@ from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
 from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
-from tests.e2e.support.boxes import covered_by
+from tests.e2e.support.boxes import covered_by, lain_over
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import (
     CALL_ORIGIN,
@@ -43,6 +43,7 @@ from tests.e2e.support.kontra import (
 )
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
+from tests.e2e.support.table_menu import open_table_menu
 from tests.e2e.support.tables import (
     call_through_the_api,
     chairs_of,
@@ -125,6 +126,8 @@ SWITCHES_HEIGHT = 32
 # A cowbell jolts a window by a share of its height, which stays under the 30 px at which the call app drops presses.
 TALLEST_WINDOW = 330
 LARGE_SCREENS = ((2544, 1300), (2560, 1440))
+# An upright frame so low that the open menu reaches down beside the own chair of a long name.
+LOW_FRAME = (360, 380)
 RING = "rgb(1, 2, 3)"
 TURN_RING = "rgb(4, 5, 6)"
 MARK_THE_RINGS = f"""table => {{
@@ -334,6 +337,14 @@ def expect_the_windows_clear_through_a_nudge(
             assert coaster["y"] >= name_box["y"] + name_box["height"], f"{width}x{height}"
 
 
+def expect_the_open_menu_over_the_own_chair(page: Page, frame: Frame) -> None:
+    width, height = LOW_FRAME
+    page.set_viewport_size({"width": width, "height": height})
+    frame.evaluate(TWO_FRAMES)
+    open_table_menu(page.frame_locator(FRAME))
+    assert lain_over(frame, ".menu-panel .row", across=(0.03, 0.5), down=0.5) == []
+
+
 def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_nudge(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], SignedInMember],
@@ -377,6 +388,10 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
         expect_the_rings_once_placed(page, frame)
         expect_nothing_of_skat_in_a_window(page, frame, shots, "bidding")
         expect_the_bid_panel_under_the_far_chairs(page, frame)
+
+    with in_a_call(nudger, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
+        expect(frame.locator(".bid")).to_be_visible()
+        expect_the_open_menu_over_the_own_chair(page, frame)
 
     with (
         in_a_call(nudger, browser_coverage, framing_server, table_id, page_errors) as (page, frame),

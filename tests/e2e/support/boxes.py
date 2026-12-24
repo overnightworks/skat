@@ -39,3 +39,25 @@ def covered_by(page: Page | Frame, covering: str, covered: tuple[str, ...]) -> l
     It raises when no element of `covering` is shown, since nothing is then checked.
     """
     return page.evaluate(COVERED_BY, {"covering": covering, "covered": list(covered)})
+
+
+def lain_over(frame: Frame, selector: str, *, across: tuple[float, ...], down: float) -> list[str]:
+    """The texts of the shown elements of `selector` over which something else is painted, at one of the shares
+    `across` of their width and the share `down` of their height.
+
+    It raises when no element of `selector` is shown, since nothing is then checked.
+    """
+    return frame.evaluate(
+        """({selector, across, down}) => {
+            const shown = [...document.querySelectorAll(selector)].filter((own) => own.getClientRects().length)
+            if (shown.length === 0) throw new Error(`no shown element of ${selector}`)
+            return shown
+                .filter((own) => {
+                    const box = own.getBoundingClientRect()
+                    const y = box.y + down * box.height
+                    return across.some((share) => !own.contains(document.elementFromPoint(box.x + share * box.width, y)))
+                })
+                .map((own) => own.textContent.trim())
+        }""",
+        {"selector": selector, "across": list(across), "down": down},
+    )
