@@ -417,6 +417,8 @@ def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
                 assert badge is not None
                 assert wait is not None
                 assert wait["y"] + wait["height"] <= badge["y"] + badge["height"], f"{width}x{height}"
+                if width > height:
+                    assert covered_by(frame, ".lamp", (".badge",)) == [], f"badge over the lamp at {width}x{height}"
     assert page_errors == []
 
 
