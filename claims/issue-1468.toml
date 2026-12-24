@@ -1,8 +1,0 @@
-claim_id = "d1129fec943e4b6ea1ee961cf3d19aa9"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "49204e1bc6e2e18e15b3558db88816e48e7a63a6"
-branch = "claude/issue-1468-push-impossible"
-scope = ["docs/mockups/table.html", "frontend/src/app.d.ts", "frontend/src/lib/catalogs", "frontend/src/lib/table/SoundButton.svelte", "frontend/src/lib/webPush.svelte.ts", "frontend/src/lib/words", "src/skat/web/words.py"]
-opened_commit = "1e5d9f9284605920d1b766dbc88ff8c2d1bf724c"
-whole_reason = "One row state with its two sentences: the catalogs and the generated words follow from it and cannot land apart."
