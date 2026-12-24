@@ -1,6 +1,7 @@
 """The sound panel's switch for push while Skat is closed: a tap subscribes this device and Skat rings it once, off and
-signing out remove it, and what Skat or the browser refuses leaves the switch off. The browser's line to its maker is
-stood in for; the page, the store route, the push, the worker and the notification are real.
+signing out remove it, and what Skat or the browser refuses leaves the switch off, as does a browser without push. The
+browser's line to its maker is stood in for; the page, the store route, the push, the worker and the notification are
+real.
 """
 
 import json
@@ -50,6 +51,7 @@ SWITCH = text(SOURCE_LANGUAGE, "sound.push")
 ONLY_A_TEST = text(SOURCE_LANGUAGE, "sound.pushTest")
 FAILED = text(SOURCE_LANGUAGE, "sound.pushFailed")
 BLOCKED = text(SOURCE_LANGUAGE, "sound.pushBlocked")
+UNSUPPORTED = text(SOURCE_LANGUAGE, "sound.pushUnsupported")
 LOG_OUT = kit_text("account.logOut")
 ACCEPTED_ENDPOINT = "https://fcm.googleapis.com/fcm/send/"
 UNKNOWN_ENDPOINT = "https://push.example/send/"
@@ -330,13 +332,20 @@ def test_a_denied_permission_greys_the_switch_and_passes_no_tap_on(
     assert page_errors == []
 
 
-def test_a_browser_without_notifications_has_no_push_switch(
+def test_a_browser_without_push_shows_the_greyed_switch_with_its_reason_and_asks_and_stores_nothing(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
     person = person_at_a_table(open_person, e2e_server, page_errors, before_the_page="delete window.Notification")
 
     switch = open_the_panel(person.page)
 
-    expect(person.page.get_by_role("dialog", name=SOUND)).to_be_visible()
-    expect(switch).to_have_count(0)
+    expect_the_switch(switch, on=False, note=UNSUPPORTED)
+    expect(switch).to_have_attribute("aria-disabled", "true")
+    switch.focus()
+    expect(switch).to_be_focused()
+    person.page.keyboard.press("Space")
+    expect_the_switch(switch, on=False, note=UNSUPPORTED)
+    assert person.page.evaluate("async () => (await navigator.serviceWorker.getRegistrations()).length") == 0
+    assert person.page.evaluate(KEPT) == []
+    assert person.stored == []
     assert page_errors == []
