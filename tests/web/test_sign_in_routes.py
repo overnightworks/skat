@@ -34,7 +34,6 @@ from skat.web.constants import (
 from skat.web.sign_in import (
     DOCUMENT_DESTINATION,
     FETCH_DESTINATION_HEADER,
-    LoggingAuditSink,
     build_sign_in_configs,
     build_web_auth,
     create_pages_router,
@@ -134,7 +133,6 @@ def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
         *,
         windows_line_ending: bool = False,
         client_secret: str | None = None,
-        audit: LoggingAuditSink | None = None,
     ) -> SignInHarness:
         sign_in = sign_in_settings()
         if client_secret is not None:
@@ -145,7 +143,7 @@ def make_harness(sign_in_settings) -> Callable[..., SignInHarness]:
         issuer = SkatIssuer(sign_in)
         calls = issuer.calls
         configs = build_sign_in_configs(sign_in.settings, in_process_rate_limits(), calls)
-        stores = in_memory_stores(audit)
+        stores = in_memory_stores()
         accounts, sessions = stores.accounts, stores.sessions
         pages = fixture_pages()
         auth = build_web_auth(
@@ -415,13 +413,6 @@ class TestLogout:
         assert (page.language, page.button_label) == (language, text(language, "logout.button"))
 
 
-class FailingAuditSink(LoggingAuditSink):
-    def account_event(self, event) -> None:
-        if event.kind is AccountEventKind.BACKCHANNEL_LOGOUT:
-            raise RuntimeError("the audit sink of a test is down")
-        super().account_event(event)
-
-
 class TestBackchannelLogout:
     def sign_in_on_devices(self, harness, subject: str, devices: int = 2) -> list[str]:
         session_ids = []
@@ -447,16 +438,6 @@ class TestBackchannelLogout:
         ended = [log for log in logs if log.get("kind") == AccountEventKind.BACKCHANNEL_LOGOUT.value]
         assert [log["sub"] for log in ended] == ["anna"]
         assert USERNAME not in json.dumps(logs)
-
-    def test_an_audit_failure_after_the_deletion_answers_400_and_every_session_stands(self, make_harness):
-        harness = make_harness(audit=FailingAuditSink())
-        session_ids = self.sign_in_on_devices(harness, "anna", devices=2)
-
-        response = harness.post_logout_token(harness.issuer.logout_token("anna"))
-
-        assert response.status_code == 400
-        assert all(harness.sessions.load(session_id) is not None for session_id in session_ids)
-        assert harness.accounts.get("anna") is not None
 
 
 class TestRefusedLogin:

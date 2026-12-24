@@ -5,6 +5,7 @@ runs one at a time across pods, is another. Skat opens and commits them; webauth
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
+from webauth.ports import DeferredAudit
 from webauth.postgres import PostgresSessionStore, database_errors_as_store_errors, delete_expired, sign_in_entry
 
 from skat.store.accounts import PostgresAccounts
@@ -20,6 +21,21 @@ if TYPE_CHECKING:
     from webauth.ports import AuditSink, SignInStores
 
 __all__ = ["PostgresSignInStores"]
+
+
+class _ReportedOnSuccess:
+    """One block's account events, which reach `sink` when the block ends without an exception."""
+
+    def __init__(self, sink: AuditSink) -> None:
+        self._sink = sink
+        self._events = DeferredAudit()
+
+    def __enter__(self) -> DeferredAudit:
+        return self._events
+
+    def __exit__(self, failure_type: type[BaseException] | None, *_: object) -> None:
+        if failure_type is None:
+            self._events.flush_to(self._sink)
 
 
 class PostgresSignInStores:
@@ -45,15 +61,17 @@ class PostgresSignInStores:
     @contextmanager
     def transaction(self) -> Generator[SignInStores]:
         """One sign-in entry under the advisory lock every sign-in entry of this app's pods takes on its database. Its
-        events reach the sink as its last step, so a sink that fails rolls the entry back.
+        events reach the sink once the entry has committed, so an entry that stores nothing reports none, and a sink
+        that fails leaves the entry stored.
         """
         with (
+            _ReportedOnSuccess(self._audit) as events,
             self._begin() as connection,
             sign_in_entry(
                 connection,
                 advisory_lock_key=SIGN_IN_LOCK_KEY,
                 accounts=PostgresAccounts(connection),
-                audit=self._audit,
+                audit=events,
                 sessions_table=sessions,
             ) as stores,
         ):
