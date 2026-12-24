@@ -34,10 +34,16 @@
 
     const LAST_TRICK_NAMES = { sweep: "sound.lastTrickSweep", stay: "sound.lastTrickStay" } as const;
 
-    // The sentence under the push switch: what holds now, a denial before a failure.
+    const PUSH_BLOCKED_NOTES = {
+        denied: "sound.pushBlocked",
+        homeScreen: "sound.pushNeedsHomeScreen",
+        browser: "sound.pushUnsupported",
+    } as const;
+
+    // The sentence under the push switch: what holds now, a block before a failure.
     function pushNote({ busy, blocked, failed }: PushSwitch) {
         if (busy) return "sound.pushWorking";
-        if (blocked) return "sound.pushBlocked";
+        if (blocked) return PUSH_BLOCKED_NOTES[blocked];
         return failed ? "sound.pushFailed" : "sound.pushTest";
     }
 
@@ -47,7 +53,7 @@
             kind: "switch" as const,
             label: words["sound.push"],
             on: push.on,
-            held: push.busy || push.blocked,
+            held: push.busy || push.blocked !== false,
             busy: push.busy,
             note: words[note],
             failed: note === "sound.pushFailed",

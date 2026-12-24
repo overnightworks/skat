@@ -174,6 +174,13 @@ function stubSkat(browser: FakeBrowser, at: At): void {
     });
 }
 
+/** What the browser says of its device: WebKit's `standalone` is false on a page outside the Home Screen. */
+export function stubDevice(device: { readonly standalone?: boolean; readonly maxTouchPoints: number }): void {
+    for (const [name, value] of Object.entries(device)) {
+        Object.defineProperty(navigator, name, { configurable: true, value });
+    }
+}
+
 /** `throughWorker`: a browser that subscribes through a worker, as every one does that has no `window.pushManager`. */
 export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
     const browser: FakeBrowser = {
@@ -226,6 +233,8 @@ export function forgetBrowser(): void {
     vi.restoreAllMocks();
     Reflect.deleteProperty(navigator, "locks");
     Reflect.deleteProperty(navigator, "serviceWorker");
+    Reflect.deleteProperty(navigator, "standalone");
+    Reflect.deleteProperty(navigator, "maxTouchPoints");
     window.localStorage.clear();
     document.body.replaceChildren();
 }
