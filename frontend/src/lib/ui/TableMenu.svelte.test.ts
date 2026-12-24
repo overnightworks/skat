@@ -65,7 +65,7 @@ describe("the table menu", () => {
         );
 
     it("holds the link, the style, the rules, the stand-up, the shortening and the give-up of a seated person at a running game, in two sections, and the account under them", () => {
-        show(tableWith(DECLARER, null));
+        show(tableWith(DECLARER, null, { offers: ["give-up", "shorten"] }));
 
         expect([key()?.getAttribute("aria-label"), sections(), rows()]).toEqual([
             words["table.menu"],
@@ -83,7 +83,7 @@ describe("the table menu", () => {
     });
 
     it("offers an opponent the open play before the give-up", () => {
-        show(tableWith(FIRST_OPPONENT, null));
+        show(tableWith(FIRST_OPPONENT, null, { offers: ["give-up", "play-open"] }));
 
         expect(rows().slice(-3, -1)).toEqual([words["table.playOpen"], words["table.giveUp"]]);
     });
@@ -126,7 +126,10 @@ describe("the table menu", () => {
     });
 
     it("stands in the strip in a call, without the link, and holds the rules and the game count", () => {
-        show(tableWith(DECLARER, null), { callMode: true, count: "Spiel 2 von 36" });
+        show(tableWith(DECLARER, null, { offers: ["give-up", "shorten"] }), {
+            callMode: true,
+            count: "Spiel 2 von 36",
+        });
 
         expect([key()?.classList.contains("strip"), rows()]).toEqual([
             true,

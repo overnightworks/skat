@@ -36,6 +36,7 @@ type TableChanges = {
     openPlayBy?: number;
     openHands?: OpenHand[];
     answerers?: number[];
+    offers?: Table["offers"];
 };
 
 // The seats the server names as answering the standing request: the opponents answer the declarer's, the partner an
@@ -89,6 +90,7 @@ export function tableWith(mine: number, request: GiveUp | null, changes: TableCh
         watchers: 0,
         ...BARE_TABLE_FIELDS,
         reactions: [],
+        offers: changes.offers ?? [],
         hand: {
             dealer_seat: 3,
             own_cards: [],

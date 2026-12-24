@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DECLARER, FIRST_OPPONENT, SECOND_OPPONENT, WATCHER, tableWith } from "#lib/giveUp.fixtures.ts";
+import { DECLARER, FIRST_OPPONENT, SECOND_OPPONENT, tableWith } from "#lib/giveUp.fixtures.ts";
 import { seriesAt, tableBetweenGames } from "#lib/series.fixtures.ts";
 import type { GiveUp, Hand, Table } from "../../routes/(start)/tables.ts";
 import { cardsHeld, chairMarks, gameRows, requestScene } from "./request.ts";
@@ -59,30 +59,21 @@ describe("the proposal to end the series", () => {
         expect(chairMarks(tableBetweenGames(1, seriesAt({ end_refused_seats: [2] })), 2)).toEqual(["declined"]);
     });
 
-    it("offers the row between two games and to no watcher", () => {
-        const between = (viewer: number) => gameRows(tableBetweenGames(viewer, seriesAt()), null).endSeries;
+    it("offers the row as the table offers it", () => {
+        const between = tableBetweenGames(1, seriesAt());
+        const rows = (table: Table): boolean => gameRows(table, null).endSeries;
 
-        expect([between(1), between(WATCHER)]).toEqual([true, false]);
+        expect([rows({ ...between, offers: ["agree-to-end-series"] }), rows(between)]).toEqual([true, false]);
     });
 });
 
 describe("gameRows", () => {
     it.each([
-        { viewer: DECLARER, rows: { shorten: true, playOpen: false, giveUp: true, abort: false } },
-        { viewer: FIRST_OPPONENT, rows: { shorten: false, playOpen: true, giveUp: true, abort: false } },
-        { viewer: WATCHER, rows: { shorten: false, playOpen: false, giveUp: false, abort: false } },
-    ])("offers the rows the table's rules give viewer $viewer", ({ viewer, rows }) => {
-        expect(gameRows(tableWith(viewer, null), null)).toMatchObject(rows);
-    });
-
-    it("offers no shortening or open play while a request stands", () => {
-        expect(gameRows(tableWith(DECLARER, DECLARER_ASKS), null)).toMatchObject({ shorten: false, playOpen: false });
-    });
-
-    it("offers the abort to a seated viewer while a chair is open", () => {
-        const table = tableWith(DECLARER, null, { waiting: SECOND_OPPONENT });
-
-        expect(gameRows(table, null)).toMatchObject({ abort: true });
+        { offers: ["shorten", "give-up"], rows: { shorten: true, playOpen: false, giveUp: true, abort: false } },
+        { offers: ["play-open"], rows: { shorten: false, playOpen: true, giveUp: false, abort: false } },
+        { offers: ["agree-to-abort-hand"], rows: { shorten: false, playOpen: false, giveUp: false, abort: true } },
+    ] as const)("has the rows the table offers: $offers", ({ offers, rows }) => {
+        expect(gameRows(tableWith(DECLARER, null, { offers: [...offers] }), null)).toMatchObject(rows);
     });
 
     it("is busy while a step sent from the table's version is under way and tells that version", () => {

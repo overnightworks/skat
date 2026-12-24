@@ -114,12 +114,9 @@ export function seriesEndView(table: Table): SeriesEndView {
     };
 }
 
-// The key that proposes the end: a seated member between two games, when no proposal stands.
+// The key that proposes the end of the series.
 export function seriesEndOffered(table: Table): boolean {
-    const series = table.series;
-    if (series === null || series.over || series.game_number === 0 || series.end_proposal !== null) return false;
-    if (series.end_refused_seats.length > 0) return false;
-    return table.hand === null && table.chairs.some((chair) => chair.is_mine);
+    return table.offers.includes("agree-to-end-series");
 }
 
 export type StandingRow = {
@@ -196,9 +193,9 @@ export function standingsView(table: Table): StandingsView | null {
     };
 }
 
-// „Aufhören“ ends the table once the series is over, from any seated chair; a watcher of the standings has no such key.
+// „Aufhören“, which ends the table.
 export function stopOffered(table: Table): boolean {
-    return seriesOver(table) && table.chairs.some((chair) => chair.is_mine);
+    return table.offers.includes("stop-playing");
 }
 
 export type NextSeriesLine = { length: string; chips: RuleChip[] };
