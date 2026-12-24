@@ -30,18 +30,22 @@ type Ask = typeof fetchOrNull;
 // Skat answered and said no, an ended session among it: the tap has failed, whatever the page does next.
 class Refused extends Error {}
 
+/** Why the switch takes no tap: the person has denied notifications, or this browser has no push, which an iPhone or
+ * iPad gets outside the Home Screen alone.
+ */
+export type PushBlock = "denied" | "homeScreen" | "browser";
+
 /** What the switch shows. */
 export interface PushSwitch {
     /** Whether this device can ring. */
     readonly on: boolean;
     readonly busy: boolean;
     readonly failed: boolean;
-    /** The person has denied notifications. */
-    readonly blocked: boolean;
+    readonly blocked: PushBlock | false;
 }
 
 // `on` is null until a run has looked at the browser.
-const shown: { on: boolean | null; busy: boolean; failed: boolean; blocked: boolean } = $state({
+const shown: { on: boolean | null; busy: boolean; failed: boolean; blocked: PushBlock | false } = $state({
     on: null,
     busy: false,
     failed: false,
@@ -66,13 +70,17 @@ function held(key: string): string | null {
     }
 }
 
-// A call's frame has no switch, and neither has a browser without notifications or without a push manager.
-function offered(): boolean {
-    return (
-        window.self === window.top &&
-        "Notification" in window &&
-        (window.pushManager !== undefined || ("serviceWorker" in navigator && "PushManager" in window))
-    );
+// A call's frame has no switch.
+function framed(): boolean {
+    return window.self !== window.top;
+}
+
+// Why this browser has no push, where it lacks notifications or a push manager. `standalone` is WebKit's own, and of
+// its devices the touch ones alone get push from the Home Screen: an iPad calls itself a Mac but has touch points.
+function lacking(): "homeScreen" | "browser" | undefined {
+    const pushes = window.pushManager !== undefined || ("serviceWorker" in navigator && "PushManager" in window);
+    if ("Notification" in window && pushes) return undefined;
+    return navigator.standalone === false && navigator.maxTouchPoints > 0 ? "homeScreen" : "browser";
 }
 
 // The work's answer, or the end of the limit: nothing of a run follows its limit.
@@ -182,7 +190,7 @@ async function show(wanted: boolean, after: "tap" | "visit"): Promise<void> {
     const on = await canRing();
     shown.failed = on !== wanted || (after === "visit" && shown.on !== true && !on && shown.failed);
     shown.on = on;
-    shown.blocked = Notification.permission === "denied";
+    shown.blocked = Notification.permission === "denied" && "denied";
 }
 
 // Whether the page has said that it is being left, or says so within the limit: a browser may drop what a page asks
@@ -201,7 +209,9 @@ async function isLeft(leaving: AbortSignal): Promise<boolean> {
 
 /** What the switch shows, or undefined where there is no switch. */
 export function pushSwitch(): PushSwitch | undefined {
-    if (!offered()) return undefined;
+    if (framed()) return undefined;
+    const lacks = lacking();
+    if (lacks !== undefined) return { on: false, busy: false, failed: false, blocked: lacks };
     // Until a run has looked, a remembered row shows as on.
     return { ...shown, on: shown.on ?? held(ROW_KEY) !== null };
 }
@@ -211,7 +221,7 @@ export async function turnPushOn(): Promise<void> {
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
         shown.failed = false;
-        shown.blocked = permission === "denied";
+        shown.blocked = permission === "denied" && "denied";
         return;
     }
     shown.busy = true;
@@ -250,7 +260,7 @@ export async function turnPushOff(): Promise<void> {
 
 /** At each load of a signed-in page and each opening of the panel: it never asks, registers or subscribes. */
 export async function visitPush(): Promise<void> {
-    if (!offered()) return;
+    if (framed() || lacking() !== undefined) return;
     const found = await alone(async (signal) => {
         const wanted = held(WANTED_KEY) !== null;
         // A store that fails leaves everything as it was.
