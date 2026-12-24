@@ -149,26 +149,45 @@
     translate: none;
 }
 
+/* The running game's badge ends over the far windows, whatever it says: its short lines share a row, the wait stands
+   under the game's name, and what is still too much scrolls inside it. */
+[data-look="lampe"][data-framed="true"] .top .summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: calc(8 * var(--u));
+    box-sizing: border-box;
+    max-height: var(--badge-room);
+    overflow-y: auto;
+}
+
+[data-look="lampe"][data-framed="true"] .top .summary > :is(.game, .eyes, .wait) {
+    flex-basis: 100%;
+}
+
+[data-look="lampe"][data-framed="true"] .top .summary > .game {
+    order: -2;
+}
+
+[data-look="lampe"][data-framed="true"] .top .summary > .wait {
+    order: -1;
+}
+
+[data-look="lampe"][data-framed="true"] .top .summary > .eyes {
+    order: 1;
+}
+
 @media (orientation: portrait) {
     [data-look="lampe"][data-framed="true"] {
+        --badge-room: calc(95 * var(--u));
         /* What the windows push the felt and all that lies on it down by. */
         --felt-down: calc(42 * var(--u));
     }
 
-    /* The running game's badge is taller than the header's room: its short lines share a row, and the far windows
-       stand under it for the whole hand, so no turn moves them. */
-    [data-look="lampe"][data-framed="true"] .top .summary {
-        display: flex;
-        flex-wrap: wrap;
-        column-gap: calc(8 * var(--u));
-    }
-
-    [data-look="lampe"][data-framed="true"] .top .summary > :is(.game, .eyes, .wait) {
-        flex-basis: 100%;
-    }
-
+    /* The running game's badge is taller than the header's room: the far windows stand under it for the whole hand, so
+       no turn moves them. */
     [data-look="lampe"][data-framed="true"]:has(.top .summary) .chair:is([data-place="left"], [data-place="right"]) {
-        top: calc(100 * var(--u));
+        top: calc(104 * var(--u));
     }
 
     /* The auction's badge grows by a line with who said its value. */
@@ -291,6 +310,7 @@
         --window-height: calc(var(--window-width) * 0.75);
         --own-window-width: calc(120 * var(--u));
         --own-window-height: calc(90 * var(--u));
+        --badge-room: calc(103 * var(--u));
     }
 
     /* The far windows stand under the header, so the own bar covers nothing of the chair above it. */

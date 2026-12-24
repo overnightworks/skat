@@ -16,6 +16,7 @@ from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
 from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
+from tests.e2e.support.bock import BockTable, passed_in_bock
 from tests.e2e.support.boxes import covered_by
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import (
@@ -32,7 +33,12 @@ from tests.e2e.support.call_frame import (
 )
 from tests.e2e.support.declaring import DeclaringTable, bids, passes
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
-from tests.e2e.support.kontra import ContestedTable, FirstCardTable, LeadingTable, say_kontra_as_an_opponent
+from tests.e2e.support.kontra import (
+    FIRST_CARD_OPTIONS,
+    ContestedTable,
+    LeadingTable,
+    say_kontra_as_an_opponent,
+)
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
 from tests.e2e.support.tables import (
@@ -48,7 +54,7 @@ from tests.support.played_game import CARDS_IN_A_GAME
 from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterator
+    from collections.abc import Callable, Generator, Iterator, Mapping
 
     from playwright.sync_api import FloatRect, Frame, Locator, Page
 
@@ -343,7 +349,21 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
     assert page_errors == []
 
 
-def test_the_badge_lies_in_no_window_while_the_first_card_waits_after_a_kontra(
+class FullBadgeTable(BockTable):
+    """A table whose header says all it can while a card is played: running points, a Bock round, a Kontra and the
+    wait of the first card.
+    """
+
+    options: ClassVar[Mapping[str, object]] = {
+        **passed_in_bock(),
+        "kontra": FIRST_CARD_OPTIONS,
+        "show_running_points": True,
+    }
+    # Only an opponent who bid says Kontra here, so the forehand bids before dropping out.
+    auction: ClassVar[tuple[AuctionCall, ...]] = ContestedTable.auction
+
+
+def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], SignedInMember],
     framing_server: RunningServer,
@@ -358,7 +378,9 @@ def test_the_badge_lies_in_no_window_while_the_first_card_waits_after_a_kontra(
         page_errors,
         {**PHONE, "server": framing_server},
         console=False,
-        declaring=FirstCardTable,
+        declaring=FullBadgeTable,
+        opener_name="maximiliane-mustermann",
+        joiners=("leonardo-da-vinci", "theodora-hohenstein"),
     )
     say_kontra_as_an_opponent(table)
     seated = table.pages[table.seat_at["forehand"]]
@@ -366,10 +388,17 @@ def test_the_badge_lies_in_no_window_while_the_first_card_waits_after_a_kontra(
     for person, state in ((seated, "first-card-waits"), (table.watcher, "watching-first-card-waits")):
         table_id = table.declaring.table_id
         with in_a_call(person, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
-            expect(frame.locator(".summary .said")).to_have_count(1)
+            expect(frame.locator(".summary .said")).to_have_count(2)
+            expect(frame.locator(".summary .eyes")).to_have_count(1)
             expect(frame.locator(".summary .wait")).to_be_visible()
             place_every_seat(page)
             expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
+            for width, height in at_every_size(page, frame):
+                badge = frame.locator(".badge").bounding_box()
+                wait = frame.locator(".summary .wait").bounding_box()
+                assert badge is not None
+                assert wait is not None
+                assert wait["y"] + wait["height"] <= badge["y"] + badge["height"], f"{width}x{height}"
     assert page_errors == []
 
 
