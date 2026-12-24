@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
-import { drawnAt, laidAt, mark, playingOn, startsOff, takeAllAway, type Played } from "./anchors.fixtures.ts";
+import { drawnAt, endsOff, laidAt, mark, playingOn, startsOff, takeAllAway, type Played } from "./anchors.fixtures.ts";
 import { dealMoments, type DealReadings } from "./dealMoments.svelte.ts";
 
 const [VIEWER, LEFT, RIGHT] = [0, 1, 2];
@@ -157,6 +157,23 @@ describe("the deal's moment", () => {
         expect(own.map(({ card, rear }) => [card.playing.length, rear.playing.length])).toEqual(own.map(() => [2, 2]));
         expect(own.flatMap(({ card }) => card.playing.map(({ stays }) => stays))).toEqual([true, true, true, true]);
         expect([...backs, ...skat].map(({ card }) => card.playing.length)).toEqual([1, 1, 1, 1]);
+    });
+
+    it("flies each own card to the place the game mixes it into, from where the sort brings it to its own", () => {
+        const { own } = drawnDealt();
+        mark(drawnAt(DECK), { role: "deck" });
+        // This game's seed mixes the viewer's two cards, so each lands where the other rests.
+        game = "a game that mixes";
+        start();
+        deals();
+
+        drawsFrames(2);
+
+        const [seven, ace] = IN_THE_HAND as [Place, Place];
+        expect(own.map(({ card }) => card.playing.map(endsOff))).toEqual([
+            [off(ace, seven), off(seven, seven)],
+            [off(seven, ace), off(ace, ace)],
+        ]);
     });
 
     it("plays no wave in a set that turns no card over", () => {
