@@ -25,6 +25,7 @@ from skat.store.member_book import (
     save_entry,
 )
 from skat.store.next_deals import delete_next_deal, due_next_deals, locked_next_deal_due, store_next_deal
+from skat.store.passed_in_hands import append_passed_in_hands, read_passed_in_hands
 from skat.store.schema import (
     POSITION_TEXT,
     RANK_TEXT,
@@ -171,6 +172,7 @@ def _table_record(
     revision = mark_revision_of(played)
     version_trace = table.traceparent if table.traceparent_version == table.version else None
     logged, step_traces = read_hand_log(connection, table_id)
+    options = options_of(current)
     record = TableRecord(
         id=TableId(table_id),
         version=table.version,
@@ -189,8 +191,11 @@ def _table_record(
             plans=frozenset() if hand is None else read_plans(connection, table_id),
         ),
         game_list=read_game_list(connection, table_id, table.series_number),
+        passed_in_hands=()
+        if options.baguette is None
+        else read_passed_in_hands(connection, table_id, table.series_number),
         series=played,
-        options=options_of(current),
+        options=options,
         bock=bock_of(current),
         visibility=Visibility(table.visibility),
         style=StyleId(table.style),
@@ -267,13 +272,15 @@ def _write_table_row(connection: Connection, table: TableRecord, played_at: date
 
 def _save_beside_the_log(connection: Connection, table: TableRecord, played_at: datetime | None) -> HandMoment:
     """Store all of the table but its hand's log: the table row's own columns, the series, the deal, the game list, the
-    chairs, the plans and the answers of no word.
+    passed-in hands, the chairs, the plans and the answers of no word.
     """
     table_id = table.id.value
     series_number = series_number_of(table)
     moment = _hand_moment(connection, table, series_number)
     _write_table_row(connection, table, played_at)
     save_series(connection, table)
+    if table.options.baguette is not None:
+        append_passed_in_hands(connection, table_id, series_number, table.passed_in_hands)
     if moment.passed_in or moment.forgot:
         connection.execute(delete(hand_cards).where(hand_cards.c.table_id == table_id))
     append_game_list(connection, table_id, series_number, table.game_list, played_at)

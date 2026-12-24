@@ -16,8 +16,8 @@ from skat.table.rules import NEXT_DEAL_PAUSE_SECONDS, dealt_next, drawn_hand
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.deadlines import seconds_until_due
-from tests.support.ended_tables import pass_in
 from tests.support.seated_tables import NOBODY_CONNECTED, SEATED, seated_table, undealt_table
+from tests.support.series_store import pass_the_hand_in
 from tests.support.stored_game import ENDED_AT, ended_at
 from tests.support.stored_game import next_deals as stored_next_deals
 from tests.support.table_rows import (
@@ -64,9 +64,9 @@ def deals_as_the_release_before_does(transaction, table_id):
 
 
 @pytest.fixture
-def passed_in_table(service, transactions, stored):
+def passed_in_table(service, transactions):
     table_id = seated_table(service, "passed-in")
-    pass_in(service, transactions, stored, table_id)
+    pass_the_hand_in(service, transactions, table_id.value)
     return table_id
 
 

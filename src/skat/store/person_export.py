@@ -14,6 +14,7 @@ from skat.engine.deal import SEATS, positions_from
 from skat.engine.declaration import Announcement
 from skat.store.game_list import DECLARED_KIND, RAMSCH_KIND, result_columns_of
 from skat.store.hand_log import StepKind, encoded
+from skat.store.passed_in_hands import passed_in_hand_from
 from skat.store.schema import ANNOUNCEMENT_TEXT, POSITION_TEXT, RANK_TEXT, SUIT_TEXT, rule_sets
 from skat.table.game_list import RamschEntry
 from skat.table.hand_state import declaring_of, game_of, hands_now, pushing_of
@@ -82,6 +83,7 @@ class PersonPlaces:
     tables: Sequence[NamedTable]
     live_tables: Sequence[TableRecord]
     games: Sequence[FoundGame]
+    passed_in_hands: Sequence[Row[Any]]
 
 
 class LeftOut(StrEnum):
@@ -372,6 +374,20 @@ def _game(game: FoundGame, left_out: Counter[LeftOut]) -> _Entry:
     )
 
 
+def _passed_in_hand(subject: str, row: Row[Any], left_out: Counter[LeftOut]) -> _Entry:
+    """The hand all three passed in with her at one of its seats."""
+    hand = passed_in_hand_from(row)
+    seat = hand.seat_accounts.index(subject) + 1
+    left_out[LeftOut.GAME_SEAT] += len(SEATS) - 1
+    return _given(
+        table=row.table_id,
+        series=row.series_number,
+        after_game=hand.after_game,
+        seat=seat,
+        name=hand.seat_names[seat - 1],
+    )
+
+
 def _sections(places: PersonPlaces, left_out: Counter[LeftOut]) -> dict[str, ExportValue]:
     subject, account = places.subject, places.account
     left_out[LeftOut.PUSH_ADDRESS] += len(places.push_subscriptions)
@@ -405,6 +421,7 @@ def _sections(places: PersonPlaces, left_out: Counter[LeftOut]) -> dict[str, Exp
         ],
         "hands": [hand for hand in hands if hand is not None],
         "games": [_game(game, left_out) for game in places.games],
+        "passed_in_hands": [_passed_in_hand(subject, row, left_out) for row in places.passed_in_hands],
     }
 
 

@@ -35,6 +35,7 @@ from skat.table.records import (
     SERIES_LENGTH_MAX,
     SERIES_LENGTH_MIN,
     SERIES_LENGTH_STEP,
+    BaguetteOptions,
     EndReason,
     GiveUpOptions,
     OccupantKind,
@@ -129,6 +130,9 @@ def option_columns(table_name: str) -> tuple[Column[Any] | CheckConstraint, ...]
         Column("give_up_partner_agrees", Boolean, nullable=False, server_default=false()),
         Column("give_up_any_time", Boolean, nullable=False, server_default=false()),
         Column("give_up_refusing_costs_schneider", Boolean, nullable=False, server_default=false()),
+        # No check: a range on a new column would be a contraction for the release beside this one. The option's type
+        # guards it, so a bad stored value raises where it is read.
+        Column("baguette_penalty", SmallInteger),
         CheckConstraint(
             "num_nonnulls(kontra_sayer, kontra_reach, kontra_deadline) IN (0, 3)",
             name=f"{table_name}_kontra_is_all_or_nothing",
@@ -187,14 +191,25 @@ def options_of(row: Row[Any]) -> TableOptions:
             any_time=row.give_up_any_time,
             refusing_costs_schneider=row.give_up_refusing_costs_schneider,
         ),
+        baguette=None if row.baguette_penalty is None else BaguetteOptions(row.baguette_penalty),
     )
+
+
+def _ramsch_values(ramsch: RamschSetting | None) -> dict[str, object]:
+    return {
+        "ramsch_occasion": None if ramsch is None else ramsch.occasion.value,
+        "ramsch_scoring": None if ramsch is None else ramsch.reckoning.scoring.value,
+        "ramsch_jungfrau": None if ramsch is None else ramsch.reckoning.jungfrau.value,
+        "ramsch_durchmarsch": None if ramsch is None else ramsch.reckoning.durchmarsch.value,
+        "ramsch_pushing": None if ramsch is None or ramsch.pushing is None else ramsch.pushing.value,
+        "ramsch_grand_hand": None if ramsch is None or ramsch.pushing is None else ramsch.grand_hand.value,
+    }
 
 
 def option_values(options: TableOptions) -> dict[str, object]:
     """The column values that store the options, as `options_of` reads them back."""
     kontra = options.kontra
     bock = options.bock
-    ramsch = options.ramsch
     return {
         "show_running_points": options.show_running_points,
         "kontra_sayer": None if kontra is None else kontra.sayer.value,
@@ -203,15 +218,11 @@ def option_values(options: TableOptions) -> dict[str, object]:
         # sorted by token, so the column reads the same however the request listed the triggers
         "bock_triggers": None if bock is None else sorted(trigger.value for trigger in bock.triggers),
         "bock_overlap": None if bock is None else bock.overlap.value,
-        "ramsch_occasion": None if ramsch is None else ramsch.occasion.value,
-        "ramsch_scoring": None if ramsch is None else ramsch.reckoning.scoring.value,
-        "ramsch_jungfrau": None if ramsch is None else ramsch.reckoning.jungfrau.value,
-        "ramsch_durchmarsch": None if ramsch is None else ramsch.reckoning.durchmarsch.value,
-        "ramsch_pushing": None if ramsch is None or ramsch.pushing is None else ramsch.pushing.value,
-        "ramsch_grand_hand": None if ramsch is None or ramsch.pushing is None else ramsch.grand_hand.value,
+        **_ramsch_values(options.ramsch),
         "give_up_partner_agrees": options.give_up.partner_agrees,
         "give_up_any_time": options.give_up.any_time,
         "give_up_refusing_costs_schneider": options.give_up.refusing_costs_schneider,
+        "baguette_penalty": None if options.baguette is None else options.baguette.penalty,
     }
 
 

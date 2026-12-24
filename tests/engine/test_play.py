@@ -1,10 +1,11 @@
-import random
-
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from skat.engine.cards import DECK, Card, Rank, Suit
 from skat.engine.games import GameKind, Trump
 from skat.engine.play import legal_cards, trick_winner
+from tests.support.isko_rules import TRUMP, beats, may_play, suit_of
 
 _SUITS = {"K": Suit.KARO, "H": Suit.HERZ, "P": Suit.PIK, "C": Suit.KREUZ}
 _RANKS = {
@@ -22,52 +23,6 @@ _RANKS = {
 def cards(text: str) -> tuple[Card, ...]:
     """Cards written as suit letter plus rank, such as 'HA PJ C10'."""
     return tuple(Card(_SUITS[word[0]], _RANKS[word[1:]]) for word in text.split())
-
-
-def card(text: str) -> Card:
-    return cards(text)[0]
-
-
-@pytest.mark.parametrize(
-    ("kind", "trick", "winner"),
-    [
-        (GameKind.HERZ, "HA KJ H10", 1),
-        (GameKind.GRAND, "HA H10 KJ", 2),
-        (GameKind.NULL, "H10 HJ H9", 1),
-        (GameKind.HERZ, "PA P10 PK", 0),
-        (GameKind.HERZ, "P7 CA P8", 2),
-        (GameKind.HERZ, "KJ HA CJ", 2),
-        (GameKind.GRAND, "PJ CJ HJ", 1),
-    ],
-)
-def test_the_highest_trump_takes_the_trick_else_the_highest_card_of_the_suit_led(
-    kind: GameKind, trick: str, winner: int
-) -> None:
-    first, second, third = cards(trick)
-    assert trick_winner((first, second, third), kind) == winner
-
-
-@pytest.mark.parametrize(
-    ("kind", "hand", "first", "legal"),
-    [
-        (GameKind.HERZ, "P7 CA H7", "PA", "P7"),
-        (GameKind.HERZ, "CA H7 K8", "PA", "CA H7 K8"),
-        (GameKind.HERZ, "PJ P7", "PK", "P7"),
-        (GameKind.HERZ, "H7 KJ CA", "CJ", "H7 KJ"),
-        (GameKind.GRAND, "KJ PA", "PJ", "KJ"),
-        (GameKind.NULL, "H7 CJ", "HJ", "H7"),
-        (GameKind.HERZ, "CA H7", "H9", "H7"),
-    ],
-)
-def test_a_player_follows_the_suit_led_or_trump_when_he_can_else_plays_any_card(
-    kind: GameKind, hand: str, first: str, legal: str
-) -> None:
-    assert legal_cards(cards(hand), card(first), kind) == cards(legal)
-
-
-def test_a_lead_may_play_any_card() -> None:
-    hand = cards("P7 CA H7")
-    assert legal_cards(hand, None, GameKind.HERZ) == hand
 
 
 @pytest.mark.parametrize("kind", [GameKind.KARO, GameKind.HERZ, GameKind.PIK, GameKind.KREUZ])
@@ -108,13 +63,36 @@ def test_plain_suits_rank_by_the_games_order(kind: GameKind, order: list[Rank]) 
     assert len(set(strengths)) == len(order)
 
 
-@pytest.mark.parametrize("kind", list(GameKind))
-def test_legal_cards_are_a_non_empty_part_of_the_hand_for_many_seeded_hands(kind: GameKind) -> None:
-    generator = random.Random(37)  # noqa: S311 - seeded for repeatable hands and no secrets
-    for _ in range(200):
-        dealt = generator.sample(DECK, 11)
-        hand, first = tuple(dealt[:10]), dealt[10]
-        legal = legal_cards(hand, first, kind)
-        assert legal
-        assert [each for each in hand if each in legal] == list(legal)
-        assert set(legal_cards(hand, None, kind)) == set(hand)
+@given(st.sampled_from(GameKind), st.lists(st.sampled_from(DECK), min_size=2, max_size=11, unique=True), st.booleans())
+def test_the_cards_that_may_be_played_are_those_that_follow_suit_else_the_whole_hand(
+    kind: GameKind, drawn: list[Card], leads: bool
+) -> None:
+    first, hand = None if leads else drawn[0], tuple(drawn[1:])
+    assert legal_cards(hand, first, kind) == may_play(hand, first, kind)
+
+
+@st.composite
+def tricks(draw: st.DrawFn) -> tuple[GameKind, tuple[Card, Card, Card]]:
+    """A trick whose later cards follow or trump as often as not, so that ranks are compared."""
+    kind = draw(st.sampled_from(GameKind))
+    led = draw(st.sampled_from(DECK))
+    rivals = [card for card in DECK if card != led and suit_of(card, kind) in (suit_of(led, kind), TRUMP)]
+    later = st.sampled_from(rivals) | st.sampled_from([card for card in DECK if card != led])
+    second, third = draw(st.lists(later, min_size=2, max_size=2, unique=True))
+    return kind, (led, second, third)
+
+
+@settings(max_examples=150)
+@given(tricks())
+def test_the_winner_followed_or_trumped_and_no_later_weaker_card_changes_it(drawn) -> None:
+    kind, trick = drawn
+    winner = trick_winner(trick, kind)
+    winning = trick[winner]
+
+    assert suit_of(winning, kind) in (suit_of(trick[0], kind), TRUMP)
+    assert not any(beats(card, winning, kind) for card in trick)
+    weaker = [card for card in DECK if card not in trick and not beats(card, winning, kind)]
+    for later in range(winner + 1, 3):
+        for card in weaker:
+            changed = (*trick[:later], card, *trick[later + 1 :])
+            assert trick_winner((changed[0], changed[1], changed[2]), kind) == winner

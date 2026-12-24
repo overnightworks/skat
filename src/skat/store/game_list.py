@@ -41,12 +41,12 @@ from skat.store.schema import (
     unstored_steps,
 )
 from skat.table.game_cards import GameCards, SeatedCard, in_deck_order, put_away_in_order
-from skat.table.game_list import GameEnding, GameEntry, ListEntry, RamschEntry
+from skat.table.game_list import GameEnding, GameEntry, ListEntry, PassedInHand, RamschEntry, SeatFields
 from skat.table.records import OccupantKind
 from skat.table.rules import CHAIRS_PER_TABLE
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
     from datetime import datetime
 
     from sqlalchemy import Row
@@ -294,11 +294,20 @@ def _kind_of(text: str | None) -> OccupantKind | None:
     return None if text is None else OccupantKind(text)
 
 
-def _ramsch_entry_of(row: Row[tuple[object, ...]]) -> RamschEntry:
-    return RamschEntry(
+def seat_fields_from[Kind: OccupantKind | None](
+    row: Row[tuple[object, ...]], kind_of: Callable[[str], Kind]
+) -> SeatFields[Kind]:
+    """Who sat where, as the seat columns of a stored row hold it."""
+    return SeatFields(
         seat_accounts=(row.seat_1_account, row.seat_2_account, row.seat_3_account),
         seat_names=(row.seat_1_name, row.seat_2_name, row.seat_3_name),
-        seat_kinds=(_kind_of(row.seat_1_kind), _kind_of(row.seat_2_kind), _kind_of(row.seat_3_kind)),
+        seat_kinds=(kind_of(row.seat_1_kind), kind_of(row.seat_2_kind), kind_of(row.seat_3_kind)),
+    )
+
+
+def _ramsch_entry_of(row: Row[tuple[object, ...]]) -> RamschEntry:
+    return RamschEntry(
+        **seat_fields_from(row, _kind_of),
         seat_points=(row.seat_1_points, row.seat_2_points, row.seat_3_points),
         seat_scores=(row.seat_1_score, row.seat_2_score, row.seat_3_score),
         durchmarsch_seat=row.durchmarsch_seat,
@@ -319,9 +328,7 @@ def _entry_of(row: Row[tuple[object, ...]]) -> GameEntry:
 
 def _declared_entry_of(row: Row[tuple[object, ...]]) -> ListEntry:
     return ListEntry(
-        seat_accounts=(row.seat_1_account, row.seat_2_account, row.seat_3_account),
-        seat_names=(row.seat_1_name, row.seat_2_name, row.seat_3_name),
-        seat_kinds=(_kind_of(row.seat_1_kind), _kind_of(row.seat_2_kind), _kind_of(row.seat_3_kind)),
+        **seat_fields_from(row, _kind_of),
         declarer_seat=row.declarer_seat,
         declaration=Declaration(
             GAME_OF_TEXT[row.game],
@@ -346,10 +353,11 @@ def _declared_entry_of(row: Row[tuple[object, ...]]) -> ListEntry:
     )
 
 
-def _seats_columns_of(entry: GameEntry) -> dict[str, object]:
-    first, second, third = entry.seat_accounts
-    first_name, second_name, third_name = entry.seat_names
-    first_kind, second_kind, third_kind = (None if kind is None else kind.value for kind in entry.seat_kinds)
+def seats_columns_of(hand: GameEntry | PassedInHand) -> dict[str, object]:
+    """The seat columns that say who sat in the hand."""
+    first, second, third = hand.seat_accounts
+    first_name, second_name, third_name = hand.seat_names
+    first_kind, second_kind, third_kind = (None if kind is None else kind.value for kind in hand.seat_kinds)
     return {
         "seat_1_account": first,
         "seat_2_account": second,
@@ -366,7 +374,7 @@ def _seats_columns_of(entry: GameEntry) -> dict[str, object]:
 def _columns_of(entry: GameEntry) -> dict[str, object]:
     if isinstance(entry, RamschEntry):
         return {
-            **_seats_columns_of(entry),
+            **seats_columns_of(entry),
             "kind": RAMSCH_KIND,
             "seat_1_points": entry.seat_points[0],
             "seat_2_points": entry.seat_points[1],
@@ -380,7 +388,7 @@ def _columns_of(entry: GameEntry) -> dict[str, object]:
             "pushes": entry.pushes,
         }
     return {
-        **_seats_columns_of(entry),
+        **seats_columns_of(entry),
         "kind": DECLARED_KIND,
         "declarer_seat": entry.declarer_seat,
         "ended_by_seat": entry.ended_by_seat,

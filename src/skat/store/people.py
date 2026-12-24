@@ -12,10 +12,12 @@ from sqlalchemy import ARRAY, and_, any_, exists, literal, or_, select, union
 from webauth.ports import PersonHoldings
 from webauth.postgres import database_errors_as_store_errors
 
+from skat.engine.deal import SEATS
 from skat.engine.narrowing import instance_of
 from skat.store.accounts import PostgresAccounts
 from skat.store.auction import auction_plans
 from skat.store.game_list import game_list, read_game_cards, read_game_list
+from skat.store.passed_in_hands import passed_in_hands
 from skat.store.person_export import FoundGame, NamedTable, PersonPlaces, export_of
 from skat.store.schema import (
     accounts,
@@ -56,11 +58,12 @@ def _opened_by(subject: str) -> ColumnElement[bool]:
     return tables.c.id.in_(opened)
 
 
-_SEATS: Final = (
-    (game_list.c.seat_1_account, game_list.c.seat_1_name),
-    (game_list.c.seat_2_account, game_list.c.seat_2_name),
-    (game_list.c.seat_3_account, game_list.c.seat_3_name),
-)
+def _seats_of(rows: Table) -> tuple[tuple[Column[Any], Column[Any]], ...]:
+    """The id and name column of each of the three seats of a table that holds who sat in a hand."""
+    return tuple((rows.c[f"seat_{seat}_account"], rows.c[f"seat_{seat}_name"]) for seat in SEATS)
+
+
+_SEATS: Final = (*_seats_of(game_list), *_seats_of(passed_in_hands))
 # The queries are built from the columns declared here: a column that names a person belongs in one of these.
 # Every column that holds a person's id: a row that holds the subject in one of its table's names her.
 ID_COLUMNS: Final = (
@@ -191,6 +194,7 @@ def find_person(connection: Connection, subject: str) -> PersonPlaces:
         tables=_tables_naming(connection, subject, names),
         live_tables=tuple(instance_of(read_table_unlocked(connection, table_id), TableRecord) for table_id in live),
         games=tuple(_games_of(connection, subject, naming[game_list])),
+        passed_in_hands=naming[passed_in_hands],
     )
 
 

@@ -22,8 +22,10 @@ from skat.store.schema import chair_holds, chairs, web_push_subscriptions
 from skat.store.tables import PostgresTableTransactions
 from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
 from skat.table.game_cards import SeatedCard
+from skat.table.game_list import PassedInHand
 from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import (
+    BaguetteOptions,
     BidLimit,
     Chair,
     Ending,
@@ -123,20 +125,23 @@ def _the_running_table():
 
 
 def _a_table_between_games():
-    """Anna at seat 2 declared the first game and defended the Ramsch; Benedikt proposes to end the series and she
-    agrees.
+    """Anna at seat 2 declared the first game, defended the Ramsch and sat in the hand all three passed in between
+    them; Benedikt proposes to end the series and she agrees.
     """
     seated = (BENEDIKT, ANNA, CLEOPATRA)
     names = ("Benedikt", "Anna", "Cleopatra")
     cards = replace(a_game_cards(), put_away=tuple(SeatedCard(2, card) for card in DECK[30:32]))
     declared = replace(an_entry(seated), seat_names=names, declarer_seat=2, cards=cards)
     ramsch = replace(a_ramsch_entry(seat_accounts=seated), seat_names=names)
+    passed_in = PassedInHand(seated, names, (OccupantKind.PERSON,) * 3, after_game=1)
     return _table(
         SERIES,
         _taken(1, BENEDIKT),
         _taken(2, ANNA, seated_at=5),
         _taken(3, CLEOPATRA),
         dealer=3,
+        options=TableOptions(baguette=BaguetteOptions()),
+        passed_in_hands=(passed_in,),
         game_list=(declared, ramsch),
         series=Series(12, 2, end_proposal=an_end_proposal(1, 2)),
     )

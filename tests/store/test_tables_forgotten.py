@@ -1,14 +1,17 @@
+from contextlib import nullcontext
 from datetime import timedelta
 
 import pytest
 from sqlalchemy import update
 
 from skat.store.schema import tables
-from skat.table.records import CreateTable, Ending, EndReason
+from skat.table.records import BaguetteOptions, CreateTable, Ending, EndReason, TableOptions
 from skat.table.service import TableService
+from tests.support.attendance import streaming
 from tests.support.ended_tables import end_as_an_opener_closed_it
-from tests.support.seated_tables import OPENER, undealt_table
-from tests.support.stored_game import ENDED_AT, ended_at, listed_game
+from tests.support.seated_tables import OPENER, seated_table, undealt_table
+from tests.support.series_store import ALL_THREE, pass_the_hand_in
+from tests.support.stored_game import ENDED_AT, Game, ended_at, listed_game
 from tests.support.table_rows import WorkInAThread, rows_of, wait_until_a_session_waits_for_a_lock
 
 pytestmark = pytest.mark.integration
@@ -77,6 +80,41 @@ def test_forgetting_keeps_an_ended_table_with_games_and_clears_only_its_closers_
     assert after["receipts"] == before["receipts"]
     ended = stored(transactions, table_id.value)
     assert (ended.version, ended.ending) == (version, Ending(EndReason.CLOSED))
+
+
+def passed_in_table(service, transactions, series_length):
+    table_id = seated_table(service, options=TableOptions(baguette=BaguetteOptions()), series_length=series_length)
+    pass_the_hand_in(service, transactions, table_id.value)
+    return table_id
+
+
+@pytest.mark.parametrize("series_length", [6, None], ids=["series-of-six", "no-series-end"])
+def test_forgetting_deletes_an_ended_table_that_only_passed_hands_in_with_its_passed_in_hands(
+    service, transactions, engine, series_length
+):
+    table_id = passed_in_table(service, transactions, series_length)
+    ended_at(transactions, table_id)
+    assert rows_of(engine, table_id.value)["passed_in_hands"]
+
+    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+
+    assert not any(rows_of(engine, table_id.value).values())
+
+
+@pytest.mark.parametrize("series_length", [6, None], ids=["series-of-six", "no-series-end"])
+def test_forgetting_keeps_the_passed_in_hands_of_an_ended_table_with_games(
+    service, transactions, stored, engine, series_length
+):
+    table_id = passed_in_table(service, transactions, series_length)
+    assert service.server_steps().deal_next(table_id, nullcontext(streaming(ALL_THREE))) is True
+    Game(service, transactions, stored, table_id.value).play_legally(30)
+    ended_at(transactions, table_id)
+    before = rows_of(engine, table_id.value)["passed_in_hands"]
+
+    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+
+    assert before
+    assert rows_of(engine, table_id.value)["passed_in_hands"] == before
 
 
 def test_forgetting_keeps_the_closers_name_of_a_table_with_games_until_the_days_are_up(
