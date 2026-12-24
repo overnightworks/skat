@@ -82,6 +82,20 @@
     place-self: start start;
 }
 
+/* While it hangs there the plate keeps that corner free of words. */
+[data-look="lampe"][data-framed="true"] .chair:not([data-place="right"]):has(> .rung) .card {
+    padding-inline-end: calc(34 * var(--u));
+}
+
+[data-look="lampe"][data-framed="true"] .chair[data-place="right"]:has(> .rung) .card {
+    padding-inline-start: calc(34 * var(--u));
+}
+
+/* The near chair's name shrinks beside its coaster instead of pushing it out of the bar. */
+[data-look="lampe"][data-framed="true"] .chair[data-place="near"] .card:has(.taps) {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
 /* A free chair shows its keys under its plate. */
 [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]):has(.free-acts) {
     grid-template-areas: "portrait portrait" "plate plate" "acts acts";

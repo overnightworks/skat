@@ -234,6 +234,9 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
         {**PHONE, "server": framing_server},
         console=False,
         declaring=ContestedTable,
+        # Names that fill a plate: a short one leaves room for whatever hangs on it.
+        opener_name="maximiliane-mustermann",
+        joiners=("leonardo-da-vinci", "theodora-hohenstein"),
     )
     say_kontra_as_an_opponent(table)
     for _ in range(CARDS_LAID):
@@ -292,6 +295,9 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
             expect(table_frame.locator(".rung")).to_have_count(1)
             expect(table_frame.locator(".grumble")).to_have_count(1)
             expect_nothing_of_skat_in_a_window(shown, table_frame, shots, state, held=True)
+            for width, height in at_every_size(shown, table_frame, held=True):
+                hidden = covered_by(table_frame, ".chair :is(.name, .ki)", (".chair .rung", ".chair .grumble"))
+                assert hidden == [], f"{state} at {width}x{height}"
     assert page_errors == []
 
 
