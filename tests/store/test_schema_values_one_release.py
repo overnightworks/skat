@@ -95,6 +95,25 @@ WIDEN_BEFORE_THE_CASE = (
     " CHECK (status IN ('a', 'b', 'c') AND CASE WHEN id > 5 THEN status <> 'a' ELSE true END)"
 )
 
+# The words and the bracket inside the quoted text join and nest nothing.
+LISTS_A_AND_B_BESIDE_A_QUOTED_TEXT = (
+    "CREATE TABLE scratch (id integer PRIMARY KEY, status text, ending text,"
+    " CONSTRAINT scratch_status_is_known CHECK (ending <> 'x AND y OR (' AND status IN ('a', 'b')))",
+)
+WIDEN_BESIDE_THE_QUOTED_TEXT = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, ADD CONSTRAINT scratch_status_is_known"
+    " CHECK (ending <> 'x AND y OR (' AND status IN ('a', 'b', 'c'))"
+)
+# The list stands between two ANDs of a CASE: it says nothing about every row.
+LISTS_A_AND_B_BETWEEN_THE_ANDS_OF_A_CASE = (
+    "CREATE TABLE scratch (id integer PRIMARY KEY, status text, CONSTRAINT scratch_status_is_known"
+    " CHECK (CASE WHEN id > 0 AND status IN ('a', 'b') AND id < 100 THEN true ELSE false END))",
+)
+WIDEN_INSIDE_THE_CASE = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, ADD CONSTRAINT scratch_status_is_known"
+    " CHECK (CASE WHEN id > 0 AND status IN ('a', 'b', 'c') AND id < 100 THEN true ELSE false END)"
+)
+
 STEPS_AFTER_THE_RELEASE_BEFORE = {
     "widens a list without a hold-back": (LISTS_A_AND_B, (WIDEN,), "status"),
     "widens an array list without a hold-back": (LISTS_TAGS_A_AND_B, (WIDEN_TAGS,), "tags"),
@@ -129,6 +148,16 @@ STEPS_AFTER_THE_RELEASE_BEFORE = {
     ),
     "widens a list inside an arm of an OR": (LISTS_A_AND_B_IN_AN_ARM_OF_AN_OR, (WIDEN_IN_THE_ARM,), None),
     "widens a list that stands before a CASE": (LISTS_A_AND_B_BEFORE_A_CASE, (WIDEN_BEFORE_THE_CASE,), "status"),
+    "widens a list beside a quoted text that holds joining words and a bracket": (
+        LISTS_A_AND_B_BESIDE_A_QUOTED_TEXT,
+        (WIDEN_BESIDE_THE_QUOTED_TEXT,),
+        "status",
+    ),
+    "widens a list between the ANDs inside a CASE": (
+        LISTS_A_AND_B_BETWEEN_THE_ANDS_OF_A_CASE,
+        (WIDEN_INSIDE_THE_CASE,),
+        None,
+    ),
 }
 
 

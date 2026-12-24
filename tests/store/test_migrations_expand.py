@@ -23,7 +23,10 @@ SCRATCH = (
     " CONSTRAINT scratch_named_or_ranked CHECK (name IS NULL OR (status IS NOT NULL AND id > 0)),"
     f" CONSTRAINT scratch_kept_is_known CHECK (kept IN ('x', 'y') AND {CASED}),"
     # `level > 0` holds only in the arm before the OR.
-    f" CONSTRAINT scratch_ranked_or_cased CHECK (level > 0 AND name IS NULL OR {CASED}))",
+    f" CONSTRAINT scratch_ranked_or_cased CHECK (level > 0 AND name IS NULL OR {CASED}),"
+    # `id < 100` stands only between the ANDs inside a CASE.
+    " CONSTRAINT scratch_bounded_in_a_case"
+    " CHECK (CASE WHEN id > 0 AND id < 100 AND name IS NULL THEN true ELSE false END))",
     "CREATE UNIQUE INDEX scratch_other_while_kept ON scratch (other_id) WHERE kept = 'x'",
 )
 WIDEN_STATUS = (
@@ -51,6 +54,10 @@ CONTRACTING_STEPS = {
     "requires of every row what only one arm of an OR required": ("ALTER TABLE scratch ADD CHECK (id > 0)", "check"),
     "requires of every row what only one arm before an OR CASE required": (
         "ALTER TABLE scratch ADD CHECK (level > 0)",
+        "check",
+    ),
+    "requires of every row what stands between the ANDs inside a CASE": (
+        "ALTER TABLE scratch ADD CHECK (id < 100)",
         "check",
     ),
     "drops a table": ("DROP TABLE other", "table other is dropped"),
