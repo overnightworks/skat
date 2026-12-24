@@ -55,7 +55,8 @@ def lain_over(frame: Frame, selector: str, *, across: tuple[float, ...], down: f
                 .filter((own) => {
                     const box = own.getBoundingClientRect()
                     const y = box.y + down * box.height
-                    return across.some((share) => !own.contains(document.elementFromPoint(box.x + share * box.width, y)))
+                    const hitAt = (share) => document.elementFromPoint(box.x + share * box.width, y)
+                    return across.some((share) => !own.contains(hitAt(share)))
                 })
                 .map((own) => own.textContent.trim())
         }""",
