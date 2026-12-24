@@ -1,5 +1,6 @@
 import json
 import re
+from http import HTTPMethod
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -19,6 +20,7 @@ from tests.e2e.support.browser import (
     open_documents,
     pass_on,
     record_page_errors,
+    request_from_server,
     sign_in_at_issuer,
 )
 from tests.e2e.support.page_states import announcement, failed_load, status_line
@@ -531,8 +533,10 @@ def test_a_visitor_without_a_session_goes_to_the_issuer_for_a_link_and_gets_no_t
 
     assert documents[-1].startswith(TEST_ISSUER)
     expect(visitor.get_by_text(word_text(SOURCE_LANGUAGE, "table.waitingForPlayers"))).to_have_count(0)
-    answer = visitor.request.post(
+    answer = request_from_server(
+        visitor,
         f"{e2e_server.base_url}{TABLES_PATH}",
+        method=HTTPMethod.POST,
         data={"command_id": "command-0001", "series_length": SERIES_LENGTH_DEFAULT},
         headers=same_origin(e2e_server),
     )
@@ -553,11 +557,15 @@ def test_a_signed_in_person_the_group_does_not_admit_gets_no_table_and_writes_no
     outsider.goto(f"{e2e_server.base_url}{path}")
 
     expect(outsider.get_by_text(word_text(SOURCE_LANGUAGE, "table.waitingForPlayers"))).to_have_count(0)
-    assert outsider.request.get(f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}").status == UNAUTHORIZED
+    assert (
+        request_from_server(outsider, f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}").status == UNAUTHORIZED
+    )
     events = f"{e2e_server.base_url}{TABLES_PATH}/{table_id_of(path)}{TABLE_EVENTS_SUFFIX}"
-    assert outsider.request.get(events).status == UNAUTHORIZED
-    answer = outsider.request.post(
+    assert request_from_server(outsider, events).status == UNAUTHORIZED
+    answer = request_from_server(
+        outsider,
         f"{e2e_server.base_url}{TABLES_PATH}",
+        method=HTTPMethod.POST,
         data={"command_id": "command-0001", "series_length": SERIES_LENGTH_DEFAULT},
         headers=same_origin(e2e_server),
     )

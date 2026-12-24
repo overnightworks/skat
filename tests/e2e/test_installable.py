@@ -6,6 +6,7 @@ from playwright.sync_api import expect
 
 from skat.web.constants import MANIFEST_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.browser import request_from_server
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,17 +54,17 @@ def test_the_page_links_a_manifest_whose_icons_are_served(
     expect(link).to_have_attribute("href", MANIFEST_PATH)
     expect(link).to_have_attribute("crossorigin", "use-credentials")
 
-    response = person.request.get(f"{e2e_server.base_url}{MANIFEST_PATH}")
+    response = request_from_server(person, f"{e2e_server.base_url}{MANIFEST_PATH}")
 
     assert response.ok
     assert response.headers["content-type"] == "application/manifest+json"
     manifest = response.json()
     assert manifest["name"] == APP_NAME
     assert manifest["display"] in INSTALLABLE_DISPLAY_MODES
-    assert person.request.get(f"{e2e_server.base_url}{manifest['start_url']}").ok
+    assert request_from_server(person, f"{e2e_server.base_url}{manifest['start_url']}").ok
     sizes = set()
     for icon in manifest["icons"]:
-        image = person.request.get(f"{e2e_server.base_url}{icon['src']}")
+        image = request_from_server(person, f"{e2e_server.base_url}{icon['src']}")
         assert image.ok
         assert image.headers["content-type"] == icon["type"]
         size = png_size(image.body())
