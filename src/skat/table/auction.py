@@ -19,6 +19,7 @@ from skat.engine.bidding import (
 from skat.engine.deal import positions_from, seats_from
 from skat.engine.value import HandValue, game_values
 from skat.table.bock import bock_after
+from skat.table.game_list import passed_in_hand_of
 from skat.table.hand_state import auction_of, declared_in_the_stage_of
 from skat.table.records import Decision, Refusal
 from skat.table.rules import acting_position, seat_of
@@ -26,6 +27,7 @@ from skat.table.rules import acting_position, seat_of
 if TYPE_CHECKING:
     from skat.engine.bidding import AuctionStep
     from skat.engine.deal import Position
+    from skat.table.game_list import PassedInHand
     from skat.table.records import Actor, AuctionPlan, Chair, TableRecord
 
 AUCTION_STEP_COMMAND: Final = "auction-step"
@@ -80,6 +82,13 @@ def _ramsch_on_the_third_pass(table: TableRecord) -> bool:
     return ramsch is not None and ramsch.occasion.on_the_third_pass
 
 
+def _passed_in_hands_after(table: TableRecord) -> tuple[PassedInHand, ...]:
+    """The hands all three passed in once the running one is: kept only where the Baguette option counts them."""
+    if table.options.baguette is None:
+        return table.passed_in_hands
+    return (*table.passed_in_hands, passed_in_hand_of(table))
+
+
 def decide_step(table: TableRecord, actor: Actor, command: AuctionCommand) -> Decision:
     """One step of the auction: no hand, then no chair, then a stale version, then the engine's reason."""
     position = acting_position(table, actor, command.version)
@@ -93,8 +102,8 @@ def apply_step(table: TableRecord, step: AuctionStep) -> Decision:
     whoever takes it, the player or a plan of the seat on turn.
 
     At a table that plays no Ramsch on the third pass the third pass ends the hand: its cards and plans go, its steps
-    stay until the next deal, and the Bock rounds are asked. At a table that does the hand stays and its steps start
-    the Ramsch, whose end asks the Bock rounds.
+    stay until the next deal, a table with the Baguette option keeps who sat in it, and the Bock rounds are asked. At a
+    table that does the hand stays and its steps start the Ramsch, whose end asks the Bock rounds.
     """
     outcome = auction_step(auction_of(table), step)
     if outcome.refusal is not None:
@@ -107,6 +116,7 @@ def apply_step(table: TableRecord, step: AuctionStep) -> Decision:
             changed,
             hand=None,
             progress=replace(changed.progress, seats_held=frozenset(), plans=frozenset()),
+            passed_in_hands=_passed_in_hands_after(table),
             bock=bock_after(table, result, None),
         )
     return Decision(changed)

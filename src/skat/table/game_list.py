@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 from skat.engine.bock import bock_factor, bock_settlement
 from skat.engine.deal import SEATS, positions_from, seats_from
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from skat.engine.tricks import PlayedOut
     from skat.engine.value import Level, Matadors
     from skat.table.game_cards import GameCards
-    from skat.table.records import Occupant, OccupantKind, PlayedSeries, TableOptions, TableRecord
+    from skat.table.records import OccupantKind, PlayedSeries, TableOptions, TableRecord
 
 
 class GameEnding(StrEnum):
@@ -134,11 +134,41 @@ class RamschEntry:
 type GameEntry = ListEntry | RamschEntry
 
 
-def _seated(table: TableRecord) -> tuple[Occupant, Occupant, Occupant]:
+@dataclass(frozen=True)
+class PassedInHand:
+    """A hand all three passed in: who sat where, as a list entry holds it, and `after_game`, the number of finished
+    games its series had before it. It is a row of its own and no list entry.
+    """
+
+    seat_accounts: tuple[str, str, str]
+    seat_names: tuple[str | None, str | None, str | None]
+    seat_kinds: tuple[OccupantKind, OccupantKind, OccupantKind]
+    after_game: int
+
+
+class SeatFields[Kind: OccupantKind | None](TypedDict):
+    """Who sat in a hand, by seat, as each of its records holds it; `Kind` says whether a kind may be missing."""
+
+    seat_accounts: tuple[str, str, str]
+    seat_names: tuple[str | None, str | None, str | None]
+    seat_kinds: tuple[Kind, Kind, Kind]
+
+
+def _seat_fields(table: TableRecord) -> SeatFields[OccupantKind]:
+    """Who sits where as a hand ends, by seat."""
     occupants = tuple(chair.occupant for chair in table.chairs if chair.occupant is not None)
-    # Every hand command is refused while a chair is open, so a game ends with three seated people.
+    # Every hand command is refused while a chair is open, so a hand ends with three seated people.
     first, second, third = occupants
-    return first, second, third
+    return SeatFields(
+        seat_accounts=(first.account_id, second.account_id, third.account_id),
+        seat_names=(first.display_name, second.display_name, third.display_name),
+        seat_kinds=(first.kind, second.kind, third.kind),
+    )
+
+
+def passed_in_hand_of(table: TableRecord) -> PassedInHand:
+    """The record of the hand all three passed in: who sits as its last pass ends it and the games finished before."""
+    return PassedInHand(**_seat_fields(table), after_game=len(table.game_list))
 
 
 def bock_factor_of(table: TableRecord) -> int:
@@ -168,7 +198,6 @@ def list_entry_of(
     # Play starts only after the declaration, and the store writes the dealer with the hand.
     declaration = present(played.declared.declaration)
     seats = seats_from(present(table.dealer))
-    first, second, third = _seated(table)
     valuation = value_of(played, played.declared.bid)
     settlement = settle(played, played.declared.bid)
     if table.options.bock is not None:
@@ -176,9 +205,7 @@ def list_entry_of(
     if doubling is not None:
         settlement = doubled_settlement(settlement, doubling)
     return ListEntry(
-        seat_accounts=(first.account_id, second.account_id, third.account_id),
-        seat_names=(first.display_name, second.display_name, third.display_name),
-        seat_kinds=(first.kind, second.kind, third.kind),
+        **_seat_fields(table),
         declarer_seat=seats[played.declared.declarer],
         declaration=declaration,
         schneider=valuation.schneider,
@@ -211,13 +238,10 @@ def ramsch_entry_of(played: RamschPlayedOut, table: TableRecord) -> RamschEntry:
     reckoning = reckon_ramsch(played, ramsch.reckoning, multiplier=factor * pushes_factor(pushes, table.options))
     positions = positions_from(dealer)
     seats = seats_from(dealer)
-    first, second, third = _seated(table)
     points = tuple(reckoning.counted_points[positions[seat]] for seat in SEATS)
     scores = tuple(reckoning.gains[positions[seat]] for seat in SEATS)
     return RamschEntry(
-        seat_accounts=(first.account_id, second.account_id, third.account_id),
-        seat_names=(first.display_name, second.display_name, third.display_name),
-        seat_kinds=(first.kind, second.kind, third.kind),
+        **_seat_fields(table),
         seat_points=(points[0], points[1], points[2]),
         seat_scores=(scores[0], scores[1], scores[2]),
         durchmarsch_seat=None if reckoning.durchmarsch is None else seats[reckoning.durchmarsch],

@@ -12,3 +12,13 @@ reason = "The server reaches these holdings only once it mounts the people route
 path = "src/skat/store/person_export.py"
 item = "overnightworks/platform#953"
 reason = "Only the people routes' export reaches this shape, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
+
+[[code]]
+path = "src/skat/store/passed_in_hands.py"
+item = "#815"
+reason = "Only a table with „Brötchen und Baguette“ on reads or writes these rows, and no request can switch the variant on until #815's switch does, so until then the store runs only in tests."
+
+[[code]]
+path = "src/skat/table/auction.py"
+item = "#815"
+reason = "The branch of apply_step that records who sat in a passed-in hand runs only at a table with „Brötchen und Baguette“ on, which no request can set until #815's switch does; the rest of the module is reached."
