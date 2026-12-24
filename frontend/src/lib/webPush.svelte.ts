@@ -44,6 +44,10 @@ const shown: { on: boolean | null; busy: boolean; failed: boolean; blocked: bool
 });
 let signingOut = false;
 
+// A run goes through the sign-in again when its session has ended, but not once a sign-out has begun: the reload would
+// take the place of the page that posts it.
+const askInRun: Ask = (path, init) => fetchSigningInAgain(path, init, () => !signingOut);
+
 // A storage that refuses to be read holds nothing.
 function held(key: string): string | null {
     try {
@@ -89,7 +93,7 @@ async function subscription(): Promise<PushSubscription | null> {
 }
 
 async function answerOf<Answer>(signal: AbortSignal, path: string, init?: RequestInit): Promise<Answer> {
-    const answer = await within(signal, fetchSigningInAgain(path, init));
+    const answer = await within(signal, askInRun(path, init));
     if (answer?.ok !== true) throw new Error(`Skat did not answer ${path}`);
     return within(signal, answer.json() as Promise<Answer>);
 }
@@ -133,7 +137,7 @@ async function align(signal: AbortSignal): Promise<void> {
     const subscribed = Notification.permission === "granted" ? await within(signal, subscription()) : null;
     // The choice is read last, right before the store: a sign-out or an off that cleared it meanwhile wins.
     if (subscribed !== null && held(WANTED_KEY) !== null) await store(signal, subscribed);
-    else await remove(signal, fetchSigningInAgain);
+    else await remove(signal, askInRun);
 }
 
 async function subscribe(signal: AbortSignal): Promise<void> {
@@ -196,7 +200,7 @@ export async function turnPushOn(): Promise<void> {
             await align(signal);
         });
     } catch {
-        if (!left) await empty(fetchSigningInAgain);
+        if (!left) await empty(askInRun);
     }
     window.removeEventListener("beforeunload", leave);
     await show(true, "tap");
@@ -207,7 +211,7 @@ export async function turnPushOff(): Promise<void> {
     window.localStorage.removeItem(WANTED_KEY);
     shown.busy = true;
     // A limit that ended while another tab held the lock leaves the removal to the next visit.
-    await alone((signal) => remove(signal, fetchSigningInAgain)).catch(() => undefined);
+    await alone((signal) => remove(signal, askInRun)).catch(() => undefined);
     await show(false, "tap");
     shown.busy = false;
 }

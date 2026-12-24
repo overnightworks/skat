@@ -611,6 +611,24 @@ describe("signing out", () => {
         expect(browser.reloads).toBe(0);
         expect(posts).toHaveLength(1);
     });
+
+    it("does not reload for a tap whose session ends once the sign-out has begun", async () => {
+        const browser = fakeBrowser();
+        const store = gate();
+        browser.at.store = store.hold;
+        browser.status.store = 401;
+        recordPosts();
+        const page = await openPage();
+        const tap = page.turnPushOn();
+        await settled();
+
+        signOutThrough(page);
+        await settled();
+        store.open();
+        await tap;
+
+        expect(browser.reloads).toBe(0);
+    });
 });
 
 describe("where no push can be had", () => {
