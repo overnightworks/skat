@@ -26,11 +26,13 @@ from skat.table.records import (
     HandProgress,
     OccupantKind,
     Receipt,
+    Refusal,
     SeatHeld,
     SitDown,
     TableId,
 )
 from skat.table.rules import CREATE_TABLE_COMMAND, current_series_of
+from skat.table.send_away import SEND_AWAY_COMMAND
 from skat.table.service import TableService
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.attendance import streaming
@@ -265,7 +267,7 @@ def play_in_a_second_series(engine) -> None:
 
 
 def marks_at(engine, table_id: str) -> set[str]:
-    """The account that stands at the seat Anna had, in every game and passed-in hand of the table."""
+    """The account that stands at the seat without a name, in every game and passed-in hand of the table."""
     names = ("game_list", "passed_in_hands")
     return {
         account for name in names for row in seats_of(engine, name, table_id) for account, shown in row if shown is None
@@ -298,6 +300,20 @@ def test_the_games_and_passed_in_hands_of_one_table_hold_one_mark_and_another_ta
     ]
     assert set(standings_of(current_series_of(marked_series))) == set(expected)
     assert before["game_cards"] == keyed_rows(engine)["game_cards"]
+
+
+def test_a_send_away_of_the_erased_agent_names_the_mark_standing_at_its_seat_of_that_table(engine):
+    seed_people(engine)
+    named = f"{MOZARTS}:{MOZART}"
+    with PostgresTableTransactions(engine).begin() as transaction:
+        transaction.add_receipt(
+            Receipt(BENEDIKT, "b-5", SEND_AWAY_COMMAND, named, TableId(MOZARTS), Refusal.NOT_SEATED)
+        )
+
+    erase(engine, MOZART)
+
+    (mark,) = marks_at(engine, MOZARTS)
+    assert keyed_rows(engine)["receipts"][(BENEDIKT, "b-5")]["payload"] == f"{MOZARTS}:{mark}"
 
 
 def a_game_without_her():
