@@ -10,6 +10,12 @@ export interface DealStepScene {
     readonly state: "lit" | "done" | "quiet";
 }
 
+/** How far the page has dealt the hand it saw dealt, as the stage counts it. */
+export interface Dealing {
+    /** The step whose packets leave the deck: none until the first has left, one past the last once every step is dealt. */
+    readonly step: number | null;
+}
+
 /** The deal a page plays, from the hand it saw dealt until its cards lie. */
 export interface DealScene {
     /** The chair at whose side the dealer's deck lies on the felt, the dealer's. */
@@ -24,22 +30,22 @@ const STEP_LABELS = PACKETS.map((packet) =>
     packet === "skat" ? `${words["table.sheetSkat"]} ${String(SKAT_SIZE)}` : String(packet),
 );
 
-function stateOf(index: number, step: number): DealStepScene["state"] {
-    if (index === step) return "lit";
-    return index < step ? "done" : "quiet";
+function stateOf(index: number, step: number | null): DealStepScene["state"] {
+    if (step === null || index > step) return "quiet";
+    return index === step ? "lit" : "done";
 }
 
 /**
- * The deal's part of the scene while the page deals the hand it saw dealt: `step` is the step the stage deals, as it
- * counts them. None while the page deals nothing or nobody gives, which is every table a page finds dealt.
+ * The deal's part of the scene while the page deals the hand it saw dealt, as far as `dealing` says. None while the
+ * page deals nothing or nobody gives, which is every table a page finds dealt.
  */
-export function dealScene(table: Table, chairs: readonly ChairScene[], step: number | null): DealScene | null {
-    const dealer = step === null ? undefined : chairs.find((chair) => chair.hand?.dealer);
-    if (step === null || dealer === undefined) return null;
+export function dealScene(table: Table, chairs: readonly ChairScene[], dealing: Dealing | null): DealScene | null {
+    const dealer = dealing === null ? undefined : chairs.find((chair) => chair.hand?.dealer);
+    if (dealing === null || dealer === undefined) return null;
     const name = table.chairs.find((chair) => chair.seat === dealer.seat)?.occupant_name ?? null;
     return {
         side: dealer.place,
-        steps: STEP_LABELS.map((label, index) => ({ label, state: stateOf(index, step) })),
+        steps: STEP_LABELS.map((label, index) => ({ label, state: stateOf(index, dealing.step) })),
         badge: { gives: name === null ? null : words["table.gives"]({ name }), game: seriesGameText(table) },
     };
 }

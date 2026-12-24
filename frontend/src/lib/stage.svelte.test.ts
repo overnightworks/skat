@@ -476,7 +476,21 @@ describe.each(Object.values(MOTION_SETS))("the deal on the page's stage in $id",
         expect(onAndHolding()).toEqual([false, false]);
     });
 
-    it("deals the next step as each one's first packet leaves the deck", async () => {
+    it("deals no step of a new deal until its cards leave the deck, however late they do", async () => {
+        const { stage } = await stageOnAPage(IN_THE_SET);
+        const onAndItsStep = (): unknown[] => [stage.isDealing(), stage.dealStep()];
+
+        stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        expect(onAndItsStep()).toEqual([true, null]);
+
+        vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
+        expect(onAndItsStep()).toEqual([true, null]);
+
+        stage.dealLeavesTheDeck();
+        expect(onAndItsStep()).toEqual([true, 0]);
+    });
+
+    it("deals the next step as each one's first packet leaves the deck, from the moment the cards leave it", async () => {
         const { stage } = await stageOnAPage(IN_THE_SET);
         const leaves = stepsEndAfter(set)
             .slice(0, -1)
@@ -487,11 +501,12 @@ describe.each(Object.values(MOTION_SETS))("the deal on the page's stage in $id",
             passed = milliseconds;
             return stage.dealStep();
         };
-        expect(stage.dealStep()).toBeNull();
-
         stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        // The page is slow to play the deal: counted from its cue, the last step's packets would leave by now.
+        vi.advanceTimersByTime(Math.ceil(leaves.at(-1) as number));
 
-        expect(stage.dealStep()).toBe(0);
+        stage.dealLeavesTheDeck();
+
         expect(leaves.map((at) => [stepAt(Math.floor(at) - 1), stepAt(Math.ceil(at))])).toEqual([
             [0, 1],
             [1, 2],
@@ -509,6 +524,13 @@ describe("the deal on the page's stage", () => {
         return stage;
     }
 
+    // A deal whose cards have left the deck, so the stage deals its steps.
+    async function dealingItsSteps() {
+        const stage = await dealing();
+        stage.dealLeavesTheDeck();
+        return stage;
+    }
+
     it("lasts its whole length from the moment its cards leave the deck", async () => {
         const stage = await dealing();
         vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
@@ -522,7 +544,7 @@ describe("the deal on the page's stage", () => {
     });
 
     it("has dealt every step once the last card has landed, while the own cards still turn and sort", async () => {
-        const stage = await dealing();
+        const stage = await dealingItsSteps();
         const [landed, ...before] = stepsEndAfter(MOTION_SETS.verspielt).reverse();
 
         vi.advanceTimersByTime(Math.ceil((landed as number) * 1000));
@@ -531,14 +553,17 @@ describe("the deal on the page's stage", () => {
         expect(stage.isDealing()).toBe(true);
     });
 
-    it("starts at its first step again with a deal that follows another", async () => {
-        const stage = await dealing();
+    it("deals no step of a deal that follows another until its cards leave the deck, then its first again", async () => {
+        const stage = await dealingItsSteps();
         vi.advanceTimersByTime(DEAL_MILLISECONDS - 1);
-        expect(stage.dealStep()).not.toBe(0);
+        const before = stage.dealStep();
 
         stage.receiveOnStage(TABLE_BETWEEN_HANDS, [DEALT]);
+        const followed = stage.dealStep();
+        stage.dealLeavesTheDeck();
 
-        expect(stage.dealStep()).toBe(0);
+        expect(before).toBeGreaterThan(0);
+        expect([followed, stage.dealStep()]).toEqual([null, 0]);
     });
 
     it("starts over with a deal that follows another", async () => {
@@ -582,8 +607,8 @@ describe("the deal on the page's stage", () => {
     it.each([
         { when: "it is ended", by: "endDealing" },
         { when: "the window turns hidden", by: "jumpStage" },
-    ] as const)("is over at once and holds no key when $when", async ({ by }) => {
-        const stage = await dealing();
+    ] as const)("is over at once, deals no step and holds no key when $when", async ({ by }) => {
+        const stage = await dealingItsSteps();
 
         stage[by]();
 

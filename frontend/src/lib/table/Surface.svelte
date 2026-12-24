@@ -115,7 +115,7 @@
                       },
                       status: connection.sentence,
                       auctionWon: auctionWon.now,
-                      dealStep: dealing ? dealStep() : null,
+                      dealing: dealing ? { step: dealStep() } : null,
                       declaring: declareTalk,
                       series: { list: seriesList, sheet: openedSheet },
                       nextSeries: nextSeries.changing,

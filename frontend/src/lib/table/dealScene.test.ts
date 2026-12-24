@@ -6,7 +6,7 @@ import { seriesGameText } from "#lib/series.ts";
 import { language, words } from "#lib/words.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
 import { chairScenes } from "./chairs.ts";
-import { dealScene, type DealScene } from "./dealScene.ts";
+import { dealScene, type Dealing, type DealScene } from "./dealScene.ts";
 
 const kitWords = await loadKitWords(language);
 
@@ -17,9 +17,12 @@ function dealt(changes: Partial<Table> = {}): Table {
 
 const BETWEEN_HANDS: Table = dealt({ hand: null, chairs: dealt().chairs.map((chair) => ({ ...chair, hand: null })) });
 
-const dealAt = (shown: Table, step: number | null): DealScene | null =>
-    dealScene(shown, chairScenes(shown, kitWords), step);
-const statesAt = (step: number): string[] => (dealAt(dealt(), step) as DealScene).steps.map(({ state }) => state);
+// The deal as the stage counts it once its first packet has left the deck.
+const STARTED: Dealing = { step: 0 };
+const dealAt = (shown: Table, dealing: Dealing | null): DealScene | null =>
+    dealScene(shown, chairScenes(shown, kitWords), dealing);
+const statesAt = (step: number | null): string[] =>
+    (dealAt(dealt(), { step }) as DealScene).steps.map(({ state }) => state);
 const dealerOf = (shown: Table) => shown.chairs.find((chair) => chair.seat === REARHAND);
 
 describe("the deal a page plays", () => {
@@ -28,11 +31,11 @@ describe("the deal a page plays", () => {
         const dealerPlace = chairScenes(shown, kitWords).find((chair) => chair.hand?.dealer)?.place;
 
         expect(dealerPlace).toBeDefined();
-        expect(dealAt(shown, 0)?.side).toBe(dealerPlace);
+        expect(dealAt(shown, STARTED)?.side).toBe(dealerPlace);
     });
 
     it("names its steps as the dealer deals them: three, the skat with its count, four and three", () => {
-        const labels = (dealAt(dealt(), 0) as DealScene).steps.map(({ label }) => label);
+        const labels = (dealAt(dealt(), STARTED) as DealScene).steps.map(({ label }) => label);
 
         expect(labels).toEqual(["3", `${words["table.sheetSkat"]} 2`, "4", "3"]);
     });
@@ -47,10 +50,14 @@ describe("the deal a page plays", () => {
         expect(statesAt(step)).toEqual(states);
     });
 
+    it("lights no step while no packet has left the deck", () => {
+        expect(statesAt(null)).toEqual(["quiet", "quiet", "quiet", "quiet"]);
+    });
+
     it("says in its badge who gives and which game of the series it is", () => {
         const shown = dealt();
 
-        expect(dealAt(shown, 0)?.badge).toEqual({
+        expect(dealAt(shown, STARTED)?.badge).toEqual({
             gives: words["table.gives"]({ name: dealerOf(shown)?.occupant_name as string }),
             game: seriesGameText(shown),
         });
@@ -58,7 +65,7 @@ describe("the deal a page plays", () => {
     });
 
     it("names no game on a table without a series", () => {
-        expect(dealAt(dealt({ series: null }), 0)?.badge.game).toBeNull();
+        expect(dealAt(dealt({ series: null }), STARTED)?.badge.game).toBeNull();
     });
 
     it("names nobody who gives while the dealer's chair is empty", () => {
@@ -68,13 +75,13 @@ describe("the deal a page plays", () => {
             chairs: shown.chairs.map((chair) => (chair.seat === REARHAND ? { ...chair, occupant_name: null } : chair)),
         };
 
-        expect(dealAt(emptied, 0)?.badge.gives).toBeNull();
+        expect(dealAt(emptied, STARTED)?.badge.gives).toBeNull();
     });
 
     it.each([
-        { name: "the page deals nothing", shown: dealt(), step: null },
-        { name: "no chair gives", shown: BETWEEN_HANDS, step: 0 },
-    ])("is none while $name", ({ shown, step }) => {
-        expect(dealAt(shown, step)).toBeNull();
+        { name: "the page deals nothing", shown: dealt(), dealing: null },
+        { name: "no chair gives", shown: BETWEEN_HANDS, dealing: STARTED },
+    ])("is none while $name", ({ shown, dealing }) => {
+        expect(dealAt(shown, dealing)).toBeNull();
     });
 });

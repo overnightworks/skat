@@ -1,9 +1,22 @@
 // @vitest-environment jsdom
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { watchDeviceMotion } from "#lib/deviceMotion.svelte.ts";
 import { MOTION_SETS, type MotionSet } from "#lib/motionSets.ts";
+import { loadSettings } from "#lib/settings.svelte.ts";
+import {
+    dealHoldsTheKeys,
+    dealLeavesTheDeck,
+    dealStep,
+    endDealing,
+    isDealing,
+    motionOnStage,
+    receiveOnStage,
+    resetStage,
+} from "#lib/stage.svelte.ts";
+import { stepsEndAfter } from "#lib/takt/deal.ts";
 import type { Place } from "#lib/takt/timeline.ts";
-import type { Card } from "../../routes/(start)/tables.ts";
+import type { Card, Table } from "../../routes/(start)/tables.ts";
 import { drawnAt, endsOff, laidAt, mark, playingOn, startsOff, takeAllAway, type Played } from "./anchors.fixtures.ts";
 import { dealMoments, type DealReadings } from "./dealMoments.svelte.ts";
 
@@ -52,7 +65,8 @@ describe("the deal's moment", () => {
     let left = 0;
     let stop: (() => void) | undefined;
 
-    function start(): void {
+    // The moment on a page whose stage the test stands in for, but for what `ofTheStage` reads of a real one.
+    function start(ofTheStage: Partial<DealReadings> = {}): void {
         stop = $effect.root(() => {
             dealMoments({
                 dealing: () => dealing,
@@ -67,6 +81,7 @@ describe("the deal's moment", () => {
                 leaves: () => {
                     left += 1;
                 },
+                ...ofTheStage,
             });
         });
         flushSync();
@@ -340,5 +355,43 @@ describe("the deal's moment", () => {
         expect(everyPieceOf(drawn).map(({ card }) => card.playing.map(moves))).toEqual(
             everyPieceOf(drawn).map(() => [true]),
         );
+    });
+
+    describe("on the page's stage", () => {
+        beforeEach(() => {
+            vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn() }));
+            watchDeviceMotion();
+            loadSettings();
+            resetStage();
+        });
+
+        afterEach(() => {
+            resetStage();
+            vi.unstubAllGlobals();
+        });
+
+        it("lets the stage deal no step until flights that start late leave the deck, then each once in order", () => {
+            const drawn = drawnDealt();
+            start({ dealing: dealHoldsTheKeys, motion: motionOnStage, end: endDealing, leaves: dealLeavesTheDeck });
+            receiveOnStage({ hand: null } as unknown as Table, [{ kind: "dealt" }]);
+            flushSync();
+            // The look is slow to draw the deck: counted from the deal's cue, its first step would be over by now.
+            const [firstStepOver] = stepsEndAfter(motionOnStage() as MotionSet) as [number];
+            vi.advanceTimersByTime(Math.ceil(firstStepOver * 1000));
+            const beforeTheFlights = [isDealing(), dealStep(), playingOn(...everyPieceOf(drawn)).length];
+
+            mark(drawnAt(DECK), { role: "deck" });
+            flushSync();
+            const dealt: (number | null)[] = [];
+            while (isDealing()) {
+                if (dealStep() !== dealt.at(-1)) dealt.push(dealStep());
+                vi.advanceTimersToNextTimer();
+                flushSync();
+            }
+
+            expect(beforeTheFlights).toEqual([true, null, 0]);
+            // The set a page moves in unasked deals with a wave, during which every step is dealt.
+            expect(dealt).toEqual([null, 0, 1, 2, 3, 4]);
+        });
     });
 });

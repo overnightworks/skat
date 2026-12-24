@@ -31,7 +31,7 @@ export interface DealReadings {
     readonly skat: () => number;
     /** Ends the stage's deal at once. */
     readonly end: () => void;
-    /** Tells the stage that the cards leave the deck now, from where its deal lasts its whole length. */
+    /** Tells the stage that the cards leave the deck now, from where its deal lasts its whole length and deals its steps. */
     readonly leaves: () => void;
 }
 
@@ -184,7 +184,8 @@ function hold(deal: Played): void {
  * draws the hand is the page's longest, so the deal costs it nothing but a hold: every card is kept unseen where it
  * rests, no place is read and no flight is drawn there. The flights are measured and played in the frame after, and
  * the wave and the sort two frames after that. It tells the stage that the cards leave once it has played its last
- * part, so no part ends after the stage's deal, however long the page took to draw the hand.
+ * part, and once for a deal, so no part ends after the stage's deal and the stage deals no step before a card flies
+ * nor one twice, however long the page took to draw the hand.
  *
  * Every card rests, and a frame it still waits for is called off, as soon as the stage deals no more, whether the last
  * card has landed, a tap ended the deal or the stage stopped moving, and when the surface is taken down. A deal that
