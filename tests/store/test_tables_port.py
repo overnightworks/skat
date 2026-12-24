@@ -383,6 +383,7 @@ class TestReceiptsAndRollback:
             assert transaction.book_accounts_at(record.id) == frozenset()
             facts = transaction.paused_facts(other.id)
             assert (facts.last_played_at, facts.opener_name) == (PLAYED_AT, ANNA.display_name)
+        assert forgotten(transactions, ENDED_AT) == 0
         ended_at(transactions, other.id)
         assert read(transactions, other).last_series is None
         assert forgotten(transactions, ENDED_AT) == 1
