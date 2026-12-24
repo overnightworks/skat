@@ -125,6 +125,16 @@
     left: 0;
 }
 
+/* What it grumbles goes there too: across the plate it would hide the name. */
+[data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .grumble {
+    grid-area: auto;
+    top: auto;
+    bottom: calc(100% + 8 * var(--u));
+    left: 0;
+    max-width: calc(150 * var(--u));
+    translate: none;
+}
+
 @media (orientation: portrait) {
     [data-look="lampe"][data-framed="true"] {
         /* What the windows push the felt and all that lies on it down by. */

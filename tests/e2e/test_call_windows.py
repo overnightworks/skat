@@ -12,8 +12,9 @@ from skat.engine.bidding import VALID_BIDS
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.auction import AuctionAction
 from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
+from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
-from tests.e2e.support.bidding import BiddingTable, dealt_table, step
+from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
 from tests.e2e.support.boxes import covered_by
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.call_frame import (
@@ -94,7 +95,16 @@ MARKS = (
     ".tray-key",
 )
 # What may not cover an agent's name and AI mark.
-OVER_A_PLATE = (".bid", ".declare", ".chair .bubble", ".chair .seat-stamp", ".chair .rung", ".holding .held", ".laid")
+OVER_A_PLATE = (
+    ".bid",
+    ".declare",
+    ".chair .bubble",
+    ".chair .seat-stamp",
+    ".chair .rung",
+    ".chair .grumble",
+    ".holding .held",
+    ".laid",
+)
 # The call's three switches at the top left of an agent's window.
 SWITCHES_WIDTH = 86
 SWITCHES_HEIGHT = 32
@@ -185,6 +195,21 @@ def expect_the_look_s_rings(frame: Frame) -> None:
 
 def window_boxes(frame: Frame) -> list[FloatRect | None]:
     return [window.bounding_box() for window in frame.locator(WINDOWS).all()]
+
+
+def nudge_the_agent_the_auction_waits_for(
+    table: BiddingTable, seated: dict[int, Page], name: str, server_clock: WaitedClock
+) -> None:
+    """The seated people pass until the auction waits for the agent `name`, then one of them nudges it behind the
+    page a minute later.
+    """
+    nudger = next(iter(seated.values()))
+    agent_seat = next(chair["seat"] for chair in table.answer_to(nudger)["chairs"] if chair["occupant_name"] == name)
+    while (turn := table.answer_to(nudger)["hand"]["auction"]["turn_seat"]) != agent_seat:
+        step(seated[turn], table, AuctionAction.PASS)
+    server_clock.pass_seconds(ASK_AGAIN_AFTER)
+    nudge = {"version": table.answer_to(nudger)["version"], "seat": agent_seat, "nudges": 0}
+    send(nudger, table, TABLE_NUDGE_SUFFIX, nudge, keyed=False)
 
 
 def the_turn_seat(table: PlayingTable) -> int:
@@ -279,6 +304,7 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
     browser_coverage: BrowserCoverage,
     page_errors: list[str],
     output_path: str,
+    server_clock: WaitedClock,
     watching: bool,
 ) -> None:
     owner = open_person(server=framing_server, username=f"felix-{uuid.uuid4().hex[:8]}", groups=(A_CALLERS_GROUP,))
@@ -326,6 +352,18 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
                 assert whole, f"the agent's name is cut off at {width}x{height}"
                 assert covered_by(frame, WINDOWS, MARKS) == [], f"agent at {width}x{height}"
                 page.screenshot(path=shots_in(output_path) / f"agent-{width}x{height}.png")
+
+            page.clock.pause_at(page.evaluate("Date.now()") + 1000)
+            table_id = table_id_of(path)
+            table = BiddingTable(framing_server, table_id, owner, owner, owner, owner)
+            seated = {1: owner, 2 if watching else 3: other}
+            nudge_the_agent_the_auction_waits_for(table, seated, name, server_clock)
+            expect(frame.locator(".grumble")).to_have_count(1)
+            expect(frame.locator(".rung")).to_have_count(1)
+            for width, height in at_every_size(page, frame, held=True):
+                page.screenshot(path=shots_in(output_path) / f"agent-nudged-{width}x{height}.png")
+                assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == [], f"{width}x{height}"
+                assert covered_by(frame, WINDOWS, MARKS) == [], f"agent nudged at {width}x{height}"
     finally:
         agent.close()
     assert page_errors == []
