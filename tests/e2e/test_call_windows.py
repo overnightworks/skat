@@ -253,6 +253,75 @@ def the_turn_seat(table: PlayingTable) -> int:
     return table.declaring.view(table.declaring.declarer_seat)["hand"]["auction"]["turn_seat"]
 
 
+def deal_long_named_table(
+    open_person: Callable[..., Page],
+    server: RunningServer,
+    member_of: Callable[[Page], SignedInMember],
+    page_errors: list[str],
+    declaring: type[DeclaringTable],
+) -> PlayingTable:
+    """A dealt table on a phone whose names fill a plate: a short one leaves room for whatever hangs on it."""
+    return deal_playing_table(
+        open_person,
+        server,
+        member_of,
+        page_errors,
+        {**PHONE, "server": server},
+        console=False,
+        declaring=declaring,
+        opener_name="maximiliane-mustermann",
+        joiners=("leonardo-da-vinci", "theodora-hohenstein"),
+    )
+
+
+def expect_the_rings_once_placed(page: Page, frame: Frame) -> None:
+    """Once the call places every seat, each window wears the look's own rings, marked here to tell them apart."""
+    place_every_seat(page)
+    frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
+    expect_the_look_s_rings(frame)
+
+
+def expect_the_result_centred_once_no_chair_is_on_turn(page: Page, frame: Frame) -> None:
+    """A finished hand leaves every ring at rest, and the framed result card's parts stand in its middle."""
+    expect(frame.locator(".chair[data-turn='true']")).to_have_count(0)
+    expect(frame.locator(".result .summary")).to_be_visible()
+    expect_the_rings_once_placed(page, frame)
+    for width, height in at_every_size(page, frame):
+        if height > width:
+            assert off_centre(frame.locator(".result .summary")) == [], f"result at {width}x{height}"
+
+
+def expect_the_windows_clear_through_a_nudge(
+    page: Page, frame: Frame, watching_page: Page, watching: Frame, shots: Path, server_clock: WaitedClock
+) -> None:
+    """The nudger and a watcher see the rung bell and the grumble, which cover no window, name or AI mark."""
+    place_every_seat(page)
+    place_every_seat(watching_page)
+    page.clock.fast_forward(int(ASK_AGAIN_AFTER * 500))
+    server_clock.pass_seconds(ASK_AGAIN_AFTER)
+    page.clock.fast_forward(int(ASK_AGAIN_AFTER * 500))
+    bell = frame.locator(".tap.bell")
+    expect(bell).to_have_count(1)
+    for held in (page, watching_page):
+        held.clock.pause_at(held.evaluate("Date.now()") + 1000)
+    bell.click()
+    for shown, table_frame, state in ((page, frame, "nudge"), (watching_page, watching, "watching-nudge")):
+        expect(table_frame.locator(".rung")).to_have_count(1)
+        expect(table_frame.locator(".grumble")).to_have_count(1)
+        expect_nothing_of_skat_in_a_window(shown, table_frame, shots, state, held=True)
+        for width, height in at_every_size(shown, table_frame, held=True):
+            hidden = covered_by(table_frame, ".chair :is(.name, .ki)", (".chair .rung", ".chair .grumble"))
+            assert hidden == [], f"{state} at {width}x{height}"
+    near = watching.locator(".chair[data-place='near']")
+    for width, height in at_every_size(watching_page, watching, held=True):
+        if height > width:
+            name_box = near.locator(".name").bounding_box()
+            coaster = near.locator(".tap.coaster").bounding_box()
+            assert name_box is not None
+            assert coaster is not None
+            assert coaster["y"] >= name_box["y"] + name_box["height"], f"{width}x{height}"
+
+
 def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_nudge(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], SignedInMember],
@@ -263,18 +332,7 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
     output_path: str,
 ) -> None:
     shots = shots_in(output_path)
-    table = deal_playing_table(
-        open_person,
-        framing_server,
-        member_of,
-        page_errors,
-        {**PHONE, "server": framing_server},
-        console=False,
-        declaring=ContestedTable,
-        # Names that fill a plate: a short one leaves room for whatever hangs on it.
-        opener_name="maximiliane-mustermann",
-        joiners=("leonardo-da-vinci", "theodora-hohenstein"),
-    )
+    table = deal_long_named_table(open_person, framing_server, member_of, page_errors, ContestedTable)
     say_kontra_as_an_opponent(table)
     for _ in range(CARDS_LAID):
         table.play_through_the_api(sorted(table.legal_cards(table.turn_seat()))[0])
@@ -285,21 +343,12 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
         with in_a_call(person, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
             expect(frame.locator(".laid")).to_have_count(CARDS_LAID)
             expect(frame.locator(".seat-stamp")).to_have_count(1)
-            place_every_seat(page)
-            frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
-            expect_the_look_s_rings(frame)
+            expect_the_rings_once_placed(page, frame)
             expect_nothing_of_skat_in_a_window(page, frame, shots, state)
 
     table.play_out(CARDS_IN_A_GAME - CARDS_LAID)
     with in_a_call(seated, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
-        place_every_seat(page)
-        frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
-        expect(frame.locator(".chair[data-turn='true']")).to_have_count(0)
-        expect_the_look_s_rings(frame)
-        expect(frame.locator(".result .summary")).to_be_visible()
-        for width, height in at_every_size(page, frame):
-            if height > width:
-                assert off_centre(frame.locator(".result .summary")) == [], f"result at {width}x{height}"
+        expect_the_result_centred_once_no_chair_is_on_turn(page, frame)
 
     table.start_the_next_hand()
     declaring = table.declaring
@@ -312,41 +361,15 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
     with in_a_call(declaring.people[awaited], browser_coverage, framing_server, table_id, page_errors) as (page, frame):
         expect(frame.locator(".bid")).to_be_visible()
         expect(frame.locator(".tap.coaster")).to_have_count(THREE_CHAIRS)
-        place_every_seat(page)
-        frame.locator("main[data-look='lampe']").evaluate(MARK_THE_RINGS)
         expect(frame.locator(".chair[data-out='true']")).to_have_count(1)
-        expect_the_look_s_rings(frame)
+        expect_the_rings_once_placed(page, frame)
         expect_nothing_of_skat_in_a_window(page, frame, shots, "bidding")
 
     with (
         in_a_call(nudger, browser_coverage, framing_server, table_id, page_errors) as (page, frame),
         in_a_call(table.watcher, browser_coverage, framing_server, table_id, page_errors) as (watching_page, watching),
     ):
-        place_every_seat(page)
-        place_every_seat(watching_page)
-        page.clock.fast_forward(int(ASK_AGAIN_AFTER * 500))
-        server_clock.pass_seconds(ASK_AGAIN_AFTER)
-        page.clock.fast_forward(int(ASK_AGAIN_AFTER * 500))
-        bell = frame.locator(".tap.bell")
-        expect(bell).to_have_count(1)
-        for held in (page, watching_page):
-            held.clock.pause_at(held.evaluate("Date.now()") + 1000)
-        bell.click()
-        for shown, table_frame, state in ((page, frame, "nudge"), (watching_page, watching, "watching-nudge")):
-            expect(table_frame.locator(".rung")).to_have_count(1)
-            expect(table_frame.locator(".grumble")).to_have_count(1)
-            expect_nothing_of_skat_in_a_window(shown, table_frame, shots, state, held=True)
-            for width, height in at_every_size(shown, table_frame, held=True):
-                hidden = covered_by(table_frame, ".chair :is(.name, .ki)", (".chair .rung", ".chair .grumble"))
-                assert hidden == [], f"{state} at {width}x{height}"
-        near = watching.locator(".chair[data-place='near']")
-        for width, height in at_every_size(watching_page, watching, held=True):
-            if height > width:
-                name_box = near.locator(".name").bounding_box()
-                coaster = near.locator(".tap.coaster").bounding_box()
-                assert name_box is not None
-                assert coaster is not None
-                assert coaster["y"] >= name_box["y"] + name_box["height"], f"{width}x{height}"
+        expect_the_windows_clear_through_a_nudge(page, frame, watching_page, watching, shots, server_clock)
     assert page_errors == []
 
 
@@ -370,17 +393,7 @@ def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
     page_errors: list[str],
     output_path: str,
 ) -> None:
-    table = deal_playing_table(
-        open_person,
-        framing_server,
-        member_of,
-        page_errors,
-        {**PHONE, "server": framing_server},
-        console=False,
-        declaring=FullBadgeTable,
-        opener_name="maximiliane-mustermann",
-        joiners=("leonardo-da-vinci", "theodora-hohenstein"),
-    )
+    table = deal_long_named_table(open_person, framing_server, member_of, page_errors, FullBadgeTable)
     say_kontra_as_an_opponent(table)
     say_re_as_the_declarer(table)
     table.play_out(CARDS_IN_A_GAME)
