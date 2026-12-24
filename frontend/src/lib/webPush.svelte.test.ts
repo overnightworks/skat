@@ -190,33 +190,36 @@ describe("turning push on", () => {
         { word: "beforeunload", said: "before" },
         { word: "beforeunload", said: "after" },
         { word: "pagehide", said: "after" },
-    ])("leaves a tap to the next visit when its page says $word $said the request is dropped", async ({ word, said }) => {
-        const browser = fakeBrowser();
-        const store = gate();
-        // A browser drops what a left page still asks for.
-        browser.at.store = () => store.hold().then(broken);
-        const page = await openPage();
-        const tap = page.turnPushOn();
-        await settled();
-        const say = () => window.dispatchEvent(new Event(word));
+    ])(
+        "leaves a tap to the next visit when its page says $word $said the request is dropped",
+        async ({ word, said }) => {
+            const browser = fakeBrowser();
+            const store = gate();
+            // A browser drops what a left page still asks for.
+            browser.at.store = () => store.hold().then(broken);
+            const page = await openPage();
+            const tap = page.turnPushOn();
+            await settled();
+            const say = () => window.dispatchEvent(new Event(word));
 
-        if (said === "before") say();
-        store.open();
-        await settled();
-        if (said === "after") {
-            expect(page.pushSwitch()?.busy).toBe(true);
-            say();
-        }
-        await tap;
+            if (said === "before") say();
+            store.open();
+            await settled();
+            if (said === "after") {
+                expect(page.pushSwitch()?.busy).toBe(true);
+                say();
+            }
+            await tap;
 
-        expect(chosen(page)).toBe(true);
-        expect(browser.subscribed).toBe(true);
-        Object.assign(browser.at, { store: undefined });
-        const next = await openPage();
-        await next.visitPush();
-        expect(next.pushSwitch()).toEqual({ on: true, busy: false, failed: false, blocked: false });
-        expect(browser.requests).toEqual(["ASK", ASK_KEY, STORE, STORE]);
-    });
+            expect(chosen(page)).toBe(true);
+            expect(browser.subscribed).toBe(true);
+            Object.assign(browser.at, { store: undefined });
+            const next = await openPage();
+            await next.visitPush();
+            expect(next.pushSwitch()).toEqual({ on: true, busy: false, failed: false, blocked: false });
+            expect(browser.requests).toEqual(["ASK", ASK_KEY, STORE, STORE]);
+        },
+    );
 
     it("lets a subscription that arrives after its limit reach nobody", async () => {
         const browser = fakeBrowser();
