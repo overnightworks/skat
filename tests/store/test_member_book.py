@@ -3,6 +3,7 @@
 import random
 import threading
 from contextlib import nullcontext
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,12 +14,24 @@ from sqlalchemy import text
 from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, EndedRow
-from skat.table.records import Actor, CreateTable, Ending, EndReason, OccupantKind, SitDown, TableId
+from skat.table.records import (
+    Actor,
+    CreateTable,
+    Ending,
+    EndReason,
+    HandProgress,
+    Occupant,
+    OccupantKind,
+    SitDown,
+    TableId,
+)
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts, viewer_of
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, WAIT_DEADLINE_SECONDS, BothReadBeforeEitherWrites
+from tests.support.played_game import table_in
 from tests.support.postgres import created_database
+from tests.support.seeded_people import store_record
 from tests.support.table_rows import (
     POSTGRES_EMPTY_SECONDS,
     WorkInAThread,
@@ -149,28 +162,34 @@ class TestAStandingTakesNoTableLock:
         assert (answered_while_held, reader.outcome) == (True, [[StandingState.ACTIVE]])
 
     def test_a_table_that_ends_after_any_statement_of_the_read_is_one_standing_or_none(self, postgres_template):
-        statements, _ = self.a_standing_read_while_the_table_ends_after(postgres_template, None)
-        answers = []
+        statements, untouched = self.a_standing_read_while_the_table_ends_after(postgres_template, None)
+        answers = [
+            self.a_standing_read_while_the_table_ends_after(postgres_template, number)[1]
+            for number in range(1, statements + 1)
+        ]
 
-        for number in range(1, statements + 1):
-            _, states = self.a_standing_read_while_the_table_ends_after(postgres_template, number)
-            answers.append(states)
-
-        assert all(states in ([], [StandingState.ACTIVE]) for states in answers)
+        assert untouched == [StandingState.PAUSED]
+        assert all(states in ([], [StandingState.PAUSED]) for states in answers)
+        assert answers[1] == []  # the second statement lists the agent's tables
 
     @staticmethod
     def a_standing_read_while_the_table_ends_after(template, number):
-        """Mozart sat down without a call, so the read holds no book row; the table ends after the statement."""
+        """Mozart and two people who stream nowhere sit at a dealt table, which ends after the statement. Mozart sat
+        down without a call, so the read holds no book row.
+        """
+        record = table_in(HandProgress())
+        agent = Occupant(MOZART.account_id, MOZART.display_name, MOZART.kind, OPENER.account_id)
+        record = replace(record, chairs=(replace(record.chairs[0], occupant=agent), *record.chairs[1:]))
         with created_database(template) as url:
             engine, writer = create_store_engine(url), create_store_engine(url)
             service = TableService(PostgresTableTransactions(engine), now=lambda: START)
-            table_id = service.create(OPENER, CreateTable(command_id="command-open")).id
-            service.sit(MOZART, SitDown("command-mozart", table_id, 2), streaming())
+            with PostgresTableTransactions(writer).begin() as transaction:
+                store_record(transaction, record, played_at=START)
 
             def end_the_table():
                 with PostgresTableTransactions(writer).begin() as transaction:
-                    transaction.locked_table(TableId(table_id))
-                    transaction.end_table(TableId(table_id), START, Ending(EndReason.CLOSED))
+                    transaction.locked_table(record.id)
+                    transaction.end_table(record.id, START, Ending(EndReason.CLOSED))
 
             def end_after(sent):
                 if sent == number:
@@ -179,8 +198,12 @@ class TestAStandingTakesNoTableLock:
                     ended.join(WAIT_DEADLINE_SECONDS)
                     assert not ended.is_alive()
 
+            def states():
+                standings = service.standings_of(MOZART.account_id, serves_view=False, streaming={})
+                return [each.state for each in standings]
+
             try:
-                return statements_of(engine, lambda: states_of_mozart(service), end_after)
+                return statements_of(engine, states, end_after)
             finally:
                 engine.dispose()
                 writer.dispose()
