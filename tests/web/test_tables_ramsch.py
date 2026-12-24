@@ -191,6 +191,13 @@ ENDED = [
         id="the-loser-holds-the-skat-as-the-last-tricks-taker",
     ),
     pytest.param(
+        PLAIN_DEAL,
+        PLAIN_HAND,
+        {"scoring": "points-by-ten"},
+        ramsch_result(seat_results((22, 0), (86, -8), (12, 0)), [2], divided_by_ten=True),
+        id="points-divided-by-ten",
+    ),
+    pytest.param(
         JUNGFRAU_DEAL,
         JUNGFRAU_HAND,
         {},
