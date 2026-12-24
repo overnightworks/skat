@@ -662,6 +662,28 @@ describe("signing out", () => {
 
         expect(browser.reloads).toBe(0);
     });
+
+    it("does not reload for a first tap that still waits for the lock when the device signs out", async () => {
+        const browser = fakeBrowser();
+        const looking = gate();
+        browser.at.subscription = looking.hold;
+        browser.status.key = 401;
+        const other = await openPage();
+        const page = await openPage();
+        // Another tab's off holds the lock, and the tap has written neither choice nor row yet.
+        const off = other.turnPushOff();
+        const tap = page.turnPushOn();
+        await settled();
+
+        const event = signOutThrough(page);
+        browser.at.subscription = undefined;
+        looking.open();
+        await Promise.all([off, tap]);
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(browser.requests).toEqual(["ASK", ASK_KEY]);
+        expect(browser.reloads).toBe(0);
+    });
 });
 
 describe("where no push can be had", () => {

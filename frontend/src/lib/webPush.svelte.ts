@@ -47,7 +47,10 @@ const shown: { on: boolean | null; busy: boolean; failed: boolean; blocked: bool
     failed: false,
     blocked: false,
 });
+// A sign-out has begun.
 let signingOut = false;
+// This page holds the log-out form and posts it itself.
+let posting = false;
 
 // A run goes through the sign-in again when its session has ended, but not once a sign-out has begun: the reload would
 // take the place of the sign-out's post.
@@ -259,7 +262,9 @@ export async function visitPush(): Promise<void> {
 
 // The back/forward cache brings back a page that had posted its sign-out, with the module as it was.
 function releaseSignOut(shownAgain: PageTransitionEvent): void {
-    if (shownAgain.persisted) signingOut = false;
+    if (!shownAgain.persisted) return;
+    signingOut = false;
+    posting = false;
 }
 
 /**
@@ -267,14 +272,16 @@ function releaseSignOut(shownAgain: PageTransitionEvent): void {
  * sign-in's reload, which would cancel the post, and then the form is posted whatever happened.
  */
 export function signOut(event: SubmitEvent): void {
-    if (signingOut) {
+    if (posting) {
         event.preventDefault();
         return;
     }
-    if (held(WANTED_KEY) === null && held(ROW_KEY) === null) return;
-    event.preventDefault();
+    // Ahead of the look at the device: a first tap may still wait for the lock, with neither key written.
     signingOut = true;
     window.addEventListener("pageshow", releaseSignOut);
+    if (held(WANTED_KEY) === null && held(ROW_KEY) === null) return;
+    event.preventDefault();
+    posting = true;
     const form = event.target as HTMLFormElement;
     void empty(fetchOrNull).then(() => {
         // The menu that held the form may be gone by now, and a form outside the document is not submitted.
