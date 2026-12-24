@@ -1,8 +1,0 @@
-claim_id = "4581e73dff6048bb995de6721c294258"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "7604a611009376b62530140061116f63c5deb315"
-branch = "claude/issue-1451-baguette-counted"
-scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "src/skat/engine/baguette.py", "src/skat/store/passed_in_hands.py", "src/skat/store/series.py", "src/skat/table/auction.py", "src/skat/table/bock.py", "src/skat/table/game_list.py", "src/skat/table/records.py", "src/skat/table/rules.py", "src/skat/table/views.py", "tests"]
-opened_commit = "7fc0a48e9cf2915779281a59dbd83ebd739c4094"
-whole_reason = "Totals, standings and the 00 trigger read one booking: a reader left out would show another score than its neighbours."
