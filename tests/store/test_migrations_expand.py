@@ -12,14 +12,38 @@ FIRST_CHECKED_REVISION = "0049"
 SCRATCH = (
     "CREATE TABLE other (id integer PRIMARY KEY)",
     "CREATE TABLE scratch (id integer PRIMARY KEY, name text, kept text NOT NULL DEFAULT 'x', other_id integer,"
-    " status text, CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b')))",
+    " status text, colour text, level integer, tags text[],"
+    " CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b')),"
+    " CONSTRAINT scratch_colour_is_known CHECK (colour <> '' AND colour IN ('red', 'green', 'blue')),"
+    " CONSTRAINT scratch_level_is_known CHECK (level IN (1, 2, 3)),"
+    " CONSTRAINT scratch_tags_are_known CHECK (cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b']),"
+    # `id > 0` holds only in one arm, and stands last there, where a cut that opened the OR would set it free.
+    " CONSTRAINT scratch_named_or_ranked CHECK (name IS NULL OR (status IS NOT NULL AND id > 0)))",
     "CREATE UNIQUE INDEX scratch_other_while_kept ON scratch (other_id) WHERE kept = 'x'",
 )
 WIDEN_STATUS = (
     "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
     "ADD CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b', 'c'))"
 )
+
+
+def replaced_check(name, condition):
+    return f"ALTER TABLE scratch DROP CONSTRAINT {name}, ADD CONSTRAINT {name} CHECK ({condition})"
+
+
 CONTRACTING_STEPS = {
+    "narrows a list that stands beside another condition": (
+        replaced_check("scratch_colour_is_known", "colour <> '' AND colour IN ('red', 'green')"),
+        "check",
+    ),
+    "narrows a list of numbers": (replaced_check("scratch_level_is_known", "level IN (1, 2)"), "check"),
+    "adds a condition beside a list": (
+        replaced_check(
+            "scratch_colour_is_known", "colour <> '' AND colour <> 'x' AND colour IN ('red', 'green', 'blue')"
+        ),
+        "check",
+    ),
+    "requires of every row what only one arm of an OR required": ("ALTER TABLE scratch ADD CHECK (id > 0)", "check"),
     "drops a table": ("DROP TABLE other", "table other is dropped"),
     "drops a column": ("ALTER TABLE scratch DROP COLUMN name", "column name is dropped"),
     "changes a column type": ("ALTER TABLE scratch ALTER COLUMN name TYPE varchar(5)", "changes its type"),
@@ -122,6 +146,14 @@ EXPANDING_STEPS = {
         "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^[a-z]$')"
     ),
     "adds a plain index": "CREATE INDEX scratch_name ON scratch (name)",
+    "widens a list that stands beside another condition": replaced_check(
+        "scratch_colour_is_known", "colour <> '' AND colour IN ('red', 'green', 'blue', 'white')"
+    ),
+    "widens a list of numbers": replaced_check("scratch_level_is_known", "level IN (1, 2, 3, 4)"),
+    "widens an array list and holds the new value back": (
+        replaced_check("scratch_tags_are_known", "cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b', 'c']")
+        + ", ADD CONSTRAINT tag_held_back CHECK (NOT (tags && ARRAY['c']))"
+    ),
 }
 
 

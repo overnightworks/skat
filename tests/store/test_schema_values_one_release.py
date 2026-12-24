@@ -2,9 +2,10 @@ import re
 import subprocess
 
 import pytest
+from sqlalchemy import CheckConstraint
 
 from skat.store.migrate import MIGRATIONS_DIRECTORY
-from skat.store.schema import metadata
+from skat.store.tables import metadata
 from tests.support.migrations import FixtureRevision, has_revision, upgrade_to, write_revisions
 from tests.support.schema_contractions import admissions, schema_facts, unreadable_by_the_release_before
 
@@ -48,6 +49,42 @@ ALSO_LISTS_A_B_AND_C = (
     "ALTER TABLE scratch ADD CONSTRAINT scratch_status_is_also_known CHECK (status IN ('a', 'b', 'c'))",
 )
 
+LISTS_TAGS_A_AND_B_BESIDE_A_CONDITION = (
+    "CREATE TABLE scratch (id integer PRIMARY KEY, tags text[],"
+    " CONSTRAINT scratch_tags_are_known CHECK (cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b']))",
+)
+WIDEN_TAGS_BESIDE_A_CONDITION = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_tags_are_known,"
+    " ADD CONSTRAINT scratch_tags_are_known CHECK (cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b', 'c'])"
+)
+HOLD_BACK_TAG_C = "ALTER TABLE scratch ADD CONSTRAINT tag_held_back CHECK (NOT (tags && ARRAY['c']))"
+
+LISTS_LEVELS_1_AND_2 = ("CREATE TABLE scratch (id integer PRIMARY KEY, level integer CHECK (level IN (1, 2)))",)
+WIDEN_LEVELS = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_level_check,"
+    " ADD CONSTRAINT scratch_level_check CHECK (level IN (1, 2, 3))"
+)
+
+LISTS_SEATS_1_AND_2 = (
+    "CREATE TABLE scratch (id integer PRIMARY KEY, seats smallint[], CONSTRAINT scratch_seats_are_seats"
+    " CHECK (seats <@ ARRAY[1, 2]::smallint[] AND array_position(seats, NULL) IS NULL))",
+)
+WIDEN_SEATS = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_seats_are_seats, ADD CONSTRAINT scratch_seats_are_seats"
+    " CHECK (seats <@ ARRAY[1, 2, 3]::smallint[] AND array_position(seats, NULL) IS NULL)"
+)
+HOLD_BACK_SEAT_3 = "ALTER TABLE scratch ADD CONSTRAINT seat_held_back CHECK (NOT (seats && ARRAY[3]::smallint[]))"
+
+# The list holds only in one arm: it says nothing about every row.
+LISTS_A_AND_B_IN_AN_ARM_OF_AN_OR = (
+    "CREATE TABLE scratch (id integer PRIMARY KEY, kind text, status text, CONSTRAINT scratch_status_is_known"
+    " CHECK (kind IS NULL OR (id > 0 AND status IN ('a', 'b'))))",
+)
+WIDEN_IN_THE_ARM = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, ADD CONSTRAINT scratch_status_is_known"
+    " CHECK (kind IS NULL OR (id > 0 AND status IN ('a', 'b', 'c')))"
+)
+
 STEPS_AFTER_THE_RELEASE_BEFORE = {
     "widens a list without a hold-back": (LISTS_A_AND_B, (WIDEN,), "status"),
     "widens an array list without a hold-back": (LISTS_TAGS_A_AND_B, (WIDEN_TAGS,), "tags"),
@@ -64,6 +101,23 @@ STEPS_AFTER_THE_RELEASE_BEFORE = {
         ),
         "'d'",
     ),
+    "widens an array list beside a condition": (
+        LISTS_TAGS_A_AND_B_BESIDE_A_CONDITION,
+        (WIDEN_TAGS_BESIDE_A_CONDITION,),
+        "tags",
+    ),
+    "widens an array list beside a condition and holds the new value back": (
+        LISTS_TAGS_A_AND_B_BESIDE_A_CONDITION,
+        (WIDEN_TAGS_BESIDE_A_CONDITION, HOLD_BACK_TAG_C),
+        None,
+    ),
+    "widens a list of numbers": (LISTS_LEVELS_1_AND_2, (WIDEN_LEVELS,), "'3'"),
+    "widens an array of numbers and holds the new value back": (
+        LISTS_SEATS_1_AND_2,
+        (WIDEN_SEATS, HOLD_BACK_SEAT_3),
+        None,
+    ),
+    "widens a list inside an arm of an OR": (LISTS_A_AND_B_IN_AN_ARM_OF_AN_OR, (WIDEN_IN_THE_ARM,), None),
 }
 
 
@@ -81,10 +135,28 @@ def test_a_revision_that(engine, tmp_path, setup, steps, named):
     assert found == [] if named is None else found and all(named in each for each in found)
 
 
-def test_the_admissions_at_head_equal_those_of_a_database_built_from_the_metadata(engine, unmigrated_engine):
+def test_the_checks_at_head_equal_those_of_a_database_built_from_the_metadata(engine, unmigrated_engine):
     metadata.create_all(unmigrated_engine)
 
-    assert admissions(schema_facts(engine)) == admissions(schema_facts(unmigrated_engine))
+    migrated, built = (
+        {table: facts.conditions for table, facts in schema_facts(each).items()} for each in (engine, unmigrated_engine)
+    )
+
+    assert migrated == built
+
+
+def test_every_column_whose_values_a_check_lists_has_an_admission_at_head(engine):
+    listed = {
+        (table.name, column.name)
+        for table in metadata.tables.values()
+        for check in table.constraints
+        # A list inside an arm of an OR is none.
+        if isinstance(check, CheckConstraint) and " OR " not in str(check.sqltext)
+        for column in table.columns
+        if re.search(rf"\b{column.name} (IN \(|<@ )", str(check.sqltext))
+    }
+
+    assert set(admissions(schema_facts(engine))) == listed
 
 
 def _git(*arguments: str) -> str:

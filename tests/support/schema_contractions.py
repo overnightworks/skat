@@ -9,15 +9,66 @@ if TYPE_CHECKING:
 
 IGNORED_TABLES = frozenset({"alembic_version"})
 
-# Only a check that is nothing but one column against a list of text values is read as an admission; any other form
-# (an OR, `num_nonnulls`, a check beside other conditions) is skipped, so that a `<>` inside one is no hold-back.
-_LISTED = re.compile(r"\(?(?P<column>\w+) (?:= ANY \(|<@ )ARRAY\[(?P<values>[^\]]*)\]\)?\)?")
-_HELD_BACK = re.compile(r"\(?(?P<column>\w+) <> ALL \(ARRAY\[(?P<values>[^\]]*)\]\)\)?")
-# A check that is nothing but one column against one regular expression, as Postgres prints it.
-_FORMAT = re.compile(r"\(?(?P<column>\w+) ~ '(?P<pattern>[^']*)'(?:::text)?\)?")
-_QUOTED = re.compile(r"'([^']*)'")
+# What a cut of a check must see, as Postgres prints it: the quoted texts and names it must not look into, what nests
+# and the two words that join conditions.
+_TOKEN = re.compile(r"""'(?:[^']|'')*'|"[^"]*"|[()\[\]]|\bCASE\b|\bEND\b| (?:AND|OR) """)
+_NESTING = {"(": 1, "[": 1, "CASE": 1, ")": -1, "]": -1, "END": -1}
+# A column name, which Postgres puts in quotes where it is a reserved word.
+_COLUMN = r'"?(?P<column>\w+)"?'
+# Only a condition that is nothing but one column against a list of texts or numbers is read as an admission: the
+# column holds one of the values, or a list of them. Any other form (an OR, `num_nonnulls`) is skipped, so that a `<>`
+# inside one is no hold-back.
+_LISTED = re.compile(rf"{_COLUMN} (?:= ANY \(|<@ )ARRAY\[(?P<values>[^\]]*)\]\)?")
+# The hold-back of values from a column that holds one of them, and from a column that holds a list of them.
+_HELD_BACK = (
+    re.compile(rf"{_COLUMN} <> ALL \(ARRAY\[(?P<values>[^\]]*)\]\)"),
+    re.compile(rf"NOT {_COLUMN} && ARRAY\[(?P<values>[^\]]*)\]"),
+)
+# A value of a list: a quoted text, or a number without the cast Postgres may print behind it.
+_VALUE = re.compile(r"'(?P<text>[^']*)'|(?P<number>\d+(?:\.\d+)?)")
+# A condition that is nothing but one column against one regular expression, as Postgres prints it.
+_FORMAT = re.compile(rf"{_COLUMN} ~ '(?P<pattern>[^']*)'(?:::text)?")
 # A default as Postgres prints it: one quoted text literal with an optional cast.
 _PLAIN_TEXT_DEFAULT = re.compile(r"'(?P<value>[^']*)'(?:::[\w ]+)?")
+
+
+def _values(listed: str) -> frozenset[str]:
+    return frozenset(value["number"] or value["text"] for value in _VALUE.finditer(listed))
+
+
+def _held_back(condition: str) -> re.Match[str] | None:
+    return next(filter(None, (form.fullmatch(condition) for form in _HELD_BACK)), None)
+
+
+def _encloses(condition: str) -> bool:
+    """Whether the condition opens with a parenthesis that only its last character closes."""
+    depth = 0
+    for token in _TOKEN.finditer(condition):
+        depth += _NESTING.get(token[0], 0)
+        if not depth:
+            return condition.startswith("(") and token.end() == len(condition)
+    return False
+
+
+def _conditions(check: str) -> list[str]:
+    """The conditions a check holds for every row: its parts between the ANDs of its outermost level, each without
+    parentheses around the whole of it, so that it reads the same alone and beside another. A check with an OR at that
+    level stays whole: Postgres prints the arms without parentheses, so an AND there belongs to an arm.
+    """
+    depth = 0
+    start = 0
+    parts = []
+    for token in _TOKEN.finditer(check):
+        depth += _NESTING.get(token[0], 0)
+        if depth:
+            continue
+        if token[0] == " OR ":
+            return [check]
+        if token[0] == " AND ":
+            parts.append(check[start : token.start()])
+            start = token.end()
+    parts.append(check[start:])
+    return [part[1:-1] if _encloses(part) else part for part in parts]
 
 
 @dataclass(frozen=True)
@@ -59,19 +110,19 @@ class TableFacts:
     primary_key: tuple[str, ...]
     foreign_keys: frozenset[tuple[tuple[str, ...], str, tuple[str, ...]]]
     uniques: frozenset[UniqueFacts]
-    checks: frozenset[str]
+    conditions: frozenset[str]
 
     def admissions(self) -> dict[str, Admission]:
         """Per column with a list of admitted values: that list and what is held back from it."""
         listed: dict[str, frozenset[str]] = {}
         held_back: dict[str, frozenset[str]] = {}
-        for check in self.checks:
-            if found := _LISTED.fullmatch(check):
-                column, values = found["column"], frozenset(_QUOTED.findall(found["values"]))
+        for condition in self.conditions:
+            if found := _LISTED.fullmatch(condition):
+                column, values = found["column"], _values(found["values"])
                 listed[column] = listed.get(column, values) & values
-            elif found := _HELD_BACK.fullmatch(check):
+            elif found := _held_back(condition):
                 column = found["column"]
-                held_back[column] = held_back.get(column, frozenset()) | frozenset(_QUOTED.findall(found["values"]))
+                held_back[column] = held_back.get(column, frozenset()) | _values(found["values"])
         return {column: Admission(values, held_back.get(column, frozenset())) for column, values in listed.items()}
 
 
@@ -104,7 +155,11 @@ def schema_facts(engine: Engine) -> dict[str, TableFacts]:
                 for key in inspector.get_foreign_keys(table)
             ),
             uniques=frozenset(unique_indexes | constraints),
-            checks=frozenset(check["sqltext"] for check in inspector.get_check_constraints(table)),
+            conditions=frozenset(
+                condition
+                for check in inspector.get_check_constraints(table)
+                for condition in _conditions(check["sqltext"])
+            ),
         )
     return facts
 
@@ -131,23 +186,24 @@ def _table_contractions(before: TableFacts, after: TableFacts) -> list[str]:
         for unique in sorted(after.uniques - before.uniques)
     )
     found.extend(
-        f"the check {check} is new"
-        for check in sorted(after.checks - before.checks)
-        if not _only_widens_what_is_read(check, before) and not _lists_a_new_column_by_its_default(check, before, after)
+        f"the check {condition} is new"
+        for condition in sorted(after.conditions - before.conditions)
+        if not _only_widens_what_is_read(condition, before)
+        and not _lists_a_new_column_by_its_default(condition, before, after)
     )
     return found
 
 
-def _only_widens_what_is_read(check: str, before: TableFacts) -> bool:
+def _only_widens_what_is_read(condition: str, before: TableFacts) -> bool:
     """A new list that keeps every value of the old one, a hold-back of values the old one did not admit, or a format
     that every value of the old list meets."""
-    if found := _LISTED.fullmatch(check):
+    if found := _LISTED.fullmatch(condition):
         old = before.admissions().get(found["column"])
-        return old is not None and old.listed <= frozenset(_QUOTED.findall(found["values"]))
-    if found := _HELD_BACK.fullmatch(check):
+        return old is not None and old.listed <= _values(found["values"])
+    if found := _held_back(condition):
         old = before.admissions().get(found["column"])
-        return old is not None and not old.listed & frozenset(_QUOTED.findall(found["values"]))
-    if found := _FORMAT.fullmatch(check):
+        return old is not None and not old.listed & _values(found["values"])
+    if found := _FORMAT.fullmatch(condition):
         old = before.admissions().get(found["column"])
         # Both anchors are written out, so Python's `re` reads the pattern as Postgres does: `fullmatch` refuses a value
         # with a trailing newline, which Python's `$` alone would admit.
@@ -155,11 +211,11 @@ def _only_widens_what_is_read(check: str, before: TableFacts) -> bool:
     return False
 
 
-def _lists_a_new_column_by_its_default(check: str, before: TableFacts, after: TableFacts) -> bool:
+def _lists_a_new_column_by_its_default(condition: str, before: TableFacts, after: TableFacts) -> bool:
     """A list on a column the step adds, which the default of that column meets: a release from before the step
     never writes the column, so every row it inserts holds the default or NULL, and NULL meets a list.
     """
-    found = _LISTED.fullmatch(check)
+    found = _LISTED.fullmatch(condition)
     if not found or found["column"] in before.columns:
         return False
     column = after.columns[found["column"]]
@@ -168,7 +224,7 @@ def _lists_a_new_column_by_its_default(check: str, before: TableFacts, after: Ta
     if column.default is None:
         return True
     literal = _PLAIN_TEXT_DEFAULT.fullmatch(column.default)
-    return literal is not None and literal["value"] in _QUOTED.findall(found["values"])
+    return literal is not None and literal["value"] in _values(found["values"])
 
 
 def _column_contractions(before: ColumnFacts | None, after: ColumnFacts) -> list[str]:
@@ -198,7 +254,8 @@ def unreadable_by_the_release_before(before: dict[str, TableFacts], after: dict[
     old_admissions = admissions(before)
     return [
         f"table {table}: column {column} admits {value!r}, which the release before does not read; list it and "
-        f"hold it back with a `<column> <> ALL (ARRAY[...])` check in this release, and write it in the next"
+        f"hold it back in this release, with a `<column> <> ALL (ARRAY[...])` check or, for a list column, a "
+        f"`NOT (<column> && ARRAY[...])` check, and write it in the next"
         for (table, column), admission in sorted(admissions(after).items())
         if (old := old_admissions.get((table, column)))
         for value in sorted(admission.writable - old.listed)
