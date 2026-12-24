@@ -276,12 +276,14 @@ class TestEmptyWait:
 
     def test_the_due_empty_tables_are_the_undealt_ones_longest_waiting_first_up_to_the_limit(self, transactions):
         first, second, third = (opened(transactions, number) for number in (1, 2, 3))
-        with_a_hand = dealt(transactions, 4)
-        for record in (with_a_hand, third, first, second):
+        with_a_hand, over = dealt(transactions, 4), opened(transactions, 5)
+        for record in (with_a_hand, over, third, first, second):
             with transactions.begin() as transaction:
                 transaction.stamp_empty_since(record.id)
+        ended_at(transactions, over.id)
 
         with transactions.begin() as transaction:
+            assert transaction.due_empty_tables(0, 10) == (third.id, first.id, second.id)
             assert transaction.due_empty_tables(0, 2) == (third.id, first.id)
             assert transaction.due_empty_tables(3600, 10) == ()
 
