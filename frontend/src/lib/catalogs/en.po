@@ -1821,6 +1821,26 @@ msgctxt "sound.turnInBackground"
 msgid "Du bist dran im Hintergrund"
 msgstr "Your turn in the background"
 
+msgctxt "sound.push"
+msgid "Du bist dran, wenn Skat zu ist"
+msgstr "Your turn when Skat is closed"
+
+msgctxt "sound.pushTest"
+msgid "Vorerst kommt nur eine Testnachricht."
+msgstr "For now, only a test message comes."
+
+msgctxt "sound.pushWorking"
+msgid "Einen Moment …"
+msgstr "One moment …"
+
+msgctxt "sound.pushFailed"
+msgid "Das hat nicht geklappt. Versuch es noch einmal."
+msgstr "That didn't work. Try again."
+
+msgctxt "sound.pushBlocked"
+msgid "Benachrichtigungen sind für Skat gesperrt. Das änderst du in den Einstellungen."
+msgstr "Notifications are blocked for Skat. You can change that in the settings."
+
 msgctxt "sound.vibration"
 msgid "Vibration"
 msgstr "Vibration"

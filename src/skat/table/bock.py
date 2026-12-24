@@ -3,9 +3,9 @@ from typing import TYPE_CHECKING
 
 from skat.engine.bock import BockRounds, BockTrigger, TotalChange, bock_triggered, games_left
 from skat.engine.kontra import Doubling
-from skat.table.game_list import bock_factor_of, reach_of, total_of
+from skat.table.game_list import PassedInHand, bock_factor_of, totals_of
 from skat.table.hand_state import doubling_of, is_ramsch_round
-from skat.table.rules import bock_rounds_after, series_games_left
+from skat.table.rules import bock_rounds_after, current_series_of, series_games_left
 
 if TYPE_CHECKING:
     from skat.engine.bidding import PassedIn
@@ -26,20 +26,20 @@ class BockView:
     factor: int
 
 
-def _total_changes(table: TableRecord, entry: GameEntry) -> tuple[TotalChange, ...]:
-    reach = reach_of(table.options)
+def _total_changes(table: TableRecord, hand: GameEntry | PassedInHand) -> tuple[TotalChange, ...]:
+    """Each seated account's total before the running hand and after its points and Baguettes together."""
+    played = current_series_of(table)
+    with_hand = played.with_passed_in_hand(hand) if isinstance(hand, PassedInHand) else played.with_game(hand)
+    before, after = totals_of(played), totals_of(with_hand)
     accounts = (chair.occupant.account_id for chair in table.chairs if chair.occupant is not None)
-    return tuple(
-        TotalChange(total_of(table.game_list, account, reach), total_of((*table.game_list, entry), account, reach))
-        for account in accounts
-    )
+    return tuple(TotalChange(before[account], after[account]) for account in accounts)
 
 
 def bock_after(
-    table: TableRecord, ended: PlayedOut | PassedIn | RamschPlayedOut, entry: GameEntry | None
+    table: TableRecord, ended: PlayedOut | PassedIn | RamschPlayedOut, hand: GameEntry | PassedInHand | None
 ) -> BockRounds:
-    """The pending Bock rounds once the table's running hand has ended; `entry` is the hand's list entry, None for a
-    passed-in hand, which leaves none.
+    """The pending Bock rounds once the table's running hand has ended; `hand` is what the table records of it, its
+    list entry or its passed-in hand, None for a passed-in hand at a table that keeps none.
 
     The hand, a Ramsch included, uses up a Bock game, or a Ramsch-round game while no Bock game is pending, and meets
     the table's triggers; the series' last game lets every round lapse. A game of a Ramsch
@@ -47,7 +47,7 @@ def bock_after(
     """
 
     def triggered_by(options: BockOptions) -> bool:
-        totals = () if entry is None else _total_changes(table, entry)
+        totals = () if hand is None else _total_changes(table, hand)
         triggers = options.triggers - {BockTrigger.PASSED_IN} if is_ramsch_round(table) else options.triggers
         return bock_triggered(triggers, ended, doubling_of(table) or Doubling.start(), totals)
 

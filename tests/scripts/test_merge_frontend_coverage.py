@@ -90,6 +90,12 @@ def test_main_browser_record_for_another_file_is_kept(tmp_path: Path) -> None:
     assert merged_text(tmp_path, vitest, browser) == vitest + browser
 
 
+def test_main_vitest_record_of_the_worker_is_kept(tmp_path: Path) -> None:
+    vitest = record("frontend/static/service-worker.js", 4)
+
+    assert merged_text(tmp_path, vitest, "") == vitest
+
+
 @pytest.mark.parametrize("foreign_report", ["vitest", "browser"])
 def test_main_source_outside_frontend_src_exits_naming_the_path(tmp_path: Path, foreign_report: str) -> None:
     reports = {"vitest": record("frontend/src/lib/a.ts", 4), "browser": ""}

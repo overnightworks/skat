@@ -28,8 +28,8 @@ class GameListReads:
             return transaction.table(identifier)
 
     def series_list(self, table_id: str) -> tuple[SeriesEntryView | RamschSeriesEntryView, ...] | None:
-        """The list of finished games of the table's current series, or of an ended table's last series that has games;
-        None for no table, empty for an ended table that finished no game.
+        """The list of finished games of the table's current series, or of the series an ended table shows; None for no
+        table, empty for an ended table that shows none and for a series of passed-in hands alone.
         """
         table = self._table_read(table_id)
         if table is None:

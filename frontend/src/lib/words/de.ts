@@ -444,6 +444,11 @@ export type Words = {
     readonly "sound.lastTrickSweep": string;
     readonly "sound.lastTrickStay": string;
     readonly "sound.turnInBackground": string;
+    readonly "sound.push": string;
+    readonly "sound.pushTest": string;
+    readonly "sound.pushWorking": string;
+    readonly "sound.pushFailed": string;
+    readonly "sound.pushBlocked": string;
     readonly "sound.vibration": string;
     readonly "sound.motionDezent": string;
     readonly "sound.motionVerspielt": string;
@@ -1169,6 +1174,11 @@ export const words: Words = {
     "sound.lastTrickSweep": "wegfegen",
     "sound.lastTrickStay": "liegen lassen",
     "sound.turnInBackground": "Du bist dran im Hintergrund",
+    "sound.push": "Du bist dran, wenn Skat zu ist",
+    "sound.pushTest": "Vorerst kommt nur eine Testnachricht.",
+    "sound.pushWorking": "Einen Moment …",
+    "sound.pushFailed": "Das hat nicht geklappt. Versuch es noch einmal.",
+    "sound.pushBlocked": "Benachrichtigungen sind für Skat gesperrt. Das änderst du in den Einstellungen.",
     "sound.vibration": "Vibration",
     "sound.motionDezent": "dezent",
     "sound.motionVerspielt": "verspielt",

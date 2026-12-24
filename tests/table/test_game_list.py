@@ -20,16 +20,23 @@ from skat.table.game_list import (
     list_entry_of,
     result_view_of,
     standings_of,
-    total_of,
+    totals_of,
 )
 from skat.table.records import (
+    BaguetteOptions,
     Chair,
     HandProgress,
     Occupant,
     OccupantKind,
     TableOptions,
 )
-from tests.support.played_game import list_rows_of, standing_rows
+from tests.support.played_game import (
+    a_passed_in_hand,
+    a_series,
+    kontra_options,
+    list_rows_of,
+    standing_rows,
+)
 from tests.support.seated_tables import a_table
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
@@ -320,24 +327,24 @@ def game_by(seat, game, accounts=(ANNA, BEN, CLEO)):
 
 class TestTheTotal:
     def test_a_person_has_nothing_before_any_game(self):
-        assert total_of((), ANNA, REACH) == 0
+        assert totals_of(a_series())[ANNA] == 0
 
     def test_sums_the_gains_of_the_seat_the_person_held_in_each_game(self):
         won = game_by(2, played(KREUZ, MIT_TWO, (30, 30, 18)))
         lost = game_by(1, played(KREUZ, MIT_TWO, (30, 24)))
 
-        assert [total_of((won, lost), account, REACH) for account in (ANNA, BEN, CLEO)] == [-122, 126, 40]
+        assert [totals_of(a_series((won, lost)))[account] for account in (ANNA, BEN, CLEO)] == [-122, 126, 40]
 
     def test_a_person_keeps_their_total_on_another_chair(self):
         won = game_by(2, played(KREUZ, MIT_TWO, (30, 30, 18)))
         moved = game_by(1, played(KREUZ, MIT_TWO, (30, 24)), accounts=(BEN, ANNA, CLEO))
 
-        assert [total_of((won, moved), account, REACH) for account in (ANNA, BEN, CLEO)] == [40, -36, 40]
+        assert [totals_of(a_series((won, moved)))[account] for account in (ANNA, BEN, CLEO)] == [40, -36, 40]
 
     def test_an_account_that_held_no_seat_adds_nothing_and_a_newcomer_starts_at_zero(self):
         won = game_by(2, played(KREUZ, MIT_TWO, (30, 30, 18)))
 
-        assert total_of((won,), DORA, REACH) == 0
+        assert totals_of(a_series((won,)))[DORA] == 0
 
 
 def game_for(seat, *, won, score, accounts=(ANNA, BEN, CLEO), names=None):
@@ -355,7 +362,7 @@ def game_for(seat, *, won, score, accounts=(ANNA, BEN, CLEO), names=None):
 
 class TestTheStandings:
     def test_nobody_has_a_place_before_any_game(self):
-        assert standings_of((), REACH) == ()
+        assert standings_of(a_series()) == ()
 
     @pytest.mark.parametrize(
         ("game_list", "rows"),
@@ -389,7 +396,7 @@ class TestTheStandings:
         stayed = game_for(2, won=True, score=36)
         replaced = game_for(2, won=True, score=0, accounts=(ANNA, DORA, CLEO), names=("Anna", "Dora", "Cleo"))
 
-        standings = standings_of((stayed, replaced), REACH)
+        standings = standings_of(a_series((stayed, replaced)))
 
         assert [(each.display_name, each.total, each.won) for each in standings] == [
             ("Ben", 86, 1),
@@ -408,17 +415,17 @@ class TestTheStandings:
         earlier = game_for(1, won=True, score=36, names=("Anna", "Ben", "Cleo"))
         later = game_for(1, won=True, score=36, names=("Anna", "Benno", "Cleo"))
 
-        assert {each.account_id: each.display_name for each in standings_of((earlier, later), REACH)}[BEN] == "Benno"
+        assert {each.account_id: each.display_name for each in standings_of(a_series((earlier, later)))}[BEN] == "Benno"
 
     def test_a_row_stored_without_names_has_no_name_and_never_the_account(self):
         nameless = game_for(1, won=True, score=36, names=(None, None, None))
 
-        assert {each.display_name for each in standings_of((nameless,), REACH)} == {None}
+        assert {each.display_name for each in standings_of(a_series((nameless,)))} == {None}
 
     def test_a_standing_is_its_account_name_seat_kind_total_record_and_place(self):
         entry = replace(game_for(1, won=True, score=36), seat_kinds=(OccupantKind.AGENT, None, None))
 
-        assert standings_of((entry,), REACH)[0] == Standing(ANNA, "Anna", 1, OccupantKind.AGENT, 86, 1, 0, 1)
+        assert standings_of(a_series((entry,)))[0] == Standing(ANNA, "Anna", 1, OccupantKind.AGENT, 86, 1, 0, 1)
 
 
 class TestTheSeriesList:
@@ -542,11 +549,106 @@ class TestTheDoubledGame:
         entry = replace(self.WON, kontra_word=KONTRA)
         standings = KontraReach.KONTRA_RE_STANDINGS
 
-        assert total_of((entry,), SEAT_ACCOUNTS[0], REACH) == 122
-        assert total_of((entry,), SEAT_ACCOUNTS[0], standings) == 172
-        assert standings_of((entry,), standings)[0].total == 172
+        assert totals_of(a_series((entry,)))[SEAT_ACCOUNTS[0]] == 122
+        assert totals_of(a_series((entry,), options=kontra_options(standings)))[SEAT_ACCOUNTS[0]] == 172
+        assert standings_of(a_series((entry,), options=kontra_options(standings)))[0].total == 172
 
     def test_a_row_of_the_series_list_names_the_last_word_and_the_doubled_score(self):
         row = list_rows_of(doubled_table(self.WON, RE, REACH))[0]
 
         assert (row.kontra_word, row.score) == (RE, 72)
+
+
+# The set penalty differs from the default, so a total shows that the table's own one was taken.
+BAGUETTE = TableOptions(baguette=BaguetteOptions(penalty=70))
+EVERYONE = (ANNA, BEN, CLEO)
+
+
+def passed_in(number, after_game=0):
+    return tuple(a_passed_in_hand(after_game, EVERYONE) for _ in range(number))
+
+
+def baguette_totals(game_list=(), passed_in_hands=(), accounts=EVERYONE):
+    totals = totals_of(a_series(game_list, passed_in_hands, BAGUETTE))
+    return [totals[account] for account in accounts]
+
+
+def baguette_rows(game_list=(), passed_in_hands=()):
+    standings = standings_of(a_series(game_list, passed_in_hands, BAGUETTE))
+    return [(each.account_id, each.place, each.total, each.won, each.lost) for each in standings]
+
+
+class TestTheBaguettes:
+    @pytest.mark.parametrize(
+        ("hands", "total"),
+        [
+            pytest.param(8, 0, id="eight-take-nothing"),
+            pytest.param(9, -70, id="nine-take-the-penalty-once"),
+            pytest.param(17, -70, id="seventeen-still-once"),
+            pytest.param(18, -140, id="eighteen-take-it-twice"),
+        ],
+    )
+    def test_every_ninth_hand_in_a_row_without_being_declarer_takes_the_tables_penalty(self, hands, total):
+        assert baguette_totals(passed_in_hands=passed_in(hands)) == [total] * 3
+
+    def test_a_passed_in_hand_counts_where_it_was_played_among_the_games(self):
+        declared = game_for(1, won=True, score=0)
+
+        hands = (*passed_in(8, after_game=0), *passed_in(1, after_game=1))
+
+        assert baguette_totals((declared,), hands) == [50, -70, -70]
+
+    def test_the_count_follows_the_account_to_another_chair(self):
+        moved = a_passed_in_hand(accounts=(DORA, ANNA, CLEO), names=("Dora", "Anna", "Cleo"))
+
+        assert baguette_totals(passed_in_hands=(*passed_in(8), moved), accounts=(ANNA, BEN, CLEO, DORA)) == [
+            -70,
+            0,
+            -70,
+            0,
+        ]
+
+    def test_bock_and_kontra_on_the_earning_game_leave_the_penalty_as_it_is(self):
+        doubled = replace(game_for(2, won=True, score=144), kontra_word=KONTRA, bock_factor=2)
+
+        assert baguette_totals((doubled,), passed_in(8)) == [-70, 194, -70]
+
+    def test_a_table_without_the_variant_takes_no_penalty(self):
+        series = a_series((game_for(1, won=True, score=0),), passed_in(9, after_game=1))
+
+        assert [totals_of(series)[account] for account in EVERYONE] == [50, 0, 0]
+
+
+class TestTheStandingsWithBaguettes:
+    def test_a_person_at_zero_is_ranked_beside_a_booking_and_without_a_finished_game(self):
+        hands = (*passed_in(8), a_passed_in_hand(accounts=(ANNA, BEN, DORA), names=("Anna", "Ben", "Dora")))
+
+        assert baguette_rows(passed_in_hands=hands) == [
+            (CLEO, 1, 0, 0, 0),
+            (DORA, 1, 0, 0, 0),
+            (ANNA, 3, -70, 0, 0),
+            (BEN, 3, -70, 0, 0),
+        ]
+
+    def test_passed_in_hands_without_a_booking_or_a_game_rank_nobody(self):
+        assert baguette_rows(passed_in_hands=passed_in(8)) == []
+
+    def test_a_person_a_passed_in_hand_alone_seated_is_ranked_beside_a_finished_game(self):
+        declared = game_for(1, won=True, score=0)
+        dora = a_passed_in_hand(after_game=1, accounts=(ANNA, BEN, DORA), names=("Anna", "Ben", "Dora"))
+
+        standings = standings_of(a_series((declared,), (dora,), BAGUETTE))
+
+        assert standings[1:] == (
+            Standing(BEN, "Ben", 2, OccupantKind.PERSON, 0, 0, 0, 2),
+            Standing(CLEO, "Cleo", 3, OccupantKind.PERSON, 0, 0, 0, 2),
+            Standing(DORA, "Dora", 3, OccupantKind.PERSON, 0, 0, 0, 2),
+        )
+
+    def test_name_and_seat_come_from_the_last_hand_that_seated_the_person(self):
+        declared = game_for(1, won=True, score=0)
+        later = a_passed_in_hand(after_game=1, accounts=(BEN, ANNA, CLEO), names=("Ben", "Annie", "Cleo"))
+
+        first = standings_of(a_series((declared,), (later,), BAGUETTE))[0]
+
+        assert (first.account_id, first.display_name, first.seat) == (ANNA, "Annie", 2)
