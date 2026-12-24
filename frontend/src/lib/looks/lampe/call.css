@@ -307,10 +307,22 @@
         --own-window-height: calc(40 * var(--u));
     }
 
-    /* On the lower own bar the name stands at the foot and what the chair says a little higher, so the name stays
-       readable under it. */
-    [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] .card {
+    /* The lower own bar holds its words in one row, which wraps upward so the name stays at its foot, and what the
+       chair says stands a little higher above it. */
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"][data-mine="true"] .card {
+        display: flex;
+        flex-wrap: wrap-reverse;
         align-self: end;
+        align-items: center;
+        column-gap: calc(4 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] :is(.who, .tags) {
+        display: contents;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] .taps {
+        margin-top: 0;
     }
 
     [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] :is(.bubble, .seat-stamp) {
