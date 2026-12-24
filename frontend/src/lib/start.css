@@ -173,6 +173,11 @@ body {
     color: var(--on-stage-soft);
 }
 
+/* The log-out form's submit is caught around the kit's menu; the wrapper draws no box. */
+.account-sign-out {
+    display: contents;
+}
+
 .account-menu {
     position: fixed;
     inset: 64px 14px auto auto;
@@ -7333,6 +7338,46 @@ body {
     color: var(--on-stage-soft);
 }
 
+/* A switch with a sentence under it: it takes no tap while it works, its knob in the middle, or while notifications
+   are blocked, and a failure stands heavier, never red alone. */
+.room .sound-row.noted {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-content: center;
+    padding: 10px 16px 12px;
+    cursor: default;
+}
+
+.room .sound-toggle {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.room .sound-toggle:has([aria-disabled="true"]),
+.room .sound-switch[aria-disabled="true"] {
+    cursor: default;
+}
+
+.room .sound-switch[aria-disabled="true"] {
+    opacity: 0.45;
+}
+
+.room .sound-switch[aria-busy="true"]::before {
+    left: 13px;
+}
+
+.room .sound-switch[aria-busy="true"]::after {
+    display: none;
+}
+
+.room .sound-note.failed {
+    color: var(--on-stage);
+    font-weight: 600;
+}
+
 .room .sound-stack.greyed .sound-segments {
     opacity: 0.45;
 }
@@ -7349,6 +7394,10 @@ body {
 @media (min-width: 900px) {
     .room .sound-row {
         min-height: 48px;
+    }
+
+    .room .sound-row.noted {
+        padding: 8px 16px 10px;
     }
 
     .room .sound-stack {
