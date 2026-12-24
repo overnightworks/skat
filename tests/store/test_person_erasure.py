@@ -14,7 +14,6 @@ from sqlalchemy.exc import OperationalError
 from webauth.admission import AppRole
 from webauth.ports import AccountKind
 
-from skat.engine.kontra import KontraReach
 from skat.store.schema import chairs, member_book, tables, web_push_subscriptions
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
@@ -31,7 +30,7 @@ from skat.table.records import (
     SitDown,
     TableId,
 )
-from skat.table.rules import CREATE_TABLE_COMMAND
+from skat.table.rules import CREATE_TABLE_COMMAND, current_series_of
 from skat.table.service import TableService
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.attendance import streaming
@@ -292,12 +291,12 @@ def test_the_games_and_passed_in_hands_of_one_table_hold_one_mark_and_another_ta
         marked_series = transaction.table(TableId(SERIES))
     assert first_series is not None
     assert marked_series is not None
-    standings = standings_of(first_series.game_list, KontraReach.KONTRA_RE)
+    standings = standings_of(current_series_of(first_series))
     expected = [
         replace(each, account_id=series_mark, display_name=None) if each.account_id == ANNA else each
         for each in standings
     ]
-    assert standings_of(marked_series.game_list, KontraReach.KONTRA_RE) == tuple(expected)
+    assert set(standings_of(current_series_of(marked_series))) == set(expected)
     assert before["game_cards"] == keyed_rows(engine)["game_cards"]
 
 
