@@ -256,7 +256,8 @@ _WALL_CLOCK: Final = partial(datetime.now, UTC)
 class SkatPersonHoldings(PersonHoldings):
     """Skat's `PersonHoldings` over the store's engine. An export and a census each read one snapshot and write
     nothing; an erasure is one transaction, after whose commit `tell_left` hears what it changed. A database that
-    cannot be reached raises `StoreUnavailableError`, which webauth answers with 503.
+    cannot be reached raises `StoreUnavailableError`, which webauth answers with 503 from the export, the census and
+    `stop_work`, and with 500 from `erase`, because the subject's sessions have ended by then.
     """
 
     def __init__(
