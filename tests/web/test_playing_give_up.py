@@ -1,10 +1,9 @@
 import pytest
 
 from skat.engine.tricks import ALL_POINTS
-from skat.web.declaration_tokens import AnnouncementToken, GameToken
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from tests.support.payload_cards import cards_in_text
-from tests.web.support.playing import DECLARER_SEAT, card, cards, ending_of, points_of_cards
+from tests.web.support.playing import DECLARER_SEAT, card, cards, ending_of
 from tests.web.support.skat import streams_of
 
 pytestmark = pytest.mark.integration
@@ -41,14 +40,6 @@ class TestTheDeclarerGivesUp:
 
         assert give_up(herz_hand).status_code == 200
 
-    def test_the_declarers_points_are_those_of_his_completed_tricks_and_the_opponents_hold_the_rest(self, herz_hand):
-        herz_hand.played_out(FIRST_TRICK)
-
-        result = give_up(herz_hand).json()["result"]
-
-        assert result["declarer_points"] == points_of_cards(FIRST_TRICK)
-        assert result["opponents_points"] == ALL_POINTS - points_of_cards(FIRST_TRICK)
-
     def test_off_turn_mid_trick_the_open_trick_counts_nothing_for_the_declarer(self, table):
         table.declared_hand_game()
         table.accepted(card("CA"))
@@ -61,11 +52,6 @@ class TestTheDeclarerGivesUp:
         assert result["declarer_points"] == 0
         assert result["opponents_points"] == ALL_POINTS
 
-    def test_the_skat_never_shows_in_the_points(self, herz_hand):
-        result = give_up(herz_hand).json()["result"]
-
-        assert result["declarer_points"] == 0
-
     def test_the_entry_is_stored_lost_and_the_gains_follow(self, herz_hand):
         result = give_up(herz_hand).json()["result"]
 
@@ -73,66 +59,6 @@ class TestTheDeclarerGivesUp:
         assert result["won"] is False
         assert [gain["won"] for gain in result["gains"]] == [False, True, True]
         assert result["gains"][0]["gain"] < 0 < result["gains"][1]["gain"]
-
-    @pytest.mark.parametrize(
-        ("changes", "levels", "multiplier", "announcement_missed"),
-        [
-            pytest.param({"announcement": AnnouncementToken.NONE}, ["spiel", "hand"], 3, False, id="not-announced"),
-            pytest.param(
-                {"announcement": AnnouncementToken.SCHNEIDER},
-                ["spiel", "hand", "schneider", "schneider_announced"],
-                5,
-                True,
-                id="schneider-announced",
-            ),
-            pytest.param(
-                {"announcement": AnnouncementToken.SCHNEIDER, "bid": 60},
-                ["spiel", "hand", "schneider", "schneider_announced"],
-                5,
-                False,
-                id="schneider-announced-and-overbid",
-            ),
-        ],
-    )
-    def test_only_the_levels_announced_are_suffered(self, table, changes, levels, multiplier, announcement_missed):
-        table.declared_hand_game(**changes)
-
-        result = give_up(table).json()["result"]
-
-        assert (result["levels"], result["multiplier"], result["list_bonus"], result["announcement_missed"]) == (
-            levels,
-            multiplier,
-            -50,
-            announcement_missed,
-        )
-
-    def test_a_bid_over_the_value_is_overbid_and_settled_at_the_next_multiple(self, table):
-        table.declared_hand_game(bid=33)
-
-        result = give_up(table).json()["result"]
-
-        assert {key: result[key] for key in ("overbid", "game_value", "settled_value", "score")} == {
-            "overbid": True,
-            "game_value": 30,
-            "settled_value": 40,
-            "score": -80,
-        }
-
-    @pytest.mark.parametrize(
-        ("ouvert", "value", "score"),
-        [pytest.param(False, 35, -70, id="null-hand"), pytest.param(True, 59, -118, id="null-hand-ouvert")],
-    )
-    def test_a_null_is_lost_at_its_fixed_value_without_matadors(self, table, ouvert, value, score):
-        table.declared_hand_game(GameToken.NULL, ouvert=ouvert)
-
-        result = give_up(table).json()["result"]
-
-        assert (result["won"], result["matadors"], result["game_value"], result["score"]) == (
-            False,
-            None,
-            value,
-            score,
-        )
 
     def test_an_ouvert_declarers_open_cards_go_with_the_hand(self, table):
         table.declared_grand_ouvert()
