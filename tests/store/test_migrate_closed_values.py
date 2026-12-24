@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import pytest
 from agents.calling import ControlOutcome
 from agents.turn import StopOutcome
-from sqlalchemy import insert, text
+from sqlalchemy import insert, text, update
 from sqlalchemy.exc import IntegrityError
 
 from skat.store.hand_log import hands
@@ -18,8 +18,6 @@ pytestmark = pytest.mark.integration
 FIRST, SECOND = "0" * 32, "1" * 32
 VERSION = 7
 AT = datetime(2026, 12, 24, 18, 0, tzinfo=UTC)
-ONE_CHAIR = f"table_id = '{FIRST}' AND seat = 1"
-NUDGED = f"UPDATE chairs SET nudge_version = {VERSION}, nudged_at = now(), nudge_seats"  # noqa: S608 - a fixed literal
 
 
 def chair_row(table_id, seat, *, stopped=None, thinking=None, nudge_seats=None):
@@ -112,59 +110,59 @@ def test_the_rows_the_releases_before_wrote_stay_and_read_the_same(before_the_up
     assert (stored_rows(before_the_upgrade), read_by_the_store(before_the_upgrade)) == before
 
 
+def one_chair(**changed):
+    return update(chairs).where(chairs.c.table_id == FIRST, chairs.c.seat == 1).values(changed)
+
+
+def nudged(seats):
+    return one_chair(nudge_version=VERSION, nudge_seats=seats, nudged_at=AT)
+
+
 @pytest.mark.parametrize(
     ("statement", "refused_by"),
     [
         pytest.param(
-            f"UPDATE chairs SET turn_state_stopped = 'quota' WHERE {ONE_CHAIR}",
+            one_chair(turn_state_stopped="quota"),
             "chairs_turn_state_stopped_is_a_stop_outcome",
             id="a-stop-with-another-word",
         ),
         pytest.param(
-            "UPDATE member_book SET ended_outcome = 'answered'",
+            update(member_book).values(ended_outcome="answered"),
             "member_book_ended_outcome_is_an_outcome",
             id="an-ended-call-with-another-word",
         ),
         pytest.param(
-            f"UPDATE chairs SET nudge_version = {VERSION} WHERE {ONE_CHAIR}",
-            "chairs_nudges_are_all_or_nothing",
-            id="nudges-with-a-version-alone",
+            one_chair(nudge_version=VERSION), "chairs_nudges_are_all_or_nothing", id="nudges-with-a-version-alone"
         ),
         pytest.param(
-            f"UPDATE chairs SET nudge_seats = '{{2}}', nudged_at = now() WHERE {ONE_CHAIR}",
-            "chairs_nudges_are_all_or_nothing",
-            id="nudges-without-a-version",
+            one_chair(nudge_seats=[2], nudged_at=AT), "chairs_nudges_are_all_or_nothing", id="nudges-without-a-version"
         ),
-        pytest.param(f"{NUDGED} = '{{}}' WHERE {ONE_CHAIR}", "chairs_nudge_seats_are_other_seats", id="no-nudger"),
-        pytest.param(f"{NUDGED} = '{{4}}' WHERE {ONE_CHAIR}", "chairs_nudge_seats_are_other_seats", id="a-fourth-seat"),
+        pytest.param(nudged([]), "chairs_nudge_seats_are_other_seats", id="no-nudger"),
+        pytest.param(nudged([4]), "chairs_nudge_seats_are_other_seats", id="a-fourth-seat"),
+        pytest.param(nudged([2, None]), "chairs_nudge_seats_are_other_seats", id="a-null-seat"),
+        pytest.param(nudged([2, 1]), "chairs_nudge_seats_are_other_seats", id="the-chairs-own-seat"),
         pytest.param(
-            f"{NUDGED} = '{{2,NULL}}' WHERE {ONE_CHAIR}", "chairs_nudge_seats_are_other_seats", id="a-null-seat"
-        ),
-        pytest.param(
-            f"{NUDGED} = '{{2,1}}' WHERE {ONE_CHAIR}", "chairs_nudge_seats_are_other_seats", id="the-chairs-own-seat"
-        ),
-        pytest.param(
-            "UPDATE hands SET give_up_asked_by = NULL",
+            update(hands).values(give_up_asked_by=None),
             "hands_an_offer_is_asked_of_the_declarer_alone",
             id="an-offer-without-an-ask",
         ),
         pytest.param(
-            "UPDATE hands SET give_up_claim = 'schneider'",
+            update(hands).values(give_up_claim="schneider"),
             "hands_an_offer_is_asked_of_the_declarer_alone",
             id="an-offer-with-a-claim",
         ),
         pytest.param(
-            "UPDATE hands SET give_up_declined_by = 'middlehand'",
+            update(hands).values(give_up_declined_by="middlehand"),
             "hands_an_offer_is_asked_of_the_declarer_alone",
             id="an-offer-with-a-no",
         ),
         pytest.param(
-            "UPDATE hands SET give_up_agreed_by = 'middlehand'",
+            update(hands).values(give_up_agreed_by="middlehand"),
             "hands_an_offer_is_asked_of_the_declarer_alone",
             id="an-offer-with-a-yes",
         ),
         pytest.param(
-            "UPDATE hands SET give_up_open = true",
+            update(hands).values(give_up_open=True),
             "hands_an_offer_is_asked_of_the_declarer_alone",
             id="an-offer-with-an-open-play",
         ),
@@ -174,11 +172,11 @@ def test_the_store_refuses_a_row_that_breaks_a_rule(before_the_upgrade, statemen
     upgrade_to(before_the_upgrade, "head")
 
     with pytest.raises(IntegrityError, match=refused_by):
-        run_in_transaction(before_the_upgrade, text(statement))
+        run_in_transaction(before_the_upgrade, statement)
 
 
 def test_a_row_that_breaks_a_rule_stops_the_migration_and_nothing_else(before_the_upgrade):
-    run_in_transaction(before_the_upgrade, text(f"UPDATE chairs SET turn_state_stopped = 'quota' WHERE {ONE_CHAIR}"))  # noqa: S608
+    run_in_transaction(before_the_upgrade, one_chair(turn_state_stopped="quota"))
 
     with pytest.raises(IntegrityError, match="chairs_turn_state_stopped_is_a_stop_outcome"):
         migrate(before_the_upgrade)
