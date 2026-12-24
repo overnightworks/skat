@@ -11,7 +11,9 @@ if TYPE_CHECKING:
 
 
 def title_of(owner: str, language: Language = SOURCE_LANGUAGE) -> str:
-    return text(language, "lobby.titleSibilant" if owner.endswith("s") else "lobby.title", name=owner)
+    return text(
+        language, "lobby.titleSibilant" if owner.lower().endswith(("s", "ß", "x", "z")) else "lobby.title", name=owner
+    )
 
 
 def title_heading(scope: Page | Locator, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:
