@@ -34,6 +34,7 @@ from tests.e2e.support.call_frame import (
     is_the_stand_in,
     occupied_tile_boxes,
     pixel_at,
+    place_all,
     sender_from_a_sibling,
     serve_on_the_frame_site,
     table_url,
@@ -137,13 +138,6 @@ def wait_for_the_lobby(call: Call, server: RunningServer) -> None:
     expect(call.table.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible()
 
 
-def place_all(call: Call) -> list[str]:
-    """The call places every key of the latest seats and draws its stand-ins."""
-    keys = [seat["key"] for seat in call.visitor.evaluate("lastSeats()")["seats"]]
-    call.visitor.evaluate("keys => place(keys)", keys)
-    return keys
-
-
 def live_boxes(call: Call) -> list[dict[str, float]]:
     return occupied_tile_boxes(call.table)
 
@@ -242,7 +236,7 @@ def test_a_table_that_ends_while_the_call_runs_posts_no_seats_and_closes_every_h
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True) as call:
         wait_for_seat_messages(call, 1)
         boxes = posted_boxes(call)
-        place_all(call)
+        place_all(call.visitor)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
 
         end_as_an_opener_closed_it(
@@ -259,7 +253,7 @@ def test_a_chair_taken_over_closes_its_hole_and_the_next_seats_carries_the_new_k
 ) -> None:
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True, other_seats=(2,)) as call:
         wait_for_seat_messages(call, 1)
-        old_keys = place_all(call)
+        old_keys = place_all(call.visitor)
         old_box = posted_boxes(call)[1]
         until(call, lambda: shows_the_stand_in(call, old_box))
         before = call.visitor.evaluate("messages.length")
@@ -301,7 +295,7 @@ def test_a_placed_that_drops_a_key_closes_only_that_chairs_hole(
 ) -> None:
     with the_call(open_person, browser_coverage, framing_server, DESKTOP, greets=True) as call:
         wait_for_seat_messages(call, 1)
-        keys = place_all(call)
+        keys = place_all(call.visitor)
         boxes = posted_boxes(call)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
 
@@ -335,7 +329,7 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
         wait_for_seat_messages(call, 1)
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         boxes = posted_boxes(call)
-        place_all(call)
+        place_all(call.visitor)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
         watch_the_holes(call.table)
 
@@ -346,7 +340,7 @@ def test_a_bid_step_keeps_every_hole_open_and_a_stand_closes_its_chairs_hole_at_
 
         # The own seat settles into its new box and posts it; the call draws its stand-ins again where it is told.
         def placed_at_the_live_boxes() -> bool:
-            place_all(call)
+            place_all(call.visitor)
             return posted_boxes(call) == live_boxes(call)
 
         until(call, placed_at_the_live_boxes)
@@ -380,7 +374,7 @@ def test_a_bid_step_reads_the_keys_again_and_a_chair_whose_key_differs_closes_it
         wait_for_seat_messages(call, 1)
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         boxes = posted_boxes(call)
-        place_all(call)
+        place_all(call.visitor)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
 
         def answer_a_differing_key_for_the_middle_chair(route: Route) -> None:
@@ -450,7 +444,7 @@ def test_a_placed_key_lets_the_stand_in_show_through_while_the_rest_of_the_table
         boxes = posted_boxes(call)
         assert all(shows_the_table(call, box) for box in boxes)
 
-        place_all(call)
+        place_all(call.visitor)
 
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
         viewport = form_factor["viewport"]
@@ -472,7 +466,7 @@ def test_a_new_hello_closes_every_hole_and_the_table_posts_its_seats_in_full_aga
         until(call, lambda: posted_boxes(call) == live_boxes(call))
         posted_before = len(seat_messages(call))
         boxes = posted_boxes(call)
-        place_all(call)
+        place_all(call.visitor)
         until(call, lambda: all(shows_the_stand_in(call, box) for box in boxes))
 
         call.visitor.evaluate("placedKeys = []")

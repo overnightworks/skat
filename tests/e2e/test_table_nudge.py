@@ -7,8 +7,6 @@ fact it stamps (the wait, the thinking cap, invitations, the minute of a series 
 """
 
 import re
-import time
-from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -26,6 +24,7 @@ from tests.e2e.support.people import PHONE, WIDTHS, McpAgent
 from tests.e2e.support.ramsch_stage import AGENT_SEAT, RamschStageTable
 from tests.e2e.support.server import skat_on_new_database
 from tests.e2e.support.tables import chair_of
+from tests.e2e.support.waited_clock import WaitedClock
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -45,23 +44,6 @@ ANY_GRUMBLE = re.compile(
 ANY_TEXT = re.compile(r"\S")
 # The cowbell and the grumble are gone within this many seconds.
 COWBELL_STAYS_SECONDS = 10
-
-
-class WaitedClock:
-    """The server's clock, which a test moves forward to let the minute pass without waiting for it."""
-
-    def __init__(self) -> None:
-        self._passed = 0.0
-
-    def __call__(self) -> float:
-        return time.monotonic() + self._passed
-
-    def moment(self) -> datetime:
-        """The same time as a date, which the table service stamps its tables with."""
-        return datetime.now(UTC) + timedelta(seconds=self._passed)
-
-    def pass_seconds(self, seconds: float) -> None:
-        self._passed += seconds
 
 
 def nudge_label(name: str) -> str:

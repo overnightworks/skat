@@ -123,10 +123,11 @@ STEP_SUFFIXES = {
 }
 
 
-def send(person: Page, table: BiddingTable, suffix: str, payload: dict[str, Any]) -> None:
+def send(person: Page, table: BiddingTable, suffix: str, payload: dict[str, Any], *, keyed: bool = True) -> None:
+    """Post to the table behind the page; a route that takes a command gets it `keyed` with a command id."""
     response = person.request.post(
         f"{table.server.base_url}{TABLES_PATH}/{table.id}{suffix}",
-        data={"command_id": uuid.uuid4().hex, **payload},
+        data={"command_id": uuid.uuid4().hex, **payload} if keyed else payload,
         headers={"Origin": table.server.base_url},
         max_retries=RESET_RETRIES,
     )

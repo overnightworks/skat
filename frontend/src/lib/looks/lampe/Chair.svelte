@@ -28,7 +28,8 @@
     // while this page may nudge the chair. While a nudge rings, a cowbell hangs over the portrait and the line the
     // nudged one grumbles is said beside the chair. The stamp, the cowbell and the coaster are marked as the parts the
     // chair's moments move. A chair the call placed is see-through: its portrait, which a call tells its video's box,
-    // draws nothing, so the video lies bare in it.
+    // draws nothing, so the video lies bare in it. In a call's frame each portrait is the chair's window, beside which
+    // everything else of the chair stands.
     const {
         chair,
         seeThrough,
@@ -84,6 +85,7 @@
     data-seat={chair.seat}
     data-see-through={seeThrough ? "" : undefined}
     data-turn={chair.onTurn}
+    data-mine={chair.mine}
     data-away={away}
     data-out={chair.auction.out}
     data-held={chair.held}
