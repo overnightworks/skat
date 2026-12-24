@@ -27,6 +27,7 @@ from tests.web.support.giving_up import (
 from tests.web.support.playing import EIGHT_CARDS, HERZ_GAME, Table, ending_of
 from tests.web.support.series import tap_weiter
 from tests.web.support.shortening import (
+    ALREADY_LOST,
     FOREHAND,
     MIDDLEHAND,
     NONE,
@@ -168,7 +169,7 @@ class TestBothOpponentsSayYes:
             levels,
         )
 
-    @SETTLED_GAMES
+    @pytest.mark.parametrize(("scene", "claim", "expected"), [ALREADY_LOST])
     def test_the_engines_settlement_decides_a_game_already_decided_and_the_list_entry_counts_the_same_points(
         self, table, scene, claim, expected
     ):

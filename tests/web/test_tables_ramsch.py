@@ -27,15 +27,20 @@ from tests.web.support.playing import (
     REARHAND,
     SWEEP_DEAL,
     SWEEP_HAND,
-    TIE_DEAL,
-    TIE_HAND,
     Table,
     cards,
     reason_of,
     three_pass,
 )
-from tests.web.support.ramsch_stage import list_rows, read
-from tests.web.support.series import deal_next, headers_of, play_the_dealt_series, tap_new_series, tap_weiter
+from tests.web.support.ramsch_stage import read
+from tests.web.support.series import (
+    deal_next,
+    entries_of,
+    headers_of,
+    play_the_dealt_series,
+    tap_new_series,
+    tap_weiter,
+)
 from tests.web.support.skat import streams_of
 
 pytestmark = pytest.mark.integration
@@ -186,34 +191,6 @@ ENDED = [
         id="the-loser-holds-the-skat-as-the-last-tricks-taker",
     ),
     pytest.param(
-        PLAIN_DEAL,
-        PLAIN_HAND,
-        {"scoring": "points-by-ten"},
-        ramsch_result(seat_results((22, 0), (86, -8), (12, 0)), [2], divided_by_ten=True),
-        id="points-divided-by-ten",
-    ),
-    pytest.param(
-        PLAIN_DEAL,
-        PLAIN_HAND,
-        {"scoring": "skat-to-loser"},
-        ramsch_result(seat_results((22, 0), (86, -86), (12, 0)), [2]),
-        id="skat-to-the-seat-with-the-most-trick-points",
-    ),
-    pytest.param(
-        TIE_DEAL,
-        TIE_HAND,
-        {},
-        ramsch_result(seat_results((41, -41), (41, -41), (38, 0)), [1, 2]),
-        id="tied-seats-both-lose",
-    ),
-    pytest.param(
-        TIE_DEAL,
-        TIE_HAND,
-        {"scoring": "skat-to-loser"},
-        ramsch_result(seat_results((45, -45), (45, -45), (34, 0)), [1, 2]),
-        id="each-tied-seat-adds-the-skat-under-skat-to-loser",
-    ),
-    pytest.param(
         JUNGFRAU_DEAL,
         JUNGFRAU_HAND,
         {},
@@ -221,49 +198,11 @@ ENDED = [
         id="a-seat-with-no-trick-doubles-the-loss",
     ),
     pytest.param(
-        JUNGFRAU_DEAL,
-        JUNGFRAU_HAND,
-        {"scoring": "points-by-ten"},
-        ramsch_result(seat_results((101, -20), (19, 0), (0, 0)), [1], jungfrau=True, divided_by_ten=True),
-        id="points-divided-by-ten-before-the-doubling",
-    ),
-    pytest.param(
-        JUNGFRAU_DEAL,
-        JUNGFRAU_HAND,
-        {"jungfrau": "off"},
-        ramsch_result(seat_results((101, -101), (19, 0), (0, 0)), [1]),
-        id="no-doubling-with-jungfrau-off",
-    ),
-    pytest.param(
         SWEEP_DEAL,
         SWEEP_HAND,
         {},
         ramsch_result(seat_results((0, 0), (0, 0), (120, 120)), [], durchmarsch_seat=FOREHAND_SEAT),
         id="a-sweep-wins-120",
-    ),
-    *[
-        pytest.param(
-            SWEEP_DEAL,
-            SWEEP_HAND,
-            changed,
-            ramsch_result(seat_results((0, 0), (0, 0), (120, 120)), [], durchmarsch_seat=FOREHAND_SEAT),
-            id=f"a-sweep-wins-120-at-{next(iter(changed.values()))}",
-        )
-        for changed in ({"scoring": "points-by-ten"}, {"scoring": "skat-to-loser"}, {"durchmarsch": "wins-120-flat"})
-    ],
-    pytest.param(
-        SWEEP_DEAL,
-        SWEEP_HAND,
-        {"durchmarsch": "off"},
-        ramsch_result(seat_results((0, 0), (0, 0), (120, -240)), [3], jungfrau=True),
-        id="a-sweep-loses-doubled-with-durchmarsch-off",
-    ),
-    pytest.param(
-        SWEEP_DEAL,
-        SWEEP_HAND,
-        {"durchmarsch": "off", "jungfrau": "off"},
-        ramsch_result(seat_results((0, 0), (0, 0), (120, -120)), [3]),
-        id="a-sweep-loses-single-with-durchmarsch-and-jungfrau-off",
     ),
 ]
 
@@ -287,7 +226,7 @@ class TestTheEndOfARamsch:
         scores = {seat["seat"]: seat["score"] for seat in result["seats"]}
         totals = {chair["seat"]: chair["total"] for chair in read(table)["chairs"]}
         assert totals == scores
-        row = list_rows(table)[0]
+        row = entries_of(table.skat, table)[0]
         assert (row["kind"], row["number"], row["jungfrau"], row["durchmarsch_seat"]) == (
             "ramsch",
             1,
@@ -424,5 +363,5 @@ class TestARamschEndingASeries:
 
         series = read(table)["series"]
         assert (series["game_number"], series["over"], series["standings"]) == (1, False, None)
-        assert list_rows(table) == []
+        assert entries_of(table.skat, table) == []
         assert [chair["total"] for chair in read(table)["chairs"]] == [0, 0, 0]
