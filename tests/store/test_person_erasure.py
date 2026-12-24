@@ -51,6 +51,7 @@ from tests.support.seeded_people import (
     HAYDN,
     HERS_ONLY,
     LEFT,
+    LISZT,
     MOZART,
     MOZART_USERNAME,
     MOZARTS,
@@ -314,6 +315,22 @@ def test_a_send_away_of_the_erased_agent_names_the_mark_standing_at_its_seat_of_
 
     (mark,) = marks_at(engine, MOZARTS)
     assert keyed_rows(engine)["receipts"][(BENEDIKT, "b-5")]["payload"] == f"{MOZARTS}:{mark}"
+
+
+@pytest.mark.parametrize(
+    ("now", "called_off"),
+    [
+        pytest.param(BEFORE_THE_CALLS_RUN_OUT, {LISZT}, id="the agent of an open call, not of an ended one"),
+        pytest.param(AT, set(), id="no agent of a run out call"),
+    ],
+)
+def test_an_erasure_tells_of_the_calls_of_hers_that_still_ran(engine, now, called_off):
+    seed_people(engine)
+    left = []
+
+    erase(engine, ANNA, now=now, tell_left=left.append)
+
+    assert [departed.called_off for departed in left] == [called_off]
 
 
 def a_game_without_her():

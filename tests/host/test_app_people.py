@@ -9,6 +9,7 @@ import time
 import zipfile
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from http import HTTPStatus
 from typing import TYPE_CHECKING
@@ -17,6 +18,7 @@ import httpx2
 import logline.testing
 import pytest
 from agents.mcp_wire import MCP_ENDPOINT_PATH
+from agents.member import StandingState
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from webauth.admission import AppRole
@@ -29,6 +31,7 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import accounts
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
+from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import Actor, Chair, Occupant, OccupantKind, Series, TableId
 from skat.web.constants import ACCOUNT_PATH
 from skat.web.lobby import LOBBY_EVENTS_PATH
@@ -46,6 +49,7 @@ from tests.support.seeded_people import (
     AT,
     BENEDIKT,
     HERS_ONLY,
+    OPENED,
     RUNNING,
     a_table_holding_only_a_game_of_hers,
     seed_people,
@@ -437,6 +441,25 @@ def test_an_agent_seated_beside_her_is_told(listening):
         assert listening.erase(ANNA) == HTTPStatus.OK
 
         assert agent.woken_within(STARTED_WITHIN_SECONDS)
+    finally:
+        agent.close()
+
+
+def test_an_agent_she_invited_that_sits_nowhere_is_told_and_its_invitation_is_gone(listening):
+    seed_people(listening.engine)
+    invitation = OpenInvitation("invitation-to-nova", datetime.now(UTC) + timedelta(hours=1), BENEDIKT, ANNA)
+    with PostgresTableTransactions(listening.engine).begin() as transaction:
+        transaction.save_book_entry(BookEntry(TableId(OPENED), NOVA, epoch=1, invitation=invitation))
+    agent = ListeningAgent(listening, BENEDIKT, "Nova", NOVA)
+    try:
+        assert [standing.state for standing in agent.standings()] == [StandingState.INVITED]
+        # The listen itself counts as a wake, which is spent before the erasure.
+        assert agent.woken_within(STARTED_WITHIN_SECONDS)
+
+        assert listening.erase(ANNA) == HTTPStatus.OK
+
+        assert agent.woken_within(STARTED_WITHIN_SECONDS)
+        assert agent.standings() == ()
     finally:
         agent.close()
 
