@@ -255,8 +255,8 @@
 
     [data-look="lampe"][data-framed="true"]
         .chair[data-place="near"]:not([data-mine="true"]):has(> :is(.backs, .open-hand, .taken)) {
-        grid-template-columns: auto auto 1fr;
-        grid-template-areas: "portrait plate plate" "portrait backs pile";
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas: "portrait plate plate" "backs backs pile";
     }
 
     [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .backs i + i {

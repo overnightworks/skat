@@ -3,12 +3,13 @@
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 from playwright.sync_api import expect
 
 from skat.engine.bidding import VALID_BIDS
+from skat.engine.games import GameKind
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.auction import AuctionAction
 from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
@@ -29,8 +30,9 @@ from tests.e2e.support.call_frame import (
     table_url,
     wait_for_seats,
 )
-from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.kontra import ContestedTable, FirstCardTable, say_kontra_as_an_opponent
+from tests.e2e.support.declaring import DeclaringTable, bids, passes
+from tests.e2e.support.hands import PlayingTable, deal_playing_table
+from tests.e2e.support.kontra import ContestedTable, FirstCardTable, LeadingTable, say_kontra_as_an_opponent
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
 from tests.e2e.support.tables import (
@@ -51,7 +53,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import FloatRect, Frame, Page
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
-    from tests.e2e.support.hands import PlayingTable
+    from tests.e2e.support.declaring import AuctionCall
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
@@ -65,6 +67,8 @@ def screen_of(form_factor: dict[str, Any]) -> tuple[int, int]:
 # The call app's frames on a phone and a desktop, and a phone's and a desktop's screen, filled.
 SIZES = [*HOPIN_FRAME_SIZES.values(), screen_of(PHONE), screen_of(DESKTOP)]
 INVITATION_WITHIN_SECONDS = 20
+# The seat a watcher sees at the near side.
+NEAR_SEAT = 3
 CARDS_LAID = 2
 WINDOWS = ".chair > .portrait"
 # Everything of Skat that stands on the table; a thrown emote, the result card and a panel the viewer opened apart.
@@ -328,6 +332,64 @@ def test_the_badge_lies_in_no_window_while_the_first_card_waits_after_a_kontra(
             expect(frame.locator(".summary .wait")).to_be_visible()
             place_every_seat(page)
             expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
+    assert page_errors == []
+
+
+class ThirdSeatDeclaresTable(DeclaringTable):
+    """The third seat, which a watcher sees at the near side, wins the auction, whatever position it was dealt."""
+
+    winning: ClassVar[dict[str, tuple[AuctionCall, ...]]] = {
+        "forehand": LeadingTable.auction,
+        "middlehand": DeclaringTable.auction,
+        "rearhand": (passes("middlehand"), bids("rearhand", VALID_BIDS[0]), passes("forehand")),
+    }
+
+    def _name_the_declarer(self, seat_at: dict[str, int]) -> None:
+        self.declarer_position = next(position for position, seat in seat_at.items() if seat == NEAR_SEAT)
+        self.auction = self.winning[self.declarer_position]
+        super()._name_the_declarer(seat_at)
+
+
+@pytest.mark.parametrize(("open_game", "played"), [(True, 0), (False, 18)], ids=["open-hand", "taken-tricks"])
+def test_a_watchers_near_chair_keeps_its_cards_and_tricks_clear_of_the_keys(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+    open_game: bool,
+    played: int,
+) -> None:
+    declaring = ThirdSeatDeclaresTable(
+        open_person,
+        framing_server,
+        member_of,
+        page_errors,
+        {**PHONE, "server": framing_server},
+        console=False,
+    )
+    declaring.declare_through_the_api(
+        action="declare",
+        game="grand",
+        hand=True,
+        ouvert=open_game,
+        announcement="schwarz" if open_game else "none",
+    )
+    table = PlayingTable(declaring, None)
+    table.game = GameKind.GRAND
+    table.play_until_the_declarer_takes_a_trick(at_most=played)
+    held = ".open-hand li" if open_game else ".pile i"
+
+    table_id = declaring.table_id
+    with in_a_call(table.watcher, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
+        expect(frame.locator(f".chair[data-place='near'] {held}").first).to_be_visible()
+        place_every_seat(page)
+        cards = (".chair .open-hand li", ".chair .pile i", ".chair .pile b", ".chair .backs i:not(.leaving)")
+        for width, height in at_every_size(page, frame):
+            page.screenshot(path=shots_in(output_path) / f"near-{width}x{height}.png")
+            assert covered_by(frame, ".tray-key, .last-key", cards) == [], f"at {width}x{height}"
+            assert covered_by(frame, WINDOWS, MARKS) == [], f"at {width}x{height}"
     assert page_errors == []
 
 
