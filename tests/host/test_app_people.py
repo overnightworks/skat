@@ -28,7 +28,7 @@ from webauth.ports import AccountKind
 
 from skat.host.main import main
 from skat.store.migrate import create_store_engine
-from skat.store.schema import accounts
+from skat.store.schema import accounts, tables
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
 from skat.table.member_place import BookEntry, OpenInvitation
@@ -40,6 +40,7 @@ from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.pods import without_password
+from tests.support.polling import poll_until
 from tests.support.redis import settle_lease_epochs
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.seated_tables import a_table, chairs_of
@@ -65,7 +66,7 @@ from tests.support.sign_in_settings import (
 from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import PEOPLE_CALLER_SUBJECT, SkatIssuer
 from tests.support.skat_process import LOOPBACK, event_data, free_port
-from tests.support.table_rows import every_row, refuse_deleting_receipts
+from tests.support.table_rows import every_row, refuse_deleting_receipts, table_value
 from tests.web.support.skat import mcp_message
 
 if TYPE_CHECKING:
@@ -460,6 +461,27 @@ def test_an_agent_she_invited_that_sits_nowhere_is_told_and_its_invitation_is_go
 
         assert agent.woken_within(STARTED_WITHIN_SECONDS)
         assert agent.standings() == ()
+    finally:
+        agent.close()
+
+
+def test_a_table_where_only_her_agent_sat_starts_its_empty_wait_at_the_erasure(listening):
+    agent = ListeningAgent(listening, ANNA, "Nova", NOVA)
+    try:
+        # The agent's lease runs before its table is stored, so no lease's start notes who is at that table.
+        assert agent.standings() == ()
+        nova = Chair(2, Occupant(NOVA, "Nova", OccupantKind.AGENT, ANNA))
+        alone = a_table(table_id=TableId(TITLED), version=2, chairs=(Chair(1, None), nova, Chair(3, None)))
+        with PostgresTableTransactions(listening.engine).begin() as transaction:
+            store_record(transaction, alone)
+
+        assert listening.erase(ANNA) == HTTPStatus.OK
+
+        poll_until(
+            lambda: table_value(listening.engine, tables.c.empty_since, TITLED),
+            within=STARTED_WITHIN_SECONDS,
+            what="the empty table's wait",
+        )
     finally:
         agent.close()
 
