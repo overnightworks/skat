@@ -334,16 +334,35 @@ describe("cardOf", () => {
         });
 
         it("says Serie vorbei, in accent until the own Neue Serie is given and neutral after", () => {
-            const waiting = tableOf({ result_waits: true, series_over: true, chairs: own({}) });
+            const waiting = tableOf({ result_waits: true, series_over: true, awaits_you: true, chairs: own({}) });
             const given = tableOf({ result_waits: true, series_over: true, chairs: own({ ready: true }) });
 
             expect(cardOf(waiting, NOW, 0).chips).toEqual([{ kind: "seriesOver", text: "Serie vorbei", accent: true }]);
             expect(cardOf(given, NOW, 0).chips).toEqual([{ kind: "seriesOver", text: "Serie vorbei", accent: false }]);
         });
 
+        it.each([
+            { own_seat: "has answered a proposal before its Weiter", ready: false, awaited: false, accent: false },
+            { own_seat: "owes an answer after its Weiter", ready: true, awaited: true, accent: true },
+        ])(
+            "keeps Ergebnis wartet, accented only while awaited: the own seat $own_seat",
+            ({ ready, awaited, accent }) => {
+                const waitsOn = awaited ? "end_proposal" : null;
+                const table = tableOf({
+                    result_waits: true,
+                    awaits_you: awaited,
+                    waits_on: waitsOn,
+                    chairs: own({ ready }),
+                });
+
+                expect(cardOf(table, NOW, 0).chips).toEqual([{ kind: "result", text: "Ergebnis wartet", accent }]);
+            },
+        );
+
         it("says when the table ends, neutral, after what waits", () => {
             const table = tableOf({
                 result_waits: true,
+                awaits_you: true,
                 chairs: own({}),
                 ends_at: new Date(NOW + 12 * DAY + HOUR).toISOString(),
             });

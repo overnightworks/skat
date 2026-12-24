@@ -175,11 +175,11 @@ function seatOf(
     };
 }
 
-// What waits is keyed on the own chair's readiness, not on `awaits_you` alone: a result stays on the card after
-// the own „Weiter“, neutral. A question about an early end has no chip, and a passed-in pause none.
+// The chip stays on `result_waits`, so a result stays on the card once the table no longer waits for the viewer,
+// neutral; the accent follows who is awaited. A question about an early end has no chip, and a passed-in pause none.
 function chipsOf(table: LobbyTable, nowMilliseconds: number): Chip[] {
     const chips: Chip[] = [];
-    const accent = !table.chairs.some((chair) => chair.is_mine && chair.ready);
+    const accent = table.awaits_you;
     if (table.waits_on === "turn" || table.waits_on === "give_up") {
         chips.push({ kind: "turn", text: words["lobby.chipYourTurn"], accent: true });
     } else if (table.series_over && table.result_waits) {
