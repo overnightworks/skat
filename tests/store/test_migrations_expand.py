@@ -29,14 +29,13 @@ SCRATCH = (
     " CHECK (CASE WHEN id > 0 AND id < 100 AND name IS NULL THEN true ELSE false END))",
     "CREATE UNIQUE INDEX scratch_other_while_kept ON scratch (other_id) WHERE kept = 'x'",
 )
-WIDEN_STATUS = (
-    "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-    "ADD CONSTRAINT scratch_status_is_known CHECK (status IN ('a', 'b', 'c'))"
-)
 
 
 def replaced_check(name, condition):
     return f"ALTER TABLE scratch DROP CONSTRAINT {name}, ADD CONSTRAINT {name} CHECK ({condition})"
+
+
+WIDEN_STATUS = replaced_check("scratch_status_is_known", "status IN ('a', 'b', 'c')")
 
 
 CONTRACTING_STEPS = {
@@ -115,8 +114,7 @@ CONTRACTING_STEPS = {
         "check",
     ),
     "narrows a list of admitted values": (
-        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status IN ('a'))",
+        replaced_check("scratch_status_is_known", "status IN ('a')"),
         "check",
     ),
     "holds back a value that is already admitted": (
@@ -124,8 +122,7 @@ CONTRACTING_STEPS = {
         "check",
     ),
     "replaces a list with a format a listed value misses": (
-        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^a$')",
+        replaced_check("scratch_status_is_known", "status ~ '^a$'"),
         "check",
     ),
     "replaces nothing with a format on a column that had no list": (
@@ -157,9 +154,8 @@ EXPANDING_STEPS = {
     "adds a nullable column with a list check and no default": (
         "ALTER TABLE scratch ADD COLUMN mode text, ADD CHECK (mode IN ('a', 'b'))"
     ),
-    "replaces a list with a format every listed value meets": (
-        "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, "
-        "ADD CONSTRAINT scratch_status_is_known CHECK (status ~ '^[a-z]$')"
+    "replaces a list with a format every listed value meets": replaced_check(
+        "scratch_status_is_known", "status ~ '^[a-z]$'"
     ),
     "adds a plain index": "CREATE INDEX scratch_name ON scratch (name)",
     "widens a list that stands beside another condition": replaced_check(
