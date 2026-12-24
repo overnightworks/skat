@@ -23,8 +23,10 @@ from skat.table.records import (
     Occupant,
     OccupantKind,
     SitDown,
+    StandUp,
     TableId,
 )
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts, viewer_of
@@ -45,6 +47,7 @@ OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
+HAYDN = Actor(account_id="account-haydn", display_name="Haydn", kind=OccupantKind.AGENT)
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
 LASTING = timedelta(seconds=INVITATION_SECONDS)
 LATER = START + LASTING
@@ -161,25 +164,37 @@ class TestAStandingTakesNoTableLock:
 
         assert (answered_while_held, reader.outcome) == (True, [[StandingState.ACTIVE]])
 
-    def test_a_table_that_ends_after_any_statement_of_the_read_is_one_standing_or_none(self, postgres_template):
-        statements, untouched = self.a_standing_read_while_the_table_ends_after(postgres_template, None)
-        answers = [
-            self.a_standing_read_while_the_table_ends_after(postgres_template, number)[1]
-            for number in range(1, statements + 1)
-        ]
+    @pytest.mark.parametrize(
+        ("others", "change", "undisturbed"),
+        [
+            pytest.param((), "end", StandingState.PAUSED, id="the table ends"),
+            pytest.param((BACH, HAYDN), "stand up", StandingState.ACTIVE, id="the agent stands up"),
+        ],
+    )
+    def test_a_change_after_any_statement_of_the_read_is_one_standing_or_none(
+        self, postgres_template, others, change, undisturbed
+    ):
+        def read(number):
+            return self.a_standing_read_while_the_table_changes_after(postgres_template, number, others, change)
 
-        assert untouched == [StandingState.PAUSED]
-        assert all(states in ([], [StandingState.PAUSED]) for states in answers)
+        statements, untouched = read(None)
+        answers = [read(number)[1] for number in range(1, statements + 1)]
+
+        assert untouched == [undisturbed]
+        assert all(states in ([], [undisturbed]) for states in answers)
         assert answers[1] == []  # the second statement lists the agent's tables
 
     @staticmethod
-    def a_standing_read_while_the_table_ends_after(template, number):
-        """Mozart and two people who stream nowhere sit at a dealt table, which ends after the statement. Mozart sat
-        down without a call, so the read holds no book row.
+    def a_standing_read_while_the_table_changes_after(template, number, others, change):
+        """Mozart sits at a dealt table where nobody streams, with `others` in the chairs after its own and people in
+        the rest; the change comes after the statement. Mozart sat down without a call, so the read holds no book row.
         """
         record = table_in(HandProgress())
-        agent = Occupant(MOZART.account_id, MOZART.display_name, MOZART.kind, OPENER.account_id)
-        record = replace(record, chairs=(replace(record.chairs[0], occupant=agent), *record.chairs[1:]))
+        agents = tuple(
+            replace(chair, occupant=Occupant(agent.account_id, agent.display_name, agent.kind, OPENER.account_id))
+            for chair, agent in zip(record.chairs, (MOZART, *others), strict=False)
+        )
+        record = replace(record, chairs=(*agents, *record.chairs[len(agents) :]))
         with created_database(template) as url:
             engine, writer = create_store_engine(url), create_store_engine(url)
             service = TableService(PostgresTableTransactions(engine), now=lambda: START)
@@ -191,19 +206,23 @@ class TestAStandingTakesNoTableLock:
                     transaction.locked_table(record.id)
                     transaction.end_table(record.id, START, Ending(EndReason.CLOSED))
 
-            def end_after(sent):
+            def stand_up():
+                leaving = TableService(PostgresTableTransactions(writer), now=lambda: START)
+                leaving.run(STAND_UP, MOZART, StandUp("command-stand", record.id.value), streaming())
+
+            def change_after(sent):
                 if sent == number:
-                    ended = WorkInAThread(end_the_table)
-                    ended.start()
-                    ended.join(WAIT_DEADLINE_SECONDS)
-                    assert not ended.is_alive()
+                    changed = WorkInAThread({"end": end_the_table, "stand up": stand_up}[change])
+                    changed.start()
+                    changed.join(WAIT_DEADLINE_SECONDS)
+                    assert not changed.is_alive()
 
             def states():
                 standings = service.standings_of(MOZART.account_id, serves_view=False, streaming={})
                 return [each.state for each in standings]
 
             try:
-                return statements_of(engine, states, end_after)
+                return statements_of(engine, states, change_after)
             finally:
                 engine.dispose()
                 writer.dispose()
