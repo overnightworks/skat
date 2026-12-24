@@ -308,10 +308,14 @@ class TestDueAsks:
         assert due_asks(transactions) == (second.id, third.id, first.id)
         assert due_asks(transactions, 2) == (second.id, third.id)
 
-    def test_an_ended_table_keeps_its_due_claim_until_it_is_cleared(self, transactions):
+    @pytest.mark.parametrize("claimed_after", [False, True], ids=["claimed-before-the-end", "claimed-after-it"])
+    def test_an_ended_table_keeps_its_due_claim_until_it_is_cleared(self, transactions, claimed_after):
         record = opened(transactions)
-        asking(transactions, record, NOW)
+        if not claimed_after:
+            asking(transactions, record, NOW)
         ended_at(transactions, record.id)
+        if claimed_after:
+            asking(transactions, record, NOW)
 
         listed = due_asks(transactions)
         asking(transactions, record, None)
@@ -349,7 +353,7 @@ class TestReceiptsAndRollback:
         assert replayed(transactions, "one").command == "sit"
 
     def test_a_block_that_raises_leaves_the_store_as_it_found_it(self, transactions):
-        record = dealt(transactions)
+        record, other = dealt(transactions), dealt(transactions, 3)
 
         class AbandonedError(Exception):
             pass
@@ -361,6 +365,9 @@ class TestReceiptsAndRollback:
                 transaction.store_next_deal(record.id, -5, replace=True)
                 transaction.store_ask_due(record.id, NOW)
                 transaction.add_table(a_table(table_id=table_id_of(2)), ANNA.display_name)
+                transaction.save_table(after_the_first_game(other), played_at=None)
+                transaction.store_ask_due(other.id, NOW)
+                transaction.end_table(other.id, ENDED_AT, Ending(EndReason.CLOSED))
                 raise AbandonedError
 
         with pytest.raises(AbandonedError):
@@ -370,6 +377,8 @@ class TestReceiptsAndRollback:
         assert (due_holds(transactions), due_next_deals(transactions), due_asks(transactions)) == ((), (), ())
         with transactions.begin() as transaction:
             assert transaction.table(table_id_of(2)) is None
+        ended_at(transactions, other.id)
+        assert read(transactions, other).last_series is None
 
 
 class TestEndingATable:

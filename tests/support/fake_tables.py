@@ -41,7 +41,7 @@ from skat.table.transactions import (
     TableVersion,
 )
 from tests.support.attendance import streaming
-from tests.support.seated_tables import MOZART
+from tests.support.seated_tables import MOZART, table_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -296,6 +296,8 @@ class FakeTableStore:
             self.tables[table_id.value] = replace(table, ask_due_at=at)
         elif at is None:
             self.ended_ask_due.pop(table_id.value, None)
+        elif table is not None:
+            self.ended_ask_due[table_id.value] = at
 
     def live_end_asks(self) -> tuple[LiveAsk, ...]:
         return tuple(
@@ -422,7 +424,7 @@ def numbered_service(store, random_source=None):
     named `service`.
     """
     numbers = itertools.count(1)
-    return TableService(store, new_table_id=lambda: TableId(f"{next(numbers):032x}"), random_source=random_source)
+    return TableService(store, new_table_id=lambda: table_id_of(next(numbers)), random_source=random_source)
 
 
 class ServiceScene:
