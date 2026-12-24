@@ -276,6 +276,7 @@ class TestSeating:
         assert rows_of(engine, table_id) == before
         (line,) = logs.events("receipt.refusal_unknown")
         assert (line["level"], line.get("reason"), line["command"]) == ("warning", "from-a-newer-release", command)
+        assert not {VISITOR.account_id, table_id} & set(line.values())
 
     def test_a_command_id_reused_for_another_chair_is_refused(self, service, table_id):
         service.sit(VISITOR, SitDown("command-sit", table_id, 2), streaming())
