@@ -30,7 +30,7 @@ from tests.e2e.support.call_frame import (
     wait_for_seats,
 )
 from tests.e2e.support.hands import deal_playing_table
-from tests.e2e.support.kontra import ContestedTable, say_kontra_as_an_opponent
+from tests.e2e.support.kontra import ContestedTable, FirstCardTable, say_kontra_as_an_opponent
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
 from tests.e2e.support.tables import (
@@ -298,6 +298,36 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
             for width, height in at_every_size(shown, table_frame, held=True):
                 hidden = covered_by(table_frame, ".chair :is(.name, .ki)", (".chair .rung", ".chair .grumble"))
                 assert hidden == [], f"{state} at {width}x{height}"
+    assert page_errors == []
+
+
+def test_the_badge_lies_in_no_window_while_the_first_card_waits_after_a_kontra(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    table = deal_playing_table(
+        open_person,
+        framing_server,
+        member_of,
+        page_errors,
+        {**PHONE, "server": framing_server},
+        console=False,
+        declaring=FirstCardTable,
+    )
+    say_kontra_as_an_opponent(table)
+    seated = table.pages[table.seat_at["forehand"]]
+
+    for person, state in ((seated, "first-card-waits"), (table.watcher, "watching-first-card-waits")):
+        table_id = table.declaring.table_id
+        with in_a_call(person, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
+            expect(frame.locator(".summary .said")).to_have_count(1)
+            expect(frame.locator(".summary .wait")).to_be_visible()
+            place_every_seat(page)
+            expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
     assert page_errors == []
 
 

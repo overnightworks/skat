@@ -155,7 +155,23 @@
         --felt-down: calc(42 * var(--u));
     }
 
-    /* The badge grows by a line with a Kontra, and the windows stand under it. */
+    /* The running game's badge is taller than the header's room: its short lines share a row, and the far windows
+       stand under it for the whole hand, so no turn moves them. */
+    [data-look="lampe"][data-framed="true"] .summary {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: calc(8 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .summary > :is(.game, .eyes, .wait) {
+        flex-basis: 100%;
+    }
+
+    [data-look="lampe"][data-framed="true"]:has(.top .summary) .chair:is([data-place="left"], [data-place="right"]) {
+        top: calc(100 * var(--u));
+    }
+
+    /* The auction's badge grows by a line with who said its value. */
     [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) {
         top: calc(68 * var(--u));
         row-gap: calc(4 * var(--u));
