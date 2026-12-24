@@ -37,9 +37,11 @@ UPRIGHT_PHONES = [
 ]
 PLAYERS = ("anna", "ben", "cleo")
 # Three at a table whose names an upright phone's badge cannot hold, whoever of them gives, and three whose names it
-# holds: first names as most people bear them, the picture's own dealer among them.
+# holds: first names as most people bear them, the picture's own dealer among them. Each of those is too wide for the
+# narrowest phone's badge at the size who gives has on a wider screen, so the case's outcome does not hang on the lot
+# that draws the dealer.
 LONG_NAMES = ("maximiliane-katharina", "friedrich-wilhelm", "annegret-hildegard")
-SHORT_NAMES = ("Jonas", "Felix", "Marie")
+SHORT_NAMES = ("Jonas", "Anna", "Marie")
 MOVES = "no-preference"
 ASKS_FOR_LESS = "reduce"
 SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
