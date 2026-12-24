@@ -23,6 +23,21 @@ if TYPE_CHECKING:
 __all__ = ["PostgresSignInStores"]
 
 
+class _ReportedOnSuccess:
+    """One block's account events, which reach `sink` when the block ends without an exception."""
+
+    def __init__(self, sink: AuditSink) -> None:
+        self._sink = sink
+        self._events = DeferredAudit()
+
+    def __enter__(self) -> DeferredAudit:
+        return self._events
+
+    def __exit__(self, failure_type: type[BaseException] | None, *_: object) -> None:
+        if failure_type is None:
+            self._events.flush_to(self._sink)
+
+
 class PostgresSignInStores:
     """The sessions and accounts over one engine: `session_transaction` for the session gate, `transaction` for the
     sign-in routes and `delete_expired` for the sweep, each one database transaction of its own. A database failure,
@@ -49,8 +64,8 @@ class PostgresSignInStores:
         events reach the sink once the entry has committed, so an entry that stores nothing reports none, and a sink
         that fails leaves the entry stored.
         """
-        events = DeferredAudit()
         with (
+            _ReportedOnSuccess(self._audit) as events,
             self._begin() as connection,
             sign_in_entry(
                 connection,
@@ -61,7 +76,6 @@ class PostgresSignInStores:
             ) as stores,
         ):
             yield stores
-        events.flush_to(self._audit)
 
     def delete_expired(self, now: datetime) -> int:
         """Deletes the sessions expired at `now` and returns how many went; a repeat deletes none."""
