@@ -337,6 +337,15 @@ def expect_the_windows_clear_through_a_nudge(
             assert coaster["y"] >= name_box["y"] + name_box["height"], f"{width}x{height}"
 
 
+def expect_the_own_words_over_the_bid_panel(page: Page, frame: Frame) -> None:
+    """What the viewer said reaches into the bid panel's lower edge of a phone's frame and is read there."""
+    width, height = HOPIN_FRAME_SIZES["374x564"]
+    page.set_viewport_size({"width": width, "height": height})
+    expect(frame.locator(".chair[data-mine='true'] .bubble")).to_be_visible()
+    frame.evaluate(TWO_FRAMES)
+    assert lain_over(frame, ".chair[data-mine='true'] .bubble", across=(0.5,), down=0.1) == []
+
+
 def expect_the_open_menu_over_the_own_chair(page: Page, frame: Frame) -> None:
     width, height = LOW_FRAME
     page.set_viewport_size({"width": width, "height": height})
@@ -391,6 +400,7 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
 
     with in_a_call(nudger, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
         expect(frame.locator(".bid")).to_be_visible()
+        expect_the_own_words_over_the_bid_panel(page, frame)
         expect_the_open_menu_over_the_own_chair(page, frame)
 
     with (
