@@ -10,8 +10,8 @@ if TYPE_CHECKING:
 IGNORED_TABLES = frozenset({"alembic_version"})
 
 # What a cut of a check must see, as Postgres prints it: the quoted texts and names it must not look into, what nests
-# and the two words that join conditions.
-_TOKEN = re.compile(r"""'(?:[^']|'')*'|"[^"]*"|[()\[\]]|\bCASE\b|\bEND\b| (?:AND|OR) """)
+# and the two words that join conditions, which a newline follows where a CASE comes next.
+_TOKEN = re.compile(r"""'(?:[^']|'')*'|"[^"]*"|[()\[\]]|\bCASE\b|\bEND\b| (?:AND|OR)\s""")
 _NESTING = {"(": 1, "[": 1, "CASE": 1, ")": -1, "]": -1, "END": -1}
 # A column name, which Postgres puts in quotes where it is a reserved word.
 _COLUMN = r'"?(?P<column>\w+)"?'
@@ -55,6 +55,8 @@ def _conditions(check: str) -> list[str]:
     parentheses around the whole of it, so that it reads the same alone and beside another. A check with an OR at that
     level stays whole: Postgres prints the arms without parentheses, so an AND there belongs to an arm.
     """
+    # Postgres prints a CASE that opens a check behind a newline.
+    check = check.strip()
     depth = 0
     start = 0
     parts = []
@@ -62,9 +64,10 @@ def _conditions(check: str) -> list[str]:
         depth += _NESTING.get(token[0], 0)
         if depth:
             continue
-        if token[0] == " OR ":
+        word = token[0].strip()
+        if word == "OR":
             return [check]
-        if token[0] == " AND ":
+        if word == "AND":
             parts.append(check[start : token.start()])
             start = token.end()
     parts.append(check[start:])

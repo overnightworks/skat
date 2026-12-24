@@ -9,6 +9,8 @@ pytestmark = pytest.mark.integration
 # The first revision written for a pod that may run beside an older release; the earlier ones contracted freely.
 FIRST_CHECKED_REVISION = "0049"
 
+# Postgres prints a CASE on a line of its own, so a newline follows the word that joins it to what stands before.
+CASED = "CASE WHEN id > 5 THEN kept <> 'z' ELSE true END"
 SCRATCH = (
     "CREATE TABLE other (id integer PRIMARY KEY)",
     "CREATE TABLE scratch (id integer PRIMARY KEY, name text, kept text NOT NULL DEFAULT 'x', other_id integer,"
@@ -18,7 +20,10 @@ SCRATCH = (
     " CONSTRAINT scratch_level_is_known CHECK (level IN (1, 2, 3)),"
     " CONSTRAINT scratch_tags_are_known CHECK (cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b']),"
     # `id > 0` holds only in one arm, and stands last there, where a cut that opened the OR would set it free.
-    " CONSTRAINT scratch_named_or_ranked CHECK (name IS NULL OR (status IS NOT NULL AND id > 0)))",
+    " CONSTRAINT scratch_named_or_ranked CHECK (name IS NULL OR (status IS NOT NULL AND id > 0)),"
+    f" CONSTRAINT scratch_kept_is_known CHECK (kept IN ('x', 'y') AND {CASED}),"
+    # `level > 0` holds only in the arm before the OR.
+    f" CONSTRAINT scratch_ranked_or_cased CHECK (level > 0 AND name IS NULL OR {CASED}))",
     "CREATE UNIQUE INDEX scratch_other_while_kept ON scratch (other_id) WHERE kept = 'x'",
 )
 WIDEN_STATUS = (
@@ -44,6 +49,10 @@ CONTRACTING_STEPS = {
         "check",
     ),
     "requires of every row what only one arm of an OR required": ("ALTER TABLE scratch ADD CHECK (id > 0)", "check"),
+    "requires of every row what only one arm before an OR CASE required": (
+        "ALTER TABLE scratch ADD CHECK (level > 0)",
+        "check",
+    ),
     "drops a table": ("DROP TABLE other", "table other is dropped"),
     "drops a column": ("ALTER TABLE scratch DROP COLUMN name", "column name is dropped"),
     "changes a column type": ("ALTER TABLE scratch ALTER COLUMN name TYPE varchar(5)", "changes its type"),
@@ -153,6 +162,12 @@ EXPANDING_STEPS = {
     "widens an array list and holds the new value back": (
         replaced_check("scratch_tags_are_known", "cardinality(tags) >= 1 AND tags <@ ARRAY['a', 'b', 'c']")
         + ", ADD CONSTRAINT tag_held_back CHECK (NOT (tags && ARRAY['c']))"
+    ),
+    "widens a list that stands before a CASE": replaced_check(
+        "scratch_kept_is_known", f"kept IN ('x', 'y', 'w') AND {CASED}"
+    ),
+    "gives a CASE that stood beside a list a check of its own": (
+        replaced_check("scratch_kept_is_known", "kept IN ('x', 'y')") + f", ADD CHECK ({CASED})"
     ),
 }
 

@@ -85,6 +85,16 @@ WIDEN_IN_THE_ARM = (
     " CHECK (kind IS NULL OR (id > 0 AND status IN ('a', 'b', 'c')))"
 )
 
+# Postgres prints a CASE on a line of its own, so a newline follows the AND before it.
+LISTS_A_AND_B_BEFORE_A_CASE = (
+    "CREATE TABLE scratch (id integer PRIMARY KEY, status text, CONSTRAINT scratch_status_is_known"
+    " CHECK (status IN ('a', 'b') AND CASE WHEN id > 5 THEN status <> 'a' ELSE true END))",
+)
+WIDEN_BEFORE_THE_CASE = (
+    "ALTER TABLE scratch DROP CONSTRAINT scratch_status_is_known, ADD CONSTRAINT scratch_status_is_known"
+    " CHECK (status IN ('a', 'b', 'c') AND CASE WHEN id > 5 THEN status <> 'a' ELSE true END)"
+)
+
 STEPS_AFTER_THE_RELEASE_BEFORE = {
     "widens a list without a hold-back": (LISTS_A_AND_B, (WIDEN,), "status"),
     "widens an array list without a hold-back": (LISTS_TAGS_A_AND_B, (WIDEN_TAGS,), "tags"),
@@ -118,6 +128,7 @@ STEPS_AFTER_THE_RELEASE_BEFORE = {
         None,
     ),
     "widens a list inside an arm of an OR": (LISTS_A_AND_B_IN_AN_ARM_OF_AN_OR, (WIDEN_IN_THE_ARM,), None),
+    "widens a list that stands before a CASE": (LISTS_A_AND_B_BEFORE_A_CASE, (WIDEN_BEFORE_THE_CASE,), "status"),
 }
 
 
