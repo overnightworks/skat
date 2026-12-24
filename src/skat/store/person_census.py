@@ -51,6 +51,11 @@ REDACTED_INVITATION: Final = Counted(Kind.INVITATION, OthersAction.REDACT)
 _ENDED_INVITATION: Final = Counted(Kind.INVITATION, OthersAction.END)
 
 
+def call_is_open(row: Row[Any], now: datetime) -> bool:
+    """Whether the row of the member book holds a call that still runs."""
+    return row.invitation_id is not None and now < row.invitation_expires_at
+
+
 def _names(row: Row[Any], column: Column[Any], subject: str) -> bool:
     value = getattr(row, column.name)
     return subject in value if isinstance(column.type, ARRAY) else value == subject
@@ -65,7 +70,7 @@ def _of_row(
     found = dict.fromkeys(
         counted for column, counted in declared.items() if column.table is table and _names(row, column, subject)
     )
-    if table is member_book and row.invitation_id is not None and now < row.invitation_expires_at:
+    if table is member_book and call_is_open(row, now):
         found.pop(REDACTED_INVITATION, None)
         found[_ENDED_INVITATION] = None
     return found

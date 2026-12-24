@@ -134,6 +134,12 @@ class ListeningAgent:
         assert view is not None, f"the server shows this agent no view of {standing.place}"
         return view
 
+    def woken_within(self, seconds: float) -> bool:
+        """Whether a wake, or a listen opened again, arrived within `seconds` since the last answer True."""
+        woken = self._woken.wait(seconds)
+        self._woken.clear()
+        return woken
+
     def standings(self) -> tuple[Standing, ...]:
         """Every standing of the agent now."""
         return self._run(self._session.read_standing()).standings

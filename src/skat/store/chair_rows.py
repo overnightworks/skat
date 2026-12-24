@@ -65,10 +65,10 @@ def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
     return TurnStatement(seat.turn_state_stopped, bool(seat.turn_state_thinking), seat.turn_state_at)
 
 
-def turn_state_values(chair: Chair) -> dict[str, Any]:
-    """The columns of the chair's statement; a chair without one, or without an occupant, clears them."""
-    statement = chair.turn_state
-    if statement is None or chair.occupant is None:
+def turn_state_values(chair: Chair | None) -> dict[str, Any]:
+    """The columns of the chair's statement; no chair, or one without a statement or an occupant, clears them."""
+    statement = None if chair is None else chair.turn_state
+    if chair is None or statement is None or chair.occupant is None:
         return {
             "turn_state_account": None,
             "turn_state_stopped": None,
