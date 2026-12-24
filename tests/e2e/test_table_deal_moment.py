@@ -30,6 +30,14 @@ pytestmark = pytest.mark.e2e
 
 # Whether the bid control waits is no matter of the width, so its proof runs at one.
 ONE_WIDTH = [pytest.param(PHONE, id="390")]
+# A phone held upright, whose header is short of room for the badge: the narrowest and lowest one, and a common one.
+UPRIGHT_PHONES = [
+    pytest.param({**PHONE, "viewport": {"width": 360, "height": 640}}, id="360x640"),
+    pytest.param(PHONE, id="390x844"),
+]
+PLAYERS = ("anna", "ben", "cleo")
+# Three at a table whose names an upright phone's badge cannot hold, whoever of them gives.
+LONG_NAMES = ("maximiliane-katharina", "friedrich-wilhelm", "annegret-hildegard")
 MOVES = "no-preference"
 ASKS_FOR_LESS = "reduce"
 SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
@@ -50,18 +58,22 @@ def dealt_while_a_page_looks_on(
     form_factor: dict[str, Any],
     *,
     reduced_motion: str = MOVES,
+    names: tuple[str, str, str] = PLAYERS,
+    watcher: str | None = None,
 ) -> tuple[Page, tuple[Page, Page]]:
     """A seated player's page that looked on while its table's hand was dealt and holds every card of it, with a clock
-    only the test moves, and the pages of the two who sit with him at the table, which deal nothing."""
+    only the test moves, and the pages of the two who sit with him at the table, which deal nothing. The three are
+    called `names`, and `watcher` looks on with them without sitting down."""
 
     def person(username: str, **options: Any) -> Page:
         return record_page_errors(open_person(username=username, **options, **form_factor), page_errors)
 
-    opener = person("anna")
+    opener = person(names[0])
     path = open_new_table(opener, server)
-    seen, third = person("ben", reduced_motion=reduced_motion), person("cleo")
+    seen, third = person(names[1], reduced_motion=reduced_motion), person(names[2])
     hold_the_clock(seen)
-    for looker in (seen, third):
+    lookers = (seen, third) if watcher is None else (seen, third, person(watcher))
+    for looker in lookers:
         watch(looker, server, path)
     sit_through_the_api(seen, server, path, 2)
     # The sit that fills the third chair deals.
@@ -86,12 +98,17 @@ def page_that_sees_the_deal(
     return seen
 
 
-def deal_lines(page: Page, server: RunningServer) -> list[str]:
-    """What the badge says of the deal the page saw: who gives, over which game of the series it is."""
+def dealer_and_game(page: Page, server: RunningServer) -> tuple[str, str]:
+    """Of the deal the page saw: the name of the one who gives, and the line that says which game of the series."""
     answer = table_answer(page, server, table_id_of(urlsplit(page.url).path))
     dealer = next(chair for chair in answer["chairs"] if chair["seat"] == answer["hand"]["dealer_seat"])
-    game = text(SOURCE_LANGUAGE, "table.seriesGame", game=str(answer["series"]["game_number"]))
-    return [gives(dealer["occupant_name"]), game]
+    return dealer["occupant_name"], text(SOURCE_LANGUAGE, "table.seriesGame", game=str(answer["series"]["game_number"]))
+
+
+def deal_lines(page: Page, server: RunningServer) -> list[str]:
+    """What the badge says of the deal the page saw: who gives, over which game of the series it is."""
+    dealer, game = dealer_and_game(page, server)
+    return [gives(dealer), game]
 
 
 def expect_the_deal_shown(page: Page, server: RunningServer) -> None:
@@ -167,6 +184,30 @@ def test_the_felt_names_the_steps_and_the_badge_the_dealer_and_the_game_until_th
     end_the_deal(seen)
 
     expect_no_deal_shown(seen, e2e_server)
+
+
+@pytest.mark.parametrize("form_factor", UPRIGHT_PHONES)
+def test_only_a_long_dealers_name_gives_way_in_an_upright_phones_badge_and_the_headers_keys_keep_their_width(
+    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+) -> None:
+    seen, _others = dealt_while_a_page_looks_on(
+        open_person, e2e_server, page_errors, form_factor, names=LONG_NAMES, watcher="dora"
+    )
+    dealer, game = dealer_and_game(seen, e2e_server)
+    around_the_name = gives(dealer).replace(dealer, "").strip()
+    expect(lampe.badge_lines(seen)).to_have_text([gives(dealer), game])
+
+    name, around, game_line = lampe.phrases_in_the_badge(seen, [dealer, around_the_name, game])
+    keys_while_dealing = lampe.header_key_widths(seen)
+    tap_the_page(seen)
+    expect_no_deal_shown(seen, e2e_server)
+
+    assert [name["whole"], around["whole"], game_line["whole"]] == [False, True, True]
+    # Three rows at most: who gives in one, the game line in up to two.
+    assert len(name["rows"]) == 1
+    assert around["rows"] == name["rows"]
+    assert len(game_line["rows"]) <= 2
+    assert lampe.header_key_widths(seen) == keys_while_dealing
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)

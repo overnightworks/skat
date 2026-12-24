@@ -54,13 +54,15 @@ describe("the deal a page plays", () => {
         expect(statesAt(null)).toEqual(["quiet", "quiet", "quiet", "quiet"]);
     });
 
-    it("says in its badge who gives and which game of the series it is", () => {
+    it("says in its badge who gives, parted at the dealer's name, and which game of the series it is", () => {
         const shown = dealt();
+        const name = dealerOf(shown)?.occupant_name as string;
 
-        expect(dealAt(shown, STARTED)?.badge).toEqual({
-            gives: words["table.gives"]({ name: dealerOf(shown)?.occupant_name as string }),
-            game: seriesGameText(shown),
-        });
+        const { gives, game } = (dealAt(shown, STARTED) as DealScene).badge;
+
+        expect(gives?.name).toBe(name);
+        expect([gives?.before, gives?.name, gives?.after].join("")).toBe(words["table.gives"]({ name }));
+        expect(game).toBe(seriesGameText(shown));
         expect(seriesGameText(shown)).not.toBeNull();
     });
 

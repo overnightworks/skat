@@ -73,7 +73,7 @@
                     {@const { gives, game } = scene.deal.badge}
                     <span class="says deal">
                         {#if gives !== null}
-                            <b>{gives}</b>
+                            <b>{gives.before}<span>{gives.name}</span>{gives.after}</b>
                         {/if}
                         {#if game !== null}
                             <span class="by">{game}</span>

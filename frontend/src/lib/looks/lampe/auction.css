@@ -802,17 +802,34 @@
         overflow-wrap: anywhere;
     }
 
-    /* The deal's two lines keep to three rows, so a long dealer's name grows the badge no further over the left
-       chair's plate under it; what the third row cannot hold is cut. The game line is a block there, so its rows keep
-       its own height. */
+    /* The deal's two lines keep to three rows, so they grow the badge no further over the left chair's plate under
+       it. Who gives stands in one: there only the dealer's name gives way, cut with an ellipsis, and the words around
+       it stay whole. The game line wraps into two, and what those cannot hold is cut. The lobby key keeps its width
+       meanwhile, and the room the lines keep free at their right elsewhere goes to the name. */
+    [data-look="lampe"] .lobby-key:has(+ .badge .says.deal) {
+        flex: none;
+    }
+
     [data-look="lampe"] .badge .says.deal {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
         overflow: hidden;
+        padding-right: 0;
+    }
+
+    [data-look="lampe"] .badge .says.deal b {
+        display: flex;
+        white-space: pre;
+    }
+
+    [data-look="lampe"] .badge .says.deal b > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     [data-look="lampe"] .badge .says.deal .by {
-        display: block;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
     }
 }

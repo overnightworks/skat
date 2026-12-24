@@ -230,6 +230,40 @@ def badge_lines(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".badge .says > *")
 
 
+# How the badge draws each phrase it is asked for: the rows the phrase's text takes, as their tops in whole pixels, and
+# whether every row lies inside the badge's box, give or take a pixel. What an ellipsis or a clamp cuts off is still
+# laid out, past that box, so a phrase the badge cuts is not whole.
+PHRASES_IN_THE_BADGE = """(phrases) => {
+    const badge = document.querySelector("main[data-look='lampe'] .badge");
+    const box = badge.getBoundingClientRect();
+    const inside = (row) =>
+        row.left >= box.left - 1 && row.right <= box.right + 1
+        && row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+    const texts = [];
+    const walker = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    return phrases.map((phrase) => {
+        const text = texts.find((each) => each.data.includes(phrase));
+        const range = document.createRange();
+        range.setStart(text, text.data.indexOf(phrase));
+        range.setEnd(text, text.data.indexOf(phrase) + phrase.length);
+        const rows = [...range.getClientRects()];
+        return { rows: [...new Set(rows.map((row) => Math.round(row.top)))], whole: rows.every(inside) };
+    });
+}"""
+
+
+def phrases_in_the_badge(page: Page, phrases: list[str]) -> list[dict[str, Any]]:
+    """How the badge draws each of `phrases`, which it must say: the rows it takes and whether it stands whole."""
+    return page.evaluate(PHRASES_IN_THE_BADGE, phrases)
+
+
+def header_key_widths(scope: Scope) -> list[float]:
+    """How wide each key of the header stands: the lobby key and what the tools hold."""
+    keys = header(scope).locator(".lobby-key, .tools > *")
+    return keys.evaluate_all("keys => keys.map((key) => key.getBoundingClientRect().width)")
+
+
 def deal_steps(scope: Scope) -> Locator:
     """The steps of the deal on the felt in the order they are dealt, while the page deals."""
     return scope.get_by_role("main", name=TABLE).locator(".dealsteps span")
