@@ -30,8 +30,8 @@ type Ask = typeof fetchOrNull;
 // Skat answered and said no, an ended session among it: the tap has failed, whatever the page does next.
 class Refused extends Error {}
 
-/** Why the switch takes no tap: the person has denied notifications, or this browser has no push, which an iPhone or
- * iPad gets outside the Home Screen alone.
+/** Why the switch takes no tap: the person has denied notifications, or this browser has no push; an iPhone or iPad
+ * gets push only from the Home Screen.
  */
 export type PushBlock = "denied" | "homeScreen" | "browser";
 
