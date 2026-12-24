@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// A look holds components, and coverage measures the browser's compile of them: the server's compile, which a node
+// environment loads, adds lines that only a server render runs.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_TABLE_STYLE } from "#lib/table/scene.ts";
 import type { LookEntry } from "./look.ts";

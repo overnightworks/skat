@@ -84,6 +84,8 @@ class PushService:
 
     def __init__(self, key_file, *, contact, clock=time.time):
         self._public_key = load_pem_private_key(key_file.read_bytes(), password=None).public_key()
+        # What a browser subscribes with and every push names.
+        self.public_key = base64url(point(self._public_key))
         self._contact = contact
         self._clock = clock
         self.pushes: list[Push] = []
@@ -103,7 +105,7 @@ class PushService:
             yield "authorization"
             return
         token, key = authorization.groups()
-        if key != base64url(point(self._public_key)):
+        if key != self.public_key:
             yield "k is not the public key"
         try:
             claims = jwt.decode(

@@ -1,19 +1,4 @@
 [[code]]
-path = "src/skat/web/web_push.py"
-item = "#1315"
-reason = "No page calls the routes that hand out the web push key and store and remove a browser's subscription, so they, their store and the confirming push a new one gets run only in tests until #1315's switch calls them."
-
-[[code]]
-path = "src/skat/web_push"
-item = "#1315"
-reason = "Only the start of the server reaches this package, to read the signing key: the accepted push services, the sender and the public key it hands out run only in tests until #1315's switch calls the routes for the key and for storing a subscription."
-
-[[code]]
-path = "frontend/static/service-worker.js"
-item = "#1315"
-reason = "No page registers the service worker, so it runs only in tests until #1315's switch registers it."
-
-[[code]]
 path = "src/skat/table/sharing.py"
 item = "#1159"
 reason = "No host passes a list source until agents' reader of the served list and platform#1053's service exist, so the table's sharing admission, which TableService.with_sharing and PodLinks.sharing_list carry to the app, runs only in tests until #1159 passes the realm's list from the composition root."

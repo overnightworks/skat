@@ -27,6 +27,10 @@ export default defineConfig(({ mode }) => ({
                 "src/routes/(start)/agents.ts",
                 "src/routes/(start)/nudge.ts",
                 "src/routes/(start)/openingRules.ts",
+                // The browser coverage of the end-to-end run holds the pages' bundles, never the worker.
+                "static/service-worker.js",
+                // It drops a page's counts at a form post, and so never sees this log-out form's submit handler.
+                "src/lib/ui/SkatAccountMenu.svelte",
             ],
             // wire.ts is generated.
             // The words loader and the per-language word modules are generated.
