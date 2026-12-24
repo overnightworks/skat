@@ -1,7 +1,0 @@
-claim_id = "4c42088bc611434587b1e1b97117fc0f"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "dc70fd340602a0700d14dc27794b953899baf490"
-branch = "dependabot/npm_and_yarn/frontend/prettier-3.10.3"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
-opened_commit = "3a0ee6523c4ccde2f17e66fe4968551f86c52f8b"
