@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn, cast
 
+import anyio.from_thread
 import structlog
 from agents.mcp_server.listen import ResourceChanges
 from fastapi import FastAPI, Request
@@ -85,6 +86,7 @@ if TYPE_CHECKING:
     from webauth.ports import PersonHoldings, RateLimitBackend, SessionTransaction, WallClock
     from webauth.web_auth import IssuerCalls, WebAuth
 
+    from skat.store.person_erasure import Departed
     from skat.table.reacting import ReactionLog
     from skat.table.rule_sets import RuleSetService
     from skat.table.rules import Attendance
@@ -276,6 +278,21 @@ def _admitting(
     source; without one the app has not adopted the admission.
     """
     return tables if sharing_list is None else tables.with_sharing(Sharing(sharing_list, issuer))
+
+
+def _wake_left(presence: Presence, departed: Departed) -> None:
+    for table_id in departed.changed_tables:
+        presence.wake_table(table_id)
+    for _, after in departed.saved:
+        presence.chair_freed(after.id.value)
+
+
+def _tell_left(tables: TableService, presence: Presence, departed: Departed) -> None:
+    """Tell what a committed erasure left: the agents at once, and the open pages and the presence on the event loop,
+    from the worker thread the erasure runs on.
+    """
+    tables.tell_left(departed.saved, departed.called_off)
+    anyio.from_thread.run_sync(_wake_left, presence, departed)
 
 
 def _next_deal(steps: ServerSteps) -> NextDeal:
@@ -654,7 +671,7 @@ def create_app(
     tables: TableService,
     rule_sets: RuleSetService,
     web_push: WebPush,
-    person_holdings: PersonHoldings,
+    person_holdings: Callable[[Callable[[Departed], None]], PersonHoldings],
     stores: SignInPorts,
     pods: PodLinks,
     issuer_calls: IssuerCalls = ISSUER_OVER_HTTPS,
@@ -702,6 +719,6 @@ def create_app(
         app,
         bearer=mcp.bearer_gate,
         people_client_id=settings.realm.people_client_id,
-        holdings=person_holdings,
+        holdings=person_holdings(partial(_tell_left, tables, presence)),
     )
     return app

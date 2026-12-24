@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from sqlalchemy import (
     Boolean,
@@ -351,6 +351,11 @@ def _declared_entry_of(row: Row[tuple[object, ...]]) -> ListEntry:
         ended_by_seat=row.ended_by_seat,
         demanded=ANNOUNCEMENT_OF_TEXT[row.demanded],
     )
+
+
+def seat_id_and_name_columns(rows: Table) -> tuple[tuple[Column[Any], Column[Any]], ...]:
+    """The id and name column of each of the three seats of a table that holds who sat in a hand."""
+    return tuple((rows.c[f"seat_{seat}_account"], rows.c[f"seat_{seat}_name"]) for seat in SEATS)
 
 
 def seats_columns_of(hand: GameEntry | PassedInHand) -> dict[str, object]:

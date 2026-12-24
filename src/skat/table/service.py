@@ -81,7 +81,7 @@ from skat.table.views import CommandResult, TableView, view_of
 
 if TYPE_CHECKING:
     import random
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from contextlib import AbstractContextManager
 
     from agents.member import (
@@ -507,18 +507,14 @@ class TableService(LobbyReads, TableReads):
             if table is None:
                 return None
             replay = transaction.replay(actor.account_id, command_id)
-            told: frozenset[str] = frozenset()
-            reseated: frozenset[str] = frozenset()
-            viewers: frozenset[str] = frozenset()
+            changed = table
             if replay is None:
                 decision = decide(table)
                 if decision.refusal is None:
                     decision = replace(decision, table=self._save_decided(transaction, command, table, decision.table))
                     if after_accepted is not None:
                         after_accepted(transaction, decision.table)
-                    told = agents_seated_at(table) ^ agents_seated_at(decision.table)
-                    reseated = agents_told_of_new_seating(table, decision.table) - told
-                    viewers = view_recipients(table, decision.table)
+                    changed = decision.table
                 if decision.refusal not in _NO_OUTCOME_REFUSALS:
                     # A refused authority or admission is no outcome: the id stays free once the person has the right
                     # or the list admits her.
@@ -531,10 +527,23 @@ class TableService(LobbyReads, TableReads):
             )
             if decision.refusal is not None:
                 refusal_facts(timed, table, actor, sent_version, result.view.hand)
-        self._tell_seats(told)
-        self._tell(reseated)
-        self._tell_view(identifier, viewers)
+        self._tell_change(table, changed)
         return result
+
+    def _tell_change(self, before: TableRecord, after: TableRecord) -> None:
+        """Tell the agents a committed change of a table concerns."""
+        told = agents_seated_at(before) ^ agents_seated_at(after)
+        self._tell_seats(told)
+        self._tell(agents_told_of_new_seating(before, after) - told)
+        self._tell_view(after.id, view_recipients(before, after))
+
+    def tell_left(self, saved: Iterable[tuple[TableRecord, TableRecord]], called_off: frozenset[str]) -> None:
+        """Tell the agents what an erasure changed once it has committed: each table it saved, before and after, and
+        the standing of each agent whose open call it cleared.
+        """
+        for before, after in saved:
+            self._tell_change(before, after)
+        self._tell(called_off)
 
     def _save_decided(
         self, transaction: TableTransaction, command: str, before: TableRecord, after: TableRecord

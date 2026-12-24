@@ -2,6 +2,7 @@ import argparse
 import logging
 import signal
 from contextlib import contextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Final, NotRequired, TypedDict, Unpack
 
 import logline
@@ -205,7 +206,7 @@ def _run(
         tables=TableService(PostgresTableTransactions(engine)),
         rule_sets=RuleSetService(PostgresRuleSets(engine)),
         web_push=WebPush(subscriptions=PostgresWebPushSubscriptions(engine), sender=sender),
-        person_holdings=SkatPersonHoldings(engine),
+        person_holdings=partial(SkatPersonHoldings, engine),
         stores=PostgresSignInStores(engine, audit=LoggingAuditSink()),
         pods=PodLinks(
             rate_limits=shared_rate_limits(settings.redis_url),

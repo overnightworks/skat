@@ -357,6 +357,18 @@ def _stored_refusal(token: str, command: str) -> CommandRefusal:
         return Refusal.NOT_ALLOWED
 
 
+def lock_tables(connection: Connection, where: ColumnElement[bool]) -> None:
+    """Lock the rows of the tables `where` selects until the transaction of `connection` ends, in the order of their
+    ids, in which every writer that holds several takes them, so that two of them never wait for each other.
+    """
+    connection.execute(select(tables.c.id).where(where).order_by(tables.c.id).with_for_update())
+
+
+def table_transaction_on(connection: Connection) -> TableTransaction:
+    """The tables' transaction on a connection whose transaction the caller began and ends."""
+    return _PostgresTableTransaction(connection)
+
+
 class _PostgresTableTransaction:
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
@@ -487,19 +499,16 @@ class _PostgresTableTransaction:
         )
 
     def forget_ended_before(self, cutoff: datetime) -> int:
-        gameless = (
-            select(tables.c.id)
-            .where(tables.c.ended_at <= cutoff, ~exists().where(game_list.c.table_id == tables.c.id))
-            .scalar_subquery()
-        )
+        due = tables.c.ended_at <= cutoff
+        without_a_game = and_(due, ~exists().where(game_list.c.table_id == tables.c.id))
+        naming_its_closer = and_(due, tables.c.closed_by_name.is_not(None))
+        # Whatever it writes hangs on one of these tables, so they are locked first, as every writer of several does.
+        lock_tables(self._connection, or_(without_a_game, naming_its_closer))
+        gameless = select(tables.c.id).where(without_a_game).scalar_subquery()
         self._connection.execute(delete(receipts).where(receipts.c.table_id.in_(gameless)))
         self._connection.execute(delete(series).where(series.c.table_id.in_(gameless)))
         deleted = self._connection.execute(delete(tables).where(tables.c.id.in_(gameless))).rowcount
-        self._connection.execute(
-            update(tables)
-            .where(tables.c.ended_at <= cutoff, tables.c.closed_by_name.is_not(None))
-            .values(closed_by_name=None)
-        )
+        self._connection.execute(update(tables).where(naming_its_closer).values(closed_by_name=None))
         return deleted
 
     def empty_wait(self, table_id: TableId, empty_seconds: int) -> EmptyWait:

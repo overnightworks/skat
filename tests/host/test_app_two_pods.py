@@ -31,7 +31,7 @@ from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server,
 from tests.support.sign_in_settings import A_CALLERS_GROUP, TEST_PUBLIC_ORIGIN
 from tests.support.signed_in import new_account, signed_in_member
 from tests.support.skat_issuer import SkatIssuer
-from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
+from tests.support.skat_process import LOOPBACK, event_data, free_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -109,7 +109,7 @@ def felix_watching(pod, felix, table_id) -> Iterator[None]:
         headers={"cookie": felix.cookie},
         timeout=STARTED_WITHIN_SECONDS,
     ) as stream:
-        events = unnamed_event_data(stream.iter_lines())
+        events = event_data(stream.iter_lines())
         next(events)
         yield
 
@@ -190,7 +190,7 @@ def test_a_reaction_thrown_on_one_pod_reaches_a_stream_on_the_other(pods, felix_
         headers={"cookie": felix.cookie},
         timeout=STARTED_WITHIN_SECONDS,
     ) as stream:
-        events = unnamed_event_data(stream.iter_lines())
+        events = event_data(stream.iter_lines())
         first_view = json.loads(next(events))
 
         thrown = httpx2.post(

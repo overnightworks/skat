@@ -25,7 +25,7 @@ from tests.support.redis import pod_links
 from tests.support.running_server import STARTED_WITHIN_SECONDS, started_server
 from tests.support.signed_in import signed_in_member
 from tests.support.skat_issuer import discovery_calls
-from tests.support.skat_process import LOOPBACK, free_port, unnamed_event_data
+from tests.support.skat_process import LOOPBACK, event_data, free_port
 
 pytestmark = pytest.mark.integration
 
@@ -82,7 +82,7 @@ def test_a_stream_open_when_the_limits_fail_ends_without_a_view_while_new_reques
             headers={"cookie": owner.session.cookie_header},
             timeout=STARTED_WITHIN_SECONDS,
         ) as stream:
-            events = unnamed_event_data(stream.iter_lines())
+            events = event_data(stream.iter_lines())
             before = json.loads(next(events))
 
             sit_down = partial(
