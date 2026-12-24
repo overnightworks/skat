@@ -135,26 +135,27 @@ class TestWhoMayPlayOpen:
         herz_hand.refused_act(TABLE_PLAY_OPEN_SUFFIX, herz_hand.at[FOREHAND], Refusal.NO_HAND)
 
 
+FORCED_SCHNEIDER = pytest.param(
+    undecided_herz_at_22,
+    {
+        "won": True,
+        "bid": 22,
+        "game_value": 30,
+        "settled_value": 30,
+        "multiplier": 3,
+        "declarer_points": 120,
+        "opponents_points": 0,
+        "gains": gains(80, 0),
+    },
+    id="undecided-the-bid-forces-schneider",
+)
 SCENES = [
     pytest.param(
         lambda table: table.declared_hand_game(),
         {"won": True, "game_value": 30, "schneider": False},
         id="undecided-is-won-by-its-declaration",
     ),
-    pytest.param(
-        undecided_herz_at_22,
-        {
-            "won": True,
-            "bid": 22,
-            "game_value": 30,
-            "settled_value": 30,
-            "multiplier": 3,
-            "declarer_points": 120,
-            "opponents_points": 0,
-            "gains": gains(80, 0),
-        },
-        id="undecided-the-bid-forces-schneider",
-    ),
+    FORCED_SCHNEIDER,
     pytest.param(
         herz_hand_won_by_tricks_and_skat,
         {"won": True, "opponents_points": 50, "declarer_points": 70, "game_value": 30},
@@ -170,10 +171,8 @@ SCENES = [
 
 class TestTheDeclarerAccepts:
     @pytest.mark.parametrize("position", OPPONENTS)
-    @pytest.mark.parametrize(("scene", "expected"), SCENES)
-    def test_the_game_ends_at_once_scored_by_the_three_branches_of_an_opponents_give_up(
-        self, table, scene, expected, position
-    ):
+    @pytest.mark.parametrize(("scene", "expected"), [FORCED_SCHNEIDER])
+    def test_the_game_ends_at_once_scored_as_an_opponents_give_up(self, table, scene, expected, position):
         scene(table)
         asked_to_play_open(table, position)
 

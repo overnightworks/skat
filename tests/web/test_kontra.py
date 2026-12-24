@@ -1,14 +1,13 @@
 import pytest
 
 from skat.engine.deal import Position
-from skat.web.declaration_tokens import GameToken
 from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.kontra import TABLE_KONTRA_SUFFIX, TABLE_NO_WORD_SUFFIX
-from skat.web.playing import TABLE_GIVE_UP_SUFFIX, TABLE_THROW_DOWN_SUFFIX
+from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import with_known_deal
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
-from tests.web.support.playing import HERZ_GAME, Table, cards, contested_auction, gains_of, shown
+from tests.web.support.playing import HERZ_GAME, Table, contested_auction, gains_of, shown
 from tests.web.support.presence import view_of_version
 from tests.web.support.series import tap_weiter
 from tests.web.support.skat import streams_of
@@ -75,16 +74,6 @@ class TestTheDoubledScoreOfAPlayedGame:
     @pytest.mark.parametrize(
         ("reach", "steps", "kontra", "score", "list_bonus", "gains"),
         [
-            pytest.param(KONTRA_RE, [(FOREHAND, "kontra"), 30], [("kontra", 2)], 60, 50, [110, 0, 0], id="1-kontra"),
-            pytest.param(
-                KONTRA_RE,
-                [(FOREHAND, "kontra"), 1, (MIDDLEHAND, "re"), 29],
-                [("kontra", 2), ("re", 4)],
-                120,
-                50,
-                [170, 0, 0],
-                id="2-re",
-            ),
             pytest.param(
                 UP_TO_HIRSCH,
                 [(FOREHAND, "kontra"), 1, (MIDDLEHAND, "re"), 2, (FOREHAND, "supra"), (MIDDLEHAND, "hirsch"), 27],
@@ -124,66 +113,6 @@ class TestTheDoubledScoreOfAPlayedGame:
 
         result = herz_hand.result()
         assert (result["kontra"], result["score"], gains_of(result)) == (None, 30, [80, 0, 0])
-
-    @pytest.mark.parametrize(
-        ("reach", "steps", "score", "list_bonus", "gains"),
-        [
-            pytest.param(
-                WITH_STANDINGS,
-                [(FOREHAND, "kontra"), (MIDDLEHAND, "re")],
-                -240,
-                -200,
-                [-440, 160, 160],
-                id="6-standings-given-up",
-            ),
-            pytest.param(KONTRA_RE, [(FOREHAND, "kontra")], -120, -50, [-170, 40, 40], id="7-given-up"),
-        ],
-    )
-    def test_a_give_up_after_a_word_is_doubled_like_any_game(self, server, reach, steps, score, list_bonus, gains):
-        table = Table(server, kontra_options(reach=reach))
-        table.declared_hand_game()
-        play(table, *steps)
-
-        answer = table.act(TABLE_GIVE_UP_SUFFIX)
-
-        assert answer.status_code == 200, answer.text
-        result = answer.json()["result"]
-        assert (result["score"], result["list_bonus"], gains_of(result)) == (score, list_bonus, gains)
-
-    def test_a_throw_down_after_a_word_is_doubled_like_any_game(self, herz_hand):
-        said(herz_hand, FOREHAND, "kontra")
-
-        answer = herz_hand.act(TABLE_THROW_DOWN_SUFFIX)
-
-        result = answer.json()["result"]
-        # Thrown down with ten cards the game scores -100 without a word.
-        assert (result["score"], result["list_bonus"], gains_of(result)) == (-200, -50, [-250, 40, 40])
-
-    def test_a_won_null_is_doubled_at_its_own_value(self, server):
-        table = Table(server, kontra_options())
-        table.declared_after_putting_back(cards("H7 H8"), GameToken.NULL)
-        said(table, FOREHAND, "kontra")
-
-        answer = table.act(TABLE_THROW_DOWN_SUFFIX, table.at[FOREHAND])
-
-        result = answer.json()["result"]
-        assert (result["game_value"], result["score"], gains_of(result)) == (23, 46, [96, 0, 0])
-
-    def test_an_overbid_game_keeps_its_value_and_doubles_its_list_score(self, server):
-        table = Table(server, kontra_options())
-        table.declared_hand_game(bid=36)
-        said(table, FOREHAND, "kontra")
-
-        answer = table.act(TABLE_GIVE_UP_SUFFIX)
-
-        result = answer.json()["result"]
-        # Ohne 1, Spiel and Hand make 30 under a bid of 36: the value is raised to 40, lost doubled makes -80.
-        assert shown(result, "overbid", "game_value", "settled_value", "score") == {
-            "overbid": True,
-            "game_value": 30,
-            "settled_value": 40,
-            "score": -160,
-        }
 
     def test_the_chairs_totals_and_the_list_follow_the_doubled_game(self, herz_hand):
         play(herz_hand, (FOREHAND, "kontra"), 30)

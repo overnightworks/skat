@@ -16,7 +16,6 @@ from tests.web.support.playing import (
     card_body,
     three_pass,
 )
-from tests.web.support.series import entries_of
 
 SEATS = {position: seat for seat, position in positions_from(DEALER_SEAT).items()}
 FOREHAND_SEAT, MIDDLEHAND_SEAT, REARHAND_SEAT = SEATS[FOREHAND], SEATS[MIDDLEHAND], SEATS[REARHAND]
@@ -78,10 +77,6 @@ def play_stage(table, *plan):
         else:
             accepted(table, position, "take")
             accepted(table, position, "put-back", skat_cards)
-
-
-def list_rows(table):
-    return entries_of(table.skat, table)
 
 
 PUSHING = {"ramsch": {**POINTS, "pushing": {"rule": "jacks-stay"}}}

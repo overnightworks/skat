@@ -12,6 +12,7 @@ from skat.store.schema import tables
 from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.ready import NEW_SERIES, NewSeriesCommand
 from skat.table.records import (
+    BaguetteOptions,
     CreateTable,
     EndedTable,
     Ending,
@@ -20,6 +21,7 @@ from skat.table.records import (
     OccupantKind,
     Series,
     StopPlaying,
+    TableOptions,
     TableRecord,
 )
 from skat.table.rules import CREATE_TABLE_COMMAND
@@ -30,6 +32,7 @@ from tests.support.attendance import streaming
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, FaultyTableTransactions
 from tests.support.held_writes import HeldWrite, HoldingAfterSave
 from tests.support.played_game import (
+    a_passed_in_hand,
     a_whole_game,
     after_the_first_game,
     before_the_last_card,
@@ -760,3 +763,78 @@ class TestAnEndedTableThatFinishedAGame:
         ended = service.view(OPENER, table_id.value, NOBODY_CONNECTED).ended
 
         assert (ended.closed_by_name, ended.standings, ended.game_count) == ("Anna", None, None)
+
+
+class TestTheSeriesAnEndedTableThatPlaysBaguetteShows:
+    """The ended table shows its highest series with a finished game or a booked Baguette."""
+
+    @pytest.fixture
+    def table(self, service):
+        options = TableOptions(baguette=BaguetteOptions())
+        return seated_table(service, "one", series_length=12, options=options)
+
+    @pytest.fixture
+    def show(self, service, transactions, table):
+        def show_after_the_end():
+            ended_at(transactions, table, Ending.stopped())
+            return service.view(OPENER, table.value, NOBODY_CONNECTED).ended
+
+        return show_after_the_end
+
+    def next_series(self, transactions, record, passed_in_hands):
+        """The table in its next series, with `passed_in_hands` passed in and no game finished."""
+        series = replace(record.series, number=record.series.number + 1)
+        save(transactions, replace(record, series=series, game_list=(), passed_in_hands=()))
+        passed = replace(record, series=series, game_list=(), passed_in_hands=passed_in_hands)
+        save(transactions, passed)
+        return passed
+
+    def passed_in(self, number):
+        accounts = tuple(person.account_id for person in SEATED)
+        return tuple(a_passed_in_hand(accounts=accounts) for _ in range(number))
+
+    def after_a_first_series_with_a_game(self, transactions, stored, table):
+        first = after_the_first_game(stored(transactions, table.value))
+        save(transactions, first)
+        return first
+
+    def test_a_last_series_with_a_booking_and_no_game_is_shown(self, transactions, stored, table, show):
+        first = self.after_a_first_series_with_a_game(transactions, stored, table)
+        second = self.next_series(transactions, first, self.passed_in(18))
+        self.next_series(transactions, second, self.passed_in(9))
+
+        ended = show()
+
+        assert ended.game_count == 0
+        assert [(each.display_name, each.total, each.place) for each in ended.standings] == [
+            ("Anna", -50, 1),
+            ("Ben", -50, 1),
+            ("Cleo", -50, 1),
+        ]
+
+    def test_a_last_series_with_passed_in_hands_and_no_booking_leaves_the_series_before_it(
+        self, transactions, stored, table, show
+    ):
+        first = self.after_a_first_series_with_a_game(transactions, stored, table)
+        self.next_series(transactions, first, self.passed_in(8))
+
+        ended = show()
+
+        assert ended.game_count == 1
+        assert [(each.display_name, each.total) for each in ended.standings] == [("Anna", 86), ("Ben", 0), ("Cleo", 0)]
+
+    def test_a_table_with_a_booking_and_no_game_at_all_is_shown(self, transactions, stored, table, show):
+        record = stored(transactions, table.value)
+        save(transactions, replace(record, passed_in_hands=self.passed_in(9)))
+
+        ended = show()
+
+        assert (ended.game_count, len(ended.standings)) == (0, 3)
+
+    def test_a_table_with_neither_has_no_series(self, transactions, stored, table, show):
+        record = stored(transactions, table.value)
+        save(transactions, replace(record, passed_in_hands=self.passed_in(8)))
+
+        ended = show()
+
+        assert (ended.game_count, ended.standings) == (None, None)

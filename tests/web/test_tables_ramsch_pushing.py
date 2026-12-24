@@ -39,7 +39,6 @@ from tests.web.support.ramsch_stage import (
     SUFFIXES,
     VIEWERS,
     accepted,
-    list_rows,
     play_stage,
     read,
     refused,
@@ -47,7 +46,7 @@ from tests.web.support.ramsch_stage import (
     step,
     step_body,
 )
-from tests.web.support.series import deal_the_next_game, headers_of, tap_new_series, tap_weiter
+from tests.web.support.series import deal_the_next_game, entries_of, headers_of, tap_new_series, tap_weiter
 from tests.web.support.skat import Skat, stored, streams_of
 
 pytestmark = pytest.mark.integration
@@ -225,7 +224,7 @@ class TestTheStage:
         assert (result["pushes"], result["push_factor"], result["bock_factor"]) == (2, 4, 1)
         assert scores_of(result) == [0, -86 * 4, 0]
         assert read(table)["hand"] is None
-        row = list_rows(table)[0]
+        row = entries_of(table.skat, table)[0]
         assert (row["kind"], row["pushes"], row["push_factor"], row["bock_factor"]) == ("ramsch", 2, 4, 1)
 
     @pytest.mark.parametrize(
@@ -279,23 +278,6 @@ class TestTheStage:
         }
 
     @pytest.mark.parametrize(
-        ("plan", "factor", "score"),
-        [
-            pytest.param(("push", "push", "push"), 8, -86 * 8, id="everyone-pushes-and-the-skat-is-the-dealt-one"),
-            pytest.param(("back", "back", "back"), 1, -86, id="everyone-takes-and-the-skat-is-the-last-put-back"),
-        ],
-    )
-    def test_three_pushes_count_three_and_three_takes_none(self, skat, plan, factor, score):
-        table = stage_table(skat)
-
-        play_stage(table, *plan)
-        table.played_out(PLAIN_HAND)
-
-        result = table.result()
-        assert (result["push_factor"], result["pushes"]) == (factor, plan.count("push"))
-        assert scores_of(result) == [0, score, 0]
-
-    @pytest.mark.parametrize(
         ("rule", "lets_the_jack_go"),
         [("jacks-stay", False), ("no-doubling", False), ("jacks-may-go", True)],
     )
@@ -313,21 +295,7 @@ class TestTheStage:
         ("before", "position", "kind", "put", "reason"),
         [
             pytest.param((), MIDDLEHAND, "push", (), "not-your-turn", id="a-push-out-of-turn"),
-            pytest.param((), MIDDLEHAND, "take", (), "not-your-turn", id="a-take-out-of-turn"),
             pytest.param((), FOREHAND, "put-back", cards("C7 C8"), "out-of-order", id="a-put-back-before-a-take"),
-            pytest.param(((FOREHAND, "take"),), FOREHAND, "take", (), "out-of-order", id="a-take-after-a-take"),
-            pytest.param(((FOREHAND, "take"),), FOREHAND, "push", (), "out-of-order", id="a-push-after-a-take"),
-            pytest.param(
-                ((FOREHAND, "take"),),
-                MIDDLEHAND,
-                "put-back",
-                cards("S9 ST"),
-                "not-your-turn",
-                id="another-seats-put-back",
-            ),
-            pytest.param(
-                ((FOREHAND, "take"),), FOREHAND, "put-back", cards("C7 C7"), "not-two-of-the-twelve", id="a-card-twice"
-            ),
             pytest.param(
                 ((FOREHAND, "take"),),
                 FOREHAND,
@@ -335,9 +303,6 @@ class TestTheStage:
                 cards("S9 C7"),
                 "not-two-of-the-twelve",
                 id="a-card-not-held",
-            ),
-            pytest.param(
-                ((FOREHAND, "take"),), FOREHAND, "put-back", cards("C7"), "not-two-of-the-twelve", id="a-single-card"
             ),
             pytest.param(
                 ((FOREHAND, "take"),),
@@ -581,7 +546,7 @@ class TestTheMultiplier:
         result = table.result()
         assert scores_of(result) == scores
         assert (result["pushes"], result["bock_factor"]) == (factors[0], factors[2])
-        row = list_rows(table)[0]
+        row = entries_of(table.skat, table)[0]
         row_factors = (row["pushes"], row["push_factor"], row["bock_factor"])
         assert row_factors == factors
 

@@ -13,7 +13,6 @@ from skat.engine.cards import DECK
 from skat.engine.deal import Position, positions_from
 from skat.engine.declaration import Announcement, Declaration, Declare
 from skat.engine.games import GameKind
-from skat.engine.kontra import KontraReach
 from skat.engine.tricks import CardPlayed
 from skat.engine.value import Matadors
 from skat.store.game_list import read_game_cards, read_game_list
@@ -28,7 +27,7 @@ from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import CreateTable, OccupantKind
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.played_game import a_game_cards
+from tests.support.played_game import a_game_cards, a_series
 from tests.support.seated_tables import SEATED, seated_table
 from tests.support.stored_game import StoredHand, save
 
@@ -419,9 +418,7 @@ class TestTheList:
                 replace(record, version=record.version + 1, game_list=(first, sat_again)), played_at=None
             )
 
-        names = {
-            each.account_id: each.display_name for each in standings_of(ended.record.game_list, KontraReach.KONTRA_RE)
-        }
+        names = {each.account_id: each.display_name for each in standings_of(a_series(ended.record.game_list))}
         assert names == {"account-anna": "Anna", "account-ben": "Ben", "account-cleo": "Cleo", "account-dora": "Dora"}
 
     def test_an_entry_stored_without_names_reads_back_without_names(self, ended, transactions):
@@ -434,7 +431,7 @@ class TestTheList:
             )
 
         assert ended.record.game_list[1].seat_names == (None, None, None)
-        assert {each.display_name for each in standings_of(ended.record.game_list, KontraReach.KONTRA_RE)} == {None}
+        assert {each.display_name for each in standings_of(a_series(ended.record.game_list))} == {None}
 
     @pytest.mark.parametrize(
         "entry",

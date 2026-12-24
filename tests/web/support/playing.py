@@ -76,13 +76,6 @@ JUNGFRAU_DEAL = deal_of(
 JUNGFRAU_HAND = game_of(
     "S8 ST S7 / C8 C7 SA / CQ C9 H7 / SJ CJ DJ / CT H8 SQ", "CK H9 HJ / D9 D7 D8 / DT DK HQ / DQ S9 HK / DA HT HA"
 )
-# Rearhand and middlehand take 41 each, forehand 34 and the skat's SK (4) as the last trick's taker.
-TIE_DEAL = deal_of(
-    "DJ D8 CQ ST SJ CJ HK DT C7 S9", "HQ CA DA HA C8 HT HJ S8 C9 S7", "DK H7 CK D9 CT D7 DQ SA SQ H8", "H9 SK"
-)
-TIE_HAND = game_of(
-    "C7 C8 CT / CK CQ C9 / SQ S9 S7 / SA ST S8 / H7 HK HT", "CA H8 CJ / SJ HJ D7 / D8 DA D9 / HQ DQ DT / HA DK DJ"
-)
 # Forehand holds the four jacks and the aces and tens that win every trick: all 120 points but the skat's HT and HK.
 SWEEP_DEAL = deal_of(
     "CJ SJ HJ DJ CA CT SA ST HA DA", "C7 C8 C9 S7 S8 H7 H8 D7 D8 D9", "CK CQ S9 SK SQ H9 HQ DT DK DQ", "HT HK"

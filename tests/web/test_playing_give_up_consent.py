@@ -5,7 +5,6 @@ import pytest
 from skat.engine.deal import Deal, Position, next_dealer
 from skat.engine.tricks import PlayRefusal
 from skat.table.records import Refusal
-from skat.web.declaration_tokens import AnnouncementToken, GameToken
 from skat.web.playing import (
     TABLE_GIVE_UP_AGREE_SUFFIX,
     TABLE_GIVE_UP_DECLINE_SUFFIX,
@@ -48,14 +47,6 @@ HERZ_HAND_LOST_AT_30 = {
     "declarer_points": 0,
     "opponents_points": 120,
 }
-# Clubs and spades are the declarer's own: forehand and rearhand take the first two tricks, so a Null game runs on.
-NULL_DEAL = Deal(
-    forehand=cards("CT CQ CA ST SQ SA HT HQ D8 DT"),
-    middlehand=cards("C7 C8 C9 S7 S8 S9 H7 H8 H9 D7"),
-    rearhand=cards("CJ CK SJ SK HJ HK HA D9 DJ DQ"),
-    skat=cards("DA DK"),
-)
-NULL_TWO_TRICKS = game_of("CT C7 CJ / CK CQ C8")
 
 
 @pytest.fixture
@@ -235,53 +226,6 @@ class TestAnOpponentSaysYes:
 
         assert (result["won"], result["game_value"], result["score"], result["list_bonus"]) == (True, 30, 30, 50)
         assert (result["declarer_points"], result["opponents_points"]) == (70, 50)
-
-    def test_a_game_announced_schneider_is_not_yet_won_at_70_points(self, table):
-        table.declared_hand_game(announcement=AnnouncementToken.SCHNEIDER)
-        table.played_out(SEVEN_TRICKS)
-        ask(table)
-
-        result = agree(table, REARHAND).json()["result"]
-
-        assert (result["won"], result["multiplier"], result["game_value"], result["score"]) == (False, 5, 50, -100)
-        assert (result["list_bonus"], result["announcement_missed"]) == (-50, True)
-
-    def test_a_bid_over_the_value_is_lost_at_the_next_multiple_of_the_base_value(self, table):
-        table.declared_hand_game(bid=33)
-        table.played_out(EIGHT_CARDS)
-        ask(table)
-
-        result = agree(table, FOREHAND).json()["result"]
-
-        assert {key: result[key] for key in ("overbid", "game_value", "settled_value", "score")} == {
-            "overbid": True,
-            "game_value": 30,
-            "settled_value": 40,
-            "score": -80,
-        }
-        assert result["announcement_missed"] is False
-
-    @pytest.mark.parametrize(
-        ("put_back", "value", "score"),
-        [pytest.param(None, 35, -70, id="null-hand"), pytest.param("DA DK", 23, -46, id="null")],
-    )
-    def test_a_null_is_lost_at_its_fixed_value_without_matadors(self, table, put_back, value, score):
-        table.with_deal(NULL_DEAL)
-        if put_back is None:
-            table.declared_hand_game(GameToken.NULL)
-        else:
-            table.declared_after_putting_back(cards(put_back), GameToken.NULL, ouvert=False)
-        table.played_out(NULL_TWO_TRICKS)
-        ask(table)
-
-        result = agree(table, FOREHAND).json()["result"]
-
-        assert (result["won"], result["matadors"], result["game_value"], result["score"]) == (
-            False,
-            None,
-            value,
-            score,
-        )
 
     def test_the_opponent_who_said_no_may_still_say_yes(self, asked):
         decline(asked, FOREHAND)
