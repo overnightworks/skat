@@ -14,6 +14,7 @@ from skat.engine.games import GameKind
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.auction import AuctionAction
 from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
+from skat.web.declaring import TABLE_DECLARING_TAKE_SUFFIX
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
 from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
@@ -31,7 +32,7 @@ from tests.e2e.support.call_frame import (
     table_url,
     wait_for_seats,
 )
-from tests.e2e.support.declaring import DeclaringTable, bids, passes
+from tests.e2e.support.declaring import DeclaringTable, bid_value, bids, passes
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import (
     FIRST_CARD_OPTIONS,
@@ -457,6 +458,38 @@ def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
                 assert wait["y"] + wait["height"] <= badge["y"] + badge["height"], f"{width}x{height}"
                 if width > height:
                     assert covered_by(frame, ".lamp", (".badge",)) == [], f"badge over the lamp at {width}x{height}"
+    assert page_errors == []
+
+
+def test_the_badge_lies_in_no_window_while_a_long_named_declarer_holds_the_skat(
+    open_person: Callable[..., Page],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    table = dealt_table(
+        open_person,
+        framing_server,
+        page_errors,
+        {**PHONE, "server": framing_server},
+        opener_name="maximiliane-mustermann-a1b2c",
+        joiners=("christiane-brandenburg-d3e4f", "friederike-wackernagel-g5h6i"),
+    )
+    step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
+    step(table.forehand, table, AuctionAction.PASS)
+    step(table.rearhand, table, AuctionAction.PASS)
+    version = table.answer_to(table.middlehand)["version"]
+    send(table.middlehand, table, TABLE_DECLARING_TAKE_SUFFIX, {"version": version})
+
+    for person, state in ((table.forehand, "skat-taken"), (table.watcher, "watching-skat-taken")):
+        with in_a_call(person, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
+            says = frame.locator(".badge .says")
+            expect(says).to_contain_text(bid_value(VALID_BIDS[0]))
+            place_every_seat(page)
+            expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
+            for width, height in at_every_size(page, frame):
+                assert says.evaluate("says => says.scrollHeight <= says.clientHeight"), f"{width}x{height}"
     assert page_errors == []
 
 

@@ -191,6 +191,19 @@
         top: calc(104 * var(--u));
     }
 
+    /* Who bids or decides, and at which value, ends over the far windows, which stand higher while no game runs: its
+       words are set smaller and closer, and what is still too much scrolls inside it. */
+    [data-look="lampe"][data-framed="true"] .top .says {
+        box-sizing: border-box;
+        max-height: calc(59 * var(--u));
+        overflow-y: auto;
+        line-height: 1.05;
+    }
+
+    [data-look="lampe"][data-framed="true"] .top .says b {
+        font-size: calc(14 * var(--u));
+    }
+
     /* The auction's badge grows by a line with who said its value. */
     [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) {
         top: calc(68 * var(--u));
