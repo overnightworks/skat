@@ -3,7 +3,6 @@
 import random
 import threading
 from contextlib import nullcontext
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -20,7 +19,6 @@ from skat.table.records import (
     Ending,
     EndReason,
     HandProgress,
-    Occupant,
     OccupantKind,
     SitDown,
     StandUp,
@@ -31,7 +29,7 @@ from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts, viewer_of
 from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, WAIT_DEADLINE_SECONDS, BothReadBeforeEitherWrites
-from tests.support.played_game import table_in
+from tests.support.played_game import table_in, with_agents
 from tests.support.postgres import created_database
 from tests.support.seeded_people import store_record
 from tests.support.table_rows import (
@@ -47,7 +45,6 @@ OPENER = Actor(account_id="account-opener", display_name="Anna")
 VISITOR = Actor(account_id="account-visitor", display_name="Ben")
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT)
 BACH = Actor(account_id="account-bach", display_name="Bach", kind=OccupantKind.AGENT)
-HAYDN = Actor(account_id="account-haydn", display_name="Haydn", kind=OccupantKind.AGENT)
 START = datetime(2026, 11, 1, 12, tzinfo=UTC)
 LASTING = timedelta(seconds=INVITATION_SECONDS)
 LATER = START + LASTING
@@ -165,17 +162,17 @@ class TestAStandingTakesNoTableLock:
         assert (answered_while_held, reader.outcome) == (True, [[StandingState.ACTIVE]])
 
     @pytest.mark.parametrize(
-        ("others", "change", "undisturbed"),
+        ("agent_seats", "change", "undisturbed"),
         [
-            pytest.param((), "end", StandingState.PAUSED, id="the table ends"),
-            pytest.param((BACH, HAYDN), "stand up", StandingState.ACTIVE, id="the agent stands up"),
+            pytest.param((1,), "end", StandingState.PAUSED, id="the table ends"),
+            pytest.param((1, 2, 3), "stand up", StandingState.ACTIVE, id="the agent stands up"),
         ],
     )
     def test_a_change_after_any_statement_of_the_read_is_one_standing_or_none(
-        self, postgres_template, others, change, undisturbed
+        self, postgres_template, agent_seats, change, undisturbed
     ):
         def read(number):
-            return self.a_standing_read_while_the_table_changes_after(postgres_template, number, others, change)
+            return self.a_standing_read_while_the_table_changes_after(postgres_template, number, agent_seats, change)
 
         statements, untouched = read(None)
         answers = [read(number)[1] for number in range(1, statements + 1)]
@@ -185,16 +182,14 @@ class TestAStandingTakesNoTableLock:
         assert answers[1] == []  # the second statement lists the agent's tables
 
     @staticmethod
-    def a_standing_read_while_the_table_changes_after(template, number, others, change):
-        """Mozart sits at a dealt table where nobody streams, with `others` in the chairs after its own and people in
-        the rest; the change comes after the statement. Mozart sat down without a call, so the read holds no book row.
+    def a_standing_read_while_the_table_changes_after(template, number, agent_seats, change):
+        """The agent at seat 1 reads its standing at a dealt table where nobody streams, with agents in `agent_seats`
+        and people in the rest; the change comes after the statement. It sat down without a call, so the read holds no
+        book row.
         """
-        record = table_in(HandProgress())
-        agents = tuple(
-            replace(chair, occupant=Occupant(agent.account_id, agent.display_name, agent.kind, OPENER.account_id))
-            for chair, agent in zip(record.chairs, (MOZART, *others), strict=False)
-        )
-        record = replace(record, chairs=(*agents, *record.chairs[len(agents) :]))
+        record = with_agents(table_in(HandProgress()), *agent_seats, owner_account=OPENER.account_id)
+        seated = record.chairs[0].occupant
+        agent = Actor(account_id=seated.account_id, display_name=seated.display_name, kind=seated.kind)
         with created_database(template) as url:
             engine, writer = create_store_engine(url), create_store_engine(url)
             service = TableService(PostgresTableTransactions(engine), now=lambda: START)
@@ -208,7 +203,7 @@ class TestAStandingTakesNoTableLock:
 
             def stand_up():
                 leaving = TableService(PostgresTableTransactions(writer), now=lambda: START)
-                leaving.run(STAND_UP, MOZART, StandUp("command-stand", record.id.value), streaming())
+                leaving.run(STAND_UP, agent, StandUp("command-stand", record.id.value), streaming())
 
             def change_after(sent):
                 if sent == number:
@@ -218,7 +213,7 @@ class TestAStandingTakesNoTableLock:
                     assert not changed.is_alive()
 
             def states():
-                standings = service.standings_of(MOZART.account_id, serves_view=False, streaming={})
+                standings = service.standings_of(agent.account_id, serves_view=False, streaming={})
                 return [each.state for each in standings]
 
             try:
