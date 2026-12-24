@@ -18,7 +18,7 @@ from skat.web.table_options import GiveUpOptionsAnswer, KontraOptionsAnswer, Opt
 from skat.web.tables import TABLE_SIT_SUFFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
-from tests.e2e.support.lobby import open_card, own_entry, title_of
+from tests.e2e.support.lobby import open_card, own_entry, sit_keys, title_heading
 from tests.e2e.support.lobby_stream import EVENT_STREAM, open_table_answer, serve_stream, stream_of
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import menu_button
@@ -67,10 +67,6 @@ ENGLISH: Language = "en"
 def name_at(base: str, form_factor: dict[str, Any]) -> str:
     """An account name no other width of this test uses, so each run's table has its own title."""
     return f"{base}{form_factor['viewport']['width']}"
-
-
-def sit_buttons_of(card: Locator, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:
-    return card.get_by_role("button", name=text(language, "lobby.sitAt", title=title_of(owner, language)))
 
 
 def expect_the_chairs(card: Locator, *, sitting: tuple[str, ...], free: int) -> None:
@@ -157,7 +153,8 @@ def test_a_private_table_shows_its_lock_to_its_chair_holder_and_no_other_member_
     expect(mine).to_have_attribute("href", path)
     expect(mine.get_by_role("img", name=PRIVATE)).to_be_visible()
     expect(other.get_by_role("heading", name=OPEN_TABLES)).to_be_visible()
-    expect(other.get_by_role("heading", name=title_of(owner_name))).to_have_count(0)
+    expect(title_heading(other, owner_name)).to_have_count(0)
+    expect(own_entry(other, owner_name)).to_have_count(0)
     # A navigation Playwright starts away from a page with app code is aborted by the browser coverage collector.
     open_from_the_page(other, e2e_server, path)
     expect_the_table_shown(other)
@@ -189,9 +186,9 @@ def test_an_open_table_is_listed_to_another_member_and_one_tap_on_frei_seats_him
     expect(card).to_contain_text(text(SOURCE_LANGUAGE, "lobby.length", count=SERIES_LENGTH_DEFAULT))
     expect(card).to_contain_text(CHIP_OFFICIAL)
     expect_the_chairs(card, sitting=(owner_name,), free=2)
-    expect(sit_buttons_of(card, owner_name)).to_have_count(2)
+    expect(sit_keys(card, owner_name)).to_have_count(2)
 
-    sit_buttons_of(card, owner_name).first.click()
+    sit_keys(card, owner_name).first.click()
 
     expect(guest).to_have_url(TABLE_URL)
     expect(plate_of(owner, 2)).to_contain_text(guest_name)
@@ -222,7 +219,7 @@ def test_the_list_follows_create_sit_stand_and_close_without_a_reload(
     watch(sitter, e2e_server, path)
     sit_in(sitter, 2)
     expect_the_chairs(card, sitting=(owner_name, sitter_name), free=1)
-    expect(sit_buttons_of(card, owner_name)).to_have_count(1)
+    expect(sit_keys(card, owner_name)).to_have_count(1)
     menu_button(sitter, STAND_UP).click()
     expect_the_chairs(card, sitting=(owner_name,), free=2)
     expect(card.get_by_text(sitter_name, exact=True)).to_have_count(0)
@@ -253,7 +250,7 @@ def test_a_full_table_shows_its_three_names_and_no_free_chair(
 
     card = open_card(onlooker, owner_name)
     expect_the_chairs(card, sitting=(owner_name, *guest_names), free=0)
-    expect(sit_buttons_of(card, owner_name)).to_have_count(0)
+    expect(sit_keys(card, owner_name)).to_have_count(0)
 
 
 def test_the_open_section_says_so_when_no_other_table_is_open(
@@ -412,7 +409,7 @@ def test_the_lobby_reads_in_english_and_leaks_no_german(
     expect(person.get_by_role("img", name=text(ENGLISH, "lobby.private"))).to_be_visible()
     waits = open_card(person, "Zora", ENGLISH)
     expect(waits).to_contain_text(text(ENGLISH, "lobby.chipGameWaits"))
-    expect(sit_buttons_of(waits, "Zora", ENGLISH)).to_have_count(1)
+    expect(sit_keys(waits, "Zora", ENGLISH)).to_have_count(1)
     expect(open_card(person, "Jonas", ENGLISH)).to_contain_text(text(ENGLISH, "lobby.chipPaused"))
     expect_no_german(person, "lobby.openTables", "lobby.chipGameWaits", "lobby.chipPaused")
 
@@ -431,7 +428,7 @@ def test_a_refused_sit_reads_in_english(
     )
     guest.goto(f"{e2e_server.base_url}/")
 
-    sit_buttons_of(open_card(guest, "Zora", ENGLISH), "Zora", ENGLISH).first.click()
+    sit_keys(open_card(guest, "Zora", ENGLISH), "Zora", ENGLISH).first.click()
 
     expect(guest.get_by_role("alert")).to_have_text(text(ENGLISH, "lobby.sitFailed"))
     expect_no_german(guest, "lobby.sitFailed")
@@ -456,7 +453,7 @@ def test_the_answer_to_a_failed_sit_stays_once_its_table_left_the_open_list(
     guest.route(f"**{TABLE_SIT_SUFFIX}", sit_elsewhere_then_fail)
     open_start_page(guest, e2e_server)
 
-    sit_buttons_of(open_card(guest, owner_name), owner_name).first.click()
+    sit_keys(open_card(guest, owner_name), owner_name).first.click()
 
     expect(own_entry(guest, owner_name)).to_be_visible()
     expect(open_card(guest, owner_name)).to_have_count(0)

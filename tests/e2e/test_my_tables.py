@@ -9,6 +9,7 @@ from skat.web.lobby import LOBBY_EVENTS_PATH, LobbyChairAnswer, LobbyTableAnswer
 from skat.web.tables import TABLE_PAGE_PREFIX
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import NEW_TABLE_BUTTON, record_page_errors
+from tests.e2e.support.lobby import own_entry, title_heading
 from tests.e2e.support.people import DESKTOP, WIDTHS
 from tests.e2e.support.table_menu import menu_button
 from tests.e2e.support.tables import (
@@ -47,18 +48,6 @@ EVENT_STREAM = "text/event-stream"
 SEAT_COUNT = 3
 
 
-def title_of(opener: str) -> str:
-    return text(SOURCE_LANGUAGE, "lobby.title", name=opener)
-
-
-def card_of(person: Page, opener: str) -> Locator:
-    """The card that opens the table `opener` opened.
-
-    An account keeps the tables of every test that signed in as it, so each test's opener has a name no other uses.
-    """
-    return person.get_by_role("link", name=text(SOURCE_LANGUAGE, "lobby.openTable", title=title_of(opener)))
-
-
 def free_chairs_of(card: Locator) -> Locator:
     return card.get_by_text(SEAT_FREE, exact=True)
 
@@ -78,7 +67,7 @@ def test_a_member_sees_the_table_he_sits_at_and_one_tap_opens_it(
     open_start_page(person, e2e_server)
 
     expect(person.get_by_role("heading", name=MY_TABLES)).to_be_visible()
-    card = card_of(person, name)
+    card = own_entry(person, name)
     expect(card).to_contain_text(LENGTH)
     expect(card.get_by_text(YOU, exact=True)).to_be_visible()
     expect(free_chairs_of(card)).to_have_count(2)
@@ -102,7 +91,7 @@ def test_the_list_follows_another_person_sitting_down_and_standing_up_without_a_
     watch(guest, e2e_server, path)
     open_start_page(host, e2e_server)
     mark_page(host)
-    card = card_of(host, host_name)
+    card = own_entry(host, host_name)
     expect(free_chairs_of(card)).to_have_count(2)
 
     sit_in(guest, 2)
@@ -129,8 +118,8 @@ def test_a_member_who_sits_at_no_table_has_no_meine_tische_and_another_members_t
     open_start_page(lonely, e2e_server)
 
     expect(lonely.get_by_role("heading", name=MY_TABLES)).to_have_count(0)
-    expect(lonely.get_by_role("heading", name=title_of(other_name))).to_be_visible()
-    expect(card_of(lonely, other_name)).to_have_count(0)
+    expect(title_heading(lonely, other_name)).to_be_visible()
+    expect(own_entry(lonely, other_name)).to_have_count(0)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -235,7 +224,7 @@ def test_every_away_chair_of_an_undealt_table_says_its_minutes_and_a_lost_line_k
 
     person.goto(f"{e2e_server.base_url}/")
 
-    card = card_of(person, "Mara")
+    card = own_entry(person, "Mara")
     expect(card.get_by_title(SEAT_AWAY, exact=True)).to_have_count(2)
     expect(
         card.get_by_title(text(SOURCE_LANGUAGE, "lobby.otherSeatFreeIn", count=5, minutes="5", name="Mara"), exact=True)
@@ -281,7 +270,7 @@ def test_a_stood_result_and_a_finished_series_each_show_their_own_chip(
 
     person.goto(f"{e2e_server.base_url}/")
 
-    card = card_of(person, "Mara")
+    card = own_entry(person, "Mara")
     expect(card.get_by_text(chip_text, exact=True)).to_be_visible()
     expect(card.get_by_text(other_chip_text, exact=True)).to_have_count(0)
 
@@ -297,8 +286,8 @@ def test_going_back_from_a_table_returns_to_a_current_list(
     path = open_new_table(person, e2e_server)
     open_start_page(person, e2e_server)
 
-    card_of(person, name).click()
+    own_entry(person, name).click()
     expect(person).to_have_url(f"{e2e_server.base_url}{path}")
     person.go_back()
 
-    expect(card_of(person, name)).to_be_visible()
+    expect(own_entry(person, name)).to_be_visible()
