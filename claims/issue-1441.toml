@@ -1,8 +1,0 @@
-claim_id = "0d8a918b8a9946889a88d94836098760"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "d9b1ee081db994473fbf5e86f2ddfe9b37455ba0"
-branch = "claude/issue-1441-passed-in-hands-kept"
-scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "src/skat/store/migrations/versions", "src/skat/store/passed_in_hands.py", "src/skat/store/people.py", "src/skat/store/person_export.py", "src/skat/store/schema.py", "src/skat/store/tables.py", "src/skat/table/auction.py", "src/skat/table/game_list.py", "src/skat/table/records.py", "src/skat/table/rules.py", "tests"]
-opened_commit = "5cf4bddea7979df8b2ffe1eaf5d8cecd9bc2481b"
-whole_reason = "The option, the recorded hand and its place in the person export are one admission: a hand stored without the export's place would name people the export does not know."
