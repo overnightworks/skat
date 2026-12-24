@@ -155,12 +155,18 @@ function stubPermission(browser: FakeBrowser, at: At): void {
     });
 }
 
+// Which of Skat's routes a request reaches.
+function skatStep(path: string, method: string): keyof FakeBrowser["status"] {
+    if (path === WEB_PUSH_KEY_PATH) return "key";
+    return method === "PUT" ? "store" : "delete";
+}
+
 function stubSkat(browser: FakeBrowser, at: At): void {
     vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
         const method = init?.method ?? "GET";
         browser.requests.push(`${method} ${path}`);
         if (init?.keepalive === true) browser.outliving.push(`${method} ${path}`);
-        const step = path === WEB_PUSH_KEY_PATH ? "key" : method === "PUT" ? "store" : "delete";
+        const step = skatStep(path, method);
         await at(step);
         const status = browser.status[step];
         if (status === 204) return new Response(null, { status });
