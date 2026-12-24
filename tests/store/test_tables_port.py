@@ -78,6 +78,10 @@ def dealt(transactions, number=1, played_at=PLAYED_AT) -> TableRecord:
     return record
 
 
+def with_a_booked_baguette(record: TableRecord) -> TableRecord:
+    return replace(record, passed_in_hands=tuple(a_passed_in_hand() for _ in range(GAMES_IN_A_BAGUETTE)))
+
+
 def read(transactions, record):
     with transactions.begin() as transaction:
         return transaction.table(record.id)
@@ -402,8 +406,7 @@ class TestEndingATable:
     def test_an_end_in_a_series_with_nothing_recorded_keeps_the_last_one_that_has(self, transactions, booked):
         options = TableOptions(baguette=BaguetteOptions()) if booked else TableOptions()
         record = opened(transactions, options=options, series=Series(12, 1))
-        passed = tuple(a_passed_in_hand() for _ in range(GAMES_IN_A_BAGUETTE))
-        recorded = replace(record, passed_in_hands=passed) if booked else after_the_first_game(record)
+        recorded = with_a_booked_baguette(record) if booked else after_the_first_game(record)
         save(transactions, recorded)
         save(transactions, replace(recorded, series=Series(12, 0, number=2), game_list=(), passed_in_hands=()))
 
@@ -419,12 +422,17 @@ class TestEndingATable:
 
 class TestForgetting:
     @pytest.mark.parametrize(
-        "finished_in_series", [None, 1, 2], ids=["no-game", "an-earlier-series", "the-last-series"]
+        ("finished_in_series", "booked"),
+        [(None, False), (None, True), (1, False), (2, False)],
+        ids=["no-game", "only-a-booked-baguette", "an-earlier-series", "the-last-series"],
     )
     def test_only_an_ended_table_with_a_game_in_some_series_stays_and_loses_the_closers_name(
-        self, transactions, finished_in_series
+        self, transactions, finished_in_series, booked
     ):
-        record = opened(transactions, series=Series(12, 1))
+        options = TableOptions(baguette=BaguetteOptions()) if booked else TableOptions()
+        record = opened(transactions, options=options, series=Series(12, 1))
+        if booked:
+            save(transactions, with_a_booked_baguette(record))
         if finished_in_series is not None:
             listed = after_the_first_game(replace(record, series=Series(12, 1, number=finished_in_series)))
             save(transactions, listed)
