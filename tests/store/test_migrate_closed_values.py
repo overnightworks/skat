@@ -164,7 +164,7 @@ def test_the_rows_the_releases_before_wrote_stay_and_read_the_same(before_the_up
             id="an-offer-with-a-no",
         ),
         pytest.param(
-            "UPDATE hands SET give_up_claim = 'schneider', give_up_agreed_by = 'middlehand'",
+            "UPDATE hands SET give_up_agreed_by = 'middlehand'",
             "hands_an_offer_is_asked_of_the_declarer_alone",
             id="an-offer-with-a-yes",
         ),
