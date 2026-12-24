@@ -11,7 +11,7 @@ from skat.store.migrate import migrate
 from skat.store.schema import chairs, member_book, series, tables
 from skat.store.tables import PostgresTableTransactions
 from skat.table.records import TableId
-from tests.support.migrations import applied_revisions, held_at, served_revisions, upgrade_to
+from tests.support.migrations import applied_revisions, held_at, run_in_transaction, served_revisions, upgrade_to
 
 pytestmark = pytest.mark.integration
 
@@ -104,11 +104,6 @@ def read_by_the_store(engine):
         ]
 
 
-def run(engine, statement):
-    with engine.begin() as connection:
-        connection.execute(text(statement))
-
-
 def test_the_rows_the_releases_before_wrote_stay_and_read_the_same(before_the_upgrade):
     before = stored_rows(before_the_upgrade), read_by_the_store(before_the_upgrade)
 
@@ -179,11 +174,11 @@ def test_the_store_refuses_a_row_that_breaks_a_rule(before_the_upgrade, statemen
     upgrade_to(before_the_upgrade, "head")
 
     with pytest.raises(IntegrityError, match=refused_by):
-        run(before_the_upgrade, statement)
+        run_in_transaction(before_the_upgrade, text(statement))
 
 
 def test_a_row_that_breaks_a_rule_stops_the_migration_and_nothing_else(before_the_upgrade):
-    run(before_the_upgrade, f"UPDATE chairs SET turn_state_stopped = 'quota' WHERE {ONE_CHAIR}")  # noqa: S608
+    run_in_transaction(before_the_upgrade, text(f"UPDATE chairs SET turn_state_stopped = 'quota' WHERE {ONE_CHAIR}"))  # noqa: S608
 
     with pytest.raises(IntegrityError, match="chairs_turn_state_stopped_is_a_stop_outcome"):
         migrate(before_the_upgrade)
