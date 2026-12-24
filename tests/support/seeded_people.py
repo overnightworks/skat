@@ -351,7 +351,7 @@ def scene_of_a_running_hand(template):
             writer.dispose()
 
 
-def seed_an_ended_table_she_opened(engine) -> TableId:
+def seed_an_ended_table_she_opened(engine) -> None:
     """Anna's account, her receipt of opening a table, and that table closed by another: it stores no name of hers."""
     record = a_table()
     with engine.begin() as connection:
@@ -360,7 +360,6 @@ def seed_an_ended_table_she_opened(engine) -> TableId:
         store_record(transaction, record, opener="Anna")
         transaction.add_receipt(Receipt(ANNA, "a-1", CREATE_TABLE_COMMAND, "{}", record.id))
         transaction.end_table(record.id, AT, Ending(EndReason.CLOSED, closed_by_name="Benedikt"))
-    return record.id
 
 
 def end_the_running_hand(engine) -> None:
