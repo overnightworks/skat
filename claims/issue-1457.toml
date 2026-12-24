@@ -1,0 +1,8 @@
+claim_id = "777a5b7e8df949cd9b607a891982d314"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "fb67c667054c3d3e6309444bcbbdbc231e68dfb7"
+branch = "claude/issue-1457-release-check"
+scope = ["docs/ARCHITECTURE.md", "src/skat/store/migrate.py", "src/skat/store/migrations/env.py", "src/skat/store/tables.py", "tests"]
+opened_commit = "4d4da6ce67a0f6f056b988453c606e5921e7b16e"
+whole_reason = "All parts guard the same rollout beside the release before, and each is only a few lines."
