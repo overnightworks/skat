@@ -10,47 +10,53 @@ from playwright.sync_api import Page, expect
 
 from skat.engine.bidding import VALID_BIDS
 from skat.table.auction import AuctionAction
-from skat.web.words import SOURCE_LANGUAGE, text
+from skat.web.words import LANGUAGES, SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe
 from tests.e2e.support.bidding import bid_bar_of, gives, step, table_by_position
 from tests.e2e.support.boxes import covered_by
 from tests.e2e.support.browser import record_page_errors
 from tests.e2e.support.deal import count_tags_of, skat_cards_of
-from tests.e2e.support.hands import own_cards
 from tests.e2e.support.motion import hold_the_clock, run_until, run_while
-from tests.e2e.support.people import PHONE, WIDTHS
+from tests.e2e.support.people import PHONE, SMALL_PHONE, WIDTHS
 from tests.e2e.support.tables import open_new_table, sit_through_the_api, table_answer, table_id_of, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from skat.web.words import Language
     from tests.e2e.support.server import RunningServer
 
 pytestmark = pytest.mark.e2e
 
 # Whether the bid control waits is no matter of the width, so its proof runs at one.
 ONE_WIDTH = [pytest.param(PHONE, id="390")]
-# A phone held upright, whose header is short of room for the badge: the narrowest and lowest one, and a common one.
+# A phone held upright, whose header is short of room for the badge: the narrowest one, one whose page is so low for
+# its width that the sheet stands narrower than the screen, one a little narrower than the sheet, and a common one,
+# as wide as the sheet.
 UPRIGHT_PHONES = [
-    pytest.param({**PHONE, "viewport": {"width": 360, "height": 640}}, id="360x640"),
+    pytest.param(SMALL_PHONE, id="360x740"),
+    pytest.param({**PHONE, "viewport": {"width": 375, "height": 635}}, id="375x635"),
+    pytest.param({**PHONE, "viewport": {"width": 375, "height": 812}}, id="375x812"),
     pytest.param(PHONE, id="390x844"),
 ]
 PLAYERS = ("anna", "ben", "cleo")
 # Three at a table whose names an upright phone's badge cannot hold, whoever of them gives, and three whose names it
-# holds: first names of six and seven letters, as most people bear them. Each of those is too wide for the narrowest
-# phone's badge at the size who gives has on a common phone, and for that phone's at the size of a wider screen, so
-# the case's outcome does not hang on the lot that draws the dealer.
+# holds: first names of seven letters, as most people bear them, and wide ones among those. In the language whose verb
+# is longest none of the three would stand whole in a header as narrow as the low page's sheet, at the size of a phone
+# as wide as the sheet on one a little narrower, or with the display face's spacing on the narrowest, so the case's
+# outcome does not hang on the lot that draws the dealer.
 LONG_NAMES = ("maximiliane-katharina", "friedrich-wilhelm", "annegret-hildegard")
-SHORT_NAMES = ("Thomas", "Andreas", "Susanne")
+SHORT_NAMES = ("Susanne", "Manfred", "Johanna")
 MOVES = "no-preference"
 ASKS_FOR_LESS = "reduce"
 SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
 
 
-def expect_every_card(page: Page, answer: dict[str, Any]) -> None:
-    """The page shows the own hand, the other chairs' counts and the skat as the server's answer holds them."""
+def expect_every_card(page: Page, answer: dict[str, Any], language: Language = SOURCE_LANGUAGE) -> None:
+    """The page, which reads in `language`, shows the own hand, the other chairs' counts and the skat as the server's
+    answer holds them."""
     others = [str(chair["hand"]["card_count"]) for chair in answer["chairs"] if not chair["is_mine"]]
-    expect(own_cards(page)).to_have_count(len(answer["hand"]["own_cards"]))
+    expect(lampe.own_cards(page, language)).to_have_count(len(answer["hand"]["own_cards"]))
     expect(count_tags_of(page)).to_have_text(others)
     expect(skat_cards_of(page)).to_have_count(answer["hand"]["skat_count"])
 
@@ -63,24 +69,25 @@ def dealt_while_a_page_looks_on(
     *,
     reduced_motion: str = MOVES,
     names: tuple[str, str, str] = PLAYERS,
+    language: Language = SOURCE_LANGUAGE,
 ) -> tuple[Page, tuple[Page, Page]]:
     """A seated player's page that looked on while its table's hand was dealt and holds every card of it, with a clock
     only the test moves, and the pages of the two who sit with him at the table, which deal nothing. The three are
-    called `names`."""
+    called `names`, and the page that looked on reads in `language`."""
 
     def person(username: str, **options: Any) -> Page:
         return record_page_errors(open_person(username=username, **options, **form_factor), page_errors)
 
     opener = person(names[0])
     path = open_new_table(opener, server)
-    seen, third = person(names[1], reduced_motion=reduced_motion), person(names[2])
+    seen, third = person(names[1], reduced_motion=reduced_motion, locale=language), person(names[2])
     hold_the_clock(seen)
     for looker in (seen, third):
         watch(looker, server, path)
     sit_through_the_api(seen, server, path, 2)
     # The sit that fills the third chair deals.
     sit_through_the_api(third, server, path, 3)
-    expect_every_card(seen, table_answer(seen, server, table_id_of(path)))
+    expect_every_card(seen, table_answer(seen, server, table_id_of(path)), language)
     return seen, (opener, third)
 
 
@@ -100,17 +107,18 @@ def page_that_sees_the_deal(
     return seen
 
 
-def dealer_and_game(page: Page, server: RunningServer) -> tuple[str, str]:
-    """Of the deal the page saw: the name of the one who gives, and the line that says which game of the series."""
+def dealer_and_game(page: Page, server: RunningServer, language: Language = SOURCE_LANGUAGE) -> tuple[str, str]:
+    """Of the deal the page saw: the name of the one who gives, and the line that says in `language` which game of the
+    series it is."""
     answer = table_answer(page, server, table_id_of(urlsplit(page.url).path))
     dealer = next(chair for chair in answer["chairs"] if chair["seat"] == answer["hand"]["dealer_seat"])
-    return dealer["occupant_name"], text(SOURCE_LANGUAGE, "table.seriesGame", game=str(answer["series"]["game_number"]))
+    return dealer["occupant_name"], text(language, "table.seriesGame", game=str(answer["series"]["game_number"]))
 
 
-def deal_lines(page: Page, server: RunningServer) -> list[str]:
-    """What the badge says of the deal the page saw: who gives, over which game of the series it is."""
-    dealer, game = dealer_and_game(page, server)
-    return [gives(dealer), game]
+def deal_lines(page: Page, server: RunningServer, language: Language = SOURCE_LANGUAGE) -> list[str]:
+    """What the badge says in `language` of the deal the page saw: who gives, over which game of the series it is."""
+    dealer, game = dealer_and_game(page, server, language)
+    return [gives(dealer, language), game]
 
 
 def expect_the_deal_shown(page: Page, server: RunningServer) -> None:
@@ -120,10 +128,10 @@ def expect_the_deal_shown(page: Page, server: RunningServer) -> None:
     expect(lampe.badge_lines(page)).to_have_text(deal_lines(page, server))
 
 
-def expect_no_deal_shown(page: Page, server: RunningServer) -> None:
-    """The felt names no step, and the badge says nothing of the deal."""
+def expect_no_deal_shown(page: Page, server: RunningServer, language: Language = SOURCE_LANGUAGE) -> None:
+    """The felt names no step, and the badge of the page, which reads in `language`, says nothing of the deal."""
     expect(lampe.deal_steps(page)).to_have_count(0)
-    expect(lampe.badge_lines(page)).not_to_have_text(deal_lines(page, server))
+    expect(lampe.badge_lines(page)).not_to_have_text(deal_lines(page, server, language))
 
 
 def play_to_the_bid_control(page: Page) -> None:
@@ -189,10 +197,13 @@ def test_the_felt_names_the_steps_and_the_badge_the_dealer_and_the_game_until_th
 
 
 @pytest.mark.parametrize(
-    ("names", "name_stands_whole"),
+    ("names", "language", "name_stands_whole"),
     [
-        pytest.param(SHORT_NAMES, True, id="a-short-name-stands-whole"),
-        pytest.param(LONG_NAMES, False, id="a-long-name-gives-way"),
+        *(
+            pytest.param(SHORT_NAMES, language, True, id=f"a-short-name-stands-whole-in-{language}")
+            for language in LANGUAGES
+        ),
+        pytest.param(LONG_NAMES, SOURCE_LANGUAGE, False, id="a-long-name-gives-way"),
     ],
 )
 @pytest.mark.parametrize("form_factor", UPRIGHT_PHONES)
@@ -202,18 +213,22 @@ def test_only_a_long_dealers_name_gives_way_in_an_upright_phones_badge_and_the_h
     page_errors: list[str],
     form_factor: dict[str, Any],
     names: tuple[str, str, str],
+    language: Language,
     name_stands_whole: bool,
 ) -> None:
     # Nobody looks on: the watchers' count reads 0, as wide as one figure gets, which leaves the badge the least room.
-    seen, _others = dealt_while_a_page_looks_on(open_person, e2e_server, page_errors, form_factor, names=names)
-    dealer, game = dealer_and_game(seen, e2e_server)
-    around_the_name = gives(dealer).replace(dealer, "").strip()
-    expect(lampe.badge_lines(seen)).to_have_text([gives(dealer), game])
+    seen, _others = dealt_while_a_page_looks_on(
+        open_person, e2e_server, page_errors, form_factor, names=names, language=language
+    )
+    dealer, game = dealer_and_game(seen, e2e_server, language)
+    who_gives = gives(dealer, language)
+    around_the_name = who_gives.replace(dealer, "").strip()
+    expect(lampe.badge_lines(seen)).to_have_text([who_gives, game])
 
     name, around, game_line = lampe.phrases_in_the_badge(seen, [dealer, around_the_name, game])
     keys_while_dealing = lampe.header_key_widths(seen)
     tap_the_page(seen)
-    expect_no_deal_shown(seen, e2e_server)
+    expect_no_deal_shown(seen, e2e_server, language)
 
     assert [name["whole"], around["whole"], game_line["whole"]] == [name_stands_whole, True, True]
     # Three rows at most: who gives in one, the game line in up to two.

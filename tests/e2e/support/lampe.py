@@ -81,11 +81,11 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from skat.table.records import PlanMode
+    from skat.web.words import Language
     from tests.e2e.support.looks import Scope
 
 TABLE = text(SOURCE_LANGUAGE, "table.landmark")
 MENU = text(SOURCE_LANGUAGE, "table.menu")
-HAND = text(SOURCE_LANGUAGE, "play.handName")
 ACCOUNT = text(SOURCE_LANGUAGE, "account.title")
 AGENTS = text(SOURCE_LANGUAGE, "table.agents")
 TRICK = text(SOURCE_LANGUAGE, "play.trick")
@@ -197,7 +197,7 @@ def position_marks(scope: Scope) -> Locator:
 
 def skat_cards(scope: Scope) -> Locator:
     """The cards of the skat lying face down on the felt."""
-    return scope.get_by_role("main", name=TABLE).locator(".skat-card")
+    return room(scope).locator(".skat-card")
 
 
 def count_tags(scope: Scope | Locator) -> Locator:
@@ -227,7 +227,7 @@ def counter_word(scope: Scope) -> Locator:
 
 def badge_lines(scope: Scope) -> Locator:
     """The lines the badge says, one under the other: while the page deals, who gives and which game of the series."""
-    return scope.get_by_role("main", name=TABLE).locator(".badge .says > *")
+    return room(scope).locator(".badge .says > *")
 
 
 # How the badge draws each phrase it is asked for: the rows the phrase's text takes, as their tops in whole pixels, and
@@ -280,7 +280,7 @@ def header_key_widths(scope: Scope) -> list[float]:
 
 def deal_steps(scope: Scope) -> Locator:
     """The steps of the deal on the felt in the order they are dealt, while the page deals."""
-    return scope.get_by_role("main", name=TABLE).locator(".dealsteps span")
+    return room(scope).locator(".dealsteps span")
 
 
 def lit_deal_step(scope: Scope) -> int | None:
@@ -539,12 +539,13 @@ def header_plaque(scope: Scope) -> Locator:
     return scope.get_by_role("main", name=TABLE).locator(".top .badge .summary")
 
 
-def own_hand(scope: Scope) -> Locator:
-    return scope.get_by_role("main", name=TABLE).get_by_role("list", name=HAND)
+def own_hand(scope: Scope, language: Language = SOURCE_LANGUAGE) -> Locator:
+    """The own hand, a list named in the language the page reads in."""
+    return room(scope).get_by_role("list", name=text(language, "play.handName"))
 
 
-def own_cards(scope: Scope) -> Locator:
-    return own_hand(scope).get_by_role("listitem")
+def own_cards(scope: Scope, language: Language = SOURCE_LANGUAGE) -> Locator:
+    return own_hand(scope, language).get_by_role("listitem")
 
 
 def playable_cards(scope: Scope) -> Locator:

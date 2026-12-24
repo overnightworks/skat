@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     from skat.table.records import PlanMode
+    from skat.web.words import Language
     from tests.e2e.support.looks import Scope
     from tests.e2e.support.server import RunningServer
 
@@ -276,8 +277,8 @@ def next_dealer(table: BiddingTable) -> tuple[int, str]:
     return seat, next(chair["occupant_name"] for chair in answer["chairs"] if chair["seat"] == seat)
 
 
-def gives(name: str) -> str:
-    return text(SOURCE_LANGUAGE, "table.gives", name=name)
+def gives(name: str, language: Language = SOURCE_LANGUAGE) -> str:
+    return text(language, "table.gives", name=name)
 
 
 def bid_bar_of(person: Scope) -> Locator:
