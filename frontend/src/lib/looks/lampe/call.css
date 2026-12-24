@@ -262,6 +262,24 @@
     [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .backs i + i {
         margin-left: calc(-21 * var(--u));
     }
+
+    /* This plate is too narrow to share a row with the name: the coaster takes a row of its own, and the cowbell hangs
+       above the chair instead of in a corner of the plate. */
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .card:has(.taps) {
+        display: block;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .taps {
+        margin-top: calc(6 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .card {
+        padding-inline-end: 0;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .rung {
+        translate: 0 -100%;
+    }
 }
 
 @media (orientation: landscape) {

@@ -313,6 +313,14 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
             for width, height in at_every_size(shown, table_frame, held=True):
                 hidden = covered_by(table_frame, ".chair :is(.name, .ki)", (".chair .rung", ".chair .grumble"))
                 assert hidden == [], f"{state} at {width}x{height}"
+        near = watching.locator(".chair[data-place='near']")
+        for width, height in at_every_size(watching_page, watching, held=True):
+            if height > width:
+                name_box = near.locator(".name").bounding_box()
+                coaster = near.locator(".tap.coaster").bounding_box()
+                assert name_box is not None
+                assert coaster is not None
+                assert coaster["y"] >= name_box["y"] + name_box["height"], f"{width}x{height}"
     assert page_errors == []
 
 
@@ -475,6 +483,8 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
                 page.screenshot(path=shots_in(output_path) / f"agent-nudged-{width}x{height}.png")
                 assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == [], f"{width}x{height}"
                 assert covered_by(frame, WINDOWS, MARKS) == [], f"agent nudged at {width}x{height}"
+                whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
+                assert whole, f"the nudged agent's name is cut off at {width}x{height}"
     finally:
         agent.close()
     assert page_errors == []
