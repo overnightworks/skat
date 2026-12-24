@@ -1,0 +1,8 @@
+claim_id = "ff97ce8cfe3d4b738f495bb15ba6b566"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "55534b11ba7837654ecf70cb80b8de1d24150186"
+branch = "claude/issue-1487-answered-proposal"
+scope = ["src/skat/table/awaiting.py", "tests/table/test_awaiting.py", "tests/table/test_lobby.py", "tests/web"]
+opened_commit = "487c4d3aff1a8f8ea474f3b3fccdacfc69615f27"
+whole_reason = "One decision and the tests of its readers; which of the ask's test modules pins it is the builder's to find."
