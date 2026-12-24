@@ -1,0 +1,8 @@
+claim_id = "13dacbfb048d4b86bc6e28fecb7357d6"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "40a6a36918234ac4fac5793798f26db5ffee04cc"
+branch = "claude/issue-1477-browser-test-flakes"
+scope = ["tests/e2e"]
+opened_commit = "1e613e94530d251337f822d6871bd294d335511c"
+whole_reason = "Both fixes are one shared helper and its callers across the browser tests; split, two lanes would touch the same support modules."
