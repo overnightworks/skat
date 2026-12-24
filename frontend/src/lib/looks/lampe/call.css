@@ -219,6 +219,11 @@
         justify-self: end;
     }
 
+    /* What the viewer says reaches into the bid panel's lower edge, so her chair is drawn over the panel. */
+    [data-look="lampe"][data-framed="true"]:has(.bid) .chair[data-mine="true"] {
+        z-index: 10;
+    }
+
     [data-look="lampe"][data-framed="true"] .plane-wrap {
         top: calc(104 * var(--u) + var(--window-height));
     }
