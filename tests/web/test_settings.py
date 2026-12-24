@@ -89,8 +89,10 @@ class TestServerSettings:
             assert ServerSettings().realm == TEST_REALM
 
     @pytest.mark.parametrize("key", REALM_ENVIRONMENT)
-    def test_missing_realm_value_stops_the_start_by_its_key(self, sign_in_settings, key):
-        environment = {name: value for name, value in sign_in_settings().environment.items() if name != key}
+    def test_missing_realm_value_stops_the_start_by_its_key_even_with_its_bare_name_set(self, sign_in_settings, key):
+        environment = sign_in_settings().environment
+        environment = {**environment, key.removeprefix("REALM_"): environment[key]}
+        del environment[key]
         with patch.dict(os.environ, environment, clear=True), pytest.raises(ValidationError, match=key):
             ServerSettings()
 
@@ -105,9 +107,17 @@ class TestServerSettings:
         assert value not in str(refusal.value)
 
     @pytest.mark.parametrize(
-        "people", [{}, {"REALM_ADMIN_GROUP": "", "REALM_PEOPLE_CLIENT_ID": ""}], ids=["absent", "empty"]
+        "people",
+        [
+            {},
+            {"REALM_ADMIN_GROUP": "", "REALM_PEOPLE_CLIENT_ID": ""},
+            {"ADMIN_GROUP": ADMIN_GROUP, "PEOPLE_CLIENT_ID": PEOPLE_CLIENT_ID},
+        ],
+        ids=["absent", "empty", "set under their bare names alone"],
     )
-    def test_the_admin_group_and_the_people_client_are_unset_when_absent_or_empty(self, sign_in_settings, people):
+    def test_the_admin_group_and_the_people_client_are_unset_without_a_value_under_their_keys(
+        self, sign_in_settings, people
+    ):
         with patch.dict(os.environ, {**sign_in_settings().environment, **people}, clear=True):
             realm = ServerSettings().realm
 

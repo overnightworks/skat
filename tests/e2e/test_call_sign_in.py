@@ -10,7 +10,6 @@ from playwright.sync_api import FrameLocator, Locator, Page, Route, expect
 
 from skat.web.constants import (
     APP_ASSET_PATH,
-    AUTH_CALLBACK_PATH,
     AUTH_SESSION_PATH,
     AUTH_START_PATH,
     CALL_MODE,
@@ -205,20 +204,23 @@ def test_a_signed_out_frame_signs_in_in_a_separate_window_that_closes_and_the_fr
     framed.route_sign_in(signing_server, username="anna")
     expect(framed.log_in).to_be_visible()
     expect(chairs_of(framed.frame)).to_have_count(0)
-    held_callbacks: list[Route] = []
-    callback_released = Event()
+    held_starts: list[Route] = []
+    start_released = Event()
+    # The start is the one address of the window's redirect chain that Playwright routes, so it holds the sign-in.
     framed.visitor.context.route(
-        f"**{AUTH_CALLBACK_PATH}**",
-        lambda route: route.continue_() if callback_released.is_set() else held_callbacks.append(route),
+        f"**{AUTH_START_PATH}**",
+        lambda route: route.fallback() if start_released.is_set() else held_starts.append(route),
     )
 
-    window = start_sign_in(framed)
+    with framed.visitor.expect_popup() as opened:
+        framed.log_in.click()
+        expect(framed.frame.get_by_role("heading", name=SIGNING_IN)).to_be_visible()
+        expect(framed.frame.get_by_role("link", name=OPEN_IN_TAB)).to_have_attribute("href", framed.path)
+        start_released.set()
+        for held in held_starts:
+            held.fallback()
+    window = opened.value
 
-    expect(framed.frame.get_by_role("heading", name=SIGNING_IN)).to_be_visible()
-    expect(framed.frame.get_by_role("link", name=OPEN_IN_TAB)).to_have_attribute("href", framed.path)
-    callback_released.set()
-    for held in held_callbacks:
-        held.continue_()
     expect(chairs_of(framed.frame)).to_have_count(THREE_CHAIRS, timeout=WAIT_MILLISECONDS)
     assert window.is_closed()
     assert framed.frame_address == table_url(signing_server, framed.path)

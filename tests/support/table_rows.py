@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 from sqlalchemy import TextClause, delete, event, func, insert, select, text, update
+from sqlalchemy import column as sql_column
+from sqlalchemy import table as sql_table
 from sqlalchemy.sql.util import find_tables
 
 from skat.store.schema import (
@@ -92,6 +94,57 @@ def every_row(engine) -> dict[str, list[str]]:
     """Every row of every table the schema declares, to compare the store before and after."""
     with engine.connect() as connection:
         return {each.name: sorted(map(repr, connection.execute(select(each)))) for each in metadata.sorted_tables}
+
+
+def keyed_rows(engine) -> dict[str, dict[tuple[object, ...], dict[str, object]]]:
+    """Every row of every table the schema declares, by its primary key and, where it declares none, by all of the
+    row, to tell a row that is gone from one that changed.
+    """
+    with engine.connect() as connection:
+        return {
+            each.name: {
+                tuple(row[column.name] for column in (each.primary_key.columns or each.columns)): dict(row)
+                for row in connection.execute(select(each)).mappings()
+            }
+            for each in metadata.sorted_tables
+        }
+
+
+def text_columns(connection) -> list[tuple[str, str]]:
+    """Every text and text array column of the database, as its table's and its own name."""
+    columns = connection.execute(
+        text(
+            "SELECT table_name, column_name FROM information_schema.columns"
+            " WHERE table_schema = current_schema() AND udt_name IN ('text', '_text', 'varchar')"
+        )
+    )
+    return [(row.table_name, row.column_name) for row in columns]
+
+
+def text_cells(engine) -> list[tuple[str, str]]:
+    """Every stored text of every text column of the database, each as `table.column` and its value."""
+    with engine.connect() as connection:
+        cells: list[tuple[str, str]] = []
+        for table_name, column_name in text_columns(connection):
+            of_the_table = select(sql_column(column_name)).select_from(sql_table(table_name))
+            for value in connection.execute(of_the_table).scalars():
+                held = value if isinstance(value, list) else [value]
+                cells += [(f"{table_name}.{column_name}", each) for each in held if each is not None]
+    return cells
+
+
+def refuse_deleting_receipts(engine) -> None:
+    """Make the database fail every deletion of a receipt, as a fault in the middle of a longer change does."""
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE FUNCTION refuse_deletion() RETURNS trigger LANGUAGE plpgsql"
+                " AS $$ BEGIN RAISE 'the deletion fails'; END $$"
+            )
+        )
+        connection.execute(
+            text("CREATE TRIGGER refuse BEFORE DELETE ON receipts FOR EACH ROW EXECUTE FUNCTION refuse_deletion()")
+        )
 
 
 def statements_of[Answer](

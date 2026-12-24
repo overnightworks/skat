@@ -1,6 +1,6 @@
 from contextlib import suppress
-from http import HTTPStatus
-from typing import TYPE_CHECKING
+from http import HTTPMethod, HTTPStatus
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
@@ -59,6 +59,18 @@ def pass_on(
 ) -> APIResponse:
     """The server's answer to the routed request, sent on by Playwright, whose idle connection the server may close."""
     return route.fetch(url=url, headers=headers, max_redirects=max_redirects, max_retries=RESET_RETRIES)
+
+
+def request_from_server(
+    person: Page,
+    url: str,
+    *,
+    method: HTTPMethod = HTTPMethod.GET,
+    data: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> APIResponse:
+    """The server's answer to a request the test sends itself, past the page, with `person`'s cookies."""
+    return person.request.fetch(url, method=method, data=data, headers=headers, max_retries=RESET_RETRIES)
 
 
 def wait_until_sent_requests_are_reported(page: Page) -> None:

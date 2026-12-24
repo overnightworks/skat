@@ -16,12 +16,17 @@ reason = "Only the people routes' export reaches this shape, and the server moun
 [[code]]
 path = "src/skat/store/person_census.py"
 item = "overnightworks/platform#953"
-reason = "Only the people routes' dry run reaches this count, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
+reason = "Only the people routes' dry run and erasure reach this count, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
+
+[[code]]
+path = "src/skat/store/person_erasure.py"
+item = "overnightworks/platform#953"
+reason = "Only the people routes' erasure reaches these writes, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then they run only in tests."
 
 [[code]]
 path = "src/skat/table/leaving.py"
 item = "overnightworks/platform#953"
-reason = "Only the dry run's count asks who leaves a table, and the server mounts the people routes only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
+reason = "Only the people routes' dry run and erasure ask who leaves a table, and the server mounts them only with REALM_PEOPLE_CLIENT_ID, which platform hands skat with platform#953, so until then it runs only in tests."
 
 [[code]]
 path = "src/skat/store/passed_in_hands.py"

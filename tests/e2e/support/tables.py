@@ -1,6 +1,7 @@
 import json
 import re
 import uuid
+from http import HTTPMethod
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -14,7 +15,7 @@ from skat.web.rule_sets import RULE_SETS_PATH
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_PAGE_PREFIX, TABLE_SIT_SUFFIX, TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support import lampe, old_surface
-from tests.e2e.support.browser import NEW_TABLE_BUTTON, RESET_RETRIES, serving
+from tests.e2e.support.browser import NEW_TABLE_BUTTON, request_from_server, serving
 from tests.e2e.support.looks import SEAT_ATTRIBUTE, Family, Look, on_its_look
 from tests.support.polling import poll_until
 
@@ -118,7 +119,7 @@ def table_id_of(path: str) -> str:
 
 def table_answer(person: Page, server: RunningServer, table_id: str) -> dict[str, Any]:
     """What the server answers `person` for the table: the chairs and the hand as that person may see them."""
-    return person.request.get(f"{server.base_url}{TABLES_PATH}/{table_id}", max_retries=RESET_RETRIES).json()
+    return request_from_server(person, f"{server.base_url}{TABLES_PATH}/{table_id}").json()
 
 
 def watch(person: Page, server: RunningServer, path: str) -> None:
@@ -134,23 +135,23 @@ def call_through_the_api(person: Page, server: RunningServer, path: str, agent_n
     headers = {"Origin": server.base_url}
 
     def named_agent() -> dict | None:
-        rows = person.request.get(agents, max_retries=RESET_RETRIES).json()["rows"]
+        rows = request_from_server(person, agents).json()["rows"]
         return next((row for row in rows if row["name"] == agent_name), None)
 
     named = poll_until(named_agent, within=seconds, pause=serving(person), what=f"the table's list naming {agent_name}")
-    answer = person.request.post(
-        f"{agents}/{named['key']}{TABLE_AGENT_CALL_SUFFIX}", headers=headers, max_retries=RESET_RETRIES
-    )
+    call = f"{agents}/{named['key']}{TABLE_AGENT_CALL_SUFFIX}"
+    answer = request_from_server(person, call, method=HTTPMethod.POST, headers=headers)
     assert answer.ok, answer.text()
 
 
 def sit_through_the_api(person: Page, server: RunningServer, path: str, seat: int) -> None:
     """The person takes the chair at `seat` of the table at `path` behind the page, as their other device would."""
-    answer = person.request.post(
+    answer = request_from_server(
+        person,
         f"{server.base_url}{TABLES_PATH}/{table_id_of(path)}{TABLE_SIT_SUFFIX}",
+        method=HTTPMethod.POST,
         data={"command_id": uuid.uuid4().hex, "seat": seat},
         headers={"Origin": server.base_url},
-        max_retries=RESET_RETRIES,
     )
     assert answer.ok, answer.text()
 

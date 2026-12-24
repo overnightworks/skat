@@ -96,16 +96,16 @@ def _arriving_by(deadline: float, events: Iterator[str]) -> Iterator[str]:
         yield event
 
 
-def unnamed_event_data(lines: Iterable[str]) -> Iterator[str]:
-    """The data of the events of a stream that carry no name, one per event."""
-    named = False
+def event_data(lines: Iterable[str], name: str | None = None) -> Iterator[str]:
+    """The data of the events of a stream that carry `name`, None for those that carry none, one per event."""
+    named = None
     for line in lines:
         if line.startswith("event: "):
-            named = True
-        elif line.startswith("data: ") and not named:
+            named = line.removeprefix("event: ")
+        elif line.startswith("data: ") and named == name:
             yield line.removeprefix("data: ")
         elif not line:
-            named = False
+            named = None
 
 
 class SkatProcess:
@@ -185,7 +185,7 @@ class SkatProcess:
         ) as response:
             opened = time.monotonic()
             assert response.status_code == httpx2.codes.OK
-            yield _arriving_by(opened + within_seconds, unnamed_event_data(response.iter_lines()))
+            yield _arriving_by(opened + within_seconds, event_data(response.iter_lines()))
 
     @staticmethod
     def _headers(headers: Mapping[str, str]) -> dict[str, str]:

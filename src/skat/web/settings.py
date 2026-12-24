@@ -132,7 +132,7 @@ def from_environment[Settings: BaseSettings](kind: type[Settings]) -> Settings:
 class RealmSettings(BaseSettings):
     """The realm's names for Skat, as the platform hands them; each field is read from its own environment key."""
 
-    model_config = SettingsConfigDict(hide_input_in_errors=True, populate_by_name=True)
+    model_config = SettingsConfigDict(hide_input_in_errors=True)
 
     client_id: str = Field(validation_alias="REALM_CLIENT_ID", min_length=1)
     login_group: RealmGroup = Field(validation_alias="REALM_LOGIN_GROUP")
