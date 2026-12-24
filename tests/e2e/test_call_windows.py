@@ -183,21 +183,29 @@ def expect_nothing_of_skat_in_a_window(
         assert covered_by(frame, WINDOWS, MARKS) == [], f"{state} at {width}x{height}"
 
 
-def rings_of(frame: Frame) -> list[tuple[bool, str]]:
-    """For each chair, whether it is on turn and the shadow its window draws."""
-    return [
-        (on_turn == "true", shadow)
-        for on_turn, shadow in frame.locator(".chair").evaluate_all(
-            "chairs => chairs.map((chair) => [chair.dataset.turn,"
-            " getComputedStyle(chair.querySelector(':scope > .portrait')).boxShadow])"
-        )
-    ]
+def rings_of(frame: Frame) -> list[dict[str, Any]]:
+    """For each chair, whether it is on turn and see-through, and how its window is drawn."""
+    return frame.locator(".chair").evaluate_all(
+        """chairs => chairs.map((chair) => {
+            const style = getComputedStyle(chair.querySelector(":scope > .portrait"));
+            return {
+                onTurn: chair.dataset.turn === "true",
+                seeThrough: "seeThrough" in chair.dataset,
+                shadow: style.boxShadow,
+                opacity: style.opacity,
+                filter: style.filter,
+            };
+        })"""
+    )
 
 
 def expect_the_look_s_rings(frame: Frame) -> None:
-    for on_turn, shadow in rings_of(frame):
-        assert (TURN_RING if on_turn else RING) in shadow
-        assert (RING if on_turn else TURN_RING) not in shadow
+    """Each window wears its ring, and the ring of a see-through one is neither dimmed nor greyed."""
+    for chair in rings_of(frame):
+        assert (TURN_RING if chair["onTurn"] else RING) in chair["shadow"]
+        assert (RING if chair["onTurn"] else TURN_RING) not in chair["shadow"]
+        if chair["seeThrough"]:
+            assert (chair["opacity"], chair["filter"]) == ("1", "none")
 
 
 def window_boxes(frame: Frame) -> list[FloatRect | None]:
@@ -446,8 +454,10 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
             for width, height in at_every_size(page, frame):
                 box = frame.locator(selector).bounding_box()
                 assert box is not None
-                assert box["width"] >= SWITCHES_WIDTH, f"{width}x{height}"
-                assert box["height"] > SWITCHES_HEIGHT, f"{width}x{height}"
+                shown_width = min(box["x"] + box["width"], width) - max(box["x"], 0)
+                shown_height = min(box["y"] + box["height"], height) - max(box["y"], 0)
+                assert shown_width >= SWITCHES_WIDTH, f"{width}x{height}"
+                assert shown_height > SWITCHES_HEIGHT, f"{width}x{height}"
                 assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == []
                 whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
                 assert whole, f"the agent's name is cut off at {width}x{height}"
