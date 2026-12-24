@@ -424,7 +424,7 @@ def test_a_picked_volume_and_picked_sets_hold_after_a_reload(
     open_the_panel(watcher)
 
     expect(volume_of(watcher)).to_have_value("100")
-    expect(panel_of(watcher).get_by_role("status")).to_have_text("100")
+    expect(panel_of(watcher).get_by_role("status", name=VOLUME)).to_have_text("100")
     expect(picked_in(watcher, SOUND_SETS)).to_have_accessible_name(FUNKELN)
     expect(picked_in(watcher, MOTION)).to_have_accessible_name(DEZENT)
     assert page_errors == []

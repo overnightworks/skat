@@ -175,11 +175,15 @@ export async function fetchOrNull(path: string, init?: RequestInit): Promise<Res
 }
 
 // A session that ended while the page was open goes through the sign-in again; the answer is null then and when the
-// server cannot be reached.
-export async function fetchSigningInAgain(path: string, init?: RequestInit): Promise<Response | null> {
+// server cannot be reached. `reloads` says, once the answer is there, whether the page may still be loaded again.
+export async function fetchSigningInAgain(
+    path: string,
+    init?: RequestInit,
+    reloads: () => boolean = () => true,
+): Promise<Response | null> {
     const answer = await fetchOrNull(path, init);
     if (answer?.status === SIGNED_OUT_STATUS) {
-        location.reload();
+        if (reloads()) location.reload();
         return null;
     }
     return answer;

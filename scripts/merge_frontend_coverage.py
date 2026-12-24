@@ -4,7 +4,8 @@ Each shard converts its own browser coverage against the page it built and uploa
 `sources-with-code.txt`, the build's sources that emit code. The parts must be complete, name the same count and list
 the same sources; per source, the parts holding it agree on what it finds and their hits are summed.
 Vitest's record stands for every file it reports; the summed browser records supply the rest.
-Both name files from the repository root (`frontend/src/...`), so no path is rewritten.
+Both name files from the repository root (`frontend/src/...`, or `frontend/static/...` for the worker), so no path is
+rewritten.
 The merged report is judged at 100 %: any file with a missed line, branch or function fails the run.
 """
 
@@ -14,7 +15,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-SOURCE_PREFIX = "frontend/src/"
+SOURCE_PREFIXES = ("frontend/src/", "frontend/static/")
 SOURCE_FILE = "SF:"
 END_OF_RECORD = "end_of_record"
 PART_NAME = re.compile(r"browser-coverage-(0|[1-9]\d*)-of-([1-9]\d*)")
@@ -67,8 +68,9 @@ def read_records(report: Path) -> Records:
             source = source.removeprefix(SOURCE_FILE)
             if source in records:
                 raise SystemExit(f"merge_frontend_coverage: {report} names {source} twice")
-            if not source.startswith(SOURCE_PREFIX):
-                raise SystemExit(f"merge_frontend_coverage: {report} names {source}, outside {SOURCE_PREFIX}")
+            if not source.startswith(SOURCE_PREFIXES):
+                outside = " and ".join(SOURCE_PREFIXES)
+                raise SystemExit(f"merge_frontend_coverage: {report} names {source}, outside {outside}")
             records[source] = current
             current = []
     if current:
