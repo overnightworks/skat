@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
+from agents.turn import StopOutcome
 from playwright.sync_api import expect
 
 from skat.engine.bidding import VALID_BIDS
@@ -57,6 +58,7 @@ from tests.support.sign_in_settings import A_CALLERS_GROUP
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator, Mapping
 
+    from agents.member import Standing
     from playwright.sync_api import FloatRect, Frame, Locator, Page
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
@@ -528,6 +530,35 @@ def expect_the_agents_switches_beside_its_plate(page: Page, frame: Frame, shots:
         page.screenshot(path=shots / f"agent-{width}x{height}.png")
 
 
+def expect_a_stopped_agents_plate_over_the_bid_panel(
+    page: Page,
+    frame: Frame,
+    table: BiddingTable,
+    seated: dict[int, Page],
+    agent: ListeningAgent,
+    standing: Standing,
+    name: str,
+) -> None:
+    """The agent on turn that states why it stopped has the fullest plate, which the owner's bid panel leaves free.
+    The owner bids and the other person passes until the auction waits for the agent, so the owner keeps the panel.
+    """
+    owner = seated[1]
+    chairs = table.answer_to(owner)["chairs"]
+    agent_seat = next(chair["seat"] for chair in chairs if chair["occupant_name"] == name)
+    while (turn := table.answer_to(owner)["hand"]["auction"]["turn_seat"]) != agent_seat:
+        if turn == 1:
+            step(owner, table, AuctionAction.BID, VALID_BIDS[0])
+        else:
+            step(seated[turn], table, AuctionAction.PASS)
+    agent.state_turn(standing, stopped=StopOutcome.BUDGET_SPENT)
+    expect(frame.locator(".chair:has(.ki) .stopped")).to_have_count(1)
+    expect(frame.locator(".chair:has(.ki) .tag.turn")).to_have_count(1)
+    for width, height in at_every_size(page, frame):
+        assert covered_by(frame, ".bid", (".chair:has(.ki) .card",)) == [], f"stopped at {width}x{height}"
+    agent.state_turn(standing)
+    expect(frame.locator(".chair .stopped")).to_have_count(0)
+
+
 @pytest.mark.parametrize(
     ("watching", "name"),
     [(False, "Leonardo"), (True, "Leonardo"), (False, "Wolfgang-Amadeus")],
@@ -560,7 +591,8 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
             viewer = open_person(server=framing_server, username=f"dora-{uuid.uuid4().hex[:8]}")
             watch(viewer, framing_server, path)
         call_through_the_api(owner, framing_server, path, name, INVITATION_WITHIN_SECONDS)
-        agent.accept(agent.invitation_within(owner, INVITATION_WITHIN_SECONDS))
+        standing = agent.invitation_within(owner, INVITATION_WITHIN_SECONDS)
+        agent.accept(standing)
         if not watching:
             sit_through_the_api(other, framing_server, path, 3)
         with in_a_call(viewer, browser_coverage, framing_server, table_id_of(path), page_errors) as (page, frame):
@@ -569,10 +601,11 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
             expect_the_agents_window_to_keep_its_place(page, frame, name)
             expect_the_agents_switches_beside_its_plate(page, frame, shots_in(output_path), name_fits=name_fits)
 
-            page.clock.pause_at(page.evaluate("Date.now()") + 1000)
-            table_id = table_id_of(path)
-            table = BiddingTable(framing_server, table_id, owner, owner, owner, owner)
+            table = BiddingTable(framing_server, table_id_of(path), owner, owner, owner, owner)
             seated = {1: owner, 2 if watching else 3: other}
+            if not watching:
+                expect_a_stopped_agents_plate_over_the_bid_panel(page, frame, table, seated, agent, standing, name)
+            page.clock.pause_at(page.evaluate("Date.now()") + 1000)
             nudge_the_agent_the_auction_waits_for(table, seated, name, server_clock)
             expect(frame.locator(".grumble")).to_have_count(1)
             expect(frame.locator(".rung")).to_have_count(1)
