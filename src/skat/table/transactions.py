@@ -45,6 +45,12 @@ class TableTransaction(MemberBook, Protocol):
 
     def table(self, table_id: TableId) -> TableRecord | EndedTable | None: ...
 
+    def unlocked_table(self, table_id: TableId) -> TableRecord | EndedTable | None:
+        """The table with no lock on its row, for a reader that must hold no command back: its statements may see
+        different moments.
+        """
+        ...
+
     def game_cards(self, table_id: TableId, series_number: int, number: int) -> GameCards | None:
         """The cards of the `number`th game of the table's series `series_number`; None for a game stored without
         them, and for a number no game has.
@@ -227,7 +233,7 @@ class TableTransaction(MemberBook, Protocol):
     def tables_of(self, account_id: str) -> tuple[TableVersion, ...]:
         """The live tables the account holds a chair at, each with its version, turn statement times and nudge times, in
         id order; no row is locked, so the list is a candidate list: a table may end or a chair move before the caller
-        uses it, and a caller that shows more than the table ids reads each table again under its lock.
+        uses it.
         """
         ...
 

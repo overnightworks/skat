@@ -126,6 +126,9 @@ class FakeTableStore:
     def table(self, table_id: TableId) -> TableRecord | EndedTable | None:
         return self.tables.get(table_id.value)
 
+    def unlocked_table(self, table_id: TableId) -> TableRecord | EndedTable | None:
+        return self.table(table_id)
+
     def game_cards(self, table_id: TableId, series_number: int, number: int) -> GameCards | None:
         table = self.table(table_id)
         played = None if table is None else played_series_of(table)

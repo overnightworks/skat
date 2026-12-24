@@ -689,7 +689,8 @@ def standings_of(
     """Every table the agent holds a chair at or has an open invitation to, from one read; the read forgets an
     ended call of the agent, or an invitation that ran out, once it was told long enough by `now`, and reads each
     table it holds a chair at again for its chairs and whether a hand was dealt, to state it as `standing_state_at`
-    does.
+    does. That read takes no lock on the table's row, so it holds no command back; a table that no longer seats the
+    agent by then is left out.
     """
     with transactions.begin() as transaction:
         entries = transaction.locked_book_entries_of(agent_account)
@@ -697,9 +698,11 @@ def standings_of(
         for before, after in zip(entries, kept, strict=True):
             if after != before:
                 transaction.save_book_entry(after)
-        read_tables = (transaction.table(each.table_id) for each in transaction.tables_of(agent_account))
+        read_tables = (transaction.unlocked_table(each.table_id) for each in transaction.tables_of(agent_account))
         held: dict[TableId, HeldState] = {
-            table.id: standing_state_at(table, streaming) for table in read_tables if isinstance(table, TableRecord)
+            table.id: standing_state_at(table, streaming)
+            for table in read_tables
+            if isinstance(table, TableRecord) and seat_of(table, agent_account) is not None
         }
     return standings_among(kept, held, serves_view=serves_view, now=now)
 

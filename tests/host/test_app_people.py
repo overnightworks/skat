@@ -64,10 +64,10 @@ class PeopleCall(Enum):
         return client.request(method, PEOPLE_PATH_PREFIX + path.format(subject=subject), headers=headers)
 
 
-# What an admitted call answers: the export is built, the dry run and the erasure fail before anything changes.
+# What an admitted call answers: the export is built and the dry run counts, the erasure fails before anything changes.
 ADMITTED_ANSWERS = {
     PeopleCall.EXPORT: HTTPStatus.OK,
-    PeopleCall.DRY_RUN: HTTPStatus.INTERNAL_SERVER_ERROR,
+    PeopleCall.DRY_RUN: HTTPStatus.OK,
     PeopleCall.ERASURE: HTTPStatus.INTERNAL_SERVER_ERROR,
 }
 
@@ -206,15 +206,36 @@ def test_an_admin_gets_a_zip_whose_export_json_holds_what_skat_keeps_about_the_p
         assert [value for value in names if value in written] == []
 
 
-def test_an_export_while_the_database_is_unreachable_answers_503_with_retry_after(
-    serving, database_url, relay_in_front_of
+def test_a_dry_run_answers_the_counts_and_her_sessions_and_logs_no_name(serving):
+    with serving() as skat:
+        seed_people(skat.engine)
+        with skat.stores.transaction() as entry:
+            account = entry.accounts.get(ANNA)
+        signed_in_member(skat.stores, installed_web_auth_config(skat.client.app), account=account)
+        token = skat.issuer.people_token()
+
+        with logline.testing.captured("skat") as logs:
+            answer = PeopleCall.DRY_RUN.request(skat.client, ANNA, bearer(token))
+
+        counted = answer.json()
+        assert (answer.status_code, counted["subject"], counted["dry_run"]) == (HTTPStatus.OK, ANNA, True)
+        assert {(each["kind"], each["count"]) for each in counted["kinds"]} >= {("session", 1), ("receipt", 3)}
+        assert {"kind": "table", "count": 3, "action": "redact"} in counted["affects_others"]
+        written = json.dumps(logs.all())
+        names = (ANNA, PEOPLE_CALLER_SUBJECT, "Anna", token)
+        assert [value for value in names if value in written] == []
+
+
+@pytest.mark.parametrize("call", [PeopleCall.EXPORT, PeopleCall.DRY_RUN])
+def test_a_read_of_a_person_while_the_database_is_unreachable_answers_503_with_retry_after(
+    serving, database_url, relay_in_front_of, call
 ):
     relay = relay_in_front_of(database_url)
     with serving(served_database=relay.url) as skat:
         token = bearer(skat.issuer.people_token())
         relay.sever()
 
-        answer = PeopleCall.EXPORT.request(skat.client, UNKNOWN_SUBJECT, token)
+        answer = call.request(skat.client, UNKNOWN_SUBJECT, token)
 
         assert (answer.status_code, "retry-after" in answer.headers) == (HTTPStatus.SERVICE_UNAVAILABLE, True)
         relay.forward()

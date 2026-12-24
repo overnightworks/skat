@@ -10,14 +10,34 @@ from agents.calling import ControlOutcome, OfferState
 from agents.member import INVITATION_SECONDS, AcceptInvitationRefusal, StandingState
 from sqlalchemy import text
 
+from skat.store.migrate import create_store_engine
 from skat.store.tables import PostgresTableTransactions
 from skat.table.member_place import ENDED_CALL_KEPT, Acceptance, CallOffer, EndedRow
-from skat.table.records import Actor, CreateTable, OccupantKind, SitDown, TableId
+from skat.table.records import (
+    Actor,
+    CreateTable,
+    Ending,
+    EndReason,
+    HandProgress,
+    OccupantKind,
+    SitDown,
+    StandUp,
+    TableId,
+)
+from skat.table.rules import STAND_UP
 from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.calls import call_facts, viewer_of
-from tests.support.faulty_tables import BothReadBeforeEitherWrites
-from tests.support.table_rows import POSTGRES_EMPTY_SECONDS, lapse_the_empty_wait
+from tests.support.faulty_tables import HANG_DEADLINE_SECONDS, WAIT_DEADLINE_SECONDS, BothReadBeforeEitherWrites
+from tests.support.played_game import table_in, with_agents
+from tests.support.postgres import created_database
+from tests.support.seeded_people import store_record
+from tests.support.table_rows import (
+    POSTGRES_EMPTY_SECONDS,
+    WorkInAThread,
+    lapse_the_empty_wait,
+    statements_of,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -109,6 +129,98 @@ class TestTheBookAcrossARestart:
         assert [
             standing.state for standing in restarted.standings_of(BACH.account_id, serves_view=False, streaming=None)
         ] == [StandingState.ACTIVE]
+
+
+def mozart_seated_by_an_accept(service, table_id):
+    """Mozart in a chair it took by accepting its call, so the book keeps its row."""
+    offer = invite(service, table_id, MOZART)
+    assert accept(service, table_id, MOZART, offer).refusal is None
+
+
+def states_of_mozart(service):
+    return [each.state for each in service.standings_of(MOZART.account_id, serves_view=False, streaming=None)]
+
+
+class TestAStandingTakesNoTableLock:
+    def test_it_finishes_while_another_transaction_holds_the_tables_row_and_then_takes_the_agents_book_row(
+        self, service, database_url, table_id
+    ):
+        mozart_seated_by_an_accept(service, table_id)
+        holder = create_store_engine(database_url)
+        try:
+            with PostgresTableTransactions(holder).begin() as transaction:
+                transaction.locked_table(TableId(table_id))
+                reader = WorkInAThread(lambda: states_of_mozart(service))
+                reader.start()
+                reader.join(WAIT_DEADLINE_SECONDS)
+                answered_while_held = not reader.is_alive()
+                transaction.locked_book_entry(TableId(table_id), MOZART.account_id)
+            reader.join(HANG_DEADLINE_SECONDS)
+        finally:
+            holder.dispose()
+
+        assert (answered_while_held, reader.outcome) == (True, [[StandingState.ACTIVE]])
+
+    @pytest.mark.parametrize(
+        ("agent_seats", "change", "undisturbed"),
+        [
+            pytest.param((1,), "end", StandingState.PAUSED, id="the table ends"),
+            pytest.param((1, 2, 3), "stand up", StandingState.ACTIVE, id="the agent stands up"),
+        ],
+    )
+    def test_a_change_after_any_statement_of_the_read_is_one_standing_or_none(
+        self, postgres_template, agent_seats, change, undisturbed
+    ):
+        def read(number):
+            return self.a_standing_read_while_the_table_changes_after(postgres_template, number, agent_seats, change)
+
+        statements, untouched = read(None)
+        answers = [read(number)[1] for number in range(1, statements + 1)]
+
+        assert untouched == [undisturbed]
+        assert all(states in ([], [undisturbed]) for states in answers)
+        assert answers[1] == []  # the second statement lists the agent's tables
+
+    @staticmethod
+    def a_standing_read_while_the_table_changes_after(template, number, agent_seats, change):
+        """The agent at seat 1 reads its standing at a dealt table where nobody streams, with agents in `agent_seats`
+        and people in the rest; the change comes after the statement. It sat down without a call, so the read holds no
+        book row.
+        """
+        record = with_agents(table_in(HandProgress()), *agent_seats, owner_account=OPENER.account_id)
+        seated = record.chairs[0].occupant
+        agent = Actor(account_id=seated.account_id, display_name=seated.display_name, kind=seated.kind)
+        with created_database(template) as url:
+            engine, writer = create_store_engine(url), create_store_engine(url)
+            service = TableService(PostgresTableTransactions(engine), now=lambda: START)
+            with PostgresTableTransactions(writer).begin() as transaction:
+                store_record(transaction, record, played_at=START)
+
+            def end_the_table():
+                with PostgresTableTransactions(writer).begin() as transaction:
+                    transaction.locked_table(record.id)
+                    transaction.end_table(record.id, START, Ending(EndReason.CLOSED))
+
+            def stand_up():
+                leaving = TableService(PostgresTableTransactions(writer), now=lambda: START)
+                leaving.run(STAND_UP, agent, StandUp("command-stand", record.id.value), streaming())
+
+            def change_after(sent):
+                if sent == number:
+                    changed = WorkInAThread({"end": end_the_table, "stand up": stand_up}[change])
+                    changed.start()
+                    changed.join(WAIT_DEADLINE_SECONDS)
+                    assert not changed.is_alive()
+
+            def states():
+                standings = service.standings_of(agent.account_id, serves_view=False, streaming={})
+                return [each.state for each in standings]
+
+            try:
+                return statements_of(engine, states, change_after)
+            finally:
+                engine.dispose()
+                writer.dispose()
 
 
 class TestRetention:
