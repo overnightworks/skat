@@ -1,0 +1,7 @@
+claim_id = "a1286d6511754aaa9a2d6c7ff8905478"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "72505094bfcc29d8683aed80105f2651584421d7"
+branch = "claude/issue-1460-port-contract"
+scope = ["quality/baseline.toml", "tests/store/test_tables_port.py", "tests/support/fake_tables.py"]
+opened_commit = "66f730fc28119a0aa047a23e0f918dc3d682ee7e"
