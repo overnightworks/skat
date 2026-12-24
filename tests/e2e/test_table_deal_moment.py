@@ -36,8 +36,10 @@ UPRIGHT_PHONES = [
     pytest.param(PHONE, id="390x844"),
 ]
 PLAYERS = ("anna", "ben", "cleo")
-# Three at a table whose names an upright phone's badge cannot hold, whoever of them gives.
+# Three at a table whose names an upright phone's badge cannot hold, whoever of them gives, and three whose names it
+# holds: first names as most people bear them, the picture's own dealer among them.
 LONG_NAMES = ("maximiliane-katharina", "friedrich-wilhelm", "annegret-hildegard")
+SHORT_NAMES = ("Jonas", "Felix", "Marie")
 MOVES = "no-preference"
 ASKS_FOR_LESS = "reduce"
 SKAT = text(SOURCE_LANGUAGE, "table.sheetSkat")
@@ -186,12 +188,24 @@ def test_the_felt_names_the_steps_and_the_badge_the_dealer_and_the_game_until_th
     expect_no_deal_shown(seen, e2e_server)
 
 
+@pytest.mark.parametrize(
+    ("names", "name_stands_whole"),
+    [
+        pytest.param(SHORT_NAMES, True, id="a-short-name-stands-whole"),
+        pytest.param(LONG_NAMES, False, id="a-long-name-gives-way"),
+    ],
+)
 @pytest.mark.parametrize("form_factor", UPRIGHT_PHONES)
 def test_only_a_long_dealers_name_gives_way_in_an_upright_phones_badge_and_the_headers_keys_keep_their_width(
-    open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str], form_factor: dict[str, Any]
+    open_person: Callable[..., Page],
+    e2e_server: RunningServer,
+    page_errors: list[str],
+    form_factor: dict[str, Any],
+    names: tuple[str, str, str],
+    name_stands_whole: bool,
 ) -> None:
     seen, _others = dealt_while_a_page_looks_on(
-        open_person, e2e_server, page_errors, form_factor, names=LONG_NAMES, watcher="dora"
+        open_person, e2e_server, page_errors, form_factor, names=names, watcher="dora"
     )
     dealer, game = dealer_and_game(seen, e2e_server)
     around_the_name = gives(dealer).replace(dealer, "").strip()
@@ -202,7 +216,7 @@ def test_only_a_long_dealers_name_gives_way_in_an_upright_phones_badge_and_the_h
     tap_the_page(seen)
     expect_no_deal_shown(seen, e2e_server)
 
-    assert [name["whole"], around["whole"], game_line["whole"]] == [False, True, True]
+    assert [name["whole"], around["whole"], game_line["whole"]] == [name_stands_whole, True, True]
     # Three rows at most: who gives in one, the game line in up to two.
     assert len(name["rows"]) == 1
     assert around["rows"] == name["rows"]

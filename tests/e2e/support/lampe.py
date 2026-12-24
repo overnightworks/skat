@@ -231,14 +231,21 @@ def badge_lines(scope: Scope) -> Locator:
 
 
 # How the badge draws each phrase it is asked for: the rows the phrase's text takes, as their tops in whole pixels, and
-# whether every row lies inside the badge's box, give or take a pixel. What an ellipsis or a clamp cuts off is still
-# laid out, past that box, so a phrase the badge cuts is not whole.
+# whether every row lies, give or take a pixel, inside the badge's box and the box of each element around the phrase
+# that cuts what it cannot hold. What an ellipsis or a clamp cuts off is still laid out, past the box that cuts it, so
+# a phrase the badge cuts is not whole, however little of it is missing.
 PHRASES_IN_THE_BADGE = """(phrases) => {
     const badge = document.querySelector("main[data-look='lampe'] .badge");
-    const box = badge.getBoundingClientRect();
-    const inside = (row) =>
+    const inside = (row, box) =>
         row.left >= box.left - 1 && row.right <= box.right + 1
         && row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+    const boxesThatCut = (text) => {
+        const boxes = [badge.getBoundingClientRect()];
+        for (let holder = text.parentElement; holder !== badge; holder = holder.parentElement) {
+            if (getComputedStyle(holder).overflowX !== "visible") boxes.push(holder.getBoundingClientRect());
+        }
+        return boxes;
+    };
     const texts = [];
     const walker = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) texts.push(walker.currentNode);
@@ -248,7 +255,11 @@ PHRASES_IN_THE_BADGE = """(phrases) => {
         range.setStart(text, text.data.indexOf(phrase));
         range.setEnd(text, text.data.indexOf(phrase) + phrase.length);
         const rows = [...range.getClientRects()];
-        return { rows: [...new Set(rows.map((row) => Math.round(row.top)))], whole: rows.every(inside) };
+        const boxes = boxesThatCut(text);
+        return {
+            rows: [...new Set(rows.map((row) => Math.round(row.top)))],
+            whole: rows.every((row) => boxes.every((box) => inside(row, box))),
+        };
     });
 }"""
 

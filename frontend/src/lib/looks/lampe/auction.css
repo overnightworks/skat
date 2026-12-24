@@ -833,3 +833,11 @@
         overflow: hidden;
     }
 }
+
+/* A phone held upright leaves that one row too little for a first name beside its verb, so there who gives stands in
+   the game line's size: a name as most people bear one is whole, and only a longer one gives way. */
+@media (orientation: portrait) and (max-width: 599px) {
+    [data-look="lampe"] .badge .says.deal b {
+        font-size: calc(12 * var(--u));
+    }
+}
