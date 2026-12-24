@@ -1,8 +1,0 @@
-claim_id = "e860b89c26f24e5489212aad5c954880"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "23d3998001a8ee4a9e464fd65f5265ddeb08d8a0"
-branch = "claude/issue-1438-push-switch"
-scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "docs/mockups/table.html", "frontend/src/app.d.ts", "frontend/src/lib/catalogs", "frontend/src/lib/looks/lampe/sound.css", "frontend/src/lib/start.css", "frontend/src/lib/table/SoundButton.svelte", "frontend/src/lib/table/SoundPanel.svelte", "frontend/src/lib/ui/SkatAccountMenu.svelte", "frontend/src/lib/webPush.svelte.ts", "frontend/src/lib/words", "frontend/src/routes/(start)/+layout.svelte", "frontend/vite.config.ts", "scripts/merge_frontend_coverage.py", "sonar-project.properties", "src/skat/web/words.py"]
-opened_commit = "d3ed46c0d1370fdfac4427e378381857a5f274ee"
-whole_reason = "About 400 lines in ten files that do not split: every part either stores a device's row or takes it away again, and a switch without its sign-out, its failures or its visit would leave rows behind."
