@@ -78,6 +78,7 @@ INVITATION_WITHIN_SECONDS = 20
 NEAR_SEAT = 3
 CARDS_LAID = 2
 WINDOWS = ".chair > .portrait"
+FAR_CHAIRS = ".chair:is([data-place='left'], [data-place='right'])"
 # Everything of Skat that stands on the table; a thrown emote, the result card and a panel the viewer opened apart.
 MARKS = (
     ".chair .card",
@@ -206,6 +207,14 @@ def rings_of(frame: Frame) -> list[dict[str, Any]]:
     )
 
 
+def expect_the_bid_panel_under_the_far_chairs(page: Page, frame: Frame) -> None:
+    """At every size the bid panel leaves each far plate and its backs free, and no far coaster lies under a word."""
+    plates_and_backs = (f"{FAR_CHAIRS} .card", f"{FAR_CHAIRS} .backs i:not(.leaving)")
+    for width, height in at_every_size(page, frame):
+        assert covered_by(frame, ".bid", plates_and_backs) == [], f"{width}x{height}"
+        assert covered_by(frame, f"{FAR_CHAIRS} .bubble", (f"{FAR_CHAIRS} .tap",)) == [], f"{width}x{height}"
+
+
 def expect_the_look_s_rings(frame: Frame) -> None:
     """Each window wears its ring, and the ring of a see-through one is neither dimmed nor greyed."""
     for chair in rings_of(frame):
@@ -310,7 +319,8 @@ def expect_the_windows_clear_through_a_nudge(
         expect(table_frame.locator(".grumble")).to_have_count(1)
         expect_nothing_of_skat_in_a_window(shown, table_frame, shots, state, held=True)
         for width, height in at_every_size(shown, table_frame, held=True):
-            hidden = covered_by(table_frame, ".chair :is(.name, .ki)", (".chair .rung", ".chair .grumble"))
+            over_a_name = (".chair .rung", ".chair .grumble", ".chair .bubble")
+            hidden = covered_by(table_frame, ".chair :is(.name, .ki)", over_a_name)
             assert hidden == [], f"{state} at {width}x{height}"
     near = watching.locator(".chair[data-place='near']")
     for width, height in at_every_size(watching_page, watching, held=True):
@@ -364,6 +374,7 @@ def test_nothing_of_skat_lies_in_a_window_through_play_bidding_a_coaster_and_a_n
         expect(frame.locator(".chair[data-out='true']")).to_have_count(1)
         expect_the_rings_once_placed(page, frame)
         expect_nothing_of_skat_in_a_window(page, frame, shots, "bidding")
+        expect_the_bid_panel_under_the_far_chairs(page, frame)
 
     with (
         in_a_call(nudger, browser_coverage, framing_server, table_id, page_errors) as (page, frame),
@@ -496,7 +507,12 @@ def expect_the_agents_window_to_keep_its_place(page: Page, frame: Frame, name: s
     expect_the_look_s_rings(frame)
 
 
-def expect_the_agents_switches_beside_its_plate(page: Page, frame: Frame, shots: Path) -> None:
+def expect_the_agents_name_whole(frame: Frame, size: str) -> None:
+    whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
+    assert whole, f"the agent's name is cut off at {size}"
+
+
+def expect_the_agents_switches_beside_its_plate(page: Page, frame: Frame, shots: Path, *, name_fits: bool) -> None:
     """At every size the agent's window holds the call's switches and its plate keeps the name and the AI mark."""
     for width, height in at_every_size(page, frame):
         box = frame.locator(".chair:has(.ki) > .portrait").bounding_box()
@@ -506,13 +522,17 @@ def expect_the_agents_switches_beside_its_plate(page: Page, frame: Frame, shots:
         assert shown_width >= SWITCHES_WIDTH, f"{width}x{height}"
         assert shown_height > SWITCHES_HEIGHT, f"{width}x{height}"
         assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == []
-        whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
-        assert whole, f"the agent's name is cut off at {width}x{height}"
+        if name_fits:
+            expect_the_agents_name_whole(frame, f"{width}x{height}")
         assert covered_by(frame, WINDOWS, MARKS) == [], f"agent at {width}x{height}"
         page.screenshot(path=shots / f"agent-{width}x{height}.png")
 
 
-@pytest.mark.parametrize("watching", [False, True], ids=["seated", "watching"])
+@pytest.mark.parametrize(
+    ("watching", "name"),
+    [(False, "Leonardo"), (True, "Leonardo"), (False, "Wolfgang-Amadeus")],
+    ids=["seated", "watching", "seated-long-name"],
+)
 @pytest.mark.usefixtures("realm_reusing_refresh_tokens")
 def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_and_ai_mark(
     open_person: Callable[..., Page],
@@ -523,12 +543,14 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
     output_path: str,
     server_clock: WaitedClock,
     watching: bool,
+    name: str,
 ) -> None:
+    # A longer name than a plate holds ends in an ellipsis; its AI mark stays uncovered like any other.
+    name_fits = name == "Leonardo"
     owner = open_person(server=framing_server, username=f"felix-{uuid.uuid4().hex[:8]}", groups=(A_CALLERS_GROUP,))
     path = open_new_table(owner, framing_server)
     other = open_person(server=framing_server, username=f"ben-{uuid.uuid4().hex[:8]}")
     watch(other, framing_server, path)
-    name = "Leonardo"
     agent = ListeningAgent(framing_server, member_of(owner).account.id, name, f"agent-{uuid.uuid4().hex[:8]}")
     viewer = owner
     try:
@@ -545,7 +567,7 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
             expect(frame.locator(".chair .ki")).to_have_count(1)
             expect(frame.locator(".chair[data-place='near'] .ki")).to_have_count(int(watching))
             expect_the_agents_window_to_keep_its_place(page, frame, name)
-            expect_the_agents_switches_beside_its_plate(page, frame, shots_in(output_path))
+            expect_the_agents_switches_beside_its_plate(page, frame, shots_in(output_path), name_fits=name_fits)
 
             page.clock.pause_at(page.evaluate("Date.now()") + 1000)
             table_id = table_id_of(path)
@@ -558,8 +580,8 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
                 page.screenshot(path=shots_in(output_path) / f"agent-nudged-{width}x{height}.png")
                 assert covered_by(frame, ".chair:has(.ki) :is(.name, .ki)", OVER_A_PLATE) == [], f"{width}x{height}"
                 assert covered_by(frame, WINDOWS, MARKS) == [], f"agent nudged at {width}x{height}"
-                whole = frame.locator(".chair:has(.ki) .name").evaluate("name => name.scrollWidth <= name.clientWidth")
-                assert whole, f"the nudged agent's name is cut off at {width}x{height}"
+                if name_fits:
+                    expect_the_agents_name_whole(frame, f"{width}x{height} once nudged")
     finally:
         agent.close()
     assert page_errors == []

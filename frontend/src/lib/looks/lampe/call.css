@@ -4,8 +4,9 @@
 [data-look="lampe"][data-framed="true"] {
     --window-radius: calc(16 * var(--u));
     --window-width: calc(112 * var(--u));
-    /* A short frame shortens the window, never its width, so the trick keeps its place on the felt. */
-    --window-height: clamp(calc(84 * var(--u)), calc(100dvh - 600 * var(--u)), calc(140 * var(--u)));
+    /* A short frame shortens the window, never its width, so the trick keeps its place on the felt and the bid panel
+       ends under the far chairs. */
+    --window-height: clamp(calc(66 * var(--u)), calc(100dvh - 610 * var(--u)), calc(140 * var(--u)));
     --own-window-width: calc(56 * var(--u));
     --own-window-height: calc(72 * var(--u));
     --window-ring: 0 0 0 calc(2 * var(--u)) rgba(255, 236, 200, 0.4);
@@ -294,6 +295,54 @@
 
     [data-look="lampe"][data-framed="true"] .chair[data-place="near"]:not([data-mine="true"]) .rung {
         translate: 0 -100%;
+    }
+}
+
+/* A short upright frame has no room for all of that above the bid panel: the own window shortens and the panel closes
+   up, which lowers its upper edge, and a far plate shows the marks and tags in one row under the name. */
+@media (orientation: portrait) and (min-aspect-ratio: 13/25) {
+    [data-look="lampe"][data-framed="true"] {
+        --own-window-height: calc(40 * var(--u));
+    }
+
+    /* On the lower own bar the name stands at the foot and what the chair says a little higher, so the name stays
+       readable under it. */
+    [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] .card {
+        align-self: end;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] :is(.bubble, .seat-stamp) {
+        top: calc(-20 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .bid {
+        gap: calc(4 * var(--u));
+        padding-block: calc(7 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) {
+        row-gap: calc(3 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .card {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        align-items: center;
+        gap: calc(3 * var(--u)) calc(6 * var(--u));
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) :is(.who, .tags) {
+        display: contents;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .name {
+        flex-basis: 100%;
+    }
+
+    [data-look="lampe"][data-framed="true"] .chair[data-place="right"] .card {
+        justify-content: flex-end;
+        text-align: right;
     }
 }
 
