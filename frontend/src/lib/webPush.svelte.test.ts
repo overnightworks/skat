@@ -687,6 +687,18 @@ describe("signing out", () => {
         expect(browser.requests).toEqual(["ASK", ASK_KEY]);
         expect(browser.reloads).toBe(0);
     });
+
+    it("reloads again for an ended session once the back/forward cache brings the page back", async () => {
+        const browser = fakeBrowser();
+        browser.status.key = 401;
+        const page = await openPage();
+        signOutThrough(page);
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+
+        await page.turnPushOn();
+
+        expect(browser.reloads).toBe(1);
+    });
 });
 
 describe("where no push can be had", () => {
