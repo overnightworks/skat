@@ -1,8 +1,0 @@
-claim_id = "06fff673621b407391ec208705e3fc22"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "67fe4f1f08da12db7c8edc6c8c4563c26eaf1e36"
-branch = "claude/issue-1480-idle-requests"
-scope = ["tests/e2e"]
-opened_commit = "60ad47585795cb8103d2505f4a79a317522d2acb"
-whole_reason = "Both fixes sit in the browser tests' shared helpers and their callers; split, two lanes would touch the same support modules."
