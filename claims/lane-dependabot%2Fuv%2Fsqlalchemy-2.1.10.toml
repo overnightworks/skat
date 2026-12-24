@@ -1,7 +1,0 @@
-claim_id = "0d490f382c8747a18bfeb3728e99b462"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
-role = "builder"
-base = "9a30b162880d364de8e0bcc43bbeb9153697bc86"
-branch = "dependabot/uv/sqlalchemy-2.1.10"
-scope = ["uv.lock"]
-opened_commit = "26be7e41fed5a2b318134ee09b62d009a57710b7"
