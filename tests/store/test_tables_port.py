@@ -347,9 +347,10 @@ class TestReceiptsAndRollback:
     def test_a_second_receipt_under_one_command_id_is_refused_and_the_first_stays(self, transactions):
         record = opened(transactions)
         receipted(transactions, a_receipt(record, "one"))
+        second = a_receipt(record, "one", command="stand")
 
         with pytest.raises(DuplicateReceiptError):
-            receipted(transactions, a_receipt(record, "one", command="stand"))
+            receipted(transactions, second)
 
         assert replayed(transactions, "one").command == "sit"
 
