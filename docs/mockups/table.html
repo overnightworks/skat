@@ -1334,7 +1334,7 @@ const IDEAS=[
   ['🤖','Agenten rufen','Im Menü „⋯“ öffnet „Agenten“ unter „Tisch“ die Liste des Kits in einer Tafel für sich: „Rufen“ setzt Nova auf den freien Stuhl, „Bitten zu gehen“ schickt sie weg; wer kein Recht an einem Agenten hat, sieht keine Zeile. (#315)','agents-strip, agents-list,agents-calling, agents-here, agents-refused, agents-empty, agents-framed, agents-leave'],
   ['🪑','Freier Platz im Spiel','Geht ein Agent mitten im Spiel, wird sein Stuhl frei, seine Karten warten daneben und niemand ist dran; wer sich setzt, übernimmt Karten und Zug, die anderen sehen „Lena spielt weiter“. (#314)','lobby-seat-open (start.html)'],
   ['⏹','Spiel abbrechen','Solange ein Stuhl frei ist, bietet das Menü unter „Spiel“ „Abbrechen“ mit einem zweiten Tipp wie „Aufgeben“; die anderen antworten „Abbrechen“ oder „Warten“, und der Filz wird leer. (#332)','abort-offer, abort-asked, abort-waits, abort-done'],
-  ['🔊','Ton und Bewegung','Ein runder Lautsprecher oben am Tisch öffnet die Tafel: Ton an oder aus, Lautstärke, die Klänge „Leise“, „Stammtisch“ oder „Funkeln“, die Bewegung „dezent“ oder „verspielt“, Stimme, letzter Stich, „Du bist dran“ im Hintergrund und Vibration; gemerkt auf diesem Gerät, durchgestrichen, wenn der Ton aus ist. (#376)','sound-button, sound-panel'],
+  ['🔊','Ton und Bewegung','Ein runder Lautsprecher oben am Tisch öffnet die Tafel: Ton an oder aus, Lautstärke, die Klänge „Leise“, „Stammtisch“ oder „Funkeln“, die Bewegung „dezent“ oder „verspielt“, Stimme, letzter Stich, „Du bist dran“ im Hintergrund, „Du bist dran“ als Push, wenn Skat zu ist, und Vibration; gemerkt auf diesem Gerät, durchgestrichen, wenn der Ton aus ist. (#376, #1315)','sound-button, sound-panel, sound-push-working, sound-push-on, sound-push-failed, sound-push-offfailed, sound-push-blocked, sound-push-home, sound-push-unsupported'],
   ['🏖','Stil Strandbar','Ein zweiter Stil für den Tisch, von einer sitzenden Person am Tisch gewählt und für alle am Tisch geltend: Strand bei Abenddämmerung, runder Barhocker-Tisch aus hellem Holz mit Rattanrand, Strohuntersetzer, eigene Kartenrücken, dazu Meeresrauschen. Klassik bleibt der Standard.','strand-auction, strand-trick, strand-result, strand-choose'],
   ['🏠','Zurück zur Lobby','Ein runder Pfeil links oben bringt dich in die Lobby, ohne dass du aufstehst; die Zuschauer stehen rechts oben neben „⋯“, und eine Zahl am Knopf zeigt, dass ein anderer Tisch dich braucht.','s3-mine, rules-points, home-badge'],
   ['➜','Schieberamsch','Nach drei Pässen wird Ramsch: wer dran ist, nimmt den Skat und legt zwei Karten zurück oder schiebt ihn ungesehen weiter; die Tafel nennt, wie oft geschoben wurde, und die Ergebniskarte zeigt, wie der Verlust entsteht, bis zu Jungfrau und Durchmarsch.','push-mine, push-discard, push-wait, push-taken, push-pushed, push-agent, push-flat, push-watch, push-open, ramsch-play, ramsch-lost, ramsch-other, ramsch-jungfrau, ramsch-durchmarsch, ramsch-list, rules-ramsch'],
@@ -2758,7 +2758,19 @@ const soundTable=(d,w,o={})=>{const L=seatsOf(d);
 /* the panel: what a player chooses, per device; rows are data, the panel only draws them */
 const SOUND_CHOICES={sound:['Leise','Stammtisch','Funkeln'],motion:['dezent','verspielt'],last:['wegfegen','liegen lassen']};
 const REDUCED_NOTE='Dein Gerät sagt „Bewegung reduzieren“. Darum zeigt Skat jeden Zustand sofort.';
-const soundState=(o={})=>({muted:false,volume:70,sound:'Stammtisch',motion:'verspielt',voice:true,last:'wegfegen',background:false,vibration:false,reduced:false,replay:false,...o});
+/* push to this device while Skat is closed: one row under the background switch, its sentence saying what holds; in a call there is no row */
+const PUSH_ONLY_TEST='Vorerst kommt nur eine Testnachricht.',PUSH_FAILED='Das hat nicht geklappt. Versuch es noch einmal.',PUSH_BLOCKED='Benachrichtigungen sind für Skat gesperrt. Das änderst du in den Einstellungen.',PUSH_HOME='Leg Skat auf den Home-Bildschirm, dann geht es.',PUSH_UNSUPPORTED='Dieser Browser kann das nicht.';
+const PUSH_STATES={
+  off:{on:false,note:PUSH_ONLY_TEST},
+  working:{on:false,cls:'working',note:'Einen Moment …'},
+  on:{on:true,note:PUSH_ONLY_TEST},
+  failed:{on:false,cls:'failed',note:PUSH_FAILED},
+  offFailed:{on:true,cls:'failed',note:PUSH_FAILED},
+  blocked:{on:false,cls:'off-limits',note:PUSH_BLOCKED},
+  home:{on:false,cls:'off-limits',note:PUSH_HOME},
+  unsupported:{on:false,cls:'off-limits',note:PUSH_UNSUPPORTED},
+};
+const soundState=(o={})=>({muted:false,volume:70,sound:'Stammtisch',motion:'verspielt',voice:true,last:'wegfegen',background:false,push:PUSH_STATES.off,vibration:false,reduced:false,replay:false,...o});
 const soundRows=(s,o={})=>[
   {kind:'switch',label:'Ton',on:!s.muted},
   {kind:'volume',label:'Lautstärke',value:s.volume},
@@ -2768,12 +2780,13 @@ const soundRows=(s,o={})=>[
   {kind:'switch',label:'Stimme',on:s.voice},
   {kind:'choice',label:'Letzter Stich',options:SOUND_CHOICES.last,picked:s.last},
   {kind:'switch',label:'Du bist dran im Hintergrund',on:s.background},
+  ...(s.push?[{kind:'switch',label:'Du bist dran, wenn Skat zu ist',...s.push}]:[]),
   {kind:'switch',label:'Vibration',on:s.vibration},
 ];
 const soundSwitch=(on)=>`<span class="snd-sw ${on?'on':''}" aria-hidden="true"><i>${I.check}</i></span>`;
 const soundRow={
   note:(r)=>`<p class="snd-note snd-table-note">${r.text}</p>`,
-  switch:(r)=>`<div class="snd-row" role="switch" tabindex="0" aria-checked="${r.on}"><b>${r.label}</b>${soundSwitch(r.on)}</div>`,
+  switch:(r)=>`<div class="snd-row ${r.note?'noted':''} ${r.cls||''}" role="switch" tabindex="0" aria-checked="${r.on}"${/working|off-limits/.test(r.cls||'')?' aria-disabled="true"':''}><b>${r.label}</b>${soundSwitch(r.on)}${r.note?`<p class="snd-note">${r.note}</p>`:''}</div>`,
   volume:(r)=>`<div class="snd-row vol"><b>${r.label}</b><span class="val">${r.value}</span><div class="snd-slider" role="slider" tabindex="0" aria-label="${r.label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.value}" style="--vol:${r.value}"><i></i><u></u></div></div>`,
   look:(r)=>`<div class="snd-row stack look" data-row="${r.label}" role="radiogroup" aria-label="${r.label}"><b>${r.label}</b><div class="snd-look">${r.options.map(o=>`<span class="${o.name===r.picked?'on':''}" role="radio" aria-checked="${o.name===r.picked}" tabindex="0">${o.preview}<em>${o.name===r.picked?I.check:''}${o.name}</em></span>`).join('')}</div></div>`,
   choice:(r)=>`<div class="snd-row stack ${r.greyed?'greyed':''}" data-row="${r.label}" role="radiogroup" aria-label="${r.label}"${r.greyed?' aria-disabled="true"':''}><b>${r.label}</b>${r.played?`<span class="snd-played">${I.speaker}spielt einmal</span>`:''}`
@@ -2795,7 +2808,17 @@ const SOUND_SCENES=[
   ['sound-panel','Ton: die Tafel',[360,390,1280],(d,w)=>soundTable(d,w,{open:true,over:soundPanel(d,soundRows(soundState()))}),
     ['Felix tippt auf den Lautsprecher: die Tafel „Ton und Bewegung“ zeigt Ton an, Lautstärke 70, Klänge „Stammtisch“, Bewegung „verspielt“, Stimme an. Auf dem Handy ist sie höchstens 70 Prozent so hoch wie der Bildschirm, der Rest rollt in ihr, und unter den Zeilen steht „mehr“, solange weitere folgen; ein Tipp daneben schließt sie.']],
   ['sound-panel-more','Ton: die Tafel weiter unten',[390],(d,w)=>soundTable(d,w,{open:true,over:soundPanel(d,soundRows(soundState()),{scroll:'end'})}),
-    ['Dieselbe Tafel nach unten gerollt: „Letzter Stich: wegfegen“, „Du bist dran im Hintergrund“ aus, „Vibration“ aus.']],
+    ['Dieselbe Tafel nach unten gerollt: „Letzter Stich: wegfegen“, „Du bist dran im Hintergrund“ aus, „Du bist dran, wenn Skat zu ist“ aus, „Vibration“ aus. Der Satz unter der neuen Zeile sagt, dass vorerst nur eine Testnachricht kommt; so steht die Zeile auch, solange der Browser nach dem Tipp fragt.']],
+  ...[
+    ['working','Push: einen Moment',[390],'Nach dem Ja im Browser, und beim Ausschalten: der Knopf liegt in der Mitte und nimmt keinen Tipp an, höchstens ein paar Sekunden.'],
+    ['on','Push: an',[390,1280],'Erst wenn Skat das Gerät gespeichert hat. Die Testnachricht kommt gleich danach. Beim nächsten Besuch steht der Schalter wieder so.'],
+    ['failed','Push: hat nicht geklappt',[390],'Der Schalter steht auf aus, und das Gerät hat keine Anmeldung mehr. Der Satz steht fetter, nicht rot.'],
+    ['offFailed','Push: Ausschalten hat nicht geklappt',[390],'Der Schalter bleibt an, weil das Gerät noch klingeln kann.'],
+    ['blocked','Push: gesperrt',[390,1280],'Der Browser hat ein Nein gespeichert, Skat darf nicht noch einmal fragen. Der Knopf ist grau und bleibt mit der Tastatur erreichbar.'],
+    ['home','Push: erst auf den Home-Bildschirm',[390],'Auf iPhone und iPad außerhalb des Home-Bildschirms: nur die App auf dem Home-Bildschirm darf das. Grau wie gesperrt, mit der Tastatur erreichbar.'],
+    ['unsupported','Push: der Browser kann es nicht',[390,1280],'Jeder andere Browser ohne Push-Nachrichten. Grau wie gesperrt, mit der Tastatur erreichbar.'],
+  ].map(([state,title,widths,note])=>[`sound-push-${state.toLowerCase()}`,title,widths,
+    (d,w)=>soundTable(d,w,{open:true,over:soundPanel(d,soundRows(soundState({push:PUSH_STATES[state]})),{scroll:'end'})}),[note]]),
   ['sound-set-picked','Ton: ein Klang gewählt',[390],(d,w)=>soundTable(d,w,{open:true,over:soundPanel(d,soundRows(soundState({sound:'Funkeln'}),{played:'Klänge'}))}),
     ['Felix tippt „Funkeln“. Der Chip ist gewählt, und der Kartenklang dieses Satzes spielt einmal; „spielt einmal“ steht dann kurz an der Zeile.']],
   ['sound-muted','Ton: stumm',[360,390,1280],(d,w)=>soundTable(d,w,{muted:true}),
@@ -2808,8 +2831,8 @@ const SOUND_SCENES=[
     ['Im Anruf ist Skats obere Zeile nach der Begrüßung weg. Der Lautsprecher steht in Skats Leiste vor der Menütaste, dort, wo außerhalb eines Anrufs die Reaktion steht.']],
   ['sound-call-muted','Ton: im Anruf, stumm',[390],(d)=>soundCall(d,{muted:true}),
     ['Dasselbe stumm: der durchgestrichene Lautsprecher steht in der Leiste.']],
-  ['sound-call-panel','Ton: im Anruf, die Tafel',[390],(d)=>soundCall(d,{open:true,over:soundPanel(d,soundRows(soundState()),{above:true})}),
-    ['Im Anruf öffnet sich die Tafel über dem Lautsprecher und ist höchstens so hoch wie der Platz über der Leiste; der Rest rollt in ihr.']],
+  ['sound-call-panel','Ton: im Anruf, die Tafel',[390],(d)=>soundCall(d,{open:true,over:soundPanel(d,soundRows(soundState({push:null})),{above:true})}),
+    ['Im Anruf öffnet sich die Tafel über dem Lautsprecher und ist höchstens so hoch wie der Platz über der Leiste; der Rest rollt in ihr. Die Zeile „Du bist dran, wenn Skat zu ist“ fehlt hier.']],
 ];
 const soundScenes=(list,look='')=>list.forEach(([id,title,widths,draw,notes])=>widths.forEach(w=>{
   const desk=w===1280,html=w===360?withPhone360(()=>draw(false,w)):draw(desk,w);
@@ -3701,8 +3724,15 @@ document.querySelectorAll('.replay').forEach(b=>b.addEventListener('click',()=>{
 .snd-note{flex:1 0 100%;font-size:12.5px;line-height:1.4;color:var(--on-stage-soft)}
 .snd-row.greyed .snd-seg{opacity:.45;cursor:default}
 .snd-row.greyed .snd-seg span.on{background:rgba(255,255,255,.22);color:var(--text)}
+/* a switch with a sentence under it: it takes no tap while it works or while notifications are blocked, and a failure stands heavier, never red alone */
+.snd-row.noted{flex-wrap:wrap;gap:4px 12px;align-content:center;padding:10px 16px 12px}
+.snd-row[role=switch].off-limits,.snd-row[role=switch].working{cursor:default}
+.snd-row.off-limits .snd-sw,.snd-row.working .snd-sw{opacity:.45}
+.snd-row.working .snd-sw i{left:13px}
+.snd-row.failed .snd-note{color:var(--on-stage);font-weight:600}
 /* a mouse needs less: rows of 48 px, the name beside its chips */
 .d1280 .snd-row{min-height:48px}
+.d1280 .snd-row.noted{padding:8px 16px 10px}
 .d1280 .snd-row.stack{flex-wrap:nowrap;align-items:center;padding:6px 16px}
 .d1280 .snd-row.stack b{flex:none}
 .d1280 .snd-seg{flex:1 1 auto}

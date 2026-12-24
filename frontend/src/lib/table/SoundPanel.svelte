@@ -12,6 +12,13 @@
               readonly label: string;
               readonly on: boolean;
               readonly change: (on: boolean) => void;
+              /** The switch takes no tap and stays within the keyboard's reach. */
+              readonly held?: boolean;
+              readonly busy?: boolean;
+              /** The sentence under the switch. */
+              readonly note?: string;
+              /** The sentence says that the last tap did not work. */
+              readonly failed?: boolean;
           }
         | {
               readonly kind: "volume";
@@ -36,9 +43,11 @@
 
 <script lang="ts">
     import { words } from "#lib/words.ts";
+    import { flushSync } from "svelte";
     import type { Attachment } from "svelte/attachments";
 
     const { title, rows }: { title: string; rows: readonly SoundRow[] } = $props();
+    const noteId = $props.id();
 
     let body: HTMLDivElement | undefined = $state();
     let content: HTMLDivElement | undefined = $state();
@@ -83,26 +92,40 @@
     </svg>
 {/snippet}
 
+{#snippet toggle(row: SoundRow & { kind: "switch" }, describedBy?: string)}
+    <span class="sound-row-name">{row.label}</span>
+    <input
+        type="checkbox"
+        role="switch"
+        class="sound-switch"
+        checked={row.on}
+        aria-describedby={describedBy}
+        aria-disabled={row.held}
+        aria-busy={row.busy}
+        onchange={(event) => {
+            const box = event.currentTarget;
+            if (!row.held) row.change(box.checked);
+            // The browser has flipped the box already, and Svelte leaves an unchanged value alone: it follows the row.
+            flushSync();
+            box.checked = row.on;
+        }}
+    />
+{/snippet}
+
 <div class="sound-head">
     {@render speaker()}
     {title}
 </div>
 <div class="sound-body" bind:this={body} onscroll={measure}>
     <div bind:this={content}>
-        {#each rows as row (row.label)}
-            {#if row.kind === "switch"}
-                <label class="sound-row">
-                    <span class="sound-row-name">{row.label}</span>
-                    <input
-                        type="checkbox"
-                        role="switch"
-                        class="sound-switch"
-                        checked={row.on}
-                        onchange={(event) => {
-                            row.change(event.currentTarget.checked);
-                        }}
-                    />
-                </label>
+        {#each rows as row, index (row.label)}
+            {#if row.kind === "switch" && row.note !== undefined}
+                <div class="sound-row noted">
+                    <label class="sound-toggle">{@render toggle(row, `${noteId}-${String(index)}`)}</label>
+                    <p id="{noteId}-{index}" class="sound-note" class:failed={row.failed} role="status">{row.note}</p>
+                </div>
+            {:else if row.kind === "switch"}
+                <label class="sound-row">{@render toggle(row)}</label>
             {:else if row.kind === "volume"}
                 <label class="sound-row sound-volume">
                     <span class="sound-row-name">{row.label}</span>

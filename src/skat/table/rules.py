@@ -370,13 +370,18 @@ def series_number_of(table: TableRecord) -> int:
     return 1 if table.series is None else table.series.number
 
 
+def current_series_of(table: TableRecord) -> PlayedSeries:
+    """The series a live table plays, with what it has recorded and the options it plays under."""
+    return PlayedSeries(series_number_of(table), table.options, table.game_list, table.passed_in_hands)
+
+
 def played_series_of(table: TableRecord | EndedTable) -> PlayedSeries | None:
     """The series whose games a table's list and game sheets read, with the options it was played under: a live table's
-    current one, an ended table's last that has games; None for an ended table that finished no game.
+    current one, an ended table's last with a finished game or a booked Baguette; None for an ended table with neither.
     """
     if isinstance(table, EndedTable):
         return table.last_series
-    return PlayedSeries(series_number_of(table), table.options, table.game_list)
+    return current_series_of(table)
 
 
 def series_over(table: TableRecord) -> bool:

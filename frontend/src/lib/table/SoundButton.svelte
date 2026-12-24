@@ -5,6 +5,7 @@
     import { SOUND_SETS } from "#lib/soundSets.ts";
     import { LAST_TRICK_MODES } from "#lib/stage.ts";
     import { prepareVoice, previewSound } from "#lib/tableSound.ts";
+    import { pushSwitch, type PushSwitch, turnPushOff, turnPushOn, visitPush } from "#lib/webPush.svelte.ts";
     import { words } from "#lib/words.ts";
     import AnchoredPanel from "./AnchoredPanel.svelte";
     import SoundPanel, { type SoundRow } from "./SoundPanel.svelte";
@@ -32,6 +33,37 @@
     });
 
     const LAST_TRICK_NAMES = { sweep: "sound.lastTrickSweep", stay: "sound.lastTrickStay" } as const;
+
+    const PUSH_BLOCKED_NOTES = {
+        denied: "sound.pushBlocked",
+        homeScreen: "sound.pushNeedsHomeScreen",
+        browser: "sound.pushUnsupported",
+    } as const;
+
+    // The sentence under the push switch: what holds now, a block before a failure.
+    function pushNote({ busy, blocked, failed }: PushSwitch) {
+        if (busy) return "sound.pushWorking";
+        if (blocked) return PUSH_BLOCKED_NOTES[blocked];
+        return failed ? "sound.pushFailed" : "sound.pushTest";
+    }
+
+    function pushRow(push: PushSwitch) {
+        const note = pushNote(push);
+        return {
+            kind: "switch" as const,
+            label: words["sound.push"],
+            on: push.on,
+            held: push.busy || push.blocked !== false,
+            busy: push.busy,
+            note: words[note],
+            failed: note === "sound.pushFailed",
+            change: (on: boolean) => {
+                void (on ? turnPushOn() : turnPushOff());
+            },
+        };
+    }
+
+    const push = $derived(pushSwitch());
 
     const rows: SoundRow[] = $derived([
         {
@@ -125,6 +157,7 @@
                 changeSetting("turnInBackground", on);
             },
         },
+        ...(push === undefined ? [] : [pushRow(push)]),
         {
             kind: "switch",
             label: words["sound.vibration"],
@@ -151,6 +184,7 @@
     title={name}
     onclick={() => {
         open = true;
+        void visitPush();
     }}
 >
     <span class="sound-face">

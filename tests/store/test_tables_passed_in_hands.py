@@ -4,6 +4,7 @@ Postgres. The options go to the create command itself, so the store is proven wi
 
 from contextlib import nullcontext
 from dataclasses import replace
+from operator import attrgetter
 
 import pytest
 from sqlalchemy import select
@@ -20,6 +21,7 @@ from skat.table.ready import MARK_READY, ReadyCommand
 from skat.table.records import (
     Actor,
     BaguetteOptions,
+    Ending,
     OccupantKind,
     PassAhead,
     RamschOccasion,
@@ -47,7 +49,7 @@ from tests.support.series_store import (
     seat_on,
     tap_all,
 )
-from tests.support.stored_game import Game, StoredHand, restarted, seated_table_id
+from tests.support.stored_game import Game, StoredHand, ended_at, restarted, seated_table_id
 
 pytestmark = pytest.mark.integration
 
@@ -89,9 +91,9 @@ def play_a_game(service, transactions, stored, table_id):
     Game(service, transactions, stored, table_id).play_legally(30)
 
 
-def weiter(service, table_id):
+def weiter(service, table_id, ordinal=1):
     for seat, person in PEOPLE.items():
-        command = ReadyCommand(f"weiter-{seat}", table_id, 1, 1)
+        command = ReadyCommand(f"weiter-{ordinal}-{seat}", table_id, ordinal, 1)
         assert service.run(MARK_READY, person, command, streaming(ALL_THREE)).refusal is None
 
 
@@ -256,6 +258,73 @@ def test_a_table_with_ramsch_only_after_bock_rounds_stores_the_hand_it_passes_in
     pass_the_hand_in(service, transactions, table_id)
 
     assert recorded(transactions, table_id) == (the_first_three(0),)
+
+
+def play_a_ramsch(service, transactions, stored, table_id):
+    ramsch = StoredHand(service, transactions, stored, table_id)
+    ramsch.actors = {position: PEOPLE[seat] for seat, position in positions_from(ramsch.record.dealer).items()}
+    ramsch.play_ramsch(30)
+
+
+def abort_the_hand_and_sit_again(service, table_id):
+    service.run(STAND_UP, SEATED[2], StandUp("command-stand", table_id), streaming())
+    for person in (OPENER, SEATED[1]):
+        command = AbortVoteCommand(f"abort-{person.display_name}", table_id)
+        assert service.run(AGREE_TO_ABORT, person, command, streaming()).refusal is None
+    service.sit(SEATED[2], SitDown("command-back", table_id, 3), streaming())
+
+
+def totals_of_the_chairs(view):
+    return [chair.total for chair in view.chairs]
+
+
+def test_the_chairs_the_series_end_and_the_ended_table_agree_on_the_baguettes(
+    service, transactions, stored, database_url
+):
+    """Four hands passed in start a Bock round, its end three Ramsch games, then a passed-in and an aborted hand and a
+    last passed-in hand: nine hands nobody declared, the aborted one among them counting none.
+    """
+    options = TableOptions(
+        bock=BockOptions(frozenset({BockTrigger.PASSED_IN}), BockOverlap.IGNORE),
+        ramsch=replace(RAMSCH, occasion=RamschOccasion.BOCK_ROUNDS),
+        baguette=BaguetteOptions(),
+    )
+    table_id = seated_table_id(service, options, series_length=12)
+    for _ in range(4):
+        pass_the_hand_in(service, transactions, table_id)
+        deal_next(service, table_id)
+    for ordinal in (1, 2, 3):
+        play_a_ramsch(service, transactions, stored, table_id)
+        weiter(service, table_id, ordinal)
+        deal_next(service, table_id)
+    pass_the_hand_in(service, transactions, table_id)
+    deal_next(service, table_id)
+    abort_the_hand_and_sit_again(service, table_id)
+    record = read(transactions, table_id)
+    ramsches = [sum(scores) for scores in zip(*(entry.seat_scores for entry in record.game_list), strict=True)]
+    assert (len(record.game_list), len(record.passed_in_hands)) == (3, 5)
+    assert totals_of_the_chairs(service.view(OPENER, table_id, streaming(ALL_THREE))) == ramsches
+
+    pass_the_hand_in(service, transactions, table_id)
+
+    expected = [total - 50 for total in ramsches]
+    assert totals_of_the_chairs(service.view(OPENER, table_id, streaming(ALL_THREE))) == expected
+    for seat, person in PEOPLE.items():
+        command = SeriesEndCommand(f"end-{seat}", table_id)
+        assert service.run(AGREE_TO_END_SERIES, person, command, streaming(ALL_THREE)).refusal is None
+    over = service.view(OPENER, table_id, streaming(ALL_THREE))
+    standings = over.series.standings
+    ended_at(transactions, TableId(table_id), Ending.stopped())
+    engine, second = restarted(database_url)
+    try:
+        ended = second.view(OPENER, table_id, streaming()).ended
+    finally:
+        engine.dispose()
+
+    assert totals_of_the_chairs(over) == expected
+    by_seat = sorted(standings, key=attrgetter("seat"))
+    assert [each.total for each in by_seat] == expected
+    assert (ended.standings, ended.game_count) == (standings, 3)
 
 
 def test_the_next_series_starts_with_no_hand_and_the_series_before_keeps_its_rows(

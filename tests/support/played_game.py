@@ -7,12 +7,20 @@ from skat.engine.cards import DECK, Card
 from skat.engine.deal import Deal, Position, positions_from
 from skat.engine.declaration import Announcement, Declaration, Declare
 from skat.engine.games import GameKind
-from skat.engine.kontra import KontraReach
+from skat.engine.kontra import KontraDeadline, KontraOptions, KontraReach, KontraSayer
 from skat.engine.tricks import TRICKS_IN_A_GAME, CardPlayed
 from skat.engine.value import Matadors
 from skat.table.acts import Act, step_slot_of
 from skat.table.game_cards import GameCards, SeatedCard
-from skat.table.game_list import GameEnding, GameEntry, ListEntry, RamschEntry, series_list_view_of, standings_of
+from skat.table.game_list import (
+    GameEnding,
+    GameEntry,
+    ListEntry,
+    PassedInHand,
+    RamschEntry,
+    series_list_view_of,
+    standings_of,
+)
 from skat.table.hand_state import game_of
 from skat.table.playing import card_played
 from skat.table.records import (
@@ -257,14 +265,38 @@ def a_game_cards(laid_skat: tuple[Card, ...] = ()) -> GameCards:
     )
 
 
+def kontra_options(reach):
+    return TableOptions(kontra=KontraOptions(KontraSayer.ANY_OPPONENT, reach, KontraDeadline.OWN_CARD))
+
+
+def a_series(
+    game_list: tuple[GameEntry, ...] = (),
+    passed_in_hands: tuple[PassedInHand, ...] = (),
+    options: TableOptions | None = None,
+) -> PlayedSeries:
+    """A first series of `game_list` and `passed_in_hands` under `options`, the official rules by default."""
+    return PlayedSeries(1, options or TableOptions(), game_list, passed_in_hands)
+
+
+def a_passed_in_hand(
+    after_game: int = 0,
+    accounts: tuple[str, str, str] = ANNA_BEN_CLEO,
+    names: tuple[str, str, str] = ("Anna", "Ben", "Cleo"),
+) -> PassedInHand:
+    return PassedInHand(
+        seat_accounts=accounts, seat_names=names, seat_kinds=(OccupantKind.PERSON,) * 3, after_game=after_game
+    )
+
+
 def standing_rows(game_list, reach=KontraReach.KONTRA_RE):
     """Each standing of the list as its account, place, total, wins and losses, under `reach`."""
-    return [(each.account_id, each.place, each.total, each.won, each.lost) for each in standings_of(game_list, reach)]
+    series = a_series(game_list, options=kontra_options(reach))
+    return [(each.account_id, each.place, each.total, each.won, each.lost) for each in standings_of(series)]
 
 
 def list_rows_of(table: TableRecord):
     """The rows of a live table's list: the series it plays, read with the options it plays under."""
-    return series_list_view_of(PlayedSeries(1, table.options, table.game_list))
+    return series_list_view_of(a_series(table.game_list, table.passed_in_hands, table.options))
 
 
 def traces_on(version: str | None, acts: Iterable[Act], trace: str) -> EntryTraces:

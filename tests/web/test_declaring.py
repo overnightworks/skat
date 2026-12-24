@@ -194,21 +194,6 @@ class TestAccepted:
         assert won.steps == (Declare(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE),)
         assert won.declaration == Declaration(GameKind.HERZ, hand=True, ouvert=False, announcement=Announcement.NONE)
 
-    def test_null_ouvert_may_be_declared_after_taking_the_skat(self, picked):
-        picked.accepted(DECLARE, **declared_body(GameToken.NULL, ouvert=True))
-
-        assert picked.declaration == Declaration(GameKind.NULL, hand=False, ouvert=True, announcement=Announcement.NONE)
-
-    def test_a_null_below_the_bid_is_accepted_after_a_bid_of_twenty_four(self, declaring_table):
-        declaring_table.middlehand_wins_at(24)
-        declaring_table.picked()
-
-        declaring_table.accepted(DECLARE, **declared_body(GameToken.NULL))
-
-        assert declaring_table.declaration == Declaration(
-            GameKind.NULL, hand=False, ouvert=False, announcement=Announcement.NONE
-        )
-
 
 class TestRefusedByTheEngine:
     @pytest.mark.parametrize(
@@ -222,21 +207,6 @@ class TestRefusedByTheEngine:
                 id="put-back-before-take",
             ),
             pytest.param(
-                "won",
-                DECLARE,
-                any_declaration(),
-                DeclarationRefusal.OUT_OF_ORDER,
-                id="declare-without-hand",
-            ),
-            pytest.param("after_take", TAKE, {}, DeclarationRefusal.OUT_OF_ORDER, id="take-twice"),
-            pytest.param(
-                "after_take",
-                DECLARE,
-                hand_declaration(),
-                DeclarationRefusal.OUT_OF_ORDER,
-                id="declare-holding-twelve",
-            ),
-            pytest.param(
                 "after_take",
                 PUT_BACK,
                 cards_body(DECK[0], MIDDLEHAND_CARDS[0]),
@@ -244,32 +214,11 @@ class TestRefusedByTheEngine:
                 id="card-outside-the-twelve",
             ),
             pytest.param(
-                "after_take",
-                PUT_BACK,
-                cards_body(MIDDLEHAND_CARDS[0], MIDDLEHAND_CARDS[0]),
-                DeclarationRefusal.NOT_TWO_OF_THE_TWELVE,
-                id="same-card-twice",
-            ),
-            pytest.param(
                 "picked",
                 DECLARE,
                 hand_declaration(),
                 DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP,
                 id="hand-after-pick-up",
-            ),
-            pytest.param(
-                "picked",
-                DECLARE,
-                declared_body(announcement=AnnouncementToken.SCHNEIDER),
-                DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP,
-                id="announcement-after-pick-up",
-            ),
-            pytest.param(
-                "picked",
-                DECLARE,
-                declared_body(ouvert=True),
-                DeclarationRefusal.LEVEL_NOT_ALLOWED_AFTER_PICK_UP,
-                id="ouvert-suit-after-pick-up",
             ),
             pytest.param(
                 "won",

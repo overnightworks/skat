@@ -191,6 +191,7 @@ FAMILY_OF_MODULE = {
     ),
     "test_table_ouvert": frozenset({Family.DECLARING, Family.HAND, Family.TRICK, Family.EARLY_END, Family.RESULT}),
     "test_table_playing": frozenset({Family.FRAME, Family.HAND, Family.TRICK}),
+    "test_table_push_switch": frozenset({Family.FRAME, Family.SEATS, Family.SETTINGS}),
     "test_table_ramsch_push": frozenset({Family.DEAL, Family.PUSH, Family.HAND, Family.RESULT, Family.FRAME}),
     "test_table_ramsch_result": frozenset({Family.SEATS, Family.RESULT}),
     "test_table_ramsch_stage": frozenset({Family.AUCTION, Family.PUSH, Family.TRICK, Family.FRAME}),

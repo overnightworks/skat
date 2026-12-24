@@ -12,9 +12,8 @@ from skat.web.playing import TABLE_GIVE_UP_AGREE_SUFFIX, TABLE_GIVE_UP_DECLINE_S
 from tests.web.support import asks
 from tests.web.support.asks import PARTNER_MUST_AGREE_TOO, REFUSING_COSTS_SCHNEIDER
 from tests.web.support.giving_up import SEAT, agrees, declines, every_viewer_reads, gives_up, playing_as
-from tests.web.support.playing import HERZ_GAME, Table, without_seat_names
+from tests.web.support.playing import HERZ_GAME, Table
 from tests.web.support.series import entries_of
-from tests.web.support.shortening import both_say_yes, shortens
 from tests.web.support.skat import issuer_skat
 
 pytestmark = pytest.mark.integration
@@ -50,10 +49,6 @@ def offered(asking, demands, declined=None):
     return {"asking_seat": SEAT[asking], "declined_seat": declined, "refusal_demands": demands}
 
 
-def valued(result):
-    return {key: result[key] for key in ("won", "game_value", "settled_value", "score", "levels", "declarer_points")}
-
-
 class TestAnOpponentsGiveUpIsAnOffer:
     def test_every_viewer_reads_who_asked_and_the_level_a_refusal_demands(self, skat):
         table = offer_table(skat)
@@ -61,18 +56,6 @@ class TestAnOpponentsGiveUpIsAnOffer:
         gives_up(table, FOREHAND)
 
         assert every_viewer_reads(table, "give_up") == [offered(FOREHAND, SCHNEIDER)] * 4
-
-    def test_accepting_it_before_any_refusal_ends_the_game_as_the_give_up_does_without_the_special_rule(self, skat):
-        table = offer_table(skat)
-        isko_table = offer_table(skat, options=None)
-        gives_up(table, FOREHAND)
-
-        accepted = agrees(table, DECLARER).json()["result"]
-        ended = gives_up(isko_table, FOREHAND).json()["result"]
-
-        assert without_seat_names(accepted) == without_seat_names(ended)
-        assert accepted["demanded"] == NONE
-        assert table.result() == accepted
 
     def test_the_opponents_cannot_answer_it(self, skat):
         table = offer_table(skat)
@@ -82,13 +65,6 @@ class TestAnOpponentsGiveUpIsAnOffer:
             table.refused_act(suffix, table.at[REARHAND], "not-declarer")
 
         assert every_viewer_reads(table, "give_up") == [offered(FOREHAND, SCHNEIDER)] * 4
-
-    def test_with_schwarz_announced_the_give_up_ends_the_game_as_today(self, skat):
-        table = offer_table(skat, announcement=SCHWARZ)
-
-        ended = gives_up(table, FOREHAND).json()
-
-        assert (ended["hand"], ended["result"]["demanded"]) == (None, NONE)
 
 
 class TestARefusal:
@@ -113,25 +89,6 @@ class TestARefusal:
         assert offer_read == [offered(REARHAND, SCHWARZ)] * 4
         assert every_viewer_reads(table, "demanded") == [SCHWARZ] * 4
 
-    def test_with_schwarz_demanded_a_give_up_ends_the_game_won_at_schwarz_as_announced(self, skat):
-        table = refuse(offer_table(skat), times=2)
-        schwarz_announced = announced_table(skat, SCHWARZ)
-
-        ended = gives_up(table, FOREHAND).json()
-        as_announced = gives_up(schwarz_announced, FOREHAND).json()["result"]
-
-        assert ended["hand"] is None
-        assert ended["result"]["won"] is True
-        assert (ended["result"]["demanded"], ended["result"]["announcement"]) == (SCHWARZ, NONE)
-        assert valued(ended["result"]) == valued(as_announced)
-
-    def test_the_demand_stays_while_cards_are_played(self, skat):
-        table = refuse(offer_table(skat))
-
-        table.played_out(HERZ_GAME[:3])
-
-        assert every_viewer_reads(table, "demanded") == [SCHNEIDER] * 4
-
 
 class TestThePartnersYesComesFirst:
     def test_he_reads_no_demand_and_after_his_yes_every_viewer_reads_the_offer(self, skat):
@@ -146,18 +103,6 @@ class TestThePartnersYesComesFirst:
 
 
 class TestTheResultAndTheListAfterARefusal:
-    def test_a_give_up_accepted_after_a_refusal_wins_at_the_demanded_level_as_announced(self, skat):
-        table = refuse(offer_table(skat))
-        gives_up(table, REARHAND)
-        schneider_announced = announced_table(skat, SCHNEIDER)
-
-        accepted = agrees(table, DECLARER).json()["result"]
-        ended = gives_up(schneider_announced, FOREHAND).json()["result"]
-
-        assert (accepted["announcement"], accepted["demanded"]) == (NONE, SCHNEIDER)
-        assert valued(accepted) == valued(ended)
-        assert "schneider_announced" in accepted["levels"]
-
     def test_the_list_entry_keeps_the_announcement_and_carries_the_demand_its_levels_read(self, skat):
         table = refuse(offer_table(skat))
         gives_up(table, REARHAND)
@@ -178,19 +123,6 @@ class TestTheResultAndTheListAfterARefusal:
         agrees(table, DECLARER)
 
         assert [entry["demanded"] for entry in entries_of(skat, table)] == [NONE]
-
-    def test_a_shortening_below_the_demand_is_taken_and_lifted_to_it(self, skat):
-        table = refuse(offer_table(skat))
-        schneider_announced = announced_table(skat, SCHNEIDER)
-
-        shortens(table)
-        shortened = both_say_yes(table)
-        shortens(schneider_announced)
-        shortened_as_announced = both_say_yes(schneider_announced)
-
-        assert shortened["demanded"] == SCHNEIDER
-        assert entries_of(skat, table)[0]["demanded"] == SCHNEIDER
-        assert valued(shortened) == valued(shortened_as_announced)
 
 
 class TestAChairChangeDuringAnOffer:

@@ -704,19 +704,28 @@ class Ending:
 
 @dataclass(frozen=True)
 class PlayedSeries:
-    """One series' games with the options the series was played under, so what reads them never reads the table's
-    present options.
+    """One series' games and passed-in hands, kept only with the Baguette option, with the options the series was played
+    under, so what reads them never reads the table's present options.
     """
 
     number: int
     options: TableOptions
     game_list: tuple[GameEntry, ...]
+    passed_in_hands: tuple[PassedInHand, ...]
+
+    def with_game(self, entry: GameEntry) -> PlayedSeries:
+        """The series with `entry` played as its next game."""
+        return PlayedSeries(self.number, self.options, (*self.game_list, entry), self.passed_in_hands)
+
+    def with_passed_in_hand(self, hand: PassedInHand) -> PlayedSeries:
+        """The series with `hand` passed in as its latest one."""
+        return PlayedSeries(self.number, self.options, self.game_list, (*self.passed_in_hands, hand))
 
 
 @dataclass(frozen=True)
 class EndedTable:
-    """What stays of an ended table: its id, version and how it ended, and the last series that has games, None for a
-    table that finished no game.
+    """What stays of an ended table: its id, version and how it ended, and its last series with a finished game or a
+    booked Baguette, None for a table with neither.
     """
 
     id: TableId

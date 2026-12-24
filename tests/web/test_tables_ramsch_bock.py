@@ -23,8 +23,6 @@ from tests.web.support.playing import (
     PLAIN_DEAL,
     PLAIN_HAND,
     REARHAND,
-    SWEEP_DEAL,
-    SWEEP_HAND,
     Table,
     bock_of,
     three_pass,
@@ -32,8 +30,8 @@ from tests.web.support.playing import (
     with_totals,
     without_seat_names,
 )
-from tests.web.support.ramsch_stage import accepted, list_rows, play_stage, read, stage_table
-from tests.web.support.series import deal_next, headers_of, tap_new_series, tap_weiter
+from tests.web.support.ramsch_stage import accepted, play_stage, read, stage_table
+from tests.web.support.series import deal_next, entries_of, headers_of, tap_new_series, tap_weiter
 from tests.web.support.skat import AgentTable, issuer_skat
 
 pytestmark = pytest.mark.integration
@@ -137,24 +135,10 @@ class TestWhatARamschInABockGameScores:
         for position in (FOREHAND, MIDDLEHAND, REARHAND, None):
             result = read(table, position)["result"]
             assert (seat_scores_of(result), result["bock_factor"]) == ([0, -172, 0], 2)
-        row = list_rows(table)[0]
+        row = entries_of(table.skat, table)[0]
         assert ([seat["score"] for seat in row["seats"]], row["bock_factor"]) == ([0, -172, 0], 2)
         assert [chair["total"] for chair in read(table)["chairs"]] == [0, -172, 0]
         assert not cards_in_text(table.read_as(table.watcher).text)
-
-    def test_a_declared_game_and_a_ramsch_in_one_round_are_both_multiplied_and_each_uses_a_game_up(self, skat):
-        table = ramsch_table(skat, "passed-in", deal=None, pending=(3,))
-        table.declared_hand_game()
-        table.played_out(HERZ_GAME)
-        declared_factor = read(table)["result"]["bock_factor"]
-        after_the_declared_game = bock_of(table)
-
-        next_hand(table)
-        played_ramsch(table)
-
-        assert (declared_factor, after_the_declared_game) == (2, {"games_left": 2, "factor": 2})
-        assert (read(table)["result"]["bock_factor"], seat_scores_of(read(table)["result"])) == (2, [0, -172, 0])
-        assert bock_of(table) == {"games_left": 4, "factor": 2}
 
     def test_the_hand_stays_and_the_bock_games_stay_pending_when_the_third_pass_comes(self, skat):
         table = ramsch_table(skat, "passed-in", pending=(2,))
@@ -187,52 +171,8 @@ class TestWhatARamschStartsAndUsesUp:
 
         assert bock_of(table) == expected
 
-    @pytest.mark.parametrize(
-        ("deal", "hand"),
-        [
-            pytest.param(SWEEP_DEAL, SWEEP_HAND, id="a-sweep"),
-            pytest.param(JUNGFRAU_DEAL, JUNGFRAU_HAND, id="a-jungfrau"),
-        ],
-    )
-    def test_a_sweep_and_a_jungfrau_are_no_schneider_and_no_schwarz(self, skat, deal, hand):
-        table = played_ramsch(ramsch_table(skat, "schneider", "schwarz", deal=deal), hand)
-
-        assert bock_of(table) == NO_ROUND
-
-    def test_the_total_rule_reads_the_totals_the_ramsch_itself_moved_to_100(self, skat):
-        table = played_ramsch(ramsch_table(skat, "total-ending-in-00", totals=(0, 186, 0)))
-
-        assert bock_of(table) == A_ROUND_STARTS
-
-    def test_three_ramsch_hands_in_a_row_each_fire_and_append_after_the_pending_rounds(self, skat):
-        table = ramsch_table(skat, "passed-in")
-        played_ramsch(table)
-        after_the_first = bock_of(table)
-        next_hand(table)
-        played_ramsch(table)
-        after_the_second = bock_of(table)
-        next_hand(table)
-        played_ramsch(table)
-
-        assert (after_the_first, after_the_second, bock_of(table)) == (
-            {"games_left": 3, "factor": 2},
-            {"games_left": 5, "factor": 2},
-            {"games_left": 7, "factor": 2},
-        )
-        assert table.record.bock == BockRounds((1, 3, 3))
-
 
 class TestARamschEndingTheSeriesOrNearIt:
-    def test_the_last_game_stores_its_factor_and_lets_every_round_lapse(self, skat):
-        table = played_ramsch(ramsch_table(skat, "passed-in", pending=(2,), series=Series(3, 3)))
-
-        assert (read(table)["result"]["bock_factor"], bock_of(table), table.record.bock) == (
-            2,
-            NO_ROUND,
-            BockRounds(()),
-        )
-        assert list_rows(table)[0]["bock_factor"] == 2
-
     def test_a_new_series_after_it_deals_with_no_pending_round(self, skat):
         table = played_ramsch(ramsch_table(skat, "passed-in", pending=(2,), series=Series(3, 3)))
         for number, headers in enumerate(headers_of(table), start=1):

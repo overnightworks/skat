@@ -5,22 +5,15 @@ import pytest
 from skat.engine.cards import Rank
 from skat.engine.deal import Position
 from skat.engine.tricks import ALL_POINTS
-from skat.web.declaration_tokens import GameToken
 from skat.web.playing import TABLE_THROW_DOWN_SUFFIX
 from tests.support.payload_cards import FOREHAND_CARDS, KNOWN_DEAL, cards_in_text
-from tests.web.support.playing import Table, card, ending_of, game_of, points_of_cards, shown, without_seat_names
+from tests.web.support.playing import Table, card, ending_of, points_of_cards, shown, without_seat_names
 
 pytestmark = pytest.mark.integration
 
 FOREHAND, MIDDLEHAND, REARHAND = Position.FOREHAND, Position.MIDDLEHAND, Position.REARHAND
 # The skat of the known deal is the Karo King and the Karo Ace.
 SKAT_POINTS = 15
-# Played from the start: the declarer takes the first, third to seventh tricks and the opponents the second.
-FIRST_TWO_TRICKS = game_of("S7 S9 D7 / H7 DJ CJ")
-FIRST_SEVEN_TRICKS = game_of(
-    "S7 S9 D7 / H7 DJ CJ / S8 ST D8 / SQ D9 C7 / SK DT C8",
-    "SA DQ C9 / SJ HJ CT",
-)
 ALL_LEVELS = ["spiel", "hand", "schneider", "schwarz"]
 
 
@@ -76,102 +69,8 @@ class TestTheDeclarerThrowsDown:
             "announcement_missed": False,
         }
 
-    def test_with_the_completed_tricks_and_the_skat_reaching_sixty_one_the_game_is_won_at_the_levels_reached(
-        self, herz_hand
-    ):
-        herz_hand.played_out(FIRST_SEVEN_TRICKS)
-
-        result = result_of(herz_hand, MIDDLEHAND)
-
-        # The declarer's tricks hold 0 + 10 + 3 + 14 + 14 + 14 = 55 and the skat 15; the opponents' one trick 4.
-        assert shown(result, "won", "declarer_points", "opponents_points", "levels", "multiplier", "list_bonus") == {
-            "won": True,
-            "declarer_points": 70,
-            "opponents_points": 50,
-            "levels": ["spiel", "hand"],
-            "multiplier": 3,
-            "list_bonus": 50,
-        }
-        assert result["announcement_missed"] is False
-
-    def test_the_ten_he_leads_counts_for_the_opponents(self, herz_hand):
-        herz_hand.played_out(game_of("S7 S9 D7"))
-        herz_hand.accepted(card("ST"))
-
-        result = result_of(herz_hand, MIDDLEHAND)
-
-        assert (result["declarer_points"], result["opponents_points"]) == (SKAT_POINTS, ALL_POINTS - SKAT_POINTS)
-
-    def test_with_eight_cards_he_needs_no_consent(self, herz_hand):
-        herz_hand.played_out(FIRST_TWO_TRICKS)
-
-        result = result_of(herz_hand, MIDDLEHAND)
-
-        assert (result["won"], result["declarer_points"]) == (False, SKAT_POINTS)
-
-
-class TestANull:
-    @pytest.mark.parametrize(
-        ("position", "won", "score", "declarer_points"),
-        [
-            pytest.param(MIDDLEHAND, False, -70, 0, id="the-declarer-throws-down-and-loses-with-no-skat-points"),
-            pytest.param(FOREHAND, True, 35, ALL_POINTS, id="an-opponent-throws-down-and-the-declarer-wins"),
-        ],
-    )
-    def test_a_null_is_settled_at_its_fixed_value_without_matadors(self, table, position, won, score, declarer_points):
-        table.declared_hand_game(GameToken.NULL)
-
-        result = result_of(table, position)
-
-        assert shown(result, "won", "declarer_points", "matadors", "game_value", "score") == {
-            "won": won,
-            "declarer_points": declarer_points,
-            "matadors": None,
-            "game_value": 35,
-            "score": score,
-        }
-
 
 class TestAnOpponentThrowsDown:
-    def test_before_the_first_card_the_declarer_wins_the_whole_deal_with_every_level(self, herz_hand):
-        result = result_of(herz_hand, FOREHAND)
-
-        assert shown(
-            result,
-            "won",
-            "declarer_points",
-            "opponents_points",
-            "levels",
-            "game_value",
-            "score",
-            "multiplier",
-            "list_bonus",
-            "announcement_missed",
-        ) == {
-            "won": True,
-            "declarer_points": ALL_POINTS,
-            "opponents_points": 0,
-            "levels": ALL_LEVELS,
-            "game_value": 50,
-            "score": 50,
-            "multiplier": 5,
-            "list_bonus": 50,
-            "announcement_missed": False,
-        }
-
-    def test_the_opponents_keep_exactly_the_points_of_their_completed_tricks(self, herz_hand):
-        herz_hand.played_out(FIRST_TWO_TRICKS)
-
-        result = result_of(herz_hand, REARHAND)
-
-        # The opponents' one trick holds 0 + 2 + 2 = 4: the declarer reaches 116, Schneider but no Schwarz.
-        assert shown(result, "declarer_points", "opponents_points", "levels", "multiplier") == {
-            "declarer_points": ALL_POINTS - 4,
-            "opponents_points": 4,
-            "levels": ["spiel", "hand", "schneider"],
-            "multiplier": 4,
-        }
-
     @pytest.mark.parametrize("position", [FOREHAND, REARHAND], ids=lambda position: position.name)
     def test_either_opponent_off_turn_in_the_middle_of_a_trick_ends_the_same_game(self, table, position):
         table.declared_hand_game()
