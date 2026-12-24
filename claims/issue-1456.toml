@@ -1,0 +1,8 @@
+claim_id = "8bf930487a224952b3d17a057529780b"
+agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+role = "builder"
+base = "751b382f3ca686b82a10c44fd3ca119420e838a2"
+branch = "claude/issue-1456-erasure"
+scope = [".aco/ahead-of-caller.toml", "README.md", "docs/ARCHITECTURE.md", "src/skat/host/app.py", "src/skat/host/main.py", "src/skat/store/people.py", "src/skat/store/person_erasure.py", "src/skat/store/person_export.py", "src/skat/store/tables.py", "src/skat/table/service.py", "tests"]
+opened_commit = "a3ba6d432990c7d602daa4a31bc7b966269bd55d"
+whole_reason = "An erasure is one transaction: its locks, its writes and what the others are told are only right together, and a part of it would leave rows that name the person while the answer says she is gone."
