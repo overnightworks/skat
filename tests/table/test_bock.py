@@ -2,10 +2,12 @@ from dataclasses import replace
 
 import pytest
 
-from skat.engine.bidding import PassedIn
+from skat.engine.bidding import Pass
 from skat.engine.bock import BockOptions, BockOverlap, BockRounds, BockTrigger
+from skat.engine.deal import Position
 from skat.engine.ramsch import DurchmarschRule, JungfrauRule, RamschOptions, RamschPlayedOut, RamschScoring
 from skat.engine.tricks import play_card
+from skat.table.auction import apply_step
 from skat.table.bock import BockView, bock_after, bock_view_of
 from skat.table.hand_state import playing_of
 from skat.table.records import (
@@ -17,7 +19,6 @@ from skat.table.records import (
     TableOptions,
 )
 from tests.support.played_game import (
-    a_passed_in_hand,
     a_ramsch_entry,
     an_entry,
     before_the_last_card,
@@ -111,10 +112,13 @@ class TestTheTotalEndingIn00WithABaguette:
 
         assert bock_after(baguette_table(total), the_game_just_ended(), this_game) == BockRounds(rounds)
 
-    def test_a_passed_in_hand_that_books_a_baguette_can_set_it_off(self):
-        passed = a_passed_in_hand(after_game=8, accounts=SEAT_ACCOUNTS)
+    def test_a_third_pass_that_books_a_baguette_sets_it_off(self):
+        table = baguette_table(150)
 
-        assert bock_after(baguette_table(150), PassedIn(), passed) == BockRounds((3,))
+        for position in (Position.MIDDLEHAND, Position.REARHAND, Position.FOREHAND):
+            table = apply_step(table, Pass(position)).table
+
+        assert table.bock == BockRounds((3,))
 
 
 class TestARamschEnd:
