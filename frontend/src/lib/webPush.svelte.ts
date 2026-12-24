@@ -25,6 +25,9 @@ const UNKNOWN_STATUS = 404;
 
 type Ask = typeof fetchOrNull;
 
+// Skat answered and said no, an ended session among it: the tap has failed, whatever the page does next.
+class Refused extends Error {}
+
 /** What the switch shows. */
 export interface PushSwitch {
     /** Whether this device can ring. */
@@ -45,8 +48,9 @@ const shown: { on: boolean | null; busy: boolean; failed: boolean; blocked: bool
 let signingOut = false;
 
 // A run goes through the sign-in again when its session has ended, but not once a sign-out has begun: the reload would
-// take the place of the page that posts it.
-const askInRun: Ask = (path, init) => fetchSigningInAgain(path, init, () => !signingOut);
+// take the place of the sign-out's post.
+const reloadsInRun = (): boolean => !signingOut;
+const askInRun: Ask = (path, init) => fetchSigningInAgain(path, init, reloadsInRun);
 
 // A storage that refuses to be read holds nothing.
 function held(key: string): string | null {
@@ -93,8 +97,14 @@ async function subscription(): Promise<PushSubscription | null> {
 }
 
 async function answerOf<Answer>(signal: AbortSignal, path: string, init?: RequestInit): Promise<Answer> {
-    const answer = await within(signal, askInRun(path, init));
-    if (answer?.ok !== true) throw new Error(`Skat did not answer ${path}`);
+    const session = { ended: false };
+    const reloads = (): boolean => {
+        session.ended = true;
+        return reloadsInRun();
+    };
+    const answer = await within(signal, fetchSigningInAgain(path, init, reloads));
+    if (session.ended || answer?.ok === false) throw new Refused(`Skat refused ${path}`);
+    if (answer === null) throw new Error(`Skat did not answer ${path}`);
     return within(signal, answer.json() as Promise<Answer>);
 }
 
@@ -199,8 +209,9 @@ export async function turnPushOn(): Promise<void> {
             await subscribe(signal);
             await align(signal);
         });
-    } catch {
-        if (!leaving.signal.aborted) await empty(askInRun);
+    } catch (failure) {
+        // A refusal is not asked whether the page is left: the reload into the sign-in says so itself.
+        if (failure instanceof Refused || !leaving.signal.aborted) await empty(askInRun);
     }
     window.removeEventListener("beforeunload", leave);
     await show(true, "tap");

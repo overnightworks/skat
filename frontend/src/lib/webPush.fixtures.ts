@@ -196,8 +196,10 @@ export function fakeBrowser({ throughWorker = false } = {}): FakeBrowser {
     Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks() });
     vi.stubGlobal("location", {
         href: "https://skat.example/",
+        // A browser says within the call that the page is being left.
         reload: () => {
             browser.reloads += 1;
+            window.dispatchEvent(new Event("beforeunload"));
         },
     });
     stubSkat(browser, at);

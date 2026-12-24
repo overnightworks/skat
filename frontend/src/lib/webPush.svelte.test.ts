@@ -165,6 +165,22 @@ describe("turning push on", () => {
         expect(chosen(page)).toBe(false);
     });
 
+    it.each(["key", "store"] as const)(
+        "empties the device and goes to the sign-in when the %s is answered that the session has ended",
+        async (step) => {
+            const browser = fakeBrowser();
+            browser.status[step] = 401;
+            const page = await openPage();
+
+            await page.turnPushOn();
+
+            expect(browser.reloads).toBe(1);
+            expect(page.pushSwitch()).toMatchObject({ on: false, busy: false, failed: true });
+            expect(chosen(page)).toBe(false);
+            expect(browser.subscribed).toBe(false);
+        },
+    );
+
     it("leaves a tap whose page is left before Skat's answer to the next visit", async () => {
         const browser = fakeBrowser();
         const store = gate();
