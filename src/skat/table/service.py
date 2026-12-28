@@ -8,7 +8,7 @@ from agents import calling as core
 
 from skat.table import auction_plans
 from skat.table.command_log import command_step, noted, refusal_facts
-from skat.table.ending import end_unplayed_table, forget_ended_tables, stop_playing, unplayed_tables
+from skat.table.ending import stop_playing
 from skat.table.lobby import LobbyReads
 from skat.table.member_place import (
     Acceptance,
@@ -18,7 +18,6 @@ from skat.table.member_place import (
     accept_without_row,
     agents_seated_at,
     agents_told_of_new_seating,
-    agents_told_of_stream,
     decide_accept,
     decide_invite,
     decline_invitation,
@@ -82,7 +81,6 @@ from skat.table.views import CommandResult, TableView, view_of
 if TYPE_CHECKING:
     import random
     from collections.abc import Callable, Iterable, Mapping, Sequence
-    from contextlib import AbstractContextManager
 
     from agents.member import (
         AcceptInvitationArguments,
@@ -285,25 +283,10 @@ class TableService(LobbyReads, TableReads):
             self._now,
             self._random_source,
             self._tell_seats,
+            self._tell,
             self._tell_view,
             self.hooks.trace,
         )
-
-    def unplayed_tables(self, days: int) -> tuple[TableId, ...]:
-        return unplayed_tables(self._transactions, days, self._now())
-
-    def end_unplayed_table(
-        self, table_id: TableId, days: int, writing: AbstractContextManager[Attendance | None]
-    ) -> bool:
-        """End a dealt table `days` days past its last deal or step of play, on the server's own account."""
-        members = end_unplayed_table(self._transactions, table_id, days, writing, self._now)
-        if members is None:
-            return False
-        self._tell_seats(members)
-        return True
-
-    def forget_ended_tables(self, days: int) -> int:
-        return forget_ended_tables(self._transactions, days, self._now())
 
     def stop_playing(self, actor: Actor, command: StopPlaying) -> CommandResult | None:
         """End the table for everyone from a seated person's chair once its series is over, the ended table as the
@@ -422,15 +405,6 @@ class TableService(LobbyReads, TableReads):
         return standings_of(
             self._transactions, agent_account, serves_view=serves_view, streaming=streaming, now=self._now()
         )
-
-    def tell_standing_after_stream(self, table_id: TableId, account_id: str) -> None:
-        """Tell the agents seated at the dealt table that their standing may have changed, after a stream of the account
-        arrived or ended, whether or not it did; a read that fails raises.
-        """
-        with self._transactions.begin() as transaction:
-            table = transaction.table(table_id)
-        if isinstance(table, TableRecord):
-            self._tell(agents_told_of_stream(table, account_id))
 
     def _tell(self, accounts: frozenset[str]) -> None:
         if accounts:

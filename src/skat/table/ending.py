@@ -1,12 +1,10 @@
-from contextlib import ExitStack
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from skat.engine.narrowing import present
 from skat.table.command_log import command_step, noted
 from skat.table.records import Actor, Ending, Receipt, StopPlaying, TableId
-from skat.table.rules import CommandIdReusedError, ends_unplayed
+from skat.table.rules import CommandIdReusedError
 from skat.table.series_end import STOP_PLAYING_COMMAND, decide_stop_playing
 from skat.table.server_steps import members_of
 from skat.table.transactions import retried_on_duplicate_receipt
@@ -14,14 +12,12 @@ from skat.table.views import CommandResult, view_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from contextlib import AbstractContextManager
     from datetime import datetime
 
     from skat.table.records import Replay
-    from skat.table.rules import Attendance
     from skat.table.transactions import TableTransactions
 
-__all__ = ["Stopped", "end_unplayed_table", "forget_ended_tables", "stop_playing", "unplayed_tables"]
+__all__ = ["Stopped", "stop_playing"]
 
 
 @dataclass(frozen=True)
@@ -79,39 +75,3 @@ def _stop_once(
         ended = transaction.table(identifier)
     ended = present(ended)
     return Stopped(CommandResult(view_of(ended, actor.account_id, frozenset())), members)
-
-
-def unplayed_tables(transactions: TableTransactions, days: int, now: datetime) -> tuple[TableId, ...]:
-    """The live tables that look due for `end_unplayed_table`, in id order: an unlocked read."""
-    with transactions.begin() as transaction:
-        return transaction.played_before(now - timedelta(days=days))
-
-
-def end_unplayed_table(
-    transactions: TableTransactions,
-    table_id: TableId,
-    days: int,
-    writing: AbstractContextManager[Attendance | None],
-    now: Callable[[], datetime],
-) -> frozenset[str] | None:
-    """End a dealt table `days` days past its last deal or step of play, on the server's own account, and answer the
-    agents whose standing that changed; None when it ended nothing. `writing` is entered once the row is locked and
-    yields None once the presence has stopped.
-    """
-    with ExitStack() as after_commit, transactions.begin() as transaction:
-        table, ended_at = transaction.locked_table(table_id), now()
-        if table is None or after_commit.enter_context(writing) is None:
-            return None
-        if not ends_unplayed(table, transaction.paused_facts(table_id).last_played_at, ended_at, days):
-            return None
-        members = members_of(transaction, table)
-        transaction.end_table(table_id, ended_at, Ending.unplayed(days))
-    return members
-
-
-def forget_ended_tables(transactions: TableTransactions, days: int, now: datetime) -> int:
-    """Forget what a table that ended `days` days ago or longer keeps, and return how many tables that deleted: see
-    `TableTransaction.forget_ended_before`.
-    """
-    with transactions.begin() as transaction:
-        return transaction.forget_ended_before(now - timedelta(days=days))

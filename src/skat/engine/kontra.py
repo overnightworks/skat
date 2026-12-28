@@ -176,13 +176,18 @@ def _answerer(doubling: Doubling, options: KontraOptions, declarer: Position) ->
     return doubling.kontra_by if standing is Word.SUPRA else declarer
 
 
-def _undecided_opponents(doubling: Doubling, declarer: Position) -> frozenset[Position]:
-    """The opponents who have neither said Kontra nor declined."""
-    return frozenset(
-        position
-        for position in Position
-        if position not in {declarer, doubling.kontra_by} and position not in doubling.declined
-    )
+def _open_positions(doubling: Doubling, options: KontraOptions, declarer: Position) -> frozenset[Position]:
+    """The positions the deal leaves a word or a decline open to before the first lead, whether or not the table lets
+    them say it: the answerer of the word standing, and before any Kontra each opponent who has not declined.
+    """
+    if options.deadline is not KontraDeadline.FIRST_CARD:
+        return frozenset()
+    answerer = _answerer(doubling, options, declarer)
+    if answerer is not None and answerer not in doubling.declined:
+        return frozenset({answerer})
+    if doubling.kontra_by is not None:
+        return frozenset()
+    return frozenset(Position) - {declarer} - doubling.declined
 
 
 def _decline_refusal(
@@ -195,12 +200,9 @@ def _decline_refusal(
     declarer = playing.declared.declarer
     if playing.result is not None:
         return KontraRefusal.OVER
-    answers = position is _answerer(doubling, options, declarer) and position not in doubling.declined
-    is_undecided_opponent = doubling.kontra_by is None and position in _undecided_opponents(doubling, declarer)
-    if options.deadline is not KontraDeadline.FIRST_CARD or not (answers or is_undecided_opponent):
-        return KontraRefusal.NOT_YOUR_WORD
-    if is_undecided_opponent and options.sayer is KontraSayer.BIDDERS_ONLY and position not in bidders:
-        return KontraRefusal.DID_NOT_BID
+    if position not in awaited_positions(doubling, options, bidders, declarer):
+        is_barred = position in _open_positions(doubling, options, declarer)
+        return KontraRefusal.DID_NOT_BID if is_barred else KontraRefusal.NOT_YOUR_WORD
     if _any_card_played(playing):
         return KontraRefusal.TOO_LATE
     return None
@@ -227,18 +229,10 @@ def awaited_positions(
     before any Kontra each opponent who may say it. Once a Kontra stands the other opponent is left with no word to
     say, so the table declines for him by not waiting for him.
     """
-    if options.deadline is not KontraDeadline.FIRST_CARD:
-        return frozenset()
-    answerer = _answerer(doubling, options, declarer)
-    if answerer is not None and answerer not in doubling.declined:
-        return frozenset({answerer})
-    if doubling.kontra_by is not None:
-        return frozenset()
-    return frozenset(
-        position
-        for position in _undecided_opponents(doubling, declarer)
-        if options.sayer is KontraSayer.ANY_OPPONENT or position in bidders
-    )
+    open_positions = _open_positions(doubling, options, declarer)
+    if doubling.kontra_by is None and options.sayer is KontraSayer.BIDDERS_ONLY:
+        return open_positions & bidders
+    return open_positions
 
 
 def say(

@@ -1,14 +1,16 @@
 """The steps the server takes on its own account, with no actor, command id or receipt: storing, clearing and
-freeing a chair hold, the next deal and its pause, a table's end for being empty and the presence's bookkeeping. Each
-is one transaction, over the table's row lock where it decides; `TableService.server_steps` builds them.
+freeing a chair hold, the next deal and its pause, a table's end for being empty or unplayed, the forgetting of ended
+tables and the presence's bookkeeping with the standing it tells. Each is one transaction, over the table's row lock
+where it decides; `TableService.server_steps` builds them.
 """
 
 from contextlib import ExitStack
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from skat.table.asking import asks_due, next_ask_at
-from skat.table.member_place import agents_seated_at, ended_by_owner_leaving
+from skat.table.member_place import agents_seated_at, agents_told_of_stream, ended_by_owner_leaving
 from skat.table.member_view import member_view_of, view_recipients
 from skat.table.records import Ending, TableRecord
 from skat.table.rules import (
@@ -18,6 +20,7 @@ from skat.table.rules import (
     decide_free_chair,
     drawn_hand,
     empty_step,
+    ends_unplayed,
     hold_frees_chair,
     next_deal_due,
     presence_step,
@@ -72,9 +75,10 @@ def _awaited_agents(table: TableRecord, now: datetime) -> frozenset[str]:
 
 
 class ServerSteps:
-    """The server's own steps over the table's transactions; `tell` names the agents that sat down or left in a commit
-    and `tell_view` the table and the agents whose view it changed, each after the commit and on the thread the step
-    ran on. `trace` is read on that thread when a step saves a table, for the traces the save enters in.
+    """The server's own steps over the table's transactions; `tell_seats` names the agents that sat down or left in a
+    commit, `tell_standing` the agents whose standing may have changed and `tell_view` the table and the agents whose
+    view a commit changed, each after the transaction and on the thread the step ran on. `trace` is read on that thread
+    when a step saves a table, for the traces the save enters in.
     """
 
     def __init__(
@@ -82,14 +86,16 @@ class ServerSteps:
         transactions: TableTransactions,
         now: Callable[[], datetime],
         random_source: random.Random,
-        tell: Callable[[frozenset[str]], None],
+        tell_seats: Callable[[frozenset[str]], None],
+        tell_standing: Callable[[frozenset[str]], None],
         tell_view: ViewSignal,
         trace: Callable[[], str | None],
     ) -> None:
         self._transactions = transactions
         self._now = now
         self._random_source = random_source
-        self._tell = tell
+        self._tell_seats = tell_seats
+        self._tell_standing = tell_standing
         self._tell_view = tell_view
         self._trace = trace
 
@@ -106,7 +112,7 @@ class ServerSteps:
             if transaction.shared_seated(table_id, account_id) is False:
                 ended = self._end_invitations_of(transaction, table_id, account_id)
             transaction.store_leave(table_id, account_id, hold_seconds, newest_wins=newest_wins)
-        self._tell(ended)
+        self._tell_seats(ended)
 
     def _end_invitations_of(
         self, transaction: TableTransaction, table_id: TableId, owner_account: str
@@ -160,9 +166,9 @@ class ServerSteps:
             else:
                 save_traced(transaction, table, decision.table, self._trace(), played_at=None, now=self._now())
         if decision is None:
-            self._tell(ended)
+            self._tell_seats(ended)
             return False
-        self._tell(ended | agents_seated_at(table) - agents_seated_at(decision.table))
+        self._tell_seats(ended | agents_seated_at(table) - agents_seated_at(decision.table))
         self._tell_view(table_id, view_recipients(table, decision.table))
         return True
 
@@ -341,8 +347,46 @@ class ServerSteps:
                 transaction.stamp_empty_since(table_id)
             elif step is PresenceStep.CLEAR:
                 transaction.clear_empty_since(table_id)
-        self._tell(members)
+        self._tell_seats(members)
         return step is PresenceStep.END
+
+    def unplayed_tables(self, days: int) -> tuple[TableId, ...]:
+        """The live tables that look due for `end_unplayed_table`, in id order: an unlocked read."""
+        with self._transactions.begin() as transaction:
+            return transaction.played_before(self._now() - timedelta(days=days))
+
+    def end_unplayed_table(
+        self, table_id: TableId, days: int, writing: AbstractContextManager[Attendance | None]
+    ) -> bool:
+        """End a dealt table `days` days past its last deal or step of play, on the server's own account. `writing` is
+        entered once the row is locked and yields None once the presence has stopped. True when it ended the table.
+        """
+        with ExitStack() as after_commit, self._transactions.begin() as transaction:
+            table, ended_at = transaction.locked_table(table_id), self._now()
+            if table is None or after_commit.enter_context(writing) is None:
+                return False
+            if not ends_unplayed(table, transaction.paused_facts(table_id).last_played_at, ended_at, days):
+                return False
+            members = members_of(transaction, table)
+            transaction.end_table(table_id, ended_at, Ending.unplayed(days))
+        self._tell_seats(members)
+        return True
+
+    def forget_ended_tables(self, days: int) -> int:
+        """Forget what a table that ended `days` days ago or longer keeps, and return how many tables that deleted: see
+        `TableTransaction.forget_ended_before`.
+        """
+        with self._transactions.begin() as transaction:
+            return transaction.forget_ended_before(self._now() - timedelta(days=days))
+
+    def tell_standing_after_stream(self, table_id: TableId, account_id: str) -> None:
+        """Tell the agents seated at the dealt table that their standing may have changed, after a stream of the account
+        arrived or ended, whether or not it did; a read that fails raises.
+        """
+        with self._transactions.begin() as transaction:
+            table = transaction.table(table_id)
+        if isinstance(table, TableRecord):
+            self._tell_standing(agents_told_of_stream(table, account_id))
 
     def lapse_end_answers(self, table_id: TableId) -> EndAnswerLapse:
         """End what the table's minute of answers decides once it is over, on the server's own account, with no actor,
@@ -368,7 +412,7 @@ class ServerSteps:
                     return EndAnswerLapse(None if left is None else max(0.0, left.total_seconds()))
                 save_traced(transaction, table, decided, self._trace(), played_at=None, now=now)
         if stops:
-            self._tell(members)
+            self._tell_seats(members)
             return EndAnswerLapse(None, table_stopped=True)
         self._tell_view(table_id, view_recipients(table, decided))
         return EndAnswerLapse(None)

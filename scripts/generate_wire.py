@@ -530,6 +530,8 @@ def main(arguments: Sequence[str], root: Path = REPOSITORY) -> int:
     if CHECK_FLAG in arguments:
         if not target.is_file() or target.read_text() != rendered:
             raise SystemExit(f"generate_wire: {target} out of date; run scripts/generate_wire.py without --check")
+        names = sum(line.startswith("export ") for line in rendered.splitlines())
+        sys.stdout.write(f"generate_wire: {names} generated names in {OUTPUT} are up to date\n")
         return 0
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(rendered)
