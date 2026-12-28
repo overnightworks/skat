@@ -98,7 +98,6 @@ export function tableWith(mine: number, request: GiveUp | null, changes: TableCh
             skat_count: 2,
             waiting_seat: changes.waiting ?? null,
             abort: null,
-            abortable: changes.waiting !== undefined,
             ramsch: changes.ramsch === true || changes.grandHandInRamsch === true,
             pushing: null,
             pushes: 0,

@@ -115,8 +115,7 @@ class HandView:
     push and at a table whose pushes do not double); only the seat on turn that holds twelve cards is told cards, the
     ones it may put back.
 
-    `abort` is the seats that voted to abort the hand, None while no proposal stands, the same for every viewer;
-    `abortable` says a vote is possible now: a chair of the hand is open.
+    `abort` is the seats that voted to abort the hand, None while no proposal stands, the same for every viewer.
     """
 
     dealer_seat: int
@@ -132,7 +131,6 @@ class HandView:
     pushes: int
     push_factor: int
     abort: tuple[int, ...] | None
-    abortable: bool
 
 
 @dataclass(frozen=True)
@@ -297,7 +295,6 @@ def _hand_views(table: TableRecord, viewer_account_id: str) -> tuple[HandView | 
         pushes,
         pushes_factor(pushes, table.options),
         _abort_votes(table),
-        waiting_seat is not None,
     )
     return hand_view, {seat: ChairHand(position, len(hands[position])) for seat, position in positions.items()}
 
