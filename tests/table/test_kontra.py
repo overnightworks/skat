@@ -96,6 +96,9 @@ class TestSaying:
         [
             pytest.param(replace(kontra_table(), hand=None, dealer=None), FOREHAND, KONTRA, VERSION, Refusal.NO_HAND),
             pytest.param(
+                replace(kontra_table(), hand=None), FOREHAND, KONTRA, VERSION, Refusal.NO_HAND, id="the-hand-is-over"
+            ),
+            pytest.param(
                 replace(kontra_table(), hand=None, dealer=None, options=TableOptions()),
                 FOREHAND,
                 KONTRA,
