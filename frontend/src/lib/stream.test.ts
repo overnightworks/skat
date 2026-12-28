@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStream, type StreamOptions } from "./stream.ts";
 import { STREAM_HEARTBEAT_SECONDS } from "#lib/wire.ts";
+import { FakeEventSource } from "../testing/fakeEventSource.ts";
 
 const STREAM_PATH = "/api/things/a/events";
 const SIGNED_OUT = 401;
@@ -8,31 +9,6 @@ const NOT_FOUND = 404;
 const TOO_MANY = 429;
 const LOST_CONNECTION = 500;
 const HEARTBEAT_MILLISECONDS = STREAM_HEARTBEAT_SECONDS * 1000;
-
-class FakeEventSource {
-    static opened: FakeEventSource[] = [];
-    static openedAt: number[] = [];
-    onerror: (() => void) | null = null;
-    readonly listeners = new Map<string, (event: MessageEvent<string>) => void>();
-    close = vi.fn();
-    constructor(readonly url: string) {
-        FakeEventSource.opened.push(this);
-        FakeEventSource.openedAt.push(Date.now());
-    }
-    addEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
-        this.listeners.set(type, listener);
-    }
-    send(type: string, data: string) {
-        this.listeners.get(type)?.({ data } as MessageEvent<string>);
-    }
-    // The connection's own event of that name, which the browser fires with no data.
-    connect(type: string) {
-        this.listeners.get(type)?.(new Event(type) as MessageEvent<string>);
-    }
-    fail() {
-        this.onerror?.();
-    }
-}
 
 const visibility = {
     visibilityState: "visible" as "visible" | "hidden",
@@ -50,15 +26,9 @@ function turnTo(state: "visible" | "hidden") {
     for (const listener of visibility.listeners) listener();
 }
 
-function latest(): FakeEventSource {
-    const source = FakeEventSource.opened.at(-1);
-    if (source === undefined) throw new Error("no stream was opened");
-    return source;
-}
-
 // The browser's error for a stream that failed; the check's answer arrives on the next microtasks.
 async function failLatest() {
-    latest().fail();
+    FakeEventSource.latest().fail();
     await vi.advanceTimersByTimeAsync(0);
 }
 
@@ -76,8 +46,7 @@ describe("openStream", () => {
         vi.useFakeTimers();
         // Full jitter reads as the whole delay, so the gaps between opens are exact.
         vi.spyOn(Math, "random").mockReturnValue(1);
-        FakeEventSource.opened = [];
-        FakeEventSource.openedAt = [];
+        FakeEventSource.reset();
         visibility.visibilityState = "visible";
         visibility.listeners.clear();
         vi.stubGlobal("EventSource", FakeEventSource);
@@ -108,8 +77,8 @@ describe("openStream", () => {
             }),
         );
 
-        latest().send("message", "a");
-        latest().send("mine", "b");
+        FakeEventSource.latest().send("message", "a");
+        FakeEventSource.latest().send("mine", "b");
 
         expect(FakeEventSource.opened.map((source) => source.url)).toEqual([STREAM_PATH]);
         expect(handled).toEqual(["message a", "mine b"]);
@@ -124,12 +93,12 @@ describe("openStream", () => {
             optionsWith({ events: { open: (data) => handled.push(`open ${data}`) }, onConnection }),
         );
 
-        latest().connect("open");
+        FakeEventSource.latest().connect("open");
 
         expect(onConnection).not.toHaveBeenCalled();
         expect(handled).toEqual([]);
 
-        latest().send("open", "[1]");
+        FakeEventSource.latest().send("open", "[1]");
 
         expect(onConnection).toHaveBeenCalledWith(true);
         expect(handled).toEqual(["open [1]"]);
@@ -157,7 +126,7 @@ describe("openStream", () => {
         openStream(STREAM_PATH, optionsWith({ events: { message: vi.fn() } }));
 
         for (let failure = 0; failure < 7; failure += 1) {
-            latest().send("message", "view");
+            FakeEventSource.latest().send("message", "view");
             await failLatest();
             await vi.runOnlyPendingTimersAsync();
         }
@@ -170,7 +139,7 @@ describe("openStream", () => {
 
         const almostOneHeartbeat = HEARTBEAT_MILLISECONDS - 1;
         for (let failure = 0; failure < 2; failure += 1) {
-            latest().send("message", "view");
+            FakeEventSource.latest().send("message", "view");
             await vi.advanceTimersByTimeAsync(almostOneHeartbeat);
             await failLatest();
             await vi.runOnlyPendingTimersAsync();
@@ -182,11 +151,11 @@ describe("openStream", () => {
     it("reconnects from the first delay when a stream that stayed open past a heartbeat drops, whatever came before", async () => {
         openStream(STREAM_PATH, optionsWith({ events: { message: vi.fn() } }));
         for (let failure = 0; failure < 3; failure += 1) {
-            latest().send("message", "view");
+            FakeEventSource.latest().send("message", "view");
             await failLatest();
             await vi.runOnlyPendingTimersAsync();
         }
-        latest().send("message", "view");
+        FakeEventSource.latest().send("message", "view");
         await vi.advanceTimersByTimeAsync(HEARTBEAT_MILLISECONDS);
         await failLatest();
         await vi.runOnlyPendingTimersAsync();
@@ -209,7 +178,7 @@ describe("openStream", () => {
         const onConnection = vi.fn();
         openStream(STREAM_PATH, optionsWith({ events: { message: vi.fn() }, onConnection }));
 
-        latest().send("message", "view");
+        FakeEventSource.latest().send("message", "view");
         await failLatest();
 
         expect(onConnection.mock.calls).toEqual([[true], [false]]);
@@ -293,7 +262,7 @@ describe("openStream", () => {
         let answerCheck: (answer: Response) => void = () => {};
         vi.mocked(fetch).mockReturnValueOnce(new Promise<Response>((resolve) => (answerCheck = resolve)));
         openStream(STREAM_PATH, optionsWith());
-        latest().fail();
+        FakeEventSource.latest().fail();
         turnTo("visible");
 
         answerCheck(new Response(null, { status: LOST_CONNECTION }));
@@ -309,7 +278,7 @@ describe("openStream", () => {
         stop();
         await vi.advanceTimersByTimeAsync(60_000);
         turnTo("visible");
-        latest().fail();
+        FakeEventSource.latest().fail();
         await vi.advanceTimersByTimeAsync(0);
 
         expect(FakeEventSource.opened).toHaveLength(1);
@@ -322,14 +291,14 @@ describe("openStream", () => {
 
         stop();
 
-        expect(latest().close).toHaveBeenCalledOnce();
+        expect(FakeEventSource.latest().close).toHaveBeenCalledOnce();
     });
 
     it("drops a check that answers after the stream was closed", async () => {
         let answerCheck: (answer: Response) => void = () => {};
         vi.mocked(fetch).mockReturnValueOnce(new Promise<Response>((resolve) => (answerCheck = resolve)));
         const stop = openStream(STREAM_PATH, optionsWith());
-        latest().fail();
+        FakeEventSource.latest().fail();
         stop();
 
         answerCheck(new Response(null, { status: LOST_CONNECTION }));
@@ -350,10 +319,10 @@ describe("openStream", () => {
             }),
         );
 
-        latest().send("message", "ended");
+        FakeEventSource.latest().send("message", "ended");
         await failLatest();
 
-        expect(latest().close).toHaveBeenCalledOnce();
+        expect(FakeEventSource.latest().close).toHaveBeenCalledOnce();
         expect(fetch).not.toHaveBeenCalled();
     });
 });

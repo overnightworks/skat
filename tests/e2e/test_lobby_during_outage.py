@@ -25,8 +25,6 @@ UNREACHABLE = text(SOURCE_LANGUAGE, "app.unreachable")
 LOBBY = text(SOURCE_LANGUAGE, "table.lobby")
 PAGE_FAILED = text(SOURCE_LANGUAGE, "app.pageFailed")
 PAGE_NOT_FOUND = text(SOURCE_LANGUAGE, "app.pageNotFound")
-HEARTBEAT_SECONDS = 1.0
-IDLE_CUT_SECONDS = 30.0
 BACK_SECONDS = 30_000
 A_MINUTE_AND_MORE_MILLISECONDS = 70_000
 START_PAGE_CODE = "**/_app/immutable/nodes/*.js"
@@ -34,11 +32,8 @@ THROWING_CODE = "throw new Error('the start page has a defect');"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
 
 
-# Skat behind an edge that cuts a silence of IDLE_CUT_SECONDS.
-pytestmark = [
-    pytest.mark.e2e,
-    pytest.mark.skat_server(edge=True, heartbeat_seconds=HEARTBEAT_SECONDS, idle_cut_seconds=IDLE_CUT_SECONDS),
-]
+# Skat behind an edge that answers 502 while it is down.
+pytestmark = [pytest.mark.e2e, pytest.mark.skat_server(edge=True)]
 
 
 def notice(person: Page):
