@@ -1,5 +1,6 @@
 import asyncio
 import json
+import threading
 from datetime import timedelta
 
 import pytest
@@ -493,6 +494,25 @@ class TestWatchTableAdmission(EventsRoute):
         assert [chair["is_away"] for chair in event["chairs"]] == [True, False, False]
         assert opener.id not in first
         assert watcher.id not in first
+
+    def test_a_stream_of_a_client_never_opened_writes_its_table_only_to_arrive_and_to_leave(self, skat, table):
+        table.declared_hand_game()
+        skat.client.cookies.clear()
+        written, locked_table = [], skat.store.locked_table
+
+        def recorded(table_id):
+            written.append(table_id)
+            return locked_table(table_id)
+
+        skat.store.locked_table = recorded
+        before = set(threading.enumerate())
+        with skat.client.stream("GET", self.events(table.table_id), headers=table.watcher) as answer:
+            next(answer.iter_lines())
+        # A worker the request left behind finishes its write and ends with the request's event loop.
+        for thread in set(threading.enumerate()) - before:
+            thread.join()
+
+        assert written == [TableId(table.table_id)] * 2
 
     def test_an_idle_stream_writes_a_comment_line_at_each_heartbeat(self, sign_in_settings):
         skat = Skat(sign_in_settings, heartbeat_seconds=SHORT_HEARTBEAT_SECONDS)
