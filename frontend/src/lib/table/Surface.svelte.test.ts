@@ -13,6 +13,7 @@ import { timingOf, type Timing } from "#lib/stage.ts";
 import { currentStage, dealHoldsTheKeys, receiveOnStage, resetStage } from "#lib/stage.svelte.ts";
 import { receiveReactions, resetReactions } from "#lib/tableReactions.svelte.ts";
 import { OWN_SEAT, tableAwaitingAWord, tableSeenFrom } from "#lib/tableSound.fixtures.ts";
+import { language } from "#lib/words.ts";
 import { dealSeconds } from "#lib/takt/deal.ts";
 import type { Card, Hand, Playing, Table } from "../../routes/(start)/tables.ts";
 import { reactionsBetween } from "../../routes/(start)/reaction.ts";
@@ -80,7 +81,7 @@ describe("a look that marks nothing under the real surface", () => {
     let page: ComponentProps<typeof Surface> | undefined;
 
     beforeAll(async () => {
-        kitWords = await loadKitWords("de");
+        kitWords = await loadKitWords(language);
     });
 
     beforeEach(() => {
