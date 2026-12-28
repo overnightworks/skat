@@ -4,7 +4,6 @@ state.
 A step's ordinal is the slot of its act, so the steps follow the acts' order: the deal first, then the auction, the
 pushing stage and the declaring, then the cards with each word in the order it was said. A word therefore carries no
 count of the cards before it: the card rows before it are that count. A table that has dealt has one `hands` row.
-No statement writes, reads or names its `stamp_version` column, so a later release drops it.
 """
 
 from dataclasses import asdict, dataclass, replace
@@ -18,7 +17,6 @@ from sqlalchemy import (
     Column,
     ForeignKey,
     Index,
-    Integer,
     SmallInteger,
     Table,
     Text,
@@ -49,7 +47,6 @@ from skat.store.schema import (
     SUIT_TEXT,
     metadata,
     one_of,
-    standing_checks,
     tables,
     unstored_steps,
 )
@@ -157,8 +154,40 @@ hands = Table(
     Column("abort_yes_seats", ARRAY(SmallInteger), nullable=False, server_default=text("'{}'")),
     Column("aborted", Boolean, nullable=False, server_default=false()),
     Column("end_traceparent", Text),
-    Column("stamp_version", Integer),
-    *standing_checks("hands", "aborted"),
+    one_of("give_up_asked_by", POSITION_TEXT.values(), "hands_give_up_asker_is_a_position"),
+    one_of("give_up_declined_by", POSITION_TEXT.values(), "hands_give_up_decliner_is_a_position"),
+    CheckConstraint(
+        "give_up_declined_by IS NULL OR give_up_asked_by IS NOT NULL", name="hands_give_up_no_comes_with_an_ask"
+    ),
+    CheckConstraint("give_up_declined_by <> give_up_asked_by", name="hands_give_up_no_comes_from_another_position"),
+    one_of("give_up_claim", ANNOUNCEMENT_TEXT.values(), "hands_give_up_claim_is_an_announcement"),
+    one_of("give_up_agreed_by", POSITION_TEXT.values(), "hands_give_up_agreer_is_a_position"),
+    one_of("shortening_refused_by", POSITION_TEXT.values(), "hands_shortening_refuser_is_a_position"),
+    CheckConstraint(
+        "give_up_claim IS NULL OR give_up_asked_by IS NOT NULL", name="hands_give_up_claim_comes_with_an_ask"
+    ),
+    CheckConstraint(
+        "give_up_agreed_by IS NULL OR (give_up_claim IS NOT NULL AND give_up_agreed_by <> give_up_asked_by)",
+        name="hands_give_up_yes_is_to_a_shortening_by_another",
+    ),
+    CheckConstraint(
+        "give_up_claim IS NULL OR give_up_declined_by IS NULL", name="hands_a_shortening_ends_with_its_first_no"
+    ),
+    CheckConstraint(
+        "NOT give_up_open OR (give_up_asked_by IS NOT NULL AND give_up_claim IS NULL"
+        " AND give_up_declined_by IS NULL AND give_up_agreed_by IS NULL)",
+        name="hands_an_open_play_is_asked_of_the_declarer_alone",
+    ),
+    CheckConstraint(
+        f"played_open <@ ARRAY[{', '.join(f"'{each}'" for each in POSITION_TEXT.values())}]::text[]"
+        " AND array_position(played_open, NULL) IS NULL",
+        name="hands_played_open_are_positions",
+    ),
+    CheckConstraint(
+        "abort_yes_seats <@ ARRAY[1, 2, 3]::smallint[] AND array_position(abort_yes_seats, NULL) IS NULL",
+        name="hands_abort_yes_are_seats",
+    ),
+    CheckConstraint("NOT aborted OR cardinality(abort_yes_seats) = 0", name="hands_an_aborted_hand_holds_no_proposal"),
     one_of("give_up_demanded", ANNOUNCEMENT_TEXT.values(), "hands_give_up_demanded_is_an_announcement"),
     CheckConstraint(
         "NOT give_up_offer OR (give_up_asked_by IS NOT NULL AND give_up_claim IS NULL"
