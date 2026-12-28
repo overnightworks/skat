@@ -18,7 +18,12 @@ type WireSeries = Omit<Series, "end_proposal" | "end_refused_seats" | "new_serie
 type OwnAuctionFields = "steps" | "plan" | "bids_ahead" | "hand_values";
 type WireAuction = Omit<Auction, OwnAuctionFields> & Partial<Pick<Auction, OwnAuctionFields>>;
 type WireHand = Omit<Hand, "auction"> & { auction: WireAuction };
-export type WireTable = Omit<Table, "series" | "hand"> & { series: WireSeries | null; hand: WireHand | null };
+// A table of the release before names no offers.
+export type WireTable = Omit<Table, "series" | "hand" | "offers"> & {
+    series: WireSeries | null;
+    hand: WireHand | null;
+    offers?: Table["offers"];
+};
 
 function agreedSeatsOf(proposal: WireProposal): number[] {
     if (proposal.agreed_seats !== undefined) return proposal.agreed_seats;
@@ -44,11 +49,13 @@ function handOfWire(hand: WireHand | null): Hand | null {
 export function tableOfWire(wire: WireTable): Table {
     const series = wire.series;
     const hand = handOfWire(wire.hand);
-    if (series === null) return { ...wire, hand, series: null };
+    const offers = wire.offers ?? [];
+    if (series === null) return { ...wire, hand, offers, series: null };
     const proposal = series.end_proposal;
     return {
         ...wire,
         hand,
+        offers,
         series: {
             ...series,
             end_proposal:

@@ -52,6 +52,7 @@ function tableOf(hand: Hand | null, ...chairs: Chair[]): Table {
         chairs,
         watchers: 0,
         reactions: [],
+        offers: [],
         hand,
         result: null,
         passed_in: null,

@@ -346,6 +346,9 @@ def test_the_partners_yes_ends_the_game_on_every_page_with_the_result_and_no_req
     table = deal_an_opponents_give_up(form_factor)
     partner = table.pages[partner_of(table, opponents(table)[0])]
     expect(own_cards(partner).first).to_be_visible()
+    expect(menu_button(partner, STAND_UP)).to_be_visible()
+    expect(menu_button(partner, GIVE_UP)).to_have_count(0)
+    close_table_menu(partner)
 
     button_of(partner, ACCEPT).click()
 
@@ -499,22 +502,16 @@ def test_an_opponents_second_tap_ends_the_game_at_once_for_his_side_on_every_pag
     assert page_errors == []
 
 
-def test_a_tap_while_the_request_of_the_other_side_stands_is_refused_and_shows_the_failure_note(
-    deal_a_game: Callable[..., PlayingTable],
+def test_no_opponent_has_aufgeben_while_the_declarers_request_stands(
+    deal_a_request: Callable[..., PlayingTable], page_errors: list[str]
 ) -> None:
-    # The browser logs the refused give-up as a console error; that refusal is the point of this test.
-    table = deal_a_game(PHONE, console=False)
-    table.play_out(CARDS_AFTER_TWO_TRICKS)
-    table.declaring.step(table.declarer_seat, TABLE_GIVE_UP_SUFFIX)
-    for person in table.everyone:
-        expect(request(person)).to_be_visible()
-    opponent = table.pages[opponents(table)[0]]
+    table = deal_a_request(PHONE)
 
-    tap_give_up_twice(opponent)
-
-    expect(failure_note(opponent, COMMAND_FAILED)).to_be_visible()
-    expect(menu_button(opponent, GIVE_UP)).to_be_enabled()
-    expect_the_request_without_a_no(table)
+    for seat in opponents(table):
+        person = table.pages[seat]
+        expect(menu_button(person, STAND_UP)).to_be_visible()
+        expect(menu_button(person, GIVE_UP)).to_have_count(0)
+    assert page_errors == []
 
 
 @pytest.mark.parametrize(

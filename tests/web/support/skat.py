@@ -17,6 +17,7 @@ from skat.engine.deal import positions_from
 from skat.host.app import END_ANSWER_RECOVERY_SECONDS, UNPLAYED_SWEEP_SECONDS, Clocks, create_app
 from skat.table.rule_sets import RuleSetService
 from skat.table.service import TableService
+from skat.web.presence_scheduler import LoopScheduler
 from skat.web.presence_timers import HOLD_SWEEP_EVERY_SECONDS, PAUSE_SWEEP_EVERY_SECONDS
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLE_SIT_SUFFIX, TABLE_STAND_SUFFIX, TABLES_PATH
 from tests.support.fake_rule_sets import FakeRuleSetStore, in_memory_rule_sets
@@ -95,6 +96,20 @@ class FakeTime:
         self.now = horizon
 
 
+class TimersOfAnOpenClient(LoopScheduler):
+    """The app's own timers, run only while the client is open: a request of an unopened client runs on an event loop
+    of its own, which ends with the answer and before the presence is stopped.
+    """
+
+    def __init__(self, is_open):
+        super().__init__()
+        self._is_open = is_open
+
+    def schedule(self, delay, action):
+        if self._is_open():
+            super().schedule(delay, action)
+
+
 class WiredTableService(TableService):
     """The service the test hands the app, remembering the clone the app wires: the one its routes and timers use."""
 
@@ -148,7 +163,7 @@ class Skat:
         self.rule_set_store = FakeRuleSetStore()
         self._wired = []
         clocks = Clocks(
-            chair_scheduler=chair_scheduler,
+            chair_scheduler=chair_scheduler or TimersOfAnOpenClient(lambda: self.client.portal is not None),
             **({} if chair_clock is None else {"chair": chair_clock}),
             **({} if wall_clock is None else {"wall": wall_clock}),
         )

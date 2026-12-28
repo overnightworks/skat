@@ -66,6 +66,7 @@ function ramsch(mine: number, changes: Partial<Hand>): Table {
         chairs: chairs(mine),
         watchers: 0,
         reactions: [],
+        offers: [],
         result: null,
         passed_in: null,
         series: null,

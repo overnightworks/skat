@@ -1,4 +1,4 @@
-from datetime import datetime  # noqa: TC003 - pydantic reads the field type at runtime
+from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from fastapi import APIRouter, Request, Response

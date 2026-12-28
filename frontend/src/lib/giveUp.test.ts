@@ -172,34 +172,11 @@ describe("the plaque's drawing of a give-up request", () => {
 });
 
 describe("the give-up row in the table menu", () => {
-    it.each([FIRST_OPPONENT, DECLARER, SECOND_OPPONENT])("is offered to the seated person on chair %i", (viewer) => {
-        expect(giveUpOffered(tableWith(viewer, null))).toBe(true);
-    });
-
-    it("stays while a request stands, so a repeated tap is the table's to refuse", () => {
-        expect(giveUpOffered(tableWith(FIRST_OPPONENT, DECLARER_ASKS))).toBe(true);
-    });
-
-    it("is offered while Kontra is offered and while the first card waits for a word", () => {
-        const owing = tableWith(FIRST_OPPONENT, null, { kontraWord: "kontra", owedBy: SECOND_OPPONENT });
-
-        expect([
-            giveUpOffered(tableWith(FIRST_OPPONENT, null, { kontraWord: "kontra" })),
-            giveUpOffered(owing),
-        ]).toEqual([true, true]);
-    });
-
-    it("is offered for a Grand Hand declared in the Ramsch stage", () => {
-        expect(giveUpOffered(tableWith(FIRST_OPPONENT, null, { grandHandInRamsch: true }))).toBe(true);
-    });
-
     it.each([
-        { name: "a watcher looks on", table: tableWith(WATCHER, null) },
-        { name: "a chair is open", table: tableWith(FIRST_OPPONENT, null, { waiting: 3 }) },
-        { name: "the hand is a Ramsch", table: tableWith(FIRST_OPPONENT, null, { ramsch: true }) },
-        { name: "no hand is dealt", table: { ...tableWith(FIRST_OPPONENT, null), hand: null } },
-    ])("is missing when $name", ({ table }) => {
-        expect(giveUpOffered(table)).toBe(false);
+        { offers: ["give-up"], offered: true },
+        { offers: ["shorten", "play-open"], offered: false },
+    ] as const)("is there as the table offers it: $offered", ({ offers, offered }) => {
+        expect(giveUpOffered(tableWith(FIRST_OPPONENT, null, { offers: [...offers] }))).toBe(offered);
     });
 });
 
@@ -377,29 +354,14 @@ describe("an opponent's wrong open play on the table", () => {
 });
 
 describe("the keys that shorten and play open", () => {
-    it("offers the declarer Abkürzen and an opponent Offen spielen, each the other's none", () => {
-        expect([
-            [shortenKey(tableWith(DECLARER, null)), playOpenKey(tableWith(DECLARER, null))],
-            [shortenKey(tableWith(FIRST_OPPONENT, null)), playOpenKey(tableWith(FIRST_OPPONENT, null))],
-        ]).toEqual([
-            [true, false],
-            [false, true],
-        ]);
-    });
-
     it.each([
-        { name: "a watcher looks on", table: tableWith(WATCHER, null) },
-        { name: "a chair is open", table: tableWith(DECLARER, null, { waiting: 3 }) },
-        { name: "the hand is a Ramsch", table: tableWith(FIRST_OPPONENT, null, { ramsch: true }) },
-        { name: "a give-up stands", table: tableWith(DECLARER, OPPONENT_ASKS) },
-        { name: "a shortening stands", table: tableWith(DECLARER, null, { shortening: SHORTENS }) },
-        { name: "an open play waits", table: tableWith(FIRST_OPPONENT, null, { openPlayBy: SECOND_OPPONENT }) },
-    ])("are both missing when $name", ({ table }) => {
-        expect([shortenKey(table), playOpenKey(table)]).toEqual([false, false]);
-    });
+        { offers: ["shorten"], shorten: true, playOpen: false },
+        { offers: ["play-open"], shorten: false, playOpen: true },
+        { offers: ["give-up"], shorten: false, playOpen: false },
+    ] as const)("are there as the table offers them: $offers", ({ offers, shorten, playOpen }) => {
+        const table = tableWith(DECLARER, null, { offers: [...offers] });
 
-    it("offers Offen spielen while a Kontra word is offered, the rows living in the menu beside it", () => {
-        expect(playOpenKey(tableWith(FIRST_OPPONENT, null, { kontraWord: "kontra" }))).toBe(true);
+        expect([shortenKey(table), playOpenKey(table)]).toEqual([shorten, playOpen]);
     });
 });
 

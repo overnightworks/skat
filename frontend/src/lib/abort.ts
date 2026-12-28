@@ -5,7 +5,7 @@ import type { AbortAnswer, Table } from "../routes/(start)/tables.ts";
 // What the table says about the vote to abort the running hand while a chair of it is open, read from the hand's own
 // fields: the page decides no rule.
 export type AbortView = {
-    // The strip offers the first yes: a seated viewer, a vote possible and none standing.
+    // The strip offers the first yes.
     offered: boolean;
     // The plaque of a standing vote: what it says and what the viewer may answer; null while none stands.
     ask: AskView<AbortAnswer> | null;
@@ -24,7 +24,7 @@ export function abortView(table: Table): AbortView {
     const hand = table.hand;
     if (hand === null) return NO_VOTE;
     const viewerSeat = table.chairs.find((chair) => chair.is_mine)?.seat;
-    if (hand.abort === null) return { ...NO_VOTE, offered: hand.abortable && viewerSeat !== undefined };
+    if (hand.abort === null) return { ...NO_VOTE, offered: table.offers.includes("agree-to-abort-hand") };
     const proposerSeats = hand.abort;
     const proposing = viewerSeat !== undefined && proposerSeats.includes(viewerSeat);
     const unansweredSeats = table.chairs
