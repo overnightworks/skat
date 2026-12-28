@@ -229,13 +229,7 @@ class _Forwarder(BaseHTTPRequestHandler):
                 answered.append(("Set-Cookie", f"{ROUTE_COOKIE}={pod.route}; Path=/; Secure; HttpOnly"))
             streaming = response.headers.get_content_type() == "text/event-stream"
             whole = b"" if streaming else response.read()
-        change = self.server.table_change
-        if change is not None and response.headers.get_content_type() == "application/json":
-            whole = _changed_table(whole, change)
-        if self.server.series_list is not None and self.path.endswith(TABLE_LIST_SUFFIX):
-            whole = self.server.series_list
-        if fault is Fault.ANSWER_SKIPS_A_VERSION:
-            whole = _a_version_on(whole)
+        whole = self._rewritten(whole, response.headers.get_content_type(), fault)
         if fault is Fault.ANSWER_LOST:
             self.close_connection = True
         elif streaming:
@@ -243,6 +237,16 @@ class _Forwarder(BaseHTTPRequestHandler):
         else:
             self._answer(response.status, answered, whole)
         upstream.close()
+
+    def _rewritten(self, body: bytes, content_type: str, fault: Fault | None) -> bytes:
+        """The process's answer as the edge sends it on."""
+        if self.server.table_change is not None and content_type == "application/json":
+            body = _changed_table(body, self.server.table_change)
+        if self.server.series_list is not None and self.path.endswith(TABLE_LIST_SUFFIX):
+            body = self.server.series_list
+        if fault is Fault.ANSWER_SKIPS_A_VERSION:
+            body = _a_version_on(body)
+        return body
 
     def _head(self, status: int, headers: Sequence[tuple[str, str]], *framing: tuple[str, str]) -> None:
         self.send_response_only(status)
