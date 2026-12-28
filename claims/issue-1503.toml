@@ -1,0 +1,8 @@
+claim_id = "00aeaa53adb24cf798ca9cb1acd021bc"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "58f1bfc3e1e7f13a67eea59970cb10ceca6e3874"
+branch = "claude/issue-1503-frontend-test-doubles-live-once-in-the-s"
+scope = ["frontend/src/lib/sound.test.ts", "frontend/src/lib/stage.svelte.test.ts", "frontend/src/lib/stream.test.ts", "frontend/src/lib/tableSound.bids.test.ts", "frontend/src/lib/tableSound.buzz.test.ts", "frontend/src/lib/tableSound.fixtures.ts", "frontend/src/lib/tableSound.test.ts", "frontend/src/lib/tableSound.voice.test.ts", "frontend/src/lib/tableSoundReaction.test.ts", "frontend/src/lib/tableSoundSea.test.ts", "frontend/src/routes/(start)/lobby.test.ts", "frontend/src/routes/(start)/tables.test.ts", "frontend/src/routes/(start)/tablesAttention.test.ts", "frontend/src/testing"]
+opened_commit = "1017b0d115d54627a0378df5070a1b50b70c2210"
+whole_reason = "Two doubles and their importers move together."
