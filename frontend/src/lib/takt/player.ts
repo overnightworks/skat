@@ -27,7 +27,7 @@ export function placeOf(element: Element): Place {
     };
 }
 
-/** How a part is played: whether it `stays` as its track ends, from which instant of its track it moves, and whether one of its pseudo-elements is meant. */
+/** How a part is played: whether it `stays` as its track ends, from which instant of its track it moves and how it waits until then, and whether one of its pseudo-elements is meant. */
 export interface Playing {
     /** The part stays as its track ends until it is let rest or taken away; without it, it rests where the stylesheet puts it. */
     readonly stays?: boolean;
@@ -37,6 +37,11 @@ export interface Playing {
      * than one that leaves at once.
      */
     readonly startsAfter?: number;
+    /**
+     * A part that starts later waits beneath what already plays on it: until its own start that stays in effect, where
+     * any other waiting part is drawn over it as its track starts.
+     */
+    readonly waitsBeneath?: boolean;
     readonly pseudoElement?: "::after";
     /**
      * How the part's motion meets what else moves it: it takes its place, or with `add` it is added to it, so several
@@ -50,24 +55,44 @@ export function letRest(element: Pick<Element, "getAnimations">): void {
     for (const played of element.getAnimations({ subtree: true })) played.cancel();
 }
 
-// A part that waits for its start is drawn by its track's first look meanwhile, which only a fill backwards does.
-function fillOf(stays: boolean, waits: boolean): FillMode {
-    if (waits) return stays ? "both" : "backwards";
+// A part that waits for its start is drawn by its track's first look meanwhile, which only a fill backwards does; one
+// that waits beneath what already plays has none, so it has no effect before it starts.
+function fillOf(stays: boolean, waitsDrawn: boolean): FillMode {
+    if (waitsDrawn) return stays ? "both" : "backwards";
     return stays ? "forwards" : "none";
+}
+
+const drawsAlike = (frame: Keyframe, other: Keyframe | undefined): boolean =>
+    other !== undefined && frame.transform === other.transform && frame.opacity === other.opacity;
+
+// A frame between two that draw as it does draws nothing: what two equal frames draw, a browser holds between them by
+// itself. Such a frame is left out and each frame kept between the track's ends carries its instant, so a part that
+// lies still for most of its track is given two frames for that time: a play costs the page by the frames it is given
+// as it starts. A track that leaves no frame out is played as it is, its frames evenly spaced.
+function withoutRepeats(frames: Keyframe[]): Keyframe[] {
+    const last = frames.length - 1;
+    const drawn = frames.flatMap((frame, index) =>
+        drawsAlike(frame, frames[index - 1]) && drawsAlike(frame, frames[index + 1]) ? [] : [index],
+    );
+    if (drawn.length === frames.length) return frames;
+    return drawn.map((index) => {
+        const frame = frames[index] as Keyframe;
+        return index === 0 || index === last ? frame : { ...frame, offset: index / last };
+    });
 }
 
 function play<Look>(
     part: Part,
     drawn: { readonly track: Track<Look>; readonly frame: (look: Look) => Keyframe },
     seconds: number,
-    { stays = false, startsAfter = 0, pseudoElement, composite = "replace" }: Playing,
+    { stays = false, startsAfter = 0, waitsBeneath = false, pseudoElement, composite = "replace" }: Playing,
 ): Animation {
     const lasts = seconds - startsAfter;
     const frames = sampled((since) => drawn.track(startsAfter + since), lasts, FRAME_SECONDS).map(drawn.frame);
-    return part.animate(frames, {
+    return part.animate(withoutRepeats(frames), {
         duration: lasts * MILLISECONDS,
         delay: startsAfter * MILLISECONDS,
-        fill: fillOf(stays, startsAfter > 0),
+        fill: fillOf(stays, startsAfter > 0 && !waitsBeneath),
         pseudoElement,
         composite,
     });

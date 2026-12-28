@@ -52,8 +52,11 @@ export function spring(seconds: number, { hertz, damping }: { hertz: number; dam
     return 1 - Math.exp(-damping * speed * seconds) * left;
 }
 
-/** A track's looks at evenly spaced instants no further apart than a frame, from the cue to the end, both included. */
+/**
+ * A track's looks at evenly spaced instants no further apart than a frame, from the cue to the end, both included. A
+ * track of no length is its look at the cue, held.
+ */
 export function sampled<Look>(track: Track<Look>, seconds: number, frameSeconds: number): Look[] {
-    const frames = Math.ceil(seconds / frameSeconds);
+    const frames = Math.max(1, Math.ceil(seconds / frameSeconds));
     return Array.from({ length: frames + 1 }, (_, frame) => track((seconds * frame) / frames));
 }

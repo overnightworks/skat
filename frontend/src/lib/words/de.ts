@@ -131,6 +131,7 @@ export type Words = {
     readonly "table.weiter": string;
     readonly "table.always": string;
     readonly "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => string;
+    readonly "table.seriesGame": (gaps: { readonly game: string }) => string;
     readonly "table.seriesList": string;
     readonly "table.seriesListTitle": string;
     readonly "table.seriesListEmpty": string;
@@ -814,6 +815,7 @@ export const words: Words = {
     "table.weiter": "Weiter",
     "table.always": "immer weiter",
     "table.seriesCount": (gaps: { readonly count: number; readonly game: string }) => "Spiel " + gaps.game + " von " + numberFormat.format(gaps.count),
+    "table.seriesGame": (gaps: { readonly game: string }) => "Spiel " + gaps.game + " der Serie",
     "table.seriesList": "Liste der Spiele",
     "table.seriesListTitle": "Spiele",
     "table.seriesListEmpty": "Noch kein Spiel gespielt",
