@@ -62,6 +62,25 @@ function fillOf(stays: boolean, waitsDrawn: boolean): FillMode {
     return stays ? "forwards" : "none";
 }
 
+const drawsAlike = (frame: Keyframe, other: Keyframe | undefined): boolean =>
+    other !== undefined && frame.transform === other.transform && frame.opacity === other.opacity;
+
+// A frame between two that draw as it does draws nothing: what two equal frames draw, a browser holds between them by
+// itself. Such a frame is left out and each frame kept between the track's ends carries its instant, so a part that
+// lies still for most of its track is given two frames for that time: a play costs the page by the frames it is given
+// as it starts. A track that leaves no frame out is played as it is, its frames evenly spaced.
+function withoutRepeats(frames: Keyframe[]): Keyframe[] {
+    const last = frames.length - 1;
+    const drawn = frames.flatMap((frame, index) =>
+        drawsAlike(frame, frames[index - 1]) && drawsAlike(frame, frames[index + 1]) ? [] : [index],
+    );
+    if (drawn.length === frames.length) return frames;
+    return drawn.map((index) => {
+        const frame = frames[index] as Keyframe;
+        return index === 0 || index === last ? frame : { ...frame, offset: index / last };
+    });
+}
+
 function play<Look>(
     part: Part,
     drawn: { readonly track: Track<Look>; readonly frame: (look: Look) => Keyframe },
@@ -70,7 +89,7 @@ function play<Look>(
 ): Animation {
     const lasts = seconds - startsAfter;
     const frames = sampled((since) => drawn.track(startsAfter + since), lasts, FRAME_SECONDS).map(drawn.frame);
-    return part.animate(frames, {
+    return part.animate(withoutRepeats(frames), {
         duration: lasts * MILLISECONDS,
         delay: startsAfter * MILLISECONDS,
         fill: fillOf(stays, startsAfter > 0 && !waitsBeneath),

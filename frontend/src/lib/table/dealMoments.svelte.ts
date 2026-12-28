@@ -140,11 +140,12 @@ function turnOver({ readings, set, game, playing }: Played, turned: readonly Tur
 }
 
 // The cards fly, a frame after the hand was drawn: the hold on each ends as its flight takes over. An own card that
-// waits for the wave stays as it landed until the wave plays over it.
+// waits for the wave stays as it landed until the wave plays over it. The places are measured while the holds still
+// stand, since a hold moves nothing and a place read after a hold has ended makes the page work its styles out anew.
 function fly(deal: Played): void {
     const { readings, set, game, playing } = deal;
-    rest(playing);
     const cards = measured(laidOut(readings, set, game));
+    rest(playing);
     const wave = turnsInAWave(set);
     for (const { anchor, card, own } of cards) {
         const { leavesAfter, seconds, tracks } = dealtTimeline(set, game, card);
@@ -162,11 +163,13 @@ function fly(deal: Played): void {
     playing.push(turns);
 }
 
-// The hand is drawn in this frame: each card is kept unseen where it rests until its flight is played.
+// The hand is drawn in this frame: each card is kept unseen where it rests until its flight is played. A hold ends
+// alone, as a play that adds does: an ending that lets the whole place rest asks the page what plays in it, card by
+// card, and each such question after an ending makes the page work its styles out anew.
 function hold(deal: Played): void {
     const { readings, set, game, playing } = deal;
     for (const { anchor } of laidOut(readings, set, game))
-        playing.push(playPartsAt(anchor, UNSEEN, 0, { stays: true }));
+        playing.push(playPartsAt(anchor, UNSEEN, 0, { stays: true, composite: "add" }));
     const flies = afterTheFrame(() => {
         fly(deal);
     });

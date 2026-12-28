@@ -149,6 +149,40 @@ describe("the deal's moment", () => {
         expect(everyPieceOf(drawn).map(({ card }) => startsOff(card))).toEqual(rests.map((place) => off(DECK, place)));
     });
 
+    it("ends the hold on each card alone as the cards fly, so what else plays on a card plays on", () => {
+        const { own } = drawnDealt();
+        const [first] = own as [Pieces, Pieces];
+        mark(drawnAt(DECK), { role: "deck" });
+        start();
+        deals();
+        first.card.animate([{ opacity: 1 }], { duration: 1 });
+        const [, another] = first.card.playing;
+
+        drawsFrames();
+
+        expect(first.card.ended.map(hides)).toEqual([true]);
+        expect(first.card.playing).toContain(another);
+    });
+
+    it("measures every place while all the holds still stand, so none is read after a hold has ended", () => {
+        const drawn = everyPieceOf(drawnDealt());
+        mark(drawnAt(DECK), { role: "deck" });
+        start();
+        deals();
+        const heldAtEachReading: number[] = [];
+        for (const { rests } of drawn) {
+            const box = rests.getBoundingClientRect();
+            rests.getBoundingClientRect = () => {
+                heldAtEachReading.push(drawn.filter(({ card }) => card.playing.some(hides)).length);
+                return box;
+            };
+        }
+
+        drawsFrames();
+
+        expect(new Set(heldAtEachReading)).toEqual(new Set([drawn.length]));
+    });
+
     it("turns only the viewer's own cards over, whose backs it plays too", () => {
         const { own, backs, skat } = drawnDealt();
         mark(drawnAt(DECK), { role: "deck" });
