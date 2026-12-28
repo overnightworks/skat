@@ -111,8 +111,12 @@ def test_the_declarers_offers_do_not_tell_whether_his_game_is_already_won():
     assert offered_commands(open_game, DECLARER) == offered_commands(won_game, DECLARER) == (GIVE_UP, SHORTEN)
 
 
-def _decision_changes_the_table(table: TableRecord, account: str, command: OfferedCommand) -> bool:
-    """What the decision of an open play or of a yes to the series end does, the two offers that do not ask it."""
+def _decision_changes_the_table_and_no_proposal_stands(
+    table: TableRecord, account: str, command: OfferedCommand
+) -> bool:
+    """Whether the decision of an open play or of a yes to the series end changes the table, the two offers that do
+    not ask it; a standing proposal to end offers no yes, although another seat's yes would change the table.
+    """
     actor = Actor(account_id=account, display_name=account)
     if command is PLAY_OPEN:
         decided = decide_play_open(table, actor, PlayOpenCommand("command-1", table.id.value, table.version))
@@ -124,8 +128,9 @@ def _decision_changes_the_table(table: TableRecord, account: str, command: Offer
 
 
 @pytest.mark.parametrize("table", [table for table, _ in CASES.values()], ids=list(CASES))
-def test_an_open_play_and_a_series_end_are_offered_exactly_when_their_decision_changes_the_table(table):
+def test_open_play_and_series_end_are_offered_iff_their_decision_changes_the_table_and_no_proposal_stands(table):
     for account in (*SEATED, WATCHER):
         offered = offered_commands(table, account)
         for command in (PLAY_OPEN, END_SERIES):
-            assert (command in offered) == _decision_changes_the_table(table, account, command), (account, command)
+            expected = _decision_changes_the_table_and_no_proposal_stands(table, account, command)
+            assert (command in offered) == expected, (account, command)
