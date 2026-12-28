@@ -8,6 +8,7 @@ import {
     resultOnStage,
     returnsToLobby,
     seriesCountText,
+    seriesGameText,
     nextSeriesLine,
     changeableSettingsOf,
     nextSettingsOf,
@@ -50,6 +51,20 @@ describe("seriesCountText", () => {
         { name: "a series that is over", series: seriesAt({ over: true, standings: [] }) },
     ])("shows no count for $name", ({ series }) => {
         expect(seriesCountText(tableBetweenGames(1, series))).toBeNull();
+    });
+});
+
+describe("seriesGameText", () => {
+    it("names the game the series is at", () => {
+        expect(seriesGameText(tableBetweenGames(1, seriesAt()))).toBe(words["table.seriesGame"]({ game: "8" }));
+    });
+
+    it.each([
+        { name: "no series", series: null },
+        { name: "no deal yet", series: seriesAt({ game_number: 0 }) },
+        { name: "a series that is over", series: seriesAt({ over: true, standings: [] }) },
+    ])("names no game for $name", ({ series }) => {
+        expect(seriesGameText(tableBetweenGames(1, series))).toBeNull();
     });
 });
 

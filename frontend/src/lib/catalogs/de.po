@@ -539,6 +539,10 @@ msgctxt "table.seriesCount"
 msgid "Spiel {game} von {count}"
 msgstr ""
 
+msgctxt "table.seriesGame"
+msgid "Spiel {game} der Serie"
+msgstr ""
+
 msgctxt "table.seriesList"
 msgid "Liste der Spiele"
 msgstr ""
