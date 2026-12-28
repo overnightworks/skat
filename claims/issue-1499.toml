@@ -1,0 +1,7 @@
+claim_id = "fcb0585b322a4531942e554e97301095"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "b567b32734c55b3325dc8701088e886116f218a3"
+branch = "claude/issue-1499-skat-names-its-surface-paths-so-a-lane-r"
+scope = [".aco/board.toml"]
+opened_commit = "21fbd5e04e342b58343e88459eae0e90432b09a6"
