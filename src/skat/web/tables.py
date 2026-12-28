@@ -9,13 +9,14 @@ from starlette.concurrency import run_in_threadpool
 from webauth.middleware import admitted_user
 
 from skat.engine.cards import Card
-from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.kontra import Word
 from skat.engine.narrowing import present
-from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.look_ids import StyleId  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.auction import AuctionAction
+from skat.table.look_ids import StyleId
 from skat.table.nudging import NudgeRefusal, nudge_states
-from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.reacting import ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.offered_commands import OfferedCommand
+from skat.table.pushing import PushAction
+from skat.table.reacting import ReactionRefusal
 from skat.table.records import (
     Actor,
     AuctionPlan,
@@ -419,6 +420,14 @@ class TableAnswer(BaseModel):
     )
     bock: BockAnswer | None
     ended: EndedAnswer | None
+    offers: Annotated[
+        list[OfferedCommand],
+        Field(
+            description="Which of giving up, shortening, playing open, aborting the hand, ending the series and "
+            "stopping you may start now, each named by its command, not its tool; other moves are not listed. An abort "
+            "and an end of the series are your first yes, offered while no vote or proposal stands."
+        ),
+    ]
     reactions: list[ReactionAnswer]
 
 
@@ -653,6 +662,7 @@ def answer_of(view: TableView, reactions: Sequence[Thrown] = ()) -> TableAnswer:
         style=view.style,
         bock=None if view.bock is None else BockAnswer(games_left=view.bock.games_left, factor=view.bock.factor),
         ended=ended_answer_of(view.ended),
+        offers=list(view.offers),
         reactions=[reaction_answer_of(view, thrown) for thrown in reactions],
     )
 

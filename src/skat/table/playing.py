@@ -374,24 +374,38 @@ def decide_shorten(table: TableRecord, actor: Actor, command: ShortenCommand) ->
     return Decision(table) if asked is not None else _with_request(table, ShorteningAsked(position, command.claim))
 
 
+def who_may_play_open(
+    table: TableRecord, actor: Actor, version: int
+) -> tuple[Playing, Position] | Refusal | PlayRefusal:
+    """Who may play open: no hand, no chair, a stale version, the wrong phase, a request waiting, then not the
+    declarer.
+    """
+    position = acting_position(table, actor, version)
+    if isinstance(position, Refusal):
+        return position
+    state = playing_of(table)
+    if state is None:
+        return Refusal.WRONG_PHASE
+    if table.progress.give_up is not None:
+        return Refusal.REQUEST_PENDING
+    if position is state.declared.declarer:
+        return PlayRefusal.NOT_AN_OPPONENT
+    return state, position
+
+
 def decide_play_open(table: TableRecord, actor: Actor, command: PlayOpenCommand) -> Decision:
-    """An opponent plays open, at any moment: no hand, no chair, a stale version, the wrong phase, a request waiting,
-    then the engine's exact search under the table's row lock, which refuses the declarer.
+    """An opponent plays open, at any moment: whoever `who_may_play_open` lets through, decided by the engine's exact
+    search under the table's row lock.
 
     Where the declarer could take no further trick the game ends at once and the rest goes to the opponents. Otherwise
     the open play was wrong and the declarer is asked, like an opponent's give-up, to accept the end or play on.
     """
-    position = acting_position(table, actor, command.version)
-    if isinstance(position, Refusal):
-        return Decision(table, position)
-    state = playing_of(table)
-    if state is None:
-        return Decision(table, Refusal.WRONG_PHASE)
-    if table.progress.give_up is not None:
-        return Decision(table, Refusal.REQUEST_PENDING)
+    opponent = who_may_play_open(table, actor, command.version)
+    if not isinstance(opponent, tuple):
+        return Decision(table, opponent)
+    state, position = opponent
     outcome = opponent_plays_open(state, position)
-    if outcome.refusal is not None:
-        return Decision(table, outcome.refusal)
+    absent(outcome.refusal)
     if present(outcome.state.result).ending is Ending.REST_TO_OPPONENTS:
         return _end_of(table, outcome, GameEnding.PLAYED_OPEN, position)
     return _with_request(table, GiveUpAsked(position, open_play=True))

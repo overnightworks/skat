@@ -29,9 +29,17 @@ from tests.e2e.support.declaring import (
     reload_and_wait,
     take_key,
 )
-from tests.e2e.support.hands import PlayingTable, faces_of, own_card_keys, own_cards, tap
+from tests.e2e.support.hands import PlayingTable, faces_of, own_card_keys, own_cards, strip_point, tap
 from tests.e2e.support.looks import Look, look_of
-from tests.e2e.support.motion import CARRIED, SKAT_BACK, SLIDES, motion_played, watch_the_motion
+from tests.e2e.support.motion import (
+    CARRIED,
+    SKAT_BACK,
+    SLIDES,
+    hold_what_starts_halfway,
+    let_go_of_the_motion,
+    motion_played,
+    watch_the_motion,
+)
 from tests.e2e.support.people import PHONE, WIDTHS
 from tests.e2e.support.result_card import result_card
 from tests.e2e.support.tables import own_chair_of
@@ -180,6 +188,24 @@ def test_the_winner_takes_the_skat_puts_two_back_and_declares_on_pages_that_move
     expect_no_controls(declarer)
     assert table.declaring_as_the_declarer_sees_it()["declaration"]["game"] == "null"
     expect(own_cards(declarer)).to_have_count(CARDS_IN_A_HAND)
+    assert page_errors == []
+
+
+def test_a_card_that_still_flies_into_the_hand_is_tapped_where_it_comes_to_rest(
+    deal_a_declaring_table: Callable[..., DeclaringTable], page_errors: list[str]
+) -> None:
+    declarer = let_it_move(deal_a_declaring_table(PHONE).declarer)
+    watch_the_motion(declarer)
+    hold_what_starts_halfway(declarer)
+    take_key(declarer).click()
+    cards = own_card_keys(declarer)
+    expect(cards).to_have_count(CARDS_AFTER_THE_TAKE)
+    expect_moved(declarer, SLIDES, CARRIED)
+
+    in_flight = [strip_point(card) for card in cards.all()]
+    let_go_of_the_motion(declarer)
+
+    assert in_flight == [pytest.approx(strip_point(card), abs=0.5) for card in cards.all()]
     assert page_errors == []
 
 

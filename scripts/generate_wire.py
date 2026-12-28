@@ -32,6 +32,7 @@ from skat.table.game_list import GameEnding
 from skat.table.game_sheet import CardState
 from skat.table.look_ids import DEFAULT_TABLE_STYLE
 from skat.table.nudging import NudgeRefusal
+from skat.table.offered_commands import OfferedCommand
 from skat.table.pushing import PushAction
 from skat.table.reacting import Reaction, ReactionRefusal
 from skat.table.records import (
@@ -188,6 +189,7 @@ TOKEN_TUPLES: dict[str, type[StrEnum]] = {
     "REACTION_TOKENS": Reaction,
     "OCCUPANT_KIND_TOKENS": OccupantKind,
     "STOP_OUTCOME_TOKENS": StopOutcome,
+    "OFFERED_COMMAND_TOKENS": OfferedCommand,
     "PUSH_ACTION_TOKENS": PushAction,
     "CARD_STATE_TOKENS": CardState,
     "RULE_SET_REFUSAL_TOKENS": RuleSetRefusal,

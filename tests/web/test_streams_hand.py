@@ -112,6 +112,7 @@ class TestHandOnTheStream(EventsRoute):
             "style",
             "bock",
             "ended",
+            "offers",
             "reactions",
         }
         assert json.loads(second_fresh.removeprefix("data: "))["version"] == opened["version"] + 1

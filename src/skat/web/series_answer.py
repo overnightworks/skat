@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from skat.table.records import OccupantKind  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.records import OccupantKind
 from skat.table.series_end import END_ANSWER_SECONDS
 from skat.web.table_options import OptionsAnswer, options_answer_of
 

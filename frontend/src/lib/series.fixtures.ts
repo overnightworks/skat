@@ -56,6 +56,7 @@ export function tableBetweenGames(mine: number, series: Series | null, ready: nu
         bock: null,
         ended: null,
         reactions: [],
+        offers: [],
     };
 }
 
