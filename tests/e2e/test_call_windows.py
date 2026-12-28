@@ -58,7 +58,7 @@ from tests.support.played_game import CARDS_IN_A_GAME
 from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterator, Mapping
+    from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 
     from agents.member import Standing
     from playwright.sync_api import FloatRect, Frame, Locator, Page
@@ -77,6 +77,8 @@ def screen_of(form_factor: dict[str, Any]) -> tuple[int, int]:
 
 # The call app's frames on a phone and a desktop, and a phone's and a desktop's screen, filled.
 SIZES = [*HOPIN_FRAME_SIZES.values(), screen_of(PHONE), screen_of(DESKTOP)]
+# An upright frame a little taller than the smallest phone's, which is still too short for the bid panel.
+SHORT_UPRIGHT_FRAME = (390, 760)
 # Names longer than any box of the surface, for the opener and the two who join.
 OVERLONG_NAMES = (
     "maximiliane-charlotte-mustermann-hohenfels-a1b2c",
@@ -224,9 +226,11 @@ def place_every_seat(page: Page) -> None:
     place_all(page)
 
 
-def at_every_size(page: Page, frame: Frame, *, held: bool = False) -> Iterator[tuple[int, int]]:
+def at_every_size(
+    page: Page, frame: Frame, *, held: bool = False, sizes: Sequence[tuple[int, int]] = SIZES
+) -> Iterator[tuple[int, int]]:
     """Each size in turn. A page whose clock is `held` draws its next frames only as the test lets time run."""
-    for width, height in SIZES:
+    for width, height in sizes:
         page.set_viewport_size({"width": width, "height": height})
         if held:
             page.clock.run_for(100)
@@ -277,7 +281,7 @@ def rings_of(frame: Frame) -> list[dict[str, Any]]:
 def expect_the_bid_panel_under_the_far_chairs(page: Page, frame: Frame) -> None:
     """At every size the bid panel leaves each far plate and its backs free, and no far coaster lies under a word."""
     plates_and_backs = (f"{FAR_CHAIRS} .card", f"{FAR_CHAIRS} .backs i:not(.leaving)")
-    for width, height in at_every_size(page, frame):
+    for width, height in at_every_size(page, frame, sizes=(*SIZES, SHORT_UPRIGHT_FRAME)):
         assert covered_by(frame, ".bid", plates_and_backs) == [], f"{width}x{height}"
         assert covered_by(frame, f"{FAR_CHAIRS} .bubble", (f"{FAR_CHAIRS} .tap",)) == [], f"{width}x{height}"
 
