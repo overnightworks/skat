@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, Any
 
 from scripts.live_journey import ROUTE_COOKIE
+from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.tables import TABLE_EVENTS_SUFFIX
 from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.skat_process import LOOPBACK, REQUEST_TIMEOUT_SECONDS, STOP_DEADLINE_SECONDS
@@ -69,6 +70,7 @@ class TwoPodEdge(ThreadingHTTPServer):
         self.requests = 0
         self.views = 0  # table views sent to streams
         self.table_change: Callable[[dict[str, Any]], object] | None = None  # made to every table answer and view
+        self.series_list: bytes | None = None  # answered in place of every series list
         self.unrouted: Counter[int] = Counter()  # per pod, the requests that named no route
         self._pods = [_Pod(process) for process in processes]
         self._turns: Counter[str] = Counter()
@@ -230,6 +232,8 @@ class _Forwarder(BaseHTTPRequestHandler):
         change = self.server.table_change
         if change is not None and response.headers.get_content_type() == "application/json":
             whole = _changed_table(whole, change)
+        if self.server.series_list is not None and self.path.endswith(TABLE_LIST_SUFFIX):
+            whole = self.server.series_list
         if fault is Fault.ANSWER_SKIPS_A_VERSION:
             whole = _a_version_on(whole)
         if fault is Fault.ANSWER_LOST:
