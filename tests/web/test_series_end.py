@@ -17,6 +17,7 @@ from tests.web.support.series import (
     deal_next,
     entries_of,
     headers_of,
+    pass_the_hand_in,
     play_a_series,
     refuse_to_end,
     tap_new_series,
@@ -229,6 +230,8 @@ class TestTheNextDeal:
             tap_weiter(skat, headers_of(table)[seat - 1], table.table_id, f"weiter-{seat}", 2)
         assert deal_next(skat, table.table_id, accounts_of(table))
         assert table.read_as(table.watcher).json()["series"]["end_refused_seats"] == []
+        pass_the_hand_in(skat, table.table_id, headers_of(table))
+        assert proposal_of(yes(skat, table, 1)) == {"proposer_seat": 1, "agreed_seats": [1]}
 
     def test_a_proposal_after_a_passed_in_hand_is_accepted_and_holds_the_pauses_deal_until_a_no_ends_it(
         self, skat, after_a_passed_in_hand
