@@ -1,0 +1,8 @@
+claim_id = "3d85bd6fbeba496eb7b8e9446ade240e"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "7c5fa266293703aed739be8da4cc952aeec6149f"
+branch = "claude/issue-1512-the-page-reads-the-table-as-the-generate"
+scope = ["docs/ARCHITECTURE.md", "frontend/src/lib", "frontend/src/routes/(start)"]
+opened_commit = "f17f7c3555ab76dae813e06ae31b3ae4f50b4694"
+whole_reason = "All of it edits the page's reading of the table in tables.ts."
