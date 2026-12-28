@@ -15,7 +15,12 @@ if TYPE_CHECKING:
     from alembic.script import ScriptDirectory
 
 
-from skat.store.migrate import MIGRATIONS_DIRECTORY, contraction_order_defect, migration_scripts
+from skat.store.migrate import (
+    MIGRATIONS_DIRECTORY,
+    contraction_order_defect,
+    migration_scripts,
+    unreleased_revisions,
+)
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 VERSIONS_PATH = (MIGRATIONS_DIRECTORY / "versions").relative_to(REPOSITORY).as_posix()
@@ -51,8 +56,11 @@ def check(repository: Path, scripts: ScriptDirectory) -> int:
     if tag is None:
         print("No release tag v* is in this checkout, so the last release cannot be read; fetch the tags.")
         return 1
-    defect = contraction_order_defect(scripts, released_revisions(repository, tag))
+    released = released_revisions(repository, tag)
+    defect = contraction_order_defect(scripts, released)
     if defect is None:
+        count = len(unreleased_revisions(scripts, released))
+        print(f"Contraction order holds: {count} unreleased migrations since release {tag}.")
         return 0
     print(f"Since release {tag}: {defect}")
     return 1

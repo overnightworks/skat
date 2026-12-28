@@ -95,6 +95,20 @@ def test_main_check_committed_wire_module_exits_clean() -> None:
     assert generate_wire.main(["--check"]) == 0
 
 
+def test_main_check_prints_how_many_generated_names_it_judged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    generate_wire.main([], root=tmp_path)
+    declared = [
+        line for line in (tmp_path / generate_wire.OUTPUT).read_text().splitlines() if line.startswith("export ")
+    ]
+
+    generate_wire.main(["--check"], root=tmp_path)
+
+    (line,) = capsys.readouterr().out.splitlines()
+    assert f"{len(declared)} generated names" in line
+
+
 def test_render_names_every_path_the_page_uses() -> None:
     rendered = generate_wire.render()
 

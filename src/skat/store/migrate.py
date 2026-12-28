@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection
 
     from alembic.runtime.migration import MigrationInfo
+    from alembic.script import Script
     from alembic.script.revision import Revision
 
 MIGRATIONS_DIRECTORY: Final = Path(__file__).parent / "migrations"
@@ -159,11 +160,16 @@ def declares_contraction(script: Revision | None) -> bool:
     return bool(getattr(getattr(script, "module", None), "CONTRACTS", False))
 
 
+def unreleased_revisions(scripts: ScriptDirectory, released: Collection[str]) -> list[Script]:
+    """The revisions after the ones the last release held, the first of them first."""
+    return [each for each in reversed(list(scripts.walk_revisions())) if each.revision not in released]
+
+
 def contraction_order_defect(scripts: ScriptDirectory, released: Collection[str]) -> str | None:
     """The sentence that names how the revisions after the ones the last release held break the contraction order, or
     None: a contraction is the first of them and the only one.
     """
-    unreleased = [each for each in reversed(list(scripts.walk_revisions())) if each.revision not in released]
+    unreleased = unreleased_revisions(scripts, released)
     contractions = [each.revision for each in unreleased if declares_contraction(each)]
     if not contractions:
         return None

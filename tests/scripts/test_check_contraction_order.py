@@ -65,12 +65,13 @@ def test_a_contraction_after_an_expansion_is_red_naming_the_release_and_the_revi
     assert all(name in printed for name in ("v2026.1.1", "contract_one", "expand_one"))
 
 
-def test_a_contraction_first_is_green_and_prints_nothing(
+def test_a_contraction_first_is_green_counting_the_unreleased_migrations(
     tmp_path: Path, released_repository: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert check_after(tmp_path, CONTRACTING, EXPANDING) == 0
 
-    assert capsys.readouterr().out == ""
+    (line,) = capsys.readouterr().out.splitlines()
+    assert "2 unreleased migrations" in line
 
 
 def test_a_checkout_without_a_release_tag_exits_red_asking_to_fetch_the_tags(
