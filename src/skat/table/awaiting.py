@@ -4,8 +4,8 @@ seats alone, and, while the declarer's give-up or shortening is asked, for the o
 each seat with a Kontra word open that it has not answered with no word, play never waiting for it, unless a chair of
 the hand is open: then it waits for a sitter and for no seat. While an opponent's give-up is asked it waits for his
 partner alone, and while his wrong open play or his give-up as an offer is asked it waits for the declarer alone.
-Between hands it waits for each seat that has not continued, and for each that has not answered a proposal to end
-the series early.
+Between hands it waits for each seat that has not continued, but while a proposal to end the series early stands it
+waits exactly for the seats that have not answered it, whether they have continued or not.
 
 `awaited_seats` names those seats for any viewer; `awaits_you` adds the viewer's own open Kontra word, which no other
 viewer's view holds. `answerer_seats` is the one decision of who answers a give-up, a shortening, a wrong open play or
@@ -121,8 +121,9 @@ def _own_kontra_word_waits(view: TableView) -> bool:
 
 
 def _case_between_hands(view: TableView, seat: int, ready: bool) -> WaitingCase | None:
-    if _proposal_waits_for(view, seat):
-        return WaitingCase.END_PROPOSAL
+    proposal = None if view.series is None else view.series.end_proposal
+    if proposal is not None:
+        return None if seat in proposal.agreed else WaitingCase.END_PROPOSAL
     if ready:
         return None
     if view.series is not None and view.series.over:
@@ -149,8 +150,3 @@ def _give_up_waits_for(view: TableView, seat: int) -> bool:
         return seat in playing.answerer_seats and seat != playing.shortening.agreed_seat
     asked = playing.give_up
     return asked is not None and seat in playing.answerer_seats and seat != asked.declined_seat
-
-
-def _proposal_waits_for(view: TableView, seat: int) -> bool:
-    proposal = None if view.series is None else view.series.end_proposal
-    return proposal is not None and seat not in proposal.agreed
