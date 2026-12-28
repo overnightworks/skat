@@ -53,23 +53,7 @@ import {
 } from "./tables.ts";
 import { changeNextSettings, markReady, seriesNumberOf, startNewSeries, weiter } from "./seriesCommands.ts";
 import { readSeriesList } from "./seriesList.ts";
-
-class FakeEventSource {
-    static last: FakeEventSource;
-    onerror: (() => void) | null = null;
-    private readonly listeners = new Map<string, (event: MessageEvent<string>) => void>();
-    close = vi.fn();
-    constructor(readonly url: string) {
-        FakeEventSource.last = this;
-    }
-    addEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
-        this.listeners.set(type, listener);
-    }
-    // A message as the browser hands it to the stream's unnamed listener.
-    message(data: string) {
-        this.listeners.get("message")?.({ data } as MessageEvent<string>);
-    }
-}
+import { FakeEventSource } from "../../testing/fakeEventSource.ts";
 
 describe("watchTable after a stream error", () => {
     // The marker is taken once per document, so each test loads the module afresh.
@@ -93,6 +77,7 @@ describe("watchTable after a stream error", () => {
         replaceState.mockClear();
         vi.stubGlobal("history", { state: null, replaceState });
         answers = [];
+        FakeEventSource.reset();
         vi.stubGlobal("EventSource", FakeEventSource);
         // The stream reader listens for the tab's visibility; these tests never change it.
         vi.stubGlobal("document", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -122,7 +107,7 @@ describe("watchTable after a stream error", () => {
     }
 
     function fail() {
-        FakeEventSource.last.onerror?.();
+        FakeEventSource.latest().onerror?.();
     }
 
     async function settle() {
@@ -209,11 +194,11 @@ describe("watchTable after a stream error", () => {
             },
         };
 
-        FakeEventSource.last.message(JSON.stringify(ended));
+        FakeEventSource.latest().send("message", JSON.stringify(ended));
         fail();
         await settle();
 
-        expect(FakeEventSource.last.close).toHaveBeenCalledOnce();
+        expect(FakeEventSource.latest().close).toHaveBeenCalledOnce();
         expect(onTable).toHaveBeenCalledExactlyOnceWith(ended);
         expect(onConnection).not.toHaveBeenCalledWith(false);
         expect(answers).toHaveLength(0);
@@ -227,7 +212,7 @@ describe("watchTable after a stream error", () => {
         await settle();
 
         expect(assign).not.toHaveBeenCalled();
-        expect(FakeEventSource.last.close).toHaveBeenCalled();
+        expect(FakeEventSource.latest().close).toHaveBeenCalled();
     });
 
     it("ignores errors that come after the sign-in navigation started", async () => {
@@ -319,11 +304,11 @@ describe("watchTable after a stream error", () => {
         const onConnection = vi.fn();
         watchTable(TABLE_ID, onTable, vi.fn(), onConnection, vi.fn());
         const shown = { id: TABLE_ID, hand: null, series: null, ended: null };
-        FakeEventSource.last.message(JSON.stringify(shown));
+        FakeEventSource.latest().send("message", JSON.stringify(shown));
 
-        expect(FakeEventSource.last.url).toContain(TABLES_PATH);
+        expect(FakeEventSource.latest().url).toContain(TABLES_PATH);
         expect(onTable).toHaveBeenCalledWith(shown);
-        expect(FakeEventSource.last.close).not.toHaveBeenCalled();
+        expect(FakeEventSource.latest().close).not.toHaveBeenCalled();
         expect(onConnection).toHaveBeenCalledWith(true);
     });
 });

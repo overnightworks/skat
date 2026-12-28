@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTION_SETS, type MotionSetId } from "./motionSets.ts";
-import { earliest, FakePort, KONTRA_SAID, OWN_SEAT, soundAt, tableSeenFrom } from "./tableSound.fixtures.ts";
+import { earliest, KONTRA_SAID, OWN_SEAT, soundAt, tableSeenFrom } from "./tableSound.fixtures.ts";
+import { FakePort } from "../testing/fakePort.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 
 describe("the buzz of a word of Kontra", () => {

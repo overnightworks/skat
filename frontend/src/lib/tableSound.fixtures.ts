@@ -1,10 +1,10 @@
 import type { Cue } from "./cues.ts";
 import { EVERY_HAND_DEALT, table } from "./cues.fixtures.ts";
 import { MOTION_SETS, type MotionSetId } from "./motionSets.ts";
-import type { Ambience, AudioPort, Voice } from "./sound.ts";
 import { SOUND_SETS, type SoundSetId } from "./soundSets.ts";
 import { auctionWith } from "./table.fixtures.ts";
 import { createTableSound, type TableSound } from "./tableSound.ts";
+import type { FakePort } from "../testing/fakePort.ts";
 import type { Card, Chair, Hand, LastTrick, Table } from "../routes/(start)/tables.ts";
 
 export const OWN_SEAT = 1;
@@ -17,66 +17,6 @@ const CARD: Card = { suit: "kreuz", rank: "king" };
 export const TRICK: LastTrick = { cards: [CARD, CARD, CARD], leader_seat: OWN_SEAT, taker_seat: OTHER_SEAT };
 const SETTINGS = { muted: false, volume: 70 };
 export const FUNKELN_VOICES = 3;
-// How long every recording of the stand-in port lasts.
-export const RECORDING_SECONDS = 0.5;
-// Waking the device plays one silent sample, which the stand-in counts as a start.
-export const WAKING_SAMPLE_STARTS = 1;
-
-export class FakePort implements AudioPort {
-    resumed = 0;
-    played: { voice: Voice; afterSeconds: number }[] = [];
-    // What each sound asked of the window: true for a sound that is wanted while it is hidden.
-    askedWhenHidden: boolean[] = [];
-    // The patterns the device was asked to vibrate with.
-    vibrations: (readonly number[])[] = [];
-
-    ready(whenHidden: boolean): boolean {
-        this.askedWhenHidden.push(whenHidden);
-        return true;
-    }
-
-    resume(): Promise<void> {
-        this.resumed += 1;
-        return Promise.resolve();
-    }
-
-    setLoudness(): void {
-        // The loudness is the engine's, not this module's.
-    }
-
-    playVoice(voice: Voice, afterSeconds: number): void {
-        this.played.push({ voice, afterSeconds });
-    }
-
-    loaded: string[] = [];
-    spoken: { url: string; afterSeconds: number }[] = [];
-
-    loadRecordings(urls: readonly string[]): Promise<void> {
-        this.loaded.push(...urls);
-        return Promise.resolve();
-    }
-
-    recordingSeconds(): number {
-        return RECORDING_SECONDS;
-    }
-
-    playRecording(url: string, afterSeconds: number): number {
-        this.spoken.push({ url, afterSeconds });
-        return RECORDING_SECONDS;
-    }
-
-    // The levels each ambience was set to.
-    ambience: Record<Ambience, number[]> = { sea: [], pub: [] };
-
-    get sea(): number[] {
-        return this.ambience.sea;
-    }
-
-    setAmbience(ambience: Ambience, level: number): void {
-        this.ambience[ambience].push(level);
-    }
-}
-
 export function cardPlayedBy(seat: number): Cue {
     return { kind: "card-played", seat, card: CARD };
 }
