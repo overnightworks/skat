@@ -206,6 +206,7 @@ class TestTheNo:
         assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NOT_SEATED)
         assert standing_of(table) == (1, {1})
 
+
 class TestTheNextDeal:
     def test_a_standing_proposal_holds_the_next_hand_all_three_taps_ask_for_until_a_no_ends_it(self, skat, mid_series):
         table = mid_series
