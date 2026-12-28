@@ -188,6 +188,13 @@ class TestAnEntry:
             [True, False, False],
         )
 
+    def test_the_proposer_of_an_early_end_is_not_awaited_at_the_result_beside_it(self, lobby):
+        lobby.put(1, between_games(proposal=an_end_proposal(1)))
+
+        (entry,) = lobby.entries(MIDDLEHAND)
+
+        assert (entry.result_waits, entry.waits_on, entry.awaits_you) == (True, None, False)
+
     def test_the_hands_waits_on_a_sitter_leaves_nobody_awaited(self, lobby):
         waiting = table_in(HandProgress())
         lobby.put(1, replace(waiting, chairs=(*waiting.chairs[:2], replace(waiting.chairs[2], occupant=None))))
