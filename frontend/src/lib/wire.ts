@@ -111,6 +111,14 @@ export const VISIBILITY_TOKENS = ["open", "private"] as const;
 export const REACTION_TOKENS = ["clap", "laugh", "gasp", "fire", "cheers", "knock"] as const;
 export const OCCUPANT_KIND_TOKENS = ["person", "agent"] as const;
 export const STOP_OUTCOME_TOKENS = ["not_enabled", "busy", "budget_spent", "unavailable"] as const;
+export const OFFERED_COMMAND_TOKENS = [
+    "give-up",
+    "shorten",
+    "play-open",
+    "agree-to-abort-hand",
+    "agree-to-end-series",
+    "stop-playing",
+] as const;
 export const PUSH_ACTION_TOKENS = ["took", "pushed"] as const;
 export const CARD_STATE_TOKENS = ["played", "put-away", "unplayed"] as const;
 export const RULE_SET_REFUSAL_TOKENS = ["name-taken"] as const;
@@ -880,6 +888,7 @@ export type TableAnswer = {
         | ClosedNoGamesAnswer
         | ClosedWithGamesAnswer
         | null;
+    offers: (typeof OFFERED_COMMAND_TOKENS)[number][];
     reactions: ReactionAnswer[];
 };
 export type TakenAnswer = {

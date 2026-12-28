@@ -17,7 +17,6 @@ import {
     type Chair,
     type GiveUp,
     type Outcome,
-    type Playing,
     type Shortening,
     type Table,
 } from "../routes/(start)/tables.ts";
@@ -80,33 +79,18 @@ export type GiveUpView = {
     cardsHeld: boolean;
 };
 
-// The menu row a seated person has beside „Aufgeben“: the declarer's „Abkürzen“ and an opponent's „Offen spielen“,
-// each while a declared game is played, no chair is open and no request stands.
+// The menu row a seated person has beside „Aufgeben“: the declarer's „Abkürzen“ and an opponent's „Offen spielen“.
 export function shortenKey(table: Table): boolean {
-    return requestKeyHolder(table) === "declarer";
+    return table.offers.includes("shorten");
 }
 
 export function playOpenKey(table: Table): boolean {
-    return requestKeyHolder(table) === "opponent";
+    return table.offers.includes("play-open");
 }
 
-function requestKeyHolder(table: Table): "declarer" | "opponent" | null {
-    const inPlay = gameInPlay(table);
-    const viewerSeat = table.chairs.find((chair) => chair.is_mine)?.seat;
-    if (inPlay === null || viewerSeat === undefined || handWaits(table.hand) || requestStands(inPlay.playing))
-        return null;
-    return viewerSeat === inPlay.declarerSeat ? "declarer" : "opponent";
-}
-
-function requestStands(playing: Playing): boolean {
-    return playing.give_up !== null || playing.shortening !== null || playing.open_play_seat !== null;
-}
-
-// The row „Aufgeben“ in the menu of every seated person while a declared game is played, a Grand Hand declared in a
-// Ramsch's stage included.
+// The row „Aufgeben“ in the menu of a seated person.
 export function giveUpOffered(table: Table): boolean {
-    const seated = table.chairs.some((chair) => chair.is_mine);
-    return seated && gameInPlay(table) !== null && !handWaits(table.hand);
+    return table.offers.includes("give-up");
 }
 
 // The faces of the seats someone holds, in the order given: a free chair shows none.

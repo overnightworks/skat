@@ -235,31 +235,12 @@ describe("seriesEndView", () => {
 
 describe("seriesEndOffered", () => {
     it.each([
-        { name: "a seated member between games", mine: 1, series: seriesAt(), expected: true },
-        { name: "a watcher", mine: WATCHER, series: seriesAt(), expected: false },
-        { name: "no deal yet", mine: 1, series: seriesAt({ game_number: 0 }), expected: false },
-        {
-            name: "a standing proposal",
-            mine: 1,
-            series: seriesAt({ end_proposal: { proposer_seat: 2, agreed_seats: [2], answer_by: ANSWER_BY } }),
-            expected: false,
-        },
-        { name: "a series that is over", mine: 1, series: seriesAt({ over: true }), expected: false },
-        {
-            name: "a proposal refused since the last hand",
-            mine: 1,
-            series: seriesAt({ end_refused_seats: [2] }),
-            expected: false,
-        },
-        { name: "a table without a series", mine: 1, series: null, expected: false },
-    ])("is $expected for $name", ({ mine, series, expected }) => {
-        expect(seriesEndOffered(tableBetweenGames(mine, series))).toBe(expected);
-    });
+        { offers: ["agree-to-end-series"], expected: true },
+        { offers: ["stop-playing"], expected: false },
+    ] as const)("is $expected as the table offers $offers", ({ offers, expected }) => {
+        const table = { ...tableBetweenGames(1, seriesAt()), offers: [...offers] };
 
-    it("is false while a hand runs", () => {
-        const running = { ...tableBetweenGames(1, seriesAt()), hand: {} as never };
-
-        expect(seriesEndOffered(running)).toBe(false);
+        expect(seriesEndOffered(table)).toBe(expected);
     });
 });
 
@@ -428,12 +409,10 @@ describe("the series' end", () => {
     };
 
     it.each([
-        { name: "a seated member of a series that is over", table: over(1), expected: true },
-        { name: "a watcher of a series that is over", table: over(WATCHER), expected: false },
-        { name: "a seated member of a series that runs", table: tableBetweenGames(1, seriesAt()), expected: false },
-        { name: "a seated member of a table with no series", table: tableBetweenGames(1, null), expected: false },
-    ])("offers „Aufhören“ to $name: $expected", ({ table, expected }) => {
-        expect(stopOffered(table)).toBe(expected);
+        { offers: ["stop-playing"], expected: true },
+        { offers: ["agree-to-end-series"], expected: false },
+    ] as const)("offers „Aufhören“ as the table offers $offers: $expected", ({ offers, expected }) => {
+        expect(stopOffered({ ...over(1), offers: [...offers] })).toBe(expected);
     });
 
     it("names the length and the rules the next series begins with", () => {

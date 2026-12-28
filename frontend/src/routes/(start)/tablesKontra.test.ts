@@ -12,6 +12,7 @@ describe("saying a word at the table", () => {
         hand: null,
         passed_in: null,
         series: null,
+        offers: [],
         ended: null,
     };
 

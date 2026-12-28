@@ -82,7 +82,7 @@ describe("the series' end", () => {
         });
 
         it("offers a seated player „Aufhören“, not pressable while a step is under way", () => {
-            const table = ended(2);
+            const table: Table = { ...ended(2), offers: ["stop-playing"] };
 
             expect([sentFrom(table)?.stop, sentFrom(table, table.version)?.stop]).toEqual([
                 { pressable: true },

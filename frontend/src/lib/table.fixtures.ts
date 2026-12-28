@@ -32,4 +32,5 @@ export const BARE_TABLE_FIELDS = {
     style: null,
     bock: null,
     ended: null,
+    offers: [],
 } satisfies Partial<Table>;

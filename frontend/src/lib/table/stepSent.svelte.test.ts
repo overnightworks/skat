@@ -7,6 +7,16 @@ import { surfaceIntents } from "./intents.ts";
 import { resetStepSent, sendStep, stepIsUnderWay, stepSent } from "./stepSent.svelte.ts";
 
 const SENT_FROM: Table = table(1, {});
+const MOVED_ON: Table = { ...SENT_FROM, version: SENT_FROM.version + 1 };
+
+// A command whose answer the test gives when it wants to.
+function pending(): { command: Promise<Outcome>; answer: (outcome: Outcome) => void } {
+    let answer: (outcome: Outcome) => void = () => {};
+    const command = new Promise<Outcome>((resolve) => {
+        answer = resolve;
+    });
+    return { command, answer };
+}
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -15,19 +25,36 @@ afterEach(() => {
 });
 
 describe("the step under way", () => {
-    it("keeps the step under way from the tap until a newer version arrives", async () => {
-        let answer: (outcome: Outcome) => void = () => {};
-        const command = new Promise<Outcome>((resolve) => {
-            answer = resolve;
-        });
+    it("keeps the step under way from the tap until the page has the newer version the answer named", async () => {
+        const { command, answer } = pending();
 
         const sending = sendStep(SENT_FROM, command);
         expect(stepIsUnderWay(SENT_FROM)).toBe(true);
 
-        answer({ kind: "table", table: SENT_FROM });
+        answer({ kind: "table", table: MOVED_ON });
         await sending;
         expect(stepIsUnderWay(SENT_FROM)).toBe(true);
-        expect(stepIsUnderWay({ ...SENT_FROM, version: SENT_FROM.version + 1 })).toBe(false);
+        expect(stepIsUnderWay(MOVED_ON)).toBe(false);
+    });
+
+    it("ends the step when the table answered with the version it was sent from, since no newer one comes", async () => {
+        await sendStep(SENT_FROM, Promise.resolve<Outcome>({ kind: "table", table: SENT_FROM }));
+
+        expect(stepIsUnderWay(SENT_FROM)).toBe(false);
+    });
+
+    it.each<[string, Outcome]>([
+        ["an unchanged table", { kind: "table", table: SENT_FROM }],
+        ["a refusal", { kind: "failed" }],
+    ])("leaves a step sent since alone when a late answer brings %s", async (_name, outcome) => {
+        const late = pending();
+        const sending = sendStep(SENT_FROM, late.command);
+        void sendStep(MOVED_ON, pending().command);
+
+        late.answer(outcome);
+        await sending;
+
+        expect(stepIsUnderWay(MOVED_ON)).toBe(true);
     });
 
     it("ends the step at once when the table refused it, and tells so", async () => {
@@ -38,7 +65,7 @@ describe("the step under way", () => {
     });
 
     it("forgets the step when the page leaves the table", async () => {
-        await sendStep(SENT_FROM, Promise.resolve<Outcome>({ kind: "table", table: SENT_FROM }));
+        await sendStep(SENT_FROM, Promise.resolve<Outcome>({ kind: "table", table: MOVED_ON }));
 
         resetStepSent();
 
