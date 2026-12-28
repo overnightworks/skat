@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EVERY_HAND_DEALT, table as tableOfAHand } from "./cues.fixtures.ts";
-import {
-    BID_EIGHTEEN,
-    FakePort,
-    OWN_SEAT,
-    PASS,
-    soundAt,
-    tableAwaitingAWord,
-    tableSeenFrom,
-} from "./tableSound.fixtures.ts";
+import { BID_EIGHTEEN, OWN_SEAT, PASS, soundAt, tableAwaitingAWord, tableSeenFrom } from "./tableSound.fixtures.ts";
+import { FakePort } from "../testing/fakePort.ts";
 
 describe("the tap of a „Weg“", () => {
     it("sounds as a bid's does while the auction still awaits a word, where both spring up in a bubble", () => {

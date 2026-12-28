@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakePort, soundAt } from "./tableSound.fixtures.ts";
+import { soundAt } from "./tableSound.fixtures.ts";
+import { FakePort } from "../testing/fakePort.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 
 describe("the sea under the table", () => {

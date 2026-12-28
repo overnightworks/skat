@@ -1,76 +1,13 @@
 import { describe, expect, it } from "vitest";
-import {
-    createSound,
-    DEFAULT_SOUND_SETTINGS,
-    type Ambience,
-    type AudioPort,
-    type SoundSettings,
-    type Voice,
-} from "./sound.ts";
+import { createSound, DEFAULT_SOUND_SETTINGS, type SoundSettings, type Voice } from "./sound.ts";
+import { FakePort, RECORDING_SECONDS } from "../testing/fakePort.ts";
 
 const CLICK: Voice = { kind: "noise", at: 0, seconds: 0.05, frequency: 3000, quality: 1, gain: 0.5 };
 const THUMP: Voice = { kind: "tone", wave: "sine", at: 0.1, seconds: 0.06, frequency: 170, gain: 0.2 };
 
-class FakePort implements AudioPort {
-    readyNow = true;
-    resumed = 0;
-    loudness: number[] = [];
-    played: { voice: Voice; afterSeconds: number }[] = [];
-
-    // A hidden window is ready only for a sound that was asked for there.
-    hiddenWindow = false;
-
-    ready(whenHidden: boolean): boolean {
-        return this.readyNow && (whenHidden || !this.hiddenWindow);
-    }
-
-    resume(): Promise<void> {
-        this.resumed += 1;
-        return Promise.resolve();
-    }
-
-    setLoudness(gain: number): void {
-        this.loudness.push(gain);
-    }
-
-    playVoice(voice: Voice, afterSeconds: number): void {
-        this.played.push({ voice, afterSeconds });
-    }
-
-    loaded: string[] = [];
-    spoken: { url: string; afterSeconds: number }[] = [];
-
-    loadRecordings(urls: readonly string[]): Promise<void> {
-        this.loaded.push(...urls);
-        return Promise.resolve();
-    }
-
-    recordingSeconds(): number {
-        return RECORDING_SECONDS;
-    }
-
-    playRecording(url: string, afterSeconds: number): number {
-        this.spoken.push({ url, afterSeconds });
-        return RECORDING_SECONDS;
-    }
-
-    // The levels each ambience was set to.
-    ambience: Partial<Record<Ambience, number[]>> = {};
-
-    get sea(): number[] {
-        return this.ambience.sea ?? [];
-    }
-
-    setAmbience(ambience: Ambience, level: number): void {
-        (this.ambience[ambience] ??= []).push(level);
-    }
-}
-
 function soundOver(port: FakePort, settings: SoundSettings = DEFAULT_SOUND_SETTINGS) {
     return createSound(port, () => settings);
 }
-
-const RECORDING_SECONDS = 0.5;
 
 describe("play", () => {
     it("starts nothing in a hidden window unless the sound was asked for there", () => {
@@ -296,7 +233,7 @@ describe("sea", () => {
 
         sound.ambience("pub");
 
-        expect([lastLevel(port), ((port.ambience.pub ?? []).at(-1) as number) > 0]).toEqual([0, true]);
+        expect([lastLevel(port), (port.ambience.pub.at(-1) as number) > 0]).toEqual([0, true]);
     });
 
     it("follows a changed volume at the next call", () => {
