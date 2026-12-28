@@ -1,7 +1,0 @@
-claim_id = "87098a8309ce4ef095d78ad8e8385980"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "f6baae0057680f5c46c0fe205cf0d3471be95ca2"
-branch = "claude/issue-1505-an-idle-table-s-end-to-end-test-no-longe"
-scope = ["tests/e2e/support/edge.py", "tests/e2e/test_table_stream_alive.py"]
-opened_commit = "d12fbeaa219719e043450c1b7ce009b72be3dc2a"
