@@ -34,7 +34,6 @@ function handOf(waitingSeat: number | null): Hand {
         skat_count: 2,
         waiting_seat: waitingSeat,
         abort: null,
-        abortable: waitingSeat !== null,
         ramsch: false,
         pushing: null,
         pushes: 0,

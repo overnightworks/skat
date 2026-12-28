@@ -51,7 +51,6 @@ function tableWith(mine: number, open: number | null, yes: number[] | null, offe
             skat_count: 2,
             waiting_seat: open,
             abort: yes,
-            abortable: open !== null,
             ramsch: false,
             pushing: null,
             pushes: 0,

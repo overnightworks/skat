@@ -83,7 +83,6 @@ function ramsch(mine: number, changes: Partial<Hand>): Table {
             skat_count: 2,
             waiting_seat: null,
             abort: null,
-            abortable: false,
             auction: auctionWith(),
             declaring: null,
             playing: null,

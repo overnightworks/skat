@@ -503,7 +503,6 @@ export type HandAnswer = {
     pushes: number;
     push_factor: number;
     abort: number[] | null;
-    abortable: boolean;
 };
 export type HandValueAnswer = {
     game: (typeof GAME_TOKENS)[number];

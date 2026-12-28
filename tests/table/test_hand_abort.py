@@ -271,9 +271,9 @@ class TestTheViews:
             view_of(table, account, NOBODY).hand for account in ("account-middlehand", "account-rearhand", "nobody")
         ]
 
-        assert {(hand.abort, hand.abortable) for hand in views} == {((2,), True)}
+        assert {hand.abort for hand in views} == {(2,)}
 
-    def test_no_proposal_and_no_open_chair_say_so(self):
+    def test_no_proposal_says_so(self):
         hand = view_of(standing(), "account-middlehand", NOBODY).hand
 
-        assert (hand.abort, hand.abortable) == (None, False)
+        assert hand.abort is None
