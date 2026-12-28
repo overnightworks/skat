@@ -1,8 +1,0 @@
-claim_id = "a03e2ec4e7674ea3bb9d954308de2303"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "7c5fa266293703aed739be8da4cc952aeec6149f"
-branch = "claude/issue-1513-the-server-s-own-steps-have-one-owner-a"
-scope = ["AGENTS.md", "docs/ARCHITECTURE.md", "scripts/check_contraction_order.py", "scripts/generate_wire.py", "src/skat/engine/kontra.py", "src/skat/host/app.py", "src/skat/table/server_steps.py", "src/skat/table/service.py", "tests"]
-opened_commit = "bc1742203be94ccde85c793dc2f94375694a2b14"
-whole_reason = "Four small cards of one audit, none of which carries a lane of its own."
