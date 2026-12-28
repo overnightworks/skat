@@ -290,7 +290,8 @@ def test_a_server_of_another_release_is_read_by_what_the_run_uses_of_its_answers
     # A span of nothing still opens the table, follows both streams, reads the pages and makes one act.
     status, line = drive.launch(span=0).ended()
 
-    assert (status, line[: len(ended[1])]) == ended, line
+    expected_status, opening = ended
+    assert (status, line[: len(opening)]) == (expected_status, opening), line
 
 
 @pytest.mark.parametrize(
