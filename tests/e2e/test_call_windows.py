@@ -759,6 +759,29 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
     assert page_errors == []
 
 
+def test_the_viewers_own_laid_card_stays_off_their_own_plate(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    shots = shots_in(output_path)
+    # The declarer leads, so their own card lies on the felt and their plate says that they declare.
+    table = deal_long_named_table(open_person, framing_server, member_of, page_errors, LeadingTable)
+    table.play_through_the_api(sorted(table.legal_cards(table.turn_seat()))[0])
+    declarer = table.pages[table.declarer_seat]
+    with in_a_call(declarer, browser_coverage, framing_server, table.declaring.table_id, page_errors) as (page, frame):
+        expect(frame.locator(".trick .laid[data-slot='near']")).to_have_count(1)
+        place_every_seat(page)
+        for width, height in at_every_size(page, frame):
+            page.screenshot(path=shots / f"own-card-{width}x{height}.png")
+            over_the_plate = covered_by(frame, ".chair[data-mine='true'] .card", (".trick .laid",))
+            assert over_the_plate == [], f"{width}x{height}"
+    assert page_errors == []
+
+
 def test_the_keys_of_a_free_chair_leave_the_waiting_plaque_and_the_plates_free(
     open_person: Callable[..., Page],
     framing_server: RunningServer,
