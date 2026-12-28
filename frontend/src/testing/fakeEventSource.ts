@@ -3,11 +3,11 @@ import { vi } from "vitest";
 /** Stands in for the browser's `EventSource`: it keeps every stream opened, and a test speaks as the server. */
 export class FakeEventSource {
     static readonly opened: FakeEventSource[] = [];
-    static openedAt: number[] = [];
+    static readonly openedAt: number[] = [];
 
     static reset(): void {
         FakeEventSource.opened.length = 0;
-        FakeEventSource.openedAt = [];
+        FakeEventSource.openedAt.length = 0;
     }
 
     static latest(): FakeEventSource {
