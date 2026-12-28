@@ -173,7 +173,7 @@ export function standingRow(
     seated: ReadonlyMap<string, number> | null,
     viewer: string | null = null,
 ): StandingRow {
-    const name = standing.display_name ?? words["table.seriesNameless"];
+    const name = nameOrNobody(standing.display_name);
     return {
         place: standing.place,
         name: standing.display_name !== null && standing.display_name === viewer ? words["table.sideYou"] : name,
