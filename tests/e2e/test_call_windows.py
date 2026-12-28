@@ -759,6 +759,26 @@ def test_an_agents_window_holds_its_switches_beside_a_plate_that_keeps_its_name_
     assert page_errors == []
 
 
+def test_the_keys_of_a_free_chair_leave_the_waiting_plaque_and_the_plates_free(
+    open_person: Callable[..., Page],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    shots = shots_in(output_path)
+    # A person who may call agents has both keys under a free chair.
+    owner = open_person(server=framing_server, username=f"felix-{uuid.uuid4().hex[:8]}", groups=(A_CALLERS_GROUP,))
+    table_id = table_id_of(open_new_table(owner, framing_server))
+    with in_a_call(owner, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
+        expect(frame.locator(".plaque")).to_be_visible()
+        expect(frame.locator(".free-act.call-agent").first).to_be_visible()
+        for width, height in at_every_size(page, frame):
+            page.screenshot(path=shots / f"waiting-{width}x{height}.png")
+            assert covered_by(frame, ".plaque-row > *", (".chair .free-act", ".chair .card")) == [], f"{width}x{height}"
+    assert page_errors == []
+
+
 def test_a_bid_and_a_hold_move_no_window_and_post_no_seats(
     open_person: Callable[..., Page],
     framing_server: RunningServer,

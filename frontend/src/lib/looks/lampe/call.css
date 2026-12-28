@@ -290,6 +290,12 @@
         margin-top: var(--felt-down);
     }
 
+    /* A free chair's keys hang under its plate, lower than anything else of a far chair: what the table waits for
+       stands under them. */
+    [data-look="lampe"][data-framed="true"]:has(.free-acts) .plaque-row {
+        margin-top: max(var(--felt-down), var(--window-height) - 58 * var(--u));
+    }
+
     /* Beside the window, on its inner side: what the chair says at its head, its coaster and bell at its foot. */
     [data-look="lampe"][data-framed="true"] .chair:is([data-place="left"], [data-place="right"]) .bubble {
         top: calc(2 * var(--u));
