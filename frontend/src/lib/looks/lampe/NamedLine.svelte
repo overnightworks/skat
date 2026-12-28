@@ -5,4 +5,4 @@
     const { sentence }: { sentence: NamedSentence } = $props();
 </script>
 
-{sentence.before}<span>{sentence.name}</span>{sentence.after}
+{sentence.before}<span class="typed-name">{sentence.name}</span>{sentence.after}
