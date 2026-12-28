@@ -80,7 +80,7 @@ describe("the word the voice says for a cue", () => {
         const keys = [0, 1, 2, 3, 4, 5, 6].flatMap((pick) => voiceKeysOf({ kind: "nudged", seat: SEAT, pick }));
 
         expect(new Set(keys).size).toBeGreaterThan(1);
-        for (const key of keys) expect(Object.hasOwn(catalog, key as string)).toBe(true);
+        for (const key of keys) expect(Object.hasOwn(catalog, key)).toBe(true);
     });
 
     it("has a key in the catalog for every bid the auction allows", async () => {

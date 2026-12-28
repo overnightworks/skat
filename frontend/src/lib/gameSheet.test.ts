@@ -72,7 +72,7 @@ describe("gameSheetView of a declared game", () => {
     ] as const)("words an ending %s as %s", (ending, key) => {
         const sheet = { ...GIVEN_UP_SHEET, count: { ...GIVEN_UP_SHEET.count, ending } };
 
-        expect(gameSheetView(sheet as typeof GIVEN_UP_SHEET, null).end?.label).toBe(words[key]);
+        expect(gameSheetView(sheet, null).end?.label).toBe(words[key]);
     });
 
     it("reads a game played out with fewer than ten tricks as decided, with nobody who ended it", () => {
