@@ -2,8 +2,8 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
-from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.engine.value import Level  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.kontra import Word
+from skat.engine.value import Level
 from skat.table.game_list import GameEnding, RamschResultView
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
 

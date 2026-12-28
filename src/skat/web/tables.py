@@ -9,14 +9,14 @@ from starlette.concurrency import run_in_threadpool
 from webauth.middleware import admitted_user
 
 from skat.engine.cards import Card
-from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.kontra import Word
 from skat.engine.narrowing import present
-from skat.table.auction import AuctionAction  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.look_ids import StyleId  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.auction import AuctionAction
+from skat.table.look_ids import StyleId
 from skat.table.nudging import NudgeRefusal, nudge_states
-from skat.table.offered_commands import OfferedCommand  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.pushing import PushAction  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.reacting import ReactionRefusal  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.offered_commands import OfferedCommand
+from skat.table.pushing import PushAction
+from skat.table.reacting import ReactionRefusal
 from skat.table.records import (
     Actor,
     AuctionPlan,

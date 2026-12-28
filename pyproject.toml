@@ -95,6 +95,8 @@ allowed-confusables = ["×"]
 
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-decorators = ["fastapi.APIRouter.api_route", "fastapi.APIRouter.get"]
+# pydantic reads a model's field types at runtime
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 # import-linter names no submodule of an external package, so this is the rule that keeps webauth's single-process
 # limiter, which lives in one process's memory, out of Skat's code.
