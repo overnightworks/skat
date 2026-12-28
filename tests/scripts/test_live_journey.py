@@ -277,6 +277,7 @@ UNREADABLE = (1, "result=red step=journey code=ValidationError ")
         pytest.param(every_table(lambda table: table.pop("offers")), GREEN, id="a-field-less-is-green"),
         pytest.param(every_table(lambda table: table.update(newer=[])), GREEN, id="a-field-more-is-green"),
         pytest.param(every_table(lambda table: table.pop("version")), UNREADABLE, id="no-version-is-red"),
+        pytest.param(every_table(lambda table: table.pop("id")), UNREADABLE, id="no-id-is-red"),
         pytest.param(every_series_list(b"{}"), GREEN, id="another-series-list-is-green"),
         pytest.param(every_series_list(b"[]"), UNREADABLE, id="a-series-list-that-is-no-object-is-red"),
     ],
