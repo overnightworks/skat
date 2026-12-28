@@ -2,11 +2,11 @@ import { vi } from "vitest";
 
 /** Stands in for the browser's `EventSource`: it keeps every stream opened, and a test speaks as the server. */
 export class FakeEventSource {
-    static opened: FakeEventSource[] = [];
+    static readonly opened: FakeEventSource[] = [];
     static openedAt: number[] = [];
 
     static reset(): void {
-        FakeEventSource.opened = [];
+        FakeEventSource.opened.length = 0;
         FakeEventSource.openedAt = [];
     }
 
