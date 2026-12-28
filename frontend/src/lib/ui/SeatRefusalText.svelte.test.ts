@@ -5,13 +5,14 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { seatRefusalLine, seatRefusalOf, type SeatRefusal, type SeatRefusalLine } from "#lib/seatRefusal.ts";
 import SeatRefusalText from "#lib/ui/SeatRefusalText.svelte";
 import type { RefusalAnswer } from "#lib/wire.ts";
+import { language } from "#lib/words.ts";
 
 describe("the sentence of a refused chair", () => {
     let kitWords: KitWords;
     let mounted: ReturnType<typeof mount> | undefined;
 
     beforeAll(async () => {
-        kitWords = await loadKitWords("de");
+        kitWords = await loadKitWords(language);
     });
 
     afterEach(async () => {
