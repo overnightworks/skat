@@ -202,4 +202,4 @@ Unit tests cover the logic, with a fake issuer for sign-in. Tests of `skat.engin
 - Every agent call and sign-in entry, and every erasure of a person, takes one database-wide advisory lock, so they queue.
 - The host passes no list of who said yes to agents yet, so the app has not adopted the join condition and seats as before.
 - A person's sessions are bounded only by their expiry; they are small.
-- The table record, its views and the `tables` row hold the table and hand state in one type each; the seat count is stated in the engine, the table core and the store separately.
+- The table record and its views hold the table and Skat's own state in one type each: the hand, the game list, the passed-in hands, the Bock rounds and the options; the seat count is stated in the engine, the table core and the store separately.
