@@ -8,7 +8,6 @@ from webauth.config import installed_web_auth_config
 
 from skat.host.app import UNPLAYED_SWEEP_SECONDS
 from skat.table.records import EndReason
-from skat.table.service import TableService
 from tests.support.attendance import streaming
 from tests.support.ended_tables import OLD_CLOSER, end_as_an_opener_closed_it
 from tests.support.signed_in import signed_in_member
@@ -19,6 +18,7 @@ from tests.support.unplayed_tables import (
     UNPLAYED_DAYS,
     HeldStore,
     UnplayedTables,
+    replacing_steps,
 )
 
 pytestmark = pytest.mark.integration
@@ -60,11 +60,10 @@ class TestUnplayedTables:
         assert runs_asked_for == 3
 
     def test_a_table_that_fails_at_the_start_fails_the_start(self, sign_in_settings):
-        class Failing(TableService):
-            def end_unplayed_table(self, table_id, days, writing):
-                raise ConnectionError
+        def fail(_end_unplayed_table, _table_id, _days, _writing):
+            raise ConnectionError
 
-        unplayed = UnplayedTables(sign_in_settings, Failing)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(end_unplayed_table=fail))
         unplayed.dealt("command-open")
         unplayed.play_on(UNPLAYED_DAYS)
 
@@ -72,18 +71,17 @@ class TestUnplayedTables:
             pass
 
     def test_a_table_that_fails_in_an_hourly_run_leaves_the_others_ending_and_is_tried_again(self, sign_in_settings):
-        class FailingOnce(TableService):
-            failing = None
+        failing = []
 
-            def end_unplayed_table(self, table_id, days, writing):
-                if table_id == self.failing:
-                    type(self).failing = None
-                    raise ConnectionError("account-anna")
-                return super().end_unplayed_table(table_id, days, writing)
+        def fail_once(end_unplayed_table, table_id, days, writing):
+            if table_id in failing:
+                failing.remove(table_id)
+                raise ConnectionError("account-anna")
+            return end_unplayed_table(table_id, days, writing)
 
-        unplayed = UnplayedTables(sign_in_settings, FailingOnce)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(end_unplayed_table=fail_once))
         first, second = unplayed.dealt("command-first"), unplayed.dealt("command-second")
-        FailingOnce.failing = first
+        failing.append(first)
         with TestClient(unplayed.app()) as client:
             ((_, tick),) = unplayed.scheduler.sweeps()
             unplayed.play_on(UNPLAYED_DAYS)
@@ -102,11 +100,10 @@ class TestUnplayedTables:
     def test_a_table_read_as_due_that_is_not_due_when_the_row_is_locked_is_left_alone(self, sign_in_settings):
         listed = []
 
-        class ReadsListedTablesAsDue(TableService):
-            def unplayed_tables(self, days):
-                return tuple(listed)
+        def read_listed_tables_as_due(_unplayed_tables, _days):
+            return tuple(listed)
 
-        unplayed = UnplayedTables(sign_in_settings, ReadsListedTablesAsDue)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(unplayed_tables=read_listed_tables_as_due))
         table_id = unplayed.dealt("command-open")
         listed.append(table_id)
         with TestClient(unplayed.app()):
@@ -115,15 +112,14 @@ class TestUnplayedTables:
         assert ended is None
 
     def test_a_failed_read_in_an_hourly_run_is_logged_and_the_next_run_still_comes(self, sign_in_settings):
-        class UnreadableAfterTheStart(TableService):
-            reads = itertools.count(1)
+        reads = itertools.count(1)
 
-            def unplayed_tables(self, days):
-                if next(self.reads) > 1:
-                    raise ConnectionError("account-anna")
-                return super().unplayed_tables(days)
+        def read_after_the_start_fails(unplayed_tables, days):
+            if next(reads) > 1:
+                raise ConnectionError("account-anna")
+            return unplayed_tables(days)
 
-        unplayed = UnplayedTables(sign_in_settings, UnreadableAfterTheStart)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(unplayed_tables=read_after_the_start_fails))
         with TestClient(unplayed.app()) as client:
             ((_, tick),) = unplayed.scheduler.sweeps()
             with capture_logs() as logs:
@@ -215,11 +211,10 @@ class TestEndedTables:
         assert after_the_days is None
 
     def test_a_store_failure_at_the_start_fails_the_start(self, sign_in_settings):
-        class Failing(TableService):
-            def forget_ended_tables(self, days):
-                raise ConnectionError
+        def fail(_forget_ended_tables, _days):
+            raise ConnectionError
 
-        unplayed = UnplayedTables(sign_in_settings, Failing)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(forget_ended_tables=fail))
 
         with pytest.raises(ConnectionError), TestClient(unplayed.app()):
             pass
@@ -227,23 +222,21 @@ class TestEndedTables:
     def test_a_store_failure_in_an_hourly_run_is_logged_by_its_type_and_the_next_run_tries_again(
         self, sign_in_settings
     ):
-        class FailingOnce(TableService):
-            failing = True
+        failing = []
 
-            def forget_ended_tables(self, days):
-                if type(self).failing:
-                    type(self).failing = False
-                    raise ConnectionError("account-anna")
-                return super().forget_ended_tables(days)
+        def fail_once(forget_ended_tables, days):
+            if failing:
+                failing.pop()
+                raise ConnectionError("account-anna")
+            return forget_ended_tables(days)
 
-        FailingOnce.failing = False
-        unplayed = UnplayedTables(sign_in_settings, FailingOnce)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(forget_ended_tables=fail_once))
         table_id = unplayed.dealt("command-open")
         end_as_an_opener_closed_it(unplayed.store, table_id.value, NOW)
         with TestClient(unplayed.app()) as client:
             ((_, tick),) = unplayed.scheduler.sweeps()
             unplayed.play_on(ENDED_DAYS)
-            FailingOnce.failing = True
+            failing.append(True)
             with capture_logs() as logs:
                 client.portal.call(tick)
             ((_, tick_again),) = unplayed.scheduler.sweeps()[1:]

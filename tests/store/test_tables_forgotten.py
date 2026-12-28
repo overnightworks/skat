@@ -37,7 +37,7 @@ def test_forgetting_deletes_an_ended_table_with_no_game_with_its_receipts_once_t
     ended_at(transactions, table_id)
     assert rows_of(engine, table_id.value)["receipts"]
 
-    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+    forgetting_service(transactions).server_steps().forget_ended_tables(ENDED_TABLE_DAYS)
 
     assert {name for name, rows in rows_of(engine, table_id.value).items() if rows} == set()
     assert stored(transactions, table_id.value) is None
@@ -58,7 +58,7 @@ def test_forgetting_keeps_a_live_table_and_an_ended_table_within_its_days_and_de
     live_before = rows_of(engine, live.value)
     recent_before = rows_of(engine, recent.value)
 
-    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+    forgetting_service(transactions).server_steps().forget_ended_tables(ENDED_TABLE_DAYS)
 
     assert rows_of(engine, live.value) == live_before
     assert rows_of(engine, recent.value) == recent_before
@@ -72,7 +72,7 @@ def test_forgetting_keeps_an_ended_table_with_games_and_clears_only_its_closers_
     before = rows_of(engine, table_id.value)
     version = stored(transactions, table_id.value).version
 
-    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+    forgetting_service(transactions).server_steps().forget_ended_tables(ENDED_TABLE_DAYS)
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts", "game_list"}
@@ -96,7 +96,7 @@ def test_forgetting_deletes_an_ended_table_that_only_passed_hands_in_with_its_pa
     ended_at(transactions, table_id)
     assert rows_of(engine, table_id.value)["passed_in_hands"]
 
-    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+    forgetting_service(transactions).server_steps().forget_ended_tables(ENDED_TABLE_DAYS)
 
     assert not any(rows_of(engine, table_id.value).values())
 
@@ -111,7 +111,7 @@ def test_forgetting_keeps_the_passed_in_hands_of_an_ended_table_with_games(
     ended_at(transactions, table_id)
     before = rows_of(engine, table_id.value)["passed_in_hands"]
 
-    forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS)
+    forgetting_service(transactions).server_steps().forget_ended_tables(ENDED_TABLE_DAYS)
 
     assert before
     assert rows_of(engine, table_id.value)["passed_in_hands"] == before
@@ -123,7 +123,9 @@ def test_forgetting_keeps_the_closers_name_of_a_table_with_games_until_the_days_
     table_id = closed_with_games(service, transactions, stored, "one")
     before = stored(transactions, table_id.value)
 
-    forgetting_service(transactions, FORGOTTEN_AT - timedelta(seconds=1)).forget_ended_tables(ENDED_TABLE_DAYS)
+    forgetting_service(transactions, FORGOTTEN_AT - timedelta(seconds=1)).server_steps().forget_ended_tables(
+        ENDED_TABLE_DAYS
+    )
 
     assert stored(transactions, table_id.value) == before
 
@@ -134,7 +136,9 @@ def test_the_forgetting_that_waits_for_a_due_table_has_locked_none_of_its_receip
 
     with transactions.begin() as holder:
         holder.locked_table(table_id)
-        forgetting = WorkInAThread(lambda: forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS))
+        forgetting = WorkInAThread(
+            lambda: forgetting_service(transactions).server_steps().forget_ended_tables(ENDED_TABLE_DAYS)
+        )
         forgetting.start()
         wait_until_a_session_waits_for_a_lock(engine, forgetting)
         with engine.begin() as other:

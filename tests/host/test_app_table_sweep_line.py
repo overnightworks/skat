@@ -7,8 +7,7 @@ from fastapi.testclient import TestClient
 from logline import Outcome
 from logline.testing import captured
 
-from skat.table.service import TableService
-from tests.support.unplayed_tables import UNPLAYED_DAYS, UnplayedTables
+from tests.support.unplayed_tables import UNPLAYED_DAYS, UnplayedTables, replacing_steps
 
 pytestmark = pytest.mark.integration
 
@@ -39,25 +38,23 @@ class TestTheTableSweepLine:
     def test_a_run_that_keeps_failing_writes_its_first_failure_and_its_recovery_with_the_runs_that_failed(
         self, sign_in_settings
     ):
-        class Unreadable(TableService):
-            reading = True
+        unreadable = False
 
-            def unplayed_tables(self, days):
-                if Unreadable.reading:
-                    raise ConnectionError("account-anna")
-                return super().unplayed_tables(days)
+        def read(unplayed_tables, days):
+            if unreadable:
+                raise ConnectionError("account-anna")
+            return unplayed_tables(days)
 
-        unplayed = UnplayedTables(sign_in_settings, Unreadable)
+        unplayed = UnplayedTables(sign_in_settings, replacing_steps(unplayed_tables=read))
         unplayed.dealt("command-open")
-        Unreadable.reading = False
         with TestClient(unplayed.app()) as client:
-            Unreadable.reading = True
+            unreadable = True
             unplayed.play_on(UNPLAYED_DAYS)
             with captured("skat") as logs:
                 for _ in range(3):
                     ((_, tick),) = unplayed.scheduler.sweeps()[-1:]
                     client.portal.call(tick)
-                Unreadable.reading = False
+                unreadable = False
                 ((_, tick),) = unplayed.scheduler.sweeps()[-1:]
                 client.portal.call(tick)
 

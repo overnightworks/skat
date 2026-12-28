@@ -2,6 +2,7 @@ import asyncio
 import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 from skat.host.app import END_ANSWER_RECOVERY_SECONDS, UNPLAYED_SWEEP_SECONDS, Clocks, create_app
 from skat.table.records import Actor
@@ -80,6 +81,21 @@ class HeldStore(FakeTableStore):
                 assert self.commit_free.wait(timeout=10)
         if self._ended:
             self.committed.set()
+
+
+def replacing_steps(**replacements):
+    """A table service whose server steps named here run their replacement, called with the step it replaces and then
+    the step's arguments.
+    """
+
+    class Replaced(TableService):
+        def server_steps(self):
+            steps = super().server_steps()
+            for name, replacement in replacements.items():
+                setattr(steps, name, partial(replacement, getattr(steps, name)))
+            return steps
+
+    return Replaced
 
 
 class UnplayedTables:

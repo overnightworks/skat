@@ -554,7 +554,7 @@ def test_the_sweep_that_forgets_a_table_she_closed_and_an_erasure_both_finish(en
         holder.locked_book_entries_at(TableId(SERIES))
         erasure = started(lambda: erase(engine, ANNA))
         wait_until_a_session_waits_for_a_lock(engine, erasure)
-        sweep = started(lambda: forgetting.forget_ended_tables(ENDED_TABLE_DAYS))
+        sweep = started(lambda: forgetting.server_steps().forget_ended_tables(ENDED_TABLE_DAYS))
         wait_until_a_session_waits_for_a_lock(engine, sweep, sessions=2)
 
     erasure.join()

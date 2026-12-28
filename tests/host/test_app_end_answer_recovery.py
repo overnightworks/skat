@@ -8,40 +8,33 @@ import pytest
 from fastapi.testclient import TestClient
 from logline.testing import captured
 
-from skat.table.service import TableService
-from tests.support.unplayed_tables import UnplayedTables
+from tests.support.unplayed_tables import UnplayedTables, replacing_steps
 
 pytestmark = pytest.mark.integration
 
 EVENT = "end_answers_read.failed"
 
 
-class Unreadable(TableService):
-    reading = False
+class Read:
+    fails = False
 
-    def server_steps(self):
-        steps = super().server_steps()
-        pending_end_answers = steps.pending_end_answers
 
-        def unreadable_pending_end_answers():
-            if Unreadable.reading:
-                raise ConnectionError("account-anna")
-            return pending_end_answers()
-
-        steps.pending_end_answers = unreadable_pending_end_answers
-        return steps
+def read_unless_it_fails(pending_end_answers):
+    if Read.fails:
+        raise ConnectionError("account-anna")
+    return pending_end_answers()
 
 
 @pytest.fixture
 def unplayed(sign_in_settings):
-    return UnplayedTables(sign_in_settings, Unreadable)
+    return UnplayedTables(sign_in_settings, replacing_steps(pending_end_answers=read_unless_it_fails))
 
 
 class TestTheEndAnswerRecovery:
     def test_a_failed_read_is_logged_by_its_type_and_the_next_round_is_asked_for(self, unplayed, monkeypatch):
         with TestClient(unplayed.app()) as client:
             ((_, round_),) = unplayed.scheduler.recoveries()
-            monkeypatch.setattr(Unreadable, "reading", True)
+            monkeypatch.setattr(Read, "fails", True)
             with captured("skat") as logs:
                 client.portal.call(round_)
 
