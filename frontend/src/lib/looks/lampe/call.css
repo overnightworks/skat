@@ -150,13 +150,15 @@
     translate: none;
 }
 
-/* The running game's badge ends over the far windows: its short lines share a row, and the wait stands under the
-   game's name. */
+/* The running game's badge ends over the far windows, however much it says: its lines close up, its short lines share
+   a row, and the wait stands under the game's name. */
 [data-look="lampe"][data-framed="true"] .top .summary {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
     column-gap: calc(8 * var(--u));
+    padding-block: calc(2 * var(--u)) calc(3 * var(--u));
+    line-height: 1.1;
 }
 
 [data-look="lampe"][data-framed="true"] .top .summary > :is(.game, .eyes, .wait) {
@@ -171,8 +173,15 @@
     order: -1;
 }
 
+[data-look="lampe"][data-framed="true"] .top .summary > p {
+    margin-top: 0;
+    line-height: 1.1;
+}
+
 [data-look="lampe"][data-framed="true"] .top .summary > .eyes {
     order: 1;
+    gap: calc(2 * var(--u));
+    margin-top: calc(1 * var(--u));
 }
 
 /* Where the badge has no room a name gives way, never a number: each line that holds one stays one line. */
@@ -227,22 +236,6 @@
        no turn moves them. */
     [data-look="lampe"][data-framed="true"]:has(.top .summary) .chair:is([data-place="left"], [data-place="right"]) {
         top: calc(104 * var(--u));
-    }
-
-    /* Its lines close up, so that it ends over them however much it says. */
-    [data-look="lampe"][data-framed="true"] .top .summary {
-        padding-block: calc(2 * var(--u)) calc(3 * var(--u));
-        line-height: 1.1;
-    }
-
-    [data-look="lampe"][data-framed="true"] .top .summary > p {
-        margin-top: 0;
-        line-height: 1.1;
-    }
-
-    [data-look="lampe"][data-framed="true"] .top .summary > .eyes {
-        gap: calc(2 * var(--u));
-        margin-top: calc(1 * var(--u));
     }
 
     /* Who bids or decides, and at which value, ends over the far windows, which stand higher while no game runs: its

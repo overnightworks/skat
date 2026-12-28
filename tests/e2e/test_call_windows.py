@@ -77,6 +77,12 @@ def screen_of(form_factor: dict[str, Any]) -> tuple[int, int]:
 
 # The call app's frames on a phone and a desktop, and a phone's and a desktop's screen, filled.
 SIZES = [*HOPIN_FRAME_SIZES.values(), screen_of(PHONE), screen_of(DESKTOP)]
+# Names longer than any box of the surface, for the opener and the two who join.
+OVERLONG_NAMES = (
+    "maximiliane-charlotte-mustermann-hohenfels-a1b2c",
+    "christiane-elisabeth-brandenburg-hohenstein-d3e4f",
+    "friederike-wilhelmine-wackernagel-ost-g5h6i",
+)
 INVITATION_WITHIN_SECONDS = 20
 # The seat a watcher sees at the near side.
 NEAR_SEAT = 3
@@ -329,6 +335,7 @@ def deal_long_named_table(
     member_of: Callable[[Page], SignedInMember],
     page_errors: list[str],
     declaring: type[DeclaringTable],
+    names: tuple[str, str, str] = ("maximiliane-mustermann", "leonardo-da-vinci", "theodora-hohenstein"),
 ) -> PlayingTable:
     """A dealt table on a phone whose names fill a plate: a short one leaves room for whatever hangs on it."""
     return deal_playing_table(
@@ -339,8 +346,8 @@ def deal_long_named_table(
         {**PHONE, "server": server},
         console=False,
         declaring=declaring,
-        opener_name="maximiliane-mustermann",
-        joiners=("leonardo-da-vinci", "theodora-hohenstein"),
+        opener_name=names[0],
+        joiners=names[1:],
     )
 
 
@@ -487,7 +494,9 @@ def test_the_badge_lies_in_no_window_and_cuts_nothing_but_names_however_much_it_
     page_errors: list[str],
     output_path: str,
 ) -> None:
-    table = deal_long_named_table(open_person, framing_server, member_of, page_errors, FullBadgeTable)
+    table = deal_long_named_table(
+        open_person, framing_server, member_of, page_errors, FullBadgeTable, names=OVERLONG_NAMES
+    )
     say_kontra_as_an_opponent(table)
     say_re_as_the_declarer(table)
     table.play_out(CARDS_IN_A_GAME)
@@ -504,8 +513,8 @@ def test_the_badge_lies_in_no_window_and_cuts_nothing_but_names_however_much_it_
             expect(frame.locator(".summary .eyes")).to_have_count(1)
             expect(frame.locator(".summary .wait")).to_be_visible()
             place_every_seat(page)
-            expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
             expect_the_badge_to_cut_nothing_but_names(page, frame)
+            expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
             for width, height in at_every_size(page, frame):
                 if width > height:
                     assert covered_by(frame, ".lamp", (".badge",)) == [], f"badge over the lamp at {width}x{height}"
@@ -524,12 +533,14 @@ def test_the_badge_lies_in_no_window_and_cuts_nothing_but_long_names_in_the_auct
         framing_server,
         page_errors,
         {**PHONE, "server": framing_server},
-        opener_name="maximiliane-charlotte-mustermann-hohenfels-a1b2c",
-        joiners=("christiane-elisabeth-brandenburg-hohenstein-d3e4f", "friederike-wilhelmine-wackernagel-ost-g5h6i"),
+        opener_name=OVERLONG_NAMES[0],
+        joiners=OVERLONG_NAMES[1:],
     )
     step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
+    chairs = table.answer_to(table.middlehand)["chairs"]
+    bidder = next(chair["occupant_name"] for chair in chairs if chair["is_mine"])
     with in_a_call(table.watcher, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
-        expect(frame.locator(".badge .by")).to_contain_text("christiane")
+        expect(frame.locator(".badge .by")).to_contain_text(bidder)
         expect_the_badge_to_cut_nothing_but_names(page, frame)
     step(table.forehand, table, AuctionAction.PASS)
     step(table.rearhand, table, AuctionAction.PASS)

@@ -89,11 +89,11 @@ export function decidingMarks(declaring: Declaring, seat: number, justWon: boole
 export type DecidingPlaque =
     { kind: "won"; text: string } | { kind: "choosing" | "discarding" | "waiting"; bid: string; line: string };
 
-// Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
 export function declarerName(table: Table): string | null | undefined {
     return table.chairs.find((chair) => chair.seat === table.hand?.declaring?.declarer_seat)?.occupant_name;
 }
 
+// Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
 export function declarerAndBid(table: Table): string | null {
     const value = table.hand?.auction.declared?.value;
     const name = declarerName(table);
