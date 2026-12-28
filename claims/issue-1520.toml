@@ -1,7 +1,0 @@
-claim_id = "43e2c58586044cf9b19c542267c3181d"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "29788fd76fe52d0e9f9c624ce76ddb0cc81e6532"
-branch = "claude/issue-1520-issuer-calls-are-logged-once-by-webauth"
-scope = ["src/skat/web/sign_in.py", "tests/web/test_sign_in_issuer_log.py"]
-opened_commit = "a290d867ca7fcb39f7ec523d72f5811fbaf4ade5"
