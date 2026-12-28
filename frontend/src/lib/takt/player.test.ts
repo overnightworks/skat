@@ -4,6 +4,8 @@ import { fade, letRest, move, placeOf } from "#lib/takt/player.ts";
 import type { Pose } from "#lib/takt/timeline.ts";
 
 const POSE: Pose = { x: 5, y: 270.04, turn: -6, wide: 1.2, tall: 1.1, opacity: 0.5 };
+// A part on its way across the page, so no two looks of its track are alike.
+const gliding = (seconds: number): Pose => ({ ...POSE, x: 600 * seconds });
 const FRAME_SECONDS = 1 / 60;
 const COMPOSED_PROPERTIES = ["transform", "opacity"];
 const NUMBER = /-?\d+(?:\.\d+)?/g;
@@ -45,7 +47,7 @@ describe("a moved part", () => {
     it("is played for the moment's length, a frame at most between two looks", () => {
         const { played, part } = recordingPart();
 
-        move(part, () => POSE, 0.5);
+        move(part, gliding, 0.5);
 
         expect(played).toHaveLength(1);
         expect(played[0]?.milliseconds).toBe(500);
@@ -177,8 +179,8 @@ describe("a part that starts later in its track", () => {
     it("is drawn a frame at most between two looks, for the time it moves alone", () => {
         const [late, atOnce] = [recordingPart(), recordingPart()];
 
-        move(late.part, () => POSE, 3, { startsAfter: 2.5 });
-        move(atOnce.part, () => POSE, 0.5);
+        move(late.part, gliding, 3, { startsAfter: 2.5 });
+        move(atOnce.part, gliding, 0.5);
 
         expect(late.played[0]?.frames).toHaveLength(atOnce.played[0]?.frames.length as number);
     });
@@ -191,6 +193,23 @@ describe("a part that starts later in its track", () => {
         expect(played[0]?.after).toBe("both");
     });
 
+    it.each([
+        { held: "rests after it", stays: false, after: "none" },
+        { held: "stays as it ends", stays: true, after: "forwards" },
+    ] as const)(
+        "leaves what already plays on it in effect until its start when it waits beneath, and $held",
+        ({ stays, after }) => {
+            const { played, part } = recordingPart();
+
+            fade(part, instant, 3, { startsAfter: 2.5, stays, waitsBeneath: true });
+
+            const [{ frames, waitsMilliseconds, after: filled }] = played as [(typeof played)[number]];
+            expect(filled).toBe(after);
+            expect(waitsMilliseconds).toBe(2500);
+            expect(frames[0]?.opacity).toBe(2.5);
+        },
+    );
+
     it("waits no time when it starts with its track", () => {
         const { played, part } = recordingPart();
 
@@ -198,6 +217,62 @@ describe("a part that starts later in its track", () => {
 
         expect(played[0]?.waitsMilliseconds).toBe(0);
         expect(played[0]?.frames[0]?.opacity).toBe(0);
+    });
+});
+
+describe("a part that lies still within its track", () => {
+    const LASTS = 0.5;
+    // The part appears over an eighth of a second, shows whole, and fades over the last eighth.
+    const appearsAndFades = (seconds: number): number => Math.min(1, 8 * seconds, 8 * (LASTS - seconds));
+    const INSTANTS = Array.from({ length: 31 }, (_, instant) => instant / 30);
+
+    // How much of a part a browser shows at a share of a play's length: it goes evenly from the frame before to the
+    // frame after, and frames that name no instant of their own are spaced evenly.
+    function shownAt(frames: Keyframe[], share: number): number {
+        const at = frames.map((frame, index) => frame.offset ?? index / (frames.length - 1));
+        const after = Math.max(
+            1,
+            at.findIndex((offset) => offset >= share),
+        );
+        const [from, to] = [frames[after - 1]?.opacity as number, frames[after]?.opacity as number];
+        const [starts, ends] = [at[after - 1] as number, at[after] as number];
+        return from + ((to - from) * (share - starts)) / (ends - starts);
+    }
+
+    it("is drawn at every instant as its track draws it", () => {
+        const { played, part } = recordingPart();
+
+        fade(part, appearsAndFades, LASTS);
+
+        const frames = played[0]?.frames as Keyframe[];
+        expect(INSTANTS.map((share) => shownAt(frames, share))).toEqual(
+            INSTANTS.map((share) => expect.closeTo(appearsAndFades(share * LASTS)) as number),
+        );
+    });
+
+    it("is given the frame it starts to lie still with and the one it ends with, and none between them", () => {
+        const { played, part } = recordingPart();
+
+        fade(part, appearsAndFades, LASTS);
+
+        expect(played[0]?.frames.filter(({ opacity }) => opacity === 1)).toHaveLength(2);
+    });
+
+    it("is given its first and its last look alone when it lies still throughout", () => {
+        const { played, part } = recordingPart();
+
+        move(part, () => POSE, 0.5);
+
+        expect(played[0]?.frames).toHaveLength(2);
+    });
+
+    it("keeps every look while it fades where it lies", () => {
+        const [fading, moving] = [recordingPart(), recordingPart()];
+
+        move(fading.part, (seconds) => ({ ...POSE, opacity: seconds }), 0.5);
+        move(moving.part, gliding, 0.5);
+
+        expect(fading.played[0]?.frames).toHaveLength(moving.played[0]?.frames.length as number);
     });
 });
 

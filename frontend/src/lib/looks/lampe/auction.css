@@ -110,6 +110,50 @@
     --plaque-row: calc(216 * var(--u));
 }
 
+/* The deal's steps while the page deals: the one being dealt lit as a brass plate, those dealt bright, the rest quiet.
+   The stage steps them, so a step changes at once and nothing here moves. */
+[data-look="lampe"] .dealsteps {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    margin: 0;
+    color: color-mix(in srgb, var(--ink) 50%, transparent);
+    font-family: var(--font-display);
+    font-size: calc(20 * var(--u));
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* The steps lie in the room the row keeps for the value, so who said it and the duel keep their place while the page
+   deals and when the deal is over; a value that stands meanwhile is drawn smaller under them. */
+[data-look="lampe"] .dealsteps:has(+ .standing) {
+    position: absolute;
+}
+
+[data-look="lampe"] .dealsteps span {
+    padding: calc(4 * var(--u)) calc(10 * var(--u));
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: calc(10 * var(--u));
+}
+
+[data-look="lampe"] .dealsteps [data-state="done"] {
+    color: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+[data-look="lampe"] .dealsteps [data-state="lit"] {
+    border-color: var(--brass-hi);
+    color: var(--ink-dark);
+    background: var(--brass);
+    box-shadow: 0 0 calc(20 * var(--u)) rgba(var(--lamp-light), 0.5);
+}
+
+[data-look="lampe"] .dealsteps i {
+    font-style: normal;
+    opacity: 0.5;
+}
+
 /* The value that stands, large on the felt, with who said it and the duel under it. */
 [data-look="lampe"] .standing,
 [data-look="lampe"] .plaque {
@@ -125,16 +169,26 @@
 }
 
 [data-look="lampe"] .standing .value {
-    min-height: calc(76 * var(--u));
+    --value-room: calc(76 * var(--u));
+    min-height: var(--value-room);
     color: var(--brass-hi);
     font-family: var(--font-display);
-    font-size: calc(76 * var(--u));
+    font-size: var(--value-room);
     font-weight: 500;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     text-shadow:
         0 calc(2 * var(--u)) 0 rgba(120, 80, 20, 0.7),
         0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+/* While the deal's steps lie in its room, the value is drawn under them in what they leave of it: the steps take their
+   line of 25 units, 8 of padding and two hairlines, and the row's gap of 8 lies between. */
+[data-look="lampe"] .dealsteps + .standing > .value:not(:empty) {
+    --under-the-steps: calc(41 * var(--u) + 2px);
+    min-height: 0;
+    margin-top: var(--under-the-steps);
+    font-size: calc(var(--value-room) - var(--under-the-steps));
 }
 
 [data-look="lampe"] .standing .by {
@@ -292,8 +346,7 @@
     }
 
     [data-look="lampe"] .standing .value {
-        min-height: calc(96 * var(--u));
-        font-size: calc(96 * var(--u));
+        --value-room: calc(96 * var(--u));
     }
 
     [data-look="lampe"] .chair[data-place="left"] .bubble,
@@ -747,5 +800,56 @@
     [data-look="lampe"] .badge .by {
         white-space: normal;
         overflow-wrap: anywhere;
+    }
+
+    /* The deal's two lines keep to three rows, so they grow the badge no further over the left chair's plate under
+       it. Who gives stands in one: there only the dealer's name gives way, cut with an ellipsis, and the words around
+       it stay whole. The game line wraps into two, and what those cannot hold is cut. The lobby key keeps its width
+       meanwhile, and the room the lines keep free at their right elsewhere goes to the name. */
+    [data-look="lampe"] .lobby-key:has(+ .badge .says.deal) {
+        flex: none;
+    }
+
+    [data-look="lampe"] .badge .says.deal {
+        overflow: hidden;
+        padding-right: 0;
+    }
+
+    [data-look="lampe"] .badge .says.deal b {
+        display: flex;
+        white-space: pre;
+    }
+
+    [data-look="lampe"] .badge .says.deal b > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    [data-look="lampe"] .badge .says.deal .by {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+}
+
+/* A phone held upright leaves that one row too little for a first name beside its verb, so there who gives stands in
+   the game line's size: a name as most people bear one is whole, and only a longer one gives way. */
+@media (orientation: portrait) and (max-width: 599px) {
+    [data-look="lampe"] .badge .says.deal b {
+        font-size: calc(12 * var(--u));
+    }
+}
+
+/* A screen narrower than the sheet's 390 units leaves even that size too little: its unit is below a pixel, while the
+   header's keys keep the size a thumb needs, so the badge gives up more than the unit does. A lower page takes no more
+   from it, because the header spans the screen and a smaller unit only shrinks the type. So there who gives stands a
+   step smaller and without the display face's spacing, which keeps such a name whole beside its verb in each
+   language. */
+@media (orientation: portrait) and (max-width: 389px) {
+    [data-look="lampe"] .badge .says.deal b {
+        font-size: calc(11 * var(--u));
+        letter-spacing: 0;
     }
 }
