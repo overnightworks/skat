@@ -1,8 +1,0 @@
-claim_id = "3b4d64cfe7ad434d8cd5978ab36097c9"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "127743267286682e2c00c7ca130f88715bf94e30"
-branch = "claude/issue-1497-two-tests-stop-turning-main-s-ci-red-at"
-scope = ["tests/e2e/support/lampe.py", "tests/e2e/support/motion.py", "tests/e2e/test_table_declaring.py", "tests/web/support/skat.py", "tests/web/test_streams.py"]
-opened_commit = "8b4ea57bca051bb0a398621fe05bdba51dae38e0"
-whole_reason = "Both cures are small test-only repairs of red runs on main; split, each lane would cost more than its change."
