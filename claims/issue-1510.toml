@@ -1,0 +1,7 @@
+claim_id = "fe1f995cbb29434a96c1d94eae2aaf88"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "0967f45cb557d9860b1c7fb40318e18f74f5ddf9"
+branch = "claude/issue-1510-the-live-journey-reads-only-what-it-uses"
+scope = ["scripts/live_journey.py", "src/skat/host/main.py", "tests/scripts/test_live_journey.py"]
+opened_commit = "8efec3e618dc41c249e9e2760125b1ca82e6b643"
