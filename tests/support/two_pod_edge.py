@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from scripts.live_journey import ROUTE_COOKIE
 from skat.web.tables import TABLE_EVENTS_SUFFIX
@@ -21,7 +21,7 @@ from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.support.skat_process import LOOPBACK, REQUEST_TIMEOUT_SECONDS, STOP_DEADLINE_SECONDS
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
     from tests.support.skat_process import SkatProcess
 
@@ -68,6 +68,7 @@ class TwoPodEdge(ThreadingHTTPServer):
         self.origin = f"http://{LOOPBACK}:{self.server_port}"
         self.requests = 0
         self.views = 0  # table views sent to streams
+        self.table_change: Callable[[dict[str, Any]], object] | None = None  # made to every table answer and view
         self.unrouted: Counter[int] = Counter()  # per pod, the requests that named no route
         self._pods = [_Pod(process) for process in processes]
         self._turns: Counter[str] = Counter()
@@ -172,10 +173,16 @@ class TwoPodEdge(ThreadingHTTPServer):
             self._streams.discard(upstream)
 
 
-def _a_version_on(table: bytes) -> bytes:
-    answer = json.loads(table)
-    answer["version"] += 1
+def _changed_table(body: bytes, change: Callable[[dict[str, Any]], object]) -> bytes:
+    """The JSON answer with the change made to it where it is a table's."""
+    answer = json.loads(body)
+    if "chairs" in answer:
+        change(answer)
     return json.dumps(answer).encode()
+
+
+def _a_version_on(table: bytes) -> bytes:
+    return _changed_table(table, lambda answer: answer.update(version=answer["version"] + 1))
 
 
 class _Forwarder(BaseHTTPRequestHandler):
@@ -220,6 +227,9 @@ class _Forwarder(BaseHTTPRequestHandler):
                 answered.append(("Set-Cookie", f"{ROUTE_COOKIE}={pod.route}; Path=/; Secure; HttpOnly"))
             streaming = response.headers.get_content_type() == "text/event-stream"
             whole = b"" if streaming else response.read()
+        change = self.server.table_change
+        if change is not None and response.headers.get_content_type() == "application/json":
+            whole = _changed_table(whole, change)
         if fault is Fault.ANSWER_SKIPS_A_VERSION:
             whole = _a_version_on(whole)
         if fault is Fault.ANSWER_LOST:
@@ -248,10 +258,16 @@ class _Forwarder(BaseHTTPRequestHandler):
         try:
             self._head(response.status, headers, ("Transfer-Encoding", "chunked"))
             while chunk := response.read1():
-                fault = self.server.struck() if chunk.startswith(b"data: ") else None
-                if fault is Fault.VIEW_SKIPS_A_VERSION:
+                if chunk.startswith(b"data: "):
+                    fault = self.server.struck()
                     data, end, rest = chunk.removeprefix(b"data: ").partition(b"\n")
-                    chunk = b"data: " + _a_version_on(data) + end + rest
+                    if self.server.table_change is not None:
+                        data = _changed_table(data, self.server.table_change)
+                    if fault is Fault.VIEW_SKIPS_A_VERSION:
+                        data = _a_version_on(data)
+                    chunk = b"data: " + data + end + rest
+                else:
+                    fault = None
                 self.wfile.write(b"%X\r\n%s\r\n" % (len(chunk), chunk))
                 if fault is Fault.STREAM_ENDS:
                     break

@@ -5,7 +5,7 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -251,6 +251,29 @@ def test_a_stream_that_ends_between_the_last_act_and_the_runs_end_turns_the_run_
 
     result = counted(line)
     assert (status, result["result"], result["step"], result["acts"]) == (1, "red", "stream", "1"), line
+
+
+@pytest.mark.parametrize(
+    ("change", "ended"),
+    [
+        pytest.param(lambda table: table.pop("offers"), (0, "result=green "), id="a-field-less-is-green"),
+        pytest.param(lambda table: table.update(newer=[]), (0, "result=green "), id="a-field-more-is-green"),
+        pytest.param(
+            lambda table: table.pop("version"),
+            (1, "result=red step=journey code=ValidationError "),
+            id="no-version-is-red",
+        ),
+    ],
+)
+def test_a_server_of_another_release_is_read_by_the_id_and_version_of_its_table(
+    drive, change: Callable[[dict[str, Any]], object], ended: tuple[int, str]
+):
+    drive.edge.table_change = change
+
+    # A span of nothing still opens the table, follows both streams, reads the pages and makes one act.
+    status, line = drive.launch(span=0).ended()
+
+    assert (status, line[: len(ended[1])]) == ended, line
 
 
 @pytest.mark.parametrize(

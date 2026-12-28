@@ -74,7 +74,7 @@ def uvicorn_options(settings: ServerSettings) -> UvicornOptions:
 
 
 class StreamsEndingServer(uvicorn.Server):
-    """uvicorn's server that ends every open table stream before it waits for connections to close.
+    """uvicorn's server that runs the app's stop step before it waits for connections to close.
 
     uvicorn runs the app's lifespan shutdown only after that wait, and an open stream never finishes by
     itself, so the wait would run out and cancel each stream with an error in the log.
