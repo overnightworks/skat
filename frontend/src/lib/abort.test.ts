@@ -27,7 +27,7 @@ function chairs(mine: number, open: number | null): Chair[] {
 }
 
 // A running hand seen by the chair `mine` (0 is a watcher's), with the chair `open` free and the seats `yes` voted.
-function tableWith(mine: number, open: number | null, yes: number[] | null): Table {
+function tableWith(mine: number, open: number | null, yes: number[] | null, offers: Table["offers"] = []): Table {
     return {
         id: "a".repeat(32),
         version: 7,
@@ -43,6 +43,7 @@ function tableWith(mine: number, open: number | null, yes: number[] | null): Tab
         bock: null,
         ended: null,
         reactions: [],
+        offers,
         hand: {
             dealer_seat: 3,
             own_cards: [],
@@ -63,15 +64,16 @@ function tableWith(mine: number, open: number | null, yes: number[] | null): Tab
 }
 
 describe("the vote to abort a hand with an open chair", () => {
-    it.each([1, 3])("offers the first yes to the seated chair %i while no vote stands", (viewer) => {
-        expect(abortView(tableWith(viewer, 2, null))).toEqual({ offered: true, ask: null, marks: new Map() });
+    it.each([
+        { offers: ["agree-to-abort-hand"], offered: true },
+        { offers: ["give-up"], offered: false },
+    ] as const)("offers the first yes while no vote stands as the table offers $offers", ({ offers, offered }) => {
+        expect(abortView(tableWith(1, 2, null, [...offers]))).toEqual({ offered, ask: null, marks: new Map() });
     });
 
-    it.each([
-        { name: "a watcher", table: tableWith(WATCHER, 2, null) },
-        { name: "a table with no open chair", table: tableWith(1, null, null) },
-        { name: "a table between hands", table: { ...tableWith(1, 2, null), hand: null } },
-    ])("offers nothing to $name", ({ table }) => {
+    it("offers nothing to a table between hands", () => {
+        const table = { ...tableWith(1, 2, null), hand: null };
+
         expect(abortView(table)).toEqual({ offered: false, ask: null, marks: new Map() });
     });
 

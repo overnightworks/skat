@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from skat.engine.bidding import Awaiting
 from skat.engine.declaration import Announcement, Stage, declaring_choices
 from skat.engine.games import GameKind
-from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.kontra import Word
 from skat.engine.narrowing import present
 from skat.engine.schieberamsch import GrandHandRule
 from skat.table.acts import ActKind, Played

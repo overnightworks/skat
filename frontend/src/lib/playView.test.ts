@@ -81,6 +81,7 @@ function table(mine: number, changes: Partial<Playing> | null): Table {
         watchers: 0,
         series_number: 1,
         reactions: [],
+        offers: [],
         result: null,
         hand: {
             dealer_seat: 3,

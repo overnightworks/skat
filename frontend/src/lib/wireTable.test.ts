@@ -21,6 +21,13 @@ describe("tableOfWire", () => {
         expect(tableOfWire(table)).toEqual(table);
     });
 
+    it("reads a table of the release before, which names no offers, as one that offers nothing", () => {
+        const table = tableBetweenGames(1, seriesAt());
+        const sent = JSON.parse(JSON.stringify({ ...table, offers: undefined })) as WireTable;
+
+        expect(tableOfWire(sent).offers).toEqual([]);
+    });
+
     it("keeps a table without a series", () => {
         expect(tableOfWire(tableBetweenGames(1, null)).series).toBeNull();
     });

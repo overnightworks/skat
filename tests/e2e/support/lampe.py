@@ -647,9 +647,10 @@ def strip_point(card: Locator) -> dict[str, float]:
 
     The fan turns each card about a point far below it, so the left edge of a card's box holds empty corners at the
     fan's ends; the point lies inside the strip every card of the fan shows, clear of its neighbours, at a share of the
-    box that holds at every card size.
+    box that holds at every card size. The box is that of the card's place in the fan, which no moment moves: the card
+    in it may still fly, and turn over edge-on, when the point is asked for.
     """
-    box = card.bounding_box()
+    box = card.locator("xpath=ancestor-or-self::li[1]").bounding_box()
     assert box is not None
     return {"x": box["width"] * 0.3, "y": box["height"] * 0.5}
 

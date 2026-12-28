@@ -4,11 +4,11 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.engine.value import Level  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.kontra import Word
+from skat.engine.value import Level
 from skat.table.game_list import GameEnding, RamschSeriesEntryView
 from skat.table.game_sheet import CardState, DeclaredCount
-from skat.table.records import OccupantKind  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.records import OccupantKind
 from skat.web.declaration_tokens import ANNOUNCEMENT_TOKENS, GAME_TOKENS, AnnouncementToken, GameToken
 from skat.web.mcp import READ_SERIES_LIST_MARK, Exclusion, excluded
 from skat.web.tables import TABLES_PATH, CardAnswer, SeatedCardAnswer, card_answer_of

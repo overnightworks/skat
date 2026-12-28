@@ -1,19 +1,21 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DECLARER, FIRST_OPPONENT, WATCHER, tableWith } from "#lib/giveUp.fixtures.ts";
+import { DECLARER, tableWith } from "#lib/giveUp.fixtures.ts";
 import GiveUpKey from "#lib/ui/GiveUpKey.svelte";
 import { words } from "#lib/words.ts";
 import { TABLE_GIVE_UP_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 
+const offeredToTheDeclarer = () => tableWith(DECLARER, null, { offers: ["give-up"] });
+
 describe("the give-up key", () => {
     let mounted: ReturnType<typeof mount> | undefined;
-    const props = $state({ table: tableWith(DECLARER, null), note: "" });
+    const props = $state({ table: offeredToTheDeclarer(), note: "" });
     const answer = vi.fn<(path: string, init: RequestInit) => Promise<Response>>();
 
     beforeEach(() => {
         vi.useFakeTimers();
-        props.table = tableWith(DECLARER, null);
+        props.table = offeredToTheDeclarer();
         props.note = "";
         answer.mockReset().mockImplementation(() => Promise.resolve(Response.json(props.table)));
         vi.stubGlobal("fetch", answer);
@@ -103,11 +105,8 @@ describe("the give-up key", () => {
         expect([props.note, key()?.disabled]).toEqual([words["table.commandFailed"], false]);
     });
 
-    it.each([
-        { name: "a watcher looks on", table: tableWith(WATCHER, null) },
-        { name: "a chair is open", table: tableWith(FIRST_OPPONENT, null, { waiting: 3 }) },
-    ])("is missing when $name", ({ table }) => {
-        props.table = table;
+    it("is missing when the table offers no give-up", () => {
+        props.table = tableWith(DECLARER, null);
         flushSync();
 
         expect(key()).toBeNull();

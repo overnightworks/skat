@@ -44,6 +44,7 @@ export function tableSeenFrom(ownSeat: number): Table {
         chairs,
         watchers: 0,
         reactions: [],
+        offers: [],
         hand: null,
         result: null,
         passed_in: null,

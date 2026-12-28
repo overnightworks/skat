@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from datetime import datetime  # noqa: TC003 - pydantic reads the field type at runtime
+from datetime import datetime
 from typing import TYPE_CHECKING, Final, NamedTuple, override
 
 from fastapi import APIRouter, Request
@@ -8,8 +8,8 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from skat.engine import narrowing
-from skat.table.awaiting import WaitingCase  # noqa: TC001 - pydantic reads the field type at runtime
-from skat.table.records import OccupantKind  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.table.awaiting import WaitingCase
+from skat.table.records import OccupantKind
 from skat.web.mcp import Exclusion, excluded
 from skat.web.routes import READ_METHODS
 from skat.web.streams import (

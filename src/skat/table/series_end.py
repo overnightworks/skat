@@ -24,7 +24,7 @@ from skat.table.rules import (
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from skat.table.records import Actor, Series, TableRecord
+    from skat.table.records import Actor, Chair, Series, TableRecord
 
 AGREE_TO_END_SERIES_COMMAND: Final = "agree-to-end-series"
 REFUSE_TO_END_SERIES_COMMAND: Final = "refuse-to-end-series"
@@ -43,28 +43,39 @@ class SeriesEndCommand:
     table_id: str
 
 
-def decide_agree_to_end(table: TableRecord, actor: Actor, now: datetime) -> Decision:
-    """Yes to ending the series: the first yes proposes at `now`, and the series ends once every seat said yes; no
-    chair, no series, a series already over, a running hand, no game yet, then a proposal refused since the last deal.
-    A seat that already said yes changes nothing, and a yes that comes after the minute is over finds the proposal
-    ended by the silent seats instead of adding to it.
+def seat_agreeing_to_end(table: TableRecord, actor: Actor) -> tuple[Chair, Series] | Refusal:
+    """The actor's chair and the series a yes to ending it counts for: no chair, no series, a series already over, a
+    running hand, no game yet, then, while no proposal stands, one refused since the last deal.
     """
     chair = seat_of(table, actor.account_id)
     if chair is None:
-        return Decision(table, Refusal.NOT_SEATED)
+        return Refusal.NOT_SEATED
     series = table.series
     if series is None:
-        return Decision(table, Refusal.NO_SERIES)
+        return Refusal.NO_SERIES
     if series_over(table):
-        return Decision(table, Refusal.SERIES_OVER)
+        return Refusal.SERIES_OVER
     if hand_runs(table):
-        return Decision(table, Refusal.HAND_RUNNING)
+        return Refusal.HAND_RUNNING
     if not hand_was_dealt(table):
-        return Decision(table, Refusal.NO_GAME_YET)
+        return Refusal.NO_GAME_YET
+    if series.end_proposal is None and series.end_refused_by:
+        return Refusal.END_REFUSED
+    return chair, series
+
+
+def decide_agree_to_end(table: TableRecord, actor: Actor, now: datetime) -> Decision:
+    """Yes to ending the series: the first yes proposes at `now`, and the series ends once every seat said yes;
+    `seat_agreeing_to_end` says who may.
+    A seat that already said yes changes nothing, and a yes that comes after the minute is over finds the proposal
+    ended by the silent seats instead of adding to it.
+    """
+    agreeing = seat_agreeing_to_end(table, actor)
+    if isinstance(agreeing, Refusal):
+        return Decision(table, agreeing)
+    chair, series = agreeing
     proposal = series.end_proposal
     if proposal is None:
-        if series.end_refused_by:
-            return Decision(table, Refusal.END_REFUSED)
         return _with_proposal(table, series, EndProposal.by(chair.seat, now))
     if answer_left(proposal.asked_at, now) <= timedelta(0):
         return decide_end_answer_lapse(table, now)

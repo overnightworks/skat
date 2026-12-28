@@ -30,6 +30,7 @@ from skat.table.hand_state import (
     pushing_of,
 )
 from skat.table.kontra import kontra_view_of
+from skat.table.offered_commands import OfferedCommand, offered_commands
 from skat.table.playing import PlayingView, playing_view_of
 from skat.table.pushing import PushingView, pushing_view_of
 from skat.table.records import CommandRefusal, EndedTable, EndReason, OccupantKind
@@ -213,6 +214,7 @@ class TableView:
     options: TableOptions | None
     style: StyleId | None
     bock: BockView | None
+    offers: tuple[OfferedCommand, ...] = ()
     ended: EndedView | None = None
     waiting_since: datetime | None = None
 
@@ -456,6 +458,7 @@ def view_of(
         options=table.options,
         style=table.style,
         bock=bock_view_of(table),
+        offers=offered_commands(table, viewer_account_id),
         waiting_since=table.waiting_since,
     )
 

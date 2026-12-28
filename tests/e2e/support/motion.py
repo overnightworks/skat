@@ -37,6 +37,22 @@ HOLDING_THE_TRICK = """(milliseconds) => {
         played.currentTime = milliseconds;
     }
 }"""
+# Stops every animation the page starts from now on halfway through its track, until it is let go.
+HOLDING_WHAT_STARTS_HALFWAY = """() => {
+    const animate = Element.prototype.animate;
+    const held = [];
+    Element.prototype.animate = function heldAnimate(frames, timing) {
+        const played = animate.call(this, frames, timing);
+        played.pause();
+        played.currentTime = played.effect.getComputedTiming().endTime / 2;
+        held.push(played);
+        return played;
+    };
+    window.letGoOfTheMotion = () => {
+        Element.prototype.animate = animate;
+        for (const played of held) played.finish();
+    };
+}"""
 # Each card of the trick as the page draws it now, by the name of its face: how far the middle of its face lies off the
 # middle of the trick, in card widths across and down the page, the degrees it is turned on the page, whether its back
 # is up, and how many pixels its middle lies off the middle of the element `onto` names.
@@ -132,6 +148,16 @@ def wait_for_the_motion_to_end(page: Page) -> None:
 def hold_the_trick_at(page: Page, milliseconds: float) -> None:
     """Holds what `page` plays on its trick at this instant of its track."""
     page.evaluate(HOLDING_THE_TRICK, milliseconds)
+
+
+def hold_what_starts_halfway(page: Page) -> None:
+    """Every animation `page` starts from now on stands halfway through its track until it is let go."""
+    page.evaluate(HOLDING_WHAT_STARTS_HALFWAY)
+
+
+def let_go_of_the_motion(page: Page) -> None:
+    """Every animation `page` holds halfway has ended, and what it starts from now on plays."""
+    page.evaluate("window.letGoOfTheMotion()")
 
 
 def trick_as_drawn(page: Page, onto: str) -> dict[str, dict[str, Any]]:

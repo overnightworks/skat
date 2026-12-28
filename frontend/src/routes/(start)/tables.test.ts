@@ -184,6 +184,7 @@ describe("watchTable after a stream error", () => {
             id: TABLE_ID,
             hand: null,
             series: null,
+            offers: [],
             ended: {
                 reason: "empty",
                 empty_seconds: 1800,
@@ -303,7 +304,7 @@ describe("watchTable after a stream error", () => {
         const onTable = vi.fn();
         const onConnection = vi.fn();
         watchTable(TABLE_ID, onTable, vi.fn(), onConnection, vi.fn());
-        const shown = { id: TABLE_ID, hand: null, series: null, ended: null };
+        const shown = { id: TABLE_ID, hand: null, series: null, ended: null, offers: [] };
         FakeEventSource.latest().send("message", JSON.stringify(shown));
 
         expect(FakeEventSource.latest().url).toContain(TABLES_PATH);
@@ -330,6 +331,7 @@ describe("asking for a table", () => {
         hand: null,
         passed_in: null,
         series: null,
+        offers: [],
         aborted: null,
         options: null,
         ended: null,
