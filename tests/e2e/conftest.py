@@ -15,6 +15,7 @@ from skat.web.words import SOURCE_LANGUAGE
 from tests.e2e.support.audio import RECORDING_AUDIO_SCRIPT, playing_table
 from tests.e2e.support.browser import record_page_errors, subject_of
 from tests.e2e.support.browser_coverage import BrowserCoverage
+from tests.e2e.support.call_frame import CALL_ORIGIN, serve_on_the_frame_site
 from tests.e2e.support.deal_pause import HeldDealPause
 from tests.e2e.support.declaring import DeclaringStaging, DeclaringTable
 from tests.e2e.support.edge import BehindEdge, skat_behind_an_edge
@@ -382,6 +383,12 @@ def behind_edge(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPat
     assert request.node.get_closest_marker("skat_server").kwargs == {"edge": True}
     with skat_behind_an_edge(tmp_path_factory) as behind:
         yield behind
+
+
+@pytest.fixture(scope="module")
+def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
+    """A server with the call app's origin set, where a seated person has the Anruf key."""
+    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("framing"), call_origin=CALL_ORIGIN)
 
 
 @pytest.fixture(scope="module")

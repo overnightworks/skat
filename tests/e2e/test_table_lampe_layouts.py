@@ -26,7 +26,6 @@ from tests.e2e.support.call_frame import (
     HOPIN_FRAME_SIZES,
     frame_of_size,
     page_holding,
-    serve_on_the_frame_site,
     table_url,
 )
 from tests.e2e.support.declaring import ANNOUNCE, button_of, hand_key
@@ -90,12 +89,6 @@ UPRIGHT_SCREENS = [
     pytest.param(PHONE, id="390x844"),
     pytest.param(TABLET_UPRIGHT, id="768x1024"),
 ]
-
-
-@pytest.fixture(scope="module")
-def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    """A server with the call app's origin set, where a seated person has the Anruf key."""
-    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("near-row"), call_origin=CALL_ORIGIN)
 
 
 def step_key(person: Page) -> Locator:
