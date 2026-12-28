@@ -1,4 +1,5 @@
 import asyncio
+import selectors
 from concurrent.futures import ThreadPoolExecutor
 
 from skat.table.records import TableId
@@ -66,10 +67,38 @@ def stream_of(
     )
 
 
-def run_on_a_loop_of_its_own(scenario):
+def run_on_a_loop_of_its_own(scenario, loop_factory=None):
     """A thread of its own keeps the loop apart from one that a browser driver left running in this one."""
     with ThreadPoolExecutor(max_workers=1) as executor:
-        return executor.submit(asyncio.run, scenario).result()
+        return executor.submit(asyncio.run, scenario, loop_factory=loop_factory).result()
+
+
+class _SkippingSelector(selectors.DefaultSelector):
+    """Never waits for a timer: it moves `now` on by the wait asked for, and by a tick where no wait is asked for."""
+
+    TICK_SECONDS = 0.001
+    now = 0.0
+
+    def select(self, timeout=None):
+        if timeout is None:
+            return super().select()
+        self.now += max(timeout, self.TICK_SECONDS)
+        return super().select(0)
+
+
+class VirtualTimeLoop(asyncio.SelectorEventLoop):
+    """A loop on a clock of its own, so that how long one thing takes against another does not depend on the machine's
+    speed: while nothing is ready to run it moves at once up to the next timer, and each pass with something ready
+    moves it by a tick, so that a task that spins still reaches a timeout. Only for a scenario that uses no thread:
+    time would not wait for one.
+    """
+
+    def __init__(self):
+        self._clock = _SkippingSelector()
+        super().__init__(self._clock)
+
+    def time(self):
+        return self._clock.now
 
 
 async def next_view(stream):

@@ -7,7 +7,6 @@ import {
     BID_EIGHTEEN,
     cardPlayedBy,
     earliest,
-    FakePort,
     FUNKELN_VOICES,
     KONTRA_SAID,
     loudest,
@@ -19,10 +18,10 @@ import {
     tableSeenFrom,
     THIRD_SEAT,
     TRICK,
-    WAKING_SAMPLE_STARTS,
 } from "./tableSound.fixtures.ts";
 import { everyRecording, grumbleOf } from "./voice.ts";
 import { landInstants } from "./takt/land.ts";
+import { FakePort, WAKING_SAMPLE_STARTS } from "../testing/fakePort.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 
 describe("the sound of a card", () => {
