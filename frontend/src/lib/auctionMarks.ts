@@ -1,4 +1,5 @@
 import { handWaits } from "#lib/openChair.ts";
+import { namedSentence, type NamedSentence } from "#lib/table/namedSentence.ts";
 import { words } from "#lib/words.ts";
 import {
     declarerStage,
@@ -89,22 +90,25 @@ export function decidingMarks(declaring: Declaring, seat: number, justWon: boole
 export type DecidingPlaque =
     { kind: "won"; text: string } | { kind: "choosing" | "discarding" | "waiting"; bid: string; line: string };
 
-export function declarerName(table: Table): string | null | undefined {
-    return table.chairs.find((chair) => chair.seat === table.hand?.declaring?.declarer_seat)?.occupant_name;
+// Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
+export function namedDeclarerAndBid(table: Table): NamedSentence | null {
+    const value = table.hand?.auction.declared?.value;
+    const name = table.chairs.find((chair) => chair.seat === table.hand?.declaring?.declarer_seat)?.occupant_name;
+    return value === undefined || !name
+        ? null
+        : namedSentence((gaps) => words["table.playsValue"]({ ...gaps, value: String(value) }), name);
 }
 
-// Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
 export function declarerAndBid(table: Table): string | null {
-    const value = table.hand?.auction.declared?.value;
-    const name = declarerName(table);
-    return value === undefined || !name ? null : words["table.playsValue"]({ name, value: String(value) });
+    const sentence = namedDeclarerAndBid(table);
+    return sentence === null ? null : `${sentence.before}${sentence.name}${sentence.after}`;
 }
 
 // What the plaque says to an opponent or a watcher; the declarer's own view keeps the value alone.
 export function decidingPlaque(table: Table, justWon: boolean): DecidingPlaque | null {
     const declaring = table.hand?.declaring;
     const value = table.hand?.auction.declared?.value;
-    const name = declarerName(table);
+    const name = table.chairs.find((chair) => chair.seat === declaring?.declarer_seat)?.occupant_name;
     const declarerLine = declarerAndBid(table);
     if (!declaring || declaring.stage === "declared" || value === undefined) return null;
     const bid = words["table.bidValue"]({ value: String(value) });

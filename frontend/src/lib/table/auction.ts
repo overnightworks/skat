@@ -7,8 +7,10 @@ import {
     hasPassed,
     passedInScene,
     standingSaidBy,
+    namedDeclarerAndBid,
     type Bubble,
 } from "#lib/auctionMarks.ts";
+import type { NamedSentence } from "#lib/table/namedSentence.ts";
 import { bidBar, passedLimit, type BidBar, type BidLimit } from "#lib/bidBar.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { resultOnStage } from "#lib/series.ts";
@@ -84,6 +86,8 @@ export interface DeclaringPlaque {
     /** None for the declarer's own page, which reads the bid alone. */
     readonly line: string | null;
     readonly bid: string | null;
+    /** Who plays at which bid, said alone at the moment the auction ended. */
+    readonly declared?: NamedSentence;
 }
 
 const QUIET: ChairAuction = { word: null, out: false, waits: false, gives: false };
@@ -226,5 +230,7 @@ export function declaringPlaqueOf(table: Table, auctionWon: boolean): DeclaringP
         const bid = bidLineWhileDeclaring(table);
         return bid === null ? null : { line: null, bid };
     }
-    return deciding.kind === "won" ? { line: deciding.text, bid: null } : { line: deciding.line, bid: deciding.bid };
+    if (deciding.kind !== "won") return { line: deciding.line, bid: deciding.bid };
+    // The plaque says who won only where it can say who plays.
+    return { line: null, bid: null, declared: namedDeclarerAndBid(table) as NamedSentence };
 }

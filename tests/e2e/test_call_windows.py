@@ -253,10 +253,10 @@ def expect_nothing_of_skat_in_a_window(
         assert covered_by(frame, WINDOWS, MARKS) == [], f"{state} at {width}x{height}"
 
 
-def expect_the_badge_to_cut_nothing_but_names(page: Page, frame: Frame) -> None:
+def expect_the_badge_to_cut_nothing_but_names(page: Page, frame: Frame, *, held: bool = False) -> None:
     names = frame.locator(".chair .name").all_text_contents()
     faults = {}
-    for width, height in at_every_size(page, frame):
+    for width, height in at_every_size(page, frame, held=held):
         if found := frame.locator(".badge").evaluate(BADGE_FAULTS, names):
             faults[f"{width}x{height}"] = found
     assert faults == {}
@@ -546,8 +546,14 @@ def test_the_badge_lies_in_no_window_and_cuts_nothing_but_long_names_in_the_auct
     with in_a_call(table.watcher, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
         expect(frame.locator(".badge .by")).to_contain_text(bidder)
         expect_the_badge_to_cut_nothing_but_names(page, frame)
-    step(table.forehand, table, AuctionAction.PASS)
-    step(table.rearhand, table, AuctionAction.PASS)
+        # The page's clock is held, so the moment the auction is won stands while every size is read.
+        page.clock.pause_at(page.evaluate("Date.now()") + 1000)
+        step(table.forehand, table, AuctionAction.PASS)
+        step(table.rearhand, table, AuctionAction.PASS)
+        expect(frame.locator(".badge .says")).to_contain_text(str(VALID_BIDS[0]))
+        expect(frame.locator(".badge .says")).to_contain_text(bidder)
+        expect_the_badge_to_cut_nothing_but_names(page, frame, held=True)
+        page.clock.resume()  # The clock is the watcher's whole context's, which the next tab keeps.
     version = table.answer_to(table.middlehand)["version"]
     send(table.middlehand, table, TABLE_DECLARING_TAKE_SUFFIX, {"version": version})
 

@@ -6,10 +6,11 @@ import {
     type GameInPlay,
     type SideNames,
 } from "#lib/playView.ts";
-import { declarerAndBid, declarerName } from "#lib/auctionMarks.ts";
+import { namedDeclarerAndBid } from "#lib/auctionMarks.ts";
 import { firstCardWait, plaqueLine } from "#lib/kontra.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { demandedWord } from "#lib/result.ts";
+import type { NamedSentence } from "#lib/table/namedSentence.ts";
 import { ramschPlaque } from "#lib/ramschView.ts";
 import { bockLine } from "#lib/tableRules.ts";
 import { words } from "#lib/words.ts";
@@ -28,13 +29,6 @@ export interface RunningPoints {
     readonly points: Sides;
 }
 
-/** A line about one player with the name apart from the words around it, so that a narrow plaque can cut it alone. */
-export interface NamedLine {
-    readonly before: string;
-    readonly name: string;
-    readonly after: string;
-}
-
 /** The game in play, or the Ramsch, as one short plaque says it to every viewer. */
 export interface SummaryScene {
     /** The game with its levels, or „Ramsch“. */
@@ -43,7 +37,7 @@ export interface SummaryScene {
     /** The suit whose sign stands beside a suit game's name. */
     readonly sign: Suit | null;
     /** Who plays at which bid. */
-    readonly declarer: NamedLine | null;
+    readonly declarer: NamedSentence | null;
     /** The bid of a game that no bid or play word declared. */
     readonly stageBid: string | null;
     /** The last Kontra or Re word with the factor the words make. */
@@ -74,15 +68,6 @@ const NO_GAME: GameSummary = {
     points: null,
 };
 
-function playedBy(table: Table): NamedLine | null {
-    const line = declarerAndBid(table);
-    if (line === null) return null;
-    // The line is only said where the declarer has a name.
-    const name = declarerName(table) as string;
-    const at = line.indexOf(name);
-    return { before: line.slice(0, at), name, after: line.slice(at + name.length) };
-}
-
 function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
     if (inPlay === null) return NO_GAME;
     const label = gameLabel(inPlay.declaration);
@@ -91,7 +76,7 @@ function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
         name: label.name,
         announcement: inPlay.playing.demanded === "none" ? label.announcement : demandedWord(inPlay.playing.demanded),
         sign: isSuitGame(inPlay.declaration.game) ? inPlay.declaration.game : null,
-        declarer: stageBid === null ? playedBy(table) : null,
+        declarer: stageBid === null ? namedDeclarerAndBid(table) : null,
         stageBid,
         kontra: plaqueLine(inPlay.playing.kontra),
         bock: bockLine(table.bock),

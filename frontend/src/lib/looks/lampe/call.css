@@ -190,22 +190,21 @@
     min-width: 0;
 }
 
-[data-look="lampe"][data-framed="true"] .badge .says b:has(+ .by),
-[data-look="lampe"][data-framed="true"] .badge .by,
+[data-look="lampe"][data-framed="true"] .badge .says:not(.deal) :is(b:has(+ .by), .by),
 [data-look="lampe"][data-framed="true"] .top .summary > :is(.wait, .acting),
-[data-look="lampe"][data-framed="true"] .top .summary > .declared > span {
+[data-look="lampe"][data-framed="true"] .badge .named > span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* Only the name of who plays gives way: the bid value after it stays. */
-[data-look="lampe"][data-framed="true"] .top .summary > .declared {
+/* In a sentence parted at its name only the name gives way: a bid value after it stays. */
+[data-look="lampe"][data-framed="true"] .badge .named {
     display: flex;
     white-space: pre;
 }
 
-[data-look="lampe"][data-framed="true"] .top .summary > .declared > span {
+[data-look="lampe"][data-framed="true"] .badge .named > span {
     min-width: 0;
 }
 
@@ -244,7 +243,7 @@
         line-height: 1.05;
     }
 
-    [data-look="lampe"][data-framed="true"] .top .says b {
+    [data-look="lampe"][data-framed="true"] .top .says:not(.deal) b {
         font-size: calc(14 * var(--u));
     }
 

@@ -304,10 +304,12 @@ describe("what the badge says while the declarer decides", () => {
     it("tells an onlooker at the moment the auction ended who plays at which bid, then the bid with who chooses", () => {
         const choosing = declaringAs(declaringAt("choosing"), REARHAND);
 
-        expect(declaringPlaqueOf(choosing, true)).toEqual({
-            line: words["table.playsValue"]({ name: "player 2", value: String(BID_WON) }),
-            bid: null,
-        });
+        const { declared, ...beside } = declaringPlaqueOf(choosing, true) ?? {};
+        expect(beside).toEqual({ line: null, bid: null });
+        expect([declared?.before, declared?.name, declared?.after].join("")).toBe(
+            words["table.playsValue"]({ name: "player 2", value: String(BID_WON) }),
+        );
+        expect(declared?.name).toBe("player 2");
         expect(declaringPlaqueOf(choosing, false)).toEqual({
             line: words["table.chooses"]({ name: "player 2" }),
             bid,

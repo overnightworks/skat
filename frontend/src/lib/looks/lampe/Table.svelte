@@ -25,6 +25,7 @@
     import List from "./List.svelte";
     import ListKey from "./ListKey.svelte";
     import LobbyKey from "./LobbyKey.svelte";
+    import NamedLine from "./NamedLine.svelte";
     import Plaque from "./Plaque.svelte";
     import SeriesEnd from "./SeriesEnd.svelte";
     import Skat from "./Skat.svelte";
@@ -73,7 +74,7 @@
                     {@const { gives, game } = scene.deal.badge}
                     <span class="says deal">
                         {#if gives !== null}
-                            <b>{gives.before}<span>{gives.name}</span>{gives.after}</b>
+                            <b class="named"><NamedLine sentence={gives} /></b>
                         {/if}
                         {#if game !== null}
                             <span class="by">{game}</span>
@@ -91,7 +92,9 @@
                 {:else if scene.declaringPlaque !== null}
                     {@const declaring = scene.declaringPlaque}
                     <span class="says">
-                        {#if declaring.line !== null}
+                        {#if declaring.declared !== undefined}
+                            <b class="named"><NamedLine sentence={declaring.declared} /></b>
+                        {:else if declaring.line !== null}
                             <b>{declaring.line}</b>
                         {/if}
                         {#if declaring.bid !== null && declaring.line !== null}
