@@ -1,8 +1,0 @@
-claim_id = "085ffd830f804e69abfb7681271cd99a"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "0967f45cb557d9860b1c7fb40318e18f74f5ddf9"
-branch = "claude/issue-1506-take-design-v0-57-0-the-sign-in-page-and"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "pyproject.toml", "uv.lock"]
-opened_commit = "11afd28674a0bcda95b54c6c1d8e062a050ed6fd"
-whole_reason = "One kit pin move: the pins and their lockfiles go together."
