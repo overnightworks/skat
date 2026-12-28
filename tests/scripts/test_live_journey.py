@@ -5,7 +5,7 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -251,6 +251,47 @@ def test_a_stream_that_ends_between_the_last_act_and_the_runs_end_turns_the_run_
 
     result = counted(line)
     assert (status, result["result"], result["step"], result["acts"]) == (1, "red", "stream", "1"), line
+
+
+def every_table(change: Callable[[dict[str, Any]], object]) -> Callable[[TwoPodEdge], None]:
+    def arrange(edge: TwoPodEdge) -> None:
+        edge.table_change = change
+
+    return arrange
+
+
+def every_series_list(answer: bytes) -> Callable[[TwoPodEdge], None]:
+    def arrange(edge: TwoPodEdge) -> None:
+        edge.series_list = answer
+
+    return arrange
+
+
+GREEN = (0, "result=green ")
+UNREADABLE = (1, "result=red step=journey code=ValidationError ")
+
+
+@pytest.mark.parametrize(
+    ("answered", "ended"),
+    [
+        pytest.param(every_table(lambda table: table.pop("offers")), GREEN, id="a-field-less-is-green"),
+        pytest.param(every_table(lambda table: table.update(newer=[])), GREEN, id="a-field-more-is-green"),
+        pytest.param(every_table(lambda table: table.pop("version")), UNREADABLE, id="no-version-is-red"),
+        pytest.param(every_table(lambda table: table.pop("id")), UNREADABLE, id="no-id-is-red"),
+        pytest.param(every_series_list(b"{}"), GREEN, id="another-series-list-is-green"),
+        pytest.param(every_series_list(b"[]"), UNREADABLE, id="a-series-list-that-is-no-object-is-red"),
+    ],
+)
+def test_a_server_of_another_release_is_read_by_what_the_run_uses_of_its_answers(
+    drive, answered: Callable[[TwoPodEdge], None], ended: tuple[int, str]
+):
+    answered(drive.edge)
+
+    # A span of nothing still opens the table, follows both streams, reads the pages and makes one act.
+    status, line = drive.launch(span=0).ended()
+
+    expected_status, opening = ended
+    assert (status, line[: len(opening)]) == (expected_status, opening), line
 
 
 @pytest.mark.parametrize(

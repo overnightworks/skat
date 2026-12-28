@@ -1,8 +1,6 @@
-import logging
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
-from enum import StrEnum
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Protocol
 from urllib.parse import parse_qs, quote, urlsplit
@@ -10,9 +8,8 @@ from urllib.parse import parse_qs, quote, urlsplit
 import structlog
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
-from logline import StepTimer
 from webauth.config import SessionLifetime, WebAuthConfig, WebAuthSettingError
-from webauth.oidc import OidcClientConfig, ProviderMetadataFetch, TokenRequestPost, discover_oidc_client_config
+from webauth.oidc import OidcClientConfig, ProviderMetadataFetch, discover_oidc_client_config
 from webauth.policies import CsrfPolicy
 from webauth.ports import AuditSink
 from webauth.proxies import TrustedProxies
@@ -49,9 +46,7 @@ if TYPE_CHECKING:
     from pydantic import SecretStr
     from starlette.requests import HTTPConnection
     from webauth.admission import GroupPath
-    from webauth.jwt_verification import KeySetFetch
     from webauth.middleware import BearerGate, SessionGate
-    from webauth.oidc import TokenEndpointAnswer, TokenRequest
     from webauth.page_shell import BuiltSignInPages
     from webauth.policies import RateLimitPolicy, SecurityHeadersPolicy
     from webauth.ports import (
@@ -70,7 +65,6 @@ FETCH_DESTINATION_HEADER = "Sec-Fetch-Dest"
 DOCUMENT_DESTINATION = "document"
 
 logger = structlog.get_logger()
-_STEP_LOGGER = logging.getLogger(__name__)
 
 
 class LoggingAuditSink(AuditSink):
@@ -105,12 +99,6 @@ class SignInConfigs:
     trusted_proxies: TrustedProxies
     login_group: GroupPath
     admin_group: GroupPath | None
-
-
-class IssuerRefusal(StrEnum):
-    """Why a call to the issuer ended refused: the one set of `reason`s of its log lines."""
-
-    ERROR_STATUS = "error_status"
 
 
 ISSUER_OVER_HTTPS = IssuerCalls()
@@ -203,39 +191,6 @@ def _build_web_auth_config(
     )
 
 
-def _timed_token_request(post: TokenRequestPost) -> TokenRequestPost:
-    """The call, with each exchange written as one log line; an issuer that answers an error status refused it."""
-
-    def timed(request: TokenRequest) -> TokenEndpointAnswer:
-        with StepTimer("token_exchange.ended", _STEP_LOGGER) as step:
-            answer = post(request)
-            step.add(status=answer.status)
-            if answer.status >= HTTPStatus.BAD_REQUEST:
-                step.refuse(IssuerRefusal.ERROR_STATUS)
-        return answer
-
-    return timed
-
-
-def _timed_key_set_fetch(fetch: KeySetFetch) -> KeySetFetch:
-    """The fetch, with each call written as one log line."""
-
-    def timed(url: str) -> bytes:
-        with StepTimer("key_set_fetch.ended", _STEP_LOGGER):
-            return fetch(url)
-
-    return timed
-
-
-def timed_issuer_calls(calls: IssuerCalls) -> IssuerCalls:
-    """The two calls to the issuer, each written as one log line."""
-    return replace(
-        calls,
-        post_token_request=_timed_token_request(calls.post_token_request),
-        fetch_key_set=_timed_key_set_fetch(calls.fetch_key_set),
-    )
-
-
 def build_web_auth(
     configs: SignInConfigs,
     issuer_calls: IssuerCalls,
@@ -264,7 +219,7 @@ def build_web_auth(
                 keeps_id_token=True,
                 groups=admission_for(configs.oidc_client.issuer, configs.login_group, configs.admin_group),
                 pages=_web_auth_pages(sign_in_pages),
-                issuer_calls=timed_issuer_calls(issuer_calls),
+                issuer_calls=issuer_calls,
             ),
             stores=WebAuthStores(sign_in=stores.transaction, sessions=stores.session_transaction),
             front=configs.trusted_proxies,

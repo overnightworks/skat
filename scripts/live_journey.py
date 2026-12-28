@@ -22,10 +22,11 @@ from typing import TYPE_CHECKING, Any, TypeIs
 from urllib.parse import urlsplit
 
 import httpx2
+from pydantic import BaseModel, TypeAdapter
 
 from skat.table.records import Visibility
 from skat.web.constants import ACCOUNT_PATH, APP_ASSET_PATH, VERSION_FILE_PATH
-from skat.web.game_list import TABLE_LIST_SUFFIX, SeriesListAnswer
+from skat.web.game_list import TABLE_LIST_SUFFIX
 from skat.web.seating import CreateTableRequest, SitDownRequest
 from skat.web.tables import (
     TABLE_EVENTS_SUFFIX,
@@ -34,7 +35,6 @@ from skat.web.tables import (
     TABLE_STAND_SUFFIX,
     TABLES_PATH,
     CommandRequest,
-    TableAnswer,
 )
 
 if TYPE_CHECKING:
@@ -54,6 +54,14 @@ NEW_PODS = 2
 # The sticky cookie of the deployment's router: it names the pod that answered and keeps a client on it.
 ROUTE_COOKIE = "__Host-route"
 PAGE_FILE = re.compile(rf"{APP_ASSET_PATH}/immutable/[^\"'\s)]+")
+JSON_OBJECT = TypeAdapter(dict[str, object])
+
+
+class TableRead(BaseModel):
+    """What the run uses of a table answer. It ignores the rest, since a rollout has two releases answering."""
+
+    id: str
+    version: int
 
 
 class RedError(Exception):
@@ -182,7 +190,7 @@ class Journey:
     async def open_table(self) -> None:
         opening = CreateTableRequest(command_id=new_command_id(), series_length=3, visibility=Visibility.PRIVATE)
         answer = await self.clients[0].request("open", "POST", TABLES_PATH, json=opening.model_dump(mode="json"))
-        table = TableAnswer.model_validate_json(answer.content)
+        table = TableRead.model_validate_json(answer.content)
         self.table_id, self.version = table.id, table.version
 
     async def follow(self, index: int) -> None:
@@ -208,7 +216,7 @@ class Journey:
                                 self.counts.reconnects += 1
                             viewed = True
                             async with self.changed:
-                                self.shown[index] = TableAnswer.model_validate_json(data).version
+                                self.shown[index] = TableRead.model_validate_json(data).version
                                 self.changed.notify_all()
             except TimeoutError:
                 raise RedError("step=stream code=no-view") from None
@@ -253,7 +261,7 @@ class Journey:
         except RedError as failed:
             raise RedError(f"{failed} resent={await self.resent(client, path, body)}") from None
         client.answered(response)
-        if TableAnswer.model_validate_json(response.content).version != self.version + 1:
+        if TableRead.model_validate_json(response.content).version != self.version + 1:
             raise RedError("step=act code=version")
         self.version += 1
         self.counts.acts += 1
@@ -268,7 +276,7 @@ class Journey:
             response = await client.request("act", "POST", path, json=body.model_dump(mode="json"))
         except RedError:
             return "failed"
-        applied = TableAnswer.model_validate_json(response.content).version - self.version
+        applied = TableRead.model_validate_json(response.content).version - self.version
         if applied == 1:
             return "once"
         return "twice" if applied > 1 else "version"
@@ -283,7 +291,7 @@ class Journey:
         for path in files:
             await roaming.request("page", "GET", path, cookies=pod)
         listed = await roaming.request("series", "GET", self.table_path(TABLE_LIST_SUFFIX))
-        SeriesListAnswer.model_validate_json(listed.content)
+        JSON_OBJECT.validate_json(listed.content)
 
     async def pause(self, ticks: int) -> bool:
         """Wait `ticks` ticks; false once the run is over."""
