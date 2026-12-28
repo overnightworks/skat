@@ -11,6 +11,7 @@ import {
     type DecidingPlaque,
 } from "#lib/auctionMarks.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
+import { namedSentence } from "#lib/table/namedSentence.ts";
 import { words } from "#lib/words.ts";
 import type { Auction, AuctionWord, Chair, Declaring, PassedIn, Stage, Table } from "../routes/(start)/tables.ts";
 
@@ -401,7 +402,13 @@ describe("what the others see while the declarer decides", () => {
         const bid = words["table.bidValue"]({ value: String(BID_WON) });
         const plaqueOf = (kind: "won" | "choosing" | "discarding"): DecidingPlaque =>
             kind === "won"
-                ? { kind, text: words["table.playsValue"]({ name, value: String(BID_WON) }) }
+                ? {
+                      kind,
+                      declared: namedSentence(
+                          (gaps) => words["table.playsValue"]({ ...gaps, value: String(BID_WON) }),
+                          name,
+                      ),
+                  }
                 : { kind, bid, line: words[`table.${kind === "choosing" ? "chooses" : "discards"}`]({ name }) };
 
         it.each([

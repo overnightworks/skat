@@ -7,7 +7,6 @@ import {
     hasPassed,
     passedInScene,
     standingSaidBy,
-    namedDeclarerAndBid,
     type Bubble,
 } from "#lib/auctionMarks.ts";
 import type { NamedSentence } from "#lib/table/namedSentence.ts";
@@ -83,7 +82,7 @@ export interface AuctionScene {
 
 /** What the badge says while the declarer decides: the line that tells who decides, and the bid it is played at. */
 export interface DeclaringPlaque {
-    /** None for the declarer's own page, which reads the bid alone. */
+    /** None for the declarer's own page, which reads the bid alone, and at the moment the auction ended, when `declared` says it. */
     readonly line: string | null;
     readonly bid: string | null;
     /** Who plays at which bid, said alone at the moment the auction ended. */
@@ -230,7 +229,6 @@ export function declaringPlaqueOf(table: Table, auctionWon: boolean): DeclaringP
         const bid = bidLineWhileDeclaring(table);
         return bid === null ? null : { line: null, bid };
     }
-    if (deciding.kind !== "won") return { line: deciding.line, bid: deciding.bid };
-    // The plaque says who won only where it can say who plays.
-    return { line: null, bid: null, declared: namedDeclarerAndBid(table) as NamedSentence };
+    if (deciding.kind === "won") return { line: null, bid: null, declared: deciding.declared };
+    return { line: deciding.line, bid: deciding.bid };
 }

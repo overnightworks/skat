@@ -144,19 +144,20 @@ MARK_THE_RINGS = f"""table => {{
     table.style.setProperty("--window-ring", "0 0 0 3px {RING}");
     table.style.setProperty("--window-turn", "0 0 0 3px {TURN_RING}");
 }}"""
-# What the header's badge says, read word by word: a name in it stands on one line and may be cut at its end, and every
-# other word, number and the points' bar stands whole in the badge and in each box that clips it. The line of who
-# chooses or puts back is one text, whose words after the name give way with it.
+# What the header's badge says, read word by word: a name in it stands on one line and may be cut at its end, where an
+# ellipsis says so, and every other word, number and the points' bar stands whole in the badge and in each box that
+# clips it. The line of who chooses or puts back is one text, whose words after the name give way with it.
 BADGE_FAULTS = """(badge, names) => {
     const holds = (box, inner) => inner.left >= box.left - 1 && inner.right <= box.right + 1
         && (inner.top + inner.bottom) / 2 >= box.top && (inner.top + inner.bottom) / 2 <= box.bottom
-    const boxes = element => {
-        const found = [badge.getBoundingClientRect()]
+    const clipping = element => {
+        const found = []
         for (let at = element; at !== badge; at = at.parentElement) {
-            if (getComputedStyle(at).overflow !== 'visible') found.push(at.getBoundingClientRect())
+            if (getComputedStyle(at).overflow !== 'visible') found.push(at)
         }
-        return found
+        return [...found, badge]
     }
+    const boxes = element => clipping(element).map(at => at.getBoundingClientRect())
     const faults = []
     const texts = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT)
     for (let text = texts.nextNode(); text; text = texts.nextNode()) {
@@ -169,8 +170,14 @@ BADGE_FAULTS = """(badge, names) => {
         }
         const named = names.filter(name => said.includes(name)).map(name => [said.indexOf(name), name.length])
         for (const [at, length] of named) {
-            if (new Set(rectsOf(at, at + length).map(rect => Math.round(rect.top))).size > 1) {
+            const rects = rectsOf(at, at + length)
+            if (new Set(rects.map(rect => Math.round(rect.top))).size > 1) {
                 faults.push(`${said.slice(at, at + length)} wraps`)
+            }
+            const cutBy = clipping(text.parentElement)
+                .find(box => !rects.every(rect => holds(box.getBoundingClientRect(), rect)))
+            if (cutBy && getComputedStyle(cutBy).textOverflow !== 'ellipsis') {
+                faults.push(`${said.slice(at, at + length)} is cut with no ellipsis`)
             }
         }
         const givesWay = named.length > 0 && text.parentElement.matches('.says b')
