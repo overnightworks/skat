@@ -321,29 +321,47 @@ describe("cardOf", () => {
             expect(cardOf(tableOf({ chairs }), NOW, 0).chips).toEqual([]);
         });
 
-        it("says Ergebnis wartet in accent while the own Weiter is not given", () => {
-            const table = tableOf({ result_waits: true, waits_on: "result", awaits_you: true, chairs: own({}) });
-
-            expect(cardOf(table, NOW, 0).chips).toEqual([{ kind: "result", text: "Ergebnis wartet", accent: true }]);
-        });
-
-        it("turns Ergebnis wartet neutral once the own Weiter is given", () => {
-            const table = tableOf({ result_waits: true, chairs: own({ ready: true }) });
-
-            expect(cardOf(table, NOW, 0).chips).toEqual([{ kind: "result", text: "Ergebnis wartet", accent: false }]);
-        });
-
         it("says Serie vorbei, in accent until the own Neue Serie is given and neutral after", () => {
-            const waiting = tableOf({ result_waits: true, series_over: true, chairs: own({}) });
+            const waiting = tableOf({ result_waits: true, series_over: true, awaits_you: true, chairs: own({}) });
             const given = tableOf({ result_waits: true, series_over: true, chairs: own({ ready: true }) });
 
             expect(cardOf(waiting, NOW, 0).chips).toEqual([{ kind: "seriesOver", text: "Serie vorbei", accent: true }]);
             expect(cardOf(given, NOW, 0).chips).toEqual([{ kind: "seriesOver", text: "Serie vorbei", accent: false }]);
         });
 
+        it.each([
+            { own_seat: "is awaited before its Weiter", ready: false, waitsOn: "result", accent: true },
+            { own_seat: "is not awaited after its Weiter", ready: true, waitsOn: null, accent: false },
+            {
+                own_seat: "is not awaited, having answered a proposal before its Weiter",
+                ready: false,
+                waitsOn: null,
+                accent: false,
+            },
+            {
+                own_seat: "is awaited for an answer after its Weiter",
+                ready: true,
+                waitsOn: "end_proposal",
+                accent: true,
+            },
+        ] as const)(
+            "keeps Ergebnis wartet, accented only while awaited: the own seat $own_seat",
+            ({ ready, waitsOn, accent }) => {
+                const table = tableOf({
+                    result_waits: true,
+                    awaits_you: waitsOn !== null,
+                    waits_on: waitsOn,
+                    chairs: own({ ready }),
+                });
+
+                expect(cardOf(table, NOW, 0).chips).toEqual([{ kind: "result", text: "Ergebnis wartet", accent }]);
+            },
+        );
+
         it("says when the table ends, neutral, after what waits", () => {
             const table = tableOf({
                 result_waits: true,
+                awaits_you: true,
                 chairs: own({}),
                 ends_at: new Date(NOW + 12 * DAY + HOUR).toISOString(),
             });

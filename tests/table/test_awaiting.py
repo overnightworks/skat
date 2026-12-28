@@ -279,7 +279,13 @@ class TestAnEarlyEndProposal:
         ],
     )
     def test_the_seats_that_have_not_answered_are_awaited(self, proposal, waiting):
-        assert waiting_for(between_games(1, 2, 3, proposal=proposal)) == waiting
+        assert waiting_for(between_games(proposal=proposal)) == waiting
+
+    def test_the_proposer_waits_for_nothing_until_the_proposal_is_gone(self):
+        proposed = between_games(proposal=an_end_proposal(1))
+        gone = replace(proposed, series=replace(proposed.series, end_proposal=None))
+
+        assert (case_for(proposed, MIDDLEHAND), case_for(gone, MIDDLEHAND)) == (None, WaitingCase.RESULT)
 
 
 def with_a_free_first_chair(table):
