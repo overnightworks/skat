@@ -390,6 +390,11 @@
         display: contents;
     }
 
+    /* In the lowest of these frames the own card and its name would reach onto the own plate. */
+    [data-look="lampe"][data-framed="true"] .laid[data-slot="near"] {
+        top: min(calc(144 * var(--u)), calc(50dvh - 220 * var(--u)));
+    }
+
     [data-look="lampe"][data-framed="true"] .chair[data-mine="true"] .taps {
         margin-top: 0;
     }
