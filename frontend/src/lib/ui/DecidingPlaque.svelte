@@ -6,7 +6,7 @@
 
 <div class="plaque deciding">
     {#if deciding.kind === "won"}
-        <span>{deciding.declared.before}{deciding.declared.name}{deciding.declared.after}</span>
+        <span>{`${deciding.declared.before}${deciding.declared.name}${deciding.declared.after}`}</span>
     {:else}
         <span>{deciding.bid}</span>
         <span class="gives">
