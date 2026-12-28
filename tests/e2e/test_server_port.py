@@ -64,7 +64,7 @@ def test_skat_starts_though_another_process_goes_for_its_port_between_choosing_a
 
 def test_the_edge_listens_though_another_process_goes_for_its_port_between_choosing_and_serving(tmp_path: Path) -> None:
     listener = listening_loopback_socket()
-    edge = Edge(listener, backend_port=1, idle_cut_seconds=1, certificate_directory=tmp_path)
+    edge = Edge(listener, backend_port=1, certificate_directory=tmp_path)
     with socket.socket() as competitor:
         go_for_port(competitor, edge.port)
         edge.start()

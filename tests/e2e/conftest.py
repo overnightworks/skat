@@ -378,11 +378,9 @@ def e2e_server(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPath
 
 @pytest.fixture(scope="module")
 def behind_edge(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[BehindEdge]:
-    """The module's Skat behind an edge stand-in, as its `skat_server` marker sets them both."""
-    settings = {
-        key: value for key, value in request.node.get_closest_marker("skat_server").kwargs.items() if key != "edge"
-    }
-    with skat_behind_an_edge(tmp_path_factory, **settings) as behind:
+    """The module's Skat behind an edge stand-in, which takes no settings of its own."""
+    assert request.node.get_closest_marker("skat_server").kwargs == {"edge": True}
+    with skat_behind_an_edge(tmp_path_factory) as behind:
         yield behind
 
 

@@ -35,6 +35,7 @@ from tests.web.support.streams import (
     SHORT_HEARTBEAT_SECONDS,
     Admission,
     EventsRoute,
+    VirtualTimeLoop,
     next_view,
     reader,
     run_on_a_loop_of_its_own,
@@ -44,6 +45,9 @@ from tests.web.support.streams import (
 pytestmark = pytest.mark.integration
 
 IDLE_HEARTBEATS = 3
+# An edge cuts a response that writes nothing for its read timeout; this one is just longer than the heartbeat.
+EDGE_HEARTBEAT_SECONDS = 10.0
+EDGE_CUT_SECONDS = EDGE_HEARTBEAT_SECONDS + 1
 
 
 @pytest.fixture
@@ -304,6 +308,20 @@ class TestReadmission:
 
         assert marks == [IDLE_HEARTBEAT] * IDLE_HEARTBEATS
         assert asked == IDLE_HEARTBEATS + 1
+
+    def test_an_idle_stream_is_never_silent_long_enough_for_an_edge_to_cut_it(self, service, table_id):
+        async def scenario():
+            stream = stream_of(idle_presence(), service, OPENER, table_id, heartbeat_seconds=EDGE_HEARTBEAT_SECONDS)
+            await anext(stream)
+            items = []
+            for _ in range(IDLE_HEARTBEATS):
+                async with asyncio.timeout(EDGE_CUT_SECONDS):
+                    items.append(await anext(stream))
+            return items
+
+        items = run_on_a_loop_of_its_own(scenario(), loop_factory=VirtualTimeLoop)
+
+        assert items == [IDLE_HEARTBEAT] * IDLE_HEARTBEATS
 
     def test_a_refusal_at_an_idle_heartbeat_ends_the_stream(self, service, table_id):
         async def scenario():
