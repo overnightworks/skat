@@ -1,8 +1,0 @@
-claim_id = "9032a4f77f1740968bdef3c0775724f9"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "0967f45cb557d9860b1c7fb40318e18f74f5ddf9"
-branch = "claude/issue-1511-the-table-answer-no-longer-says-abortabl"
-scope = ["frontend/src/lib", "frontend/src/routes/(start)/tablesDeclaring.test.ts", "src/skat/table/views.py", "src/skat/web/tables.py", "tests/table/test_hand_abort.py", "tests/web/test_abort.py", "tests/web/test_tables.py"]
-opened_commit = "33028d534dfee6564254713838030fd5aec0806f"
-whole_reason = "One field and everything that names it."
