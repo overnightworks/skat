@@ -1,5 +1,5 @@
 claim_id = "ff97ce8cfe3d4b738f495bb15ba6b566"
-agent = "Claude a84ecb16-debb-40fc-97b6-2c43b94f4231"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
 role = "builder"
 base = "55534b11ba7837654ecf70cb80b8de1d24150186"
 branch = "claude/issue-1487-answered-proposal"
