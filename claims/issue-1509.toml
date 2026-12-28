@@ -1,0 +1,8 @@
+claim_id = "191153eff5ae4fa2a3bfffaae91c8b20"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "0967f45cb557d9860b1c7fb40318e18f74f5ddf9"
+branch = "claude/issue-1509-the-hand-log-s-stamp-column-drops-and-ha"
+scope = ["docs/ARCHITECTURE.md", "src/skat/store/hand_log.py", "src/skat/store/migrations/versions", "src/skat/store/schema.py", "tests/store/test_migrate_hand_log_drop.py", "tests/support/step_tables.py"]
+opened_commit = "d02cb32e0fc3dd48c5aec3e7c2e00143a773a863"
+whole_reason = "Both parts edit the one definition of hands: split, two lanes would change the same lines for a hundred lines in all."
