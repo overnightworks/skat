@@ -138,7 +138,7 @@ export function withMinus(number: number): string {
     return number < 0 ? `${MINUS}${String(-number)}` : String(number);
 }
 
-function signed(score: number): string {
+export function signed(score: number): string {
     return score < 0 ? withMinus(score) : `+${String(score)}`;
 }
 

@@ -13,7 +13,6 @@ import {
     type OpenChairAnswer,
     type OpenTableAnswer,
     type TurnStateAnswer,
-    type WAITING_CASE_TOKENS,
 } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
 
@@ -23,7 +22,6 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 // A name that ends in one of these takes the catalog's sibilant sentence where another takes the plain one.
 const SIBILANT_ENDINGS = /[sßxz]$/i;
 
-export type WaitingCase = (typeof WAITING_CASE_TOKENS)[number];
 export type LobbyChair = LobbyChairAnswer;
 export type LobbyTable = LobbyTableAnswer;
 export type OpenChair = OpenChairAnswer;

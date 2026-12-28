@@ -1,6 +1,5 @@
 import { withMinus } from "#lib/result.ts";
-import { gameRows, type GameRow } from "#lib/series.ts";
-import { words } from "#lib/words.ts";
+import { gameRows, nameOrNobody, type GameRow } from "#lib/series.ts";
 import type { SeriesEntry } from "../../routes/(start)/seriesList.ts";
 
 /** One player of the series, in the column that carries their name: the seat they first appear on. */
@@ -39,10 +38,6 @@ interface Gain {
     readonly name: string;
     readonly seat: number;
     readonly score: number;
-}
-
-function nameOrNobody(name: string | null): string {
-    return name ?? words["table.seriesNameless"];
 }
 
 // A declared game counts for its declarer alone; a Ramsch counts for every seat that scored.
