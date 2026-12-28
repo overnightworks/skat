@@ -122,7 +122,6 @@ SETTING_OF_REFUSED_FIELD = {
     "allowed_hosts_exact": "public_origin",
     "session_secret": "session_secret_file",
     "admin_group": "REALM_ADMIN_GROUP",
-    "bearer.machine_paths": "REALM_PEOPLE_CLIENT_ID",
     "oidc.groups.login_group": "REALM_LOGIN_GROUP",
 }
 
@@ -133,6 +132,8 @@ def build_sign_in_configs(
     issuer_calls: IssuerCalls,
     wall_clock: WallClock = time.time,
 ) -> SignInConfigs:
+    if settings.realm.people_client_id is not None and settings.realm.admin_group is None:
+        raise SignInConfigurationError("REALM_ADMIN_GROUP is refused: REALM_PEOPLE_CLIENT_ID is set and needs it")
     client_secret = read_secret_file(settings.oidc_client_secret_file, "oidc_client_secret_file")
     session_secret = read_secret_file(settings.session_secret_file, "session_secret_file")
     with _refusals_naming_settings(OidcClientConfig.__name__):

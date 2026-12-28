@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from agents.calling import CallOutcome, EndedCall
+from agents.turn import StopOutcome
 from sqlalchemy import insert, update
 from webauth.ports import AccountKind, OthersAction
 
@@ -311,7 +312,7 @@ def _seed_beside_the_tables(engine) -> None:
             .where(chairs.c.table_id == AGENTS, chairs.c.seat == 1)
             .values(
                 turn_state_account=ANNA,
-                turn_state_stopped="quota",
+                turn_state_stopped=StopOutcome.BUDGET_SPENT,
                 turn_state_thinking=False,
                 turn_state_at=AT,
                 continue_account=ANNA,

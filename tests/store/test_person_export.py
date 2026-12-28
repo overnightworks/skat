@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 from agents.calling import CallOutcome, control_outcome
+from agents.turn import StopOutcome
 from sqlalchemy import func, select
 from webauth.ports import HeldExport, StoreUnavailableError, Withheld, WithheldReason
 
@@ -145,7 +146,7 @@ ANNAS_DATA = {
             "table": AGENTS,
             "seat": 1,
             "seated": False,
-            "turn_state": {"stopped": "quota", "thinking": False, "stated_at": AT},
+            "turn_state": {"stopped": StopOutcome.BUDGET_SPENT, "thinking": False, "stated_at": AT},
             "continues": True,
             "keep_days": 7,
         },
