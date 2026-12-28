@@ -2,15 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Cue } from "./cues.ts";
 import {
     BID_EIGHTEEN,
-    FakePort,
     KONTRA_SAID,
     OWN_SEAT,
     PASS,
     RECORDING_OF,
-    RECORDING_SECONDS,
     soundAt,
     tableSeenFrom,
 } from "./tableSound.fixtures.ts";
+import { FakePort, RECORDING_SECONDS } from "../testing/fakePort.ts";
 
 // A run tells each of its words in an update of its own, and says how long the voice has for it. On a table that
 // stands still a word is due at once, so one recording fits exactly.

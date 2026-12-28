@@ -89,7 +89,7 @@ class TestTheStandingFollowsTheChair:
         scene.sit(MOZART, 3)
         scene.signals.clear()
 
-        scene.service.tell_standing_after_stream(table_to_tell(scene), VISITOR.account_id)
+        scene.service.server_steps().tell_standing_after_stream(table_to_tell(scene), VISITOR.account_id)
 
         assert scene.signals == []
 

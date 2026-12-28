@@ -403,7 +403,12 @@ def test_the_unplayed_end_keeps_the_game_list_and_every_other_row_goes_and_store
     version = stored(transactions, table_id.value).version
     assert {row[1] for row in games} == {1, 2}
 
-    assert unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming())) is True
+    assert (
+        unplayed_service(transactions)
+        .server_steps()
+        .end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
+        is True
+    )
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts", "game_list"}
@@ -605,7 +610,7 @@ def test_the_unplayed_end_deletes_the_rows_of_a_running_hand(service, transactio
     table_id = played_hand(service, transactions, stored, "one")
     played_at(transactions, table_id, PLAYED_AT)
 
-    unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
+    unplayed_service(transactions).server_steps().end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
 
     after = rows_of(engine, table_id.value)
     assert {name for name, rows in after.items() if rows} == {"tables", "series", "receipts"}
@@ -614,11 +619,16 @@ def test_the_unplayed_end_deletes_the_rows_of_a_running_hand(service, transactio
 def test_a_table_played_at_after_the_unplayed_read_is_not_ended_by_it(service, transactions, stored):
     table_id = seated_table(service, "one")
     played_at(transactions, table_id, PLAYED_AT)
-    candidates = unplayed_service(transactions).unplayed_tables(UNPLAYED_DAYS)
+    candidates = unplayed_service(transactions).server_steps().unplayed_tables(UNPLAYED_DAYS)
     played_at(transactions, table_id, UNPLAYED_AT)
 
     assert candidates == (table_id,)
-    assert unplayed_service(transactions).end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming())) is False
+    assert (
+        unplayed_service(transactions)
+        .server_steps()
+        .end_unplayed_table(table_id, UNPLAYED_DAYS, nullcontext(streaming()))
+        is False
+    )
     assert isinstance(stored(transactions, table_id.value), TableRecord)
 
 
@@ -632,7 +642,7 @@ def test_the_unplayed_read_lists_only_live_dealt_tables_played_at_or_before_the_
     played_at(transactions, ended, PLAYED_AT)
     end_at_the_store(transactions, ended)
 
-    assert unplayed_service(transactions).unplayed_tables(UNPLAYED_DAYS) == (old,)
+    assert unplayed_service(transactions).server_steps().unplayed_tables(UNPLAYED_DAYS) == (old,)
 
 
 class Rivals:
@@ -660,7 +670,9 @@ class Rivals:
 
     def expire(self, writing=None):
         return WorkInAThread(
-            lambda: self.service.end_unplayed_table(self.table_id, UNPLAYED_DAYS, writing or nullcontext(streaming()))
+            lambda: self.service.server_steps().end_unplayed_table(
+                self.table_id, UNPLAYED_DAYS, writing or nullcontext(streaming())
+            )
         )
 
     def play(self, holding=None):

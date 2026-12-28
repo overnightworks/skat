@@ -355,9 +355,9 @@ def _empty_table(settings: ServerSettings, steps: ServerSteps) -> EmptyTable:
     return EmptyTable(end, note, due, unstamped)
 
 
-def _standing_signal(tables: TableService) -> StandingSignal:
+def _standing_signal(steps: ServerSteps) -> StandingSignal:
     async def tell(table_id: str, account_id: str) -> None:
-        await run_in_threadpool(tables.tell_standing_after_stream, TableId(table_id), account_id)
+        await run_in_threadpool(steps.tell_standing_after_stream, TableId(table_id), account_id)
 
     return tell
 
@@ -382,7 +382,7 @@ def _presence(
         wakes,
         pods.stream_leases,
         _end_answers(steps),
-        _standing_signal(tables),
+        _standing_signal(steps),
         changes,
         pods.timers,
     )
@@ -484,7 +484,7 @@ def _refuse_invalid_request(_request: Request, refusal: Exception) -> JSONRespon
 
 
 async def _end_unplayed_tables(
-    settings: ServerSettings, tables: TableService, presence: Presence, *, at_start: bool
+    settings: ServerSettings, steps: ServerSteps, presence: Presence, *, at_start: bool
 ) -> int:
     """End every table whose days without a deal or step of play are up and wake its streams, and return how many
     ended. A table that fails is skipped and retried by the next run, except at the start, where the failure stops the
@@ -492,9 +492,9 @@ async def _end_unplayed_tables(
     """
     days = settings.paused_table_days
     ended_count = 0
-    for table_id in await run_in_threadpool(tables.unplayed_tables, days):
+    for table_id in await run_in_threadpool(steps.unplayed_tables, days):
         try:
-            ended = await run_in_threadpool(tables.end_unplayed_table, table_id, days, presence.writing())
+            ended = await run_in_threadpool(steps.end_unplayed_table, table_id, days, presence.writing())
         except Exception as failure:
             if at_start:
                 raise
@@ -527,8 +527,8 @@ def _recover_end_answers(steps: ServerSteps, presence: Presence, scheduler: Sche
     scheduler.schedule(period_seconds, recover)
 
 
-async def _forget_ended_tables(settings: ServerSettings, tables: TableService) -> int:
-    return await run_in_threadpool(tables.forget_ended_tables, settings.ended_table_days)
+async def _forget_ended_tables(settings: ServerSettings, steps: ServerSteps) -> int:
+    return await run_in_threadpool(steps.forget_ended_tables, settings.ended_table_days)
 
 
 def _session_forgetter(app: FastAPI, delete_expired: Callable[[datetime], int]) -> Callable[[], Awaitable[int]]:
@@ -556,7 +556,7 @@ async def _swept(step: Callable[[], Awaitable[int]], log_failure: Callable[[str]
 
 def _sweep_tables(
     settings: ServerSettings,
-    tables: TableService,
+    steps: ServerSteps,
     presence: Presence,
     scheduler: Scheduler,
     forget_expired_sessions: Callable[[], Awaitable[int]],
@@ -567,11 +567,11 @@ def _sweep_tables(
     async def sweep() -> None:
         step = StepTimer("table_sweep.ended", RUN_LOGGER)
         ended = await _swept(
-            lambda: _end_unplayed_tables(settings, tables, presence, at_start=False),
+            lambda: _end_unplayed_tables(settings, steps, presence, at_start=False),
             lambda failure: log.error("unplayed_tables_read.failed", error_type=failure),
         )
         forgotten_tables = await _swept(
-            lambda: _forget_ended_tables(settings, tables),
+            lambda: _forget_ended_tables(settings, steps),
             lambda failure: log.error("ended_tables_forget.failed", error_type=failure),
         )
         forgotten_sessions = await _swept(
@@ -599,7 +599,6 @@ def _log_if_failed(lapses: asyncio.Task[NoReturn]) -> None:
 
 def _serving(
     settings: ServerSettings,
-    tables: TableService,
     steps: ServerSteps,
     presence: Presence,
     scheduler: Scheduler,
@@ -614,11 +613,11 @@ def _serving(
         async with shared_wakes.following(wakes, resynced=presence.note_unstamped_tables_soon):
             await _watch_pending_end_answers(steps, presence)
             _recover_end_answers(steps, presence, scheduler, rounds.end_answer_recovery_seconds)
-            await _end_unplayed_tables(settings, tables, presence, at_start=True)
-            await _forget_ended_tables(settings, tables)
+            await _end_unplayed_tables(settings, steps, presence, at_start=True)
+            await _forget_ended_tables(settings, steps)
             forget_expired_sessions = _session_forgetter(serving, delete_expired_sessions)
             await forget_expired_sessions()
-            _sweep_tables(settings, tables, presence, scheduler, forget_expired_sessions, rounds.unplayed_sweep_seconds)
+            _sweep_tables(settings, steps, presence, scheduler, forget_expired_sessions, rounds.unplayed_sweep_seconds)
             # The holds, pauses, asks and waits are stored, so the first sweeps act on those due while no pod ran.
             presence.start_sweeps()
             lapses = asyncio.create_task(presence.serve_lapses())
@@ -699,7 +698,7 @@ def create_app(
     presence = _presence(settings, tables, steps, clocks.chair, scheduler, wakes, pods, changes, relying_party.issuer)
     roster = _agent_roster(changes, relying_party, presence.agent_leases, sign_in_configs)
 
-    serving = _serving(settings, tables, steps, presence, scheduler, stores.delete_expired, rounds, shared_wakes, wakes)
+    serving = _serving(settings, steps, presence, scheduler, stores.delete_expired, rounds, shared_wakes, wakes)
     app = _new_app(serving)
     _include_edge_routers(app, settings, tables, pages, database_ready, presence.alive)
     _include_table_routers(app, tables, pages, presence, pods.reactions, wakes, relying_party.issuer)

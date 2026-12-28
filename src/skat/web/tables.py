@@ -317,7 +317,7 @@ class HandAnswer(BaseModel):
     cards back; `waiting_seat` is the open seat a running hand waits for and `abort` the seats that said yes to
     aborting it (null while no vote stands), the same for every viewer; `pushing` is set while the stage runs, the
     Ramsch's play has none; `pushes` and `push_factor` are how often the skat was pushed on unseen and what that
-    multiplies the Ramsch's score by; `abortable` is true when a chair of the hand is open.
+    multiplies the Ramsch's score by.
     """
 
     dealer_seat: int
@@ -333,7 +333,6 @@ class HandAnswer(BaseModel):
     pushes: int
     push_factor: int
     abort: list[int] | None
-    abortable: bool
 
 
 class NudgeAnswer(BaseModel):
@@ -599,7 +598,6 @@ def hand_answer_of(hand: HandView | None) -> HandAnswer | None:
         pushes=hand.pushes,
         push_factor=hand.push_factor,
         abort=None if hand.abort is None else list(hand.abort),
-        abortable=hand.abortable,
     )
 
 

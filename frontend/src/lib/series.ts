@@ -1,6 +1,6 @@
 import { possessive, type SeatNotice } from "#lib/openChair.ts";
 import { facesOf, namesOf, type AnswerMark, type AskButton, type AskView } from "#lib/giveUp.ts";
-import { declaredResult, levelWord, ramschResultView, withMinus } from "#lib/result.ts";
+import { declaredResult, levelWord, ramschResultView, signed, withMinus } from "#lib/result.ts";
 import { tableRules, type RuleChip } from "#lib/tableRules.ts";
 import { listFormat, words } from "#lib/words.ts";
 import type { SeriesEntry } from "../routes/(start)/seriesList.ts";
@@ -173,7 +173,7 @@ export function standingRow(
     seated: ReadonlyMap<string, number> | null,
     viewer: string | null = null,
 ): StandingRow {
-    const name = standing.display_name ?? words["table.seriesNameless"];
+    const name = nameOrNobody(standing.display_name);
     return {
         place: standing.place,
         name: standing.display_name !== null && standing.display_name === viewer ? words["table.sideYou"] : name,
@@ -285,11 +285,7 @@ export type GameRow = {
 
 const PLAIN_LEVELS = new Set(["spiel", "hand", "ouvert"]);
 
-function signed(score: number): string {
-    return score < 0 ? withMinus(score) : `+${String(score)}`;
-}
-
-function nameOrNobody(name: string | null): string {
+export function nameOrNobody(name: string | null): string {
     return name ?? words["table.seriesNameless"];
 }
 

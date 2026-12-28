@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { tablePath } from "#lib/callSignIn.ts";
 import { TABLE_ID } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
 import {
@@ -10,7 +11,6 @@ import {
     gameWord,
     isSuitGame,
     positionWord,
-    tablePath,
     type Chair,
     type Game,
     type Position,

@@ -41,7 +41,7 @@ class TestTheVote:
 
         assert answer.status_code == 200, answer.text
         hand = answer.json()["hand"]
-        assert (hand["abort"], hand["abortable"], answer.json()["aborted"]) == ([3], True, None)
+        assert (hand["abort"], answer.json()["aborted"]) == ([3], None)
         assert waiting.staying.read(waiting.table_id).json()["hand"]["abort"] == [3]
 
     def test_the_second_yes_of_two_seated_ends_the_hand_with_no_entry_and_no_result(self, waiting):

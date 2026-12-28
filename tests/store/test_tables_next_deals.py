@@ -232,9 +232,9 @@ class TestThePauseBesideTheReleaseBefore:
                 insert(next_deals).values(table_id=table_id.value, due_at=func.now() + timedelta(seconds=1))
             )
 
-        TableService(transactions, now=lambda: ENDED_AT + timedelta(days=FORGET_AFTER_DAYS)).forget_ended_tables(
-            FORGET_AFTER_DAYS
-        )
+        TableService(
+            transactions, now=lambda: ENDED_AT + timedelta(days=FORGET_AFTER_DAYS)
+        ).server_steps().forget_ended_tables(FORGET_AFTER_DAYS)
 
         assert pause_rows(engine) == []
 

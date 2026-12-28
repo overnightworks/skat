@@ -463,7 +463,6 @@ HAND_KEYS = {
     "pushes",
     "push_factor",
     "abort",
-    "abortable",
 }
 
 

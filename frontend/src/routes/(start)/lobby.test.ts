@@ -14,6 +14,7 @@ import {
     type OpenTable,
 } from "./lobby.ts";
 import { OFFICIAL } from "./openingRules.ts";
+import { FakeEventSource } from "../../testing/fakeEventSource.ts";
 
 const NOW = Date.UTC(2026, 10, 12, 12);
 const HOUR = 3_600_000;
@@ -374,22 +375,6 @@ describe("cardOf", () => {
     });
 });
 
-class FakeEventSource {
-    static opened: FakeEventSource[] = [];
-    onerror: (() => void) | null = null;
-    readonly listeners = new Map<string, (event: MessageEvent<string>) => void>();
-    close = vi.fn();
-    constructor(readonly url: string) {
-        FakeEventSource.opened.push(this);
-    }
-    addEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
-        this.listeners.set(type, listener);
-    }
-    send(type: string, data: string) {
-        this.listeners.get(type)?.({ data } as MessageEvent<string>);
-    }
-}
-
 describe("openCardOf", () => {
     it("titles the entry with the opener's name and shows the series and the watchers", () => {
         const card = openCardOf(openTableOf({ watchers: 3 }), 0);
@@ -467,7 +452,7 @@ describe("sceneOf", () => {
 describe("watchLobby", () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        FakeEventSource.opened = [];
+        FakeEventSource.reset();
         vi.stubGlobal("EventSource", FakeEventSource);
         vi.stubGlobal("document", {
             visibilityState: "visible",

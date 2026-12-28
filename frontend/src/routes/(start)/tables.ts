@@ -2,7 +2,7 @@ import { isFramedInCallMode } from "#lib/callFrame.ts";
 import { openStream, type StreamRefusal } from "#lib/stream.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { seatRefusalOf, type SeatRefusal } from "#lib/seatRefusal.ts";
-import { tableOfWire, type WireTable } from "#lib/wireTable.ts";
+import { tablePath } from "#lib/callSignIn.ts";
 import {
     type AUCTION_ACTION_TOKENS,
     type CARD_STATE_TOKENS,
@@ -16,9 +16,6 @@ import {
     type OptionsAnswer,
     type RefusalAnswer,
     type SeatedCardAnswer,
-    type OCCUPANT_KIND_TOKENS,
-    type PUSH_ACTION_TOKENS,
-    type STOP_OUTCOME_TOKENS,
     type TableAnswer,
     AUTH_START_PATH,
     LOGIN_PATH,
@@ -27,7 +24,6 @@ import {
     type LEVEL_TOKENS,
     type GAME_TOKENS,
     type AWAITING_TOKENS,
-    type END_REASON_TOKENS,
     type GAME_ENDING_TOKENS,
     type PLAN_KIND_TOKENS,
     type PLAN_MODE_TOKENS,
@@ -53,7 +49,6 @@ import {
     TABLE_KONTRA_SUFFIX,
     TABLE_NO_WORD_SUFFIX,
     TABLE_LIST_SUFFIX,
-    TABLE_PAGE_PREFIX,
     TABLE_PUSHING_GRAND_HAND_SUFFIX,
     TABLE_PUSHING_PUSH_SUFFIX,
     TABLE_PUSHING_PUT_BACK_SUFFIX,
@@ -117,13 +112,9 @@ export type AuctionAction = (typeof AUCTION_ACTION_TOKENS)[number];
 export type PlanMode = (typeof PLAN_MODE_TOKENS)[number];
 export type PlanKind = (typeof PLAN_KIND_TOKENS)[number];
 export type Options = OptionsAnswer;
-export type PushAction = (typeof PUSH_ACTION_TOKENS)[number];
-export type OccupantKind = (typeof OCCUPANT_KIND_TOKENS)[number];
-export type StopOutcome = (typeof STOP_OUTCOME_TOKENS)[number];
 // A plan as a player sets it; null takes the plan back.
 export type PlanChoice =
     { kind: "limit"; value: number; mode: PlanMode } | { kind: "pass" } | { kind: "jump"; value: number } | null;
-export type EndReason = (typeof END_REASON_TOKENS)[number];
 export type Ended = NonNullable<TableAnswer["ended"]>;
 // What an opener sends: a rule that is off is left out, the running points and each give-up rule only when on.
 export type OptionsRequest = {
@@ -196,7 +187,7 @@ export async function ask(path: string, init?: RequestInit): Promise<Outcome> {
     if (answer.status === NOT_FOUND_STATUS) return { kind: "missing" };
     try {
         const body: unknown = await answer.json();
-        if (answer.ok) return { kind: "table", table: tableOfWire(body as WireTable) };
+        if (answer.ok) return { kind: "table", table: body as Table };
         // Any other refusal means the page showed a stale table: its stream is about to correct it.
         if (answer.status !== CONFLICT_STATUS || !isRefusal<RefusalAnswer>(body, REFUSAL_TOKENS))
             return { kind: "failed" };
@@ -397,7 +388,7 @@ export function watchTable(
     return openStream(`${path}${TABLE_EVENTS_SUFFIX}`, {
         events: {
             message: (data, end) => {
-                const table = tableOfWire(JSON.parse(data) as WireTable);
+                const table = JSON.parse(data) as Table;
                 // An ended table sends nothing more: the stream closes here, so it never reconnects to a table that has ended.
                 if (table.ended !== null) end();
                 onTable(table);
@@ -414,10 +405,6 @@ export function watchTable(
     });
 }
 
-export function tablePath(id: string): string {
-    return `${TABLE_PAGE_PREFIX}${id}`;
-}
-
 // What the agents' control re-reads on: the agents by seat and name, and the version when the wake skipped versions,
 // which a swap of two agents of one name in one chair hides in the names; each version is read once.
 // A JSON tuple keeps a name that looks like a version from reading as one.
@@ -427,19 +414,6 @@ export function seatedAgentsKey(previous: Table | undefined, table: Table): stri
         .map((chair) => [chair.seat, chair.occupant_name]);
     const skipped = previous !== undefined && table.version > previous.version + 1;
     return JSON.stringify([agents, skipped ? table.version : null]);
-}
-
-// What the agents' control follows of the streamed tables. An ended table has no agents to read, so the route answers it
-// with a 404 and a streamed ending leaves the facts as they were.
-export type StreamedAgentFacts = { version: number | null; watchers: number; seated: string };
-
-export function streamedAgentFactsAfter(
-    current: StreamedAgentFacts,
-    previous: Table | undefined,
-    table: Table,
-): StreamedAgentFacts {
-    if (table.ended !== null) return current;
-    return { version: table.version, watchers: table.watchers, seated: seatedAgentsKey(previous, table) };
 }
 
 // The seats in drawing order: the viewer's own chair comes last, which is the one at the bottom. A viewer who stood up

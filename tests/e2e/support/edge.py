@@ -1,7 +1,6 @@
-"""A stand-in for the edge in front of Skat: a TLS proxy that cuts silent responses and answers 502 while Skat is down.
+"""A stand-in for the edge in front of Skat: a TLS proxy that answers 502 while Skat is down.
 
-The edge provider cuts a response that writes nothing for a read timeout, and answers 502 when the origin refuses
-connections, as during a release. The stand-in does both, with a timeout a test can shorten.
+The edge provider answers 502 when the origin refuses connections, as during a release.
 """
 
 import asyncio
@@ -25,7 +24,7 @@ from tests.support.postgres import created_database, migrated_template
 
 if TYPE_CHECKING:
     import socket
-    from collections.abc import Callable, Iterator
+    from collections.abc import Iterator
     from pathlib import Path
 
     import pytest
@@ -37,27 +36,12 @@ THREAD_STOP_SECONDS: Final = 10
 START_SECONDS: Final = 10
 
 
-async def _relay(
-    reader: asyncio.StreamReader,
-    writer: asyncio.StreamWriter,
-    idle_seconds: float | None,
-    on_chunk: Callable[[], None] = lambda: None,
-) -> bool:
-    """Copies bytes until the reader ends, telling `on_chunk` of each piece; true when `idle_seconds` passed with
-    nothing read, which cuts the copy.
-    """
+async def _relay(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """Copies bytes until the reader ends or either side fails."""
     with suppress(OSError):
-        while True:
-            try:
-                chunk = await asyncio.wait_for(reader.read(READ_SIZE), idle_seconds)
-            except TimeoutError:
-                return True
-            if not chunk:
-                return False
+        while chunk := await reader.read(READ_SIZE):
             writer.write(chunk)
             await writer.drain()
-            on_chunk()
-    return False
 
 
 async def _answer_bad_gateway(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -70,18 +54,13 @@ async def _answer_bad_gateway(reader: asyncio.StreamReader, writer: asyncio.Stre
 
 
 class Edge:
-    """Listens on `listener` with Skat's certificate, relays to Skat on `backend_port`, and counts what it did."""
+    """Listens on `listener` with Skat's certificate, relays to Skat on `backend_port`, and counts its 502s."""
 
-    def __init__(
-        self, listener: socket.socket, backend_port: int, idle_cut_seconds: float, certificate_directory: Path
-    ) -> None:
+    def __init__(self, listener: socket.socket, backend_port: int, certificate_directory: Path) -> None:
         self.port = listener_port(listener)
         self._listener = listener
-        self.idle_cuts = 0
-        self.chunks_relayed_to_clients = 0
         self.bad_gateways = 0
         self._backend_port = backend_port
-        self._idle_cut_seconds = idle_cut_seconds
         self._certificate_directory = certificate_directory
         self._started = threading.Event()
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -115,9 +94,6 @@ class Edge:
         await self._stop.wait()
         server.close()
 
-    def _count_chunk_to_client(self) -> None:
-        self.chunks_relayed_to_clients += 1
-
     async def _handle(self, client_reader: asyncio.StreamReader, client_writer: asyncio.StreamWriter) -> None:
         try:
             backend_reader, backend_writer = await asyncio.open_connection(
@@ -127,13 +103,11 @@ class Edge:
             self.bad_gateways += 1
             await _answer_bad_gateway(client_reader, client_writer)
             return
-        to_backend = asyncio.ensure_future(_relay(client_reader, backend_writer, None))
-        to_client = asyncio.ensure_future(
-            _relay(backend_reader, client_writer, self._idle_cut_seconds, self._count_chunk_to_client)
-        )
-        done, pending = await asyncio.wait({to_backend, to_client}, return_when=asyncio.FIRST_COMPLETED)
-        if to_client in done and to_client.result():
-            self.idle_cuts += 1
+        relays = {
+            asyncio.ensure_future(_relay(client_reader, backend_writer)),
+            asyncio.ensure_future(_relay(backend_reader, client_writer)),
+        }
+        _, pending = await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
         for task in pending:
             task.cancel()
         client_writer.close()
@@ -147,23 +121,18 @@ class BehindEdge:
 
 
 @contextmanager
-def skat_behind_an_edge(
-    directories: pytest.TempPathFactory, *, heartbeat_seconds: float, idle_cut_seconds: float
-) -> Iterator[BehindEdge]:
-    """Skat on a free port behind an edge stand-in, which the pages address as Skat's public origin.
-
-    `heartbeat_seconds` is Skat's stream tick and `idle_cut_seconds` the silence the edge cuts a response after.
-    """
+def skat_behind_an_edge(directories: pytest.TempPathFactory) -> Iterator[BehindEdge]:
+    """Skat on a free port behind an edge stand-in, which the pages address as Skat's public origin."""
     edge_listener = listening_loopback_socket()
     edge_port = listener_port(edge_listener)
     loopback = loopback_sign_in(directories.mktemp("sign-in"), public_origin=f"https://{LOOPBACK_HOST}:{edge_port}")
     # Skat listens on its own port; the pages reach it through the edge, so their address is the edge's port.
     public = replace(loopback, port=edge_port)
-    edge = Edge(edge_listener, loopback.port, idle_cut_seconds, directories.mktemp("edge-tls"))
+    edge = Edge(edge_listener, loopback.port, directories.mktemp("edge-tls"))
     with migrated_template() as template, created_database(template) as database_url:
         engine = create_store_engine(database_url)
         try:
-            with running_skat(public, directories.mktemp("tls"), engine, heartbeat_seconds=heartbeat_seconds) as server:
+            with running_skat(public, directories.mktemp("tls"), engine) as server:
                 edge.start()
                 try:
                     yield BehindEdge(server, edge)
