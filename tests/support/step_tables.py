@@ -192,7 +192,10 @@ def stamped(engine: Engine, table: TableRecord, stamp: str) -> None:
             connection.execute(delete(hands).where(hands.c.table_id == table_id))
             return
         version = table.version if stamp == "current" else table.version - 1
-        connection.execute(update(hands).where(hands.c.table_id == table_id).values(stamp_version=version))
+        connection.execute(
+            text("UPDATE hands SET stamp_version = :version WHERE table_id = :table_id"),
+            {"version": version, "table_id": table_id},
+        )
 
 
 def written_by_the_release_before(engine: Engine, table: TableRecord, *, stamp: str) -> None:
