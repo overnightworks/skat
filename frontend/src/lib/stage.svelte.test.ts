@@ -3,9 +3,10 @@ import type { BidRun } from "#lib/bidRun.ts";
 import type { Cue } from "#lib/cues.ts";
 import { MOTION_SETS } from "#lib/motionSets.ts";
 import { timingOf, type Timing } from "#lib/stage.ts";
-import { BID_EIGHTEEN, FakePort, OWN_SEAT, soundAt, tableSeenFrom } from "#lib/tableSound.fixtures.ts";
+import { BID_EIGHTEEN, OWN_SEAT, soundAt, tableSeenFrom } from "#lib/tableSound.fixtures.ts";
 import { runPace } from "#lib/takt/bids.ts";
 import { dealSeconds, stepsEndAfter } from "#lib/takt/deal.ts";
+import { FakePort } from "../testing/fakePort.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 import type { LastTrick, Playing, Table } from "../routes/(start)/tables.ts";
 

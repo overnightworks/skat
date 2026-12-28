@@ -1,24 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { attentionMark, watchTable } from "./tables.ts";
 import { words } from "#lib/words.ts";
-
-class FakeEventSource {
-    static last: FakeEventSource;
-    close = vi.fn();
-    private readonly listeners = new Map<string, (event: MessageEvent<string>) => void>();
-    constructor(readonly url: string) {
-        FakeEventSource.last = this;
-    }
-    addEventListener(name: string, listener: (event: MessageEvent<string>) => void) {
-        this.listeners.set(name, listener);
-    }
-    send(name: string, data: string) {
-        this.listeners.get(name)?.({ data } as MessageEvent<string>);
-    }
-}
+import { FakeEventSource } from "../../testing/fakeEventSource.ts";
 
 describe("the table stream's event attention", () => {
     beforeEach(() => {
+        FakeEventSource.reset();
         vi.stubGlobal("EventSource", FakeEventSource);
         vi.stubGlobal("document", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     });
@@ -33,7 +20,7 @@ describe("the table stream's event attention", () => {
         const onConnection = vi.fn();
         watchTable("table-id", onTable, onAttention, onConnection, vi.fn());
 
-        FakeEventSource.last.send("attention", "3");
+        FakeEventSource.latest().send("attention", "3");
 
         expect(onAttention).toHaveBeenCalledExactlyOnceWith(3);
         expect(onTable).not.toHaveBeenCalled();

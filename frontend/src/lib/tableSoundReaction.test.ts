@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTION_SETS } from "./motionSets.ts";
 import { SOUND_SETS } from "./soundSets.ts";
-import { earliest, FakePort, soundAt } from "./tableSound.fixtures.ts";
+import { earliest, soundAt } from "./tableSound.fixtures.ts";
+import { FakePort } from "../testing/fakePort.ts";
 import { stubBrowser } from "../testing/stubBrowser.ts";
 
 describe("the sound of a reaction", () => {
