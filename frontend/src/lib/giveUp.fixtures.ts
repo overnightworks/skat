@@ -1,5 +1,5 @@
 import { auctionWith, BARE_TABLE_FIELDS } from "#lib/table.fixtures.ts";
-import type { Chair, GiveUp, OpenHand, Playing, Shortening, Table, Word } from "../routes/(start)/tables.ts";
+import type { Chair, GiveUp, OpenHand, Playing, Shortening, Table } from "../routes/(start)/tables.ts";
 
 export const DECLARER = 2;
 export const FIRST_OPPONENT = 1;
@@ -28,7 +28,6 @@ function chairs(mine: number): Chair[] {
 type TableChanges = {
     waiting?: number;
     ramsch?: boolean;
-    kontraWord?: Word;
     grandHandInRamsch?: boolean;
     owedBy?: number;
     shortening?: Shortening;
@@ -67,16 +66,17 @@ function playingWith(request: GiveUp | null, changes: TableChanges): Playing {
         open_play_seat: changes.openPlayBy ?? null,
         answerer_seats: answerersOf(request, changes),
         open_hands: changes.openHands ?? [],
-        kontra: changes.kontraWord
-            ? {
-                  said: [],
-                  factor: 1,
-                  my_word: changes.kontraWord,
-                  first_card_waits_on: changes.owedBy === undefined ? [] : [changes.owedBy],
-                  first_card_declined: [],
-                  my_word_answered: false,
-              }
-            : null,
+        kontra:
+            changes.owedBy === undefined
+                ? null
+                : {
+                      said: [],
+                      factor: 1,
+                      my_word: "kontra",
+                      first_card_waits_on: [changes.owedBy],
+                      first_card_declined: [],
+                      my_word_answered: false,
+                  },
         demanded: "none",
     };
 }

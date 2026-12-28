@@ -9,7 +9,7 @@ const OPPONENT_ASKS: GiveUp = { asking_seat: FIRST_OPPONENT, declined_seat: null
 
 // A running table in which the first card still waits on `owedBy` and `declined` said no.
 function firstCardWaiting(declined: number[]): Table {
-    const base = tableWith(DECLARER, null, { kontraWord: "kontra", owedBy: SECOND_OPPONENT });
+    const base = tableWith(DECLARER, null, { owedBy: SECOND_OPPONENT });
     const hand = base.hand as Hand;
     const playing = hand.playing as NonNullable<Hand["playing"]>;
     const kontra = playing.kontra as NonNullable<typeof playing.kontra>;
