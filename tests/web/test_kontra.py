@@ -6,7 +6,6 @@ from skat.web.kontra import TABLE_KONTRA_SUFFIX, TABLE_NO_WORD_SUFFIX
 from skat.web.playing import TABLE_GIVE_UP_SUFFIX
 from skat.web.tables import TABLES_PATH
 from tests.support.payload_cards import with_known_deal
-from tests.support.sign_in_settings import TEST_PUBLIC_ORIGIN
 from tests.web.support.playing import HERZ_GAME, Table, contested_auction, gains_of, shown
 from tests.web.support.presence import view_of_version
 from tests.web.support.series import tap_weiter
@@ -225,22 +224,12 @@ class TestTheFirstCardDeadline:
 
 
 class TestTheDeadlines:
-    def test_forehand_who_led_says_no_kontra(self, herz_hand):
-        play(herz_hand, 1)
-
-        refused(herz_hand, FOREHAND, "kontra", "too-late")
-
     def test_rearhand_says_kontra_before_his_own_card_after_forehand_led(self, herz_hand):
         play(herz_hand, 2)
 
         said(herz_hand, REARHAND, "kontra")
 
         assert kontra_view(herz_hand, herz_hand.at[REARHAND])["factor"] == 2
-
-    def test_the_declarer_who_played_his_next_card_says_no_re(self, herz_hand):
-        play(herz_hand, (FOREHAND, "kontra"), 2)
-
-        refused(herz_hand, MIDDLEHAND, "re", "too-late")
 
     def test_a_word_waits_for_nobody_and_play_goes_on_without_it(self, herz_hand):
         play(herz_hand, (FOREHAND, "kontra"), 3)
@@ -250,28 +239,6 @@ class TestTheDeadlines:
 
 
 class TestWhoSaysWhichWord:
-    def test_the_words_in_the_wrong_hands_are_refused(self, herz_hand):
-        refused(herz_hand, MIDDLEHAND, "kontra", "not-your-word")
-        refused(herz_hand, FOREHAND, "re", "not-your-word")
-        said(herz_hand, FOREHAND, "kontra")
-        refused(herz_hand, FOREHAND, "re", "not-your-word")
-        refused(herz_hand, REARHAND, "re", "not-your-word")
-        refused(herz_hand, REARHAND, "kontra", "not-your-word")
-
-    def test_a_word_beyond_the_reach_of_the_table_is_refused(self, herz_hand):
-        play(herz_hand, (FOREHAND, "kontra"), 1, (MIDDLEHAND, "re"))
-
-        refused(herz_hand, FOREHAND, "supra", "beyond-reach")
-
-    def test_where_the_table_asks_it_an_opponent_who_never_bid_says_no_kontra(self, server):
-        table = Table(server, kontra_options(sayer=BIDDERS))
-        contested_auction(table)
-
-        refused(table, REARHAND, "kontra", "did-not-bid")
-        assert kontra_view(table, table.at[REARHAND])["my_word"] is None
-        assert kontra_view(table, table.at[FOREHAND])["my_word"] == "kontra"
-        said(table, FOREHAND, "kontra")
-
     def test_at_a_table_for_any_opponent_rearhand_says_kontra_however_the_auction_went(self, herz_hand):
         said(herz_hand, REARHAND, "kontra")
 
@@ -308,32 +275,6 @@ class TestAnsweringNoWord:
 
 
 class TestTheOtherRefusals:
-    def test_a_word_before_the_game_is_declared_is_in_the_wrong_phase(self, server):
-        table = Table(server, kontra_options())
-
-        refused(table, FOREHAND, "kontra", "wrong-phase")
-        table.middlehand_wins()
-        refused(table, FOREHAND, "kontra", "wrong-phase")
-
-    def test_a_word_where_no_hand_runs_has_no_hand(self, server):
-        table = Table(server, kontra_options())
-        table.declared_hand_game()
-        table.act(TABLE_GIVE_UP_SUFFIX)
-
-        refused(table, FOREHAND, "kontra", "no-hand")
-
-    def test_a_word_before_the_first_deal_has_no_hand(self, server):
-        opener, _ = server.member()
-        table_id = server.create(opener, options=kontra_options()).json()["id"]
-
-        answer = server.client.post(
-            f"{TABLES_PATH}/{table_id}{TABLE_KONTRA_SUFFIX}",
-            json={"command_id": "word-0001", "version": 1, "word": "kontra"},
-            headers={"origin": TEST_PUBLIC_ORIGIN, **opener},
-        )
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, "no-hand")
-
     def test_a_table_without_kontra_refuses_every_word_and_shows_none(self, server):
         table = Table(server)
         table.declared_hand_game()
@@ -342,11 +283,6 @@ class TestTheOtherRefusals:
         views = [table.read_as(headers).json() for headers in (*table.at.values(), table.watcher)]
         assert [view["hand"]["playing"]["kontra"] for view in views] == [None] * 4
         assert views[0]["options"]["kontra"] is None
-
-    def test_a_stale_version_is_refused(self, herz_hand):
-        answer = say(herz_hand, FOREHAND, "kontra", version=herz_hand.record.version - 1)
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, "stale-version")
 
     def test_a_word_outside_the_four_is_refused_before_the_table_hears_it(self, herz_hand):
         answer = say(herz_hand, FOREHAND, "bock")

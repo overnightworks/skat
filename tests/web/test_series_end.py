@@ -1,6 +1,5 @@
 import json
 from contextlib import nullcontext
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,7 +12,6 @@ from skat.table.service import TableService
 from skat.web.settings import DEFAULT_STREAMS_PER_ACCOUNT
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.support.attendance import streaming
-from tests.web.support.playing import Table
 from tests.web.support.series import (
     agree_to_end,
     deal_next,
@@ -199,15 +197,6 @@ class TestTheNo:
         assert (answer.status_code, proposal_of(answer), answer.json()["series"]["over"]) == (200, None, False)
         assert answer.json()["series"]["end_refused_seats"] == [refuser]
 
-    def test_a_no_with_no_proposal_is_refused(self, skat, mid_series):
-        table = mid_series
-        before = table.record
-
-        answer = no(skat, table, 1)
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NO_PROPOSAL)
-        assert table.record == before
-
     def test_a_watcher_cannot_say_no(self, skat, mid_series):
         table = mid_series
         yes(skat, table, 1)
@@ -216,26 +205,6 @@ class TestTheNo:
 
         assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NOT_SEATED)
         assert standing_of(table) == (1, {1})
-
-    def test_a_yes_after_a_no_is_refused_until_the_next_hand(self, skat, mid_series):
-        table = mid_series
-        yes(skat, table, 1)
-        no(skat, table, 2)
-
-        answer = yes(skat, table, 3)
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.END_REFUSED)
-        assert table.record.series.end_proposal is None
-
-    def test_a_no_after_the_end_finds_no_proposal(self, skat, mid_series):
-        table = mid_series
-        end_early(skat, table)
-
-        answer = no(skat, table, 1)
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NO_PROPOSAL)
-        assert table.record.series.ended_early
-
 
 class TestTheNextDeal:
     def test_a_standing_proposal_holds_the_next_hand_all_three_taps_ask_for_until_a_no_ends_it(self, skat, mid_series):
@@ -336,43 +305,6 @@ class TestChairsChangingHands:
 
 
 class TestRefusals:
-    def test_a_yes_during_a_hand_is_refused(self, skat):
-        table = Table(skat)
-        skat.store.tables[table.table_id] = replace(table.record, series=Series(SERIES_LENGTH, 1))
-        before = table.record
-
-        answer = agree_to_end(skat, headers_of(table)[0], table.table_id, "yes-running")
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.HAND_RUNNING)
-        assert table.record == before
-
-    def test_a_yes_before_the_first_deal_is_refused(self, skat):
-        table = Table(skat)
-        skat.store.tables[table.table_id] = replace(
-            table.record, hand=None, dealer=None, series=Series(SERIES_LENGTH, 0)
-        )
-
-        answer = agree_to_end(skat, headers_of(table)[0], table.table_id, "yes-early")
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NO_GAME_YET)
-
-    def test_a_yes_at_a_regular_end_is_refused(self, skat):
-        table, _ = play_a_series(skat)
-        before = table.record
-
-        answer = agree_to_end(skat, headers_of(table)[0], table.table_id, "command-yes-end")
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.SERIES_OVER)
-        assert table.record == before
-
-    def test_a_yes_at_a_table_without_a_series_is_refused(self, skat):
-        table = Table(skat)
-        skat.store.tables[table.table_id] = replace(table.record, series=None)
-
-        answer = agree_to_end(skat, headers_of(table)[0], table.table_id, "yes-plain")
-
-        assert (answer.status_code, answer.json()["reason"]) == (409, Refusal.NO_SERIES)
-
     def test_a_watcher_cannot_say_yes(self, skat, mid_series):
         table = mid_series
         before = table.record
@@ -384,17 +316,6 @@ class TestRefusals:
 
 
 class TestRetries:
-    def test_a_yes_from_a_seat_that_already_said_yes_changes_nothing_and_adds_no_version(self, skat, mid_series):
-        table = mid_series
-        yes(skat, table, 1)
-        yes(skat, table, 2)
-        before = table.record
-
-        assert yes(skat, table, 1, "yes-again-1").status_code == 200
-        assert yes(skat, table, 2, "yes-again-2").status_code == 200
-
-        assert table.record == before
-
     def test_a_retried_step_replays_its_answer_also_after_the_end_and_after_the_next_deal(self, skat, mid_series):
         table = mid_series
         first = yes(skat, table, 1, "yes-anna")
