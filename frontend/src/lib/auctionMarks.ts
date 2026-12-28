@@ -90,9 +90,13 @@ export type DecidingPlaque =
     { kind: "won"; text: string } | { kind: "choosing" | "discarding" | "waiting"; bid: string; line: string };
 
 // Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
+export function declarerName(table: Table): string | null | undefined {
+    return table.chairs.find((chair) => chair.seat === table.hand?.declaring?.declarer_seat)?.occupant_name;
+}
+
 export function declarerAndBid(table: Table): string | null {
     const value = table.hand?.auction.declared?.value;
-    const name = table.chairs.find((chair) => chair.seat === table.hand?.declaring?.declarer_seat)?.occupant_name;
+    const name = declarerName(table);
     return value === undefined || !name ? null : words["table.playsValue"]({ name, value: String(value) });
 }
 
@@ -100,7 +104,7 @@ export function declarerAndBid(table: Table): string | null {
 export function decidingPlaque(table: Table, justWon: boolean): DecidingPlaque | null {
     const declaring = table.hand?.declaring;
     const value = table.hand?.auction.declared?.value;
-    const name = table.chairs.find((chair) => chair.seat === declaring?.declarer_seat)?.occupant_name;
+    const name = declarerName(table);
     const declarerLine = declarerAndBid(table);
     if (!declaring || declaring.stage === "declared" || value === undefined) return null;
     const bid = words["table.bidValue"]({ value: String(value) });

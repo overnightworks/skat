@@ -26,7 +26,8 @@
         {/if}
     </h2>
     {#if summary.declarer !== null}
-        <p>{summary.declarer}</p>
+        {@const { before, name, after } = summary.declarer}
+        <p class="declared">{before}<span>{name}</span>{after}</p>
     {/if}
     {#if summary.stageBid !== null}
         <p>{summary.stageBid}</p>
@@ -45,7 +46,7 @@
             </p>
         {/if}
         {#if summary.ramsch.acting !== null}
-            <p>{summary.ramsch.acting}</p>
+            <p class="acting">{summary.ramsch.acting}</p>
         {/if}
     {/if}
     {#if summary.kontra !== null}

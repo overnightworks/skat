@@ -150,16 +150,13 @@
     translate: none;
 }
 
-/* The running game's badge ends over the far windows, whatever it says: its short lines share a row, the wait stands
-   under the game's name, and what is still too much scrolls inside it. */
+/* The running game's badge ends over the far windows: its short lines share a row, and the wait stands under the
+   game's name. */
 [data-look="lampe"][data-framed="true"] .top .summary {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
     column-gap: calc(8 * var(--u));
-    box-sizing: border-box;
-    max-height: var(--badge-room);
-    overflow-y: auto;
 }
 
 [data-look="lampe"][data-framed="true"] .top .summary > :is(.game, .eyes, .wait) {
@@ -178,9 +175,50 @@
     order: 1;
 }
 
+/* Where the badge has no room a name gives way, never a number: each line that holds one stays one line. */
+[data-look="lampe"][data-framed="true"] .top .says,
+[data-look="lampe"][data-framed="true"] .top .summary > p {
+    min-width: 0;
+}
+
+[data-look="lampe"][data-framed="true"] .badge .says b:has(+ .by),
+[data-look="lampe"][data-framed="true"] .badge .by,
+[data-look="lampe"][data-framed="true"] .top .summary > :is(.wait, .acting),
+[data-look="lampe"][data-framed="true"] .top .summary > .declared > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Only the name of who plays gives way: the bid value after it stays. */
+[data-look="lampe"][data-framed="true"] .top .summary > .declared {
+    display: flex;
+    white-space: pre;
+}
+
+[data-look="lampe"][data-framed="true"] .top .summary > .declared > span {
+    min-width: 0;
+}
+
+/* The points' names give way inside the badge's width, and the other side's word stays. */
+[data-look="lampe"][data-framed="true"] .top .summary > .eyes {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+[data-look="lampe"][data-framed="true"] .top .summary .opponents {
+    flex: none;
+}
+
+/* The bar's marks at 31 and 90 stay hairlines: a chair's mark pill shares their class and would hang out of the badge,
+   over a far window. */
+[data-look="lampe"][data-framed="true"] .top .eyes .mark {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+}
+
 @media (orientation: portrait) {
     [data-look="lampe"][data-framed="true"] {
-        --badge-room: calc(95 * var(--u));
         /* What the windows push the felt and all that lies on it down by. */
         --felt-down: calc(42 * var(--u));
     }
@@ -191,12 +229,25 @@
         top: calc(104 * var(--u));
     }
 
+    /* Its lines close up, so that it ends over them however much it says. */
+    [data-look="lampe"][data-framed="true"] .top .summary {
+        padding-block: calc(2 * var(--u)) calc(3 * var(--u));
+        line-height: 1.1;
+    }
+
+    [data-look="lampe"][data-framed="true"] .top .summary > p {
+        margin-top: 0;
+        line-height: 1.1;
+    }
+
+    [data-look="lampe"][data-framed="true"] .top .summary > .eyes {
+        gap: calc(2 * var(--u));
+        margin-top: calc(1 * var(--u));
+    }
+
     /* Who bids or decides, and at which value, ends over the far windows, which stand higher while no game runs: its
-       words are set smaller and closer, and what is still too much scrolls inside it. */
+       words are set smaller and closer. */
     [data-look="lampe"][data-framed="true"] .top .says {
-        box-sizing: border-box;
-        max-height: calc(59 * var(--u));
-        overflow-y: auto;
         line-height: 1.05;
     }
 
@@ -399,11 +450,10 @@
         --window-height: calc(var(--window-width) * 0.75);
         --own-window-width: calc(120 * var(--u));
         --own-window-height: calc(90 * var(--u));
-        --badge-room: calc(103 * var(--u));
     }
 
-    /* A wrapping badge would take the header's whole room here and lie over the lamp. */
-    [data-look="lampe"][data-framed="true"] .top .summary {
+    /* A badge of the header's whole room would lie over the lamp here. */
+    [data-look="lampe"][data-framed="true"] .top :is(.summary, .says) {
         max-width: calc(300 * var(--u));
     }
 

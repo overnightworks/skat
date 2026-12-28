@@ -102,6 +102,7 @@ MARKS = (
     ".deck",
     ".plaque-row > *",
     ".badge",
+    ".top .eyes .mark",
     ".top button",
     ".top a",
     ".play-row button",
@@ -135,6 +136,51 @@ MARK_THE_RINGS = f"""table => {{
     table.style.setProperty("--window-ring", "0 0 0 3px {RING}");
     table.style.setProperty("--window-turn", "0 0 0 3px {TURN_RING}");
 }}"""
+# What the header's badge says, read word by word: a name in it stands on one line and may be cut at its end, and every
+# other word, number and the points' bar stands whole in the badge and in each box that clips it. The line of who
+# chooses or puts back is one text, whose words after the name give way with it.
+BADGE_FAULTS = """(badge, names) => {
+    const holds = (box, inner) => inner.left >= box.left - 1 && inner.right <= box.right + 1
+        && (inner.top + inner.bottom) / 2 >= box.top && (inner.top + inner.bottom) / 2 <= box.bottom
+    const boxes = element => {
+        const found = [badge.getBoundingClientRect()]
+        for (let at = element; at !== badge; at = at.parentElement) {
+            if (getComputedStyle(at).overflow !== 'visible') found.push(at.getBoundingClientRect())
+        }
+        return found
+    }
+    const faults = []
+    const texts = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT)
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+        const said = text.textContent
+        const rectsOf = (from, to) => {
+            const range = document.createRange()
+            range.setStart(text, from)
+            range.setEnd(text, to)
+            return [...range.getClientRects()].filter(rect => rect.width > 0)
+        }
+        const named = names.filter(name => said.includes(name)).map(name => [said.indexOf(name), name.length])
+        for (const [at, length] of named) {
+            if (new Set(rectsOf(at, at + length).map(rect => Math.round(rect.top))).size > 1) {
+                faults.push(`${said.slice(at, at + length)} wraps`)
+            }
+        }
+        const givesWay = named.length > 0 && text.parentElement.matches('.says b')
+        for (const word of said.matchAll(/\\S+/g)) {
+            const inName = named.some(([at, length]) => word.index < at + length && word.index + word[0].length > at)
+            if (inName || givesWay) continue
+            const around = boxes(text.parentElement)
+            const rects = rectsOf(word.index, word.index + word[0].length)
+            if (rects.length === 0 || !rects.every(rect => around.every(box => holds(box, rect)))) {
+                faults.push(`${word[0]} is cut`)
+            }
+        }
+    }
+    for (const bar of badge.querySelectorAll('.track')) {
+        if (!boxes(bar).every(box => holds(box, bar.getBoundingClientRect()))) faults.push('the points bar is cut')
+    }
+    return faults
+}"""
 
 
 @pytest.fixture(scope="module")
@@ -195,6 +241,15 @@ def expect_nothing_of_skat_in_a_window(
     for width, height in at_every_size(page, frame, held=held):
         page.screenshot(path=shots / f"{state}-{width}x{height}.png")
         assert covered_by(frame, WINDOWS, MARKS) == [], f"{state} at {width}x{height}"
+
+
+def expect_the_badge_to_cut_nothing_but_names(page: Page, frame: Frame) -> None:
+    names = frame.locator(".chair .name").all_text_contents()
+    faults = {}
+    for width, height in at_every_size(page, frame):
+        if found := frame.locator(".badge").evaluate(BADGE_FAULTS, names):
+            faults[f"{width}x{height}"] = found
+    assert faults == {}
 
 
 def rings_of(frame: Frame) -> list[dict[str, Any]]:
@@ -424,7 +479,7 @@ class FullBadgeTable(FirstCardTable):
     }
 
 
-def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
+def test_the_badge_lies_in_no_window_and_cuts_nothing_but_names_however_much_it_says(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], SignedInMember],
     framing_server: RunningServer,
@@ -450,18 +505,14 @@ def test_the_badge_lies_in_no_window_and_shows_the_wait_however_much_it_says(
             expect(frame.locator(".summary .wait")).to_be_visible()
             place_every_seat(page)
             expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
+            expect_the_badge_to_cut_nothing_but_names(page, frame)
             for width, height in at_every_size(page, frame):
-                badge = frame.locator(".badge").bounding_box()
-                wait = frame.locator(".summary .wait").bounding_box()
-                assert badge is not None
-                assert wait is not None
-                assert wait["y"] + wait["height"] <= badge["y"] + badge["height"], f"{width}x{height}"
                 if width > height:
                     assert covered_by(frame, ".lamp", (".badge",)) == [], f"badge over the lamp at {width}x{height}"
     assert page_errors == []
 
 
-def test_the_badge_lies_in_no_window_while_a_long_named_declarer_holds_the_skat(
+def test_the_badge_lies_in_no_window_and_cuts_nothing_but_long_names_in_the_auction_and_over_the_skat(
     open_person: Callable[..., Page],
     framing_server: RunningServer,
     browser_coverage: BrowserCoverage,
@@ -473,10 +524,13 @@ def test_the_badge_lies_in_no_window_while_a_long_named_declarer_holds_the_skat(
         framing_server,
         page_errors,
         {**PHONE, "server": framing_server},
-        opener_name="maximiliane-mustermann-a1b2c",
-        joiners=("christiane-brandenburg-d3e4f", "friederike-wackernagel-g5h6i"),
+        opener_name="maximiliane-charlotte-mustermann-hohenfels-a1b2c",
+        joiners=("christiane-elisabeth-brandenburg-hohenstein-d3e4f", "friederike-wilhelmine-wackernagel-ost-g5h6i"),
     )
     step(table.middlehand, table, AuctionAction.BID, VALID_BIDS[0])
+    with in_a_call(table.watcher, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
+        expect(frame.locator(".badge .by")).to_contain_text("christiane")
+        expect_the_badge_to_cut_nothing_but_names(page, frame)
     step(table.forehand, table, AuctionAction.PASS)
     step(table.rearhand, table, AuctionAction.PASS)
     version = table.answer_to(table.middlehand)["version"]
@@ -488,8 +542,7 @@ def test_the_badge_lies_in_no_window_while_a_long_named_declarer_holds_the_skat(
             expect(says).to_contain_text(bid_value(VALID_BIDS[0]))
             place_every_seat(page)
             expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
-            for width, height in at_every_size(page, frame):
-                assert says.evaluate("says => says.scrollHeight <= says.clientHeight"), f"{width}x{height}"
+            expect_the_badge_to_cut_nothing_but_names(page, frame)
     assert page_errors == []
 
 
