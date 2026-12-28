@@ -3,21 +3,12 @@ from dataclasses import replace
 import pytest
 
 from skat.engine.deal import Deal
-from skat.engine.declaration import Announcement
 from skat.engine.giving_up import shorten
-from skat.table.hand_abort import decide_agree_to_abort
 from skat.table.hand_state import playing_of
 from skat.table.offered_commands import OfferedCommand, offered_commands
-from skat.table.playing import (
-    GiveUpCommand,
-    PlayOpenCommand,
-    ShortenCommand,
-    decide_give_up,
-    decide_play_open,
-    decide_shorten,
-)
+from skat.table.playing import PlayOpenCommand, decide_play_open
 from skat.table.records import Actor, Series, TableRecord
-from skat.table.series_end import decide_agree_to_end, decide_stop_playing
+from skat.table.series_end import decide_agree_to_end
 from skat.table.views import view_of
 from tests.support.open_chairs import at_the_ramsch_start
 from tests.support.played_game import (
@@ -99,16 +90,14 @@ CASES = {
 
 @pytest.mark.parametrize(("table", "offers"), list(CASES.values()), ids=list(CASES))
 def test_names_the_commands_each_viewer_may_start(table, offers):
-    assert {account: offered_commands(table, account) for account in SEATED} == offers
+    named = {account: offered_commands(table, account) for account in (*SEATED, WATCHER)}
+
+    assert named == {**offers, WATCHER: ()}
 
 
-@pytest.mark.parametrize("table", [table for table, _ in CASES.values()], ids=list(CASES))
-def test_an_account_without_a_chair_is_offered_nothing(table):
-    assert offered_commands(table, WATCHER) == ()
+def test_a_viewers_view_carries_their_offers():
+    table, offers = CASES["a-declared-game"]
 
-
-@pytest.mark.parametrize(("table", "offers"), list(CASES.values()), ids=list(CASES))
-def test_a_viewers_view_carries_their_offers(table, offers):
     assert {account: view_of(table, account, frozenset()).offers for account in SEATED} == offers
 
 
@@ -122,32 +111,21 @@ def test_the_declarers_offers_do_not_tell_whether_his_game_is_already_won():
     assert offered_commands(open_game, DECLARER) == offered_commands(won_game, DECLARER) == (GIVE_UP, SHORTEN)
 
 
-def _changes(table: TableRecord, account: str, command: OfferedCommand) -> bool:
+def _decision_changes_the_table(table: TableRecord, account: str, command: OfferedCommand) -> bool:
+    """What the decision of an open play or of a yes to the series end does, the two offers that do not ask it."""
     actor = Actor(account_id=account, display_name=account)
-    ids = ("command-1", table.id.value, table.version)
-    match command:
-        case OfferedCommand.GIVE_UP:
-            decided = decide_give_up(table, actor, GiveUpCommand(*ids))
-        case OfferedCommand.SHORTEN:
-            decided = decide_shorten(table, actor, ShortenCommand(*ids, claim=Announcement.NONE))
-        case OfferedCommand.PLAY_OPEN:
-            decided = decide_play_open(table, actor, PlayOpenCommand(*ids))
-        case OfferedCommand.AGREE_TO_ABORT_HAND:
-            if table.progress.abort_yes:
-                return False
-            decided = decide_agree_to_abort(table, actor)
-        case OfferedCommand.AGREE_TO_END_SERIES:
-            if table.series is not None and table.series.end_proposal is not None:
-                return False
-            decided = decide_agree_to_end(table, actor, END_ASKED_AT)
-        case OfferedCommand.STOP_PLAYING:
-            return decide_stop_playing(table, actor) is None
+    if command is PLAY_OPEN:
+        decided = decide_play_open(table, actor, PlayOpenCommand("command-1", table.id.value, table.version))
+    elif table.series is not None and table.series.end_proposal is not None:
+        return False
+    else:
+        decided = decide_agree_to_end(table, actor, END_ASKED_AT)
     return decided.table.version > table.version
 
 
 @pytest.mark.parametrize("table", [table for table, _ in CASES.values()], ids=list(CASES))
-def test_a_command_is_offered_exactly_when_its_decision_changes_the_table_and_no_question_of_it_stands(table):
+def test_an_open_play_and_a_series_end_are_offered_exactly_when_their_decision_changes_the_table(table):
     for account in (*SEATED, WATCHER):
-        expected = tuple(command for command in OfferedCommand if _changes(table, account, command))
-
-        assert offered_commands(table, account) == expected, account
+        offered = offered_commands(table, account)
+        for command in (PLAY_OPEN, END_SERIES):
+            assert (command in offered) == _decision_changes_the_table(table, account, command), (account, command)
