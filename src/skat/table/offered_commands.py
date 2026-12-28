@@ -1,4 +1,6 @@
-"""Which commands a seated account may start at its table, each asked of the decision that owns its rule."""
+"""Whether a seated account may give up, shorten, play open, abort the hand, end the series or stop, each asked of the
+decision that owns its rule.
+"""
 
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final

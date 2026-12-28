@@ -423,8 +423,9 @@ class TableAnswer(BaseModel):
     offers: Annotated[
         list[OfferedCommand],
         Field(
-            description="The names of the commands, not of the tools, that you may start now; an abort and an end of "
-            "the series are your first yes, offered while no vote or proposal stands."
+            description="Which of giving up, shortening, playing open, aborting the hand, ending the series and "
+            "stopping you may start now, each named by its command, not its tool; other moves are not listed. An abort "
+            "and an end of the series are your first yes, offered while no vote or proposal stands."
         ),
     ]
     reactions: list[ReactionAnswer]
