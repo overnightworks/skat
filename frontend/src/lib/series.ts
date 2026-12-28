@@ -1,6 +1,6 @@
 import { possessive, type SeatNotice } from "#lib/openChair.ts";
 import { facesOf, namesOf, type AnswerMark, type AskButton, type AskView } from "#lib/giveUp.ts";
-import { declaredResult, levelWord, ramschResultView, withMinus } from "#lib/result.ts";
+import { declaredResult, levelWord, ramschResultView, signed, withMinus } from "#lib/result.ts";
 import { tableRules, type RuleChip } from "#lib/tableRules.ts";
 import { listFormat, words } from "#lib/words.ts";
 import type { SeriesEntry } from "../routes/(start)/seriesList.ts";
@@ -285,11 +285,7 @@ export type GameRow = {
 
 const PLAIN_LEVELS = new Set(["spiel", "hand", "ouvert"]);
 
-function signed(score: number): string {
-    return score < 0 ? withMinus(score) : `+${String(score)}`;
-}
-
-function nameOrNobody(name: string | null): string {
+export function nameOrNobody(name: string | null): string {
     return name ?? words["table.seriesNameless"];
 }
 
