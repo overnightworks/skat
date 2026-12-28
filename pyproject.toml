@@ -148,7 +148,7 @@ addopts = [
 ]
 markers = [
     "e2e: browser end-to-end tests",
-    "skat_server: a module of its own Skat, set by the keywords of skat_on_new_database, behind the edge when edge=True",
+    "skat_server: a module of its own Skat, set by the keywords of skat_on_new_database, or behind the edge with edge=True alone",
     "integration: reaches an adapter that the contract core-imports-no-adapter forbids; scripts/test_stores.sh starts the Postgres and the Redis some of them need",
 ]
 
