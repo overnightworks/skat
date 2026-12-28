@@ -1,0 +1,7 @@
+claim_id = "3d96e372ee4e4ac2a236a54fd95f7fe6"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "b64cc658385ad6556b1681399c33ade6a4b54466"
+branch = "claude/issue-1344-the-app-proves-the-kit-s-languages-by-it"
+scope = ["frontend/src/lib/table/Surface.svelte.test.ts", "frontend/src/lib/ui/SeatRefusalText.svelte.test.ts", "frontend/src/lib/words.ts"]
+opened_commit = "db41a6ed240ddabd3d8596c135bbba27a102af12"
