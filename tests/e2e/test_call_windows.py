@@ -799,6 +799,7 @@ def test_the_keys_of_a_free_chair_leave_the_waiting_plaque_and_the_plates_free(
         for width, height in at_every_size(page, frame):
             page.screenshot(path=shots / f"waiting-{width}x{height}.png")
             assert covered_by(frame, ".plaque-row > *", (".chair .free-act", ".chair .card")) == [], f"{width}x{height}"
+            assert covered_by(frame, ".chair .card", (".chair .free-act",)) == [], f"{width}x{height}"
     assert page_errors == []
 
 
