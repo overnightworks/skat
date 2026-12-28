@@ -18,8 +18,6 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
     from datetime import datetime
 
-    from webauth.ports import AuditSink
-
 
 class InMemoryStores(SingleProcessStores):
     """webauth's single-process stores behind Skat's sign-in port; its sessions commit each call of their own."""
@@ -31,8 +29,8 @@ class InMemoryStores(SingleProcessStores):
         return self.sessions.delete_expired(now)
 
 
-def in_memory_stores(audit: AuditSink | None = None) -> InMemoryStores:
-    return InMemoryStores(audit=LoggingAuditSink() if audit is None else audit)
+def in_memory_stores() -> InMemoryStores:
+    return InMemoryStores(audit=LoggingAuditSink())
 
 
 def in_process_rate_limits() -> SingleProcessRateLimitBackend:
@@ -72,7 +70,7 @@ def unused_ports():
     """The ports of `create_app` for an app whose test drives no web push subscription and no people route."""
     return {
         "web_push": WebPush(subscriptions=UnusedWebPushSubscriptions(), sender=UnusedWebPushSender()),
-        "person_holdings": UnusedPersonHoldings(),
+        "person_holdings": lambda _tell_left: UnusedPersonHoldings(),
     }
 
 

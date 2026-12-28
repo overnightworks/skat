@@ -156,7 +156,7 @@ class TestRealmWebauthCannotServe:
         [
             pytest.param(
                 {"REALM_PEOPLE_CLIENT_ID": PEOPLE_CLIENT_ID},
-                "REALM_PEOPLE_CLIENT_ID",
+                "REALM_ADMIN_GROUP",
                 id="a people client without an admin group",
             ),
             pytest.param(

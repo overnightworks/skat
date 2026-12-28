@@ -2,9 +2,9 @@ from contextlib import nullcontext
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
-from skat.store.schema import tables
+from skat.store.schema import receipts, tables
 from skat.table.records import BaguetteOptions, CreateTable, Ending, EndReason, TableOptions
 from skat.table.service import TableService
 from tests.support.attendance import streaming
@@ -126,6 +126,23 @@ def test_forgetting_keeps_the_closers_name_of_a_table_with_games_until_the_days_
     forgetting_service(transactions, FORGOTTEN_AT - timedelta(seconds=1)).forget_ended_tables(ENDED_TABLE_DAYS)
 
     assert stored(transactions, table_id.value) == before
+
+
+def test_the_forgetting_that_waits_for_a_due_table_has_locked_none_of_its_receipts(service, transactions, engine):
+    table_id = undealt_table(service, "one")
+    ended_at(transactions, table_id)
+
+    with transactions.begin() as holder:
+        holder.locked_table(table_id)
+        forgetting = WorkInAThread(lambda: forgetting_service(transactions).forget_ended_tables(ENDED_TABLE_DAYS))
+        forgetting.start()
+        wait_until_a_session_waits_for_a_lock(engine, forgetting)
+        with engine.begin() as other:
+            locked = select(receipts).where(receipts.c.table_id == table_id.value).with_for_update(nowait=True)
+            assert other.execute(locked).all()
+
+    forgetting.join()
+    assert not any(rows_of(engine, table_id.value).values())
 
 
 def test_a_create_retry_that_reads_its_receipt_as_the_forgetting_deletes_the_table_makes_a_new_table(

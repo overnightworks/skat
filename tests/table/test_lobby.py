@@ -28,6 +28,7 @@ from tests.support.played_game import (
     table_in,
     with_agents,
 )
+from tests.support.seated_tables import table_id_of
 
 MIDDLEHAND, REARHAND, FOREHAND = "account-middlehand", "account-rearhand", "account-forehand"
 LAST_PLAYED = datetime(2026, 11, 1, 12, tzinfo=UTC)
@@ -38,10 +39,6 @@ STRANGER = "account-stranger"
 KONTRA_OPTIONS = TableOptions(
     kontra=KontraOptions(KontraSayer.ANY_OPPONENT, KontraReach.KONTRA_RE, KontraDeadline.OWN_CARD)
 )
-
-
-def table_id_of(number):
-    return TableId(f"{number:032x}")
 
 
 class Lobby:

@@ -40,10 +40,8 @@ def chair_of(seat: Row[*tuple[Any, ...]], revision: int | None) -> Chair:
 
 
 def _nudges_of(seat: Row[*tuple[Any, ...]]) -> Nudges | None:
-    """The chair's nudges, None unless all three columns are set; whether they belong to the table's version is the
-    view's to judge.
-    """
-    if seat.nudge_version is None or seat.nudge_seats is None or seat.nudged_at is None:
+    """The chair's nudges; whether they belong to the table's version is the view's to judge."""
+    if seat.nudge_version is None:
         return None
     return Nudges(seat.nudge_version, tuple(seat.nudge_seats), seat.nudged_at)
 
@@ -65,10 +63,10 @@ def _turn_state_of(seat: Row[*tuple[Any, ...]]) -> TurnStatement | None:
     return TurnStatement(seat.turn_state_stopped, bool(seat.turn_state_thinking), seat.turn_state_at)
 
 
-def turn_state_values(chair: Chair) -> dict[str, Any]:
-    """The columns of the chair's statement; a chair without one, or without an occupant, clears them."""
-    statement = chair.turn_state
-    if statement is None or chair.occupant is None:
+def turn_state_values(chair: Chair | None) -> dict[str, Any]:
+    """The columns of the chair's statement; no chair, or one without a statement or an occupant, clears them."""
+    statement = None if chair is None else chair.turn_state
+    if chair is None or statement is None or chair.occupant is None:
         return {
             "turn_state_account": None,
             "turn_state_stopped": None,

@@ -39,6 +39,11 @@ ANOTHER_OWNERS_GROUPS = frozenset({callers_group("account-another-owner")})
 MOZART = Actor(account_id="account-mozart", display_name="Mozart", kind=OccupantKind.AGENT, owner_account=MOZARTS_OWNER)
 
 
+def table_id_of(number: int) -> TableId:
+    """The id a test's table of `number` has."""
+    return TableId(f"{number:032x}")
+
+
 def chairs_of(*seated: tuple[int, Actor], ready_seats: tuple[int, ...] = ()) -> tuple[Chair, ...]:
     """The three chairs, those of `seated` taken by their actors and the others free; `ready_seats` tapped."""
     occupants = {seat: Occupant(actor.account_id, actor.display_name, actor.kind) for seat, actor in seated}
