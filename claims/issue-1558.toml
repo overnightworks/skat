@@ -1,0 +1,8 @@
+claim_id = "c12d1326b1de4e0dbe42ebdc64e99a34"
+agent = "Claude df018f00-95ea-4018-bc42-e5d2464c091f"
+role = "builder"
+base = "d4499ea5cf26fb644ff2032b9f7da74e536f8071"
+branch = "claude/issue-1558-what-0054-kept-for-a-release-long-gone-l"
+scope = ["src/skat/store/migrations", "src/skat/store/series.py", "tests"]
+opened_commit = "5eded661e952f2a982fbc06878464a6fa382e47b"
+whole_reason = "The migration, the store's last write for the trigger and the tests that prove both leave together."
