@@ -42,7 +42,9 @@ def _counters_of(table: TableRecord) -> dict[str, object]:
         "deals": None if current is None else current.deals,
         "ended_early": current is not None and current.ended_early,
         "end_proposer": None if proposal is None else proposal.proposer,
-        "end_accepter": None if proposal is None else _accepter_of(proposal),
+        # The release serving beside this one still writes this column; a value left in it would break the check on a
+        # save that withdraws the proposal.
+        "end_accepter": None,
         "end_agreed": [] if proposal is None else sorted(proposal.agreed),
         "end_asked_at": None if proposal is None else proposal.asked_at,
         "end_refused_by": [] if current is None else sorted(current.end_refused_by),
@@ -50,13 +52,6 @@ def _counters_of(table: TableRecord) -> dict[str, object]:
         "bock_rounds": list(table.bock.remaining),
         "ramsch_round_games": table.bock.ramsch_games,
     }
-
-
-def _accepter_of(proposal: EndProposal) -> int | None:
-    """The one seat besides the proposer that said yes, as the release before stores it; every seat saying yes ends the
-    series, so no proposal holds two.
-    """
-    return next(iter(proposal.agreed - {proposal.proposer}), None)
 
 
 def _length_of(table: TableRecord) -> int | None:

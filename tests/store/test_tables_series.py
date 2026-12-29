@@ -452,98 +452,35 @@ class TestEndingEarly:
         )
         assert series_of(transactions, between_games) == Series(3, 1, end_refused_by=frozenset({2}))
 
-    def test_a_proposal_the_release_before_wrote_reads_with_its_accepter_as_a_yes_and_its_minute_from_the_write(
-        self, engine, transactions, between_games
-    ):
-        before = datetime.now(UTC)
-        run_in_transaction(engine, text("UPDATE series SET end_proposer = 1, end_accepter = 2"))
-
-        proposal = series_of(transactions, between_games).end_proposal
-
-        assert (proposal.proposer, proposal.agreed, before <= proposal.asked_at <= datetime.now(UTC)) == (
-            1,
-            frozenset({1, 2}),
-            True,
-        )
-
     @pytest.mark.parametrize(
-        ("answers", "old_release_writes", "proposer", "yes_of"),
+        "change",
         [
+            pytest.param(lambda service, table_id: say_no(service, 3, table_id), id="a-refusal"),
+            pytest.param(lambda service, table_id: say_yes(service, 3, table_id), id="the-last-yes"),
             pytest.param(
-                [(say_yes, 1), (say_no, 2)],
-                ["UPDATE series SET end_proposer = 1"],
-                1,
-                {1},
-                id="an-agree-after-a-refusal",
+                lambda service, table_id: service.run(
+                    STAND_UP, OPENER, StandUp("command-stand", table_id), streaming()
+                ),
+                id="the-proposer-standing-up",
             ),
             pytest.param(
-                [(say_yes, 1), (say_yes, 2)],
-                ["UPDATE series SET end_proposer = NULL, end_accepter = NULL", "UPDATE series SET end_proposer = 3"],
-                3,
-                {3},
-                id="an-agree-by-another-seat-after-the-old-release-refused-a-proposal-with-two-yes",
-            ),
-            pytest.param(
-                [(say_yes, 1), (say_yes, 2)],
-                ["UPDATE series SET end_proposer = NULL, end_accepter = NULL", "UPDATE series SET end_proposer = 1"],
-                1,
-                {1},
-                id="an-agree-by-the-same-seat-after-the-old-release-refused-a-proposal-with-two-yes",
-            ),
-            pytest.param(
-                [(say_yes, 1)],
-                ["UPDATE series SET end_accepter = 3"],
-                1,
-                {1, 3},
-                id="an-accept-the-old-release-writes",
+                lambda service, table_id: service.run(
+                    STAND_UP, THIRD_PLAYER, StandUp("command-stand", table_id), streaming()
+                ),
+                id="a-silent-seat-standing-up-while-the-proposal-stays",
             ),
         ],
     )
-    def test_a_row_the_release_before_wrote_after_this_release_reads_as_the_proposal_it_wrote(
-        self, service, engine, transactions, between_games, answers, old_release_writes, proposer, yes_of
-    ):
-        for answer, seat in answers:
-            assert answer(service, seat, between_games).refusal is None
-        for statement in old_release_writes:
-            run_in_transaction(engine, text(statement))
-
-        read_back = series_of(transactions, between_games)
-
-        assert (read_back.end_proposal.proposer, read_back.end_proposal.agreed, read_back.end_refused_by) == (
-            proposer,
-            yes_of,
-            frozenset(),
-        )
-
-    def test_a_yes_does_not_end_the_series_after_the_old_release_replaced_a_proposal_that_had_two_yes(
-        self, service, engine, transactions, between_games
+    def test_a_write_over_a_proposal_holding_an_accepter_leaves_the_accepter_empty(
+        self, service, engine, between_games, change
     ):
         say_yes(service, 1, between_games)
         say_yes(service, 2, between_games)
-        run_in_transaction(engine, text("UPDATE series SET end_proposer = NULL, end_accepter = NULL"))
-        run_in_transaction(engine, text("UPDATE series SET end_proposer = 1"))
+        run_in_transaction(engine, text("UPDATE series SET end_accepter = 2"))
 
-        say_yes(service, 3, between_games)
+        assert change(service, between_games).refusal is None
 
-        read_back = series_of(transactions, between_games)
-        assert (read_back.ended_early, read_back.end_proposal.agreed) == (False, frozenset({1, 3}))
-
-    @pytest.mark.parametrize(
-        "old_release_writes",
-        [
-            pytest.param("UPDATE series SET deals = deals + 1", id="a-deal"),
-            pytest.param("UPDATE series SET end_proposer = 1", id="a-proposal"),
-        ],
-    )
-    def test_a_refusal_ends_with_the_next_deal_or_proposal_the_release_before_writes(
-        self, service, engine, transactions, between_games, old_release_writes
-    ):
-        say_yes(service, 1, between_games)
-        say_no(service, 2, between_games)
-        run_in_transaction(engine, text(old_release_writes))
-        run_in_transaction(engine, text("UPDATE series SET end_proposer = NULL, end_accepter = NULL"))
-
-        assert series_of(transactions, between_games).end_refused_by == frozenset()
+        assert [row.end_accepter for row in series_rows(engine, between_games)] == [None]
 
     def test_a_restart_rearms_only_the_proposals_standing_on_a_live_tables_current_series(
         self, service, transactions, engine, between_games
