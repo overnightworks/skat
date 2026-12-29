@@ -30,6 +30,14 @@ A_MINUTE_AND_MORE_MILLISECONDS = 70_000
 START_PAGE_CODE = "**/_app/immutable/nodes/*.js"
 THROWING_CODE = "throw new Error('the start page has a defect');"
 ROUTE_THAT_DOES_NOT_EXIST = "/no-such-page"
+# The start page opens its lists' streams as it mounts, so this is a defect in the page that passes.
+FAIL_THE_NEXT_STREAM_ONCE = """() => {
+    const stream = window.EventSource;
+    window.EventSource = function () {
+        window.EventSource = stream;
+        throw new Error('the start page failed once while mounting');
+    };
+}"""
 
 
 # Skat behind an edge that answers 502 while it is down.
@@ -97,6 +105,22 @@ def test_a_start_page_that_fails_though_the_edge_answers_ends_in_its_status_and_
     person.clock.run_for(A_MINUTE_AND_MORE_MILLISECONDS)
     wait_until_sent_requests_are_reported(person)
     assert len(probes) == probes_when_it_stopped
+
+
+def test_a_start_page_that_fails_once_while_mounting_comes_back_in_the_same_document(
+    open_person: Callable[..., Page], behind_edge: BehindEdge
+) -> None:
+    person = sit_cold_at_a_table(open_person, behind_edge.server, PHONE)
+    person.evaluate(FAIL_THE_NEXT_STREAM_ONCE)
+
+    person.get_by_role("link", name=LOBBY).click()
+    # The page asks the edge again only after its backoff delay.
+    expect(notice(person)).to_be_visible()
+    person.clock.run_for(A_MINUTE_AND_MORE_MILLISECONDS)
+
+    expect(person.get_by_role("button", name=NEW_TABLE_BUTTON)).to_be_visible(timeout=BACK_SECONDS)
+    expect(person.get_by_text(PAGE_FAILED)).to_have_count(0)
+    assert person.evaluate("window.sameDocument") is True
 
 
 def test_a_route_that_does_not_exist_shows_its_status_and_sentence_and_no_notice(

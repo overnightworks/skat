@@ -83,7 +83,6 @@
             >
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
             {`${words["table.nextSeriesSave"]}`}
         </button>
         <button type="button" class="cancel" disabled={saving} onclick={oncancel}>

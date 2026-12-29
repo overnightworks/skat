@@ -1,4 +1,5 @@
 import { resolve } from "$app/paths";
+import type { ResolvedPathname } from "$app/types";
 import { words } from "#lib/words.ts";
 import { attentionMark } from "../../routes/(start)/tables.ts";
 
@@ -8,7 +9,7 @@ export const lobbyWaiting = $state({ count: 0 });
 /** The key that takes a person home: its accessible name, where it leads, and the mark that counts the tables that wait, once any does. */
 export interface LobbyKey {
     readonly name: string;
-    readonly href: string;
+    readonly href: ResolvedPathname;
     readonly mark: string | null;
 }
 

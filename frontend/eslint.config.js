@@ -103,8 +103,17 @@ export default ts.config(
         rules: {
             "svelte/no-inline-styles": ["error", { allowTransitions: false }],
             "svelte/no-at-html-tags": "error",
+            // A bare `{words[key]}` compiles to a `?? ""` branch no text can take, which the coverage floor counts as
+            // unreached; a template string avoids it.
+            "@typescript-eslint/no-unnecessary-template-expression": "off",
             "no-restricted-syntax": ["error", styleElement, styleComparison],
         },
+    },
+    {
+        // The error page retries the very address that failed, which no resolve() call can name. Only a navigation
+        // resets the boundary of a page that threw while rendering; refreshAll() would leave the error page standing.
+        files: ["src/routes/+error.svelte"],
+        rules: { "svelte/no-navigation-without-resolve": ["error", { ignoreGoto: true }] },
     },
     {
         files: ["src/**/*.ts"],

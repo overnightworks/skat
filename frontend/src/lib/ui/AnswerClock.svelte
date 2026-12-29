@@ -32,6 +32,5 @@
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v5l3 2" />
     </svg>
-    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[...]} compiles to a `?? ""` branch no text can take -->
     <span>{`${words[ends ? "table.answerClockEnds" : "table.answerClock"]({ time })}`}</span>
 </div>

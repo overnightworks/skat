@@ -7,7 +7,6 @@
     const { line }: { line: SeatRefusalLine } = $props();
 </script>
 
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the address is the account page the host names, outside this app's routes -->
-{#snippet choice({ text }: { text: string })}<a href={line.choiceUrl}>{text}</a>{/snippet}
+{#snippet choice({ text }: { text: string })}<a href={line.choiceUrl} rel="external">{text}</a>{/snippet}
 
 <Marked parts={line.parts} marked={{ switch: choice }} />

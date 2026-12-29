@@ -22,7 +22,6 @@
 </script>
 
 <svelte:head>
-    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
     <title>{`${words["app.name"]}`}</title>
 </svelte:head>
 
