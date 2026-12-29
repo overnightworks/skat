@@ -1,6 +1,6 @@
 import { inDisplayOrder } from "#lib/handOrder.ts";
 import type { SideNames } from "#lib/playView.ts";
-import { TRICKS_IN_A_GAME } from "#lib/wire.ts";
+import { CHAIRS_PER_TABLE, TRICKS_IN_A_GAME } from "#lib/wire.ts";
 import { listFormat, words } from "#lib/words.ts";
 import type { Card, CardState, Game, GameEnding, GameSheet, Sides } from "../routes/(start)/tables.ts";
 
@@ -53,8 +53,9 @@ function cardKey(card: Card): string {
 
 // The page draws what the server sent: each seat as the game named it, each trick by the server's taker and points.
 export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetView {
-    const seats = [1, 2, 3].map((seat): SheetSeat => {
-        const stored = sheet.seat_names[seat - 1] ?? null;
+    const seats = Array.from({ length: CHAIRS_PER_TABLE }, (_, index): SheetSeat => {
+        const seat = index + 1;
+        const stored = sheet.seat_names[index] ?? null;
         const name = stored ?? words["table.seriesNameless"];
         return { seat, name, typed: stored !== null, initial: name.slice(0, 1) };
     });
