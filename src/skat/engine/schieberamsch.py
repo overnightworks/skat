@@ -6,7 +6,7 @@ from typing import Final
 from skat.engine.bidding import LOWEST_BID, Declared
 from skat.engine.cards import Card, Rank
 from skat.engine.deal import Deal, Position
-from skat.engine.declaration import SKAT_SIZE
+from skat.engine.declaration import kept_after_putting_back
 from skat.engine.replay import replay_log
 
 
@@ -161,12 +161,11 @@ def put(state: Pushing, position: Position, cards: tuple[Card, ...], rule: Pushi
     refusal = _order_refusal(state, position, looked=True)
     if refusal is not None:
         return _refuse(state, refusal)
-    hand = state.deal.hands[position]
-    if len(cards) != SKAT_SIZE or len(set(cards)) != SKAT_SIZE or not set(cards) <= set(hand):
+    kept = kept_after_putting_back(state.deal.hands[position], cards)
+    if kept is None:
         return _refuse(state, PushRefusal.NOT_TWO_OF_THE_TWELVE)
     if not rule.lets_jacks_go and any(card.rank is Rank.JACK for card in cards):
         return _refuse(state, PushRefusal.JACK_PUT_BACK)
-    kept = tuple(card for card in hand if card not in cards)
     deal = _deal_with(state.deal, position, kept, cards)
     return PushOutcome(_then_next(state, deal=deal, pushes=state.pushes))
 
