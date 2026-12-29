@@ -1,33 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BARE_TABLE_FIELDS, TABLE_ID } from "#lib/table.fixtures.ts";
+import { chairWith, tableWith } from "#lib/table.fixtures.ts";
 import { seatedAgentsKey, type Chair, type Table } from "./tables.ts";
 
 describe("the key of the agents that sit", () => {
-    const chairOf = (seat: number, occupant_name: string | null, occupant_kind: Chair["occupant_kind"]): Chair => ({
-        seat,
-        occupant_name,
-        occupant_kind,
-        is_mine: false,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    });
-    const tableOf = (...chairs: Chair[]): Table => ({
-        id: TABLE_ID,
-        version: 1,
-        chairs,
-        watchers: 0,
-        reactions: [],
-        hand: null,
-        ...BARE_TABLE_FIELDS,
-    });
+    const chairOf = (seat: number, occupant_name: string | null, occupant_kind: Chair["occupant_kind"]): Chair =>
+        chairWith(seat, { occupant_name, occupant_kind });
+    const tableOf = (...chairs: Chair[]): Table => tableWith({ chairs });
 
     it("differs when two agents of one name swap one chair in a wake that skipped versions", () => {
         const before = { ...tableOf(chairOf(1, "Felix", "person"), chairOf(2, "Nova", "agent")), version: 4 };

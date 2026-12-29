@@ -13,7 +13,7 @@ import type {
     Shortening,
     Table,
 } from "../routes/(start)/tables.ts";
-import { auctionWith, BARE_TABLE_FIELDS } from "./table.fixtures.ts";
+import { auctionWith, chairWith, tableWith } from "./table.fixtures.ts";
 
 export const FOREHAND = 1;
 export const MIDDLEHAND = 2;
@@ -34,22 +34,9 @@ export function declaringAt(stage: Declaring["stage"]): Declaring {
 const POSITIONS: Record<number, Position> = { 1: "forehand", 2: "middlehand", 3: "rearhand" };
 
 export function chairsWithCards(cards: [number, number, number]): Chair[] {
-    return [FOREHAND, MIDDLEHAND, REARHAND].map((seat, index) => ({
-        seat,
-        occupant_name: `player ${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: false,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: { position: POSITIONS[seat] as Position, card_count: cards[index] as number },
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    }));
+    return [FOREHAND, MIDDLEHAND, REARHAND].map((seat, index) =>
+        chairWith(seat, { hand: { position: POSITIONS[seat] as Position, card_count: cards[index] as number } }),
+    );
 }
 
 // The table with the nudges `seat` has had at its version; `byName` is read in the nudged seat's own answer only.
@@ -119,12 +106,9 @@ export function table(
     } = {},
 ): Table {
     const hasPlaying = changes.current !== undefined || changes.last !== undefined || changes.kontra !== undefined;
-    return {
-        id: "a".repeat(32),
+    return tableWith({
         version,
         chairs: chairsWithCards(cards),
-        watchers: 0,
-        reactions: [],
         hand: {
             dealer_seat: REARHAND,
             own_cards: [],
@@ -153,6 +137,5 @@ export function table(
                   })
                 : null,
         },
-        ...BARE_TABLE_FIELDS,
-    };
+    });
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TABLE_ID } from "#lib/table.fixtures.ts";
+import { chairWith, TABLE_ID, tableWith } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
 import { TABLE_NUDGE_SUFFIX, TABLES_PATH } from "#lib/wire.ts";
 import { nudgedNote, nudgeSeat, type Nudge } from "./nudge.ts";
@@ -8,40 +8,10 @@ import type { Chair, Table } from "./tables.ts";
 const OWN_SEAT = 1;
 const AWAITED_SEAT = 2;
 
-const chairOf = (seat: number, nudge: Nudge | null): Chair => ({
-    seat,
-    occupant_name: seat === OWN_SEAT ? "Felix" : "Nova",
-    occupant_kind: "person",
-    is_mine: seat === OWN_SEAT,
-    is_away: false,
-    ready: false,
-    total: null,
-    hand: null,
-    former_holder_name: null,
-    is_mine_to_return: false,
-    nudge,
-    turn_state: null,
-    keep_days: null,
-    continues: false,
-});
-const tableAt = (version: number, ownNudge: Nudge | null): Table => ({
-    id: TABLE_ID,
-    version,
-    chairs: [chairOf(OWN_SEAT, ownNudge), chairOf(AWAITED_SEAT, null)],
-    watchers: 0,
-    reactions: [],
-    offers: [],
-    hand: null,
-    result: null,
-    passed_in: null,
-    series: null,
-    series_number: 1,
-    aborted: null,
-    options: null,
-    style: null,
-    bock: null,
-    ended: null,
-});
+const chairOf = (seat: number, nudge: Nudge | null): Chair =>
+    chairWith(seat, { occupant_name: seat === OWN_SEAT ? "Felix" : "Nova", is_mine: seat === OWN_SEAT, nudge });
+const tableAt = (version: number, ownNudge: Nudge | null): Table =>
+    tableWith({ version, chairs: [chairOf(OWN_SEAT, ownNudge), chairOf(AWAITED_SEAT, null)] });
 const nudgedBy = (name: string, nudges = 1): Nudge => ({ nudges, may_nudge: false, by_name: name });
 
 describe("a nudge sent from the page", () => {

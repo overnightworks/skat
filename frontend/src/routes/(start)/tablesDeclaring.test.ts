@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auctionWith, TABLE_ID } from "#lib/table.fixtures.ts";
+import { auctionWith, chairs, tableWith as bareTableWith } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
 import {
     bidLineWhileDeclaring,
@@ -7,7 +7,6 @@ import {
     togglePicked,
     type Auction,
     type Card,
-    type Chair,
     type Declaring,
     type Stage,
     type Table,
@@ -16,53 +15,23 @@ import {
 const NO_PUSHES = { ramsch: false, pushing: null, pushes: 0, push_factor: 1 };
 
 describe("what the declaring stage asks of this viewer", () => {
-    const seats = (mine: number): Chair[] =>
-        [1, 2, 3].map((seat) => ({
-            seat,
-            occupant_name: `player ${String(seat)}`,
-            occupant_kind: "person",
-            is_mine: seat === mine,
-            is_away: false,
-            ready: false,
-            total: null,
-            hand: null,
-            former_holder_name: null,
-            is_mine_to_return: false,
-            nudge: null,
-            turn_state: null,
-            keep_days: null,
-            continues: false,
-        }));
     const bidWon = { seat: 2, value: 20 };
-    const tableWith = (declaring: Declaring | null, mine: number): Table => ({
-        id: TABLE_ID,
-        version: 1,
-        chairs: seats(mine),
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-        hand: {
-            dealer_seat: 1,
-            own_cards: [],
-            from_skat: [],
-            skat_count: 2,
-            waiting_seat: null,
-            abort: null,
-            ...NO_PUSHES,
-            auction: auctionWith({ declared: bidWon }),
-            declaring,
-            playing: null,
-        },
-    });
+    const tableWith = (declaring: Declaring | null, mine: number): Table =>
+        bareTableWith({
+            chairs: chairs(mine),
+            hand: {
+                dealer_seat: 1,
+                own_cards: [],
+                from_skat: [],
+                skat_count: 2,
+                waiting_seat: null,
+                abort: null,
+                ...NO_PUSHES,
+                auction: auctionWith({ declared: bidWon }),
+                declaring,
+                playing: null,
+            },
+        });
     const tableAt = (stage: Stage, mine: number): Table =>
         tableWith({ declarer_seat: 2, stage, declaration: null, open_cards: [] }, mine);
 
@@ -92,35 +61,22 @@ describe("what the declaring stage asks of this viewer", () => {
 });
 
 describe("the auction's value while declaring", () => {
-    const table = (declaring: Declaring | null, declared: Auction["declared"]): Table => ({
-        id: TABLE_ID,
-        version: 1,
-        chairs: [],
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-        hand: {
-            dealer_seat: 1,
-            own_cards: [],
-            from_skat: [],
-            skat_count: 2,
-            waiting_seat: null,
-            abort: null,
-            ...NO_PUSHES,
-            auction: auctionWith({ declared }),
-            declaring,
-            playing: null,
-        },
-    });
+    const table = (declaring: Declaring | null, declared: Auction["declared"]): Table =>
+        bareTableWith({
+            chairs: [],
+            hand: {
+                dealer_seat: 1,
+                own_cards: [],
+                from_skat: [],
+                skat_count: 2,
+                waiting_seat: null,
+                abort: null,
+                ...NO_PUSHES,
+                auction: auctionWith({ declared }),
+                declaring,
+                playing: null,
+            },
+        });
 
     it.each<Stage>(["choosing", "discarding", "picked"])("is shown at %s", (stage) => {
         expect(

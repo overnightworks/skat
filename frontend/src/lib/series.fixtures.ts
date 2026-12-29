@@ -1,27 +1,8 @@
 import type { SeriesEntry } from "../routes/(start)/seriesList.ts";
-import type { Card, Chair, GameSheet, Series, Table } from "../routes/(start)/tables.ts";
+import type { Card, GameSheet, Series, Table } from "../routes/(start)/tables.ts";
+import { chairs, tableWith } from "#lib/table.fixtures.ts";
 
 export const WATCHER = 0;
-
-// Seats 1 to 3 hold players 1 to 3; `ready` lists the seats that tapped.
-export function chairs(mine: number, ready: number[] = []): Chair[] {
-    return [1, 2, 3].map((seat) => ({
-        seat,
-        occupant_name: `player ${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: seat === mine,
-        is_away: false,
-        ready: ready.includes(seat),
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    }));
-}
 
 export function seriesAt(changes: Partial<Series> = {}): Series {
     return {
@@ -38,26 +19,14 @@ export function seriesAt(changes: Partial<Series> = {}): Series {
     };
 }
 
-// A table between two games: no hand runs, and the viewer sits at `mine` (0 is a watcher).
+// A table between two games: no hand runs, the viewer sits at `mine` (0 is a watcher) and the seats `ready` tapped.
 export function tableBetweenGames(mine: number, series: Series | null, ready: number[] = []): Table {
-    return {
-        id: "a".repeat(32),
+    return tableWith({
         version: 7,
-        chairs: chairs(mine, ready),
-        watchers: 0,
-        hand: null,
-        result: null,
-        passed_in: null,
+        chairs: chairs(mine, Object.fromEntries(ready.map((seat) => [seat, { ready: true }]))),
         series,
         series_number: series?.number ?? 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-        reactions: [],
-        offers: [],
-    };
+    });
 }
 
 export const DECLARED_ENTRY: Extract<SeriesEntry, { kind: "declared" }> = {

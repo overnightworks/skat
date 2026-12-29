@@ -9,7 +9,8 @@ import {
     type BidSaid,
     type Cue,
 } from "#lib/cues.ts";
-import { chairs as seatedChairs, LOST_GAME, ramschResult, table as tableWithResult } from "#lib/result.fixtures.ts";
+import { chairs as seatedChairs } from "#lib/table.fixtures.ts";
+import { LOST_GAME, ramschResult, table as tableWithResult } from "#lib/result.fixtures.ts";
 import {
     auction,
     chairsWithCards,

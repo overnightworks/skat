@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tablePath } from "#lib/callSignIn.ts";
-import { TABLE_ID } from "#lib/table.fixtures.ts";
+import { chairWith, TABLE_ID } from "#lib/table.fixtures.ts";
 import { words } from "#lib/words.ts";
 import {
     announcedWord,
@@ -17,22 +17,13 @@ import {
 } from "./tables.ts";
 
 describe("the table's seats and link", () => {
-    const chair = (seat: number, isMine = false, isMineToReturn = false): Chair => ({
-        seat,
-        occupant_name: null,
-        occupant_kind: null,
-        is_mine: isMine,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: isMineToReturn,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    });
+    const chair = (seat: number, isMine = false, isMineToReturn = false): Chair =>
+        chairWith(seat, {
+            occupant_name: null,
+            occupant_kind: null,
+            is_mine: isMine,
+            is_mine_to_return: isMineToReturn,
+        });
 
     afterEach(() => {
         vi.unstubAllGlobals();
