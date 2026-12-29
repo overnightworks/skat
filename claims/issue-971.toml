@@ -1,0 +1,8 @@
+claim_id = "c16021b06d044342bf39f99b486c760b"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "b3db5acc363aa814a522fc72308906fb978cd917"
+branch = "claude/issue-971-skat-s-tests-read-the-kit-s-ai-mark-by-i"
+scope = ["tests/e2e/support/kit_words.py", "tests/e2e/support/old_surface.py", "tests/e2e/support/standing_row.py"]
+opened_commit = "d8e234659a6bf421791ac84c885fa14917813350"
+whole_reason = "Two locators and the reader of the kit words they share."
