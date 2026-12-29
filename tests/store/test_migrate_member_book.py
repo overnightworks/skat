@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from tests.support.migrations import run_in_transaction, upgrade_to
+from tests.support.migrations import run_in_transaction, select_of, upgrade_to
 
 pytestmark = pytest.mark.integration
 
@@ -36,10 +36,7 @@ class TestFromLiveAndEndedTablesAtRevisionTwentyFour:
     @staticmethod
     def rows(engine):
         with engine.connect() as connection:
-            return [
-                connection.execute(text(f"SELECT * FROM {name} ORDER BY 1, 2")).all()  # noqa: S608 - fixed names
-                for name in ("tables", "chairs")
-            ]
+            return [connection.execute(select_of(name).order_by(text("1, 2"))).all() for name in ("tables", "chairs")]
 
     @pytest.fixture
     def migrated(self, stored):

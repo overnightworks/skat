@@ -15,8 +15,8 @@ KONTRA_TABLE = (
 )
 
 
-def no_word(position="'rearhand'", word="'kontra'"):
-    return text(f"INSERT INTO kontra_no_words VALUES ('t', {position}, {word})")  # noqa: S608 - only a test's fixed literals reach this text
+def no_word(position="rearhand", word="kontra"):
+    return text("INSERT INTO kontra_no_words VALUES ('t', :position, :word)").bindparams(position=position, word=word)
 
 
 class TestFromATableThatPlaysKontraAtRevisionTwentyNine:
@@ -41,8 +41,8 @@ class TestFromATableThatPlaysKontraAtRevisionTwentyNine:
 
     def test_accepts_an_answer_of_a_seat_for_a_word_of_the_hand(self, migrated):
         run_in_transaction(migrated, no_word())
-        run_in_transaction(migrated, no_word("'forehand'"))
-        run_in_transaction(migrated, no_word("'rearhand'", "'re'"))
+        run_in_transaction(migrated, no_word("forehand"))
+        run_in_transaction(migrated, no_word("rearhand", "re"))
 
         with migrated.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM kontra_no_words")).scalar_one() == 3
@@ -50,8 +50,8 @@ class TestFromATableThatPlaysKontraAtRevisionTwentyNine:
     @pytest.mark.parametrize(
         "answer",
         [
-            pytest.param(no_word("'dealer'"), id="unknown-position"),
-            pytest.param(no_word(word="'pass'"), id="unknown-word"),
+            pytest.param(no_word("dealer"), id="unknown-position"),
+            pytest.param(no_word(word="pass"), id="unknown-word"),
             pytest.param(
                 text("INSERT INTO kontra_no_words VALUES ('nobody', 'rearhand', 'kontra')"), id="unknown-table"
             ),

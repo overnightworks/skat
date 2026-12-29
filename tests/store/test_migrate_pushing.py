@@ -4,55 +4,32 @@ from alembic.migration import MigrationContext
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from skat.store.migrate import migrate
 from skat.store.tables import metadata
-from tests.support.migrations import list_row, run_in_transaction, upgrade_to
+from tests.support.migrations import list_row, migrated_from, ramsch_list_row, run_in_transaction, select_of
 
 pytestmark = pytest.mark.integration
-
-RAMSCH_OPTIONS = (
-    "ramsch_occasion = 'passed-in', ramsch_scoring = 'points', ramsch_jungfrau = 'off', ramsch_durchmarsch = 'off'"
-)
-
-
-def ramsch_entry(**changed):
-    columns = {
-        "table_id": "'t'",
-        "ordinal": 2,
-        "seat_1_account": "'account-anna'",
-        "seat_2_account": "'account-ben'",
-        "seat_3_account": "'account-cleo'",
-        "kind": "'ramsch'",
-        "seat_1_points": 47,
-        "seat_2_points": 40,
-        "seat_3_points": 33,
-        "seat_1_score": -47,
-        "seat_2_score": 0,
-        "seat_3_score": 0,
-        "jungfrau": "false",
-        **changed,
-    }
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return text(f"INSERT INTO game_list ({names}) VALUES ({values})")  # noqa: S608 - only a test's fixed literals reach this text
 
 
 class TestFromARamschTableAndItsListAtRevisionTwentySix:
     @pytest.fixture
     def migrated(self, unmigrated_engine):
         """A database at 0026 holding a table that plays Ramsch, its list and a saved set, then taken to head."""
-        upgrade_to(unmigrated_engine, "0026")
-        with unmigrated_engine.begin() as connection:
-            connection.execute(text("INSERT INTO tables (id, version) VALUES ('t', 3)"))
-            connection.execute(text(f"UPDATE tables SET {RAMSCH_OPTIONS}"))  # noqa: S608 - a fixed literal
-            connection.execute(text(list_row()))
-            connection.execute(ramsch_entry())
-            connection.execute(text("INSERT INTO rule_sets (id, owner_account, name) VALUES ('1', 'a', 'x')"))
-        migrate(unmigrated_engine)
-        return unmigrated_engine
+        return migrated_from(
+            unmigrated_engine,
+            "0026",
+            text("INSERT INTO tables (id, version) VALUES ('t', 3)"),
+            text(
+                "UPDATE tables SET ramsch_occasion = 'passed-in', ramsch_scoring = 'points',"
+                " ramsch_jungfrau = 'off', ramsch_durchmarsch = 'off'"
+            ),
+            list_row(),
+            ramsch_list_row(ordinal=2),
+            text("INSERT INTO rule_sets (id, owner_account, name) VALUES ('1', 'a', 'x')"),
+        )
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_every_old_table_and_set_reads_no_pushing_rule(self, migrated, table):
-        select = text(f"SELECT ramsch_pushing FROM {table}")  # noqa: S608 - only the test's fixed literals reach this text
+        select = select_of(table, "ramsch_pushing")
         with migrated.connect() as connection:
             assert connection.execute(select).scalar_one() is None
 

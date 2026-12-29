@@ -8,30 +8,9 @@ from skat.store.game_list import read_game_list
 from skat.store.migrate import migrate
 from skat.store.tables import metadata
 from skat.table.game_list import GameEnding, ListEntry
-from tests.support.migrations import list_row, run_in_transaction, upgrade_to
+from tests.support.migrations import list_row, ramsch_list_row, run_in_transaction, upgrade_to
 
 pytestmark = pytest.mark.integration
-
-
-def ramsch_row(ordinal, **changed):
-    columns = {
-        "table_id": "'t'",
-        "ordinal": ordinal,
-        "seat_1_account": "'a'",
-        "seat_2_account": "'b'",
-        "seat_3_account": "'c'",
-        "kind": "'ramsch'",
-        "seat_1_points": 47,
-        "seat_2_points": 40,
-        "seat_3_points": 33,
-        "seat_1_score": -47,
-        "seat_2_score": 0,
-        "seat_3_score": 0,
-        "jungfrau": "false",
-        **changed,
-    }
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return text(f"INSERT INTO game_list ({names}) VALUES ({values})")  # noqa: S608 - only a test's fixed literals reach this text
 
 
 class TestFromAListOfEveryKindAtRevisionTwentyFive:
@@ -45,9 +24,9 @@ class TestFromAListOfEveryKindAtRevisionTwentyFive:
             connection.execute(
                 text("INSERT INTO tables (id, version, dealer, last_played_at) VALUES ('t', 3, 2, now())")
             )
-            connection.execute(text(list_row()))
-            connection.execute(text(list_row(ordinal=2, kontra_word="'kontra'")))
-            connection.execute(ramsch_row(3))
+            connection.execute(list_row())
+            connection.execute(list_row(ordinal=2, kontra_word="kontra"))
+            connection.execute(ramsch_list_row(ordinal=3))
         upgrade_to(unmigrated_engine, "0026")
         return unmigrated_engine
 
@@ -83,29 +62,29 @@ class TestFromAListOfEveryKindAtRevisionTwentyFive:
         ("ending", "seat"), [("given-up", 2), ("thrown-down", 3)], ids=["a give-up", "a throw-down"]
     )
     def test_accepts_an_ending_by_a_seat(self, at_revision, ending, seat):
-        run_in_transaction(at_revision, text(list_row(ordinal=4, ending=f"'{ending}'", ended_by_seat=seat)))
+        run_in_transaction(at_revision, list_row(ordinal=4, ending=ending, ended_by_seat=seat))
 
     def test_accepts_a_played_out_game_with_no_seat(self, at_revision):
-        run_in_transaction(at_revision, text(list_row(ordinal=4, ending="'played-out'")))
+        run_in_transaction(at_revision, list_row(ordinal=4, ending="played-out"))
 
     @pytest.mark.parametrize(
         "changed",
         [
-            pytest.param({"ending": "'conceded'", "ended_by_seat": 1}, id="an-unknown-token"),
-            pytest.param({"ending": "'given-up'", "ended_by_seat": 0}, id="seat-0"),
-            pytest.param({"ending": "'given-up'", "ended_by_seat": 4}, id="seat-4"),
-            pytest.param({"ending": "'played-out'", "ended_by_seat": 1}, id="played-out-with-a-seat"),
-            pytest.param({"ending": "'given-up'"}, id="given-up-without-a-seat"),
-            pytest.param({"ending": "'thrown-down'"}, id="thrown-down-without-a-seat"),
+            pytest.param({"ending": "conceded", "ended_by_seat": 1}, id="an-unknown-token"),
+            pytest.param({"ending": "given-up", "ended_by_seat": 0}, id="seat-0"),
+            pytest.param({"ending": "given-up", "ended_by_seat": 4}, id="seat-4"),
+            pytest.param({"ending": "played-out", "ended_by_seat": 1}, id="played-out-with-a-seat"),
+            pytest.param({"ending": "given-up"}, id="given-up-without-a-seat"),
+            pytest.param({"ending": "thrown-down"}, id="thrown-down-without-a-seat"),
         ],
     )
     def test_refuses_a_declared_row_whose_ending_and_seat_do_not_fit(self, at_revision, changed):
         with pytest.raises(IntegrityError):
-            run_in_transaction(at_revision, text(list_row(ordinal=4, **changed)))
+            run_in_transaction(at_revision, list_row(ordinal=4, **changed))
 
     @pytest.mark.parametrize("ending", ["given-up", "thrown-down"])
     def test_refuses_a_ramsch_row_that_ends_any_other_way_than_played_out(self, at_revision, ending):
-        statement = ramsch_row(4, ending=f"'{ending}'", ended_by_seat=1)
+        statement = ramsch_list_row(ordinal=4, ending=ending, ended_by_seat=1)
 
         with pytest.raises(IntegrityError):
             run_in_transaction(at_revision, statement)

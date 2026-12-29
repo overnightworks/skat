@@ -5,7 +5,7 @@ from functools import partial
 from operator import attrgetter
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from skat.engine.bidding import Pass
@@ -27,6 +27,7 @@ from skat.table.playing import PLAY_CARD, PlayCardCommand
 from skat.table.records import CreateTable, OccupantKind
 from skat.table.service import TableService
 from tests.support.attendance import streaming
+from tests.support.migrations import table_of
 from tests.support.played_game import a_game_cards, a_series
 from tests.support.seated_tables import SEATED, seated_table
 from tests.support.stored_game import StoredHand, save
@@ -152,10 +153,10 @@ A_RAMSCH_IN_TWO_ROUNDS = a_ramsch_entry(seat_scores=(-48, -160, -272), bock_fact
 
 
 def rows_of(engine, table_id, name):
+    rows = table_of(name, "table_id")
     with engine.connect() as connection:
         return connection.execute(
-            text(f"SELECT count(*) FROM {name} WHERE table_id = :table_id"),  # noqa: S608 - names come from the test's own tuple
-            {"table_id": table_id},
+            select(func.count()).select_from(rows).where(rows.c.table_id == table_id)
         ).scalar_one()
 
 

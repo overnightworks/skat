@@ -5,7 +5,7 @@ from sqlalchemy import text
 
 from skat.store.tables import metadata
 from skat.table.records import GiveUpOptions
-from tests.support.migrations import migrated_from, only_row
+from tests.support.migrations import migrated_from, only_row, select_of
 from tests.support.rule_set_rows import sets_of
 
 pytestmark = pytest.mark.integration
@@ -25,7 +25,7 @@ class TestFromASeriesAndASetAtRevisionFortyNine:
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_every_old_series_and_set_plays_both_special_rules_off(self, migrated, table):
-        select = text(f"SELECT give_up_partner_agrees, give_up_any_time FROM {table}")  # noqa: S608 - only the test's fixed literals reach this text
+        select = select_of(table, "give_up_partner_agrees", "give_up_any_time")
 
         assert only_row(migrated, select) == (False, False)
 

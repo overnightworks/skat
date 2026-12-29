@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -6,15 +8,15 @@ from sqlalchemy.exc import IntegrityError
 
 from skat.store.migrate import migrate
 from skat.store.tables import metadata
-from tests.support.migrations import list_row, ramsch_list_row, run_in_transaction, upgrade_to
+from tests.support.migrations import list_row, ramsch_list_row, run_in_transaction, select_of, upgrade_to
 
 pytestmark = pytest.mark.integration
 
 SECOND_SERIES_TABLE = "second"
 
 
-def stored_rows(engine, columns="*"):
-    statement = text(f"SELECT {columns} FROM game_list ORDER BY table_id, ordinal")  # noqa: S608 - the test's own column list
+def stored_rows(engine, *columns):
+    statement = select_of("game_list", *columns).order_by(text("table_id, ordinal"))
     with engine.connect() as connection:
         return [dict(row) for row in connection.execute(statement).mappings()]
 
@@ -30,17 +32,15 @@ class TestFromTablesInTheirFirstAndThirdSeriesAtRevisionTwentySeven:
             connection.execute(text("INSERT INTO tables (id, version) VALUES ('first', 3)"))
             connection.execute(
                 text(
-                    f"INSERT INTO tables (id, version, series_length, series_deals, series_number)"  # noqa: S608 - fixed literals
-                    f" VALUES ('{SECOND_SERIES_TABLE}', 9, 12, 4, 3)"
-                )
+                    "INSERT INTO tables (id, version, series_length, series_deals, series_number)"
+                    " VALUES (:table_id, 9, 12, 4, 3)"
+                ).bindparams(table_id=SECOND_SERIES_TABLE)
             )
-            connection.execute(text(list_row(table_id="'first'", seat_1_name="'Anna'", seat_3_name="'Cleo'")))
-            connection.execute(text(list_row(table_id="'first'", ordinal=2, bock_factor=2, score=-96)))
-            connection.execute(
-                text(list_row(table_id=f"'{SECOND_SERIES_TABLE}'", ordinal=1, ending="'given-up'", ended_by_seat=2))
-            )
-            connection.execute(text(list_row(table_id=f"'{SECOND_SERIES_TABLE}'", ordinal=2, declarer_seat=3)))
-            connection.execute(text(ramsch_list_row(table_id=f"'{SECOND_SERIES_TABLE}'", ordinal=3, pushes=2)))
+            connection.execute(list_row(table_id="first", seat_1_name="Anna", seat_3_name="Cleo"))
+            connection.execute(list_row(table_id="first", ordinal=2, bock_factor=2, score=-96))
+            connection.execute(list_row(table_id=SECOND_SERIES_TABLE, ordinal=1, ending="given-up", ended_by_seat=2))
+            connection.execute(list_row(table_id=SECOND_SERIES_TABLE, ordinal=2, declarer_seat=3))
+            connection.execute(ramsch_list_row(table_id=SECOND_SERIES_TABLE, ordinal=3, pushes=2))
         return unmigrated_engine
 
     @pytest.fixture
@@ -53,10 +53,10 @@ class TestFromTablesInTheirFirstAndThirdSeriesAtRevisionTwentySeven:
         return at_revision
 
     def test_every_row_keeps_every_value_it_had_and_none_is_lost(self, migrated, rows_before):
-        assert stored_rows(migrated, ", ".join(rows_before[0])) == rows_before
+        assert stored_rows(migrated, *rows_before[0]) == rows_before
 
     def test_every_row_takes_its_tables_series_number_and_has_no_finish_time(self, migrated):
-        added = stored_rows(migrated, "table_id, ordinal, series_number, finished_at")
+        added = stored_rows(migrated, "table_id", "ordinal", "series_number", "finished_at")
 
         assert [(row["table_id"], row["ordinal"], row["series_number"], row["finished_at"]) for row in added] == [
             ("first", 1, 1, None),
@@ -75,29 +75,31 @@ class TestFromTablesInTheirFirstAndThirdSeriesAtRevisionTwentySeven:
             migrated,
             text("INSERT INTO series (table_id, number, length, deals) VALUES ('first', 2, 12, 0)"),
         )
-        run_in_transaction(migrated, text(list_row(table_id="'first'", series_number=2)))
+        run_in_transaction(migrated, list_row(table_id="first", series_number=2))
 
-        rows = stored_rows(migrated, "table_id, series_number, ordinal")
+        rows = stored_rows(migrated, "table_id", "series_number", "ordinal")
 
         assert {"table_id": "first", "series_number": 2, "ordinal": 1} in rows
 
     @pytest.mark.parametrize(
         "changed",
         [
-            pytest.param({"table_id": "'first'", "series_number": 1}, id="an-ordinal-twice-in-one-series"),
-            pytest.param({"table_id": "'first'", "series_number": 0, "ordinal": 9}, id="a-series-below-the-first"),
-            pytest.param({"table_id": "'first'", "series_number": "NULL", "ordinal": 9}, id="a-row-with-no-series"),
-            pytest.param({"table_id": "'first'", "ordinal": 9}, id="a-row-that-leaves-the-series-out"),
+            pytest.param({"table_id": "first", "series_number": 1}, id="an-ordinal-twice-in-one-series"),
+            pytest.param({"table_id": "first", "series_number": 0, "ordinal": 9}, id="a-series-below-the-first"),
+            pytest.param({"table_id": "first", "series_number": None, "ordinal": 9}, id="a-row-with-no-series"),
+            pytest.param({"table_id": "first", "ordinal": 9}, id="a-row-that-leaves-the-series-out"),
         ],
     )
     def test_refuses_a_row_the_key_or_the_series_check_does_not_hold(self, migrated, changed):
         with pytest.raises(IntegrityError):
-            run_in_transaction(migrated, text(list_row(**changed)))
+            run_in_transaction(migrated, list_row(**changed))
 
     def test_a_new_row_keeps_its_finish_instant_with_its_time_zone(self, migrated):
         run_in_transaction(
             migrated,
-            text(list_row(table_id="'first'", ordinal=3, series_number=1, finished_at="'2026-11-11 20:15+00'")),
+            list_row(
+                table_id="first", ordinal=3, series_number=1, finished_at=datetime(2026, 11, 11, 20, 15, tzinfo=UTC)
+            ),
         )
 
         with migrated.connect() as connection:

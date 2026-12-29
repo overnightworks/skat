@@ -2,11 +2,11 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from tests.support.migrations import migrated_from, only_row, run_in_transaction
+from tests.support.migrations import migrated_from, only_row, run_in_transaction, select_of, update_of
 
 pytestmark = pytest.mark.integration
 
-RAMSCH_OPTIONS = "ramsch_scoring = 'points', ramsch_jungfrau = 'off', ramsch_durchmarsch = 'off'"
+RAMSCH_OPTIONS = {"ramsch_scoring": "points", "ramsch_jungfrau": "off", "ramsch_durchmarsch": "off"}
 
 
 class TestFromATableAndARuleSetWithRamschAtRevisionFortyTwo:
@@ -27,25 +27,19 @@ class TestFromATableAndARuleSetWithRamschAtRevisionFortyTwo:
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_keeps_the_stored_occasion(self, migrated, table):
-        select = text(f"SELECT ramsch_occasion FROM {table}")  # noqa: S608 - only the test's fixed literals reach this text
+        select = select_of(table, "ramsch_occasion")
 
         assert only_row(migrated, select) == ("passed-in",)
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     @pytest.mark.parametrize("occasion", ["bock-rounds", "passed-in-and-bock-rounds"])
     def test_accepts_each_new_occasion(self, migrated, table, occasion):
-        run_in_transaction(
-            migrated,
-            text(f"UPDATE {table} SET ramsch_occasion = '{occasion}', {RAMSCH_OPTIONS}"),  # noqa: S608 - only the test's fixed literals reach this text
-        )
+        run_in_transaction(migrated, update_of(table, {"ramsch_occasion": occasion, **RAMSCH_OPTIONS}))
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_refuses_another_occasion(self, migrated, table):
         with pytest.raises(IntegrityError):
-            run_in_transaction(
-                migrated,
-                text(f"UPDATE {table} SET ramsch_occasion = 'ramsch-rounds'"),  # noqa: S608 - only the test's fixed literals reach this text
-            )
+            run_in_transaction(migrated, update_of(table, {"ramsch_occasion": "ramsch-rounds"}))
 
     def test_a_table_that_existed_has_no_ramsch_round_game_pending(self, migrated):
         select = text("SELECT ramsch_round_games FROM series")
