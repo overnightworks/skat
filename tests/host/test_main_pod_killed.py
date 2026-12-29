@@ -70,6 +70,18 @@ def test_a_request_to_a_process_that_is_gone_fails_with_its_exit_status_and_the_
     assert fresh_pods.second.output().splitlines()[-1] in the_note_on(lost)
 
 
+def test_a_stream_opened_on_a_process_that_is_gone_fails_with_its_exit_status(fresh_pods):
+    fresh_pods.second.kill()
+
+    with (
+        pytest.raises(httpx2.ConnectError) as lost,
+        fresh_pods.second.event_stream(HEALTH_PATH, within_seconds=WITHIN_SECONDS),
+    ):
+        pass
+
+    assert f"exit status {-signal.SIGKILL}" in the_note_on(lost)
+
+
 def test_a_stream_whose_process_goes_while_it_is_read_fails_with_its_exit_status(fresh_pods):
     cookie, _ = fresh_pods.member()
     path = fresh_pods.events_path(fresh_pods.table_opened_by(fresh_pods.first, cookie))
