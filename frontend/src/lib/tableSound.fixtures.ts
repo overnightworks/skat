@@ -2,10 +2,10 @@ import type { Cue } from "./cues.ts";
 import { EVERY_HAND_DEALT, table } from "./cues.fixtures.ts";
 import { MOTION_SETS, type MotionSetId } from "./motionSets.ts";
 import { SOUND_SETS, type SoundSetId } from "./soundSets.ts";
-import { auctionWith } from "./table.fixtures.ts";
+import { auctionWith, chairs, tableWith } from "./table.fixtures.ts";
 import { createTableSound, type TableSound } from "./tableSound.ts";
 import type { FakePort } from "../testing/fakePort.ts";
-import type { Card, Chair, Hand, LastTrick, Table } from "../routes/(start)/tables.ts";
+import type { Card, Hand, LastTrick, Table } from "../routes/(start)/tables.ts";
 
 export const OWN_SEAT = 1;
 export const OTHER_SEAT = 2;
@@ -22,40 +22,7 @@ export function cardPlayedBy(seat: number): Cue {
 }
 
 export function tableSeenFrom(ownSeat: number): Table {
-    const chairs = [OWN_SEAT, OTHER_SEAT, THIRD_SEAT].map((seat): Chair => ({
-        seat,
-        occupant_name: `player ${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: seat === ownSeat,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    }));
-    return {
-        id: "a".repeat(32),
-        version: 2,
-        chairs,
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        hand: null,
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-    };
+    return tableWith({ version: 2, chairs: chairs(ownSeat) });
 }
 
 /** The table as `ownSeat` sees it while its auction awaits a word. */

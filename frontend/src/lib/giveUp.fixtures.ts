@@ -1,29 +1,10 @@
-import { auctionWith, BARE_TABLE_FIELDS } from "#lib/table.fixtures.ts";
-import type { Chair, GiveUp, OpenHand, Playing, Shortening, Table } from "../routes/(start)/tables.ts";
+import { auctionWith, chairs, tableWith as bareTableWith } from "#lib/table.fixtures.ts";
+import type { GiveUp, OpenHand, Playing, Shortening, Table } from "../routes/(start)/tables.ts";
 
 export const DECLARER = 2;
 export const FIRST_OPPONENT = 1;
 export const SECOND_OPPONENT = 3;
 export const WATCHER = 0;
-
-function chairs(mine: number): Chair[] {
-    return [1, 2, 3].map((seat) => ({
-        seat,
-        occupant_name: `player ${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: seat === mine,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: { position: "forehand", card_count: 9 },
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    }));
-}
 
 type TableChanges = {
     waiting?: number;
@@ -83,13 +64,9 @@ function playingWith(request: GiveUp | null, changes: TableChanges): Playing {
 
 // A declared game in play at which `request` stands, seen by the chair `mine` (0 is a watcher's).
 export function tableWith(mine: number, request: GiveUp | null, changes: TableChanges = {}): Table {
-    return {
-        id: "a".repeat(32),
+    return bareTableWith({
         version: 7,
-        chairs: chairs(mine),
-        watchers: 0,
-        ...BARE_TABLE_FIELDS,
-        reactions: [],
+        chairs: chairs(mine).map((chair) => ({ ...chair, hand: { position: "forehand", card_count: 9 } })),
         offers: changes.offers ?? [],
         hand: {
             dealer_seat: 3,
@@ -114,5 +91,5 @@ export function tableWith(mine: number, request: GiveUp | null, changes: TableCh
                       },
             playing: playingWith(request, changes),
         },
-    };
+    });
 }

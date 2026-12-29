@@ -27,7 +27,6 @@ import {
     takenBackLine,
 } from "#lib/series.ts";
 import {
-    chairs,
     DECLARED_ENTRY,
     LOST_ENTRY,
     RAMSCH_ENTRY,
@@ -35,6 +34,7 @@ import {
     tableBetweenGames,
     WATCHER,
 } from "#lib/series.fixtures.ts";
+import { chairs } from "#lib/table.fixtures.ts";
 import { LOST_WITH_PUSHES, table as tableWith } from "#lib/result.fixtures.ts";
 import { words } from "#lib/words.ts";
 
