@@ -17,6 +17,7 @@ from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
 from skat.web.declaring import TABLE_DECLARING_PUT_BACK_SUFFIX, TABLE_DECLARING_TAKE_SUFFIX
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
+from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
 from tests.e2e.support.boxes import covered_by, lain_over
 from tests.e2e.support.browser import record_page_errors
@@ -32,7 +33,16 @@ from tests.e2e.support.call_frame import (
     table_url,
     wait_for_seats,
 )
-from tests.e2e.support.declaring import DeclaringTable, bid_value, bids, chooses, discards, passes
+from tests.e2e.support.declaring import (
+    LAMPE_PLAY_HAND,
+    OUVERT_RUNG,
+    DeclaringTable,
+    bid_value,
+    bids,
+    chooses,
+    discards,
+    passes,
+)
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import (
     FIRST_CARD_OPTIONS,
@@ -858,9 +868,9 @@ def test_the_skat_lies_on_no_key_the_declarer_is_waited_for(
     with in_a_call(declarer, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
         expect_the_skat_off_every_waited_key(page, frame, shots, "choosing", seen_above_the_panel=True)
         # Every announcement of a hand game gives the panel its most rows.
-        for name in ("Hand spielen", "Grand", "Ouvert"):
+        for name in (LAMPE_PLAY_HAND, text(SOURCE_LANGUAGE, "game.grand"), OUVERT_RUNG):
             frame.locator(".declare button", has_text=name).click()
-        expect(frame.locator(".declare .level", has_text="Ouvert")).to_have_attribute("aria-pressed", "true")
+        expect(frame.locator(".declare .level", has_text=OUVERT_RUNG)).to_have_attribute("aria-pressed", "true")
         expect_the_skat_off_every_waited_key(page, frame, shots, "hand-ouvert")
 
     send(declarer, table, TABLE_DECLARING_TAKE_SUFFIX, {"version": table.answer_to(declarer)["version"]})
