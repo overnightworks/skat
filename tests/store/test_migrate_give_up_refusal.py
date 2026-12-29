@@ -8,7 +8,7 @@ from skat.engine.declaration import Announcement
 from skat.store.game_list import read_game_list
 from skat.store.tables import metadata
 from skat.table.records import GiveUpOptions
-from tests.support.migrations import list_row, migrated_from, only_row, ramsch_list_row
+from tests.support.migrations import list_row, migrated_from, only_row, ramsch_list_row, select_of
 from tests.support.rule_set_rows import sets_of
 
 pytestmark = pytest.mark.integration
@@ -26,14 +26,14 @@ class TestFromATableAndASetAtRevisionSixtySeven:
             text("INSERT INTO tables (id, version, dealer, last_played_at) VALUES ('t', 1, 2, now())"),
             text("INSERT INTO series (table_id, number) VALUES ('t', 1)"),
             text("INSERT INTO hands (table_id, give_up_asked_by) VALUES ('t', 'forehand')"),
-            text(list_row(series_number=1)),
-            text(ramsch_list_row(ordinal=2, series_number=1)),
+            list_row(series_number=1),
+            ramsch_list_row(ordinal=2, series_number=1),
             text("INSERT INTO rule_sets (id, owner_account, name) VALUES ('1', 'a', 'x')"),
         )
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_every_old_series_and_set_plays_the_switch_off(self, migrated, table):
-        select = text(f"SELECT give_up_refusing_costs_schneider FROM {table}")  # noqa: S608 - only the test's fixed literals reach this text
+        select = select_of(table, "give_up_refusing_costs_schneider")
 
         assert only_row(migrated, select) == (False,)
 

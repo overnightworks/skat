@@ -206,16 +206,14 @@ class TestFromATableAtRevisionSix:
         "statement",
         [
             pytest.param(list_row(), id="kreuz-mit-2-schneider"),
+            pytest.param(list_row(game="null", matadors_mit=None, matadors_count=None, schneider=False), id="null"),
             pytest.param(
-                list_row(game="'null'", matadors_mit="NULL", matadors_count="NULL", schneider="false"), id="null"
-            ),
-            pytest.param(
-                list_row(game="'karo'", won="false", bid=20, game_value=18, settled_value=27, score=-54), id="overbid"
+                list_row(game="karo", won=False, bid=20, game_value=18, settled_value=27, score=-54), id="overbid"
             ),
         ],
     )
     def test_accepts_a_list_entry(self, at_revision, statement):
-        run_in_transaction(at_revision, text(statement))
+        run_in_transaction(at_revision, statement)
 
         with at_revision.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM game_list")).scalar_one() == 1
@@ -225,27 +223,25 @@ class TestFromATableAtRevisionSix:
         [
             pytest.param(list_row(ordinal=0), id="ordinal-below-the-first"),
             pytest.param(list_row(declarer_seat=4), id="no-seat"),
-            pytest.param(list_row(game="'lila'"), id="unknown-game"),
-            pytest.param(list_row(announcement="'maybe'"), id="unknown-announcement"),
-            pytest.param(list_row(matadors_mit="NULL", matadors_count="NULL"), id="no-matadors-outside-null"),
-            pytest.param(list_row(game="'null'"), id="matadors-in-null"),
-            pytest.param(list_row(matadors_count="NULL"), id="matadors-without-a-count"),
+            pytest.param(list_row(game="lila"), id="unknown-game"),
+            pytest.param(list_row(announcement="maybe"), id="unknown-announcement"),
+            pytest.param(list_row(matadors_mit=None, matadors_count=None), id="no-matadors-outside-null"),
+            pytest.param(list_row(game="null"), id="matadors-in-null"),
+            pytest.param(list_row(matadors_count=None), id="matadors-without-a-count"),
             pytest.param(list_row(matadors_count=12), id="more-matadors-than-trumps"),
             pytest.param(list_row(bid=17), id="no-bid"),
             pytest.param(list_row(declarer_points=121), id="more-than-all-card-points"),
-            pytest.param(list_row(seat_2_account="NULL"), id="a-seat-without-its-account"),
-            pytest.param(list_row(table_id="'gone'"), id="unknown-table"),
+            pytest.param(list_row(seat_2_account=None), id="a-seat-without-its-account"),
+            pytest.param(list_row(table_id="gone"), id="unknown-table"),
         ],
     )
     def test_the_checks_refuse_a_row_that_is_no_list_entry(self, at_revision, statement):
-        refused = text(statement)
-
         with pytest.raises(IntegrityError):
-            run_in_transaction(at_revision, refused)
+            run_in_transaction(at_revision, statement)
 
     def test_the_schema_holds_each_ordinal_once_per_table(self, at_revision):
-        run_in_transaction(at_revision, text(list_row()))
-        duplicate = text(list_row(score=-96))
+        run_in_transaction(at_revision, list_row())
+        duplicate = list_row(score=-96)
 
         with pytest.raises(IntegrityError):
             run_in_transaction(at_revision, duplicate)
@@ -422,7 +418,7 @@ class TestFromAGameListRowAtRevisionTen:
         upgrade_to(unmigrated_engine, "0010")
         with unmigrated_engine.begin() as connection:
             connection.execute(text("INSERT INTO tables (id, version, dealer) VALUES ('t', 3, 2)"))
-            connection.execute(text(list_row()))
+            connection.execute(list_row())
         migrate(unmigrated_engine)
         return unmigrated_engine
 
@@ -502,7 +498,7 @@ class TestFromALiveTableAndAGameAtRevisionThirteen:
         upgrade_to(unmigrated_engine, "0013")
         with unmigrated_engine.begin() as connection:
             connection.execute(text("INSERT INTO tables (id, version, dealer) VALUES ('t', 3, 2)"))
-            connection.execute(text(list_row()))
+            connection.execute(list_row())
         migrate(unmigrated_engine)
         return unmigrated_engine
 

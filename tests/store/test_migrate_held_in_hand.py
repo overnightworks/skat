@@ -7,23 +7,22 @@ from skat.store.tables import PostgresTableTransactions
 from skat.table.records import Actor, SitDown
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.migrations import run_in_transaction, upgrade_to
+from tests.support.migrations import run_in_transaction, select_of, upgrade_to
 from tests.support.postgres import stored_table
 
 pytestmark = pytest.mark.integration
 
 TABLE = "0123456789abcdef0123456789abcdef"
-SUITS = "ARRAY['diamonds', 'hearts', 'spades', 'clubs']"
-RANKS = "ARRAY['seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace']"
 RUNNING_HAND = (
     "INSERT INTO tables (id, version, dealer, last_played_at) VALUES (:table, 9, 2, now())",
     "INSERT INTO chairs (table_id, seat, account_id, display_name, occupant_kind) VALUES"
     " (:table, 1, 'account-anna', 'Anna', 'person'), (:table, 2, 'account-ben', 'Ben', 'person'),"
     " (:table, 3, 'account-mozart', 'Mozart', 'agent')",
-    f"INSERT INTO hand_cards SELECT :table, suit, rank, CASE WHEN number <= 10 THEN 'forehand'"  # noqa: S608 - fixed literals
+    "INSERT INTO hand_cards SELECT :table, suit, rank, CASE WHEN number <= 10 THEN 'forehand'"
     " WHEN number <= 20 THEN 'middlehand' WHEN number <= 30 THEN 'rearhand' ELSE 'skat' END"
-    f" FROM (SELECT suit, rank, row_number() OVER () AS number FROM unnest({SUITS}) AS suit,"
-    f" unnest({RANKS}) AS rank) AS deck",
+    " FROM (SELECT suit, rank, row_number() OVER () AS number"
+    " FROM unnest(ARRAY['diamonds', 'hearts', 'spades', 'clubs']) AS suit,"
+    " unnest(ARRAY['seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace']) AS rank) AS deck",
 )
 
 
@@ -91,7 +90,7 @@ def rows_of(engine):
             name: sorted(
                 (
                     {column: value for column, value in row.items() if column not in CHANGED_COLUMNS}
-                    for row in connection.execute(text(f"SELECT * FROM {name}")).mappings()  # noqa: S608 - fixed table names
+                    for row in connection.execute(select_of(name)).mappings()
                 ),
                 key=str,
             )

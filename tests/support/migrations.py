@@ -7,7 +7,8 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from alembic.util.exc import CommandError
-from sqlalchemy import delete, insert, select, text
+from sqlalchemy import column, delete, insert, select, table, text, update
+from sqlalchemy.types import NullType
 
 from skat.store.migrate import MIGRATIONS_DIRECTORY, migrate
 from skat.store.schema import serving_revisions
@@ -162,28 +163,44 @@ def only_row(engine, statement):
         return tuple(connection.execute(statement).one())
 
 
-def insert_into_game_list(columns):
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return f"INSERT INTO game_list ({names}) VALUES ({values})"  # noqa: S608 - only a test's fixed literals reach this text
+def table_of(name: str, *columns: str):
+    """The table `name` with `columns`, for a statement whose table or columns vary over cases."""
+    return table(name, *(column(each, NullType) for each in columns))
+
+
+def insert_of(name: str, *rows):
+    """The insert into the table `name` of `rows`, each of which maps the same columns to their values."""
+    return insert(table_of(name, *rows[0])).values(list(rows))
+
+
+def update_of(name: str, values):
+    """The update of every row of the table `name` to `values`, by column."""
+    return update(table_of(name, *values)).values(values)
+
+
+def select_of(name: str, *columns: str):
+    """The select of `columns` from the table `name`, or of every column it has when none is named."""
+    chosen = table_of(name, *columns)
+    return select(*chosen.c) if columns else select(text("*")).select_from(chosen)
 
 
 def list_row(**changed):
     columns = {
-        "table_id": "'t'",
+        "table_id": "t",
         "ordinal": 1,
-        "seat_1_account": "'account-anna'",
-        "seat_2_account": "'account-ben'",
-        "seat_3_account": "'account-cleo'",
+        "seat_1_account": "account-anna",
+        "seat_2_account": "account-ben",
+        "seat_3_account": "account-cleo",
         "declarer_seat": 1,
-        "game": "'kreuz'",
-        "hand": "false",
-        "ouvert": "false",
-        "announcement": "'none'",
-        "schneider": "true",
-        "schwarz": "false",
-        "matadors_mit": "true",
+        "game": "kreuz",
+        "hand": False,
+        "ouvert": False,
+        "announcement": "none",
+        "schneider": True,
+        "schwarz": False,
+        "matadors_mit": True,
         "matadors_count": 2,
-        "won": "true",
+        "won": True,
         "bid": 18,
         "game_value": 48,
         "settled_value": 48,
@@ -191,24 +208,24 @@ def list_row(**changed):
         "declarer_points": 95,
         **changed,
     }
-    return insert_into_game_list(columns)
+    return insert_of("game_list", columns)
 
 
 def ramsch_list_row(**changed):
     columns = {
-        "table_id": "'t'",
+        "table_id": "t",
         "ordinal": 1,
-        "seat_1_account": "'account-anna'",
-        "seat_2_account": "'account-ben'",
-        "seat_3_account": "'account-cleo'",
-        "kind": "'ramsch'",
+        "seat_1_account": "account-anna",
+        "seat_2_account": "account-ben",
+        "seat_3_account": "account-cleo",
+        "kind": "ramsch",
         "seat_1_points": 47,
         "seat_2_points": 40,
         "seat_3_points": 33,
         "seat_1_score": -47,
         "seat_2_score": 0,
         "seat_3_score": 0,
-        "jungfrau": "false",
+        "jungfrau": False,
         **changed,
     }
-    return insert_into_game_list(columns)
+    return insert_of("game_list", columns)

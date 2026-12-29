@@ -39,7 +39,7 @@ class TestFromAGameListedAtTheRevisionBefore:
             unmigrated_engine,
             "0045",
             text("INSERT INTO tables (id, version, dealer, last_played_at) VALUES ('t', 3, 2, now())"),
-            text(list_row(series_number=1)),
+            list_row(series_number=1),
         )
 
     def test_the_game_stays_and_says_it_has_no_cards(self, migrated):

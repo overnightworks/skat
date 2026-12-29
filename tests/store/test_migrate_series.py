@@ -3,7 +3,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import column, func, text
 from sqlalchemy.exc import IntegrityError
 
 from skat.engine.bock import BockRounds
@@ -17,7 +17,14 @@ from skat.table.records import Actor, EndedTable, Series, TableId
 from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, SeriesEndCommand, answer_left
 from skat.table.service import TableService
 from tests.support.attendance import streaming
-from tests.support.migrations import list_row, migrated_from, only_row, run_in_transaction
+from tests.support.migrations import (
+    insert_of,
+    list_row,
+    migrated_from,
+    only_row,
+    run_in_transaction,
+    select_of,
+)
 from tests.support.played_game import an_end_proposal
 from tests.support.postgres import created_database, stored_table
 
@@ -30,20 +37,19 @@ PEOPLE = {
 }
 ALL_THREE = frozenset(person.account_id for person in PEOPLE.values())
 SETTINGS = {
-    "show_running_points": "true",
-    "kontra_sayer": "'any-opponent'",
-    "kontra_reach": "'kontra-re-standings'",
-    "kontra_deadline": "'own-card'",
-    "bock_triggers": "ARRAY['re', 'schneider']",
-    "bock_overlap": "'multiply'",
-    "ramsch_occasion": "'passed-in'",
-    "ramsch_scoring": "'points'",
-    "ramsch_jungfrau": "'off'",
-    "ramsch_durchmarsch": "'off'",
-    "ramsch_pushing": "'jacks-may-go'",
-    "ramsch_grand_hand": "'allowed'",
+    "show_running_points": True,
+    "kontra_sayer": "any-opponent",
+    "kontra_reach": "kontra-re-standings",
+    "kontra_deadline": "own-card",
+    "bock_triggers": ["re", "schneider"],
+    "bock_overlap": "multiply",
+    "ramsch_occasion": "passed-in",
+    "ramsch_scoring": "points",
+    "ramsch_jungfrau": "off",
+    "ramsch_durchmarsch": "off",
+    "ramsch_pushing": "jacks-may-go",
+    "ramsch_grand_hand": "allowed",
 }
-SETTING_COLUMNS = ", ".join(SETTINGS)
 LENGTH = 12
 # The service reads only ids of the shape it hands out.
 PROPOSED = "b0" * 16
@@ -56,39 +62,41 @@ GONE_WITH_GAMES = "b3" * 16
 def table_row(table_id, **changed):
     """A table of a 12-game series, the settings above, a dealt hand's dealer, in series 1 at its fifth deal."""
     columns = {
-        "id": f"'{table_id}'",
+        "id": table_id,
         "version": 4,
         "dealer": 2,
-        "last_played_at": "now()",
+        "last_played_at": func.now(),
         "series_length": LENGTH,
         "series_deals": 5,
         "series_number": 1,
         **SETTINGS,
         **changed,
     }
-    return text(
-        f"INSERT INTO tables ({', '.join(columns)}) VALUES ({', '.join(str(each) for each in columns.values())})"  # noqa: S608 - only a test's fixed literals reach this text
-    )
+    return insert_of("tables", columns)
 
 
 def seated(table_id):
-    values = ", ".join(
-        f"('{table_id}', {seat}, '{person.account_id}', '{person.display_name}', 'person')"
-        for seat, person in PEOPLE.items()
+    return insert_of(
+        "chairs",
+        *(
+            {
+                "table_id": table_id,
+                "seat": seat,
+                "account_id": person.account_id,
+                "display_name": person.display_name,
+                "occupant_kind": "person",
+            }
+            for seat, person in PEOPLE.items()
+        ),
     )
-    return text(f"INSERT INTO chairs (table_id, seat, account_id, display_name, occupant_kind) VALUES {values}")  # noqa: S608 - only a test's fixed literals reach this text
 
 
-def played(table_id, series_number, ordinal=1, **changed):
-    return text(
-        list_row(
-            table_id=f"'{table_id}'", series_number=series_number, ordinal=ordinal, kontra_word="'kontra'", **changed
-        )
-    )
+def played(table_id, series_number, ordinal=1):
+    return list_row(table_id=table_id, series_number=series_number, ordinal=ordinal, kontra_word="kontra")
 
 
 STATES_AT_0047 = (
-    table_row("first", series_deals=5, bock_rounds="ARRAY[2, 1]", ramsch_round_games=2),
+    table_row("first", series_deals=5, bock_rounds=[2, 1], ramsch_round_games=2),
     played("first", 1),
     table_row("second", series_number=2, series_deals=3),
     played("second", 1),
@@ -96,15 +104,15 @@ STATES_AT_0047 = (
     played("second", 2),
     table_row(
         "plain",
-        series_length="NULL",
-        series_deals="NULL",
-        **{**dict.fromkeys(SETTINGS, "NULL"), "show_running_points": "false"},
+        series_length=None,
+        series_deals=None,
+        **{**dict.fromkeys(SETTINGS), "show_running_points": False},
     ),
     table_row(
         BOCKED_WITHOUT_SERIES,
-        series_length="NULL",
-        series_deals="NULL",
-        bock_rounds="ARRAY[2]",
+        series_length=None,
+        series_deals=None,
+        bock_rounds=[2],
         ramsch_round_games=1,
     ),
     seated(BOCKED_WITHOUT_SERIES),
@@ -115,12 +123,12 @@ STATES_AT_0047 = (
         BOCKED,
         series_end_proposer=1,
         series_end_accepter=2,
-        bock_rounds="ARRAY[3]",
+        bock_rounds=[3],
         ramsch_round_games=1,
     ),
     seated(BOCKED),
     played(BOCKED, 1),
-    table_row(EARLY, series_number=2, series_deals=7, series_ended_early="true"),
+    table_row(EARLY, series_number=2, series_deals=7, series_ended_early=True),
     seated(EARLY),
     played(EARLY, 1),
     played(EARLY, 2),
@@ -128,11 +136,10 @@ STATES_AT_0047 = (
         "INSERT INTO tables (id, version, ended_at, end_reason, empty_seconds)"
         " VALUES ('gone-gameless', 7, now(), 'empty', 60)"
     ),
-    table_row(GONE_WITH_GAMES, dealer="NULL", last_played_at="NULL", series_deals=LENGTH),
+    table_row(GONE_WITH_GAMES, dealer=None, last_played_at=None, series_deals=LENGTH),
     text(
-        "UPDATE tables SET ended_at = now(), end_reason = 'closed', closed_by_name = 'Anna'"  # noqa: S608 - only a test's fixed literals reach this text
-        f" WHERE id = '{GONE_WITH_GAMES}'"
-    ),
+        "UPDATE tables SET ended_at = now(), end_reason = 'closed', closed_by_name = 'Anna' WHERE id = :id"
+    ).bindparams(id=GONE_WITH_GAMES),
     played(GONE_WITH_GAMES, 1),
 )
 
@@ -148,18 +155,18 @@ def service(migrated):
 
 
 def series_row(engine, table_id, number):
+    columns = ("length", "deals", "ended_early", "end_proposer", "end_accepter", "bock_rounds", "ramsch_round_games")
     return only_row(
         engine,
-        text(
-            "SELECT length, deals, ended_early, end_proposer, end_accepter, bock_rounds, ramsch_round_games,"  # noqa: S608 - only a test's fixed literals reach this text
-            f" {SETTING_COLUMNS} FROM series WHERE table_id = '{table_id}' AND number = {number}"
-        ),
+        select_of("series", *columns, *SETTINGS).where(column("table_id") == table_id, column("number") == number),
     )
 
 
 def numbers_of(engine, table_id):
     with engine.connect() as connection:
-        rows = connection.execute(text(f"SELECT number FROM series WHERE table_id = '{table_id}' ORDER BY number"))  # noqa: S608 - only a test's fixed literals reach this text
+        rows = connection.execute(
+            text("SELECT number FROM series WHERE table_id = :table_id ORDER BY number"), {"table_id": table_id}
+        )
         return [row.number for row in rows]
 
 

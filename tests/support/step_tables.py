@@ -8,8 +8,9 @@ deletes their definitions.
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from sqlalchemy import MetaData, delete, insert, text, update
-from sqlalchemy.schema import CreateColumn
 
 from skat.engine.bidding import Bid
 from skat.engine.declaration import PutBack, TakeSkat
@@ -165,9 +166,9 @@ def allow_saves_of_a_newer_store(engine: Engine) -> None:
 def add_columns(engine: Engine, columns: tuple[Column, ...]) -> None:
     """The tables of an old revision given columns of this release, so this release reads and writes them."""
     with engine.begin() as connection:
+        operations = Operations(MigrationContext.configure(connection))
         for column in columns:
-            definition = CreateColumn(column).compile(dialect=engine.dialect)
-            connection.execute(text(f"ALTER TABLE {column.table.name} ADD COLUMN {definition}"))  # noqa: S608 - the schema's columns
+            operations.add_column(column.table.name, column)
 
 
 def migrate_after_saves(engine: Engine) -> None:
@@ -175,8 +176,9 @@ def migrate_after_saves(engine: Engine) -> None:
     the migrations add them as the release before would find them missing.
     """
     with engine.begin() as connection:
+        operations = Operations(MigrationContext.configure(connection))
         for column in NEWER_COLUMNS:
-            connection.execute(text(f"ALTER TABLE {column.table.name} DROP COLUMN {column.name}"))  # noqa: S608 - the schema's columns
+            operations.drop_column(column.table.name, column.name)
     migrate(engine)
 
 

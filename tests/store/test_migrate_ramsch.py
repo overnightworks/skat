@@ -6,31 +6,16 @@ from sqlalchemy.exc import IntegrityError
 
 from skat.store.migrate import migrate
 from skat.store.tables import metadata
-from tests.support.migrations import list_row, run_in_transaction, upgrade_to
+from tests.support.migrations import list_row, ramsch_list_row, run_in_transaction, select_of, update_of, upgrade_to
 
 pytestmark = pytest.mark.integration
 
-RAMSCH_COLUMNS = {
-    "table_id": "'t'",
-    "ordinal": 2,
-    "seat_1_account": "'account-anna'",
-    "seat_2_account": "'account-ben'",
-    "seat_3_account": "'account-cleo'",
-    "kind": "'ramsch'",
-    "seat_1_points": 47,
-    "seat_2_points": 40,
-    "seat_3_points": 33,
-    "seat_1_score": -47,
-    "seat_2_score": 0,
-    "seat_3_score": 0,
-    "jungfrau": "false",
+RAMSCH_OPTIONS = {
+    "ramsch_occasion": "passed-in",
+    "ramsch_scoring": "points",
+    "ramsch_jungfrau": "off",
+    "ramsch_durchmarsch": "off",
 }
-
-
-def ramsch_row(**changed):
-    columns = {**RAMSCH_COLUMNS, **changed}
-    names, values = ", ".join(columns), ", ".join(str(value) for value in columns.values())
-    return text(f"INSERT INTO game_list ({names}) VALUES ({values})")  # noqa: S608 - only a test's fixed literals reach this text
 
 
 class TestFromALiveTableAndAGameAtRevisionTwenty:
@@ -42,7 +27,7 @@ class TestFromALiveTableAndAGameAtRevisionTwenty:
         upgrade_to(unmigrated_engine, "0020")
         with unmigrated_engine.begin() as connection:
             connection.execute(text("INSERT INTO tables (id, version, dealer) VALUES ('t', 3, 2)"))
-            connection.execute(text(list_row()))
+            connection.execute(list_row())
             connection.execute(text("INSERT INTO rule_sets (id, owner_account, name) VALUES ('1', 'a', 'x')"))
         upgrade_to(unmigrated_engine, "0021")
         return unmigrated_engine
@@ -65,8 +50,7 @@ class TestFromALiveTableAndAGameAtRevisionTwenty:
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_the_old_table_and_rule_set_play_without_ramsch(self, migrated, table):
-        columns = "ramsch_occasion, ramsch_scoring, ramsch_jungfrau, ramsch_durchmarsch"
-        select = text(f"SELECT {columns} FROM {table}")  # noqa: S608 - only the test's fixed literals reach this text
+        select = select_of(table, *RAMSCH_OPTIONS)
         with migrated.connect() as connection:
             options = connection.execute(select).one()
 
@@ -77,7 +61,7 @@ class TestFromALiveTableAndAGameAtRevisionTwenty:
             assert compare_metadata(MigrationContext.configure(connection), metadata) == []
 
     def test_accepts_a_ramsch_row_with_its_seats_and_a_score_beyond_a_smallint(self, at_revision):
-        run_in_transaction(at_revision, ramsch_row(seat_1_score=-61440, durchmarsch_seat=2))
+        run_in_transaction(at_revision, ramsch_list_row(ordinal=2, seat_1_score=-61440, durchmarsch_seat=2))
 
         with at_revision.connect() as connection:
             row = connection.execute(
@@ -89,22 +73,22 @@ class TestFromALiveTableAndAGameAtRevisionTwenty:
     @pytest.mark.parametrize(
         "changed",
         [
-            pytest.param({"game": "'kreuz'"}, id="a-ramsch-with-a-game"),
+            pytest.param({"game": "kreuz"}, id="a-ramsch-with-a-game"),
             pytest.param({"declarer_seat": 1}, id="a-ramsch-with-a-declarer"),
             pytest.param({"bid": 18}, id="a-ramsch-with-a-bid"),
-            pytest.param({"kontra_word": "'kontra'"}, id="a-ramsch-with-a-word"),
-            pytest.param({"matadors_mit": "true", "matadors_count": 2}, id="a-ramsch-with-matadors"),
-            pytest.param({"seat_3_score": "NULL"}, id="a-ramsch-without-a-score"),
-            pytest.param({"seat_2_points": "NULL"}, id="a-ramsch-without-points"),
-            pytest.param({"jungfrau": "NULL"}, id="a-ramsch-without-the-jungfrau-fact"),
+            pytest.param({"kontra_word": "kontra"}, id="a-ramsch-with-a-word"),
+            pytest.param({"matadors_mit": True, "matadors_count": 2}, id="a-ramsch-with-matadors"),
+            pytest.param({"seat_3_score": None}, id="a-ramsch-without-a-score"),
+            pytest.param({"seat_2_points": None}, id="a-ramsch-without-points"),
+            pytest.param({"jungfrau": None}, id="a-ramsch-without-the-jungfrau-fact"),
             pytest.param({"seat_1_points": 121}, id="points-beyond-the-card-points"),
             pytest.param({"seat_1_points": -1}, id="negative-points"),
             pytest.param({"durchmarsch_seat": 4}, id="a-durchmarsch-by-no-seat"),
-            pytest.param({"kind": "'push'"}, id="an-unknown-kind"),
+            pytest.param({"kind": "push"}, id="an-unknown-kind"),
         ],
     )
     def test_refuses_a_ramsch_row_that_is_no_ramsch(self, at_revision, changed):
-        refused = ramsch_row(**changed)
+        refused = ramsch_list_row(ordinal=2, **changed)
 
         with pytest.raises(IntegrityError):
             run_in_transaction(at_revision, refused)
@@ -112,17 +96,17 @@ class TestFromALiveTableAndAGameAtRevisionTwenty:
     @pytest.mark.parametrize(
         "change",
         [
-            pytest.param("seat_1_points = 40", id="a-declared-row-with-points"),
-            pytest.param("seat_2_score = 0", id="a-declared-row-with-a-score"),
-            pytest.param("durchmarsch_seat = 1", id="a-declared-row-with-a-durchmarsch"),
-            pytest.param("jungfrau = false", id="a-declared-row-with-the-jungfrau-fact"),
-            pytest.param("game = NULL", id="a-declared-row-without-a-game"),
-            pytest.param("matadors_mit = NULL, matadors_count = NULL", id="a-suit-game-without-matadors"),
-            pytest.param("kind = 'ramsch'", id="a-declared-row-called-a-ramsch"),
+            pytest.param({"seat_1_points": 40}, id="a-declared-row-with-points"),
+            pytest.param({"seat_2_score": 0}, id="a-declared-row-with-a-score"),
+            pytest.param({"durchmarsch_seat": 1}, id="a-declared-row-with-a-durchmarsch"),
+            pytest.param({"jungfrau": False}, id="a-declared-row-with-the-jungfrau-fact"),
+            pytest.param({"game": None}, id="a-declared-row-without-a-game"),
+            pytest.param({"matadors_mit": None, "matadors_count": None}, id="a-suit-game-without-matadors"),
+            pytest.param({"kind": "ramsch"}, id="a-declared-row-called-a-ramsch"),
         ],
     )
     def test_refuses_a_declared_row_that_is_no_declared_game(self, migrated, change):
-        refused = text(f"UPDATE game_list SET {change}")  # noqa: S608 - only the test's fixed literals reach this text
+        refused = update_of("game_list", change)
 
         with pytest.raises(IntegrityError):
             run_in_transaction(migrated, refused)
@@ -131,49 +115,29 @@ class TestFromALiveTableAndAGameAtRevisionTwenty:
     @pytest.mark.parametrize(
         "change",
         [
-            pytest.param("ramsch_occasion = 'passed-in'", id="an-occasion-alone"),
+            pytest.param({"ramsch_occasion": "passed-in"}, id="an-occasion-alone"),
             pytest.param(
-                "ramsch_occasion = 'passed-in', ramsch_scoring = 'points', ramsch_jungfrau = 'off'",
+                {"ramsch_occasion": "passed-in", "ramsch_scoring": "points", "ramsch_jungfrau": "off"},
                 id="three-of-four",
             ),
-            pytest.param(
-                "ramsch_occasion = 'ramsch-rounds', ramsch_scoring = 'points', ramsch_jungfrau = 'off',"
-                " ramsch_durchmarsch = 'off'",
-                id="unknown-occasion",
-            ),
-            pytest.param(
-                "ramsch_occasion = 'passed-in', ramsch_scoring = 'tens', ramsch_jungfrau = 'off',"
-                " ramsch_durchmarsch = 'off'",
-                id="unknown-scoring",
-            ),
-            pytest.param(
-                "ramsch_occasion = 'passed-in', ramsch_scoring = 'points', ramsch_jungfrau = 'twice',"
-                " ramsch_durchmarsch = 'off'",
-                id="unknown-jungfrau",
-            ),
-            pytest.param(
-                "ramsch_occasion = 'passed-in', ramsch_scoring = 'points', ramsch_jungfrau = 'off',"
-                " ramsch_durchmarsch = 'wins-240'",
-                id="unknown-durchmarsch",
-            ),
+            pytest.param({**RAMSCH_OPTIONS, "ramsch_occasion": "ramsch-rounds"}, id="unknown-occasion"),
+            pytest.param({**RAMSCH_OPTIONS, "ramsch_scoring": "tens"}, id="unknown-scoring"),
+            pytest.param({**RAMSCH_OPTIONS, "ramsch_jungfrau": "twice"}, id="unknown-jungfrau"),
+            pytest.param({**RAMSCH_OPTIONS, "ramsch_durchmarsch": "wins-240"}, id="unknown-durchmarsch"),
         ],
     )
     def test_the_checks_refuse_what_is_no_ramsch_option_on_a_table_or_a_rule_set(self, migrated, table, change):
-        refused = text(f"UPDATE {table} SET {change}")  # noqa: S608 - only the test's fixed literals reach this text
+        refused = update_of(table, change)
 
         with pytest.raises(IntegrityError):
             run_in_transaction(migrated, refused)
 
     @pytest.mark.parametrize("table", ["series", "rule_sets"])
     def test_accepts_the_four_ramsch_options_together(self, migrated, table):
-        options = (
-            "ramsch_occasion = 'passed-in', ramsch_scoring = 'skat-to-loser',"
-            " ramsch_jungfrau = 'off', ramsch_durchmarsch = 'wins-120-flat'"
-        )
-        update = text(f"UPDATE {table} SET {options}")  # noqa: S608 - only the test's fixed literals reach this text
-        run_in_transaction(migrated, update)
+        options = {**RAMSCH_OPTIONS, "ramsch_scoring": "skat-to-loser", "ramsch_durchmarsch": "wins-120-flat"}
+        run_in_transaction(migrated, update_of(table, options))
 
         with migrated.connect() as connection:
-            stored = connection.execute(text(f"SELECT ramsch_scoring FROM {table}")).scalar_one()  # noqa: S608 - fixed literal
+            stored = connection.execute(select_of(table, "ramsch_scoring")).scalar_one()
 
         assert stored == "skat-to-loser"
