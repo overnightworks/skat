@@ -9,6 +9,7 @@ from datetime import timedelta
 from string import hexdigits
 
 import pytest
+from agents.calling import BookEntry
 from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 from webauth.admission import AppRole
@@ -18,7 +19,7 @@ from skat.store.schema import chairs, member_book, tables, web_push_subscription
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
 from skat.table.game_list import standings_of
-from skat.table.member_place import Acceptance, BookEntry, OpenInvitation
+from skat.table.member_place import Acceptance
 from skat.table.records import (
     Actor,
     CreateTable,
@@ -36,6 +37,7 @@ from skat.table.send_away import SEND_AWAY_COMMAND
 from skat.table.service import TableService
 from skat.web.sign_in import LoggingAuditSink
 from tests.support.attendance import streaming
+from tests.support.calls import open_invitation
 from tests.support.played_game import a_hand_with_an_open_chair_and_the_others_yes, an_entry, table_in
 from tests.support.seeded_people import (
     AGENTS,
@@ -378,9 +380,9 @@ MOZART_AT_THE_TABLE = Actor(MOZART, "Mozart", OccupantKind.AGENT, MOZARTS_OWNER)
 def test_her_chair_and_her_agents_are_free_and_an_accept_of_an_older_invitation_is_refused(engine):
     seed_people(engine)
     transactions = PostgresTableTransactions(engine)
-    invitation = OpenInvitation("invitation-to-haydn", AT, ANNA, BENEDIKT)
+    invitation = open_invitation(TableId(AGENTS), "invitation-to-haydn", AT, ANNA, BENEDIKT)
     with transactions.begin() as transaction:
-        transaction.save_book_entry(BookEntry(TableId(AGENTS), HAYDN, epoch=2, invitation=invitation))
+        transaction.save_book_entry(TableId(AGENTS), HAYDN, BookEntry(epoch=2, invitation=invitation))
 
     erase(engine, ANNA)
 
@@ -657,8 +659,8 @@ def test_the_book_rows_are_locked_in_the_order_of_their_tables(engine):
     seed_people(engine)
     transactions = PostgresTableTransactions(engine)
     with transactions.begin() as transaction:
-        transaction.save_book_entry(BookEntry(TableId(AGENTS), BACH, epoch=1))
-        transaction.save_book_entry(transaction.locked_book_entry(TableId(SERIES), BACH))
+        transaction.save_book_entry(TableId(AGENTS), BACH, BookEntry(epoch=1))
+        transaction.save_book_entry(TableId(SERIES), BACH, transaction.locked_book_entry(TableId(SERIES), BACH))
 
     with transactions.begin() as holder:
         holder.locked_book_entry(TableId(SERIES), BACH)

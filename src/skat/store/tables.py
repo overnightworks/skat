@@ -82,14 +82,14 @@ from skat.table.transactions import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable
+    from collections.abc import Generator, Iterable, Mapping
     from datetime import datetime
 
+    from agents.calling import BookEntry
     from sqlalchemy import ColumnElement, Row, ScalarSelect
     from sqlalchemy.engine import Connection, Engine
 
     from skat.table.game_cards import GameCards
-    from skat.table.member_place import BookEntry
     from skat.table.records import CommandRefusal
 
 __all__ = ["DealtHandRewrittenError", "PostgresTableTransactions", "metadata"]
@@ -711,14 +711,14 @@ class _PostgresTableTransaction:
     def locked_book_entry(self, table_id: TableId, agent_account: str) -> BookEntry | None:
         return locked_entry(self._connection, table_id.value, agent_account)
 
-    def locked_book_entries_of(self, agent_account: str) -> tuple[BookEntry, ...]:
+    def locked_book_entries_of(self, agent_account: str) -> Mapping[TableId, BookEntry]:
         return locked_entries_of(self._connection, agent_account)
 
-    def locked_book_entries_at(self, table_id: TableId) -> tuple[BookEntry, ...]:
+    def locked_book_entries_at(self, table_id: TableId) -> Mapping[str, BookEntry]:
         return locked_entries_at(self._connection, table_id.value)
 
-    def save_book_entry(self, entry: BookEntry) -> None:
-        save_entry(self._connection, entry)
+    def save_book_entry(self, table_id: TableId, agent_account: str, entry: BookEntry) -> None:
+        save_entry(self._connection, table_id.value, agent_account, entry)
 
     def book_accounts_at(self, table_id: TableId) -> frozenset[str]:
         return accounts_at(self._connection, table_id.value)

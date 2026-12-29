@@ -10,7 +10,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from agents.calling import CallOutcome, EndedCall
+from agents.calling import BookEntry, CallOutcome, EndedCall
 from agents.turn import StopOutcome
 from sqlalchemy import insert, update
 from webauth.ports import AccountKind, OthersAction
@@ -28,7 +28,6 @@ from skat.store.tables import PostgresTableTransactions
 from skat.store.web_push_subscriptions import PostgresWebPushSubscriptions
 from skat.table.game_cards import SeatedCard
 from skat.table.game_list import PassedInHand
-from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import (
     BaguetteOptions,
     BidLimit,
@@ -56,6 +55,7 @@ from skat.table.records import (
 from skat.table.rule_sets import RuleSet
 from skat.table.rules import CREATE_TABLE_COMMAND, SIT_DOWN_COMMAND
 from skat.table.send_away import SEND_AWAY_COMMAND
+from tests.support.calls import open_invitation
 from tests.support.played_game import a_game_cards, a_ramsch_entry, an_end_proposal, an_entry, declared_herz_hand
 from tests.support.postgres import created_database
 from tests.support.seated_tables import a_table
@@ -262,11 +262,11 @@ def _seed_tables(transaction) -> None:
 
 def _seed_book(transaction) -> None:
     ended = EndedCall(inviter=ANNA, outcome=CallOutcome.BUSY, at=AT)
-    transaction.save_book_entry(BookEntry(TableId(SERIES), BACH, epoch=4, ended_call=ended))
-    to_liszt = OpenInvitation(ANNAS_INVITATION, AT, ANNA, BENEDIKT)
-    transaction.save_book_entry(BookEntry(TableId(AGENTS), LISZT, epoch=1, invitation=to_liszt))
-    to_mozart = OpenInvitation(MOZARTS_INVITATION, AT, MOZARTS_OWNER, BENEDIKT)
-    transaction.save_book_entry(BookEntry(TableId(OPENED), MOZART, epoch=3, invitation=to_mozart))
+    transaction.save_book_entry(TableId(SERIES), BACH, BookEntry(epoch=4, ended_call=ended))
+    to_liszt = open_invitation(TableId(AGENTS), ANNAS_INVITATION, AT, ANNA, BENEDIKT)
+    transaction.save_book_entry(TableId(AGENTS), LISZT, BookEntry(epoch=1, invitation=to_liszt))
+    to_mozart = open_invitation(TableId(OPENED), MOZARTS_INVITATION, AT, MOZARTS_OWNER, BENEDIKT)
+    transaction.save_book_entry(TableId(OPENED), MOZART, BookEntry(epoch=3, invitation=to_mozart))
 
 
 def _seed_receipts(transaction) -> None:
