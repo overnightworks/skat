@@ -2,28 +2,14 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ThrownEmotes from "#lib/ui/ThrownEmotes.svelte";
+import { chairWith } from "#lib/table.fixtures.ts";
 import { receiveReactions, resetReactions } from "#lib/tableReactions.svelte.ts";
-import type { Chair } from "../../routes/(start)/tables.ts";
 import type { Thrown } from "../../routes/(start)/reaction.ts";
 
 vi.mock("#lib/tableSound.ts", () => ({ soundForReaction: () => undefined }));
 
-const chair = (seat: number, isMine: boolean): Chair => ({
-    seat,
-    occupant_name: `Person ${String(seat)}`,
-    occupant_kind: "person",
-    is_mine: isMine,
-    is_away: false,
-    ready: true,
-    total: null,
-    hand: null,
-    former_holder_name: null,
-    is_mine_to_return: false,
-    nudge: null,
-    turn_state: null,
-    keep_days: null,
-    continues: false,
-});
+const chair = (seat: number, isMine: boolean) =>
+    chairWith(seat, { occupant_name: `Person ${String(seat)}`, is_mine: isMine, ready: true });
 
 describe("what a thrown emote shows on the felt", () => {
     let mounted: ReturnType<typeof mount> | undefined;

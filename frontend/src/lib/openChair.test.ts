@@ -2,28 +2,18 @@ import { describe, expect, it } from "vitest";
 import { cuesBetween } from "#lib/cues.ts";
 import { handWaits, lockedChairs, noticeStanding, possessive, seatNotice, sitQuestionLine } from "#lib/openChair.ts";
 import { words } from "#lib/words.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, chairWith, tableWith } from "#lib/table.fixtures.ts";
 import { declarerStage, type Chair, type Hand, type Table } from "../routes/(start)/tables.ts";
 
 const OPEN_SEAT = 3;
 
 function chairOf(seat: number, name: string | null, kind: Chair["occupant_kind"], former: string | null = null): Chair {
-    return {
-        seat,
+    return chairWith(seat, {
         occupant_name: name,
         occupant_kind: name === null ? null : kind,
-        is_mine: false,
-        is_away: false,
-        ready: false,
-        total: null,
         hand: { position: "forehand", card_count: 10 },
         former_holder_name: former,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    };
+    });
 }
 
 function handOf(waitingSeat: number | null): Hand {
@@ -45,24 +35,7 @@ function handOf(waitingSeat: number | null): Hand {
 }
 
 function tableOf(hand: Hand | null, ...chairs: Chair[]): Table {
-    return {
-        id: "a".repeat(32),
-        version: 1,
-        chairs,
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        hand,
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-    };
+    return tableWith({ chairs, hand });
 }
 
 const felix = { ...chairOf(1, "Felix", "person"), is_mine: true };

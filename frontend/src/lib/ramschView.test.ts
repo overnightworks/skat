@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { namedSentence } from "#lib/table/namedSentence.ts";
 import { ramschMarks, ramschPlaque, ramschTrick, type RamschMarks } from "#lib/ramschView.ts";
 import { words } from "#lib/words.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, chairWith, tableWith } from "#lib/table.fixtures.ts";
 import type { Hand, Playing, Pushing, Table } from "../routes/(start)/tables.ts";
 
 const ANNA = 1;
@@ -17,22 +17,14 @@ function chairs(mine: number): Table["chairs"] {
         { seat: FELIX, name: "Felix", kind: "person" },
         { seat: NOVA, name: "Nova", kind: "agent" },
     ] as const;
-    return people.map(({ seat, name, kind }) => ({
-        seat,
-        occupant_name: name,
-        occupant_kind: kind,
-        is_mine: seat === mine,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: { position: "forehand", card_count: 10 },
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-    }));
+    return people.map(({ seat, name, kind }) =>
+        chairWith(seat, {
+            occupant_name: name,
+            occupant_kind: kind,
+            is_mine: seat === mine,
+            hand: { position: "forehand", card_count: 10 },
+        }),
+    );
 }
 
 const PLAYING: Playing = {
@@ -61,22 +53,9 @@ function stage(changes: Partial<Pushing>): Pushing {
 }
 
 function ramsch(mine: number, changes: Partial<Hand>): Table {
-    return {
-        id: "a".repeat(32),
+    return tableWith({
         version: 7,
         chairs: chairs(mine),
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
         hand: {
             dealer_seat: NOVA,
             own_cards: [],
@@ -93,7 +72,7 @@ function ramsch(mine: number, changes: Partial<Hand>): Table {
             push_factor: 1,
             ...changes,
         },
-    };
+    });
 }
 
 describe("the plaque of a Ramsch", () => {
