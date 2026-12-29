@@ -2,6 +2,8 @@
 
 from typing import TYPE_CHECKING
 
+from tests.e2e.support.kit_words import kit_ai_mark
+
 if TYPE_CHECKING:
     from playwright.sync_api import Locator
 
@@ -15,5 +17,5 @@ def standing_total(row: Locator) -> Locator:
 
 
 def standing_ai_mark(row: Locator) -> Locator:
-    """The mark of an agent's seat in a rank's name: the design library's component, which no catalog key names."""
-    return row.locator(".ai-mark")
+    """The mark of an agent's seat in a rank's name."""
+    return kit_ai_mark(row)
