@@ -110,14 +110,21 @@ def take_skat(state: Declaring) -> DeclarationOutcome:
     return DeclarationOutcome(replace(state, stage=Stage.DISCARDING, hand=state.hand + state.skat, skat=()))
 
 
+def kept_after_putting_back(held: tuple[Card, ...], cards: tuple[Card, ...]) -> tuple[Card, ...] | None:
+    """What stays in the hand once `cards` are put back; None unless they are two distinct cards of those held."""
+    if len(cards) != SKAT_SIZE or len(set(cards)) != SKAT_SIZE or not set(cards) <= set(held):
+        return None
+    return tuple(card for card in held if card not in cards)
+
+
 def put_back(state: Declaring, cards: tuple[Card, ...]) -> DeclarationOutcome:
     if state.stage is Stage.DECLARED:
         return _refuse(state, DeclarationRefusal.ALREADY_DECLARED)
     if state.stage is not Stage.DISCARDING:
         return _refuse(state, DeclarationRefusal.OUT_OF_ORDER)
-    if len(cards) != SKAT_SIZE or len(set(cards)) != SKAT_SIZE or not set(cards) <= set(state.hand):
+    kept = kept_after_putting_back(state.hand, cards)
+    if kept is None:
         return _refuse(state, DeclarationRefusal.NOT_TWO_OF_THE_TWELVE)
-    kept = tuple(card for card in state.hand if card not in cards)
     return DeclarationOutcome(replace(state, stage=Stage.PICKED, hand=kept, skat=cards))
 
 

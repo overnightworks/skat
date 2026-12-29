@@ -6,7 +6,6 @@ from playwright.sync_api import expect
 from skat.web.call import CALL_ORIGIN_PATH
 from tests.e2e.support.call_frame import (
     BAD_MESSAGES,
-    CALL_ORIGIN,
     FRAME,
     THREE_CHAIRS,
     TWO_FRAMES,
@@ -14,7 +13,6 @@ from tests.e2e.support.call_frame import (
     in_the_greeting_call,
     messages_of_the_frame,
     new_table,
-    serve_on_the_frame_site,
     table_url,
     wait_for_ready,
     wait_for_seats,
@@ -23,7 +21,7 @@ from tests.e2e.support.kit_words import kit_text
 from tests.e2e.support.tables import chairs_of, table_id_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
     from typing import Any
 
     from playwright.sync_api import Page, Request
@@ -34,11 +32,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 LOG_IN = kit_text("signIn.logIn")
-
-
-@pytest.fixture(scope="module")
-def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("call-greeting"), call_origin=CALL_ORIGIN)
 
 
 def test_the_frame_posts_exactly_one_ready_naming_its_own_table_to_the_call_origin(

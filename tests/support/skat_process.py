@@ -33,6 +33,8 @@ STOP_DEADLINE_SECONDS = 30
 MIGRATE_DEADLINE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 10
 LOG_DEADLINE_SECONDS = 10
+# How much of a process's log an error of a lost connection carries: enough for a traceback.
+NOTED_LOG_LINES = 50
 # What `skat serve` runs, on the tests' page build instead of the frontend's, its issuer's discovery answered by a
 # fake for the issuer the environment names.
 SERVE = (
@@ -166,13 +168,14 @@ class SkatProcess:
         self._close_log()
 
     def request(self, method: str, path: str, *, json: object = None, **headers: str) -> httpx2.Response:
-        return httpx2.request(
-            method,
-            f"http://{LOOPBACK}:{self.port}{path}",
-            headers=self._headers(headers),
-            json=json,
-            timeout=REQUEST_TIMEOUT_SECONDS,
-        )
+        with self._noting_the_process_on_transport_errors():
+            return httpx2.request(
+                method,
+                f"http://{LOOPBACK}:{self.port}{path}",
+                headers=self._headers(headers),
+                json=json,
+                timeout=REQUEST_TIMEOUT_SECONDS,
+            )
 
     @contextmanager
     def event_stream(self, path: str, *, within_seconds: float, **headers: str) -> Iterator[Iterator[str]]:
@@ -180,12 +183,29 @@ class SkatProcess:
         stream's opening, whatever happened between two reads, or reading it fails.
         """
         timeout = httpx2.Timeout(within_seconds, connect=REQUEST_TIMEOUT_SECONDS)
-        with httpx2.stream(
-            "GET", f"http://{LOOPBACK}:{self.port}{path}", headers=self._headers(headers), timeout=timeout
-        ) as response:
+        url = f"http://{LOOPBACK}:{self.port}{path}"
+        with (
+            self._noting_the_process_on_transport_errors(),
+            httpx2.stream("GET", url, headers=self._headers(headers), timeout=timeout) as response,
+        ):
             opened = time.monotonic()
             assert response.status_code == httpx2.codes.OK
             yield _arriving_by(opened + within_seconds, event_data(response.iter_lines()))
+
+    @contextmanager
+    def _noting_the_process_on_transport_errors(self) -> Iterator[None]:
+        """Adds to a transport error what has become of the process and what it last logged, which the error alone
+        does not tell; the error is raised as it is.
+        """
+        try:
+            yield
+        except httpx2.TransportError as error:
+            assert self._process is not None
+            status = self._process.poll()
+            state = "still runs" if status is None else f"ended with exit status {status}"
+            log_end = "\n".join(self.output().splitlines()[-NOTED_LOG_LINES:])
+            error.add_note(f"skat serve on port {self.port} {state}. The end of its log:\n{log_end}")
+            raise
 
     @staticmethod
     def _headers(headers: Mapping[str, str]) -> dict[str, str]:

@@ -7,13 +7,11 @@ from playwright.sync_api import expect
 
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.call_frame import (
-    CALL_ORIGIN,
     FRAME,
     THREE_CHAIRS,
     in_a_call_that_sent_a_bad_message,
     in_the_greeting_call,
     new_table,
-    serve_on_the_frame_site,
     table_url,
     wait_for_ready,
 )
@@ -21,7 +19,7 @@ from tests.e2e.support.people import WIDTHS
 from tests.e2e.support.tables import SIT_DOWN, chair_of, chairs_of, plate_of, sit_in
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from playwright.sync_api import Page
 
@@ -32,11 +30,6 @@ pytestmark = pytest.mark.e2e
 
 SEAT_FREE = text(SOURCE_LANGUAGE, "table.seatFree")
 YOU = text(SOURCE_LANGUAGE, "table.sideYou")
-
-
-@pytest.fixture(scope="module")
-def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("call-bar"), call_origin=CALL_ORIGIN)
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)

@@ -5,7 +5,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Final, overload
 
 from skat.engine.bock import BockRounds, advance
-from skat.engine.deal import deal, draw_dealer, next_dealer, positions_from
+from skat.engine.deal import SEATS, deal, draw_dealer, next_dealer, positions_from
 from skat.engine.kontra import KontraDeadline
 from skat.engine.narrowing import instance_of, present
 from skat.engine.schieberamsch import GrandHandRule
@@ -54,7 +54,7 @@ if TYPE_CHECKING:
     from skat.engine.deal import Position
     from skat.table.records import RamschSetting, TableOptions
 
-CHAIRS_PER_TABLE: Final = 3
+CHAIRS_PER_TABLE: Final = len(SEATS)
 # Long enough to read „Eingepasst“.
 NEXT_DEAL_PAUSE_SECONDS: Final = 4
 FIRST_VERSION: Final = 1
@@ -488,6 +488,11 @@ def result_pending(table: TableRecord) -> bool:
 def seated_accounts(table: TableRecord) -> frozenset[str]:
     """The accounts that sit at the table's chairs."""
     return frozenset(chair.occupant.account_id for chair in table.chairs if chair.occupant is not None)
+
+
+def watcher_count(table: TableRecord, connected_accounts: frozenset[str]) -> int:
+    """How many connected accounts watch the table without a chair, each counted once."""
+    return len(connected_accounts - seated_accounts(table))
 
 
 @dataclass(frozen=True)

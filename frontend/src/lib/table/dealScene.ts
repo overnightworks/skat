@@ -1,8 +1,9 @@
 import { seriesGameText } from "#lib/series.ts";
 import { namedSentence, type NamedSentence } from "#lib/table/namedSentence.ts";
 import { PACKETS } from "#lib/takt/deal.ts";
+import { SKAT_SIZE } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
-import { SKAT_SIZE, type Table } from "../../routes/(start)/tables.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
 import type { ChairPlace, ChairScene } from "./scene.ts";
 
 /** One step of the deal on the felt: what the dealer deals in it, and whether it is being dealt, is dealt or still to come. */

@@ -1,5 +1,6 @@
 import { mayDeclareGrandHand, pushStage, type PushStage } from "#lib/pushView.ts";
-import { SKAT_SIZE, type Table } from "../../routes/(start)/tables.ts";
+import { SKAT_SIZE } from "#lib/wire.ts";
+import type { Table } from "../../routes/(start)/tables.ts";
 
 /** What the tray of the stage before a Ramsch draws: the choice to take or push, or the two cards put back. */
 export interface PushScene {

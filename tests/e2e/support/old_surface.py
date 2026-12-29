@@ -13,6 +13,7 @@ from playwright.sync_api import expect
 
 from skat.table.records import PlanMode
 from skat.web.words import SOURCE_LANGUAGE, text
+from tests.e2e.support.kit_words import kit_ai_mark
 from tests.e2e.support.looks import (
     AGENTS_PANEL,
     BOCK_CHIP,
@@ -118,7 +119,7 @@ def plate(scope: Scope, seat: int) -> Locator:
 
 def agent_mark(scope: Scope, seat: int) -> Locator:
     """The mark on the plate of the chair at `seat` that tells an agent holds it."""
-    return plate(scope, seat).locator(".ai-mark")
+    return kit_ai_mark(plate(scope, seat))
 
 
 def own_chair(scope: Scope) -> Locator:

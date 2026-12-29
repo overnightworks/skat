@@ -1,10 +1,9 @@
 <script lang="ts">
-    import { GAME_TOKENS, SUIT_TOKENS } from "#lib/wire.ts";
+    import { GAME_TOKENS, SKAT_SIZE, SUIT_TOKENS } from "#lib/wire.ts";
     import { words } from "#lib/words.ts";
     import {
         declarerStage,
         gameLabel,
-        SKAT_SIZE,
         takeDeclaringStep,
         togglePicked,
         type Announcement,

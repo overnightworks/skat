@@ -108,12 +108,8 @@ msgid "{title} öffnen"
 msgstr "Open {title}"
 
 msgctxt "lobby.title"
-msgid "{name}s Tisch"
-msgstr "{name}'s table"
-
-msgctxt "lobby.titleSibilant"
-msgid "{name}' Tisch"
-msgstr "{name}' table"
+msgid "{owner} Tisch"
+msgstr "{owner} table"
 
 msgctxt "lobby.titleNameless"
 msgid "Tisch"
@@ -160,20 +156,12 @@ msgid "Dein Platz wird in {minutes} Minuten frei"
 msgstr "Your seat frees up in {minutes} minutes"
 
 msgctxt "lobby.otherSeatFreeIn.one"
-msgid "{name}s Platz wird in {minutes} Minute frei"
-msgstr "{name}'s seat frees up in {minutes} minute"
+msgid "{owner} Platz wird in {minutes} Minute frei"
+msgstr "{owner} seat frees up in {minutes} minute"
 
 msgctxt "lobby.otherSeatFreeIn.other"
-msgid "{name}s Platz wird in {minutes} Minuten frei"
-msgstr "{name}'s seat frees up in {minutes} minutes"
-
-msgctxt "lobby.otherSeatFreeInSibilant.one"
-msgid "{name}' Platz wird in {minutes} Minute frei"
-msgstr "{name}' seat frees up in {minutes} minute"
-
-msgctxt "lobby.otherSeatFreeInSibilant.other"
-msgid "{name}' Platz wird in {minutes} Minuten frei"
-msgstr "{name}' seat frees up in {minutes} minutes"
+msgid "{owner} Platz wird in {minutes} Minuten frei"
+msgstr "{owner} seat frees up in {minutes} minutes"
 
 msgctxt "lobby.chipYourTurn"
 msgid "Du bist dran"

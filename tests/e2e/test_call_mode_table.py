@@ -22,7 +22,6 @@ from tests.e2e.support.call_frame import (
     greeting_page_holding,
     new_table,
     page_holding,
-    serve_on_the_frame_site,
     table_url,
 )
 from tests.e2e.support.hands import (
@@ -42,7 +41,7 @@ from tests.support.played_game import CARDS_IN_A_GAME
 from tests.support.sign_in_settings import A_CALLERS_GROUP
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterator
+    from collections.abc import Callable, Generator
 
     from playwright.sync_api import FrameLocator, Locator, Page
 
@@ -78,11 +77,6 @@ GAME_COUNT = re.compile(
     .replace("GAME", r"\d+")
     .replace(str(SERIES_COUNT_STAND_IN), r"\d+")
 )
-
-
-@pytest.fixture(scope="module")
-def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("call-mode"), call_origin=CALL_ORIGIN)
 
 
 def page_filling_the_screen(address: str) -> str:
