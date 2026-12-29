@@ -47,7 +47,6 @@ class Family(StrEnum):
     `CALL_PAGE` is what the framed page itself shows of the call: its header, menu and fit, which both looks draw.
     `CALL_WINDOWS` is the upright window a call's video lies in at each chair, with nothing of Skat in it: only lampe.
     `CALL_BAR` is the framed page's own bar, which the call's greeting takes away; only today's surface draws it.
-    `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `BID_CHIPS` is today's row of bid chips, which no look under construction draws.
     `STYLE` is the table's style chooser and the furniture a style stands on its felt, which a tap sounds; only
     today's surface draws them until the new look has variants.
@@ -55,7 +54,6 @@ class Family(StrEnum):
     `REACTIONS` is what stands at a chair of them: its coaster with its person's total, the nudge's bell and its
     cowbell, and the slam of the Kontra and Re stamp.
     `STAMP_LEAVES` is today's stamp of a word, which leaves the felt after its moment; lampe's stands at its chair.
-    `TODAYS_RESULT_CARD` is today's result card as a module reads it through the old surface's own readers.
     `RUNGS` and `GAME_ROW` are the two ways to declare: only today's surface draws the rungs, only lampe the row.
     `CARD_AHEAD` is a card chosen before the turn: only lampe draws it.
     `JUMP_AHEAD` is a value chosen before the turn that is said at once as the next bid: only lampe draws it.
@@ -84,7 +82,6 @@ class Family(StrEnum):
     SKAT_TAG = "the tag on the cards taken from the skat"
     KONTRA = "Kontra and Re"
     EARLY_END = "early ends and open cards"
-    RULE_CHIPS = "rule chips"
     BID_CHIPS = "bid chips"
     RESULT = "result"
     SERIES = "series"
@@ -92,7 +89,6 @@ class Family(StrEnum):
     NEWEST_FIRST = "the list of games names the newest game first"
     REACTIONS = "reactions"
     STAMP_LEAVES = "today's stamp of a word, which leaves the felt after its moment"
-    TODAYS_RESULT_CARD = "today's result card, read through the old surface's readers"
     THROWN = "thrown emotes"
     CALL = "call"
     CALL_PAGE = "the framed page's header, menu and fit"

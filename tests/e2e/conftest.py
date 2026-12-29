@@ -201,23 +201,13 @@ FAMILY_OF_MODULE = {
     "test_table_reckoning": frozenset({Family.RESULT}),
     "test_table_resign_in": frozenset({Family.FRAME, Family.PAGE_STATES}),
     "test_table_restart": frozenset({Family.HAND, Family.TRICK, Family.PAGE_STATES}),
-    # Its reads of today's result card keep the module on today's surface until they are routed or go with it.
     "test_table_result": frozenset(
-        {
-            Family.SEATS,
-            Family.HAND,
-            Family.TRICK,
-            Family.RESULT,
-            Family.REACTIONS,
-            Family.TODAYS_RESULT_CARD,
-            Family.FRAME,
-            Family.AGENTS,
-        }
+        {Family.SEATS, Family.HAND, Family.TRICK, Family.RESULT, Family.REACTIONS, Family.FRAME, Family.AGENTS}
     ),
     "test_table_result_count": frozenset({Family.RESULT}),
     # Chairs make the module lampe-only: the course in the result card is the new look's.
     "test_table_result_course": frozenset({Family.CHAIRS, Family.RESULT, Family.SERIES}),
-    "test_table_rules": frozenset({Family.FRAME, Family.RULE_CHIPS}),
+    "test_table_rules": frozenset({Family.FRAME}),
     "test_table_running_points": frozenset({Family.HAND, Family.TRICK}),
     "test_table_seats": frozenset({Family.SEATS}),
     "test_table_series": frozenset(

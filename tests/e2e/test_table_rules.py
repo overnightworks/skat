@@ -8,24 +8,31 @@ from playwright.sync_api import Locator, Page, expect
 from skat.web.tables import TABLES_PATH
 from skat.web.words import SOURCE_LANGUAGE, text
 from tests.e2e.support.browser import record_page_errors
-from tests.e2e.support.people import DESKTOP, WIDTHS
+from tests.e2e.support.call_frame import FRAME, in_the_greeting_call, table_url
+from tests.e2e.support.looks import Family, Look, on_its_look
+from tests.e2e.support.people import DESKTOP, PHONE, WIDTHS
 from tests.e2e.support.raw_http import RawSession
 from tests.e2e.support.result_card import loosely
-from tests.e2e.support.table_menu import menu_button
-from tests.e2e.support.tables import watch
+from tests.e2e.support.table_menu import menu_button, menu_key
+from tests.e2e.support.tables import chair_of, sit_through_the_api, watch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from playwright.sync_api import FrameLocator
+
+    from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
     from tests.support.signed_in import SignedInMember
 
 pytestmark = pytest.mark.e2e
 
 CHIPS = text(SOURCE_LANGUAGE, "rules.button")
+TAP_TARGET = 44
 CLOSE = text(SOURCE_LANGUAGE, "rules.close")
 OFFICIAL = text(SOURCE_LANGUAGE, "rules.chipOfficial")
 
+EVERY_GIVING_UP = {"partner_agrees": True, "any_time": True, "refusing_costs_schneider": True}
 RUNNING_POINTS_ONLY = {"show_running_points": True}
 KONTRA_AND_BOCK = {
     "show_running_points": True,
@@ -102,6 +109,26 @@ def expect_the_chips(person: Page, *chips: str) -> None:
 
 def sheet_of(person: Page) -> Locator:
     return person.get_by_role("dialog", name=word("rules.title"), exact=True)
+
+
+def rules_row_opener(person: Page) -> Locator:
+    """The control the focus returns to once the sheet the menu's row opened is closed."""
+    return on_its_look(person, Family.FRAME, {Look.TODAY: chips_of, Look.LAMPE: menu_key})(person)
+
+
+def open_and_close_the_sheet_by_the_menus_row(person: Page | FrameLocator) -> None:
+    menu_button(person, word("rules.title")).click()
+    expect(sheet_of(person)).to_be_visible()
+    expect(sheet_of(person).locator(".rrow b")).to_have_text(
+        [word("rules.namePoints"), word("rules.nameKontra"), word("rules.nameBock")]
+    )
+    sheet_of(person).get_by_role("button", name=CLOSE).click()
+    expect(sheet_of(person)).to_be_hidden()
+
+
+def lampe_alone(look: Look) -> None:
+    if look is Look.TODAY:
+        pytest.skip("today's bar keeps its chips during a hand, and only the new look writes the rules on the felt")
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
@@ -188,20 +215,67 @@ def test_the_sheet_lists_a_row_per_rule_and_closes_by_its_button_and_by_escape_w
 
 
 @pytest.mark.parametrize("form_factor", WIDTHS)
-def test_the_menus_rules_row_opens_the_sheet_and_the_focus_returns_to_the_chips(
+def test_the_menus_rules_row_opens_the_sheet_and_the_focus_returns_to_its_opener(
     looks_at: Callable[..., Page], form_factor: dict[str, Any]
 ) -> None:
     person = looks_at(form_factor, KONTRA_AND_BOCK)
 
-    menu_button(person, word("rules.title")).click()
+    open_and_close_the_sheet_by_the_menus_row(person)
 
+    expect(rules_row_opener(person)).to_be_focused()
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_a_seated_person_reads_the_rules_from_the_moment_the_table_opens(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    e2e_server: RunningServer,
+    form_factor: dict[str, Any],
+) -> None:
+    person = open_person(username="anna", **form_factor)
+    watch(person, e2e_server, open_through_the_api(e2e_server, member_of(person), KONTRA_AND_BOCK, str(uuid.uuid4())))
+
+    expect_the_chips(person, word("rules.chipPoints"), word("rules.chipKontra"), word("rules.chipBock"))
+    chips_of(person).click()
     expect(sheet_of(person)).to_be_visible()
-    expect(sheet_of(person).locator(".rrow b")).to_have_text(
-        [word("rules.namePoints"), word("rules.nameKontra"), word("rules.nameBock")]
-    )
-    sheet_of(person).get_by_role("button", name=CLOSE).click()
-    expect(sheet_of(person)).to_be_hidden()
-    expect(chips_of(person)).to_be_focused()
+
+
+def test_the_line_stands_not_during_a_hand_and_the_menus_row_opens_the_sheet(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    e2e_server: RunningServer,
+    look: Look,
+) -> None:
+    lampe_alone(look)
+    person = open_person(username="anna", **PHONE)
+    path = open_through_the_api(e2e_server, member_of(person), KONTRA_AND_BOCK, str(uuid.uuid4()))
+    watch(person, e2e_server, path)
+    expect(chips_of(person)).to_be_visible()
+
+    for seat, username in ((2, "ben"), (3, "cleo")):
+        sit_through_the_api(open_person(username=username), e2e_server, path, seat)
+
+    expect(chips_of(person)).to_have_count(0)
+    open_and_close_the_sheet_by_the_menus_row(person)
+
+
+def test_the_line_stands_not_in_a_calls_frame_and_the_menus_row_opens_the_sheet(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    browser_coverage: BrowserCoverage,
+    framing_server: RunningServer,
+    look: Look,
+) -> None:
+    lampe_alone(look)
+    opener = open_person(username="anna", server=framing_server)
+    path = open_through_the_api(framing_server, member_of(opener), KONTRA_AND_BOCK, str(uuid.uuid4()))
+    visitor = open_person(username="dora", server=framing_server, **PHONE)
+
+    with in_the_greeting_call(visitor, browser_coverage, framing_server, table_url(framing_server, path), greets=True):
+        framed = visitor.frame_locator(FRAME)
+        expect(framed.get_by_text(word("table.waitingForPlayers"), exact=True)).to_be_visible()
+        expect(framed.get_by_role("button", name=CHIPS)).to_have_count(0)
+        open_and_close_the_sheet_by_the_menus_row(framed)
 
 
 def test_the_chips_are_reached_by_tab_and_opened_by_enter(looks_at: Callable[..., Page]) -> None:
@@ -255,3 +329,37 @@ def test_a_table_opened_with_every_rule_reads_all_its_rows(
     expect(bock.nth(0)).to_have_text(
         word("rules.bockTriggers", triggers=f"{', '.join(trigger_words[:-1])} und {trigger_words[-1]}")
     )
+
+
+def box_of(located: Locator) -> tuple[float, float, float, float]:
+    box = located.bounding_box()
+    assert box is not None
+    return box["x"], box["y"], box["x"] + box["width"], box["y"] + box["height"]
+
+
+def overlap(first: Locator, second: Locator) -> bool:
+    left, top, right, bottom = box_of(first)
+    other_left, other_top, other_right, other_bottom = box_of(second)
+    return left < other_right and other_left < right and top < other_bottom and other_top < bottom
+
+
+@pytest.mark.parametrize("form_factor", WIDTHS)
+def test_the_line_covers_no_plate_and_no_key_of_a_free_chair_with_every_rule_on(
+    looks_at: Callable[..., Page], look: Look, form_factor: dict[str, Any]
+) -> None:
+    lampe_alone(look)
+    person = looks_at(form_factor, {"show_running_points": True, **EVERY_RULE, "give_up": EVERY_GIVING_UP})
+    line = chips_of(person)
+
+    expect_the_chips(
+        person,
+        *(word(f"rules.chip{rule}") for rule in ("Points", "Kontra", "Ramsch", "Bock", "Refusal", "GiveUp")),
+    )
+    assert box_of(line)[3] - box_of(line)[1] >= TAP_TARGET
+    chairs = [chair_of(person, seat) for seat in (1, 2, 3)]
+    # The new look's plate only groups its words; the card around it is what a person sees as the plate.
+    plates = [chair.locator(".card") for chair in chairs]
+    keys = [key for chair in chairs for key in chair.get_by_role("button").all()]
+    assert keys
+    for covered in (*plates, *keys):
+        assert not overlap(line, covered), covered

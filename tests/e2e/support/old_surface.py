@@ -446,10 +446,6 @@ def standing_bid_read_aloud(scope: Scope) -> Locator:
 ACTIONS = ".actions"
 
 
-def note(scope: Scope) -> Locator:
-    return scope.locator(".note")
-
-
 def announcement(scope: Scope) -> Locator:
     """What the table says aloud: the one status of the page that is not hidden."""
     return scope.get_by_role("status")
@@ -506,33 +502,6 @@ SERIES_COUNT = ".series-count"
 
 def result_card(scope: Scope) -> Locator:
     return scope.locator(RESULT_CARD)
-
-
-def result_stamp(scope: Scope) -> Locator:
-    return result_card(scope).locator(RESULT_LINES[ResultLine.STAMP])
-
-
-def result_stamp_author(scope: Scope) -> Locator:
-    return result_stamp(scope).locator(".by")
-
-
-def reckoning_tiles(scope: Scope) -> Locator:
-    return result_card(scope).locator(RESULT_LINES[ResultLine.ROW])
-
-
-def reckoning_names(scope: Scope) -> Locator:
-    return result_card(scope).locator(RESULT_LINES[ResultLine.NAME])
-
-
-def reckoning_name(scope: Scope, seat: int) -> Locator:
-    return result_card(scope).locator(
-        f"{RESULT_LINES[ResultLine.ROW]}[{SEAT_ATTRIBUTE}='{seat}'] {RESULT_LINES[ResultLine.NAME]}"
-    )
-
-
-def gone_note(scope: Scope, seat: int) -> Locator:
-    """The note in the seat's reckoning name that its person left the series."""
-    return reckoning_name(scope, seat).locator("em")
 
 
 def series_count(scope: Scope) -> Locator:
