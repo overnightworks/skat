@@ -257,7 +257,7 @@ def test_another_member_opening_the_link_sees_the_opener_in_chair_one_and_no_cha
 def test_a_member_may_open_any_number_of_tables_each_under_a_link_of_its_own(
     open_person: Callable[..., Page], e2e_server: RunningServer, page_errors: list[str]
 ) -> None:
-    person = record_page_errors(open_person(username="anna", **DESKTOP), page_errors)
+    person = record_page_errors(open_person(**DESKTOP), page_errors)
     before = table_count(e2e_server)
 
     first = open_new_table(person, e2e_server)
