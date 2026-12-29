@@ -252,12 +252,13 @@
 }
 
 [data-look="lampe"] .plaque .rules-key .rule {
+    display: flex;
+    gap: calc(6 * var(--u));
     white-space: nowrap;
 }
 
 [data-look="lampe"] .plaque .rules-key .rule:not(:last-child)::after {
     content: "·";
-    margin-left: calc(6 * var(--u));
 }
 
 [data-look="lampe"] .plaque .rules-key b {
