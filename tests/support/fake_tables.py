@@ -46,8 +46,9 @@ from tests.support.seated_tables import MOZART, table_id_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
+    from agents.calling import BookEntry
+
     from skat.table.game_cards import GameCards
-    from skat.table.member_place import BookEntry
     from skat.table.records import PlayedSeries
 
 
@@ -206,7 +207,7 @@ class FakeTableStore:
         self.last_played_at.pop(table_id.value, None)
         self.opener_names.pop(table_id.value, None)
         self.next_deals.pop(table_id.value, None)
-        self.book = {key: entry for key, entry in self.book.items() if entry.table_id != table_id}
+        self.book = {key: entry for key, entry in self.book.items() if key[0] != table_id.value}
         self.receipts = {
             key: receipt
             for key, receipt in self.receipts.items()
@@ -396,14 +397,20 @@ class FakeTableStore:
     def locked_book_entry(self, table_id: TableId, agent_account: str) -> BookEntry | None:
         return self.book.get((table_id.value, agent_account))
 
-    def locked_book_entries_of(self, agent_account: str) -> tuple[BookEntry, ...]:
-        return tuple(entry for (_, account), entry in sorted(self.book.items()) if account == agent_account)
+    def locked_book_entries_of(self, agent_account: str) -> dict[TableId, BookEntry]:
+        return {
+            TableId(at_table): entry
+            for (at_table, account), entry in sorted(self.book.items())
+            if account == agent_account
+        }
 
-    def locked_book_entries_at(self, table_id: TableId) -> tuple[BookEntry, ...]:
-        return tuple(entry for (at_table, _), entry in sorted(self.book.items()) if at_table == table_id.value)
+    def locked_book_entries_at(self, table_id: TableId) -> dict[str, BookEntry]:
+        return {
+            account: entry for (at_table, account), entry in sorted(self.book.items()) if at_table == table_id.value
+        }
 
-    def save_book_entry(self, entry: BookEntry) -> None:
-        self.book[entry.table_id.value, entry.agent_account] = entry
+    def save_book_entry(self, table_id: TableId, agent_account: str, entry: BookEntry) -> None:
+        self.book[table_id.value, agent_account] = entry
 
     def book_accounts_at(self, table_id: TableId) -> frozenset[str]:
         return frozenset(account for (at_table, account) in self.book if at_table == table_id.value)

@@ -6,11 +6,11 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
+from agents.calling import NO_BOOK_ENTRY
 from sqlalchemy.exc import IntegrityError
 
 from skat.engine.baguette import GAMES_IN_A_BAGUETTE
 from skat.store.tables import PostgresTableTransactions
-from skat.table.member_place import BookEntry
 from skat.table.records import BaguetteOptions, Ending, EndReason, HandProgress, Receipt, Series, TableOptions
 from skat.table.rules import CREATE_TABLE_COMMAND, EmptyWait
 from skat.table.transactions import DuplicateReceiptError, HeldChair, TableTransactions
@@ -367,7 +367,7 @@ class TestReceiptsAndRollback:
                 transaction.store_next_deal(record.id, -5, replace=True)
                 transaction.store_ask_due(record.id, NOW)
                 transaction.stamp_empty_since(record.id)
-                transaction.save_book_entry(BookEntry(record.id, "account-mozart"))
+                transaction.save_book_entry(record.id, "account-mozart", NO_BOOK_ENTRY)
                 transaction.add_table(a_table(table_id=table_id_of(2)), ANNA.display_name)
                 transaction.save_table(after_the_first_game(other), played_at=None)
                 transaction.store_ask_due(other.id, NOW)
@@ -414,7 +414,7 @@ class TestEndingATable:
         left(transactions, record, ANNA, -5)
         paused(transactions, record, -5)
         with transactions.begin() as transaction:
-            transaction.save_book_entry(BookEntry(record.id, "account-mozart"))
+            transaction.save_book_entry(record.id, "account-mozart", NO_BOOK_ENTRY)
 
         ended_at(transactions, record.id)
 
