@@ -67,7 +67,7 @@ PLAY_CARD_TOOL: Final = "play_card"
 # The `auction_` prefix keeps the forehand's "Spielen" apart from `play_card`.
 AUCTION_BID_TOOL: Final = "auction_bid"
 AUCTION_HOLD_TOOL: Final = "auction_hold"
-AUCTION_PASS_TOOL: Final = "auction_pass"  # noqa: S105 - the word for dropping out of the auction and no password
+AUCTION_PASS_TOOL: Final = "auction_pass"
 AUCTION_PLAY_TOOL: Final = "auction_play"
 AUCTION_PLAN_TOOL: Final = "auction_plan"
 GIVE_UP_GAME_TOOL: Final = "give_up_game"

@@ -306,7 +306,7 @@ class TestNewSeries:
         record = read(transactions, ended_series)
         rewritten = replace(record, version=record.version + 1, game_list=(), series=Series(3, deals))
         if dealt:
-            source = random.Random(3)  # noqa: S311 - a seeded source makes the deal reproducible
+            source = random.Random(3)
             rewritten = replace(rewritten, hand=deal(source), dealer=1, progress=HandProgress())
 
         with pytest.raises(StepLogRewrittenError):

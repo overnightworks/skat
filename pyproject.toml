@@ -94,9 +94,14 @@ external = ["S", "T20"]
 allowed-confusables = ["×"]
 
 [tool.ruff.lint.flake8-type-checking]
-runtime-evaluated-decorators = ["fastapi.APIRouter.api_route", "fastapi.APIRouter.get"]
-# pydantic reads a model's field types at runtime
-runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+# FastAPI reads the parameter types of a route, and of a command route's mapping, at runtime
+runtime-evaluated-decorators = [
+    "fastapi.APIRouter.api_route",
+    "fastapi.APIRouter.get",
+    "skat.web.command_routes.command_route",
+]
+# pydantic reads a model's field types at runtime; ruff does not follow a base class into another module
+runtime-evaluated-base-classes = ["pydantic.BaseModel", "skat.web.tables.CommandRequest"]
 
 # import-linter names no submodule of an external package, so this is the rule that keeps webauth's single-process
 # limiter, which lives in one process's memory, out of Skat's code.

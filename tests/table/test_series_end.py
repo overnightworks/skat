@@ -128,7 +128,7 @@ class TestDecideAgreeToEnd:
         [
             pytest.param(between_games(), DORA, Refusal.NOT_SEATED, id="a-viewer-without-a-chair"),
             pytest.param(
-                replace(between_games(), series=None, hand=deal(random.Random(3))),  # noqa: S311 - a seeded source makes the deal reproducible
+                replace(between_games(), series=None, hand=deal(random.Random(3))),
                 DORA,
                 Refusal.NOT_SEATED,
                 id="a-viewer-at-a-table-without-a-series-during-a-hand",
@@ -145,7 +145,7 @@ class TestDecideAgreeToEnd:
                 between_games(series=Series(12, 4, ended_early=True)), ANNA, Refusal.SERIES_OVER, id="an-early-end"
             ),
             pytest.param(
-                replace(between_games(), hand=deal(random.Random(3))),  # noqa: S311 - a seeded source makes the deal reproducible
+                replace(between_games(), hand=deal(random.Random(3))),
                 ANNA,
                 Refusal.HAND_RUNNING,
                 id="a-running-hand",
@@ -157,7 +157,7 @@ class TestDecideAgreeToEnd:
                 id="before-the-first-deal",
             ),
             pytest.param(
-                replace(between_games(), hand=deal(random.Random(3)), series=Series(12, 12)),  # noqa: S311 - a seeded source makes the deal reproducible
+                replace(between_games(), hand=deal(random.Random(3)), series=Series(12, 12)),
                 ANNA,
                 Refusal.HAND_RUNNING,
                 id="a-running-last-hand-is-no-end-yet",
@@ -309,7 +309,7 @@ class TestDecideStopPlaying:
             pytest.param(replace(at_the_series_end(), series=None), ANNA, Refusal.NO_SERIES, id="no-series"),
             pytest.param(between_games(), ANNA, Refusal.SERIES_NOT_OVER, id="between-two-games"),
             pytest.param(
-                replace(at_the_series_end(), hand=deal(random.Random(3))),  # noqa: S311 - a seeded source makes the deal reproducible
+                replace(at_the_series_end(), hand=deal(random.Random(3))),
                 ANNA,
                 Refusal.SERIES_NOT_OVER,
                 id="a-hand-runs-at-the-last-game",
@@ -436,6 +436,6 @@ class TestAnswersRunOutOfTime:
     def test_a_deal_clears_the_ask_of_the_series_before(self):
         table = at_the_series_end(1, 2, 3, asked_at=END_ASKED_AT)
 
-        dealt_table = dealt_next(table, drawn_hand(table, random.Random(3)))  # noqa: S311 - a seeded source makes the deal reproducible
+        dealt_table = dealt_next(table, drawn_hand(table, random.Random(3)))
 
         assert dealt_table.series.new_series_asked_at is None

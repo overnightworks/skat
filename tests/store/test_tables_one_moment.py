@@ -30,7 +30,7 @@ def run_in_thread(work):
 class TestOneMomentRead:
     @pytest.fixture
     def dealt(self, engine):
-        dealing = TableService(PostgresTableTransactions(engine), random_source=random.Random(8))  # noqa: S311 - seeded
+        dealing = TableService(PostgresTableTransactions(engine), random_source=random.Random(8))
         table_id = seated_table(dealing, "dealt").value
         return read(PostgresTableTransactions(engine), table_id)
 

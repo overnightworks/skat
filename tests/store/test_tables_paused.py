@@ -21,7 +21,7 @@ LATER = DEALT_AT + timedelta(days=2)
 
 @pytest.fixture
 def service(transactions):
-    return TableService(transactions, random_source=random.Random(8), now=lambda: DEALT_AT)  # noqa: S311 - a seeded source makes the deal reproducible
+    return TableService(transactions, random_source=random.Random(8), now=lambda: DEALT_AT)
 
 
 @pytest.fixture

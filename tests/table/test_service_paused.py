@@ -53,7 +53,7 @@ class Scene(ServiceScene):
         self.service = TableService(
             self.store,
             new_table_id=lambda: TableId(f"{next(numbers):032x}"),
-            random_source=random.Random(1),  # noqa: S311 - a seeded source makes the deal reproducible
+            random_source=random.Random(1),
             now=lambda: self.now,
         )
         self.table_id = seated_table(

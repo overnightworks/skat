@@ -50,7 +50,7 @@ def weiter(ordinal: int = 2, command_id: str = "command-weiter", series: int = 1
 
 
 def the_next_deal(table: TableRecord) -> TableRecord:
-    return dealt_next(table, drawn_hand(table, random.Random(2)))  # noqa: S311 - a seeded source makes the deal reproducible
+    return dealt_next(table, drawn_hand(table, random.Random(2)))
 
 
 class TestDecideReady:
@@ -166,7 +166,7 @@ class TestDecideContinues:
         assert decision.table == table
 
     def test_a_hand_that_runs_leaves_the_chair_not_ready(self):
-        running = replace(agents_pending(), hand=deal(random.Random(1)), game_list=())  # noqa: S311 - a seeded source makes the deal reproducible
+        running = replace(agents_pending(), hand=deal(random.Random(1)), game_list=())
 
         decision = decide_continues(running, BEN)
 
@@ -322,7 +322,7 @@ class TestDecideNewSeries:
                 id="a-passed-in-hand-mid-series",
             ),
             pytest.param(
-                replace(at_the_end(), hand=deal(random.Random(3))),  # noqa: S311 - a seeded source makes the deal reproducible
+                replace(at_the_end(), hand=deal(random.Random(3))),
                 id="a-hand-runs-at-the-last-game",
             ),
         ],

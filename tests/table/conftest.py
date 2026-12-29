@@ -14,7 +14,7 @@ def store() -> FakeTableStore:
 
 @pytest.fixture
 def service(store: FakeTableStore) -> TableService:
-    return TableService(store, random_source=random.Random(8))  # noqa: S311 - a seeded source makes the deal reproducible
+    return TableService(store, random_source=random.Random(8))
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Final
 from skat.table.hand_abort import AGREE_TO_ABORT, REFUSE_TO_ABORT, AbortVoteCommand
 from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import AGREE_TO_ABORT_HAND_MARK, REFUSE_TO_ABORT_HAND_MARK
-from skat.web.tables import CommandRequest, TableIdInPath  # noqa: TC001 - FastAPI reads the mapping's parameter types at runtime
+from skat.web.tables import CommandRequest, TableIdInPath
 
 if TYPE_CHECKING:
     from fastapi import APIRouter

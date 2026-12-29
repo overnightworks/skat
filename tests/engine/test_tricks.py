@@ -112,7 +112,7 @@ def play_out(state: Playing) -> Playing:
 
 
 def played_out_game(seed: int, kind: GameKind) -> Playing:
-    the_deal = deal(random.Random(seed))  # noqa: S311 - seeded shuffle keeps the deal reproducible
+    the_deal = deal(random.Random(seed))
     declarer = list(Position)[seed % 3]
     return play_out(start_play(declared_by(the_deal, declarer, kind), the_deal))
 
@@ -320,7 +320,7 @@ def test_a_card_against_the_duty_to_follow_raises_naming_the_refusal_and_the_pla
 
 def test_a_thirty_first_card_raises_naming_the_refusal_and_the_place() -> None:
     log = (*card_log(played_out_game(2, HERZ)), CardPlayed(FOREHAND, KARO_SEVEN))
-    the_deal = deal(random.Random(2))  # noqa: S311 - seeded shuffle keeps the deal reproducible
+    the_deal = deal(random.Random(2))
     start = start_play(declared_by(the_deal, list(Position)[2 % 3], HERZ), the_deal)
     with pytest.raises(ValueError, match=r"step 31.*over"):
         playing_after(start, log)

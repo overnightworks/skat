@@ -7,8 +7,9 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from agents.mcp_server.redis_place_store import RedisPlaceStore
-from redis import Redis
+from redis import from_url
 from redis.asyncio import Redis as AsyncRedis
+from redis.asyncio import from_url as async_from_url
 from redis.asyncio.retry import Retry as AsyncRetry
 from redis.backoff import ExponentialBackoff
 from redis.retry import Retry
@@ -38,8 +39,7 @@ _WAKE_RETRIES: Final = 3
 
 def shared_rate_limits(redis_url: str) -> RedisRateLimitBackend:
     """The sign-in and request limits that every pod spends from together."""
-    # redis-py's `from_url` leaves its keyword arguments untyped.
-    client = Redis.from_url(  # pyright: ignore[reportUnknownMemberType]
+    client = from_url(
         redis_url,
         socket_timeout=_RATE_LIMIT_TIMEOUT_SECONDS,
         socket_connect_timeout=_RATE_LIMIT_TIMEOUT_SECONDS,
@@ -52,7 +52,7 @@ def _shared_async_client(redis_url: str) -> AsyncRedis:
     """The client of the wake channel, the place store and the stream leases. Its timeouts let a publish fail on a
     Redis that stays silent, and its retry lets a pod's re-read at a resubscribe survive a Redis restart.
     """
-    return AsyncRedis.from_url(  # pyright: ignore[reportUnknownMemberType]
+    return async_from_url(
         redis_url,
         socket_timeout=_WAKE_TIMEOUT_SECONDS,
         socket_connect_timeout=_WAKE_TIMEOUT_SECONDS,

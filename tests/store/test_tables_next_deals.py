@@ -60,7 +60,7 @@ def version_of(stored, transactions, table_id):
 def deals_as_the_release_before_does(transaction, table_id):
     """The release before's deal: under the row lock, a new hand saved, and no pause row dropped, as it knows none."""
     table = transaction.locked_table(table_id)
-    transaction.save_table(dealt_next(table, drawn_hand(table, random.Random(3))), played_at=None)  # noqa: S311 - a seeded source makes the deal reproducible
+    transaction.save_table(dealt_next(table, drawn_hand(table, random.Random(3))), played_at=None)
 
 
 @pytest.fixture

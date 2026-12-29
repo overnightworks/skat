@@ -25,7 +25,7 @@ def waits_for(scene, person):
 
 
 def the_deal_gives_anna_the_turn(seed):
-    scene = Scene(TableService(FakeTableStore(), random_source=Random(seed)))  # noqa: S311 - a seeded generator repeats the deal
+    scene = Scene(TableService(FakeTableStore(), random_source=Random(seed)))
     table_id = scene.open_table(ANNA)
     scene.sit(BEN, table_id, 2)
     scene.sit(CLEO, table_id, 3)
@@ -39,7 +39,7 @@ def a_seed_where_the_deal_gives_anna_the_turn():
 @pytest.fixture
 def scene():
     seed = a_seed_where_the_deal_gives_anna_the_turn()
-    return Scene(TableService(FakeTableStore(), random_source=Random(seed)))  # noqa: S311 - a seeded generator repeats the deal
+    return Scene(TableService(FakeTableStore(), random_source=Random(seed)))
 
 
 def deal_at_a_table_of_three(scene):

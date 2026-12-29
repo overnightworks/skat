@@ -45,8 +45,8 @@ SPEECH_VOICE: Final = "ryan"
 SPEECH_FORMAT: Final = "wav"
 SPEECH_TIMEOUT_SECONDS: Final = 60
 SERVICE_VARIABLE: Final = "SPEECH_URL"
-WORKLOAD_TOKEN_VARIABLE: Final = "SPEECH_WORKLOAD_TOKEN"  # noqa: S105 - the name of an environment variable and no secret
-PERSON_TOKEN_VARIABLE: Final = "SPEECH_PERSON_TOKEN"  # noqa: S105 - the name of an environment variable and no secret
+WORKLOAD_TOKEN_VARIABLE: Final = "SPEECH_WORKLOAD_TOKEN"
+PERSON_TOKEN_VARIABLE: Final = "SPEECH_PERSON_TOKEN"
 # Trims the silence on both ends; the second pair works on the reversed audio.
 TRIM_FILTER: Final = (
     "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
