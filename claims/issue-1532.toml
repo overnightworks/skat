@@ -1,8 +1,0 @@
-claim_id = "7b83573592324fda9fb8ed2794ab838a"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "f139d0f48a3beceec88d4c001154497c89cdbb23"
-branch = "claude/issue-1532-built-sql-text-becomes-static-text-with"
-scope = ["src/skat/store/migrations/operator_set.py", "src/skat/store/migrations/versions/0048_series.py", "src/skat/store/migrations/versions/0065_hand_log_backfill.py", "tests/store/test_game_list.py", "tests/store/test_migrate_bock.py", "tests/store/test_migrate_game_ending.py", "tests/store/test_migrate_game_history.py", "tests/store/test_migrate_give_up_refusal.py", "tests/store/test_migrate_give_up_rules.py", "tests/store/test_migrate_grand_hand.py", "tests/store/test_migrate_held_in_hand.py", "tests/store/test_migrate_kontra_no_words.py", "tests/store/test_migrate_member_book.py", "tests/store/test_migrate_pushing.py", "tests/store/test_migrate_ramsch.py", "tests/store/test_migrate_ramsch_in_bock_rounds.py", "tests/store/test_migrate_series.py", "tests/support/migrations.py", "tests/support/step_tables.py"]
-opened_commit = "aaa185f656fe717e1d98b217a01e69b15594ab04"
-whole_reason = "The slice is one kind of comment gone from three migrations and the tests that build SQL; a part of it leaves the gate as red as none."
