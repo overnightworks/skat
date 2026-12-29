@@ -1,0 +1,8 @@
+claim_id = "446fcd63d0684d07a1eae40f5d532f08"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "0775dc7c3f5ea9bde6d6f53374a6f7db094d6e87"
+branch = "claude/issue-1546-r-every-viewer-reads-the-table-s-rules-a"
+scope = ["frontend/src/lib/looks/lampe/Auction.svelte", "frontend/src/lib/looks/lampe/auction.css", "frontend/src/lib/table/RulesKey.svelte", "frontend/src/lib/table/auction.test.ts", "frontend/src/lib/table/auction.ts", "tests"]
+opened_commit = "075ab4d522d471366562050700db5adca3a55f97"
+whole_reason = "The two modules can leave today's surface only once the new look draws what they read."
