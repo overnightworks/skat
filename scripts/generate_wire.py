@@ -18,12 +18,12 @@ from pydantic.json_schema import GenerateJsonSchema
 from skat.engine.bidding import VALID_BIDS, BidRefusal
 from skat.engine.bock import BockOverlap, BockTrigger
 from skat.engine.cards import DECK, Card, Rank, Suit
-from skat.engine.declaration import DeclarationRefusal
+from skat.engine.declaration import SKAT_SIZE, DeclarationRefusal
 from skat.engine.games import GameKind, Trump
 from skat.engine.kontra import KontraDeadline, KontraReach, KontraRefusal, KontraSayer, Word
 from skat.engine.ramsch import RAMSCH_PLAYS_AS, DurchmarschRule, JungfrauRule, RamschScoring
 from skat.engine.schieberamsch import GrandHandRule, PushingRule, PushRefusal
-from skat.engine.tricks import ALL_POINTS, PlayRefusal
+from skat.engine.tricks import ALL_POINTS, TRICKS_IN_A_GAME, PlayRefusal
 from skat.engine.value import Level
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.auction import AuctionAction
@@ -502,7 +502,14 @@ def render() -> str:
             ("SERIES_LENGTH_DEFAULT", SERIES_LENGTH_DEFAULT),
         )
     )
-    chairs = f"export const CHAIRS_PER_TABLE = {CHAIRS_PER_TABLE};\n"
+    table_sizes = "".join(
+        f"export const {name} = {value};\n"
+        for name, value in (
+            ("CHAIRS_PER_TABLE", CHAIRS_PER_TABLE),
+            ("SKAT_SIZE", SKAT_SIZE),
+            ("TRICKS_IN_A_GAME", TRICKS_IN_A_GAME),
+        )
+    )
     ask_again_after = f"export const ASK_AGAIN_AFTER = {ASK_AGAIN_AFTER:g};\n"
     rule_set_name_max = f"export const RULE_SET_NAME_MAX = {RULE_SET_NAME_MAX};\n"
     stream_heartbeat = f"export const STREAM_HEARTBEAT_SECONDS = {STREAM_HEARTBEAT_SECONDS};\n"
@@ -514,7 +521,7 @@ def render() -> str:
         + valid_bids
         + all_points
         + series_length
-        + chairs
+        + table_sizes
         + ask_again_after
         + rule_set_name_max
         + stream_heartbeat

@@ -18,7 +18,7 @@ from skat.table.awaiting import awaits_you
 from skat.table.member_place import agents_seated_at
 from skat.table.nudging import own_nudges
 from skat.table.records import EntryTraces, TableId, TableRecord
-from skat.table.rules import seat_of
+from skat.table.rules import seat_of, seated_accounts
 from skat.table.views import TableView, view_of
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ def member_view_of(table: TableRecord, account_id: str, present: frozenset[str],
     """The view of the account that holds a chair at the table, `now` being the clock the chairs' statements are read
     on; None for an account that holds no chair.
     """
-    if account_id not in {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}:
+    if account_id not in seated_accounts(table):
         return None
     view = view_of(table, account_id, present, now=now)
     if not awaits_you(view):

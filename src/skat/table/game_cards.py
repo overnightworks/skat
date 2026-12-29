@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from skat.engine.cards import DECK
-from skat.engine.deal import SEATS, positions_from, seats_from
+from skat.engine.deal import SEATS, positions_from, seat_after, seats_from
 from skat.engine.declaration import TakeSkat
 from skat.engine.narrowing import present
 from skat.engine.ramsch import RamschPlayedOut
@@ -50,13 +50,9 @@ def put_away_in_order(put_away: Iterable[SeatedCard]) -> tuple[SeatedCard, ...]:
     return tuple(sorted(put_away, key=lambda each: (each.seat, DECK.index(each.card))))
 
 
-def _seat_after(leader: int, places: int) -> int:
-    return SEATS[(SEATS.index(leader) + places) % len(SEATS)]
-
-
 def _seated_trick(trick: CompletedTrick, seats: Mapping[Position, int]) -> tuple[SeatedCard, ...]:
     leader = seats[trick.leader]
-    return tuple(SeatedCard(_seat_after(leader, place), card) for place, card in enumerate(trick.cards))
+    return tuple(SeatedCard(seat_after(leader, place), card) for place, card in enumerate(trick.cards))
 
 
 def _put_away_of(

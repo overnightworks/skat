@@ -42,6 +42,7 @@ from skat.table.rules import (
     series_number_of,
     series_over,
     waiting_seat_of,
+    watcher_count,
 )
 from skat.table.turn_state import TurnStateView, turn_state_view_of
 
@@ -439,12 +440,11 @@ def view_of(
     """
     if isinstance(table, EndedTable):
         return _ended_view_of(table)
-    seated = {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}
     hand_view, chair_hands = _hand_views(table, viewer_account_id)
     return TableView(
         id=table.id.value,
         version=table.version,
-        watchers=len(connected_accounts - seated),
+        watchers=watcher_count(table, connected_accounts),
         chairs=_chair_views(table, viewer_account_id, connected_accounts, chair_hands, now),
         hand=hand_view,
         passed_in=_passed_in_view(table),

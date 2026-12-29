@@ -2,6 +2,7 @@ import type { Bubble } from "./auctionMarks.ts";
 import { stampOf, type SaidWord, type Stamp } from "./kontra.ts";
 import { handWaits } from "./openChair.ts";
 import { declaredResult, resultIsGood } from "./result.ts";
+import { CHAIRS_PER_TABLE } from "./wire.ts";
 import {
     type Announcement,
     type AuctionAction,
@@ -16,8 +17,6 @@ import {
 } from "../routes/(start)/tables.ts";
 import { seatsInTurnFrom } from "./turnOrder.ts";
 import { nudgedChairs } from "../routes/(start)/nudge.ts";
-
-const SEATS_AT_A_TABLE = 3;
 
 // What a chair said in the auction that the table shows: a bid or a hold with its value, or a pass.
 export type BidWord = { action: Exclude<AuctionAction, "play">; value: number | null };
@@ -347,7 +346,7 @@ function completingCards(seen: SeatedCard[], chairs: Chair[], completed: LastTri
     const seats = seatsInTurnFrom(chairs, completed.leader_seat);
     const trick = completed.cards.map((card, index) => ({ seat: seats[index] as number, card }));
     const explained =
-        trick.length === SEATS_AT_A_TABLE &&
+        trick.length === CHAIRS_PER_TABLE &&
         sameJson(
             completed.cards.slice(0, seen.length),
             seen.map((seated) => seated.card),
