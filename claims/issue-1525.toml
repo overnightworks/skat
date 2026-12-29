@@ -1,8 +1,0 @@
-claim_id = "6b2f92a4612f455c82f82c092dd9a2d1"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "b3db5acc363aa814a522fc72308906fb978cd917"
-branch = "claude/issue-1525-two-tests-of-the-shared-test-support-a-p"
-scope = ["tests/e2e/test_call_mode_table.py", "tests/e2e/test_lobby_during_outage.py", "tests/e2e/test_table_closed_face.py", "tests/e2e/test_table_home.py", "tests/e2e/test_table_new_look_switch.py", "tests/e2e/test_tables.py", "tests/host/test_main_pod_killed.py", "tests/support/skat_process.py"]
-opened_commit = "d510ed4e0beae193acdf13bffa3ad97eeb86dfce"
-whole_reason = "Two causes of red CI in the test support, a few lines each; five of the paths are only checked for the same trap."
