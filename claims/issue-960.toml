@@ -1,0 +1,8 @@
+claim_id = "d12ed20bca03416ebbc16e831f6a02fa"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "b3db5acc363aa814a522fc72308906fb978cd917"
+branch = "claude/issue-960-the-lobby-takes-a-name-s-genitive-and-th"
+scope = ["frontend/src/lib/catalogs", "frontend/src/lib/words", "frontend/src/routes/(start)/lobby.test.ts", "frontend/src/routes/(start)/lobby.ts", "src/skat/table/lobby.py", "src/skat/web/words.py", "tests"]
+opened_commit = "d4b3ef302e76a8c57d08f52ebb0228ed10e8ee0d"
+whole_reason = "Both lobby facts move to their one owner, and the glyph's catalog change regenerates the word files with them."
