@@ -1,8 +1,0 @@
-claim_id = "9e49f806c3324af8958de83b89334629"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "9eddc287718394a782e59a93406ee8d203222f66"
-branch = "claude/issue-1535-the-python-comments-due-on-26-1-2027-go"
-scope = ["scripts/check_contraction_order.py", "scripts/record_voice.py", "src/skat/host/app.py", "src/skat/web/command_routes.py", "src/skat/web/lobby.py", "src/skat/web/member_place.py", "src/skat/web/seating.py", "src/skat/web/series_end.py", "src/skat/web/settings.py", "tests/host/test_main_crash_and_warning_lines.py", "tests/scripts/test_check_contraction_order.py", "tests/store/test_schema_values_one_release.py", "tests/support/in_memory_held_answers.py", "tests/support/in_memory_leases.py", "tests/support/in_memory_reactions.py", "tests/support/skat_process.py"]
-opened_commit = "f17aecfa5543ab7c08a1813e8001be0bb381e836"
-whole_reason = "Every Python comment of one due day goes in one change of about twenty lines; the ports it touches have one caller each."
