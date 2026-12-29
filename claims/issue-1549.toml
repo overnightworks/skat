@@ -1,0 +1,8 @@
+claim_id = "2a7233f3ca80457b9de58baec88b7f74"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "8e2cebd418d6dc3b7acd83208e98f2ce25ce190d"
+branch = "claude/issue-1549-the-frontend-s-dependency-notes-say-what"
+scope = [".github/dependabot.yml", "Dockerfile", "frontend/package.json", "frontend/patches/@sveltejs__vite-plugin-svelte@7.3.1.patch", "frontend/pnpm-lock.yaml", "frontend/pnpm-workspace.yaml"]
+opened_commit = "49edb19162bfd37afea2cfc363862028c6cda6f9"
+whole_reason = "The patch, its override and its copy into the image exist for one version of one package and go together."
