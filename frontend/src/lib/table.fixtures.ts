@@ -42,8 +42,8 @@ export function chairWith(seat: number, changes: Partial<Chair> = {}): Chair {
     };
 }
 
-// The three chairs as the viewer at `mine` sees them (no seat is a watcher's), with the changes of each seat by number.
-export function chairs(mine: number | null | undefined, changes: Record<number, Partial<Chair>> = {}): Chair[] {
+// The three chairs as the viewer at `mine` sees them (0 is a watcher), with the changes of each seat by number.
+export function chairs(mine: number, changes: Record<number, Partial<Chair>> = {}): Chair[] {
     return [1, 2, 3].map((seat) => chairWith(seat, { is_mine: seat === mine, ...changes[seat] }));
 }
 
@@ -52,7 +52,7 @@ export function tableWith(changes: Partial<Table> = {}): Table {
     return {
         id: TABLE_ID,
         version: 1,
-        chairs: chairs(undefined),
+        chairs: chairs(0),
         watchers: 0,
         reactions: [],
         offers: [],
