@@ -96,6 +96,9 @@ class TestSaying:
         [
             pytest.param(replace(kontra_table(), hand=None, dealer=None), FOREHAND, KONTRA, VERSION, Refusal.NO_HAND),
             pytest.param(
+                replace(kontra_table(), hand=None), FOREHAND, KONTRA, VERSION, Refusal.NO_HAND, id="the-hand-is-over"
+            ),
+            pytest.param(
                 replace(kontra_table(), hand=None, dealer=None, options=TableOptions()),
                 FOREHAND,
                 KONTRA,
@@ -578,24 +581,27 @@ class TestWhatEachViewerSees:
             assert view.factor == 4
 
     @pytest.mark.parametrize(
-        ("words", "expected"),
+        ("table", "expected"),
         [
-            pytest.param((), {FOREHAND: KONTRA, MIDDLEHAND: None, REARHAND: KONTRA}, id="before-any-word"),
+            pytest.param(kontra_table(), {FOREHAND: KONTRA, MIDDLEHAND: None, REARHAND: KONTRA}, id="before-any-word"),
             pytest.param(
-                (WordSaid(FOREHAND, KONTRA, 0),),
+                with_words(kontra_table(), WordSaid(FOREHAND, KONTRA, 0)),
                 {FOREHAND: None, MIDDLEHAND: RE, REARHAND: None},
                 id="after-kontra",
             ),
             pytest.param(
-                (WordSaid(FOREHAND, KONTRA, 0), WordSaid(MIDDLEHAND, RE, 0)),
+                with_words(kontra_table(), WordSaid(FOREHAND, KONTRA, 0), WordSaid(MIDDLEHAND, RE, 0)),
                 {FOREHAND: None, MIDDLEHAND: None, REARHAND: None},
                 id="after-re-at-kontra-re",
             ),
+            pytest.param(
+                kontra_table(options_of(KontraSayer.BIDDERS_ONLY), BIDDING_FOREHAND),
+                {FOREHAND: KONTRA, MIDDLEHAND: None, REARHAND: None},
+                id="only-the-opponent-who-bid-where-only-bidders-say-kontra",
+            ),
         ],
     )
-    def test_only_the_viewers_own_chair_gets_the_word_it_may_say_now(self, words, expected):
-        table = with_words(kontra_table(), *words)
-
+    def test_only_the_viewers_own_chair_gets_the_word_it_may_say_now(self, table, expected):
         mine = {
             position: kontra_view_of(table, playing_of(table), table.dealer, frozenset({position})).my_word
             for position in expected

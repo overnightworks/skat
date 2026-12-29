@@ -35,7 +35,6 @@ from tests.e2e.support.call_frame import (
     occupied_tile_boxes,
     pixel_at,
     sender_from_a_sibling,
-    serve_on_the_frame_site,
     table_url,
     wait_for_seats,
     watch_the_holes,
@@ -110,11 +109,6 @@ def the_call(
         expect(chairs_of(table)).to_have_count(THREE_CHAIRS)
         visitor.wait_for_function("window.messages.length >= 1")
         yield Call(visitor, table, path, tuple(others))
-
-
-@pytest.fixture(scope="module")
-def framing_server(e2e_server: RunningServer, tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningServer]:
-    yield from serve_on_the_frame_site(e2e_server, tmp_path_factory.mktemp("call-seats"), call_origin=CALL_ORIGIN)
 
 
 def seat_messages(call: Call) -> list[dict[str, Any]]:

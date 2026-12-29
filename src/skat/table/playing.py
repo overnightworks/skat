@@ -1,6 +1,6 @@
 import copy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Final
 
 from skat.engine.cards import DECK
 from skat.engine.deal import seats_from
@@ -60,7 +60,7 @@ if TYPE_CHECKING:
     from skat.engine.tricks import PlayedOut, PlayOutcome, Sides
     from skat.table.game_list import GameEntry
     from skat.table.kontra import KontraView
-    from skat.table.records import Actor
+    from skat.table.records import Actor, VersionedCommand
 
 
 @dataclass(frozen=True)
@@ -130,16 +130,6 @@ class DeclineGiveUpCommand:
     command_id: str
     table_id: str
     version: int
-
-
-class VersionedCommand(Protocol):
-    """A request that names the table and the version of it that the client saw."""
-
-    @property
-    def table_id(self) -> str: ...
-
-    @property
-    def version(self) -> int: ...
 
 
 def version_payload(command: VersionedCommand) -> str:
