@@ -973,6 +973,11 @@
         "sample": "none",
         "recut": false
       }
+    },
+    {
+      "run": "df6ffdd75a4949f3be677b72b619e7bf-4",
+      "start_tip": "cc1370cfad28724239d1debbacfeee6cd57b3796",
+      "follows": true
     }
   ]
 }
