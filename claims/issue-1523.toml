@@ -1,8 +1,0 @@
-claim_id = "1f65d89dfe8645ceb99064596c02d59c"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "495a75d0a5d3cc18f30dcbcbe268c61a90bfb9f8"
-branch = "claude/issue-1523-the-web-tests-of-the-series-end-and-of-k"
-scope = ["src/skat/table/playing.py", "tests/e2e/conftest.py", "tests/e2e/test_call_bar.py", "tests/e2e/test_call_greeting.py", "tests/e2e/test_call_mode_table.py", "tests/e2e/test_call_seats.py", "tests/e2e/test_table_lampe_layouts.py", "tests/table/test_offered_commands.py", "tests/web/test_kontra.py", "tests/web/test_series_end.py"]
-opened_commit = "3e291f90f423c6c414344f75acfd234509588f76"
-whole_reason = "Four small cleanups of one audit, each a few lines, bundled so they share one review."
