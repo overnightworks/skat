@@ -27,7 +27,6 @@ from skat.table.records import (
     SERIES_LENGTH_MIN,
     SERIES_LENGTH_STEP,
     TABLE_ID_PATTERN,
-    EndReason,
     RamschOccasion,
 )
 from skat.table.rule_sets import SWITCH_ON_OPTIONS
@@ -163,7 +162,6 @@ def test_render_names_every_path_the_page_uses() -> None:
         ("AWAITING_TOKENS", AwaitingToken),
         ("AUCTION_ACTION_TOKENS", AuctionAction),
         ("LEVEL_TOKENS", Level),
-        ("END_REASON_TOKENS", EndReason),
         ("WORD_TOKENS", Word),
         ("RAMSCH_OCCASION_TOKENS", RamschOccasion),
         ("WAITING_CASE_TOKENS", WaitingCase),

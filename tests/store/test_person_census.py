@@ -3,18 +3,18 @@
 from datetime import timedelta
 
 import pytest
-from agents.calling import CallOutcome, EndedCall
+from agents.calling import BookEntry, CallOutcome, EndedCall
 from sqlalchemy import func, select
 from webauth.ports import OthersAction
 
 from skat.store.schema import accounts
 from skat.store.tables import PostgresTableTransactions
-from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import (
     HandProgress,
     SeatHeld,
     TableId,
 )
+from tests.support.calls import open_invitation
 from tests.support.played_game import a_hand_with_an_open_chair_and_the_others_yes, table_in
 from tests.support.seated_tables import a_table
 from tests.support.seeded_people import (
@@ -62,11 +62,10 @@ EXPIRES = AT
 OPEN, RUN_OUT, ENDED = "open", "run out", "ended"
 
 
-def book_entry_in(state: str) -> BookEntry:
-    table_id = TableId("0" * 32)
+def book_entry_in(table_id: TableId, state: str) -> BookEntry:
     if state == ENDED:
-        return BookEntry(table_id, AGENT, ended_call=EndedCall(inviter=INVITER, outcome=CallOutcome.BUSY, at=EXPIRES))
-    return BookEntry(table_id, AGENT, invitation=OpenInvitation("invitation", EXPIRES, OWNER, INVITER))
+        return BookEntry(epoch=0, ended_call=EndedCall(inviter=INVITER, outcome=CallOutcome.BUSY, at=EXPIRES))
+    return BookEntry(epoch=0, invitation=open_invitation(table_id, "invitation", EXPIRES, OWNER, INVITER))
 
 
 @pytest.mark.parametrize(
@@ -85,8 +84,9 @@ def book_entry_in(state: str) -> BookEntry:
 )
 def test_a_call_counts_as_ending_only_while_it_is_open(engine, subject, state, invitations, others):
     with PostgresTableTransactions(engine).begin() as transaction:
-        store_record(transaction, a_table())
-        transaction.save_book_entry(book_entry_in(state))
+        table = a_table()
+        store_record(transaction, table)
+        transaction.save_book_entry(table.id, AGENT, book_entry_in(table.id, state))
     now = EXPIRES if state == RUN_OUT else EXPIRES - timedelta(seconds=1)
 
     counts = census_of(engine, subject, now)

@@ -605,7 +605,7 @@ class TestAnExpiredInvitation:
 
         scene.invite(inviter="account-second")
 
-        assert scene.book().invitation.inviter_account == "account-second"
+        assert scene.book().invitation.inviter == "account-second"
 
     def test_signals_nothing(self, scene):
         scene.invite()

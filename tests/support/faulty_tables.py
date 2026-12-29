@@ -3,11 +3,12 @@ from contextlib import contextmanager, suppress
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
     from datetime import datetime
 
+    from agents.calling import BookEntry
+
     from skat.table.game_cards import GameCards
-    from skat.table.member_place import BookEntry
     from skat.table.records import EndedTable, Ending, Receipt, Replay, TableId, TableRecord
     from skat.table.rules import EmptyWait
     from skat.table.transactions import (
@@ -171,14 +172,14 @@ class _FaultyTransaction:
     def locked_book_entry(self, table_id: TableId, agent_account: str) -> BookEntry | None:
         return self._inner.locked_book_entry(table_id, agent_account)
 
-    def locked_book_entries_of(self, agent_account: str) -> tuple[BookEntry, ...]:
+    def locked_book_entries_of(self, agent_account: str) -> Mapping[TableId, BookEntry]:
         return self._inner.locked_book_entries_of(agent_account)
 
-    def locked_book_entries_at(self, table_id: TableId) -> tuple[BookEntry, ...]:
+    def locked_book_entries_at(self, table_id: TableId) -> Mapping[str, BookEntry]:
         return self._inner.locked_book_entries_at(table_id)
 
-    def save_book_entry(self, entry: BookEntry) -> None:
-        self._inner.save_book_entry(entry)
+    def save_book_entry(self, table_id: TableId, agent_account: str, entry: BookEntry) -> None:
+        self._inner.save_book_entry(table_id, agent_account, entry)
 
     def book_accounts_at(self, table_id: TableId) -> frozenset[str]:
         return self._inner.book_accounts_at(table_id)

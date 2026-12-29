@@ -314,12 +314,11 @@ class TableService(LobbyReads, TableReads):
             written = decide_invite(table, entry, facts, InvitationId.random(), now)
             if written is None or isinstance(written, core.InviteRefusal):
                 return written
-            book_row, offer = written
-            if is_new := book_row != entry:
-                transaction.save_book_entry(book_row)
+            if is_new := written.entry != entry:
+                transaction.save_book_entry(table_id, facts.agent_account, written.entry)
         if is_new:
             self._tell(frozenset({facts.agent_account}))
-        return offer
+        return written.invitation
 
     def offers_at(
         self,
@@ -374,7 +373,7 @@ class TableService(LobbyReads, TableReads):
                 new_hand=drawn_hand(table, self._random_source) if sit_deals(table) else None,
             )
             if decision.entry != entry:
-                transaction.save_book_entry(decision.entry)
+                transaction.save_book_entry(table_id, agent.account_id, decision.entry)
             if decision.table is not table:
                 self._save_decided(transaction, SIT_DOWN_COMMAND, table, decision.table)
         self._tell_tools(agents_seated_at(decision.table) - agents_seated_at(table))

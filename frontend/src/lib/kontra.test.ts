@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { declinableWord, firstCardWait, keyWord, plaqueLine } from "#lib/kontra.ts";
 import { words } from "#lib/words.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, chairWith, tableWith } from "#lib/table.fixtures.ts";
 import type { Chair, Hand, Kontra, Table, Word } from "../routes/(start)/tables.ts";
 
 const OPPONENT = 1;
@@ -15,22 +15,9 @@ const OCCUPANTS: [number, string, Chair["occupant_kind"]][] = [
 ];
 
 function chairs(): Chair[] {
-    return OCCUPANTS.map(([seat, name, kind]) => ({
-        seat,
-        occupant_name: name,
-        occupant_kind: kind,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-        is_mine: seat === OPPONENT,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-    }));
+    return OCCUPANTS.map(([seat, name, kind]) =>
+        chairWith(seat, { occupant_name: name, occupant_kind: kind, is_mine: seat === OPPONENT }),
+    );
 }
 
 function kontra(
@@ -83,24 +70,7 @@ function table(version: number, playingKontra: Kontra | null | "no hand"): Table
             demanded: "none",
         },
     };
-    return {
-        id: "a".repeat(32),
-        version,
-        chairs: chairs(),
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        hand: playingKontra === "no hand" ? null : hand,
-        result: null,
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        ended: null,
-        options: null,
-        style: null,
-        bock: null,
-    };
+    return tableWith({ version, chairs: chairs(), hand: playingKontra === "no hand" ? null : hand });
 }
 
 const SAID_KONTRA = { seat: OPPONENT, word: "kontra" } as const;

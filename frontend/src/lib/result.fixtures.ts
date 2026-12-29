@@ -1,27 +1,8 @@
+import { chairs, tableWith } from "#lib/table.fixtures.ts";
 import type { Chair, RamschResult, Result, Table } from "../routes/(start)/tables.ts";
 
 const DECLARER_SEAT = 2;
 export const NOBODY = 0;
-
-export function chairs(mine: number, changes: Record<number, Partial<Chair>> = {}): Chair[] {
-    return [1, 2, 3].map((seat) => ({
-        seat,
-        occupant_name: `player ${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: seat === mine,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-        ...changes[seat],
-    }));
-}
 
 // Kreuz mit 2, won by the declarer at seat 2: 3 × 12 = 36 plus the list's 50 (ISkO 2.1, 4.1).
 export const WON_GAME: Result = {
@@ -93,24 +74,11 @@ export function table(
     changes: Partial<Result> | null,
     chairChanges: Record<number, Partial<Chair>> = {},
 ): Table {
-    return {
-        id: "a".repeat(32),
+    return tableWith({
         version: 9,
         chairs: chairs(mine, chairChanges),
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        hand: null,
         result: changes === null ? null : result(changes),
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-    };
+    });
 }
 
 // A Ramsch's end as the server counted it: the seats' eyes and what each adds, the factors on the losers' score; the losers are the seats that pay.

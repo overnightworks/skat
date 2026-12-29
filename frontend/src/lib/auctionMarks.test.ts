@@ -10,7 +10,7 @@ import {
     type ChairMarks,
     type DecidingPlaque,
 } from "#lib/auctionMarks.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, chairWith, tableWith } from "#lib/table.fixtures.ts";
 import { namedSentence } from "#lib/table/namedSentence.ts";
 import { words } from "#lib/words.ts";
 import type { Auction, AuctionWord, Chair, Declaring, PassedIn, Stage, Table } from "../routes/(start)/tables.ts";
@@ -182,23 +182,7 @@ describe("the marks on a chair during the auction", () => {
 });
 
 function chair(seat: number, changes: Partial<Chair> = {}): Chair {
-    return {
-        seat,
-        occupant_name: `player-${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: false,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-        ...changes,
-    };
+    return chairWith(seat, { occupant_name: `player-${String(seat)}`, ...changes });
 }
 
 describe("who said the value that stands", () => {
@@ -279,23 +263,8 @@ describe("whom the plaque waits for", () => {
 });
 
 describe("the scene of a passed-in hand", () => {
-    const chairOf = (seat: number, changes: Partial<Chair> = {}): Chair => ({
-        seat,
-        occupant_name: `Name${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: false,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: null,
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
-        ...changes,
-    });
+    const chairOf = (seat: number, changes: Partial<Chair> = {}): Chair =>
+        chairWith(seat, { occupant_name: `Name${String(seat)}`, ...changes });
     const all = [chairOf(FOREHAND), chairOf(MIDDLEHAND), chairOf(REARHAND)];
 
     it("is nothing while no hand was passed in", () => {
@@ -336,60 +305,38 @@ describe("the scene of a passed-in hand", () => {
 describe("what the others see while the declarer decides", () => {
     const BID_WON = 23;
     const chairsAt = (mine: number | null, changes: Partial<Chair> = {}): Chair[] =>
-        [FOREHAND, MIDDLEHAND, REARHAND].map((seat) => ({
-            seat,
-            occupant_name: `Name${String(seat)}`,
-            occupant_kind: "person",
-            is_mine: seat === mine,
-            is_away: false,
-            ready: false,
-            total: null,
-            hand: null,
-            former_holder_name: null,
-            is_mine_to_return: false,
-            nudge: null,
-            turn_state: null,
-            keep_days: null,
-            continues: false,
-            ...(seat === MIDDLEHAND ? changes : {}),
-        }));
+        [FOREHAND, MIDDLEHAND, REARHAND].map((seat) =>
+            chairWith(seat, {
+                occupant_name: `Name${String(seat)}`,
+                is_mine: seat === mine,
+                ...(seat === MIDDLEHAND ? changes : {}),
+            }),
+        );
     const tableAt = (
         declaring: Declaring | null,
         mine: number | null,
         declared: Auction["declared"] = { seat: MIDDLEHAND, value: BID_WON },
         chairChanges: Partial<Chair> = {},
-    ): Table => ({
-        id: "table",
-        version: 1,
-        chairs: chairsAt(mine, chairChanges),
-        watchers: 0,
-        reactions: [],
-        offers: [],
-        passed_in: null,
-        series: null,
-        series_number: 1,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-        result: null,
-        hand: {
-            dealer_seat: FOREHAND,
-            own_cards: [],
-            from_skat: [],
-            skat_count: 2,
-            waiting_seat: null,
-            abort: null,
-            ramsch: false,
-            pushing: null,
-            pushes: 0,
-            push_factor: 1,
-            auction: auction({ awaiting: null, turn_seat: null, facing_seat: null, declared }),
-            declaring,
-            playing: null,
-        },
-    });
+    ): Table =>
+        tableWith({
+            id: "table",
+            chairs: chairsAt(mine, chairChanges),
+            hand: {
+                dealer_seat: FOREHAND,
+                own_cards: [],
+                from_skat: [],
+                skat_count: 2,
+                waiting_seat: null,
+                abort: null,
+                ramsch: false,
+                pushing: null,
+                pushes: 0,
+                push_factor: 1,
+                auction: auction({ awaiting: null, turn_seat: null, facing_seat: null, declared }),
+                declaring,
+                playing: null,
+            },
+        });
     const declaringAt = (stage: Stage): Declaring => ({
         declarer_seat: MIDDLEHAND,
         stage,
@@ -519,58 +466,39 @@ describe("the marks while a chair of the running hand is open", () => {
         declaration: null,
         open_cards: [],
     });
-    const waitingTable = (declaring: Declaring | null, mine: number | null): Table => ({
-        id: "table",
-        version: 1,
-        chairs: [FOREHAND, MIDDLEHAND, REARHAND].map((seat) => ({
-            seat,
-            occupant_name: seat === REARHAND ? null : `Name${String(seat)}`,
-            occupant_kind: seat === REARHAND ? null : "person",
-            is_mine: seat === mine,
-            is_away: false,
-            ready: false,
-            total: null,
-            hand: { position: "forehand", card_count: 10 },
-            former_holder_name: seat === REARHAND ? "Nova" : null,
-            is_mine_to_return: false,
-            nudge: null,
-            turn_state: null,
-            keep_days: null,
-            continues: false,
-        })),
-        watchers: 0,
-        series_number: 1,
-        reactions: [],
-        offers: [],
-        passed_in: null,
-        series: null,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-        result: null,
-        hand: {
-            dealer_seat: FOREHAND,
-            own_cards: [],
-            from_skat: [],
-            skat_count: 2,
-            waiting_seat: REARHAND,
-            abort: null,
-            ramsch: false,
-            pushing: null,
-            pushes: 0,
-            push_factor: 1,
-            auction: auction({
-                awaiting: null,
-                turn_seat: null,
-                facing_seat: null,
-                declared: { seat: MIDDLEHAND, value: 20 },
-            }),
-            declaring,
-            playing: null,
-        },
-    });
+    const waitingTable = (declaring: Declaring | null, mine: number | null): Table =>
+        tableWith({
+            id: "table",
+            chairs: [FOREHAND, MIDDLEHAND, REARHAND].map((seat) =>
+                chairWith(seat, {
+                    occupant_name: seat === REARHAND ? null : `Name${String(seat)}`,
+                    occupant_kind: seat === REARHAND ? null : "person",
+                    is_mine: seat === mine,
+                    hand: { position: "forehand", card_count: 10 },
+                    former_holder_name: seat === REARHAND ? "Nova" : null,
+                }),
+            ),
+            hand: {
+                dealer_seat: FOREHAND,
+                own_cards: [],
+                from_skat: [],
+                skat_count: 2,
+                waiting_seat: REARHAND,
+                abort: null,
+                ramsch: false,
+                pushing: null,
+                pushes: 0,
+                push_factor: 1,
+                auction: auction({
+                    awaiting: null,
+                    turn_seat: null,
+                    facing_seat: null,
+                    declared: { seat: MIDDLEHAND, value: 20 },
+                }),
+                declaring,
+                playing: null,
+            },
+        });
 
     it.each([FOREHAND, MIDDLEHAND, REARHAND, WATCHER])(
         "carry no turn and no wait on any chair for viewer %s",
