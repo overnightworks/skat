@@ -42,9 +42,14 @@ def _check_seat(seat: int) -> None:
         raise ValueError(f"seat {seat} is not one of {SEATS}")
 
 
+def seat_after(seat: int, places: int) -> int:
+    """The seat so many places after `seat` in the order of play."""
+    _check_seat(seat)
+    return SEATS[(SEATS.index(seat) + places) % len(SEATS)]
+
+
 def next_dealer(dealer: int) -> int:
-    _check_seat(dealer)
-    return dealer % len(SEATS) + 1
+    return seat_after(dealer, 1)
 
 
 def draw_dealer(source: random.Random) -> int:
