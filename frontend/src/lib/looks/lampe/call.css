@@ -222,6 +222,11 @@
     padding: 0;
 }
 
+/* The declarer's panel grows with its keys: the skat is painted under it, so no card of it lies on a key. */
+[data-look="lampe"][data-framed="true"]:has(.declare) .skat {
+    z-index: 4;
+}
+
 @media (orientation: portrait) {
     [data-look="lampe"][data-framed="true"] {
         /* What the windows push the felt and all that lies on it down by. */
@@ -290,8 +295,8 @@
         margin-top: var(--felt-down);
     }
 
-    /* The declarer's panel does not move down with the felt, so under it the push is undone: the skat lies no further
-       down than without the call. There it can still reach some of the panel's keys. */
+    /* The declarer's panel does not move down with the felt: the push of the skat under it is undone, so that more of
+       the skat shows above the panel. */
     [data-look="lampe"][data-framed="true"]:has(.declare) .skat {
         margin-top: 0;
     }

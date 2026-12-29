@@ -78,8 +78,6 @@ def screen_of(form_factor: dict[str, Any]) -> tuple[int, int]:
 
 # The call app's frames on a phone and a desktop, and a phone's and a desktop's screen, filled.
 SIZES = [*HOPIN_FRAME_SIZES.values(), screen_of(PHONE), screen_of(DESKTOP)]
-# The call's frame on the smallest phone and a phone's screen, filled.
-PHONE_SIZES = [HOPIN_FRAME_SIZES["374x564"], screen_of(PHONE)]
 # An upright frame a little taller than the smallest phone's, which is still too short for the bid panel.
 SHORT_UPRIGHT_FRAME = (390, 760)
 # Names longer than any box of the surface, for the opener and the two who join.
@@ -283,12 +281,12 @@ def expect_the_badge_to_cut_nothing_but_names(page: Page, frame: Frame, *, held:
 
 
 def expect_the_skat_off_every_waited_key(page: Page, frame: Frame, shots: Path, state: str) -> None:
-    """On a phone the face-down skat is painted over no key of the panel which the table waits for."""
+    """The face-down skat is painted over no key of the panel which the table waits for."""
     place_every_seat(page)
     expect(frame.locator(".skat-card")).to_have_count(2)
     # Taps pass through the skat, so only for this reading does a hit test see where its cards are painted.
     frame.locator(".skat").evaluate("skat => skat.style.pointerEvents = 'auto'")
-    for width, height in at_every_size(page, frame, sizes=PHONE_SIZES):
+    for width, height in at_every_size(page, frame):
         page.screenshot(path=shots / f"{state}-{width}x{height}.png")
         for down in (0.1, 0.5, 0.9):
             under = lain_over(frame, ".declare button", across=(0.1, 0.25, 0.5, 0.75, 0.9), down=down)
@@ -839,7 +837,7 @@ def test_the_viewers_own_laid_card_stays_off_their_own_plate(
     assert page_errors == []
 
 
-def test_the_skat_lies_on_no_key_the_declarer_is_waited_for_on_a_phone(
+def test_the_skat_lies_on_no_key_the_declarer_is_waited_for(
     open_person: Callable[..., Page],
     framing_server: RunningServer,
     browser_coverage: BrowserCoverage,
@@ -854,6 +852,11 @@ def test_the_skat_lies_on_no_key_the_declarer_is_waited_for_on_a_phone(
     step(table.rearhand, table, AuctionAction.PASS)
     with in_a_call(declarer, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
         expect_the_skat_off_every_waited_key(page, frame, shots, "choosing")
+        # Every announcement of a hand game gives the panel its most rows.
+        for name in ("Hand spielen", "Grand", "Ouvert"):
+            frame.locator(".declare button", has_text=name).click()
+        expect(frame.locator(".declare .level", has_text="Ouvert")).to_have_attribute("aria-pressed", "true")
+        expect_the_skat_off_every_waited_key(page, frame, shots, "hand-ouvert")
 
     send(declarer, table, TABLE_DECLARING_TAKE_SUFFIX, {"version": table.answer_to(declarer)["version"]})
     answer = table.answer_to(declarer)
@@ -864,7 +867,7 @@ def test_the_skat_lies_on_no_key_the_declarer_is_waited_for_on_a_phone(
     assert page_errors == []
 
 
-def test_the_skat_lies_on_no_key_of_the_ramsch_s_pushing_on_a_phone(
+def test_the_skat_lies_on_no_key_of_the_ramsch_s_pushing(
     open_person: Callable[..., Page],
     member_of: Callable[[Page], SignedInMember],
     framing_server: RunningServer,
