@@ -13,6 +13,7 @@ import type { NamedSentence } from "#lib/table/namedSentence.ts";
 import { bidBar, passedLimit, type BidBar, type BidLimit } from "#lib/bidBar.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { resultOnStage } from "#lib/series.ts";
+import { tableRules, type TableRules } from "#lib/tableRules.ts";
 import { words } from "#lib/words.ts";
 import {
     bidLineWhileDeclaring,
@@ -47,6 +48,8 @@ export interface AuctionPlaque {
     readonly text: string;
     /** Who gives next after a hand passed in, or what a wait for a sitter waits for. */
     readonly line: string | null;
+    /** The table's rules, only while it waits for people with no hand dealt and their options are known. */
+    readonly rules: TableRules | null;
 }
 
 /** Who says, who hears and who waits, by name with „Du“ for the viewer: the bidder's clause leads and holds the value said. */
@@ -181,16 +184,19 @@ function standingOf(table: Table): Standing | null {
 
 function plaqueOf(table: Table, away: string | null): AuctionPlaque | null {
     const passedIn = passedInScene(table.passed_in, table.chairs);
-    if (passedIn !== null) return { kind: "passed-in", text: words["table.passedIn"], line: passedIn.dealerLine };
+    if (passedIn !== null)
+        return { kind: "passed-in", text: words["table.passedIn"], line: passedIn.dealerLine, rules: null };
     if (table.hand === null) {
-        return table.aborted === null
-            ? { kind: "waiting", text: words["table.waitingForPlayers"], line: null }
-            : { kind: "aborted", text: words["table.aborted"], line: null };
+        if (table.aborted !== null) return { kind: "aborted", text: words["table.aborted"], line: null, rules: null };
+        const rules = table.options === null ? null : tableRules(table.options, table.bock);
+        return { kind: "waiting", text: words["table.waitingForPlayers"], line: null, rules };
     }
     if (handWaits(table.hand)) {
-        return { kind: "waiting", text: words["table.bidding"], line: words["table.waitingForPlayers"] };
+        return { kind: "waiting", text: words["table.bidding"], line: words["table.waitingForPlayers"], rules: null };
     }
-    if (away !== null) return { kind: "waiting", text: words["table.waitingFor"]({ names: away }), line: null };
+    if (away !== null) {
+        return { kind: "waiting", text: words["table.waitingFor"]({ names: away }), line: null, rules: null };
+    }
     return null;
 }
 

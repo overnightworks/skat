@@ -35,6 +35,14 @@ function chairAt(source: Table, seat: number): ChairScene {
 
 const BID_WON = 20;
 
+const KONTRA_AND_BOCK: NonNullable<Table["options"]> = {
+    show_running_points: false,
+    kontra: { sayer: "bidders-only", reach: "up-to-hirsch", deadline: "own-card" },
+    ramsch: null,
+    bock: { triggers: ["sixty-sixty"], overlap: "append" },
+    give_up: { partner_agrees: false, any_time: false, refusing_costs_schneider: false },
+};
+
 // The table while the declarer at MIDDLEHAND decides at the bid won, viewed by the chair at `viewer`, if any.
 function declaringAs(declaring: Declaring | null, viewer?: number, changes: Partial<Hand> = {}): Table {
     const { hand, ...rest } = inAuction({ declared: { seat: MIDDLEHAND, value: BID_WON } }, viewer);
@@ -181,6 +189,7 @@ describe("the auction of the table", () => {
                 kind: "passed-in",
                 text: words["table.passedIn"],
                 line: words["table.gives"]({ name: "player 2" }),
+                rules: null,
             },
         },
         {
@@ -191,17 +200,41 @@ describe("the auction of the table", () => {
                 passed_in: { next_dealer_seat: MIDDLEHAND },
                 chairs: inAuction({}).chairs.map((chair) => ({ ...chair, is_away: chair.seat === REARHAND })),
             } satisfies Table,
-            plaque: { kind: "passed-in", text: words["table.passedIn"], line: null },
+            plaque: { kind: "passed-in", text: words["table.passedIn"], line: null, rules: null },
         },
         {
             name: "tells the abort between hands",
             table: { ...inAuction({}), hand: null, aborted: { next_dealer_seat: MIDDLEHAND } } satisfies Table,
-            plaque: { kind: "aborted", text: words["table.aborted"], line: null },
+            plaque: { kind: "aborted", text: words["table.aborted"], line: null, rules: null },
         },
         {
             name: "waits for players between hands",
-            table: { ...inAuction({}), hand: null } satisfies Table,
-            plaque: { kind: "waiting", text: words["table.waitingForPlayers"], line: null },
+            table: {
+                ...inAuction({}),
+                hand: null,
+                options: KONTRA_AND_BOCK,
+                bock: { games_left: 2, factor: 2 },
+            } satisfies Table,
+            plaque: {
+                kind: "waiting",
+                text: words["table.waitingForPlayers"],
+                line: null,
+                rules: {
+                    chips: [
+                        expect.objectContaining({ id: "kontra" }),
+                        expect.objectContaining({
+                            id: "bock",
+                            count: { number: "2", label: words["rules.bockLeft"]({ count: 2 }) },
+                        }),
+                    ],
+                    rows: [expect.objectContaining({ id: "kontra" }), expect.objectContaining({ id: "bock" })],
+                },
+            },
+        },
+        {
+            name: "waits for players at a table whose options are not known",
+            table: { ...inAuction({}), hand: null, options: null } satisfies Table,
+            plaque: { kind: "waiting", text: words["table.waitingForPlayers"], line: null, rules: null },
         },
         {
             name: "waits for a sitter while the hand has an open chair",
@@ -209,7 +242,12 @@ describe("the auction of the table", () => {
                 ...inAuction({}),
                 hand: { ...(inAuction({}).hand as Hand), waiting_seat: REARHAND },
             } satisfies Table,
-            plaque: { kind: "waiting", text: words["table.bidding"], line: words["table.waitingForPlayers"] },
+            plaque: {
+                kind: "waiting",
+                text: words["table.bidding"],
+                line: words["table.waitingForPlayers"],
+                rules: null,
+            },
         },
         {
             name: "waits for the away player on turn",
@@ -217,7 +255,12 @@ describe("the auction of the table", () => {
                 ...inAuction({}),
                 chairs: inAuction({}).chairs.map((chair) => ({ ...chair, is_away: chair.seat === MIDDLEHAND })),
             } satisfies Table,
-            plaque: { kind: "waiting", text: words["table.waitingFor"]({ names: "player 2" }), line: null },
+            plaque: {
+                kind: "waiting",
+                text: words["table.waitingFor"]({ names: "player 2" }),
+                line: null,
+                rules: null,
+            },
         },
     ])("$name in place of the running auction", ({ table: waiting, plaque }) => {
         expect(auctionOf(waiting)).toMatchObject({ running: false, standing: null, duel: null, plaque });

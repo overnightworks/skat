@@ -225,6 +225,53 @@
     color: var(--ink-2);
 }
 
+/* The table's rules under what the table waits for: their words on one line, parted by dots, which wraps between words
+   and is the key of the rules sheet. The plaque lets the pointer through, so the key and the sheet inside it take it
+   back. A call's frame has no room for the line; the menu's row opens the sheet there. */
+[data-look="lampe"] .plaque .rules-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    column-gap: calc(6 * var(--u));
+    min-height: 44px;
+    padding: 0 calc(4 * var(--u));
+    border: 0;
+    border-radius: calc(10 * var(--u));
+    font: inherit;
+    font-size: calc(15 * var(--u));
+    color: var(--ink-2);
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+[data-look="lampe"] .plaque .rules-key:focus-visible {
+    outline: calc(3 * var(--u)) solid var(--brass-hi);
+    outline-offset: calc(2 * var(--u));
+}
+
+[data-look="lampe"] .plaque .rules-key .rule {
+    white-space: nowrap;
+}
+
+[data-look="lampe"] .plaque .rules-key .rule:not(:last-child)::after {
+    content: "·";
+    margin-left: calc(6 * var(--u));
+}
+
+[data-look="lampe"] .plaque .rules-key b {
+    color: var(--brass-hi);
+}
+
+[data-look="lampe"] .plaque .rules-sheet {
+    pointer-events: auto;
+}
+
+[data-look="lampe"][data-framed="true"] .plaque .rules-key {
+    display: none;
+}
+
 /* A question to the table stands on the felt in the auction's place: who asks, with his face, what waits, the level a
    shortening demands, and the two keys that answer it. The key that moves the table on is brass, the other is quiet. */
 [data-look="lampe"] .plaque.ask {
