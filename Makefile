@@ -1,4 +1,4 @@
-.PHONY: install lint wire wire-check words words-sync words-check contraction-order-check voice format test check run e2e e2e-durations frontend frontend-check
+.PHONY: install lint types wire wire-check words words-sync words-check contraction-order-check voice format test check run e2e e2e-durations frontend frontend-check
 
 install:
 	uv sync --all-extras
@@ -6,10 +6,12 @@ install:
 lint:
 	uv run ruff check .
 	uv run ruff format --check src tests scripts
-	uv run pyright
 	$(MAKE) wire-check
 	$(MAKE) words-check
 	$(MAKE) contraction-order-check
+
+types:
+	uv run pyright
 
 wire:
 	PYTHONPATH=src uv run python scripts/generate_wire.py
@@ -57,7 +59,7 @@ frontend:
 frontend-check:
 	cd frontend && pnpm check && pnpm lint && pnpm test
 
-check: lint test frontend-check
+check: lint types test frontend-check
 
 run: frontend
 	uv run skat serve

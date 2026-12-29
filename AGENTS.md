@@ -4,7 +4,8 @@
 
 `make -n <target>` prints a target; the targets are the `.PHONY` line of the `Makefile`.
 
-- `make lint`: ruff, pyright, the generated-file checks and the contraction-order check against the newest release tag (needs the tags fetched); the static check to run locally. Needs `make install` once.
+- `make lint`: ruff, the generated-file checks and the contraction-order check against the newest release tag (needs the tags fetched). Needs `make install` once.
+- `make types`: pyright. `make lint` and `make types` are the static checks to run locally.
 - `quality check imports`: the layer rule's import contracts, which `make lint` does not run; a local check beside it.
 - `scripts/test_stores.sh uv run pytest <module or -k expression>`: the named unit tests against a throwaway Postgres and Redis, so Docker must run and `probe-run` be installed. The full suite (`make test`, `make check`) runs in CI, not locally; a local run measures nothing, and the joined report in CI judges the coverage floor.
 - `scripts/test_stores.sh probe-run uv run pytest tests/e2e/<module>.py --output test-results`: one end-to-end module in Chromium; run `make frontend` first, and install Playwright's Chromium once. The full run (`make e2e`) runs in CI, not locally.
